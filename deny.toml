@@ -23,6 +23,7 @@ allow = [
   "CC0-1.0",
   "Unicode-3.0",
   "CDLA-Permissive-2.0", # webpki-roots (the CA certificate list)
+  "MPL-2.0", # file-level copyleft, AGPL-compatible: colored, cssparser, dtoa-short, option-ext (via harper-core)
 ]
 confidence-threshold = 0.9
 
