@@ -1,9 +1,14 @@
 //! Optional, deployment-wide proofreading and writing-tool settings for staff composers.
 
-use std::sync::LazyLock;
+use std::collections::HashMap;
+use std::sync::{LazyLock, Mutex};
 use std::time::Duration;
 
 use axum::Json;
+use harper_core::linting::{LintGroup, Linter, Suggestion};
+use harper_core::parsers::PlainEnglish;
+use harper_core::spell::FstDictionary;
+use harper_core::{Dialect, Document};
 use reqwest::Url;
 use serde::{Deserialize, Serialize};
 use tradocraft_core::{AppError, AppResult, AppState, CurrentUser, Permission};
@@ -27,6 +32,9 @@ struct WritingTool {
 #[derive(Serialize, ToSchema)]
 struct WritingSettings {
     proofreading: bool,
+    /// Languages the deployment can check; empty means every language (LanguageTool is set up).
+    proofreading_languages: Vec<&'static str>,
+    /// Deprecated: set only when exactly one language is supported. Use `proofreading_languages`.
     #[serde(skip_serializing_if = "Option::is_none")]
     proofreading_language: Option<&'static str>,
     tools: Vec<WritingTool>,
@@ -93,11 +101,21 @@ fn external_tools() -> Vec<WritingTool> {
     responses((status = 200, body = WritingSettings)))]
 async fn settings(user: CurrentUser) -> AppResult<Json<WritingSettings>> {
     user.require(Permission::HelpdeskWrite)?;
-    let has_language_tool = endpoint("LANGUAGETOOL_CHECK_URL").is_some();
-    let has_grammalecte = endpoint("GRAMMALECTE_CHECK_URL").is_some();
+    // Harper is built in, so English can always be checked. LanguageTool covers every language.
+    let mut languages = Vec::new();
+    if endpoint("LANGUAGETOOL_CHECK_URL").is_none() {
+        languages.push("en");
+        if endpoint("GRAMMALECTE_CHECK_URL").is_some() {
+            languages.push("fr");
+        }
+    }
     Ok(Json(WritingSettings {
-        proofreading: has_language_tool || has_grammalecte,
-        proofreading_language: (!has_language_tool && has_grammalecte).then_some("fr"),
+        proofreading: true,
+        proofreading_language: match languages.as_slice() {
+            [only] => Some(only),
+            _ => None,
+        },
+        proofreading_languages: languages,
         tools: external_tools(),
     }))
 }
@@ -140,16 +158,79 @@ async fn check(
                 .into(),
         )
     };
-    let french = language
-        .split('-')
-        .next()
-        .is_some_and(|code| code.eq_ignore_ascii_case("fr"));
-    let grammalecte = french.then(|| endpoint("GRAMMALECTE_CHECK_URL")).flatten();
-    let use_grammalecte = grammalecte.is_some();
-    let url = grammalecte
-        .or_else(|| endpoint("LANGUAGETOOL_CHECK_URL"))
-        .ok_or_else(unavailable)?;
-    let mut form = vec![("text", input.text.as_str())];
+    let engines = select_engines(
+        language,
+        endpoint("GRAMMALECTE_CHECK_URL"),
+        endpoint("LANGUAGETOOL_CHECK_URL"),
+    );
+    let mut result = None;
+    for engine in engines {
+        result = run_engine(engine, language, &input.text).await;
+        if result.is_some() {
+            break;
+        }
+    }
+    let mut result = result.ok_or_else(unavailable)?;
+    result.matches.truncate(100);
+    for suggestion in &mut result.matches {
+        suggestion.replacements.truncate(5);
+    }
+    Ok(Json(result))
+}
+
+/// A proofreading backend, tried in the order [`select_engines`] returns them.
+#[derive(Debug, PartialEq)]
+enum Engine {
+    /// Built-in English checker; needs no external service.
+    Harper(Dialect),
+    Grammalecte(Url),
+    LanguageTool(Url),
+}
+
+/// English goes to Harper first with LanguageTool as a fallback, French goes to Grammalecte
+/// when it is configured, and every other language goes to LanguageTool.
+fn select_engines(
+    language: &str,
+    grammalecte: Option<Url>,
+    language_tool: Option<Url>,
+) -> Vec<Engine> {
+    let primary = language.split('-').next().unwrap_or_default();
+    let mut engines = Vec::new();
+    if primary.eq_ignore_ascii_case("en") {
+        engines.push(Engine::Harper(harper_dialect(language)));
+    } else if primary.eq_ignore_ascii_case("fr") {
+        if let Some(url) = grammalecte {
+            engines.push(Engine::Grammalecte(url));
+            return engines;
+        }
+    }
+    engines.extend(language_tool.map(Engine::LanguageTool));
+    engines
+}
+
+fn harper_dialect(language: &str) -> Dialect {
+    match language.to_ascii_lowercase().as_str() {
+        "en-us" => Dialect::American,
+        "en-ca" => Dialect::Canadian,
+        "en-au" => Dialect::Australian,
+        "en-in" => Dialect::Indian,
+        _ => Dialect::British,
+    }
+}
+
+/// Returns `None` when the engine is unavailable or its answer cannot be used.
+async fn run_engine(engine: Engine, language: &str, text: &str) -> Option<ProofreadingResult> {
+    let (url, use_grammalecte) = match engine {
+        Engine::Harper(dialect) => {
+            let text = text.to_owned();
+            return tokio::task::spawn_blocking(move || harper_result(&text, dialect))
+                .await
+                .ok();
+        }
+        Engine::Grammalecte(url) => (url, true),
+        Engine::LanguageTool(url) => (url, false),
+    };
+    let mut form = vec![("text", text)];
     if !use_grammalecte {
         form.push(("language", language));
     }
@@ -159,24 +240,80 @@ async fn check(
         .send()
         .await
         .and_then(reqwest::Response::error_for_status)
-        .map_err(|_| unavailable())?;
+        .ok()?;
     let mut bytes = Vec::new();
-    while let Some(chunk) = response.chunk().await.map_err(|_| unavailable())? {
+    while let Some(chunk) = response.chunk().await.ok()? {
         if bytes.len() + chunk.len() > 2_000_000 {
-            return Err(unavailable());
+            return None;
         }
         bytes.extend_from_slice(&chunk);
     }
-    let mut result: ProofreadingResult = if use_grammalecte {
-        grammalecte_result(&input.text, &bytes).ok_or_else(unavailable)?
+    if use_grammalecte {
+        grammalecte_result(text, &bytes)
     } else {
-        serde_json::from_slice(&bytes).map_err(|_| unavailable())?
-    };
-    result.matches.truncate(100);
-    for suggestion in &mut result.matches {
-        suggestion.replacements.truncate(5);
+        serde_json::from_slice(&bytes).ok()
     }
-    Ok(Json(result))
+}
+
+/// Building the dictionary and lint group is expensive, so each dialect's linter is built once.
+static HARPER: LazyLock<Mutex<HashMap<Dialect, LintGroup>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
+
+/// Prefix sums of UTF-16 code units per `char`, so a char index maps to a UTF-16 offset.
+fn utf16_offsets(text: &str) -> Vec<usize> {
+    let mut offsets = Vec::with_capacity(text.len() + 1);
+    let mut units = 0;
+    offsets.push(0);
+    for character in text.chars() {
+        units += character.len_utf16();
+        offsets.push(units);
+    }
+    offsets
+}
+
+fn harper_result(text: &str, dialect: Dialect) -> ProofreadingResult {
+    let document = Document::new_curated(text, &PlainEnglish);
+    let lints = {
+        let mut linters = HARPER
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        linters
+            .entry(dialect)
+            .or_insert_with(|| LintGroup::new_curated(FstDictionary::curated(), dialect))
+            .lint(&document)
+    };
+
+    let characters: Vec<char> = text.chars().collect();
+    let offsets = utf16_offsets(text);
+    let mut matches = Vec::new();
+    for lint in lints {
+        let (Some(&start), Some(&end)) = (offsets.get(lint.span.start), offsets.get(lint.span.end))
+        else {
+            continue;
+        };
+        let original: String = characters[lint.span.start..lint.span.end].iter().collect();
+        let replacements = lint
+            .suggestions
+            .iter()
+            .map(|suggestion| Replacement {
+                value: match suggestion {
+                    Suggestion::ReplaceWith(chars) => chars.iter().collect(),
+                    Suggestion::InsertAfter(chars) => {
+                        format!("{original}{}", chars.iter().collect::<String>())
+                    }
+                    Suggestion::Remove => String::new(),
+                },
+            })
+            .collect();
+        matches.push(ProofreadingMatch {
+            message: lint.message,
+            offset: start,
+            length: end - start,
+            replacements,
+        });
+    }
+    matches.sort_by_key(|issue| issue.offset);
+    ProofreadingResult { matches }
 }
 
 #[derive(Deserialize)]
@@ -233,12 +370,7 @@ fn grammalecte_result(text: &str, bytes: &[u8]) -> Option<ProofreadingResult> {
     let mut matches = Vec::new();
     for paragraph in response.data {
         let (base, original) = paragraphs.get(paragraph.number.checked_sub(1)?)?;
-        let mut offsets = vec![0];
-        let mut units = 0;
-        for character in original.chars() {
-            units += character.len_utf16();
-            offsets.push(units);
-        }
+        let offsets = utf16_offsets(original);
         for issue in paragraph.grammar.into_iter().chain(paragraph.spelling) {
             let (Some(start), Some(end)) = (offsets.get(issue.start), offsets.get(issue.end))
             else {
@@ -286,5 +418,47 @@ mod tests {
         let issue = &result.matches[0];
         assert_eq!((issue.offset, issue.length), (19, 2));
         assert_eq!(issue.replacements[0].value, "est");
+    }
+
+    #[test]
+    fn harper_flags_errors_with_utf16_offsets() {
+        let result = harper_result("🛠 This is an test.", Dialect::British);
+        let issue = result
+            .matches
+            .iter()
+            .find(|issue| issue.replacements.iter().any(|r| r.value == "a"))
+            .unwrap_or_else(|| panic!("article error is reported, got {}", result.matches.len()));
+        // The emoji is two UTF-16 units, so "an" starts at 2 + 1 + 8 = 11.
+        assert_eq!((issue.offset, issue.length), (11, 2));
+    }
+
+    #[test]
+    fn routes_languages_to_engines() {
+        let gram = Url::parse("http://gram.test/").unwrap();
+        let lt = Url::parse("http://lt.test/").unwrap();
+        assert_eq!(
+            select_engines("en-GB", None, Some(lt.clone())),
+            vec![
+                Engine::Harper(Dialect::British),
+                Engine::LanguageTool(lt.clone())
+            ]
+        );
+        assert_eq!(
+            select_engines("en-US", None, None),
+            vec![Engine::Harper(Dialect::American)]
+        );
+        assert_eq!(
+            select_engines("fr", Some(gram.clone()), Some(lt.clone())),
+            vec![Engine::Grammalecte(gram)]
+        );
+        assert_eq!(
+            select_engines("fr", None, Some(lt.clone())),
+            vec![Engine::LanguageTool(lt.clone())]
+        );
+        assert_eq!(
+            select_engines("nl", None, Some(lt.clone())),
+            vec![Engine::LanguageTool(lt)]
+        );
+        assert!(select_engines("nl", None, None).is_empty());
     }
 }

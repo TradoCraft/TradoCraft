@@ -166,11 +166,13 @@ class _ProofreadingEditorState extends ConsumerState<ProofreadingEditor> {
   }
 
   bool _supportsProofreading(WritingSettings? settings) {
-    final supportedLanguage = settings?.proofreadingLanguage;
-    return settings?.proofreading == true &&
-        (supportedLanguage == null ||
-            _effectiveLanguage.split('-').first.toLowerCase() ==
-                supportedLanguage.toLowerCase());
+    if (settings?.proofreading != true) return false;
+    final languages = settings!.proofreadingLanguages.isNotEmpty
+        ? settings.proofreadingLanguages
+        : [?settings.proofreadingLanguage];
+    if (languages.isEmpty) return true;
+    final language = _effectiveLanguage.split('-').first.toLowerCase();
+    return languages.any((supported) => supported.toLowerCase() == language);
   }
 
   bool _canCheck() =>

@@ -64921,6 +64921,7 @@
         "type": "object",
         "required": [
           "proofreading",
+          "proofreading_languages",
           "tools"
         ],
         "properties": {
@@ -64931,7 +64932,15 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "Deprecated: set only when exactly one language is supported. Use `proofreading_languages`."
+          },
+          "proofreading_languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Languages the deployment can check; empty means every language (LanguageTool is set up)."
           },
           "tools": {
             "type": "array",

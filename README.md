@@ -292,19 +292,25 @@ application/json' -d '{"name": "Acme", "country_code": "BE", "currency": "EUR",
 
 ## Helpdesk writing tools
 
-To enable spelling and grammar checking in Leptos and Flutter, run a self-hosted
+English drafts are checked in Leptos and Flutter with the built-in
+[Harper](https://writewithharper.com) grammar checker. It runs inside the API process, needs
+no extra service and sends no draft text anywhere. British English is used for `en` and
+`en-GB`; `en-US`, `en-CA`, `en-AU` and `en-IN` pick the matching dialect. The API checks
+drafts after a short typing pause in a focused Helpdesk composer. The **Live suggestions**
+control turns that off for the open editor. **Check spelling and grammar** also runs the
+check on demand.
+
+To check other languages, run a self-hosted
 [LanguageTool HTTP server](https://dev.languagetool.org/http-server.html) and set
 `LANGUAGETOOL_CHECK_URL` on the TradoCraft API to its full `/v2/check` URL. With
-containers, use the LanguageTool service hostname on the private network. The API
-submits drafts to the self-hosted checker after a short typing pause in a focused Helpdesk
-composer. The **Live suggestions** control turns that off for the open editor. **Check spelling
-and grammar** also runs the check on demand. The LanguageTool installation supplies the
-language resources once per deployment.
+containers, use the LanguageTool service hostname on the private network. The
+LanguageTool installation supplies the language resources once per deployment. When it is
+configured, it also serves as the fallback if Harper fails on an English draft.
 
 For French, you can instead run a separate [Grammalecte server](https://www.grammalecte.net/)
-and set `GRAMMALECTE_CHECK_URL` to its full `/gc_text/fr` URL. With both
-services configured, French and its regional variants use Grammalecte and other
-languages use LanguageTool. Grammalecte returns grammar and typography suggestions
+and set `GRAMMALECTE_CHECK_URL` to its full `/gc_text/fr` URL. With
+Grammalecte configured, French and its regional variants use it, English uses Harper and
+other languages use LanguageTool. Grammalecte returns grammar and typography suggestions
 and marks spelling issues. Its text analysis endpoint does not return spelling
 replacements. Both Compose files pass the proofreading settings to the API.
 

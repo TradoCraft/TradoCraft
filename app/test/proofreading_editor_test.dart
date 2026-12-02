@@ -14,6 +14,7 @@ void main() {
       'GET /api/v1/helpdesk/writing-settings': (_) => {
         'proofreading': true,
         'proofreading_language': 'fr',
+        'proofreading_languages': ['fr'],
         'tools': [],
       },
       'POST /api/v1/helpdesk/proofreading': (body) => {
@@ -81,6 +82,7 @@ void main() {
       'GET /api/v1/helpdesk/writing-settings': (_) => {
         'proofreading': true,
         'proofreading_language': 'fr',
+        'proofreading_languages': ['fr'],
         'tools': [],
       },
     });
@@ -111,5 +113,40 @@ void main() {
       http.requests,
       isNot(contains('POST /api/v1/helpdesk/proofreading')),
     );
+  });
+
+  testWidgets('Harper plus Grammalecte allows English and French drafts', (
+    tester,
+  ) async {
+    final http = FakeHttp({
+      'GET /api/v1/helpdesk/writing-settings': (_) => {
+        'proofreading': true,
+        'proofreading_languages': ['en', 'fr'],
+        'tools': [],
+      },
+    });
+    final controller = ProofreadingController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [dioProvider.overrideWithValue(fakeDio(http))],
+        child: MaterialApp(
+          home: Scaffold(
+            body: ProofreadingEditor(
+              controller: controller,
+              language: 'en-GB',
+              decoration: const InputDecoration(labelText: 'Reply'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Check the pump.');
+    await tester.pump(const Duration(seconds: 1));
+    final check = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, 'Check spelling and grammar'),
+    );
+    expect(check.onPressed, isNotNull);
   });
 }
