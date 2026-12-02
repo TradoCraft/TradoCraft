@@ -1160,11 +1160,6 @@ mod tests {
 #[derive(Debug, Clone, Deserialize)]
 pub struct WritingSettings {
     pub proofreading: bool,
-    /// Languages that can be checked; empty means every language.
-    #[serde(default)]
-    pub proofreading_languages: Vec<String>,
-    /// Deprecated single-language form of `proofreading_languages`.
-    #[serde(default)]
     pub proofreading_language: Option<String>,
     pub tools: Vec<WritingTool>,
 }

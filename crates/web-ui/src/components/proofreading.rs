@@ -95,15 +95,16 @@ pub fn ProofreadingEditor(
         let language = effective_language.get();
         settings.with(|settings| {
             settings.as_ref().is_some_and(|settings| {
-                settings.proofreading && {
-                    let primary = language.split('-').next().unwrap_or_default();
-                    let supports = |supported: &String| primary.eq_ignore_ascii_case(supported);
-                    if settings.proofreading_languages.is_empty() {
-                        settings.proofreading_language.as_ref().is_none_or(supports)
-                    } else {
-                        settings.proofreading_languages.iter().any(supports)
-                    }
-                }
+                settings.proofreading
+                    && settings
+                        .proofreading_language
+                        .as_ref()
+                        .is_none_or(|supported| {
+                            language
+                                .split('-')
+                                .next()
+                                .is_some_and(|code| code.eq_ignore_ascii_case(supported))
+                        })
             })
         })
     });

@@ -12,16 +12,6 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 
 ## [Unreleased]
 
-### Added
-- English Helpdesk drafts are proofread with the built-in Harper checker, so spelling and grammar
-  checking works without a LanguageTool server. LanguageTool remains the fallback for English and
-  checks all other languages. Grammalecte still handles French when configured.
-
-### Changed
-- `GET /helpdesk/writing-settings` now reports `proofreading_languages` (empty means every
-  language) and `proofreading` is always `true`. `proofreading_language` is deprecated and is set
-  only when exactly one language is supported.
-
 ## [0.5.1] - 2026-12-01
 
 ### Added
