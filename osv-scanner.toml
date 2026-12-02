@@ -48,3 +48,51 @@ reason = "chrono 0.4.45: no fixed version yet. Provisional exception pending rev
 id = "RUSTSEC-2026-0555"
 ignoreUntil = 2026-12-17
 reason = "chrono-tz 0.10.4: no fixed version yet. Provisional exception pending review of the advisory; bump chrono-tz when a fix is released."
+
+# harper-core (helpdesk proofreading) brings in older zip and bincode versions than the rest of the workspace.
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0367"
+ignoreUntil = 2027-01-15
+reason = "zip 7.4.0 and 8.6.0 (fixed in 9.0.0 or later) reach Cargo.lock through harper-core, the English proofreading engine. zip 7.4.0 comes from candle-core and is not compiled (`cargo tree -i zip@7.4.0 --target all -e all` prints nothing). zip 8.6.0 is compiled, but only harper-core's weirpack module uses it, to read rule-pack archives; nothing in harper-core or TradoCraft calls that module (helpdesk only calls Document::new_curated and LintGroup::new_curated), and no archive from a user or customer is ever opened. harper-core 3.2.0 is the latest release and pins zip 8. Provisional: the advisory text was not reviewed in detail. Move to a harper-core release that uses zip 9 once one exists."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0368"
+ignoreUntil = 2027-01-15
+reason = "zip 7.4.0 and 8.6.0 (fixed in 9.0.0 or later) reach Cargo.lock through harper-core, the English proofreading engine. zip 7.4.0 comes from candle-core and is not compiled (`cargo tree -i zip@7.4.0 --target all -e all` prints nothing). zip 8.6.0 is compiled, but only harper-core's weirpack module uses it, to read rule-pack archives; nothing in harper-core or TradoCraft calls that module (helpdesk only calls Document::new_curated and LintGroup::new_curated), and no archive from a user or customer is ever opened. harper-core 3.2.0 is the latest release and pins zip 8. Provisional: the advisory text was not reviewed in detail. Move to a harper-core release that uses zip 9 once one exists."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0369"
+ignoreUntil = 2027-01-15
+reason = "zip 7.4.0 and 8.6.0 (fixed in 9.0.0 or later) reach Cargo.lock through harper-core, the English proofreading engine. zip 7.4.0 comes from candle-core and is not compiled (`cargo tree -i zip@7.4.0 --target all -e all` prints nothing). zip 8.6.0 is compiled, but only harper-core's weirpack module uses it, to read rule-pack archives; nothing in harper-core or TradoCraft calls that module (helpdesk only calls Document::new_curated and LintGroup::new_curated), and no archive from a user or customer is ever opened. harper-core 3.2.0 is the latest release and pins zip 8. Provisional: the advisory text was not reviewed in detail. Move to a harper-core release that uses zip 9 once one exists."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0429"
+ignoreUntil = 2027-01-15
+reason = "zip 7.4.0 and 8.6.0 (fixed in 9.0.0 or later) reach Cargo.lock through harper-core, the English proofreading engine. zip 7.4.0 comes from candle-core and is not compiled (`cargo tree -i zip@7.4.0 --target all -e all` prints nothing). zip 8.6.0 is compiled, but only harper-core's weirpack module uses it, to read rule-pack archives; nothing in harper-core or TradoCraft calls that module (helpdesk only calls Document::new_curated and LintGroup::new_curated), and no archive from a user or customer is ever opened. harper-core 3.2.0 is the latest release and pins zip 8. Provisional: the advisory text was not reviewed in detail. Move to a harper-core release that uses zip 9 once one exists."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0545"
+ignoreUntil = 2027-01-15
+reason = "zip 7.4.0 and 8.6.0 (fixed in 9.0.0 or later) reach Cargo.lock through harper-core, the English proofreading engine. zip 7.4.0 comes from candle-core and is not compiled (`cargo tree -i zip@7.4.0 --target all -e all` prints nothing). zip 8.6.0 is compiled, but only harper-core's weirpack module uses it, to read rule-pack archives; nothing in harper-core or TradoCraft calls that module (helpdesk only calls Document::new_curated and LintGroup::new_curated), and no archive from a user or customer is ever opened. harper-core 3.2.0 is the latest release and pins zip 8. Provisional: the advisory text was not reviewed in detail. Move to a harper-core release that uses zip 9 once one exists."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0546"
+ignoreUntil = 2027-01-15
+reason = "zip 7.4.0 and 8.6.0 (fixed in 9.0.0 or later) reach Cargo.lock through harper-core, the English proofreading engine. zip 7.4.0 comes from candle-core and is not compiled (`cargo tree -i zip@7.4.0 --target all -e all` prints nothing). zip 8.6.0 is compiled, but only harper-core's weirpack module uses it, to read rule-pack archives; nothing in harper-core or TradoCraft calls that module (helpdesk only calls Document::new_curated and LintGroup::new_curated), and no archive from a user or customer is ever opened. harper-core 3.2.0 is the latest release and pins zip 8. Provisional: the advisory text was not reviewed in detail. Move to a harper-core release that uses zip 9 once one exists."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0547"
+ignoreUntil = 2027-01-15
+reason = "zip 7.4.0 and 8.6.0 (fixed in 9.0.0 or later) reach Cargo.lock through harper-core, the English proofreading engine. zip 7.4.0 comes from candle-core and is not compiled (`cargo tree -i zip@7.4.0 --target all -e all` prints nothing). zip 8.6.0 is compiled, but only harper-core's weirpack module uses it, to read rule-pack archives; nothing in harper-core or TradoCraft calls that module (helpdesk only calls Document::new_curated and LintGroup::new_curated), and no archive from a user or customer is ever opened. harper-core 3.2.0 is the latest release and pins zip 8. Provisional: the advisory text was not reviewed in detail. Move to a harper-core release that uses zip 9 once one exists."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0548"
+ignoreUntil = 2027-01-15
+reason = "zip 7.4.0 and 8.6.0 (fixed in 9.0.0 or later) reach Cargo.lock through harper-core, the English proofreading engine. zip 7.4.0 comes from candle-core and is not compiled (`cargo tree -i zip@7.4.0 --target all -e all` prints nothing). zip 8.6.0 is compiled, but only harper-core's weirpack module uses it, to read rule-pack archives; nothing in harper-core or TradoCraft calls that module (helpdesk only calls Document::new_curated and LintGroup::new_curated), and no archive from a user or customer is ever opened. harper-core 3.2.0 is the latest release and pins zip 8. Provisional: the advisory text was not reviewed in detail. Move to a harper-core release that uses zip 9 once one exists."
+
+# osv.dev lists no severity and no fixed version for this bincode advisory.
+[[IgnoredVulns]]
+id = "RUSTSEC-2025-0141"
+ignoreUntil = 2027-02-15
+reason = "bincode 2.0.1 has no fixed version. It is compiled through burn-core in harper-brill, which uses it to load Harper's bundled chunker model, not data from users or customers. Provisional: the advisory text was not reviewed in detail. Look again when harper-core drops burn or bincode."
