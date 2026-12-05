@@ -8776,11 +8776,19 @@ class AppLocalizationsDe extends AppLocalizations {
   String get mrpConvert => 'Auftrag anlegen';
 
   @override
+  String get mrpReschedule => 'Umplanen';
+
+  @override
   String get mrpDismiss => 'Verwerfen';
 
   @override
   String mrpConverted(String number) {
     return 'Auftrag $number angelegt.';
+  }
+
+  @override
+  String mrpRescheduled(String number) {
+    return 'Auftrag $number umgeplant.';
   }
 
   @override

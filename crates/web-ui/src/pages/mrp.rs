@@ -90,8 +90,12 @@ pub fn MrpPage() -> impl IntoView {
                         let demand=view! {<ul>{p.pegging.into_iter().map(|d|view! {
                             <li>{format!("{} · {} · {}",d.kind,d.number,d.quantity)}</li>
                         }).collect_view()}</ul>}.into_any();
+                        let target_info=p.target_order_number.as_ref().map(|num| {
+                            let cur=p.current_date.map(|d|d.to_string()).unwrap_or_else(||"-".into());
+                            format!("{num} ({cur})")
+                        });
                         vec![ui::link(format!("{} · {}",p.product_code,p.product_name),&format!("/products/{}",p.product_id)),
-                            view! {<strong>{p.kind}</strong><div>{p.reason}</div>}.into_any(),ui::text(p.quantity),
+                            view! {<strong>{p.kind}</strong><div>{p.reason}</div>{target_info.map(|t|view! {<div>{t}</div>})}}.into_any(),ui::text(p.quantity),
                             ui::text(format!("{}{}",p.order_date,if p.late {" · Late"}else{""})),
                             ui::text(p.need_date),ui::text(p.run_number),ui::text(p.status),demand,
                             view! {<div class="tc-phase-actions">{convert}{dismiss}</div>}.into_any()]
@@ -119,33 +123,51 @@ fn conversion_editor(
 ) -> AnyView {
     let id = proposal.id;
     let kind = proposal.kind.clone();
-    let field = if kind == "production" {
-        Field::select(
+    let is_reschedule = kind == "reschedule_in" || kind == "reschedule_out";
+    let fields = if is_reschedule {
+        vec![
+            Field::text("target_order_number", "Target order"),
+            Field::text("current_date", "Current due date"),
+            Field::text("need_date", "Proposed due date"),
+        ]
+    } else if kind == "production" {
+        vec![Field::select(
             "division_id",
             "Production division",
             divisions
                 .iter()
                 .filter(|d| d.active)
                 .map(|d| (d.id, d.name.clone())),
-        )
+        )]
     } else {
-        Field::select(
+        vec![Field::select(
             "supplier_id",
             "Supplier",
             suppliers
                 .iter()
                 .filter(|s| s.active)
                 .map(|s| (s.id, format!("{} · {}", s.code, s.name))),
-        )
+        )]
+    };
+    let initial = if is_reschedule {
+        json!({
+            "target_order_number": proposal.target_order_number.as_deref().unwrap_or(""),
+            "current_date": proposal.current_date.map(|d| d.to_string()).unwrap_or_default(),
+            "need_date": proposal.need_date.to_string(),
+        })
+    } else {
+        json!({"supplier_id": proposal.supplier_id})
     };
     ui::editor(
-        if kind == "production" {
+        if is_reschedule {
+            "Apply reschedule"
+        } else if kind == "production" {
             "Create production order"
         } else {
             "Create purchase order"
         },
-        vec![field],
-        json!({"supplier_id":proposal.supplier_id}),
+        fields,
+        initial,
         mutation,
         move |value, open| {
             let body = match serde_json::from_value(value) {

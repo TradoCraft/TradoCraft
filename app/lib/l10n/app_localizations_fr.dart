@@ -8766,11 +8766,19 @@ class AppLocalizationsFr extends AppLocalizations {
   String get mrpConvert => 'Créer la commande';
 
   @override
+  String get mrpReschedule => 'Replanifier';
+
+  @override
   String get mrpDismiss => 'Écarter';
 
   @override
   String mrpConverted(String number) {
     return 'Commande $number créée.';
+  }
+
+  @override
+  String mrpRescheduled(String number) {
+    return 'Commande $number replanifiée.';
   }
 
   @override

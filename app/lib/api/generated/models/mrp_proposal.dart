@@ -28,8 +28,13 @@ class MrpProposal {
     required this.status,
     this.convertedAt,
     this.convertedTo,
+    this.currentDate,
     this.supplierId,
     this.supplierName,
+    this.targetKind,
+    this.targetOrderId,
+    this.targetOrderNumber,
+    this.targetOrderStatus,
   });
   
   factory MrpProposal.fromJson(Map<String, Object?> json) => _$MrpProposalFromJson(json);
@@ -37,9 +42,11 @@ class MrpProposal {
   @JsonKey(includeIfNull: false,name: 'converted_at')
   final DateTime? convertedAt;
 
-  /// The purchase order or production order made from it.
+  /// The purchase order or production order made from it (or rescheduled).
   @JsonKey(includeIfNull: false,name: 'converted_to')
   final String? convertedTo;
+  @JsonKey(includeIfNull: false,name: 'current_date')
+  final DateTime? currentDate;
   final String id;
 
   /// `purchase` or `production`.
@@ -81,6 +88,14 @@ class MrpProposal {
   final String? supplierId;
   @JsonKey(includeIfNull: false,name: 'supplier_name')
   final String? supplierName;
+  @JsonKey(includeIfNull: false,name: 'target_kind')
+  final String? targetKind;
+  @JsonKey(includeIfNull: false,name: 'target_order_id')
+  final String? targetOrderId;
+  @JsonKey(includeIfNull: false,name: 'target_order_number')
+  final String? targetOrderNumber;
+  @JsonKey(includeIfNull: false,name: 'target_order_status')
+  final String? targetOrderStatus;
 
   Map<String, Object?> toJson() => _$MrpProposalToJson(this);
 }

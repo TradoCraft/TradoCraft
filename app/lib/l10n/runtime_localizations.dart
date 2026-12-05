@@ -8028,11 +8028,18 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get mrpConvert => _m('mrpConvert', const {}) ?? this.base.mrpConvert;
 
   @override
+  String get mrpReschedule => _m('mrpReschedule', const {}) ?? this.base.mrpReschedule;
+
+  @override
   String get mrpDismiss => _m('mrpDismiss', const {}) ?? this.base.mrpDismiss;
 
   @override
   String mrpConverted(String number) =>
       _m('mrpConverted', {'number': number}) ?? this.base.mrpConverted(number);
+
+  @override
+  String mrpRescheduled(String number) =>
+      _m('mrpRescheduled', {'number': number}) ?? this.base.mrpRescheduled(number);
 
   @override
   String get mrpDismissed => _m('mrpDismissed', const {}) ?? this.base.mrpDismissed;
@@ -13901,8 +13908,10 @@ const runtimeMessageKeys = <String>[
   'mrpNeededOn',
   'mrpLate',
   'mrpConvert',
+  'mrpReschedule',
   'mrpDismiss',
   'mrpConverted',
+  'mrpRescheduled',
   'mrpDismissed',
   'mrpChooseSupplier',
   'mrpNoSupplier',

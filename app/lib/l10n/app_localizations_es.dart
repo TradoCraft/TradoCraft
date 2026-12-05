@@ -8758,11 +8758,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get mrpConvert => 'Crear el pedido';
 
   @override
+  String get mrpReschedule => 'Reprogramar';
+
+  @override
   String get mrpDismiss => 'Descartar';
 
   @override
   String mrpConverted(String number) {
     return 'Pedido $number creado.';
+  }
+
+  @override
+  String mrpRescheduled(String number) {
+    return 'Pedido $number reprogramado.';
   }
 
   @override

@@ -2916,9 +2916,18 @@
   },
   "mrpLate": "Te laat",
   "mrpConvert": "Bestelling maken",
+  "mrpReschedule": "Verzetten",
   "mrpDismiss": "Verwerpen",
   "mrpConverted": "Bestelling {number} gemaakt.",
   "@mrpConverted": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "mrpRescheduled": "Bestelling {number} verzet.",
+  "@mrpRescheduled": {
     "placeholders": {
       "number": {
         "type": "String"

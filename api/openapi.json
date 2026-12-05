@@ -49739,7 +49739,14 @@
               "null"
             ],
             "format": "uuid",
-            "description": "The purchase order or production order made from it."
+            "description": "The purchase order or production order made from it (or rescheduled)."
+          },
+          "current_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
           },
           "id": {
             "type": "string",
@@ -49806,6 +49813,31 @@
             "format": "uuid"
           },
           "supplier_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "target_kind": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "target_order_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "target_order_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "target_order_status": {
             "type": [
               "string",
               "null"

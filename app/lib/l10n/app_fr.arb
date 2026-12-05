@@ -2916,9 +2916,18 @@
   },
   "mrpLate": "En retard",
   "mrpConvert": "Créer la commande",
+  "mrpReschedule": "Replanifier",
   "mrpDismiss": "Écarter",
   "mrpConverted": "Commande {number} créée.",
   "@mrpConverted": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "mrpRescheduled": "Commande {number} replanifiée.",
+  "@mrpRescheduled": {
     "placeholders": {
       "number": {
         "type": "String"

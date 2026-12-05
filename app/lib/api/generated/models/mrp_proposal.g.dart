@@ -27,14 +27,22 @@ MrpProposal _$MrpProposalFromJson(Map<String, dynamic> json) => MrpProposal(
       ? null
       : DateTime.parse(json['converted_at'] as String),
   convertedTo: json['converted_to'] as String?,
+  currentDate: json['current_date'] == null
+      ? null
+      : DateTime.parse(json['current_date'] as String),
   supplierId: json['supplier_id'] as String?,
   supplierName: json['supplier_name'] as String?,
+  targetKind: json['target_kind'] as String?,
+  targetOrderId: json['target_order_id'] as String?,
+  targetOrderNumber: json['target_order_number'] as String?,
+  targetOrderStatus: json['target_order_status'] as String?,
 );
 
 Map<String, dynamic> _$MrpProposalToJson(MrpProposal instance) =>
     <String, dynamic>{
       'converted_at': ?instance.convertedAt?.toIso8601String(),
       'converted_to': ?instance.convertedTo,
+      'current_date': ?instance.currentDate?.toIso8601String(),
       'id': instance.id,
       'kind': instance.kind,
       'late': instance.lateValue,
@@ -51,4 +59,8 @@ Map<String, dynamic> _$MrpProposalToJson(MrpProposal instance) =>
       'status': instance.status,
       'supplier_id': ?instance.supplierId,
       'supplier_name': ?instance.supplierName,
+      'target_kind': ?instance.targetKind,
+      'target_order_id': ?instance.targetOrderId,
+      'target_order_number': ?instance.targetOrderNumber,
+      'target_order_status': ?instance.targetOrderStatus,
     };

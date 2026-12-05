@@ -15552,6 +15552,12 @@ abstract class AppLocalizations {
   /// **'Create order'**
   String get mrpConvert;
 
+  /// No description provided for @mrpReschedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Reschedule'**
+  String get mrpReschedule;
+
   /// No description provided for @mrpDismiss.
   ///
   /// In en, this message translates to:
@@ -15563,6 +15569,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Order {number} created.'**
   String mrpConverted(String number);
+
+  /// No description provided for @mrpRescheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'Order {number} rescheduled.'**
+  String mrpRescheduled(String number);
 
   /// No description provided for @mrpDismissed.
   ///

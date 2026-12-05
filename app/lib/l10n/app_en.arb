@@ -4735,9 +4735,18 @@
   },
   "mrpLate": "Late",
   "mrpConvert": "Create order",
+  "mrpReschedule": "Reschedule",
   "mrpDismiss": "Dismiss",
   "mrpConverted": "Order {number} created.",
   "@mrpConverted": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "mrpRescheduled": "Order {number} rescheduled.",
+  "@mrpRescheduled": {
     "placeholders": {
       "number": {
         "type": "String"

@@ -11,8 +11,8 @@ use tradocraft_core::{audit, new_id, numbering, AppError, AppResult, CurrentUser
 use uuid::Uuid;
 
 use crate::engine::{
-    plan, BomUse, Flow, Item, Peg, PegKind, PlanError, Proposal, ProposalKind, Reason, RoutingOp,
-    Settings, Supply,
+    plan, BomUse, Flow, Item, OpenOrder, Peg, PegKind, PlanError, Proposal, ProposalKind, Reason,
+    RoutingOp, Settings, Supply, TargetOrderKind, DEFAULT_RESCHEDULE_TOLERANCE_DAYS,
 };
 use tradocraft_production::schedule::Calendar;
 use tradocraft_purchasing::suppliers::{
@@ -47,15 +47,18 @@ struct OrderDemand {
 struct PoReceipt {
     id: Uuid,
     number: String,
+    status: String,
     product_id: Uuid,
     due: Option<NaiveDate>,
     open_qty: Decimal,
+    po_line_count: i64,
 }
 
 #[derive(FromRow)]
 struct OpenBuild {
     id: Uuid,
     number: String,
+    status: String,
     product_id: Uuid,
     quantity: Decimal,
     ready: Option<NaiveDate>,
@@ -214,8 +217,9 @@ pub async fn run(
     .await?;
     // What suppliers still owe.
     let receipts: Vec<PoReceipt> = sqlx::query_as(
-        "SELECT po.id, po.number, l.product_id, po.expected_delivery_date AS due,
-                l.quantity - l.quantity_received AS open_qty
+        "SELECT po.id, po.number, po.status, l.product_id, po.expected_delivery_date AS due,
+                l.quantity - l.quantity_received AS open_qty,
+                COUNT(*) OVER (PARTITION BY po.id) AS po_line_count
          FROM purchasing.purchase_orders po
          JOIN purchasing.purchase_order_lines l ON l.purchase_order_id = po.id
          WHERE po.company_id = $1 AND po.status IN ('approved', 'sent', 'partially_received')
@@ -226,7 +230,7 @@ pub async fn run(
     .await?;
     // What is being built, and what it still takes from stock.
     let builds: Vec<OpenBuild> = sqlx::query_as(
-        "SELECT id, number, product_id, quantity, planned_ready_date AS ready
+        "SELECT id, number, status, product_id, quantity, planned_ready_date AS ready
          FROM production.production_orders
          WHERE company_id = $1 AND status IN ('released', 'in_progress')",
     )
@@ -253,6 +257,7 @@ pub async fn run(
             date: d.due,
             quantity: d.open_qty,
             peg: peg(PegKind::SalesOrder, d.order_id, &d.number, d.open_qty),
+            open_order: None,
         });
     }
     for r in &receipts {
@@ -260,6 +265,14 @@ pub async fn run(
             date: r.due.unwrap_or(today),
             quantity: r.open_qty,
             peg: peg(PegKind::PurchaseOrder, r.id, &r.number, r.open_qty),
+            open_order: Some(OpenOrder {
+                kind: TargetOrderKind::PurchaseOrder,
+                id: r.id,
+                number: r.number.clone(),
+                status: r.status.clone(),
+                current_date: r.due,
+                po_line_count: usize::try_from(r.po_line_count).unwrap_or(1),
+            }),
         });
     }
     for b in &builds {
@@ -267,6 +280,14 @@ pub async fn run(
             date: b.ready.unwrap_or(today),
             quantity: b.quantity,
             peg: peg(PegKind::ProductionOrder, b.id, &b.number, b.quantity),
+            open_order: Some(OpenOrder {
+                kind: TargetOrderKind::ProductionOrder,
+                id: b.id,
+                number: b.number.clone(),
+                status: b.status.clone(),
+                current_date: b.ready,
+                po_line_count: 1,
+            }),
         });
     }
     for c in &components {
@@ -276,6 +297,7 @@ pub async fn run(
             date: c.needed.unwrap_or(today),
             quantity: c.remaining,
             peg: peg(PegKind::ProductionOrder, c.id, &c.number, c.remaining),
+            open_order: None,
         });
     }
 
@@ -507,6 +529,7 @@ pub async fn run(
             horizon_end,
             calendars,
             supplier_calendars,
+            reschedule_tolerance_days: DEFAULT_RESCHEDULE_TOLERANCE_DAYS,
         },
     )
     .map_err(|err| match err {
@@ -574,8 +597,9 @@ async fn insert_proposal(
     sqlx::query(
         "INSERT INTO mrp.proposals
             (id, company_id, run_id, product_id, kind, quantity, need_date, order_date, late,
-             supplier_id, reason, pegging)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
+             supplier_id, reason, pegging, target_kind, target_order_id, target_order_number,
+             target_order_status, current_due_date)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)",
     )
     .bind(new_id())
     .bind(company)
@@ -584,6 +608,8 @@ async fn insert_proposal(
     .bind(match p.kind {
         ProposalKind::Purchase => "purchase",
         ProposalKind::Production => "production",
+        ProposalKind::RescheduleIn => "reschedule_in",
+        ProposalKind::RescheduleOut => "reschedule_out",
     })
     .bind(p.quantity)
     .bind(p.need_date)
@@ -595,6 +621,14 @@ async fn insert_proposal(
         Reason::SafetyStock => "safety_stock",
     })
     .bind(serde_json::to_value(&p.pegging).map_err(|e| AppError::Internal(e.into()))?)
+    .bind(p.target_kind.map(|k| match k {
+        TargetOrderKind::PurchaseOrder => "purchase_order",
+        TargetOrderKind::ProductionOrder => "production_order",
+    }))
+    .bind(p.target_order_id)
+    .bind(&p.target_order_number)
+    .bind(&p.target_order_status)
+    .bind(p.current_date)
     .execute(conn)
     .await?;
     Ok(())

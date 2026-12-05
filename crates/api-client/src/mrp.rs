@@ -30,6 +30,16 @@ pub struct MrpProposal {
     pub supplier_id: Option<Uuid>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub supplier_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_kind: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_order_id: Option<Uuid>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_order_number: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_order_status: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub current_date: Option<chrono::NaiveDate>,
 }
 
 /// What a proposed quantity is for.

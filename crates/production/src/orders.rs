@@ -425,7 +425,7 @@ const BY_RANK: [&str; 5] = [
 /// otherwise `in_planning`. The promised date is the latest planned-ready date once every open
 /// production order has one. The order only moves forward, and a cancelled or shipped order is left
 /// alone.
-pub(crate) async fn sync_order_status(
+pub async fn sync_order_status(
     conn: &mut PgConnection,
     user: &CurrentUser,
     order_id: Uuid,

@@ -179,6 +179,8 @@ class _MrpPageState extends ConsumerState<MrpPage> {
         supplier = await _chooseSupplier();
         if (supplier == null || !mounted) return;
       }
+      final isReschedule =
+          p.kind == 'reschedule_in' || p.kind == 'reschedule_out';
       final r = await ref
           .read(apiProvider)
           .mrp
@@ -187,7 +189,11 @@ class _MrpPageState extends ConsumerState<MrpPage> {
             body: MrpConvertInput(supplierId: supplier),
           );
       messenger?.showSnackBar(
-        SnackBar(content: Text(l.mrpConverted(r.number))),
+        SnackBar(
+          content: Text(
+            isReschedule ? l.mrpRescheduled(r.number) : l.mrpConverted(r.number),
+          ),
+        ),
       );
       if (mounted) _reload();
     } on DioException catch (e) {
@@ -380,25 +386,31 @@ class _MrpPageState extends ConsumerState<MrpPage> {
     final locale = Localizations.localeOf(context).toString();
     final fmt = DateFormat('EEE d MMM', locale);
     final scheme = Theme.of(context).colorScheme;
+    final isPurchase =
+        p.kind == 'purchase' || p.targetKind == 'purchase_order';
+    final isReschedule =
+        p.kind == 'reschedule_in' || p.kind == 'reschedule_out';
     final canAct = perms.contains(
-      p.kind == 'purchase' ? 'purchasing.write' : 'production.write',
+      isPurchase ? 'purchasing.write' : 'production.write',
     );
     final pegs = p.pegging.map((e) => _peg(l, e)).toSet().toList();
     return ListTile(
       key: ValueKey('mrp-${p.id}'),
       leading: Icon(
-        p.kind == 'purchase'
-            ? Icons.shopping_cart_outlined
-            : Icons.build_outlined,
-        semanticLabel: p.kind == 'purchase'
-            ? l.mrpKindPurchase
-            : l.mrpKindProduction,
+        isPurchase ? Icons.shopping_cart_outlined : Icons.build_outlined,
+        semanticLabel: isPurchase ? l.mrpKindPurchase : l.mrpKindProduction,
       ),
       title: Text('${p.productCode} · ${p.productName}'),
       subtitle: Wrap(
         spacing: 12,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
+          if (p.targetOrderNumber != null)
+            Text(
+              p.currentDate != null
+                  ? '${p.targetOrderNumber}: ${fmt.format(p.currentDate!)} → ${fmt.format(p.needDate)}'
+                  : '${p.targetOrderNumber} → ${fmt.format(p.needDate)}',
+            ),
           Text(l.mrpOrderBy(fmt.format(p.orderDate))),
           Text(l.mrpNeededOn(fmt.format(p.needDate))),
           if (p.supplierName != null) Text(p.supplierName!),
@@ -438,7 +450,7 @@ class _MrpPageState extends ConsumerState<MrpPage> {
             FilledButton.tonal(
               key: ValueKey('mrp-convert-${p.id}'),
               onPressed: () => _convert(p),
-              child: Text(l.mrpConvert),
+              child: Text(isReschedule ? l.mrpReschedule : l.mrpConvert),
             ),
             IconButton(
               key: ValueKey('mrp-dismiss-${p.id}'),
@@ -452,7 +464,7 @@ class _MrpPageState extends ConsumerState<MrpPage> {
       onTap: p.convertedTo == null
           ? null
           : () => context.push(
-              p.kind == 'purchase'
+              isPurchase
                   ? '/purchase-orders/${p.convertedTo}'
                   : '/production/${p.convertedTo}',
             ),

@@ -8714,11 +8714,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrpConvert => 'Create order';
 
   @override
+  String get mrpReschedule => 'Reschedule';
+
+  @override
   String get mrpDismiss => 'Dismiss';
 
   @override
   String mrpConverted(String number) {
     return 'Order $number created.';
+  }
+
+  @override
+  String mrpRescheduled(String number) {
+    return 'Order $number rescheduled.';
   }
 
   @override

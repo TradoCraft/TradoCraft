@@ -8754,11 +8754,19 @@ class AppLocalizationsNl extends AppLocalizations {
   String get mrpConvert => 'Bestelling maken';
 
   @override
+  String get mrpReschedule => 'Verzetten';
+
+  @override
   String get mrpDismiss => 'Verwerpen';
 
   @override
   String mrpConverted(String number) {
     return 'Bestelling $number gemaakt.';
+  }
+
+  @override
+  String mrpRescheduled(String number) {
+    return 'Bestelling $number verzet.';
   }
 
   @override

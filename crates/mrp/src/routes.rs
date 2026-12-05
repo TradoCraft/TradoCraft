@@ -76,34 +76,40 @@ pub struct MrpProposal {
     pub pegging: serde_json::Value,
     /// `open`, `converted`, `dismissed` or `superseded` (a later run replaced it).
     pub status: String,
-    /// The purchase order or production order made from it.
+    /// The purchase order or production order made from it (or rescheduled).
     pub converted_to: Option<Uuid>,
     pub converted_at: Option<DateTime<Utc>>,
+    #[schema(required = false)]
+    pub target_kind: Option<String>,
+    #[schema(required = false)]
+    pub target_order_id: Option<Uuid>,
+    #[schema(required = false)]
+    pub target_order_number: Option<String>,
+    #[schema(required = false)]
+    pub target_order_status: Option<String>,
+    #[sqlx(rename = "current_due_date")]
+    #[schema(required = false)]
+    pub current_date: Option<NaiveDate>,
 }
 
 const SELECT_PROPOSAL: &str = "SELECT p.id, p.run_id, r.number AS run_number, p.product_id,
         pr.code AS product_code, pr.name AS product_name, p.kind, p.quantity, p.need_date,
         p.order_date, p.late, p.supplier_id, s.name AS supplier_name, p.reason, p.pegging,
-        p.status, p.converted_to, p.converted_at
+        p.status, p.converted_to, p.converted_at, p.target_kind, p.target_order_id,
+        p.target_order_number, p.target_order_status, p.current_due_date
     FROM mrp.proposals p
     JOIN mrp.runs r ON r.id = p.run_id
     JOIN products.products pr ON pr.id = p.product_id
     LEFT JOIN purchasing.suppliers s ON s.id = p.supplier_id";
 
-/// Who may see proposals: the kinds they may read. Production sees what is built, purchasing what
-/// is bought.
-fn readable_kinds(user: &CurrentUser) -> AppResult<Vec<String>> {
-    let mut kinds = Vec::new();
-    if user.can(Permission::PurchasingRead) {
-        kinds.push("purchase".to_string());
-    }
-    if user.can(Permission::ProductionRead) {
-        kinds.push("production".to_string());
-    }
-    if kinds.is_empty() {
+/// Ensures the caller may read at least one of purchasing or production proposals.
+fn check_readable(user: &CurrentUser) -> AppResult<(bool, bool)> {
+    let can_buy = user.can(Permission::PurchasingRead);
+    let can_build = user.can(Permission::ProductionRead);
+    if !can_buy && !can_build {
         user.require(Permission::ProductionRead)?;
     }
-    Ok(kinds)
+    Ok((can_buy, can_build))
 }
 
 #[derive(Debug, Default, Deserialize, ToSchema)]
@@ -153,7 +159,7 @@ async fn list_runs(
     State(state): State<AppState>,
     user: CurrentUser,
 ) -> AppResult<Json<Vec<MrpRun>>> {
-    readable_kinds(&user)?;
+    check_readable(&user)?;
     Ok(Json(
         sqlx::query_as(
             "SELECT id, number, planned_on, horizon_days, proposals, created_at
@@ -189,7 +195,7 @@ async fn list_proposals(
     user: CurrentUser,
     Query(p): Query<ProposalParams>,
 ) -> AppResult<Json<Vec<MrpProposal>>> {
-    let kinds = readable_kinds(&user)?;
+    let (can_buy, can_build) = check_readable(&user)?;
     let status = match p.status.as_deref().unwrap_or("open") {
         "all" => None,
         s @ ("open" | "converted" | "dismissed" | "superseded") => Some(s.to_string()),
@@ -198,7 +204,10 @@ async fn list_proposals(
         }
     };
     if let Some(k) = p.kind.as_deref()
-        && !matches!(k, "purchase" | "production")
+        && !matches!(
+            k,
+            "purchase" | "production" | "reschedule_in" | "reschedule_out"
+        )
     {
         return Err(AppError::Validation(format!("unknown kind {k}")));
     }
@@ -221,19 +230,24 @@ async fn list_proposals(
             "{SELECT_PROPOSAL}
              WHERE p.company_id = $1 AND ($2::text IS NULL OR p.status = $2)
                AND ($3::text IS NULL OR p.kind = $3) AND ($4::uuid IS NULL OR p.product_id = $4)
-               AND ($5::uuid IS NULL OR p.run_id = $5) AND p.kind = ANY($6)
-               AND ($7::uuid IS NULL OR (p.order_date, p.need_date, pr.code, p.id) > (
+               AND ($5::uuid IS NULL OR p.run_id = $5)
+               AND (
+                    ($6 AND (p.kind = 'purchase' OR (p.kind IN ('reschedule_in', 'reschedule_out') AND p.target_kind = 'purchase_order')))
+                    OR ($7 AND (p.kind = 'production' OR (p.kind IN ('reschedule_in', 'reschedule_out') AND p.target_kind = 'production_order')))
+               )
+               AND ($8::uuid IS NULL OR (p.order_date, p.need_date, pr.code, p.id) > (
                     SELECT a.order_date, a.need_date, ap.code, a.id
                     FROM mrp.proposals a JOIN products.products ap ON ap.id = a.product_id
-                    WHERE a.id = $7 AND a.company_id = $1))
-             ORDER BY p.order_date, p.need_date, pr.code, p.id LIMIT $8"
+                    WHERE a.id = $8 AND a.company_id = $1))
+             ORDER BY p.order_date, p.need_date, pr.code, p.id LIMIT $9"
         )))
         .bind(user.company_id)
         .bind(status)
         .bind(p.kind)
         .bind(p.product_id)
         .bind(p.run_id)
-        .bind(kinds)
+        .bind(can_buy)
+        .bind(can_build)
         .bind(p.after)
         .bind(p.limit.unwrap_or(100).clamp(1, 500))
         .fetch_all(&state.db)
@@ -262,16 +276,21 @@ struct Locked {
     supplier_id: Option<Uuid>,
     status: String,
     run_number: String,
+    target_kind: Option<String>,
+    target_order_id: Option<Uuid>,
+    target_order_status: Option<String>,
+    current_due_date: Option<NaiveDate>,
 }
 
-/// Locks an open proposal and checks who may act on it: a purchase proposal needs purchasing
-/// rights, a production proposal production rights.
+/// Locks an open proposal and checks who may act on it: a purchase proposal (or PO reschedule)
+/// needs purchasing rights, a production proposal (or MO reschedule) production rights.
 async fn lock_open(conn: &mut PgConnection, user: &CurrentUser, id: Uuid) -> AppResult<Locked> {
     // After a run in progress, which may have replaced the proposal; and before the next run.
     lock_company(conn, user.company_id).await?;
     let p: Locked = sqlx::query_as(
         "SELECT p.kind, p.product_id, p.quantity, p.need_date, p.order_date, p.supplier_id,
-                p.status, r.number AS run_number
+                p.status, r.number AS run_number, p.target_kind, p.target_order_id,
+                p.target_order_status, p.current_due_date
          FROM mrp.proposals p JOIN mrp.runs r ON r.id = p.run_id
          WHERE p.id = $1 AND p.company_id = $2 FOR UPDATE OF p",
     )
@@ -280,7 +299,8 @@ async fn lock_open(conn: &mut PgConnection, user: &CurrentUser, id: Uuid) -> App
     .fetch_optional(&mut *conn)
     .await?
     .ok_or(AppError::NotFound("proposal"))?;
-    user.require(if p.kind == "purchase" {
+    let is_purchasing = p.kind == "purchase" || p.target_kind.as_deref() == Some("purchase_order");
+    user.require(if is_purchasing {
         Permission::PurchasingWrite
     } else {
         Permission::ProductionWrite
@@ -327,7 +347,9 @@ async fn convert_proposal(
     let mut tx = state.db.begin().await?;
     let p = lock_open(&mut tx, &user, id).await?;
     let note = format!("From the planning run {}", p.run_number);
-    let (to, number) = if p.kind == "purchase" {
+    let (to, number) = if p.kind == "reschedule_in" || p.kind == "reschedule_out" {
+        apply_reschedule(&mut tx, &user, &p).await?
+    } else if p.kind == "purchase" {
         let supplier = input.supplier_id.or(p.supplier_id).ok_or_else(|| {
             AppError::Validation("the product has no preferred supplier: choose one".into())
         })?;
@@ -409,6 +431,132 @@ async fn convert_proposal(
         converted_to: to,
         number,
     }))
+}
+
+/// Applies a `reschedule_in` or `reschedule_out` proposal after verifying at write time that the
+/// target order still has the recorded `status` and due date (ADR 0106).
+async fn apply_reschedule(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    p: &Locked,
+) -> AppResult<(Uuid, String)> {
+    let target_id = p.target_order_id.ok_or(AppError::Validation(
+        "reschedule proposal has no target order".into(),
+    ))?;
+    let expected_status = p
+        .target_order_status
+        .as_deref()
+        .ok_or(AppError::Validation(
+            "reschedule proposal has no recorded status".into(),
+        ))?;
+    match p.target_kind.as_deref() {
+        Some("purchase_order") => {
+            let (number, status, current_due): (String, String, Option<NaiveDate>) =
+                sqlx::query_as(
+                    "SELECT number, status, expected_delivery_date
+                 FROM purchasing.purchase_orders
+                 WHERE id = $1 AND company_id = $2 FOR UPDATE",
+                )
+                .bind(target_id)
+                .bind(user.company_id)
+                .fetch_optional(&mut *conn)
+                .await?
+                .ok_or(AppError::NotFound("purchase order"))?;
+            if status != expected_status || current_due != p.current_due_date {
+                return Err(AppError::Conflict(
+                    "the purchase order changed since the planning run; run MRP again".into(),
+                ));
+            }
+            sqlx::query(
+                "UPDATE purchasing.purchase_orders
+                 SET expected_delivery_date = $3, updated_at = now()
+                 WHERE id = $1 AND company_id = $2",
+            )
+            .bind(target_id)
+            .bind(user.company_id)
+            .bind(p.need_date)
+            .execute(&mut *conn)
+            .await?;
+            audit::record(
+                conn,
+                user,
+                "purchase_order",
+                target_id,
+                "rescheduled",
+                serde_json::json!({
+                    "number": number,
+                    "from": current_due,
+                    "to": p.need_date,
+                    "run": p.run_number,
+                }),
+            )
+            .await?;
+            Ok((target_id, number))
+        }
+        Some("production_order") => {
+            let (number, status, current_due, planned_start, order_id): (
+                String,
+                String,
+                Option<NaiveDate>,
+                Option<NaiveDate>,
+                Option<Uuid>,
+            ) = sqlx::query_as(
+                "SELECT number, status, planned_ready_date, planned_start_date, order_id
+                 FROM production.production_orders
+                 WHERE id = $1 AND company_id = $2 FOR UPDATE",
+            )
+            .bind(target_id)
+            .bind(user.company_id)
+            .fetch_optional(&mut *conn)
+            .await?
+            .ok_or(AppError::NotFound("production order"))?;
+            if status != expected_status || current_due != p.current_due_date {
+                return Err(AppError::Conflict(
+                    "the production order changed since the planning run; run MRP again".into(),
+                ));
+            }
+            if let Some(start) = planned_start
+                && p.need_date < start
+            {
+                return Err(AppError::Conflict(format!(
+                    "cannot reschedule production order {number} ready date ({}) before its planned start date ({start})",
+                    p.need_date
+                )));
+            }
+            sqlx::query(
+                "UPDATE production.production_orders
+                 SET planned_ready_date = $3, updated_at = now()
+                 WHERE id = $1 AND company_id = $2",
+            )
+            .bind(target_id)
+            .bind(user.company_id)
+            .bind(p.need_date)
+            .execute(&mut *conn)
+            .await?;
+            if let Some(sales_order_id) = order_id {
+                tradocraft_production::orders::sync_order_status(conn, user, sales_order_id)
+                    .await?;
+            }
+            audit::record(
+                conn,
+                user,
+                "production_order",
+                target_id,
+                "rescheduled",
+                serde_json::json!({
+                    "number": number,
+                    "from": current_due,
+                    "to": p.need_date,
+                    "run": p.run_number,
+                }),
+            )
+            .await?;
+            Ok((target_id, number))
+        }
+        _ => Err(AppError::Validation(
+            "reschedule proposal has an unknown target kind".into(),
+        )),
+    }
 }
 
 /// Dismisses an open proposal: it stays in the list of dismissed ones and is not proposed again

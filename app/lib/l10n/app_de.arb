@@ -2916,9 +2916,18 @@
   },
   "mrpLate": "Verspätet",
   "mrpConvert": "Auftrag anlegen",
+  "mrpReschedule": "Umplanen",
   "mrpDismiss": "Verwerfen",
   "mrpConverted": "Auftrag {number} angelegt.",
   "@mrpConverted": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "mrpRescheduled": "Auftrag {number} umgeplant.",
+  "@mrpRescheduled": {
     "placeholders": {
       "number": {
         "type": "String"

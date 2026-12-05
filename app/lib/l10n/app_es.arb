@@ -2916,9 +2916,18 @@
   },
   "mrpLate": "Con retraso",
   "mrpConvert": "Crear el pedido",
+  "mrpReschedule": "Reprogramar",
   "mrpDismiss": "Descartar",
   "mrpConverted": "Pedido {number} creado.",
   "@mrpConverted": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "mrpRescheduled": "Pedido {number} reprogramado.",
+  "@mrpRescheduled": {
     "placeholders": {
       "number": {
         "type": "String"
