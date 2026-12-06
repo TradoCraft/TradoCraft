@@ -1,0 +1,111 @@
+# Upgrading and verifying releases
+
+**Purpose.** Verify that what you download is what the project published, and move an installation to a newer release without losing data. Background: [docs/RELEASING.md](https://github.com/TradoCraft/TradoCraft/blob/main/docs/RELEASING.md) and the [changelog](https://github.com/TradoCraft/TradoCraft/blob/main/CHANGELOG.md).
+
+## Versions and pinning
+
+TradoCraft uses semantic versioning: a release is the git tag `vX.Y.Z`. One version covers the whole product (API, worker, portal server, web UI, Flutter app and Docker images).
+
+- Before 1.0.0 a **minor** release (0.x.0) may contain breaking changes to the HTTP API, the database schema, configuration variables and the deployment files. They are marked **Breaking** in the changelog, with manual steps where needed.
+- A **patch** release (0.x.y) contains only backwards-compatible bug and security fixes. It adds no features, changes no configuration and needs no migration that cannot run unattended.
+- Images are tagged `X.Y.Z` and `X.Y`. Pin `0.6` (for example `tradocraft-backend:0.6`) to receive patch releases only; pin `0.5.1` to stay exactly there. There is no `latest` tag: always name a version.
+- Compose reads the tag from `TRADOCRAFT_VERSION` (default: the release the Compose file belongs to). Set it in `.env`.
+- For a deployment you can pin the image digest that verification printed (`image: ghcr.io/tradocraft/tradocraft-backend@sha256:...`).
+
+Database migrations only move forward. **There is no supported downgrade.** Going back means restoring a backup ([[Backup-and-Restore]]).
+
+## Verify a download
+
+Releases are signed with [cosign](https://docs.sigstore.dev/cosign/overview/) in keyless mode: the release workflow proves its identity to Sigstore and the signatures are logged in the public Rekor log. There is no key to manage. Images are signed by digest; `SHA256SUMS` is signed as a file and its bundle `SHA256SUMS.sigstore.json` is attached to the release. The release files are `docker-compose.yml`, `tradocraft-windows-x64.zip`, the Windows demo files, `SHA256SUMS` and `SHA256SUMS.sigstore.json`.
+
+**Prerequisite:** `cosign` installed.
+
+Verify the images (replace `X.Y.Z`; the identity is this repository's release workflow on that tag):
+
+```bash
+cosign verify ghcr.io/tradocraft/tradocraft-backend:X.Y.Z \
+  --certificate-identity-regexp '^https://github\.com/TradoCraft/TradoCraft/\.github/workflows/release\.yml@refs/tags/vX\.Y\.Z$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+The same command works for `tradocraft-web`. Verify the downloaded files:
+
+```bash
+cosign verify-blob SHA256SUMS --bundle SHA256SUMS.sigstore.json \
+  --certificate-identity-regexp '^https://github\.com/TradoCraft/TradoCraft/\.github/workflows/release\.yml@refs/tags/vX\.Y\.Z$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+sha256sum --check --ignore-missing SHA256SUMS    # on Windows: Get-FileHash -Algorithm SHA256 <file>
+```
+
+Both `cosign` commands must succeed and print a verified result, and `sha256sum` must say `OK` for every file you downloaded. The repository owner in the identity is written as in the GitHub URL (`TradoCraft`); the image path in the registry is lower case.
+
+Notes from the release document: Windows binaries are not Authenticode-signed, so SmartScreen may warn when the demo or the app starts; the checksum signature is the integrity check. Not yet verified in practice: the signing steps had not run on a real tag when the document was written. Check them on your first release and tell the project if a command fails.
+
+## Upgrade procedure
+
+1. **Read the changelog** for every version between yours and the target. Look for **Breaking** items under *Changed* and *Removed*, and for the *Upgrade notes* section of each version. Examples of what to look for: a configuration variable that now stops the start (for example `CORS_ALLOWED_ORIGINS=*` with `AUTH_MODE=dev` or a live environment), a deployment file change (for example `POSTGRES_PASSWORD` no longer has a default), a changed database major version in a development file.
+2. **Back up** and verify the backup:
+
+   ```bash
+   scripts/backupctl backup
+   scripts/backupctl verify latest
+   ```
+
+3. **Rehearse on a clone** (recommended for minor releases): clone live into a test environment, start the new build against it and run the checks of step 6 ([[Environments-and-Testing]]). The new instance migrates the clone at start.
+4. **Update the version and the deployment files.** Download the release's `docker-compose.yml` and compare it with yours (keep your own settings), verify it as above, and set the version:
+
+   ```bash
+   sed -i 's/^TRADOCRAFT_VERSION=.*/TRADOCRAFT_VERSION=X.Y.Z/' .env    # or add the line
+   ```
+
+   If you keep your own copy of the document templates, merge the changes of the new `templates/` into it ([[Document-Templates]]).
+5. **Pull and start:**
+
+   ```bash
+   docker compose pull
+   docker compose up -d
+   ```
+
+   The API applies the pending migrations at start, before it listens. The portal server never migrates and the worker starts after the API is healthy, so all three must run the same version. If you run the programs without Docker, start the API first; `tradocraft-api migrate` applies the pending migrations and exits.
+6. **Verify:**
+
+   ```bash
+   docker compose ps                                         # db, api and portal-api healthy
+   curl --fail http://127.0.0.1:8080/health                  # prints: ok
+   curl http://127.0.0.1:8080/api/v1/meta/environment        # the version field shows the new version
+   docker compose logs api | tail                            # no migration error
+   ```
+
+   In the app sign in, open a recent quotation and an attachment, and check that an administrator sees no worker warning. Then take a new backup.
+
+If it goes wrong, stop the programs, restore the backup you took in step 2 together with the old version tag, and report the problem. Do not try to run an older program against a migrated database.
+
+## A failed migration
+
+The API migrates at start and stops with the error `running migrations` when a migration fails. Its log shows the cause; the database keeps the migrations that completed. The one failure that the project documents is a checksum mismatch:
+
+```
+migration 20270103000001 was previously applied but has been modified
+```
+
+sqlx stores a checksum of every applied migration file and refuses to start when an applied file no longer matches. Migration files are frozen: never edit a file under `migrations/`, even a comment. This particular error affected databases that applied migrations `20270103000001` to `20270106000001` while the repository was at commit `92c6bb2`; databases created from the original files are unaffected. If you see it:
+
+1. Stop the API and the worker.
+2. Back up first: `pg_dump -Fc "$DATABASE_URL" -f tradocraft-before-checksum-fix.dump`.
+3. Follow the steps of the [migration checksum runbook](https://github.com/TradoCraft/TradoCraft/blob/main/docs/runbooks/sqlx-migration-checksums.md). It compares the stored checksums with the two known file versions and updates only the affected rows. If the stored checksum equals **neither** version, stop: the file was changed in some other way and you must not run the update.
+4. Start the API again; it validates every checksum and applies what is still pending.
+
+Any other migration error: do not edit the database by hand. Keep the log, restore the backup and report it.
+
+## Common problems
+
+| Symptom | Cause and fix |
+|---|---|
+| Compose refuses to start: `set POSTGRES_PASSWORD` | The password has no default. Put `POSTGRES_PASSWORD=...` in `.env`. An existing `pgdata` volume keeps the password it was created with. |
+| The API stops at start naming `CORS_ALLOWED_ORIGINS` | A wildcard `*` is refused with `AUTH_MODE=dev` or in a live environment. List the origins explicitly. |
+| The API fails with `was previously applied but has been modified` | See "A failed migration". |
+| The portal server stops with an error about a missing table or `portal_url` | It started before the API migrated, or runs an older version. Start the API first and keep the versions equal. |
+| `cosign verify` fails | Check the version in the identity, the issuer and the image path. Do not run an image that does not verify. |
+| `sha256sum` reports `FAILED` | The download is damaged or changed. Download it again. |
+
+Related: [[Install-with-Docker]], [[Troubleshooting]], [[Integrator-Guide]].

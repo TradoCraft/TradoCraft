@@ -1,0 +1,196 @@
+# Getting started
+
+This page shows you how to sign in, find your way around, and use the things every screen has in common: lists, forms, notes and what happens when a colleague edits the same record. Back to the [[User-Guide]].
+
+## How do I sign in?
+
+1. Open TradoCraft: the app on your computer or phone, or the web address your administrator gave you.
+2. On the sign-in screen, choose how you sign in and click **Sign in**. While it works you see "Signing in...".
+3. After signing in you land on the **Overview**.
+
+Tips:
+
+- Your administrator decides how people sign in at your company. The sign-in screen has the fields **Server**, and either **Development user** with an **E-mail** field, or **Access token**.
+- If the screen says "This server has no company yet" and offers **Set up a new company**, nobody has set up the system yet. Tell your administrator.
+- If you are signed in but see "Your account has no access to any section yet. Ask an administrator", your account has no role yet. See [[Users-Roles-and-Modules]].
+
+> Not documented yet: the exact screens of single sign-on (company login) differ per company and are not described here.
+
+## How do I find my way around?
+
+The top bar and the menu beside the page are the same on every screen.
+
+### The application switcher and the menu
+
+1. Click the **Switch application** button (a grid icon) in the top bar. A window titled **Applications** opens.
+2. Click a group: **Sales**, **Service**, **Operations**, **Master data**, **Back office** or **Insight**.
+3. The menu beside the page now shows the entries of that group. Click an entry to open it.
+
+What is in each group:
+
+| Group | Entries |
+|---|---|
+| Sales | Opportunities, Quotations, Configurator, Orders, Deliveries |
+| Service | Helpdesk, Knowledge base, Repairs, Receiving, Repair intake, Jobs |
+| Operations | Production, Shipping requests, Stock, Planning |
+| Master data | Customers, Products, Price lists |
+| Back office | Purchasing, Finance |
+| Insight | Reports, To-dos, Administration |
+
+You only see the groups and entries you may use. On a narrow screen (a phone) the menu is a drawer: click the **Menu** button to open it. It closes by itself when you pick an entry, or press Esc.
+
+Throughout this guide, a path such as **Sales > Quotations** means: switch to the **Sales** group, then click **Quotations**.
+
+### Tabs
+
+Records open in tabs below the top bar. The first tab is the **Overview**. If you close a tab that has changes you have not saved, TradoCraft asks "Unsaved changes. This tab has unsaved changes. Close it and discard them?".
+
+### Search everything
+
+1. Click the search button in the top bar (its tooltip shows the shortcut), or press **Ctrl+K**.
+2. Type in the box "Search records and sections". You can find customers, orders, tickets and more, and also jump to a section ("Go to").
+3. Pick a result to open it.
+
+If nothing matches you see "No results for ...".
+
+### Notifications
+
+The bell in the top bar shows a number when something needs your attention. Click it to see the list, then click an entry to go there. It can show:
+
+- overdue, open and due-today to-dos (see [[To-Do]]),
+- new messages on records you follow, and activities that are due (see "Notes, followers and activities" below),
+- for administrators: "The background worker is down". That means mail is neither sent nor fetched. Tell your administrator at once.
+
+When there is nothing to see, the bell says "Nothing needs your attention".
+
+### Your profile menu
+
+Click your profile badge (top right). The menu has:
+
+- **New to-do** (if you use to-dos),
+- **Tutorial**,
+- **User preferences** (including keyboard shortcuts),
+- **Language**: **Device language**, or one of the available languages,
+- **Theme**: **System**, **Light** or **Dark**,
+- **Sign out**.
+
+#### How do I change the language?
+
+Profile menu > pick a language under **Language**. The screen changes at once. **Device language** follows your computer or phone. This changes only what you see; the language of a customer or a ticket is a separate setting on that record.
+
+#### How do I switch to dark mode?
+
+Profile menu > **Theme** > **Dark**. Choose **System** to follow your device, or **Light** to go back. (On the lighter web page at `/app/`, the top bar has a **Dark mode** / **Light mode** button instead.)
+
+### Keyboard shortcuts
+
+Press **Ctrl+/** to see all shortcuts. A few useful ones: **Ctrl+K** search, **Ctrl+S** save, **Esc** cancel or leave, **Shift+T** a new to-do. Hold **Alt** to see a letter on every button; press that letter to use the button.
+
+## The Overview
+
+Click **Overview** (first tab) to see cards with your work. Which cards you get depends on your rights:
+
+- **Open tabs**: your open tabs. Click one to go to it.
+- **To-do**: a summary of your to-dos.
+- **Helpdesk**: the latest open tickets (number and subject).
+- **Quotations**: the latest quotations.
+- **Purchase orders**: the latest purchase orders.
+
+Click an entry to open it, or **See all** to open the full list.
+
+## How do lists work?
+
+Most screens start with a list: customers, quotations, tickets and so on.
+
+### Search
+
+Type in the **Search** box above the list. The list narrows as you type. Searching ignores accents.
+
+### Sort
+
+Click a column heading to sort by it. Click again for the opposite order, and a third time to remove the sorting. Hold **Shift** while clicking to add a second sort column (up to three). Not every column can be sorted.
+
+### Choose and resize columns
+
+On wide screens, the **Columns** menu lets you show or hide columns, and **Reset layout** puts everything back. Drag the edge of a heading to resize a column. Your choices are remembered for you.
+
+### Filters
+
+1. Open the **Filters** menu next to the search box.
+2. Tick the values you want, for example **Status: Draft**.
+3. Each active filter shows as a chip next to the search box. Click the chip's remove button to drop it. **Clear filters** removes all of them.
+
+Several values of one filter mean "or". Different filters mean "and". Filters exist on some lists only. For example, **Customers** can be filtered by **Status** (Active or inactive), **Quotations** by **Status**.
+
+### Favourites (saved views)
+
+A favourite saves your current search and filters under a name.
+
+1. Set up the search and filters you use often.
+2. Open the **Filters** menu > **Favourites** > **Save current view as favourite** and type a **Favourite name**.
+3. Later, open the menu and click the favourite to apply it. The delete button next to it removes it.
+
+Favourites belong to you and to the device you saved them on. The section is not shown on lists that do not support it.
+
+### Group by
+
+On lists that offer it (**Customers**, **Quotations**, **Products**), open the **Filters** menu and pick **Group by** > for example **Status**. The list then shows collapsed groups with a row count. Click a group to open it; **Load more** shows further rows. Choose **None** to go back to the plain list.
+
+### Selecting several rows
+
+On lists that allow it, tick the box at the start of a row, or **Select all loaded rows** in the header. Hold Shift to select a range. A bar shows "{count} selected" with the actions you can apply to all of them, and **Clear selection** to start over.
+
+### Load more
+
+Lists load in pages. Click **Load more** at the bottom to see more rows.
+
+## How do forms work?
+
+- Fill in the fields. Fields marked as required must be filled before you can save.
+- Click **Save** (or press **Ctrl+S**). Some screens say **Save draft** or **Save changes**.
+- Click **Cancel** to leave without saving.
+- Phone numbers: include the country code, for example +32 475 12 34 56.
+- Many records have a document language. Texts such as quotations and e-mails are produced in that language.
+
+## Notes, followers and activities (chatter)
+
+Customers, opportunities, quotations and orders have a **Chatter** panel. It is the shared notebook of the record. (Tickets have their own conversation: see [[Helpdesk-Daily-Work]].) Only colleagues see it. Customers never see it.
+
+### How do I write a note?
+
+1. Open the record and find the **Chatter** panel.
+2. Type in the box "Write a note...".
+3. Click **Post**.
+
+You can **Edit** or **Delete** your own note for 15 minutes after you posted it. The panel also shows automatic entries, for example "Jo changed Status: draft to sent". Click **Show older** to read further back. If it cannot load, click **Retry**.
+
+### How do I follow a record?
+
+Click **Follow**. The button then says **Following** and the record shows how many followers it has. New messages on followed records appear in your notifications bell.
+
+### How do I schedule an activity?
+
+An activity is a reminder for yourself or a colleague, such as "call back on Friday", that everyone on the record can see.
+
+1. In the **Activities** part of the panel, click **Schedule activity**.
+2. Choose the kind: **To do**, **Call**, **E-mail** or **Meeting**.
+3. Fill in **Summary**, **Assigned to**, **Due** and, if you wish, a **Note**.
+4. Save it.
+
+When it is done, click **Mark done**. You can add "What came of it?" (optional). Late activities are marked **Overdue**.
+
+## What if a colleague edits the same record?
+
+TradoCraft does not lock records. Instead it tells you.
+
+- **Live updates.** When a colleague saves a record you have open, you see "Updated by {name}. Reload to see the latest changes." Click **Reload** to see their changes.
+- **Save refused.** If you try to save an older version, nothing is overwritten. You see "Someone else saved changes to this record. Reload to see their changes before saving again." Click **Reload**, check what changed, and make your edit again if needed.
+- **Tickets are smarter.** On a ticket, the changes of a colleague are merged into your form. If you and a colleague changed the same field, a **Compare** button opens a window that shows your value and theirs for each field so you can pick one. You also see who is viewing the ticket and who is replying. See [[Helpdesk-Daily-Work]].
+
+Tip: if your screen says someone else changed a record, always reload before you continue. It is the only way to see their work.
+
+## Where do I get help?
+
+- The **Tutorial** in the profile menu.
+- The videos listed in the [[User-Guide]].
+- Your administrator, and [[Troubleshooting]].

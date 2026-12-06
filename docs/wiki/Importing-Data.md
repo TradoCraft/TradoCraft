@@ -1,0 +1,149 @@
+# Importing data
+
+**Purpose.** Load the company's existing data (customers, products, prices, stock, open orders, open tickets) into TradoCraft, and run the cutover safely. The columns of each entity are in [[Import-Entity-Reference]].
+
+## How the importer behaves
+
+These rules are the same for every entity ([ADR 0029](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0029-csv-export-import.md), [ADR 0067](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0067-data-import-framework.md), [ADR 0100](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0100-import-translations-zone-prices-price-list-items.md), [ADR 0102](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0102-import-row-filters-and-duplicate-keys.md), [ADR 0103](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0103-import-external-references.md)).
+
+- **All or nothing.** Every row is checked first and all problems are collected. If there is one error, nothing is written. Otherwise everything is written in one transaction.
+- **Upsert by key.** A row whose key exists updates that record; a new key creates one. A key twice in a file is an error (unless you choose the first or last row, see below). Ids of existing records never change.
+- **Nothing is deleted.** A record that is not in the file stays as it is. A translation or price list item that is missing from the file is not removed.
+- **Only the columns in the file are touched.** For an existing record a column that is absent from the file keeps its value. A blank cell keeps the value of required or defaulted fields and clears optional ones; a new record gets the default. Text fields that must have a value cannot be emptied through a file.
+- **Unchanged rows are neither written nor audited.** A re-import reports them as `unchanged`. Every created or updated record gets one audit event that names the import job.
+- **Dry run.** A dry run does everything except write, and returns the same report.
+- **Per-row error report.** Each problem has the row, the column and a message. The header is at its own row; in a spreadsheet the row is the sheet row. A run stops listing at 1,000 problems and says that there are more.
+
+## Prerequisites
+
+- The importing user has the permission `imports.admin` (the `admin` role has it) **and** the write permission of the entity:
+
+  | Entity (key) | Write permission |
+  |---|---|
+  | `customers` | `customers.write` |
+  | `products` | `products.write` |
+  | `zone_prices` | `prices.write` |
+  | `price_list_items` | `price_lists.write` |
+  | `contacts` | `contacts.write` |
+  | `suppliers` | `purchasing.write` |
+  | `stock_opening_balances`, `lot_opening_balances`, `serial_opening_balances` | `inventory.admin` |
+  | `open_sales_orders` | `orders.write` |
+  | `open_quotations` | `quotations.write` |
+  | `open_helpdesk_tickets` | `helpdesk.write` |
+
+  See [[Users-Roles-and-Modules]].
+- The worker runs. Large files are imported by the worker as background jobs ([[Troubleshooting]]).
+- The things the files refer to exist: the company, price zones, product families and packaging categories, price lists, warehouses and locations. Set them up first ([[Company-Settings]], [[Prices-and-Price-Lists]], [[Attributes-and-Products]], [[Warehouses-and-Numbering]]).
+- A backup of the live database before you start ([[Backup-and-Restore]]).
+
+## Formats and limits
+
+The format is recognised from the file's bytes, not from its name.
+
+| Format | Notes |
+|---|---|
+| CSV | UTF-8 (a byte order mark is accepted). The delimiter `;` or `,` is detected from the header line. Decimals accept `,` or `.` as decimal mark; a value with both (`1.234,5`) is rejected. Booleans accept `true/false/1/0/yes/no/y/n`. |
+| XLSX, ODS | The first sheet is used unless you choose another. The header is the first row that is not empty. Values are read as stored, not as displayed. A percent cell showing `21%` holds 0.21 and imports as 0.21: enter 21 as an ordinary number. Formulas contribute their cached result; macros and external links are never evaluated. Date cells are read as dates. |
+| `.xls`, `.xlsb`, other archives | Refused. Save as XLSX, ODS or CSV. |
+| Parquet | Not supported yet (deferred). |
+
+Header names are trimmed and not case-sensitive; columns can be in any order. An unknown or duplicate column is a header error, unless you map it away (below).
+
+| | One request (runs at once) | Background job (worker) |
+|---|---|---|
+| File size | 5 MiB | 50 MiB |
+| Data rows | 20,000 | 200,000 |
+| Cells per row | 400 | 400 |
+| Cells in the sheet | 2,000,000 | 5,000,000 |
+
+A file within the "one request" limits is imported while you wait. A larger file, up to the background job limits, is queued and the worker runs it. A dry run of a large file is a job as well; applying it is a second job on the same stored file, which checks the file again. Progress shows the phases reading, validating and writing. A file beyond the job limits must be split; every file is atomic on its own, the set of files is not.
+
+An uploaded file is kept for 7 days and then removed by the worker (unless a queued or running job still needs it), so backups grow by at most one week of uploads.
+
+## The import wizard
+
+In the app: Administration, tab **Import**. The screen is in the web UI and in the Flutter app.
+
+1. Choose the file and upload it. The screen shows the format, the sheets, the header and the first 20 rows.
+2. Choose the entity and, for a spreadsheet, the sheet.
+3. Map the file's columns to the entity's fields. Unmapped file columns are ignored. Two file columns on one field, one file column on two fields, an unknown field or a missing key column are errors. A field can also get a **fixed value** that fills it in every row (read like a text cell, so `2027-01-01` is a date). Without a mapping the header must name the columns exactly as in [[Import-Entity-Reference]].
+4. Optional: **Skip rows** by condition on a file column (`is`, `is not`, `empty`, `not empty`); a row is skipped when any condition holds. Skipped rows are not checked and cause no errors. The counts show how many were skipped, so check that a condition did not catch more than you meant.
+5. Optional: **Duplicate keys**: report as error (default), use the first row, or use the last row. This is about repeated keys in the file only.
+6. Optional, entities with external references (customers, products, contacts, suppliers): map `external_id` and `external_source` together to keep the old system's id on the record, and choose to match rows on the external id instead of the key. The record then keeps its own key; renaming through an import is not supported. Do not use `external_id` when the old system has no stable ids.
+7. Optional, zone prices only: skip rows whose product does not exist instead of reporting an error.
+8. Run a **dry run** and read the report: counts of created, updated and unchanged records, skipped rows and errors. Download the error report (CSV with the columns `row`, `column`, `message`). Fix the file and run the dry run again. Changing skip rows or duplicate rules asks for a new check before Apply.
+9. **Apply.**
+10. Save the mapping under a name if you will import similar files again. Mappings are saved per company and entity; the screen proposes the saved mapping whose file columns all occur in the header.
+
+An export of an entity imports back as everything `unchanged`, which makes exports a good template for a header: `GET /imports/entities/{key}/export?format=csv|xlsx|ods` needs `imports.admin` and the entity's read permission.
+
+## Cutover procedure
+
+1. Rehearse in a test environment cloned from live, with the same files ([[Environments-and-Testing]]). Measure how long it takes and fix the files until the dry run has no errors.
+2. Agree a freeze: from the moment you extract the data from the old system, nobody changes it, or you plan a second, smaller import of the changes.
+3. Take a backup of live ([[Backup-and-Restore]]).
+4. Import in this order, because later files refer to earlier ones. Each step is a dry run, a read of the report, then Apply:
+
+   | Step | Entity | Needs |
+   |---|---|---|
+   | 1 | `customers` | price zones, VAT regimes |
+   | 2 | `products` | product families, packaging categories |
+   | 3 | `zone_prices` | products, price zones |
+   | 4 | `price_list_items` | price lists, products |
+   | 5 | `contacts` | customers |
+   | 6 | `suppliers` | |
+   | 7 | `stock_opening_balances`, then `lot_opening_balances`, then `serial_opening_balances` | products with the matching tracking, warehouses and locations |
+   | 8 | `open_quotations` and `open_sales_orders` | customers (quotations need commercial terms for the company), products |
+   | 9 | `open_helpdesk_tickets` | customers |
+
+5. Spot-check in the app: counts, a few customers, products with prices, stock per location, an open order and a ticket.
+6. Keep the files and reports with the project notes.
+
+## Re-running safely
+
+- Customers, products, prices, contacts, suppliers and price list items: a corrected file can be imported again. Changed rows update, identical rows are `unchanged`.
+- Zone prices: a price that is already in effect (`valid_from` today or earlier) is history and is not changed; add a new dated price instead. A planned price can be corrected.
+- Opening balances: an identical re-import is unchanged. A different quantity for a posted balance is an error: correct it with a stock adjustment in the app. A serial already posted to another location needs a stock transfer.
+- Open orders, quotations and tickets: each source number identifies one record. An identical retry is unchanged, even after the record was edited in the app. A changed or additional line for a number that was already imported is an error: correct it in Sales or Helpdesk. Always supply all lines of an order or quotation in the same file.
+- An import run that fails with an error list wrote nothing, so fix and run again.
+
+## Import scripts (optional)
+
+For data that needs cleaning before it fits a file, an operator can install scripts that turn the customer's own exports into import files ([docs/import-scripts.md](https://github.com/TradoCraft/TradoCraft/blob/main/docs/import-scripts.md)). A script produces a preview and files; you review and download them and then use the normal import above, under its normal permissions.
+
+1. Build the script and install the executable outside the repository, for example `dart compile exe path/to/script.dart -o /opt/tradocraft/scripts/normalize-catalog`.
+2. Set `TRADOCRAFT_SCRIPT_DIR` (for the API process) to a directory that only deployment operators can write, and add one JSON manifest per script:
+
+   ```json
+   {
+     "id": "normalize-catalog",
+     "label": "Normalize catalog",
+     "executable": "/opt/tradocraft/scripts/normalize-catalog",
+     "inputs": [
+       {"key": "catalog", "label": "Catalog CSV", "kind": "file"},
+       {"key": "effective", "label": "Effective date", "kind": "date"}
+     ],
+     "outputs": ["catalog.csv", "issues.txt"]
+   }
+   ```
+
+3. The executable gets one argument per input in manifest order (a file is a relative path to a CSV copy; a date is ISO), then an output directory name. It writes the declared UTF-8 files there and exits with 0 (ready), 2 (preview with review issues) or any other code (failure).
+4. Open the Import screen, choose the script, give the inputs and read the output.
+
+The runner clears the child environment, allows 20 seconds per run and 8 MiB of input and of output, and runs two previews at a time per API process. Scripts run with the API process's operating system identity: install only trusted executables. A Dart editor for drafts is under Administration, Scripts.
+
+## Common problems
+
+| Symptom | Cause and fix |
+|---|---|
+| 403 or no Import tab | The user lacks `imports.admin` or the entity's write permission. |
+| Header error naming a column | An unknown or duplicate column, or a missing key column. Map the column or rename it. |
+| `N values but the header has M columns` | A row is wider or narrower than the header. |
+| `unknown price zone ...`, `unknown product ...`, `Use an active customer code.` | The referenced record does not exist yet, is inactive, or the code differs. Import in the order above. |
+| `... already imported with different values. Correct it in Sales.` (or Helpdesk) | A source number was imported before with other values. Correct in the app, or use a new source number. |
+| A job stays `queued` | The worker is not running. Start it; jobs are picked up in order. |
+| A job fails with "interrupted, check the data and run it again" | The API stopped while a small import ran; nothing is applied unattended. Check the data and run it again. |
+| A job fails with "the import stopped three times without finishing" | The worker died three times on it. Check the worker log and the file size. |
+| Percentages come out 100 times too small | A spreadsheet percent cell was read as stored (0.21). Enter 21 as a plain number. |
+
+Related: [[Import-Entity-Reference]], [[Integrator-Guide]], [[Troubleshooting]].

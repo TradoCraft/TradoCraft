@@ -1,0 +1,120 @@
+# Configuration reference
+
+**Purpose.** Every setting the services read from the environment. Source: [.env.example](https://github.com/TradoCraft/TradoCraft/blob/main/.env.example) and the code in `apps/` and `crates/`.
+
+Services: **API** = `tradocraft-api`, **portal** = `tradocraft-portal-api`, **worker** = `tradocraft-worker`. Settings are environment variables; a blank value counts as unset. For `cargo run` load `.env` with `set -a; source .env; set +a`. With Docker Compose put values in `.env` next to the Compose file, or in the service's `environment:` block.
+
+"Default" is what the code uses when the variable is unset. `.env.example` sometimes suggests another value for development; that is noted.
+
+## Database and secrets
+
+| Variable | Meaning | Default | Used by | Required |
+|---|---|---|---|---|
+| `POSTGRES_PASSWORD` | Password of the `tradocraft` role. Read by Docker Compose only (it also builds `DATABASE_URL`). Letters and digits: it is part of a URL. Takes effect only when the `pgdata` volume is first created. | none | Compose, `db` | yes, Compose refuses to start without it |
+| `DATABASE_URL` | `postgresql://tradocraft:<password>@host/tradocraft` | none | API, worker, portal (fallback) | yes |
+| `PORTAL_DATABASE_URL` | Own connection string of the portal server, for example a role with fewer rights | `DATABASE_URL` | portal | no |
+| `PORTAL_DB_MAX_CONNECTIONS` | Connection pool size of the portal server | 5 | portal | no |
+
+## Sign-in and security
+
+| Variable | Meaning | Default | Used by | Required |
+|---|---|---|---|---|
+| `AUTH_MODE` | `oidc` or `dev`. Dev trusts the `X-Dev-User` header: local development only. | `oidc` in code; `.env.example` sets `dev` | API | no |
+| `ALLOW_INSECURE_DEV_AUTH` | `true` lets dev mode listen on a non-loopback `BIND_ADDR` (a container whose port is published on loopback) | unset | API | no |
+| `DEV_DEFAULT_USER` | E-mail used in dev mode when a request names no user | unset | API | no |
+| `OIDC_ISSUER` | Issuer of the optional, read-only fallback provider. Set with `OIDC_AUDIENCE` or not at all. | unset | API | no |
+| `OIDC_AUDIENCE` | Audience of the fallback provider | unset | API | no |
+| `OIDC_CLIENT_ID` | Public client id of the fallback provider, so the sign-in page can use it | unset | API | no |
+| `OIDC_SCOPES` | Scopes of the fallback provider | `openid profile email` | API | no |
+| `OIDC_MFA_ROLES` | Staff roles that must sign in with MFA, comma-separated, or `*` for all staff; blank leaves it to the provider | blank | API (and the MCP service) | no |
+| `OIDC_MFA_ACR` | Exact authentication-context value that proves MFA, instead of `amr` containing `mfa`. Needs `OIDC_MFA_ROLES`. | unset | API (and the MCP service) | no |
+| `ALLOW_INSECURE_IDP_URLS` | `true` allows http and internal identity provider URLs; refused unless `AUTH_MODE=dev` or `BIND_ADDR` is loopback | unset | API | no |
+| `BOOTSTRAP_TOKEN` | Secret for the first-run setup wizard. Required outside dev mode, else the endpoint answers 404. Unset it after setup. | unset | API | for the first run |
+| `CORS_ALLOWED_ORIGINS` | Browser origins that may call the API, comma-separated. Unset: localhost on any port with dev mode, none with `oidc`. `*` is refused with dev mode or `APP_ENV_KIND=live`. | unset | API | for web builds on another origin |
+| `PORTAL_ALLOWED_ORIGINS` | Browser origins the portal server answers | the origin of every company's `portal_url` | portal | no |
+
+See [[Sign-in-and-MFA]] and [[First-Run-and-Bootstrap]].
+
+## Server and environment
+
+| Variable | Meaning | Default | Used by | Required |
+|---|---|---|---|---|
+| `BIND_ADDR` | Listen address of the API | `127.0.0.1:8080` (the backend image sets `0.0.0.0:8080`) | API | no |
+| `APP_ENV_KIND` | `live`, `test` or `tutorial`; any other value stops start-up. Outside `live`, mail is forced to files and IMAP is not polled; the VAT lookup is off. | `live` | API, worker | no |
+| `APP_ENV_NAME` | Display name shown in the app's banner | the database name | API, worker | no |
+| `SEED_DEV_DATA` | `true` loads the demo company and well-known users on an empty database; requires `AUTH_MODE=dev` | unset | API | no |
+| `EXTRA_SEED_DIR` | Directory of `*.sql` files run after the development seed; only on the first start of an empty database | unset | API | no |
+| `VIES_URL` | EU VAT lookup endpoint; `off` or empty switches it off. Always off outside `live`. | the Commission's public REST API | API | no |
+| `TYPST_BIN` | Typst executable for PDFs | `typst` (the image sets `/usr/local/bin/typst`) | API, portal, worker | no |
+| `TEMPLATE_DIR` | Directory of Typst document templates | `templates` (the image sets `/app/templates`) | API, portal, worker | no |
+| `FILE_STORAGE_DIR` | Directory for uploaded files, import spreadsheets, mail attachments and raw e-mails. API, portal and worker must share it. | `data/files` (Compose sets `/var/lib/tradocraft/files`) | API, portal, worker | no |
+| `LANGUAGETOOL_CHECK_URL` | Self-hosted LanguageTool endpoint for the helpdesk writing check | unset | API | no |
+| `GRAMMALECTE_CHECK_URL` | French checker; when set, French uses it instead of LanguageTool | unset | API | no |
+| `WRITING_TOOLS_JSON` | JSON list of external writing tools (`label`, `url`), https; `[]` disables the menu | see `.env.example` | API | no |
+
+## Worker and mail
+
+| Variable | Meaning | Default | Used by | Required |
+|---|---|---|---|---|
+| `MAIL_TRANSPORT` | `files` (write `.eml` files) or `smtp` | `files` | worker (the API logs the policy) | for real mail |
+| `MAIL_FILES_DIR` | Directory for the `.eml` files | `outbox` | worker | no |
+| `SMTP_HOST` | SMTP server; required with `MAIL_TRANSPORT=smtp` | none | worker | with smtp |
+| `SMTP_PORT` | SMTP port | 587 | worker | no |
+| `SMTP_USER`, `SMTP_PASSWORD` | SMTP login | unset | worker | no |
+| `SMTP_SECURITY` | `starttls`, `tls` or `none` (none only for a local test server) | `starttls` | worker | no |
+| `IMAP_HOST` | Incoming mail server for the single, variable-configured mailbox; unset: not fetched | unset | worker | no |
+| `IMAP_PORT` | IMAP port | 993 | worker | no |
+| `IMAP_USER`, `IMAP_PASSWORD` | IMAP login; both required when `IMAP_HOST` is set | none | worker | with IMAP |
+| `IMAP_MAILBOX` | Folder to read | `INBOX` | worker | no |
+| `IMAP_TLS` | `false` only for a local test server | on | worker | no |
+| `HELPDESK_COMPANY_ID` | Company that owns the `IMAP_*` mailbox. Needed when the database does not hold exactly one company. | the only company | worker | sometimes |
+| `MAILBOX_SECRET_<NAME>` | Password or client secret of the helpdesk mailbox whose "name of the secret" is `<NAME>`. Never commit a value. | unset | worker | per mailbox |
+| `MAILBOX_BIND_<NAME>` | Who may use that secret: `<company id>[:host,host]`. Without it the worker does not use the secret. | unset | worker | per mailbox |
+| `POLL_SECONDS` | Seconds between worker passes | 30 (the Compose files set 15) | worker | no |
+| `ALLOW_INBOUND_MAIL_IN_NON_LIVE` | `1` lets a non-live worker poll IMAP; only for a dedicated test mailbox, polling marks mail as read | unset | worker | no |
+
+See [[Mail-and-Mailboxes]].
+
+## Customer portal server
+
+| Variable | Meaning | Default | Used by | Required |
+|---|---|---|---|---|
+| `PORTAL_BIND_ADDR` | Listen address | `127.0.0.1:8090` (Compose sets `0.0.0.0:8090`) | portal | no |
+| `PORTAL_RATE_PER_MINUTE` | Requests a minute per client address, all routes; 0 switches it off | 300 | portal | no |
+| `PORTAL_LOGIN_RATE_PER_MINUTE` | Login attempts a minute per client address; 0 switches it off | 10 | portal | no |
+| `PORTAL_TRUSTED_PROXIES` | Addresses or networks of the reverse proxy whose `X-Forwarded-For` is believed. Without it all customers behind a proxy count as one address. | unset | portal | behind a proxy |
+| `PORTAL_REQUEST_TIMEOUT_SECONDS` | Request timeout | 30 | portal | no |
+
+See [[Customer-Portal-Setup]].
+
+## Test-environment scripts
+
+Read by `scripts/envctl` only ([[Environments-and-Testing]]): `ENVCTL_DIR` (default `~/.local/share/tradocraft-envs`), `ENVCTL_PORT_MIN` and `ENVCTL_PORT_MAX` (8100 to 8199), `ENVCTL_API_BIN` (`target/release/tradocraft-api`), `ENVCTL_WORKER_BIN` (`target/release/tradocraft-worker`). Backups use `BACKUP_DIR` and related settings: [[Backup-and-Restore]].
+
+## Also read by the code (not in `.env.example`)
+
+| Variable | Meaning | Default | Used by |
+|---|---|---|---|
+| `RUST_LOG` | Log filter (`tracing` syntax). The Compose files set `info`. | `info,sqlx=warn` | API, portal, worker, MCP |
+| `WEB_UI_DIR` | Directory of the built Leptos web UI, mounted at `/app/` when it exists | `crates/web-ui/dist` (the image sets `/app/web-ui`) | API, portal |
+| `CUSTOMER_BILLING_LIVE_COMPANIES` | Comma-separated company ids that may post customer billing documents in a `live` environment. Others get 403. | empty | API |
+| `COOCCURRENCE_SECONDS` | Interval of the "often bought together" recomputation | 3600 | worker |
+| `RELATIONS_MIN_ORDERS_TOGETHER`, `RELATIONS_MIN_CONFIDENCE` | Thresholds of the product relations (confidence between 0 and 1) | built-in constants | code in `crates/products` |
+| `TRADOCRAFT_SCRIPT_DIR` | Directory of `*.json` manifests for the import script runner | unset (no scripts) | API |
+| `TRADOCRAFT_READY_FILE` | Path where the API writes its listen address after start (used by the Windows demo launcher) | unset | API |
+| `TRADOCRAFT_SHUTDOWN_ON_STDIN` | `1` stops the server when stdin closes (Windows demo launcher) | unset | API, worker |
+| `HOSTNAME` | Host name recorded in the worker heartbeat | `unknown` | worker |
+| `MCP_RESOURCE_URL` | Public HTTPS URL of the MCP service, ending in `/mcp` | none, required | MCP service |
+| `MCP_ISSUER` | Identity provider issuer for the MCP service | none, required | MCP service |
+| `MCP_BIND_ADDR` | Listen address of the MCP service; must be loopback (put an HTTPS proxy in front) | `127.0.0.1:8091` | MCP service |
+
+The MCP service (`apps/mcp`) also reads `DATABASE_URL`, `OIDC_MFA_ROLES` and `OIDC_MFA_ACR`. It is not part of the packaged Compose files.
+
+## Secrets
+
+- Never commit `.env`, a password, a client secret or a bootstrap token. Keep `.env` readable only by the account that runs Compose.
+- `POSTGRES_PASSWORD`: generate with `openssl rand -hex 16`. `BOOTSTRAP_TOKEN`: `openssl rand -hex 24`, and remove it once the company exists.
+- Mailbox passwords and client secrets are not entered in the app: they are `MAILBOX_SECRET_<NAME>` variables of the worker, bound to a company with `MAILBOX_BIND_<NAME>`.
+- The identity-provider side needs no client secret: the app is a public client.
+- An expired Microsoft 365 client secret stops mail fetching and sending; note its expiry date.
+- Backups contain password hashes: encrypt them wherever they leave your own disk ([[Backup-and-Restore]]).

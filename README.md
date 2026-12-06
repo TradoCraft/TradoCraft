@@ -315,6 +315,14 @@ disable the menu. Agents can select text in a Helpdesk composer and use its cont
 menu or **Ctrl/Cmd+Shift+Y**. Opening a site copies the selection to the clipboard
 for manual pasting. The link itself carries no draft text.
 
+## Documentation
+
+The user documentation is the project [wiki](https://github.com/TradoCraft/TradoCraft/wiki), written for
+integrators, administrators and end users. Its pages are the Markdown files in `docs/wiki/`; a workflow
+copies them to the wiki when they change on `main`, so change them with a pull request, never in the wiki
+itself. `scripts/check-wiki-links.sh` checks the links. The runbooks in `docs/runbooks/` and the decision
+records in `docs/adr/` remain the detailed technical references.
+
 ## Tests
 
 ```bash

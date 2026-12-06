@@ -1,0 +1,274 @@
+# Import entity reference
+
+**Purpose.** Look up the columns, the key and the rules of each importable entity before you prepare a file. How the import works (dry run, upsert, limits, order) is in [[Importing-Data]].
+
+The column names below are taken from the code (`crates/imports/src/registry.rs` and the entity crates). Names are not case-sensitive and may be in any order; the examples use CSV. Values such as `STANDARD`, `MAIN` and `A-01` are placeholders: use the codes of the target company.
+
+**Reading the tables.** "New needs value" means a new record cannot be created without it; an update may leave it out. The **key** is what decides between update and create. For a key of several columns every column must be in the file.
+
+General rules for all entities: dates are written `YYYY-MM-DD` (date cells of a spreadsheet are read as dates); decimals accept `,` or `.`; booleans accept `true/false/1/0/yes/no/y/n`; surrounding spaces of codes are ignored. You can list the entities and their columns in the app (mapping step), or through `GET /imports/entities`.
+
+Entities that can keep the old system's id (`external_id`, `external_source`, see [[Importing-Data]]): customers, products, contacts, suppliers.
+
+## customers
+
+Key: `code`. Permission: `customers.write`. Terms (price zone, discount, payment terms) belong to the **active company**.
+
+| Column | New needs value | Rules and default for a new record |
+|---|---|---|
+| `code` | yes (key) | trimmed |
+| `name` | yes | |
+| `vat_number` | no | checked when added or changed (VAT number rules for the country) |
+| `email`, `phone` | no | |
+| `street`, `postal_code`, `city` | no | empty |
+| `country_code` | no | 2 letters, stored upper case; default the company's country |
+| `language` | no | an ISO 639-1 code, stored lower case; default `nl` |
+| `active` | no | boolean; default `true` |
+| `price_zone_code` | yes | code of a price zone of the active company; unknown code is an error |
+| `discount_percent` | no | -100 to 100, at most 2 decimals; default `0`; needs a price zone |
+| `payment_terms_days` | no | whole number, not negative; default `30`; needs a price zone |
+| `vat_regime` | no | `domestic`, `intra_eu`, `outside_eu` or `domestic_reverse_charge`; default derived from the company's country, the customer's country and VAT number |
+
+```csv
+code,name,vat_number,email,phone,street,postal_code,city,country_code,language,active,price_zone_code,discount_percent,payment_terms_days,vat_regime
+C0001,Acme Works,,info@acme.example,,Main Street 1,1000,Brussels,BE,en,true,STANDARD,5,30,domestic
+```
+
+## products
+
+Key: `code`. Permission: `products.write`. The product cost (`standard_cost`) is not importable; a `standard_cost` column is rejected as unknown.
+
+| Column | New needs value | Rules and default for a new record |
+|---|---|---|
+| `code` | yes (key) | |
+| `name` | yes | |
+| `description` | no | empty |
+| `unit` | no | free text; default `pcs` |
+| `product_type` | no | `purchased`, `manufactured`, `configurable` or `service`; default `purchased` |
+| `vat_rate` | yes, unless `vat_category` or `vat_rate_override` is given | not negative, below 100, at most 2 decimals; when only the rate is given, the category is derived from the company country's VAT rules |
+| `vat_category` | no | a VAT category of the company's country rules |
+| `vat_rate_override` | no | at most 2 decimals |
+| `tracking` | no | `none`, `serial` or `lot`; default `none`; a service cannot be tracked |
+| `family_code` | no | code of a product family; unknown code is an error; blank clears |
+| `non_discountable`, `price_on_request`, `price_is_indicative`, `active` | no | booleans; default `false`, `false`, `false`, `true` |
+| `included_in_turnover` | no | boolean; blank clears |
+| `reorder_min`, `reorder_max` | no | not negative, at most 4 decimals; max at least min |
+| `lead_time_days` | no | whole number, not negative |
+| `barcode` | no | unique across products |
+| `packaging_category_code` | no | code of an active packaging category |
+| `length_mm`, `width_mm`, `height_mm`, `weight_g` | no | whole numbers above 0 |
+| `default_production_remark` | no | free text |
+| `name_<language>`, `description_<language>` | no | translations, for example `name_fr`; the suffix must be an ISO 639-1 code; any number of languages |
+
+Translations: a name sets that language's name; a description without a name sets the description on the stored translation (or, for a new translation, uses the product's own name as its name); blank or absent cells change nothing. A translation is never deleted by an import.
+
+```csv
+code,name,description,unit,product_type,vat_rate,tracking,family_code,active,name_fr
+UNIT-100,Pump unit,Centrifugal pump,pcs,purchased,21,none,,true,Unite de pompe
+```
+
+## zone_prices
+
+Key: `product_code` + `zone` + `valid_from`. Permission: `prices.write`. One row per product, price zone and start date. All four columns are required.
+
+| Column | Rules |
+|---|---|
+| `product_code` | an existing product; an unknown one is an error, or the row is skipped when you chose to skip unmatched products |
+| `zone` | code of a price zone of the company |
+| `valid_from` | `YYYY-MM-DD` |
+| `unit_price` | at most 4 decimals; required |
+
+A new dated price can start on any date. The price of an entry that is in effect (`valid_from` today or earlier) is history and cannot be changed (add a new date instead); a planned price can be corrected. The import never applies a zone's default multiplier or rounding. The export holds the whole history.
+
+```csv
+product_code,zone,valid_from,unit_price
+UNIT-100,STANDARD,2027-01-01,12.34
+```
+
+## price_list_items
+
+Key: `price_list` + `product_code`. Permission: `price_lists.write`. Item descriptions are not part of the file.
+
+| Column | New needs value | Rules |
+|---|---|---|
+| `price_list` | yes (key) | code of a price list of the company |
+| `product_code` | yes (key) | an existing product |
+| `position` | yes | dotted string, see below |
+| `group_title_<language>` | no | title of the deepest group in the row's path, for example `group_title_en`; any ISO 639-1 code; a title may not exceed the maximum length |
+| `price_on_request`, `net`, `indicative`, `hidden` | no | booleans; a new item starts `false` |
+
+The position `2.1.A` is read as groups and sort key: the first *N* segments are the group path (each a whole number, the sort order among siblings; missing groups are created) and the rest is the item's sort key. *N* is a **setting of the price list** (`import_group_levels`, 1 to 4, default 2), as are `import_title_conflict` (which title a group gets when its rows disagree: `lowest_position` default, `first_row`, `error`) and `import_short_position` (a position with fewer than *N* segments: `shallower_group` default, or `error`). Set them on the list before importing ([[Prices-and-Price-Lists]]). A row without a position leaves an existing item where it is; a new item needs one. Two existing sibling groups with the same sort order make a path ambiguous: fix the tree in the editor first.
+
+```csv
+price_list,product_code,position,group_title_en,price_on_request,net,indicative,hidden
+PL-2027,UNIT-100,1.1,Pumps,false,false,false,false
+```
+
+## contacts
+
+Key: `email` (the contact's primary e-mail address, compared in lower case). Permission: `contacts.write`.
+
+| Column | New needs value | Rules and default |
+|---|---|---|
+| `email` | yes (key) | a valid address |
+| `customer_code` | yes | an existing customer; a contact whose e-mail belongs to another customer is an error |
+| `first_name` | no | |
+| `last_name` | yes | |
+| `job_title`, `notes` | no | blank clears |
+| `title` | no | `mr`, `ms` or `none`; default `none` |
+| `address_form` | no | `formal` or `informal`; default `formal` |
+| `language` | no | an ISO 639-1 code |
+| `phone` | no | the contact's work phone; write it with the country code (`+32 ...`); blank removes it |
+| `active` | no | boolean; default `true` |
+
+New contacts get no portal access from an import.
+
+```csv
+email,customer_code,first_name,last_name,job_title,title,address_form,language,phone,notes,active
+ada@example.com,C0001,Ada,Lovelace,Buyer,ms,formal,en,+32 475 12 34 56,,true
+```
+
+## suppliers
+
+Key: `code`. Permission: `purchasing.write`.
+
+| Column | New needs value | Rules and default |
+|---|---|---|
+| `code` | yes (key) | |
+| `name` | yes | |
+| `country` | yes | 2 letters ISO code |
+| `currency` | no | default `EUR` |
+| `email`, `phone`, `contact_person`, `notes` | no | blank clears |
+| `payment_terms_days` | no | whole number, not negative; default `30` |
+| `tax_id` | no | checked when added or changed, against the country |
+| `active` | no | boolean; default `true` |
+
+```csv
+code,name,country,currency,email,phone,contact_person,payment_terms_days,tax_id,active,notes
+S0001,Steel Supply,BE,EUR,sales@steel.example,,,30,,true,
+```
+
+## stock_opening_balances
+
+For products **without** tracking. Key: `product_code` + `warehouse_code` + `location_code`. Permission: `inventory.admin`. All four columns are required. The import posts an opening receipt.
+
+| Column | Rules |
+|---|---|
+| `product_code` | an active stock product (not a service) with tracking `none` |
+| `warehouse_code`, `location_code` | an active internal location in an active warehouse |
+| `quantity` | positive, at most 14 integer digits and 4 decimals |
+
+An error if the location already holds stock of that product. A key already posted with the same quantity is unchanged; with a different quantity it is an error (use a stock adjustment).
+
+```csv
+product_code,warehouse_code,location_code,quantity
+UNIT-100,MAIN,A-01,25
+```
+
+## lot_opening_balances
+
+For **lot-tracked** products. Key: `product_code` + `warehouse_code` + `location_code` + `lot_number`. Permission: `inventory.admin`. Same rules as above with a lot; the product must have tracking `lot`.
+
+| Column | Rules |
+|---|---|
+| `product_code`, `warehouse_code`, `location_code`, `lot_number`, `quantity` | required, as above |
+| `expiry_date` | optional, `YYYY-MM-DD`; a lot must have the same expiry date everywhere in the file, and the same date as an existing lot of that number |
+
+```csv
+product_code,warehouse_code,location_code,lot_number,expiry_date,quantity
+UNIT-200,MAIN,A-02,L2026-11,2028-06-30,40
+```
+
+## serial_opening_balances
+
+For **serial-tracked** products: one row per physical unit. Key: `product_code` + `serial_number`. Permission: `inventory.admin`. All four columns are required.
+
+| Column | Rules |
+|---|---|
+| `product_code` | an active stock product with tracking `serial` |
+| `warehouse_code`, `location_code` | an active internal location in an active warehouse |
+| `serial_number` | not already stocked or unavailable for opening stock; a serial already posted to another location is an error (use a stock transfer) |
+
+```csv
+product_code,warehouse_code,location_code,serial_number
+UNIT-300,MAIN,A-03,SN-000123
+```
+
+## open_sales_orders
+
+One row per remaining order line. Key: `source_order_number` + `line_number`. Permission: `orders.write`. The importer assigns the TradoCraft order number and creates a confirmed revision 1 with a snapshot of the customer. The source number is searchable in Sales.
+
+| Column | New needs value | Rules |
+|---|---|---|
+| `source_order_number` | yes (key) | one number per order |
+| `line_number` | yes (key) | positive whole number, unique within the order |
+| `customer_code` | yes | an active customer |
+| `order_date` | yes | `YYYY-MM-DD` |
+| `currency` | yes | three letters |
+| `customer_reference` | no | |
+| `vat_regime` | no | `domestic` (default), `domestic_reverse_charge`, `intra_eu` or `outside_eu` |
+| `product_code` | yes | an active product |
+| `quantity` | yes | the outstanding quantity; positive, at most 4 decimals, in the product's current unit |
+| `unit_price` | yes | net, before VAT, at most 4 decimals |
+| `vat_rate` | yes | 0 to 100, at most 2 decimals; must be 0 for any regime other than `domestic` |
+
+Repeat the order's header values on every line; differing values within one order are an error. Supply all lines of an order in one file. An order that was imported before can only be repeated identically; a changed or added line is an error (correct it in Sales). The report counts source lines.
+
+```csv
+source_order_number,line_number,customer_code,order_date,currency,customer_reference,vat_regime,product_code,quantity,unit_price,vat_rate
+LEGACY-17,1,C0001,2026-12-01,EUR,PO-42,domestic,UNIT-100,2,12.34,21
+LEGACY-17,2,C0001,2026-12-01,EUR,PO-42,domestic,UNIT-200,1,6.32,21
+```
+
+## open_quotations
+
+One row per quotation line. Key: `source_quotation_number` + `line_number`. Permission: `quotations.write`. The importer assigns a TradoCraft number and stores revision 1. Nothing is sent by mail.
+
+| Column | New needs value | Rules |
+|---|---|---|
+| `source_quotation_number` | yes (key) | |
+| `line_number` | yes (key) | positive whole number |
+| `customer_code` | yes | an active customer that has commercial terms for the importing company |
+| `quote_date`, `valid_until` | yes | `YYYY-MM-DD`; validity must end on or after the quotation date |
+| `status` | yes | `draft` (editable) or `sent` (already issued; eligible for acceptance and conversion) |
+| `currency` | yes | three letters |
+| `vat_regime` | no | as for orders; default `domestic` |
+| `notes` | no | |
+| `product_code` | yes | an active product |
+| `quantity` | yes | positive, at most 4 decimals |
+| `unit_price` | yes | net, before VAT, at most 4 decimals |
+| `vat_rate` | yes | as for orders |
+
+Repeat the header values on every line. Same retry rules as orders: identical is unchanged, changed or additional lines are an error.
+
+```csv
+source_quotation_number,line_number,customer_code,quote_date,valid_until,status,currency,vat_regime,notes,product_code,quantity,unit_price,vat_rate
+LEGACY-Q17,1,C0001,2026-12-01,2027-01-15,sent,EUR,domestic,,UNIT-100,2,12.34,21
+LEGACY-Q17,2,C0001,2026-12-01,2027-01-15,sent,EUR,domestic,,UNIT-200,1,6.32,21
+```
+
+## open_helpdesk_tickets
+
+One row per case. Key: `source_ticket_number`. Permission: `helpdesk.write`. Import skips creation rules, mails and SLA scheduling; imported tickets use cutover timestamps. The body becomes an internal note. The company's default team is used when configured.
+
+| Column | New needs value | Rules and default |
+|---|---|---|
+| `source_ticket_number` | yes (key) | unique within the company |
+| `subject` | yes | |
+| `status` | yes | `new`, `open`, `pending_customer` or `pending_internal` (not `closed`) |
+| `priority` | yes | `low`, `normal`, `high` or `urgent` |
+| `customer_code` | no | for a new ticket an active customer |
+| `category` | no | `question` (default), `lead`, `quote_change`, `order_confirmation`, `production_question`, `service`, `complaint` or `other` |
+| `contact_name` | no | |
+| `contact_email` | no | a valid address |
+| `language` | no | an ISO 639-1 code; default the customer's language, else the company's |
+| `body` | no | |
+
+Repeating the original row leaves the ticket unchanged even after agents edited it; a changed row is an error.
+
+```csv
+source_ticket_number,subject,status,priority,customer_code,category,contact_name,contact_email,language,body
+LEGACY-T17,Pump stops after startup,pending_customer,high,C0001,service,Ada,ada@example.com,en,Awaiting diagnostic readings.
+```
+
+Related: [[Importing-Data]], [[Troubleshooting]].

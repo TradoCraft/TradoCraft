@@ -1,0 +1,197 @@
+# Purchasing and inventory
+
+This page covers buying from suppliers, receiving the goods, checking supplier invoices, and keeping stock right. Back to the [[User-Guide]]. Warehouses, locations and numbering are set up by an administrator: see [[Warehouses-and-Numbering]].
+
+The path of a purchase:
+
+1. A **purchase order** is made, approved and sent to the supplier.
+2. The goods arrive and you **receive** them. Stock goes up.
+3. The supplier's **invoice** arrives. You register it and TradoCraft checks it against the order and the receipts.
+4. You approve it and, later, mark it paid.
+
+## Suppliers
+
+### How do I find a supplier?
+
+Open **Back office > Purchasing**. The page has two parts: **Suppliers** and **Purchase orders**. In **Suppliers**, search or filter on **Active only**. You see "No suppliers found." when nothing matches. Click a supplier to open it.
+
+### How do I add a supplier?
+
+1. In **Suppliers** click **New supplier**.
+2. Fill in the **Code** and the **Name** (the name is required), and as needed **Country** (two letters), **Currency** (three letters, for example EUR), **Payment terms** (in days), **VAT number**, **Contact person**, **E-mail**, **Phone** and **Notes**.
+3. Click **Save**.
+
+### How do I keep a supplier's price list?
+
+A supplier's price list says what you can buy from them and for how much.
+
+1. Open the supplier. In the **Price list** part click **Add product**.
+2. Choose the product. Fill in the **Supplier article code**, **Supplier article name**, the **Unit price**, the **Currency**, the **Min. order qty** (MOQ) and the **Lead time (days)**. Tick **Preferred supplier** if this is the supplier to use first.
+3. Save.
+
+Each line later shows, for example, "MOQ 10", "lead time 14 d" and "Preferred supplier". Use **Edit price** to change a price, and the remove button to take a product off the list. The preferred supplier is the one planning proposals use (see below).
+
+## Purchase orders
+
+### Purchase order statuses
+
+| Status | Meaning |
+|---|---|
+| draft | Being prepared. You can edit it. |
+| approved | Approved by someone with the right to approve. |
+| sent | Sent to the supplier. |
+| partially received | Some goods have arrived. |
+| received | Everything has arrived. |
+| cancelled | Cancelled. |
+
+### How do I make a purchase order?
+
+1. Open **Back office > Purchasing > Purchase orders** and click **New purchase order**.
+2. Choose the **Supplier**. TradoCraft then lists **Goods of this supplier: tick what you want to order**. Tick the goods and enter the quantities. A line that is below the minimum order quantity says "Below the minimum order quantity (N)".
+3. For something not on the supplier's price list, use **Other products (not on the price list)**.
+4. Set the **Expected delivery** date and any **Notes**. Check the summary ("N lines, total ...").
+5. Click **Save**. Add at least one line, or you see "Add at least one line."
+
+If you change the supplier, the ticked goods are cleared: "The selected goods were cleared because the supplier changed."
+
+### How do I approve and send it?
+
+1. Open the **draft** order. Click **Approve**. (You need the right to approve purchases.)
+2. The order is now **approved**. Click **Send**. The status becomes **sent**.
+
+Tips:
+
+- **Send** records that the order has been sent. It does not e-mail the supplier or make a PDF. Not documented yet: how an order reaches the supplier (this guide cannot confirm a PDF or e-mail step).
+- You can change a **draft** with **Edit**. You can cancel a draft, approved or sent order with **Cancel order**. It cannot be undone.
+
+### How do I receive goods?
+
+1. Open the purchase order (status approved, sent or partially received) and click **Receive goods**. You need the goods-receipt right.
+2. Choose the **Destination location**.
+3. For each line enter the **Quantity to receive**. The helper text shows what remains: "Remaining: N". You can receive part of an order now and the rest later.
+4. If the product is tracked by lot, enter the **Lot number**. If it is tracked by serial number, enter exactly as many **Serial numbers** as the quantity, one per line.
+5. Optionally fill in **Carrier**, **Tracking number**, **Supplier delivery note** and **Notes**.
+6. Click **Receive goods**. You see "Goods receipt {number} booked."
+
+The stock goes up at once. The order becomes **partially received** or **received**. Click **Open receipt** on the order to see the goods receipt.
+
+If you see "Enter a quantity for at least one line." or "Choose a destination location.", fill in what the message says.
+
+## Supplier invoices and matching
+
+TradoCraft keeps a register of supplier invoices and checks them. It does not pay anything and it is not your accounting program.
+
+### How do I register a supplier invoice?
+
+1. Open the purchase order (status partially received or received) and click **Create supplier invoice**. Or open **Back office > Finance > Supplier invoices** and click **New supplier invoice**.
+2. When you pick the **Purchase order (optional)**, the lines are filled in for you: "The lines are filled from the goods received and not yet invoiced."
+3. Fill in the **Invoice number** (the supplier's own number, required), **Invoice date** and **Due date**. Check the lines, **VAT**, and the totals.
+4. Save. The invoice starts as **draft**.
+
+An invoice has one currency, and it must be the currency of its purchase order. A duplicate invoice number from the same supplier is refused.
+
+### How does the check (three-way match) work?
+
+Click **Check match**. TradoCraft compares every invoice line with what you ordered and what you received. For each line it shows **Ordered**, **Received**, **Invoiced**, **Order price**, **Invoice price** and **Variance**, and a result:
+
+| Result | Meaning |
+|---|---|
+| ok | The line agrees |
+| not received | You were invoiced for more than you received |
+| over invoiced | More invoiced than ordered |
+| price variance | The price differs by more than the allowed tolerance |
+| no order line | The invoice line does not match any order line |
+
+At the top you read either "The invoice matches the order and the receipts." or "The invoice does not match the order and the receipts." and the tolerances in use, such as "Tolerances: quantity 0 %, price 2 %". Your administrator sets the tolerances under **Settings** in the Finance area (**Quantity tolerance (%)**, **Price tolerance (%)**).
+
+### Invoice statuses and actions
+
+| Status | What you can do |
+|---|---|
+| draft | Edit, **Check match**, **Approve**, **Dispute**, **Delete draft** |
+| matched | **Approve**, **Dispute**, **Reopen** |
+| approved | **Mark as paid**, **Dispute** |
+| disputed | **Reopen** (back to draft, to edit) |
+| paid | Done |
+
+- **Approve**: allowed when the match is clean. If it is not, you see "Approve despite mismatch": "The invoice does not match. Give the reason for approving it anyway; it is stored with the approval." Fill in the **Override reason**.
+- **Dispute**: give a **Dispute reason**. A disputed invoice does not count as invoiced on the order.
+- **Mark as paid**: enter the **Payment date** and **Payment reference**. This only records that the invoice was paid elsewhere.
+
+## Stock
+
+### How do I see the stock?
+
+Open **Operations > Stock**. Each product shows what is on hand, reserved and available, and what is in service vans. Use the filters **Only in stock** and **Below reorder level**. Click a product to open its stock screen. There you see:
+
+- **Stock by location**: how much is where, with lot numbers and expiry dates.
+- **Reserved for orders**: which orders have claimed stock.
+- **Movements**: every movement ever booked.
+
+### How do I book stock in or out?
+
+On the product's stock screen (or on the Stock list) use these buttons:
+
+- **Receive**: stock arrives outside a purchase order. Choose the reason: **Manual receipt** or **Customer return**.
+- **Issue**: stock leaves. Reasons: **Consumption**, **Shipment**, **Scrap** or **Used in repair**.
+- **Transfer**: stock moves between locations (**From**, **To**). Reasons: **Transfer** or **Van replenishment**.
+
+Fill in the **Product** and **Quantity**, the **Location**, and a **Note**. For lot-tracked products give the **Lot number** (and an **Expiry date**); for serial-tracked products give the **Serial number**.
+
+Stock bought on a purchase order is booked through **Receive goods**, not here.
+
+### How do I correct the stock (adjustment)?
+
+Use this when you find that the real stock is not what the system says. You need the stock administration right.
+
+1. Open the product's stock screen and click **Adjust**.
+2. Choose the **Location**. Enter either the **New quantity** or **Change by (+/-)**.
+3. Answer **Why is the stock corrected?** A reason is required: "Choose a location, enter a quantity and give a reason."
+4. Confirm.
+
+Adjusting is not offered for products tracked by serial number: move or receive those units one by one.
+
+### How do I undo a wrong movement?
+
+On the product's **Movements**, click the **Reverse** button of the movement. Reversed movements are marked "reversed". A movement that shipped a delivery note cannot be reversed here. If the stock is reserved for orders, an administrator can still reverse it with **Reverse anyway**.
+
+### Stock counts
+
+Use a count to check a whole warehouse or one product.
+
+1. Open **Operations > Stock** and click **Stock counts**.
+2. Click **New count**. Choose the **Warehouse**, and either **Whole warehouse** or one **Location**. To count one product only, fill in **Only one product (optional)**. Add a **Note** if you like.
+3. Click **Start count**. The status is **Counting**.
+4. For each line enter the **Counted** quantity next to the **Expected** one. You see the **Difference**. To add stock that was not listed, click **Add stock not listed**. Click **Save** now and then.
+5. When all is counted, click **Post count**. The differences are posted as stock adjustments. Lines you left without a counted quantity are not touched.
+
+Warnings to remember:
+
+- "Movements made while you count are overwritten: when the count is posted, the counted quantity becomes the stock." Avoid moving stock in that warehouse during the count.
+- After posting, you see how many lines had stock movements during the count.
+- **Cancel count** drops the count without changing any stock.
+
+The count list shows the status (**Counting**, **Posted**, **cancelled**), progress and who started it.
+
+### Lots and serial numbers
+
+- A **lot** is a batch of one product, with a lot number and sometimes an expiry date. Enter the lot number when receiving. Lots past their expiry date cannot be shipped.
+- A **serial number** identifies one unit. Receive and ship them one by one. When you receive a quantity of serial-tracked goods, you must enter exactly that many different serial numbers.
+
+### Warehouses and service vans
+
+A warehouse has locations (bins). A **service van** is a warehouse that belongs to a technician. Stock in vans is shown separately ("In vans") and does not count as available for orders. Fill a van with **Transfer** and the reason **Van replenishment**.
+
+Administrators create warehouses, vans and locations under **Operations > Stock > Warehouses** (**New warehouse**, **New service van**, **New location**). Without locations you see "No locations yet. An administrator creates a warehouse and a location under Stock > Warehouses." See [[Warehouses-and-Numbering]].
+
+## Planning proposals (MRP)
+
+The **Planning proposals** page tells you what to buy or build so that you do not run short. Open it with the **Planning proposals** button (a checklist icon) on the **Purchase orders** list or on **Operations > Production**.
+
+1. Choose the horizon (**30 days**, **90 days** or **180 days**) and click **Run planning**. You see "Planning done: N proposals." The page shows "Last run: ..." or "No planning has been run yet." The empty state reads "Nothing to buy or build."
+2. Each proposal says **Buy** or **Build**, for which product and how many, **Needed {date}** and, where it applies, **Order by {date}**. The reason is **Needed** (an order needs it) or **Safety stock**. **Late** marks proposals that should already have been ordered. It also shows what it is for: "Order {number}", "For building {number}", "Production order {number}", "Purchase order {number}".
+3. Click **Create order**. For a **Buy** proposal you choose a supplier ("Choose a supplier"), unless the product has a preferred supplier. A purchase order or production order is created ("Order {number} created.").
+4. Or click **Dismiss** if you do not want it ("Proposal dismissed.").
+5. A **Reschedule** proposal appears for an order that already exists: it suggests moving its date earlier or later. Click **Reschedule** to apply it ("Order {number} rescheduled.").
+
+Filter by status with **Open**, **Converted**, **Dismissed**, **Replaced** or **All**. If the product has no preferred supplier you see "This product has no preferred supplier."

@@ -1,0 +1,119 @@
+# Warehouses, numbering and delivery settings
+
+**Purpose:** set up where stock is kept, understand how document numbers are formed, and decide what
+happens when a delivery is planned on a day the customer is closed.
+
+**Who can do it:**
+
+| Task | Permission | Roles that have it |
+|---|---|---|
+| Warehouses, locations, units of measure | `inventory.admin` | admin |
+| Delivery closure policy | `delivery.admin` | admin |
+| Record customer closures (the days a customer is closed) | `closures.write` | admin, sales, sales_manager, support, dispatcher, logistics |
+
+## What you can and cannot configure
+
+| Item | Configurable in the app? |
+|---|---|
+| Warehouses and locations | Yes: **Inventory**, **Warehouses & UoMs** |
+| Units of measure | Yes, same screen; see [[Attributes-and-Products]] |
+| Delivery closure policy | Yes: **Delivery Notes**, **Closure settings** |
+| Number sequences (prefix, start value, reset) | **No.** Fixed in the software; see below |
+| Other stock settings (for example allowing negative stock) | **No.** Not configurable. Internal locations can never go negative |
+
+## Warehouses and locations
+
+**Where:** web app, **Inventory**, button **Warehouses & UoMs** (`/app/stock/warehouses`), tab
+**Warehouses & Locations**. Anyone with `inventory.read` can view; creating and editing needs
+`inventory.admin`. Flutter: Inventory, warehouses.
+
+A new company starts with one warehouse **MAIN** ("Main warehouse") with one location **MAIN**.
+
+**Add a warehouse**
+
+1. **+ New warehouse**.
+2. **Code** and **Name** are required. **Kind** is **Warehouse** or **Service Van**. For a van, choose the
+   **Assigned user** (the technician).
+3. Leave **Active** ticked and **Save warehouse** ("Saved warehouse CODE").
+
+A new warehouse gets one default location (`MAIN`, for a van `VAN`).
+
+**Add a location:** on the warehouse row press **+ Location**, enter the **Code** (required) and
+optionally a **Name**, **Save location**.
+
+**Deactivate:** use **Deactivate** on the warehouse or location (and **Activate** to bring it back).
+Nothing is deleted. It is refused with "the warehouse still holds stock; move it out first" (or "the
+location still holds stock...") until the stock is moved out. **Show inactive** lists deactivated ones.
+
+Good to know:
+
+- A service van is a warehouse of its own, so refilling a van is an ordinary transfer. Vans do not count
+  as available stock for orders.
+- Stock moves can never take an internal location below zero.
+- Reversing a move that would take stock below what is reserved for orders needs `inventory.admin`
+  and a force flag.
+- Stock counts are on the **Cycle Counts** page. Background:
+  [ADR 0019](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0019-inventory-stock-ledger.md).
+
+## Number sequences
+
+Every document number is allocated from a per-company, per-year sequence. Numbers are gapless: if a
+save fails, the number is not used. A new year starts again at 1. The formats are fixed:
+
+| Document | Format | Example |
+|---|---|---|
+| Opportunity | `O<year>-<5 digits>` | O2027-00001 |
+| Quotation | `Q<year>-<5 digits>` | Q2027-00001 |
+| Sales order | `SO<year>-<5 digits>` | SO2027-00001 |
+| Delivery note | `DN<year>-<5 digits>` | DN2027-00001 |
+| Purchase order | `PO<year>-<5 digits>` | PO2027-00001 |
+| Goods receipt | `GR<year>-<5 digits>` | GR2027-00001 |
+| Supplier invoice (internal number) | `SI<year>-<5 digits>` | SI2027-00001 |
+| Production order | `MO<year>-<5 digits>` | MO2027-00001 |
+| MRP run | `MRP<year>-<5 digits>` | MRP2027-00001 |
+| Ticket | `T<year>-<5 digits>` | T2027-00001 |
+| Repair | `R<year>-<5 digits>` | R2027-00001 |
+| Field job | `J<year>-<5 digits>` | J2027-00001 |
+| Service contract | `SC<year>-<5 digits>` | SC2027-00001 |
+| Incoming parcel | `PK-<year>-<5 digits>` | PK-2027-00001 |
+| Stock count | `CNT-<year>-<5 digits>` | CNT-2027-00001 |
+| Customer invoice | `INV-<year>-<6 digits>` | INV-2027-000001 |
+| Customer credit note | `CN-<year>-<6 digits>` | CN-2027-000001 |
+| Knowledge base entry | `KB-<5 digits>` (no year, never resets) | KB-00001 |
+
+There is no screen or API to change prefixes, formats or counters. If you must continue an existing numbering scheme (for example after migrating from another
+system), that is a one-off job for the integrator at database level; **not documented yet**.
+Customer invoices and credit notes are numbered when they are posted, and the number is unique; the
+year used is the document date. Source:
+[`crates/core/src/numbering.rs`](https://github.com/TradoCraft/TradoCraft/blob/main/crates/core/src/numbering.rs).
+
+## Delivery closure policy
+
+Customers can be recorded as closed on certain days (holidays, collective leave, stocktaking, works).
+When a delivery date is planned, TradoCraft checks them, and one company setting decides what happens.
+
+**Where:** web app, **Delivery Notes**, button **Closure settings** (`/app/delivery/settings`), needs
+`delivery.admin`. Flutter: Deliveries, settings.
+
+Choose one under **Closure policy** and save ("Saved delivery settings."):
+
+| Policy | What happens when a delivery is planned on a day the customer is closed |
+|---|---|
+| **Warn** (default) | The date is saved, a warning banner is shown with the next open day, and the delivery note remembers it. |
+| **Override** | Refused (conflict `closure_override_required`) unless the user has `delivery.override_closure` (admin, sales_manager, logistics) and gives a reason, which is stored and audited. |
+| **Block** | Always refused (`customer_closed`), naming the next open day. |
+
+Only recorded closures count; weekends and public holidays are not modelled. Editing something else on a
+date that was already accepted is not refused again, and shipping does not check again. Closures are
+entered on the customer (the "Closed days" in the customer form) by people with `closures.write`.
+Background: [ADR 0032](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0032-customer-closures.md)
+and [ADR 0035](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0035-delivery.md).
+
+## Common problems
+
+- **The warehouse cannot be deactivated.** It still holds stock; move it out first.
+- **"Select a warehouse first."** Adding a location needs a warehouse to be chosen.
+- **Planned delivery date refused.** The customer is closed that day and the policy is Override or Block;
+  pick the next open day or, with Override, have someone with the right enter a reason.
+- **Someone asks to change the next quotation number.** Not possible in the app; see above.
+- Daily stock and purchasing work is described in [[Purchasing-and-Inventory]].
