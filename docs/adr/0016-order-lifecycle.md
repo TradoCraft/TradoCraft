@@ -42,6 +42,8 @@ queue once production starts.
   `order.confirmed` is the only signal to production for now: the helpdesk has no light notification
   to a production team (a production question is a ticket for the salesperson), and building one
   was out of scope.
+  A portal contact with `customer` scope may confirm any order of that customer that they can see,
+  including a colleague's. This is intended (confirmed 2026-12-07); the order records who confirmed.
 * **Portal.** `GET /portal/orders[/{id}]` shows the latest revision that was sent (a draft is
   never shown; while a newer revision is prepared the customer still sees the last sent one, marked
   as not confirmable), without notes. Tenant rules follow tickets and repairs: company and customer

@@ -30,7 +30,7 @@ in the [changelog](../CHANGELOG.md#060---2026-12-06). `main` has no unreleased c
 - U1: the ticket record screen on the generic form view, a one2many line editor beyond invoices,
   the calendar view, live board updates, attachments on activities.
 - C3 work-centre board: earliest-free-slot suggestions, queue re-flow, sequencing within a day.
-- Security findings #8 to #17.
+- Security hardening: the remaining items from the 2026-11-14 review and a follow-up audit of v0.6.0.
 - Passkeys and customer portal MFA.
 
 ## Leptos release gate for v0.4.0
@@ -196,7 +196,8 @@ roadmap, against the current code.
 - No Dependabot PRs are pending; note the deferred `swagger-parser-2` migration (PR #94).
 
 **First-release follow-ups**: security findings
-#8 to #17 (still open).
+#8 to #17. Rechecked against the code on 2026-12-07: #13, #14 and #16 are fixed; the others are still open
+in whole or in part.
 
 ## Sequencing
 
