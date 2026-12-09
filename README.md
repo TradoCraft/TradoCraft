@@ -68,6 +68,11 @@ three-way match, approving, disputing a suspicious invoice, the tolerances and p
 
 [![TradoCraft tutorial part seven: checking the invoices](docs/media/tutorial-part-7-invoices.jpg)](https://github.com/TradoCraft/TradoCraft/releases/download/video-tutorial-part-7-invoices/tradocraft-tutorial-part-seven-checking-the-invoices.mp4)
 
+**Tutorial, part eight: building the conveyors** (1 min 18 s): a production division, a production order for five
+conveyors, starting and completing it, and the stock afterwards.
+
+[![TradoCraft tutorial part eight: building the conveyors](docs/media/tutorial-part-8-manufacturing.jpg)](https://github.com/TradoCraft/TradoCraft/releases/download/video-tutorial-part-8-manufacturing/tradocraft-tutorial-part-eight-building-the-conveyors.mp4)
+
 ## Repository layout
 
 ```
