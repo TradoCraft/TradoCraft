@@ -17,8 +17,8 @@ reviewed changes in a local scratch worktree.
    `git push origin HEAD:refs/heads/qa/empty-base` from that orphan branch.
    Stop the full-folder run if there is no remote empty base and publishing
    one is unavailable.
-2. Verify the base SHA with `git ls-remote origin refs/heads/qa/empty-base` and
-   fetch it with `git fetch origin refs/heads/qa/empty-base:refs/remotes/origin/qa/empty-base`.
+2. Verify the selected remote base with `git ls-remote origin <base-ref>` and
+   fetch it with `git fetch origin <base-ref>:refs/remotes/origin/<base-branch>`.
    Confirm that `git ls-tree <empty-commit>` has no output. Create a detached
    scratch worktree at that SHA with `git worktree add --detach <scratch> <empty-commit>`.
    Check only the scope's files out of the reviewed commit and stage those
