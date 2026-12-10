@@ -28,6 +28,69 @@ use utoipa_scalar::{Scalar, Servable};
 
 pub static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("../../migrations");
 
+/// Apply migrations, refusing to run the historical filesystem cutover on affected legacy data.
+pub async fn run_migrations(db: &sqlx::PgPool) -> anyhow::Result<()> {
+    // The cutover shipped in v0.2.0. Its SQLx checksum must stay valid for existing installs.
+    sqlx::raw_sql(
+        r#"
+        DO $$
+        DECLARE
+            affected record;
+            has_data boolean;
+        BEGIN
+            IF EXISTS (
+                SELECT 1 FROM pg_attribute
+                WHERE attrelid = to_regclass('core.files') AND attname = 'storage_key'
+                  AND NOT attisdropped
+            ) THEN
+                RETURN;
+            END IF;
+
+            -- File references imply a file exists, except for refusals and import history.
+            FOR affected IN
+                SELECT * FROM (VALUES
+                    ('core.files', NULL),
+                    ('field.job_signatures', NULL),
+                    ('core.import_files', NULL),
+                    ('core.import_jobs', NULL),
+                    ('core.mail_outbox', 'attachment_data'),
+                    ('helpdesk.articles', 'raw_message')
+                ) AS checks(table_name, payload_column)
+            LOOP
+                IF to_regclass(affected.table_name) IS NULL THEN
+                    CONTINUE;
+                END IF;
+
+                IF affected.payload_column IS NULL THEN
+                    EXECUTE format('SELECT EXISTS (SELECT 1 FROM %s)', to_regclass(affected.table_name))
+                    INTO has_data;
+                ELSIF EXISTS (
+                    SELECT 1 FROM pg_attribute
+                    WHERE attrelid = to_regclass(affected.table_name)
+                      AND attname = affected.payload_column AND NOT attisdropped
+                ) THEN
+                    EXECUTE format('SELECT EXISTS (SELECT 1 FROM %s WHERE %I IS NOT NULL)',
+                                   to_regclass(affected.table_name), affected.payload_column)
+                    INTO has_data;
+                ELSE
+                    CONTINUE;
+                END IF;
+
+                IF has_data THEN
+                    RAISE EXCEPTION 'File-storage migration 20270220000001 would remove data from %. Back up the legacy database and arrange a data-preserving cutover before upgrading.',
+                        affected.table_name;
+                END IF;
+            END LOOP;
+        END
+        $$;
+        "#,
+    )
+    .execute(db)
+    .await?;
+    MIGRATOR.run(db).await?;
+    Ok(())
+}
+
 /// Development seed data: one company, five price zones, users, customers and products.
 pub const DEV_SEED_SQL: &str = include_str!("../../../seed/dev_seed.sql");
 

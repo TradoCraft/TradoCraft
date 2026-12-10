@@ -838,8 +838,31 @@ async fn the_supplier_lookup_uses_the_same_service(db: PgPool) {
 // ---- country VAT rates, auto regimes, building age, purchasing & AP -----------------------------
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
-async fn country_vat_rates_read_filter_and_admin_crud(db: PgPool) {
-    let app = setup(db).await;
+async fn country_vat_rates_read_filter_and_primary_admin_crud(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let secondary = Uuid::now_v7();
+    let secondary_admin = Uuid::now_v7();
+    let secondary_email = "secondary-admin@example.com";
+    sqlx::query("INSERT INTO core.companies (id, name) VALUES ($1, 'Second BV')")
+        .bind(secondary)
+        .execute(&db)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO core.users (id, email, display_name) VALUES ($1, $2, 'Second Admin')")
+        .bind(secondary_admin)
+        .bind(secondary_email)
+        .execute(&db)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO core.user_companies (user_id, company_id, roles, is_default)
+         VALUES ($1, $2, '{admin}', true)",
+    )
+    .bind(secondary_admin)
+    .bind(secondary)
+    .execute(&db)
+    .await
+    .unwrap();
 
     // Historical temporal lookup for DE COVID period vs 2021.
     let (status, de_covid) = get(&app, SALES, "/vat-rates?country_code=DE&as_of=2020-08-15").await;
@@ -906,26 +929,35 @@ async fn country_vat_rates_read_filter_and_admin_crud(db: PgPool) {
         StatusCode::CONFLICT
     );
 
-    // With close_previous: true, the open rule closes on 2027-12-31 and the new one is created.
-    let (status, created) = send(
+    // Only the primary company's admin can close the open rule and add a replacement.
+    let new_rule = json!({
+        "country_code": "BE",
+        "category": "standard",
+        "rate": "22.00",
+        "start_date": "2028-01-01",
+        "close_previous": true,
+        "notes": "Future rate"
+    });
+    let (status, error) = send(
         &app,
-        ADMIN,
+        secondary_email,
         Method::POST,
         "/admin/vat-rates",
-        json!({
-            "country_code": "BE",
-            "category": "standard",
-            "rate": "22.00",
-            "start_date": "2028-01-01",
-            "close_previous": true,
-            "notes": "Future rate"
-        }),
+        new_rule.clone(),
     )
     .await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{error}");
+    let (status, created) = send(&app, ADMIN, Method::POST, "/admin/vat-rates", new_rule).await;
     assert_eq!(status, StatusCode::CREATED, "{created}");
     let rule_id = created["id"].as_str().unwrap().to_string();
 
-    let (_, be_rules) = get(&app, ADMIN, "/vat-rates?country_code=BE&category=standard").await;
+    let (status, be_rules) = get(
+        &app,
+        secondary_email,
+        "/vat-rates?country_code=BE&category=standard",
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{be_rules}");
     let prev = be_rules
         .as_array()
         .unwrap()
@@ -934,32 +966,31 @@ async fn country_vat_rates_read_filter_and_admin_crud(db: PgPool) {
         .unwrap();
     assert_eq!(prev["end_date"], "2027-12-31");
 
-    // Update & delete.
-    let (status, updated) = send(
+    let target = format!("/admin/vat-rates/{rule_id}");
+    let amendment = json!({
+        "country_code": "BE",
+        "category": "standard",
+        "rate": "22.50",
+        "start_date": "2028-01-01",
+        "notes": "Amended"
+    });
+    let (status, error) = send(
         &app,
-        ADMIN,
+        secondary_email,
         Method::PUT,
-        &format!("/admin/vat-rates/{rule_id}"),
-        json!({
-            "country_code": "BE",
-            "category": "standard",
-            "rate": "22.50",
-            "start_date": "2028-01-01",
-            "notes": "Amended"
-        }),
+        &target,
+        amendment.clone(),
     )
     .await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{error}");
+    let (status, updated) = send(&app, ADMIN, Method::PUT, &target, amendment).await;
     assert_eq!(status, StatusCode::OK, "{updated}");
     assert_eq!(common::dec(&updated["rate"]), "22.50".parse().unwrap());
 
-    let (status, _) = call(
-        &app,
-        ADMIN,
-        Method::DELETE,
-        &format!("/api/v1/admin/vat-rates/{rule_id}"),
-        None,
-    )
-    .await;
+    let target = format!("/api/v1{target}");
+    let (status, error) = call(&app, secondary_email, Method::DELETE, &target, None).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{error}");
+    let (status, _) = call(&app, ADMIN, Method::DELETE, &target, None).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
 }
 

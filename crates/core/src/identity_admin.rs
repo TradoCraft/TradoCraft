@@ -13,6 +13,7 @@ use utoipa_axum::routes;
 use uuid::Uuid;
 
 use crate::auth::{preview_binding, CallerIssuer};
+use crate::company::is_primary_admin;
 use crate::identity::{
     accepted_algorithm, check_token, fetch_provider, normalize_issuer, now_secs, validate_idp_url,
     EmailPolicy, IdpSettings, ProviderConfig, ProviderRow, ProviderSource, TokenUse,
@@ -214,41 +215,6 @@ fn normalise_input(settings: &IdpSettings, i: &IdentityProviderInput) -> AppResu
         allowed_email_domains: domains,
         enabled: i.enabled.unwrap_or(true),
     })
-}
-
-const PRIMARY_COMPANY: &str = "SELECT id FROM core.companies
-                               ORDER BY is_primary DESC, created_at, id LIMIT 1";
-
-/// Whether the user is an active administrator of the installation's primary company (the one
-/// flagged `is_primary`; the oldest company when none is, which a migration prevents). Runs on the
-/// given connection and takes `FOR SHARE` on the primary company row, so inside a transaction the
-/// answer holds until it ends: [`make_primary`] locks that row `FOR UPDATE` and cannot swap the
-/// flag meanwhile. If a swap committed while waiting for the lock, the lock is taken again on the
-/// new primary row.
-async fn is_primary_admin(conn: &mut sqlx::PgConnection, user: &CurrentUser) -> AppResult<bool> {
-    loop {
-        let locked: Option<Uuid> =
-            sqlx::query_scalar(sqlx::AssertSqlSafe(format!("{PRIMARY_COMPANY} FOR SHARE")))
-                .fetch_optional(&mut *conn)
-                .await?;
-        let Some(locked) = locked else {
-            return Ok(false);
-        };
-        // A new statement reads the committed state after any wait for the lock.
-        let (current, admin): (Option<Uuid>, bool) = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-            "SELECT ({PRIMARY_COMPANY}),
-                    EXISTS (SELECT 1 FROM core.user_companies uc
-                            WHERE uc.user_id = $1 AND uc.active AND 'admin' = ANY(uc.roles)
-                              AND uc.company_id = $2)"
-        )))
-        .bind(user.user_id)
-        .bind(locked)
-        .fetch_one(&mut *conn)
-        .await?;
-        if current == Some(locked) {
-            return Ok(admin);
-        }
-    }
 }
 
 const NOT_PRIMARY_ADMIN: &str =

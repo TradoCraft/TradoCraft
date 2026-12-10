@@ -18,6 +18,21 @@ use crate::{audit, new_id, AppError, AppResult, AppState, CurrentUser};
 
 type ErrorBody = crate::error::ErrorBody;
 
+async fn begin_vat_rate_edit(
+    state: &AppState,
+    user: &CurrentUser,
+) -> AppResult<sqlx::Transaction<'static, sqlx::Postgres>> {
+    user.require(Permission::UsersAdmin)?;
+    let mut tx = state.db.begin().await?;
+    if !crate::company::is_primary_admin(&mut tx, user).await? {
+        return Err(AppError::Forbidden(
+            "VAT rates are managed by an administrator of the installation's primary company"
+                .into(),
+        ));
+    }
+    Ok(tx)
+}
+
 /// VAT categories assignable to products.
 pub const PRODUCT_VAT_CATEGORIES: [&str; 4] = ["standard", "intermediate", "reduced", "zero"];
 
@@ -414,10 +429,8 @@ async fn create_vat_rate(
     user: CurrentUser,
     Json(body): Json<CountryVatRateInput>,
 ) -> AppResult<(StatusCode, Json<CountryVatRate>)> {
-    user.require(Permission::UsersAdmin)?;
+    let mut tx = begin_vat_rate_edit(&state, &user).await?;
     let n = validate_input(body, crate::today())?;
-
-    let mut tx = state.db.begin().await?;
     lock_country(&mut tx, &n.country_code).await?;
 
     if n.close_previous {
@@ -505,9 +518,7 @@ async fn update_vat_rate(
     Path(id): Path<Uuid>,
     Json(body): Json<CountryVatRateInput>,
 ) -> AppResult<Json<CountryVatRate>> {
-    user.require(Permission::UsersAdmin)?;
-
-    let mut tx = state.db.begin().await?;
+    let mut tx = begin_vat_rate_edit(&state, &user).await?;
     lock_country(&mut tx, &body.country_code).await?;
     let existing = sqlx::query_as::<_, CountryVatRate>(
         "SELECT id, country_code, category, rate, min_building_age_years,
@@ -591,9 +602,7 @@ async fn delete_vat_rate(
     user: CurrentUser,
     Path(id): Path<Uuid>,
 ) -> AppResult<StatusCode> {
-    user.require(Permission::UsersAdmin)?;
-
-    let mut tx = state.db.begin().await?;
+    let mut tx = begin_vat_rate_edit(&state, &user).await?;
     let removed = sqlx::query_scalar::<_, String>(
         "DELETE FROM core.country_vat_rates WHERE id = $1 RETURNING country_code || ':' || category",
     )

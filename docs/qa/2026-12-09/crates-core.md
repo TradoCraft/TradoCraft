@@ -4,33 +4,33 @@
 - Commit reviewed: `143f5ad12deb0f51aa6af1febc02879bb5e5b6e4` (branch `feat/supplier-calendar-screen`)
 - Scope: `crates/core`
 - Mode: `--full --deep`
-- Reviewed as a partial tree (only the scope was submitted), so findings about missing files or build failures may be artifacts: marked `needs-check`.
+- Reviewed as a partial tree. The missing-file findings below were checked against the full tree at the reviewed commit and the current checkout.
 
 ## Findings
 
-### The core crate cannot build
+### Workspace manifest missing from review input
 
 - Level: action_required · Correctness
 - Location: `crates/core/Cargo.toml:4-7`
-- Status: needs-check (likely partial-tree artifact)
+- Status: dismissed (workspace manifest is tracked in the full repository)
 
-`crates/core/Cargo.toml` inherits its package metadata and most dependencies from a workspace that has no manifest in this checkout. Cargo cannot resolve those fields even when invoked with the crate’s manifest path, so neither the library nor its tests can build.
+`crates/core/Cargo.toml` inherits package metadata and dependencies from the root `Cargo.toml`. The workspace manifest was outside the submitted `crates/core` scope and is present at the reviewed commit and in the current checkout.
 
-### Missing fixtures block core tests
+### Test fixtures missing from review input
 
 - Level: action_required · Reliability
-- Location: `crates/core/src/import/tests.rs:15-16`
-- Status: needs-check (likely partial-tree artifact)
+- Location: `crates/core/src/import/tests.rs:15-16`, `crates/core/src/languages/names.rs:41`
+- Status: dismissed (all three fixtures are tracked in the full repository)
 
-The import tests compile in two binary spreadsheet fixtures, and the language parity test compiles in a Flutter source file; none of those three files is present. Once Cargo workspace resolution is fixed, a test build from a clean checkout still fails before any unit tests can run.
+The reviewer reported missing inputs for the import and language parity tests. Both spreadsheets, `crates/core/tests/fixtures/import/foreign.xlsx` and `crates/core/tests/fixtures/import/foreign.ods`, and the Flutter source file `app/lib/l10n/language_names.dart` are present at the reviewed commit and in the current checkout.
 
-### Tenant query checks cannot run
+### Workspace migrations missing from review input
 
 - Level: action_required · Reliability
 - Location: `crates/core/tests/tenant_query_scan.rs:112-114`
-- Status: needs-check (likely partial-tree artifact)
+- Status: dismissed (workspace migrations and scanner inputs are tracked in the full repository)
 
-`tenant_tables` unconditionally opens a workspace `migrations` directory that is absent from this branch. Both scanner integration checks stop before examining any Rust query, and the supplied baseline also contains entries for source trees absent from the checkout.
+`tenant_tables` reads the root `migrations/` directory, which is outside the submitted `crates/core` scope. The migrations and workspace source trees scanned against the baseline are present at the reviewed commit and in the current checkout.
 
 ### The scan misses lowercase SQL
 
