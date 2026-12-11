@@ -39,8 +39,9 @@ v0.7.0 is dated 2026-12-07. Its contents and upgrade notes are in the
 
 **Still partly delivered**
 - ADR 0105 and 0107: the Flutter app has no supplier order days, supplier closures or line delivery dates.
-- [ADR 0108](adr/0108-mrp-net-change-and-worker-schedule.md) and
-  [0109](adr/0109-mrp-demand-forecasts.md) are not implemented and stay Proposed.
+- [ADR 0108](adr/0108-mrp-net-change-and-worker-schedule.md): manual net-change runs are
+  implemented. Scheduled runs are still open, as are demand forecasts
+  ([ADR 0109](adr/0109-mrp-demand-forecasts.md)).
 
 **Still open from the first releases**
 - Real-app runs of price-list save, open and share.
@@ -50,7 +51,7 @@ v0.7.0 is dated 2026-12-07. Its contents and upgrade notes are in the
 - Security hardening, the rest: authorization and tenant isolation, session and client hygiene, and a
   least-privilege database role for the portal.
 - The MRP supplier and delivery-date fields in the Flutter app.
-- MRP: net-change runs and a worker job ([ADR 0108](adr/0108-mrp-net-change-and-worker-schedule.md)),
+- MRP: scheduled worker runs ([ADR 0108](adr/0108-mrp-net-change-and-worker-schedule.md)),
   demand forecasts ([ADR 0109](adr/0109-mrp-demand-forecasts.md)).
 - U1: the ticket record screen on the generic form view, a one2many line editor beyond invoices,
   the calendar view, live board updates, attachments on activities.
@@ -123,7 +124,7 @@ The existing [Leptos Helpdesk](../crates/web-ui/src/pages/helpdesk.rs) and
 | B3 Delivery | Done, [ADR 0035](adr/0035-delivery.md) |
 | C1a Production orders | Done, [ADR 0036](adr/0036-production.md) |
 | C1b Work centres, routings, operations | Done, [ADR 0063](adr/0063-work-centres-routings-and-operations.md) |
-| C2 MRP | Done, [ADR 0091](adr/0091-material-requirements-planning.md): a run nets open order lines, production components, stock and open purchase and production orders per product down the BOMs and proposes what to buy or build (`/mrp`); safety stock and order multiple on the product; a proposal becomes a draft purchase order or a released production order. Since v0.5.1: routing times and work-centre calendars in lead times ([ADR 0104](adr/0104-mrp-routing-lead-times.md)), supplier order days and closures ([ADR 0105](adr/0105-mrp-supplier-calendars.md)), per-line delivery dates ([ADR 0107](adr/0107-sales-order-line-delivery-dates.md)) and reschedule proposals ([ADR 0106](adr/0106-mrp-reschedule-proposals.md)) (PRs #234, #236). Net-change runs with a worker job ([ADR 0108](adr/0108-mrp-net-change-and-worker-schedule.md)) and demand forecasts ([ADR 0109](adr/0109-mrp-demand-forecasts.md)) follow |
+| C2 MRP | Done, [ADR 0091](adr/0091-material-requirements-planning.md): a run nets open order lines, production components, stock and open purchase and production orders per product down the BOMs and proposes what to buy or build (`/mrp`); safety stock and order multiple on the product; a proposal becomes a draft purchase order or a released production order. Since v0.5.1: routing times and work-centre calendars in lead times ([ADR 0104](adr/0104-mrp-routing-lead-times.md)), supplier order days and closures ([ADR 0105](adr/0105-mrp-supplier-calendars.md)), per-line delivery dates ([ADR 0107](adr/0107-sales-order-line-delivery-dates.md)) and reschedule proposals ([ADR 0106](adr/0106-mrp-reschedule-proposals.md)) (PRs #234, #236). Manual net-change runs are implemented ([ADR 0108](adr/0108-mrp-net-change-and-worker-schedule.md)). Scheduled runs and demand forecasts ([ADR 0109](adr/0109-mrp-demand-forecasts.md)) follow |
 | C3 Planning board, field-jobs half (calendars, absences, skills, conflicts, suggestions, drag-and-drop board) | Done, [ADR 0024](adr/0024-planning-board.md) |
 | C3 Planning board, work-centre half (finite loading, drag-and-drop board) | Done, [ADR 0090](adr/0090-work-centre-planning-board.md): `GET /production/planning-board`, a dry-run `PUT .../operations/{id}/move` with `force`, a `finite` re-schedule and the board in the app (`ResourceBoard`, day granularity). Suggestions of the earliest free slot, a re-flow of the queue after a move, per-hour sequencing and parent/subassembly dependencies follow |
 | D1 Worker heartbeat and "worker was down" alert | Done, [ADR 0052](adr/0052-worker-heartbeat.md) |
@@ -331,7 +332,7 @@ Remaining knowledge base gaps (ADR 0018): non-image attachments, analytics, sema
 - Done since v0.5.1 (PRs #234, #236): routing times and work-centre calendars in the lead time of a built
   product (ADR 0104), supplier order days and closures (ADR 0105), a delivery date per order line
   (ADR 0107) and reschedule proposals for orders that arrive too early or too late (ADR 0106).
-- Still to do: net-change runs and a worker job (ADR 0108), forecast demand (ADR 0109).
+- Manual net-change runs are available through the API. Still to do: scheduled worker runs (ADR 0108) and forecast demand (ADR 0109).
 
 **C3 Planning board** (medium-large)
 - One calendar/Gantt component in Flutter for field jobs (drag-assign, availability, absences, skills,

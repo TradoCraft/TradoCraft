@@ -17,7 +17,7 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
 
-use crate::run::{lock_company, run_locked, DEFAULT_HORIZON_DAYS};
+use crate::run::{lock_company, run_locked, RunMode, DEFAULT_HORIZON_DAYS};
 
 type ErrorBody = tradocraft_core::error::ErrorBody;
 
@@ -116,11 +116,13 @@ fn check_readable(user: &CurrentUser) -> AppResult<(bool, bool)> {
 pub struct MrpRunInput {
     /// How many days ahead to plan; default 90, at most 730.
     pub horizon_days: Option<i32>,
+    /// A full regeneration by default. Net change replans affected products when a baseline matches.
+    pub mode: Option<RunMode>,
 }
 
 /// Plans the requirements of the company: what customers wait for and what production uses, against
 /// stock and what is on order, and proposes what to buy or build. The open proposals of earlier runs
-/// are replaced. Nothing is ordered until a proposal is converted.
+/// are replaced within the scope of the run. Nothing is ordered until a proposal is converted.
 #[utoipa::path(post, path = "/mrp/runs", tag = "mrp", request_body = MrpRunInput,
     responses((status = 201, body = MrpRun), (status = 403, body = ErrorBody), (status = 422, body = ErrorBody)))]
 async fn start_run(
@@ -133,6 +135,7 @@ async fn start_run(
         &state.db,
         &user,
         input.horizon_days.unwrap_or(DEFAULT_HORIZON_DAYS),
+        input.mode.unwrap_or_default(),
     )
     .await?;
     let mut conn = state.db.acquire().await?;

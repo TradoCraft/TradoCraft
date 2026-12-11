@@ -60,7 +60,7 @@ abstract class MrpClient {
 
   /// Plans the requirements of the company: what customers wait for and what production uses, against.
   /// stock and what is on order, and proposes what to buy or build. The open proposals of earlier runs.
-  /// are replaced. Nothing is ordered until a proposal is converted.
+  /// are replaced within the scope of the run. Nothing is ordered until a proposal is converted.
   @POST('/api/v1/mrp/runs')
   Future<MrpRun> startRun({
     @Body() required MrpRunInput body,
