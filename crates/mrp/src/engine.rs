@@ -26,7 +26,7 @@ use tradocraft_purchasing::suppliers::SupplierCalendar;
 use uuid::Uuid;
 
 /// What a quantity in a projection is for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PegKind {
     SalesOrder,
@@ -50,7 +50,7 @@ pub struct Peg {
 pub const DEFAULT_RESCHEDULE_TOLERANCE_DAYS: i64 = 3;
 
 /// Which kind of existing order a reschedule proposal targets.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TargetOrderKind {
     PurchaseOrder,
@@ -325,6 +325,11 @@ pub fn plan(mut items: Vec<Item>, s: &Settings) -> Result<Vec<Proposal>, PlanErr
             });
         }
     }
+    for proposal in &mut out {
+        proposal.pegging.sort_by(|a, b| {
+            (a.kind, a.id, &a.number, a.quantity).cmp(&(b.kind, b.id, &b.number, b.quantity))
+        });
+    }
     out.sort_by(|a, b| {
         a.order_date
             .cmp(&b.order_date)
@@ -426,7 +431,8 @@ fn plan_item(
             }
         }
     }
-    open_receipts.sort_by_key(|r| r.effective_date);
+    // A scoped query can return same-day receipts in a different order than a full run.
+    open_receipts.sort_by_key(|r| (r.effective_date, r.order.kind, r.order.id));
     // The start is always looked at: stock may be below the floor with nothing due.
     events.entry(s.today).or_default();
 
@@ -1238,6 +1244,25 @@ mod tests {
         assert_eq!(r[0].current_date, Some(d(20)));
         assert_eq!(r[0].target_kind, Some(TargetOrderKind::PurchaseOrder));
         assert_eq!(r[0].target_order_id, Some(id(100)));
+    }
+
+    #[test]
+    fn same_day_receipts_choose_the_same_order_to_pull_regardless_of_input_order() {
+        let mut item = bought(1, dec!(0), 3);
+        item.requirements = vec![need(10, dec!(5))];
+        item.receipts = vec![
+            open_po_receipt(20, dec!(5), 102, 1),
+            open_po_receipt(20, dec!(5), 101, 1),
+        ];
+        for _ in 0..2 {
+            let proposals = plan(vec![item.clone()], &settings()).unwrap();
+            let pull = proposals
+                .iter()
+                .find(|proposal| proposal.kind == ProposalKind::RescheduleIn)
+                .unwrap();
+            assert_eq!(pull.target_order_id, Some(id(101)));
+            item.receipts.reverse();
+        }
     }
 
     #[test]

@@ -9,21 +9,26 @@ company planning lock longer than necessary.
 
 **Decision.** Support incremental net-change MRP runs and scheduled execution in `apps/worker`.
 
-1. **Dirty-product tracking.** Add `mrp.dirty_products` (`company_id`, `product_id`, `marked_at`).
-   Planning-relevant mutations (sales order confirmation/changes, stock moves, PO/MO changes, BOM
-   activation, product planning parameter edits) mark affected products dirty.
-2. **Net-change run (`mode = net_change | regenerative`).**
-   - `POST /mrp/runs` accepts an optional `mode` (default `regenerative` for explicit manual runs,
-     or `net_change` when requested).
-   - A `net_change` run computes the closure of dirty products plus all BOM ancestors and
-     descendants, loads and replans only that subgraph under the company planning lock, supersedes
-     open proposals only for those products, and clears only the `mrp.dirty_products` marks that
-     were read by that run (matching the captured `marked_at` / per-row version `<=` the run's
-     snapshot, or serializing marks and runs) so any mark committed after the read survives for
-     the next `net_change` run.
-   - If the dirty set is empty, a `net_change` run is a fast no-op—except that products with open
-     orders previously beyond `horizon_end` must be marked dirty as the horizon advances (or
-     periodic `regenerative` runs must be scheduled frequently enough) so entering demand is planned.
+1. **Dirty-product tracking.** Planning input changes write to `mrp.dirty_products`
+   in the same transaction. The database triggers cover shared products and BOMs, sales and
+   shipments, stock and warehouse settings, purchasing and supplier calendars, and production,
+   routings and work-centre calendars. Each transaction writes its own marks, coalescing repeats
+   for the same company and product. Marks written after a run's snapshot survive its cleanup.
+   Shared product and BOM changes have catalogue-wide transaction markers evaluated against
+   each company's previous planning snapshot, including companies provisioned during an edit.
+   Warehouse eligibility and calendar edits mark the whole company. Their dependents can be
+   added by another transaction while the edit is in progress.
+2. **Manual runs.** `POST /mrp/runs` accepts optional `mode` (`regenerative` by default, or
+   `net_change`). A net-change run follows active BOM links in both directions and includes all
+   open lines of any affected PO, recursively. Rescheduling a PO is a decision about the whole
+   order (ADR 0106). The run supersedes open proposals only in the affected scope and consumes
+   the marks visible in the same repeatable-read transaction. Removed dependencies mark their
+   former endpoints too.
+   - Net change falls back to regeneration when there is no baseline for the same planning date,
+     horizon length and database server session. This handles horizon rollover, date-dependent
+     proposals, and transaction IDs from a previous server after a restore or restart.
+   - With a matching baseline and no dirty products, the run records a zero-proposal result
+     without loading planning inputs or replacing proposals.
 3. **Scheduled worker job.** Add a per-company MRP schedule configuration (`mrp.schedules`:
    `enabled`, `cron` or interval, `horizon_days`, `mode`) and a polling pass in `apps/worker` that
    runs MRP in the background using the same `tradocraft-mrp` runner and planning lock.

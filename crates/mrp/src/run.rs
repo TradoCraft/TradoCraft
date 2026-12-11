@@ -6,8 +6,10 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use chrono::{Datelike, Days, NaiveDate};
 use rust_decimal::Decimal;
+use serde::Deserialize;
 use sqlx::{Connection, FromRow, PgConnection, PgPool};
 use tradocraft_core::{audit, new_id, numbering, AppError, AppResult, CurrentUser};
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::engine::{
@@ -23,6 +25,24 @@ use tradocraft_purchasing::suppliers::{
 pub const MAX_HORIZON_DAYS: i32 = 730;
 /// The horizon when none is asked for.
 pub const DEFAULT_HORIZON_DAYS: i32 = 90;
+
+/// How much of the company's plan to rebuild.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum RunMode {
+    #[default]
+    Regenerative,
+    NetChange,
+}
+
+impl RunMode {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Regenerative => "regenerative",
+            Self::NetChange => "net_change",
+        }
+    }
+}
 
 /// What a run made.
 #[derive(Debug, Clone)]
@@ -132,6 +152,7 @@ pub async fn run_locked(
     pool: &PgPool,
     user: &CurrentUser,
     horizon_days: i32,
+    mode: RunMode,
 ) -> AppResult<RunOutcome> {
     check_horizon(horizon_days)?;
     let pool = pool.clone();
@@ -148,7 +169,7 @@ pub async fn run_locked(
             sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
                 .execute(&mut *tx)
                 .await?;
-            let outcome = run(&mut tx, &user, horizon_days).await?;
+            let outcome = run(&mut tx, &user, horizon_days, mode).await?;
             tx.commit().await?;
             Ok::<_, AppError>(outcome)
         }
@@ -176,17 +197,177 @@ fn check_horizon(horizon_days: i32) -> AppResult<()> {
     Ok(())
 }
 
+/// Return None when the whole plan must be rebuilt. A matching baseline and no dirty
+/// products gives an empty scope, which skips the input loaders and engine.
+async fn planning_scope(
+    conn: &mut PgConnection,
+    company: Uuid,
+    today: NaiveDate,
+    horizon_days: i32,
+    mode: RunMode,
+) -> AppResult<Option<Vec<Uuid>>> {
+    if mode == RunMode::Regenerative {
+        return Ok(None);
+    }
+    let baseline: Option<(NaiveDate, i32, Option<String>)> = sqlx::query_as(
+        "SELECT planned_on, horizon_days,
+                CASE WHEN input_server_started_at = pg_postmaster_start_time()
+                     THEN input_snapshot::text END
+         FROM mrp.runs
+         WHERE company_id = $1 AND mode IS NOT NULL ORDER BY created_at DESC, id DESC LIMIT 1",
+    )
+    .bind(company)
+    .fetch_optional(&mut *conn)
+    .await?;
+    // Snapshot transaction IDs are local to the database cluster. A server restart
+    // also covers a restore into a new cluster, where the old IDs cannot be compared.
+    let snapshot = match baseline {
+        Some((date, horizon, Some(snapshot))) if date == today && horizon == horizon_days => {
+            snapshot
+        }
+        _ => return Ok(None),
+    };
+    let dirty: Vec<Option<Uuid>> = sqlx::query_scalar(
+        "SELECT product_id FROM mrp.dirty_products WHERE company_id = $1
+         UNION
+         SELECT product_id FROM mrp.shared_dirty_products
+         WHERE server_started_at = pg_postmaster_start_time()
+           AND marked_by_xact >= pg_snapshot_xmin($2::text::pg_snapshot)
+           AND NOT pg_visible_in_snapshot(marked_by_xact, $2::text::pg_snapshot)",
+    )
+    .bind(company)
+    .bind(snapshot)
+    .fetch_all(&mut *conn)
+    .await?;
+    let Some(dirty) = dirty.into_iter().collect::<Option<Vec<_>>>() else {
+        return Ok(None);
+    };
+    if dirty.is_empty() {
+        return Ok(Some(dirty));
+    }
+
+    // Follow BOM and PO dependencies together to a fixed point. Each open PO is
+    // represented as a star so rescheduling can still consider all its open lines.
+    Ok(Some(
+        sqlx::query_scalar(
+            "WITH RECURSIVE links (source, target) AS (
+                 SELECT b.product_id, l.component_product_id
+                 FROM engineering.boms b
+                 JOIN engineering.bom_lines l ON l.bom_id = b.id
+                 JOIN products.products p ON p.id = b.product_id
+                 WHERE b.status = 'active' AND p.product_type IN ('manufactured', 'configurable')
+                 UNION ALL
+                 SELECT l.product_id,
+                        first_value(l.product_id) OVER (PARTITION BY po.id ORDER BY l.product_id)
+                 FROM purchasing.purchase_orders po
+                 JOIN purchasing.purchase_order_lines l ON l.purchase_order_id = po.id
+                 WHERE po.company_id = $1 AND po.status IN ('approved', 'sent', 'partially_received')
+                   AND l.quantity > l.quantity_received
+             ), edges AS (
+                 SELECT source, target FROM links WHERE source <> target
+                 UNION
+                 SELECT target, source FROM links WHERE source <> target
+             ), scope (product_id) AS (
+                 SELECT unnest($2::uuid[])
+                 UNION
+                 SELECT e.target FROM scope s JOIN edges e ON e.source = s.product_id
+             )
+             SELECT product_id FROM scope",
+        )
+        .bind(company)
+        .bind(&dirty)
+        .fetch_all(conn)
+        .await?,
+    ))
+}
+
 /// Runs the planning and keeps its proposals. The open proposals of earlier runs are replaced
 /// (marked `superseded`); the converted and dismissed ones stay as they were. The caller holds the
 /// company's lock ([`run_locked`]).
-pub async fn run(
+async fn run(
     conn: &mut PgConnection,
     user: &CurrentUser,
     horizon_days: i32,
+    mode: RunMode,
 ) -> AppResult<RunOutcome> {
     check_horizon(horizon_days)?;
     let company = user.company_id;
     let today = tradocraft_core::today();
+    let scope = planning_scope(conn, company, today, horizon_days, mode).await?;
+    let no_op = scope.as_ref().is_some_and(Vec::is_empty);
+    let proposals = if no_op {
+        Vec::new()
+    } else {
+        calculate(conn, company, today, horizon_days, scope.as_deref()).await?
+    };
+
+    // Keep the result.
+    if !no_op {
+        sqlx::query(
+            "UPDATE mrp.proposals SET status = 'superseded'
+             WHERE company_id = $1 AND status = 'open'
+               AND ($2::uuid[] IS NULL OR product_id = ANY($2))",
+        )
+        .bind(company)
+        .bind(scope.as_deref())
+        .execute(&mut *conn)
+        .await?;
+        // This transaction can delete only rows visible to its planning snapshot.
+        sqlx::query("DELETE FROM mrp.dirty_products WHERE company_id = $1")
+            .bind(company)
+            .execute(&mut *conn)
+            .await?;
+    }
+    let year = today.year();
+    let seq = numbering::next_number(&mut *conn, company, "MRP", year).await?;
+    let number = format!("MRP{year}-{seq:05}");
+    let run_id = new_id();
+    sqlx::query(
+        "INSERT INTO mrp.runs (id, company_id, number, planned_on, horizon_days, run_by, proposals,
+                               mode, input_snapshot, input_server_started_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, pg_current_snapshot(), pg_postmaster_start_time())",
+    )
+    .bind(run_id)
+    .bind(company)
+    .bind(&number)
+    .bind(today)
+    .bind(horizon_days)
+    .bind(user.user_id)
+    .bind(proposals.len() as i32)
+    .bind(mode.as_str())
+    .execute(&mut *conn)
+    .await?;
+    for p in &proposals {
+        insert_proposal(conn, company, run_id, p).await?;
+    }
+    audit::record(
+        conn,
+        user,
+        "mrp_run",
+        run_id,
+        "run",
+        serde_json::json!({
+            "number": number, "horizon_days": horizon_days, "proposals": proposals.len(),
+            "mode": mode.as_str(), "regenerative": scope.is_none(), "no_op": no_op,
+        }),
+    )
+    .await?;
+    Ok(RunOutcome {
+        id: run_id,
+        number,
+        planned_on: today,
+        horizon_days,
+        proposals: proposals.len(),
+    })
+}
+
+async fn calculate(
+    conn: &mut PgConnection,
+    company: Uuid,
+    today: NaiveDate,
+    horizon_days: i32,
+    scope: Option<&[Uuid]>,
+) -> AppResult<Vec<Proposal>> {
     let horizon_end = today
         .checked_add_days(Days::new(horizon_days as u64))
         .unwrap_or(today);
@@ -201,18 +382,20 @@ pub async fn run(
          FROM sales.orders o
          JOIN sales.order_lines l
            ON l.order_id = o.id AND l.revision = COALESCE(o.confirmed_revision, o.current_revision)
-         LEFT JOIN (
-             SELECT dl.order_line_id, sum(dl.quantity) AS q
+         LEFT JOIN LATERAL (
+             SELECT sum(dl.quantity) AS q
              FROM delivery.delivery_note_lines dl
              JOIN delivery.delivery_notes n ON n.id = dl.delivery_note_id AND n.status = 'shipped'
-             GROUP BY dl.order_line_id
-         ) sh ON sh.order_line_id = l.id
+             WHERE dl.order_line_id = l.id
+         ) sh ON true
          WHERE o.company_id = $1 AND l.product_id IS NOT NULL
            AND o.status IN ('confirmed', 'in_planning', 'planned', 'in_production',
                             'ready_for_shipping', 'partially_shipped')
-           AND l.quantity - COALESCE(sh.q, 0) > 0",
+           AND l.quantity - COALESCE(sh.q, 0) > 0
+           AND ($2::uuid[] IS NULL OR l.product_id = ANY($2))",
     )
     .bind(company)
+    .bind(scope)
     .fetch_all(&mut *conn)
     .await?;
     // What suppliers still owe.
@@ -223,18 +406,22 @@ pub async fn run(
          FROM purchasing.purchase_orders po
          JOIN purchasing.purchase_order_lines l ON l.purchase_order_id = po.id
          WHERE po.company_id = $1 AND po.status IN ('approved', 'sent', 'partially_received')
-           AND l.quantity - l.quantity_received > 0",
+           AND l.quantity - l.quantity_received > 0
+           AND ($2::uuid[] IS NULL OR l.product_id = ANY($2))",
     )
     .bind(company)
+    .bind(scope)
     .fetch_all(&mut *conn)
     .await?;
     // What is being built, and what it still takes from stock.
     let builds: Vec<OpenBuild> = sqlx::query_as(
         "SELECT id, number, status, product_id, quantity, planned_ready_date AS ready
          FROM production.production_orders
-         WHERE company_id = $1 AND status IN ('released', 'in_progress')",
+         WHERE company_id = $1 AND status IN ('released', 'in_progress')
+           AND ($2::uuid[] IS NULL OR product_id = ANY($2))",
     )
     .bind(company)
+    .bind(scope)
     .fetch_all(&mut *conn)
     .await?;
     let components: Vec<BuildComponent> = sqlx::query_as(
@@ -244,9 +431,11 @@ pub async fn run(
          FROM production.order_components c
          JOIN production.production_orders po ON po.id = c.production_order_id
          WHERE po.company_id = $1 AND po.status IN ('released', 'in_progress')
-           AND c.required_quantity - c.consumed_quantity > 0",
+           AND c.required_quantity - c.consumed_quantity > 0
+           AND ($2::uuid[] IS NULL OR c.component_product_id = ANY($2))",
     )
     .bind(company)
+    .bind(scope)
     .fetch_all(&mut *conn)
     .await?;
 
@@ -313,8 +502,10 @@ pub async fn run(
     let kept: Vec<Uuid> = sqlx::query_scalar(
         "SELECT id FROM products.products
          WHERE active AND product_type <> 'service'
-           AND (COALESCE(safety_stock, 0) > 0 OR COALESCE(reorder_min, 0) > 0)",
+           AND (COALESCE(safety_stock, 0) > 0 OR COALESCE(reorder_min, 0) > 0)
+           AND ($1::uuid[] IS NULL OR id = ANY($1))",
     )
+    .bind(scope)
     .fetch_all(&mut *conn)
     .await?;
     frontier.extend(kept);
@@ -522,7 +713,7 @@ pub async fn run(
         });
     }
 
-    let proposals = plan(
+    plan(
         items,
         &Settings {
             today,
@@ -539,52 +730,6 @@ pub async fn run(
         PlanError::Unschedulable { product_code } => AppError::Validation(format!(
             "product {product_code}: cannot schedule within its work-centre or supplier calendar"
         )),
-    })?;
-
-    // Keep the result.
-    sqlx::query(
-        "UPDATE mrp.proposals SET status = 'superseded' WHERE company_id = $1 AND status = 'open'",
-    )
-    .bind(company)
-    .execute(&mut *conn)
-    .await?;
-    let year = today.year();
-    let seq = numbering::next_number(&mut *conn, company, "MRP", year).await?;
-    let number = format!("MRP{year}-{seq:05}");
-    let run_id = new_id();
-    sqlx::query(
-        "INSERT INTO mrp.runs (id, company_id, number, planned_on, horizon_days, run_by, proposals)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)",
-    )
-    .bind(run_id)
-    .bind(company)
-    .bind(&number)
-    .bind(today)
-    .bind(horizon_days)
-    .bind(user.user_id)
-    .bind(proposals.len() as i32)
-    .execute(&mut *conn)
-    .await?;
-    for p in &proposals {
-        insert_proposal(conn, company, run_id, p).await?;
-    }
-    audit::record(
-        conn,
-        user,
-        "mrp_run",
-        run_id,
-        "run",
-        serde_json::json!({
-            "number": number, "horizon_days": horizon_days, "proposals": proposals.len(),
-        }),
-    )
-    .await?;
-    Ok(RunOutcome {
-        id: run_id,
-        number,
-        planned_on: today,
-        horizon_days,
-        proposals: proposals.len(),
     })
 }
 

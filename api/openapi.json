@@ -17657,7 +17657,7 @@
         "tags": [
           "mrp"
         ],
-        "summary": "Plans the requirements of the company: what customers wait for and what production uses, against\nstock and what is on order, and proposes what to buy or build. The open proposals of earlier runs\nare replaced. Nothing is ordered until a proposal is converted.",
+        "summary": "Plans the requirements of the company: what customers wait for and what production uses, against\nstock and what is on order, and proposes what to buy or build. The open proposals of earlier runs\nare replaced within the scope of the run. Nothing is ordered until a proposal is converted.",
         "operationId": "start_run",
         "requestBody": {
           "content": {
@@ -49899,6 +49899,17 @@
             ],
             "format": "int32",
             "description": "How many days ahead to plan; default 90, at most 730."
+          },
+          "mode": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RunMode",
+                "description": "A full regeneration by default. Net change replans affected products when a baseline matches."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -60324,6 +60335,14 @@
           "project",
           "group",
           "item"
+        ]
+      },
+      "RunMode": {
+        "type": "string",
+        "description": "How much of the company's plan to rebuild.",
+        "enum": [
+          "regenerative",
+          "net_change"
         ]
       },
       "SalesSuggestion": {

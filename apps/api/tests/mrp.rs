@@ -778,3 +778,299 @@ async fn the_components_of_a_build_are_needed_from_the_day_its_work_starts(db: P
         today.as_str()
     );
 }
+
+const HOSE: &str = "00000000-0000-7000-8000-000000000304";
+
+fn proposal_decisions(mut proposals: Vec<Value>) -> Vec<Value> {
+    for proposal in &mut proposals {
+        let fields = proposal.as_object_mut().unwrap();
+        for field in ["id", "run_id", "run_number", "created_at"] {
+            fields.remove(field);
+        }
+    }
+    proposals.sort_unstable_by_key(Value::to_string);
+    proposals
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn net_change_retires_removed_bom_demand_and_preserves_unrelated_proposals(db: PgPool) {
+    let e = env(db).await;
+    e.order(FRAME, "2").await;
+    e.order(HOSE, "1").await;
+    let input = json!({ "mode": "net_change" });
+    let (status, baseline) = e.run(PLANNER, input.clone()).await;
+    assert_eq!(status, StatusCode::CREATED, "{baseline}");
+    let before = e.proposals(PLANNER, "").await;
+    assert_eq!(before.len(), 4);
+
+    let (status, noop) = e.run(PLANNER, input.clone()).await;
+    assert_eq!(status, StatusCode::CREATED, "{noop}");
+    assert_eq!(noop["proposals"], 0);
+    assert_eq!(e.proposals(PLANNER, "").await, before);
+
+    sqlx::query("UPDATE engineering.boms SET status = 'obsolete' WHERE product_id = $1::uuid")
+        .bind(FRAME)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    let (status, run) = e.run(PLANNER, input).await;
+    assert_eq!(status, StatusCode::CREATED, "{run}");
+    let incremental = e.proposals(PLANNER, "").await;
+    assert_eq!(incremental.len(), 2);
+    assert_eq!(of(&incremental, FRAME)["kind"], "purchase");
+    assert_eq!(id(of(&incremental, HOSE)), id(of(&before, HOSE)));
+
+    let (status, full) = e.run(PLANNER, json!({})).await;
+    assert_eq!(status, StatusCode::CREATED, "{full}");
+    assert_eq!(
+        proposal_decisions(incremental),
+        proposal_decisions(e.proposals(PLANNER, "").await)
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn net_change_keeps_a_mark_committed_after_its_snapshot(db: PgPool) {
+    let e = env(db).await;
+    e.order(HOSE, "3").await;
+    let (status, _) = e.run(PLANNER, json!({})).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let initial = e.proposals(PLANNER, "").await;
+    e.receive(HOSE, "1").await;
+
+    // Pause proposal replacement after the run has captured its inputs.
+    let mut blocker = e.db.begin().await.unwrap();
+    sqlx::query("SELECT id FROM mrp.proposals WHERE id = $1::uuid FOR UPDATE")
+        .bind(id(of(&initial, HOSE)))
+        .execute(&mut *blocker)
+        .await
+        .unwrap();
+    let input = json!({ "mode": "net_change" });
+    let request = {
+        let app = e.app.clone();
+        let input = input.clone();
+        tokio::spawn(async move { post(&app, PLANNER, "/mrp/runs", input).await })
+    };
+    tokio::time::timeout(std::time::Duration::from_secs(10), async {
+        loop {
+            let waiting: bool = sqlx::query_scalar(
+                "SELECT EXISTS (SELECT FROM pg_stat_activity
+                 WHERE datname = current_database() AND wait_event_type = 'Lock'
+                   AND query LIKE 'UPDATE mrp.proposals SET status = %')",
+            )
+            .fetch_one(&e.db)
+            .await
+            .unwrap();
+            if waiting {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("MRP runner did not reach proposal replacement");
+    e.receive(HOSE, "2").await;
+    blocker.commit().await.unwrap();
+
+    let (status, run) = request.await.unwrap();
+    assert_eq!(status, StatusCode::CREATED, "{run}");
+    let snapshot = e.proposals(PLANNER, "").await;
+    assert_eq!(dec(&of(&snapshot, HOSE)["quantity"]), Decimal::from(2));
+    let (status, run) = e.run(PLANNER, input).await;
+    assert_eq!(status, StatusCode::CREATED, "{run}");
+    assert!(e.proposals(PLANNER, "").await.is_empty());
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn net_change_rebuilds_when_the_horizon_advances(db: PgPool) {
+    let e = env(db).await;
+    e.order(HOSE, "1").await;
+    sqlx::query(
+        "UPDATE sales.order_lines SET delivery_date = $1::date + 5 WHERE product_id = $2::uuid",
+    )
+    .bind(tradocraft_core::today())
+    .bind(HOSE)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    let input = json!({ "mode": "net_change", "horizon_days": 4 });
+    let (status, first) = e.run(PLANNER, input.clone()).await;
+    assert_eq!(status, StatusCode::CREATED, "{first}");
+    assert_eq!(first["proposals"], 0);
+
+    let (status, expanded) = e
+        .run(PLANNER, json!({ "mode": "net_change", "horizon_days": 5 }))
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{expanded}");
+    let original = id(of(&e.proposals(PLANNER, "").await, HOSE));
+
+    // Simulate arriving the day after the last compatible planning run.
+    sqlx::query("UPDATE mrp.runs SET planned_on = planned_on - 1 WHERE company_id = $1::uuid")
+        .bind(COMPANY)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    let (status, rollover) = e
+        .run(PLANNER, json!({ "mode": "net_change", "horizon_days": 5 }))
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{rollover}");
+    assert_ne!(original, id(of(&e.proposals(PLANNER, "").await, HOSE)));
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn net_change_replans_all_lines_of_a_shared_purchase_order(db: PgPool) {
+    let e = env(db).await;
+    e.order(HOSE, "5").await;
+    e.order(PROFILE, "5").await;
+    let today = tradocraft_core::today();
+    sqlx::query(
+        "UPDATE sales.order_lines SET delivery_date = $1::date + 20
+         WHERE product_id IN ($2::uuid, $3::uuid)",
+    )
+    .bind(today)
+    .bind(HOSE)
+    .bind(PROFILE)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    let (status, supplier) = post(
+        &e.app,
+        BUYER,
+        "/suppliers",
+        json!({ "name": "Net change supplier", "country": "be", "order_weekdays": [1, 2, 3, 4, 5, 6, 7] }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{supplier}");
+    let (status, po) = post(
+        &e.app,
+        BUYER,
+        "/purchase-orders",
+        json!({ "supplier_id": id(&supplier), "expected_delivery_date": today,
+            "lines": [
+                { "product_id": HOSE, "quantity": "5", "unit_price": "1" },
+                { "product_id": PROFILE, "quantity": "5", "unit_price": "1" }
+            ] }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{po}");
+    let (status, approved) = post(
+        &e.app,
+        ADMIN,
+        &format!("/purchase-orders/{}/approve", id(&po)),
+        json!({}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{approved}");
+
+    let (status, full) = e.run(PLANNER, json!({})).await;
+    assert_eq!(status, StatusCode::CREATED, "{full}");
+    let initial = e.proposals(PLANNER, "").await;
+    assert_eq!(initial.len(), 1);
+    assert_eq!(initial[0]["kind"], "reschedule_out");
+
+    // Only the profile's sales date changes. The PO proposal is anchored to the hose.
+    assert_eq!(initial[0]["product_id"], HOSE);
+    sqlx::query(
+        "UPDATE sales.order_lines SET delivery_date = $1::date WHERE product_id = $2::uuid",
+    )
+    .bind(today)
+    .bind(PROFILE)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    let (status, incremental) = e.run(PLANNER, json!({ "mode": "net_change" })).await;
+    assert_eq!(status, StatusCode::CREATED, "{incremental}");
+    assert!(e.proposals(PLANNER, "").await.is_empty());
+
+    let (status, full) = e.run(PLANNER, json!({})).await;
+    assert_eq!(status, StatusCode::CREATED, "{full}");
+    assert!(e.proposals(PLANNER, "").await.is_empty());
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn warehouse_change_replans_stock_added_while_the_change_was_uncommitted(db: PgPool) {
+    let e = env(db).await;
+    e.order(HOSE, "3").await;
+    let input = json!({ "mode": "net_change" });
+    let (status, first) = e.run(PLANNER, input.clone()).await;
+    assert_eq!(status, StatusCode::CREATED, "{first}");
+    assert_eq!(
+        dec(&of(&e.proposals(PLANNER, "").await, HOSE)["quantity"]),
+        Decimal::from(3)
+    );
+
+    // The warehouse has no stock when this transaction changes its eligibility for MRP.
+    let mut warehouse_change = e.db.begin().await.unwrap();
+    sqlx::query(
+        "UPDATE inventory.warehouses SET active = false
+         WHERE id = (SELECT warehouse_id FROM inventory.locations WHERE id = $1::uuid)",
+    )
+    .bind(&e.main)
+    .execute(&mut *warehouse_change)
+    .await
+    .unwrap();
+    // A receipt still sees the active warehouse. A run consumes that receipt's product mark.
+    e.receive(HOSE, "3").await;
+    let (status, intermediate) = e.run(PLANNER, input.clone()).await;
+    assert_eq!(status, StatusCode::CREATED, "{intermediate}");
+    assert!(e.proposals(PLANNER, "").await.is_empty());
+
+    warehouse_change.commit().await.unwrap();
+    let (status, last) = e.run(PLANNER, input).await;
+    assert_eq!(status, StatusCode::CREATED, "{last}");
+    assert_eq!(
+        dec(&of(&e.proposals(PLANNER, "").await, HOSE)["quantity"]),
+        Decimal::from(3)
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_new_company_sees_shared_product_changes_committed_after_its_baseline(db: PgPool) {
+    use tradocraft_core::companies::{provision, ProvisionSpec};
+    use tradocraft_mrp::run::{run_locked, RunMode};
+
+    let e = env(db).await;
+    let mut shared_change = e.db.begin().await.unwrap();
+    sqlx::query("UPDATE products.products SET safety_stock = 3 WHERE id = $1::uuid")
+        .bind(HOSE)
+        .execute(&mut *shared_change)
+        .await
+        .unwrap();
+
+    let mut provisioning = e.db.begin().await.unwrap();
+    let company = provision(
+        &mut provisioning,
+        &ProvisionSpec {
+            name: "New plans BV".into(),
+            legal_name: None,
+            vat_number: None,
+            country_code: "BE".into(),
+            currency: "EUR".into(),
+            default_language: "en".into(),
+            languages: vec![],
+            admin_email: "new-plans@example.com".into(),
+            admin_display_name: "New Planner".into(),
+        },
+    )
+    .await
+    .unwrap();
+    provisioning.commit().await.unwrap();
+
+    let baseline = run_locked(&e.db, &company.admin, 90, RunMode::Regenerative)
+        .await
+        .unwrap();
+    assert_eq!(baseline.proposals, 0);
+    shared_change.commit().await.unwrap();
+
+    let run = run_locked(&e.db, &company.admin, 90, RunMode::NetChange)
+        .await
+        .unwrap();
+    assert_eq!(run.proposals, 1);
+    let quantity: Decimal =
+        sqlx::query_scalar("SELECT quantity FROM mrp.proposals WHERE company_id = $1 AND product_id = $2::uuid AND status = 'open'")
+            .bind(company.admin.company_id)
+            .bind(HOSE)
+            .fetch_one(&e.db)
+            .await
+            .unwrap();
+    assert_eq!(quantity, Decimal::from(3));
+}
