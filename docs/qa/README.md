@@ -19,13 +19,26 @@ reviewed changes in a local scratch worktree.
    one is unavailable.
 2. Verify the selected remote base with `git ls-remote origin <base-ref>` and
    fetch it with `git fetch origin <base-ref>:refs/remotes/origin/<base-branch>`.
-   Confirm that `git ls-tree <empty-commit>` has no output. Create a detached
-   scratch worktree at that SHA with `git worktree add --detach <scratch> <empty-commit>`.
-   Check only the scope's files out of the reviewed commit and stage those
-   explicit paths (never `git add -A`).
-3. `qodo review --full --base <empty-commit> <scope>/`.
-4. Triage the findings, record them in `docs/qa/<date>/<scope>.md`, add a row
-   to `INDEX.md`.
+   Confirm that `git ls-tree <empty-commit>` has no output. Create the scratch
+   worktree and make it the current directory:
+
+   ```sh
+   git worktree add --detach <scratch> <empty-commit>
+   cd <scratch>
+   ```
+
+3. From inside the scratch worktree, check out only the scope's files from the
+   reviewed commit and stage those explicit paths (never `git add -A`):
+
+   ```sh
+   git restore --source <reviewed-commit> --worktree -- <scope>
+   git add -- <explicit-scope-paths>
+   ```
+
+4. Still inside the scratch worktree, run
+   `qodo review --full --base <empty-commit> <scope>/`.
+5. In the original checkout, triage the findings, record them in
+   `docs/qa/<date>/<scope>.md`, and add a row to `INDEX.md`.
 
 ## Rules
 
