@@ -54,6 +54,41 @@ pub async fn get_company<'e>(db: impl PgExecutor<'e>, id: Uuid) -> Result<Compan
     .await
 }
 
+const PRIMARY_COMPANY: &str = "SELECT id FROM core.companies
+                               ORDER BY is_primary DESC, created_at, id LIMIT 1";
+
+/// Check for an active admin membership in the primary company, falling back to the oldest company
+/// if no primary flag is set. Within a transaction, the shared row lock prevents a concurrent
+/// primary-company transfer. Recheck the selection in case a transfer committed while waiting.
+pub(crate) async fn is_primary_admin(
+    conn: &mut sqlx::PgConnection,
+    user: &CurrentUser,
+) -> AppResult<bool> {
+    loop {
+        let locked: Option<Uuid> =
+            sqlx::query_scalar(sqlx::AssertSqlSafe(format!("{PRIMARY_COMPANY} FOR SHARE")))
+                .fetch_optional(&mut *conn)
+                .await?;
+        let Some(locked) = locked else {
+            return Ok(false);
+        };
+        // A new statement reads the committed state after any wait for the lock.
+        let (current, admin): (Option<Uuid>, bool) = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+            "SELECT ({PRIMARY_COMPANY}),
+                    EXISTS (SELECT 1 FROM core.user_companies uc
+                            WHERE uc.user_id = $1 AND uc.active AND 'admin' = ANY(uc.roles)
+                              AND uc.company_id = $2)"
+        )))
+        .bind(user.user_id)
+        .bind(locked)
+        .fetch_one(&mut *conn)
+        .await?;
+        if current == Some(locked) {
+            return Ok(admin);
+        }
+    }
+}
+
 /// The language to address a user in: their own, else the company's default.
 pub async fn user_language<'e>(
     db: impl PgExecutor<'e>,

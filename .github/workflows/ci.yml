@@ -94,7 +94,8 @@ jobs:
   # Browser end-to-end: the Flutter web build against a real API and PostgreSQL, playing the whole
   # story-mission tutorial (e2e/README.md).
   e2e:
-    runs-on: ubuntu-latest
+    # Playwright's --with-deps package list is not available on the current ubuntu-latest image.
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16
@@ -155,7 +156,7 @@ jobs:
   # Browser end-to-end for the Leptos web UI at /app/: the release build the Dockerfile packages,
   # served by the API against PostgreSQL and the dev seed (e2e/README.md, "Leptos web UI").
   e2e-leptos:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
       postgres:

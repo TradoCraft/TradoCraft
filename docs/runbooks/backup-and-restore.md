@@ -182,6 +182,14 @@ time of the backup, and the last worker heartbeat that `verify` prints).
    backup's WAL and opens. The log shows `database system is ready to accept connections`.
 6. **Start the API and the portal server, not the worker yet.** The API applies newer migrations at
    boot if the code is newer than the backup. Check recent records and attachments in the app.
+
+   If a pre-v0.2.0 backup contains data affected by the file-storage cutover, the API reports
+   migration `20270220000001` and stops before applying it. Keep the original backup and use a
+   separate restored copy to plan and verify a data-preserving cutover. The migration can remove
+   import history and signature refusals as well as file and mail payloads. Keep the legacy API,
+   portal server and worker stopped throughout the cutover. Use `tradocraft-api migrate` for
+   migration-only runs so the same preflight check applies.
+
 7. **Decide about queued mail.** Mail that was waiting in the backup is sent again when the worker
    starts, even though live may already have sent it after the backup was taken. List it:
 

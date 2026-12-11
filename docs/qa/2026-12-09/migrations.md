@@ -139,10 +139,16 @@
 ### File storage cutover wipes non-file records
 
 - Level: remediation_recommended · Reliability
-- Location: `migrations/20270220000001_filesystem_file_storage.sql:9-15`
+- Location: `migrations/20270220000001_filesystem_file_storage.sql:9-15` (truncations), `migrations/20270220000001_filesystem_file_storage.sql:20-27` (outbox attachment payload and metadata)
 - Status: open
 
-`TRUNCATE TABLE core.files CASCADE` and `TRUNCATE TABLE core.import_files CASCADE` empty entire referencing tables without checking whether a row points to a file or honoring `ON DELETE SET NULL`. On a populated upgrade, the parent field jobs remain but lose their blob-free refusal records, reasons, and capture times; completed imports lose their run records and results, queued and running imports are erased, and queued outbox mail is sent without its original attachments or any report of the omission.
+`TRUNCATE TABLE core.files CASCADE` and `TRUNCATE TABLE core.import_files CASCADE` empty entire referencing tables without checking whether a row points to a file or honoring `ON DELETE SET NULL`. On a populated upgrade, field jobs lose their fileless refusal records, including reasons and capture times. Completed import history and results are erased along with queued and running import jobs.
+
+The outbox changes separately drop `attachment_data` and clear `attachment_name` and `attachment_type`. Queued mail remains in the outbox and can be sent without its original attachments.
+
+The cutover shipped in v0.2.0, the first tagged release. The API now checks for affected legacy
+data before running migrations, including in `tradocraft-api migrate` mode. The check stops an
+unsafe upgrade. A populated pre-release database still needs a separate data-preserving cutover.
 
 ### To-do trees can span two companies
 

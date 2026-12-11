@@ -54,8 +54,7 @@ async fn main() -> anyhow::Result<()> {
             .max_connections(2)
             .connect(&url)
             .await?;
-        tradocraft_api::MIGRATOR
-            .run(&db)
+        tradocraft_api::run_migrations(&db)
             .await
             .context("running migrations")?;
         tracing::info!("migrations applied");
@@ -78,8 +77,7 @@ async fn main() -> anyhow::Result<()> {
         .max_connections(20)
         .connect(&database_url)
         .await?;
-    tradocraft_api::MIGRATOR
-        .run(&db)
+    tradocraft_api::run_migrations(&db)
         .await
         .context("running migrations")?;
 
