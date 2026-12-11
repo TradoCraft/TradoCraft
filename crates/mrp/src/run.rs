@@ -209,22 +209,39 @@ async fn planning_scope(
     if mode == RunMode::Regenerative {
         return Ok(None);
     }
-    let baseline: Option<(NaiveDate, i32)> = sqlx::query_as(
-        "SELECT planned_on, horizon_days FROM mrp.runs
+    let baseline: Option<(NaiveDate, i32, Option<String>)> = sqlx::query_as(
+        "SELECT planned_on, horizon_days,
+                CASE WHEN input_server_started_at = pg_postmaster_start_time()
+                     THEN input_snapshot::text END
+         FROM mrp.runs
          WHERE company_id = $1 AND mode IS NOT NULL ORDER BY created_at DESC, id DESC LIMIT 1",
     )
     .bind(company)
     .fetch_optional(&mut *conn)
     .await?;
-    if baseline != Some((today, horizon_days)) {
-        return Ok(None);
-    }
-    let dirty: Vec<Uuid> = sqlx::query_scalar(
-        "SELECT DISTINCT product_id FROM mrp.dirty_products WHERE company_id = $1",
+    // Snapshot transaction IDs are local to the database cluster. A server restart
+    // also covers a restore into a new cluster, where the old IDs cannot be compared.
+    let snapshot = match baseline {
+        Some((date, horizon, Some(snapshot))) if date == today && horizon == horizon_days => {
+            snapshot
+        }
+        _ => return Ok(None),
+    };
+    let dirty: Vec<Option<Uuid>> = sqlx::query_scalar(
+        "SELECT product_id FROM mrp.dirty_products WHERE company_id = $1
+         UNION
+         SELECT product_id FROM mrp.shared_dirty_products
+         WHERE server_started_at = pg_postmaster_start_time()
+           AND marked_by_xact >= pg_snapshot_xmin($2::text::pg_snapshot)
+           AND NOT pg_visible_in_snapshot(marked_by_xact, $2::text::pg_snapshot)",
     )
     .bind(company)
+    .bind(snapshot)
     .fetch_all(&mut *conn)
     .await?;
+    let Some(dirty) = dirty.into_iter().collect::<Option<Vec<_>>>() else {
+        return Ok(None);
+    };
     if dirty.is_empty() {
         return Ok(Some(dirty));
     }
@@ -306,8 +323,9 @@ async fn run(
     let number = format!("MRP{year}-{seq:05}");
     let run_id = new_id();
     sqlx::query(
-        "INSERT INTO mrp.runs (id, company_id, number, planned_on, horizon_days, run_by, proposals, mode)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+        "INSERT INTO mrp.runs (id, company_id, number, planned_on, horizon_days, run_by, proposals,
+                               mode, input_snapshot, input_server_started_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, pg_current_snapshot(), pg_postmaster_start_time())",
     )
     .bind(run_id)
     .bind(company)

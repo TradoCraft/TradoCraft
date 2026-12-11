@@ -985,3 +985,92 @@ async fn net_change_replans_all_lines_of_a_shared_purchase_order(db: PgPool) {
     assert_eq!(status, StatusCode::CREATED, "{full}");
     assert!(e.proposals(PLANNER, "").await.is_empty());
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn warehouse_change_replans_stock_added_while_the_change_was_uncommitted(db: PgPool) {
+    let e = env(db).await;
+    e.order(HOSE, "3").await;
+    let input = json!({ "mode": "net_change" });
+    let (status, first) = e.run(PLANNER, input.clone()).await;
+    assert_eq!(status, StatusCode::CREATED, "{first}");
+    assert_eq!(
+        dec(&of(&e.proposals(PLANNER, "").await, HOSE)["quantity"]),
+        Decimal::from(3)
+    );
+
+    // The warehouse has no stock when this transaction changes its eligibility for MRP.
+    let mut warehouse_change = e.db.begin().await.unwrap();
+    sqlx::query(
+        "UPDATE inventory.warehouses SET active = false
+         WHERE id = (SELECT warehouse_id FROM inventory.locations WHERE id = $1::uuid)",
+    )
+    .bind(&e.main)
+    .execute(&mut *warehouse_change)
+    .await
+    .unwrap();
+    // A receipt still sees the active warehouse. A run consumes that receipt's product mark.
+    e.receive(HOSE, "3").await;
+    let (status, intermediate) = e.run(PLANNER, input.clone()).await;
+    assert_eq!(status, StatusCode::CREATED, "{intermediate}");
+    assert!(e.proposals(PLANNER, "").await.is_empty());
+
+    warehouse_change.commit().await.unwrap();
+    let (status, last) = e.run(PLANNER, input).await;
+    assert_eq!(status, StatusCode::CREATED, "{last}");
+    assert_eq!(
+        dec(&of(&e.proposals(PLANNER, "").await, HOSE)["quantity"]),
+        Decimal::from(3)
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_new_company_sees_shared_product_changes_committed_after_its_baseline(db: PgPool) {
+    use tradocraft_core::companies::{provision, ProvisionSpec};
+    use tradocraft_mrp::run::{run_locked, RunMode};
+
+    let e = env(db).await;
+    let mut shared_change = e.db.begin().await.unwrap();
+    sqlx::query("UPDATE products.products SET safety_stock = 3 WHERE id = $1::uuid")
+        .bind(HOSE)
+        .execute(&mut *shared_change)
+        .await
+        .unwrap();
+
+    let mut provisioning = e.db.begin().await.unwrap();
+    let company = provision(
+        &mut provisioning,
+        &ProvisionSpec {
+            name: "New plans BV".into(),
+            legal_name: None,
+            vat_number: None,
+            country_code: "BE".into(),
+            currency: "EUR".into(),
+            default_language: "en".into(),
+            languages: vec![],
+            admin_email: "new-plans@example.com".into(),
+            admin_display_name: "New Planner".into(),
+        },
+    )
+    .await
+    .unwrap();
+    provisioning.commit().await.unwrap();
+
+    let baseline = run_locked(&e.db, &company.admin, 90, RunMode::Regenerative)
+        .await
+        .unwrap();
+    assert_eq!(baseline.proposals, 0);
+    shared_change.commit().await.unwrap();
+
+    let run = run_locked(&e.db, &company.admin, 90, RunMode::NetChange)
+        .await
+        .unwrap();
+    assert_eq!(run.proposals, 1);
+    let quantity: Decimal =
+        sqlx::query_scalar("SELECT quantity FROM mrp.proposals WHERE company_id = $1 AND product_id = $2::uuid AND status = 'open'")
+            .bind(company.admin.company_id)
+            .bind(HOSE)
+            .fetch_one(&e.db)
+            .await
+            .unwrap();
+    assert_eq!(quantity, Decimal::from(3));
+}

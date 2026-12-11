@@ -3,14 +3,31 @@
 -- and survives its DELETE. Within a transaction, repeated marks are coalesced.
 CREATE TABLE mrp.dirty_products (
     company_id uuid NOT NULL REFERENCES core.companies(id) ON DELETE CASCADE,
-    product_id uuid NOT NULL,
+    -- NULL means any product could be affected.
+    product_id uuid,
     marked_at timestamptz NOT NULL DEFAULT clock_timestamp(),
     marked_by_xact xid8 NOT NULL DEFAULT pg_current_xact_id(),
-    UNIQUE (company_id, product_id, marked_by_xact)
+    server_started_at timestamptz NOT NULL DEFAULT pg_postmaster_start_time(),
+    UNIQUE NULLS NOT DISTINCT (company_id, product_id, marked_by_xact, server_started_at)
 );
 
+-- A shared input can change while a company is being provisioned, so record the
+-- change without enumerating companies. Each company compares these markers with
+-- its own last planning snapshot. Updating the same marker serializes its writers:
+-- a snapshot that sees the latest mark must also see all its predecessors.
+CREATE TABLE mrp.shared_dirty_products (
+    product_id uuid PRIMARY KEY,
+    marked_by_xact xid8 NOT NULL DEFAULT pg_current_xact_id(),
+    server_started_at timestamptz NOT NULL DEFAULT pg_postmaster_start_time()
+);
+CREATE INDEX mrp_shared_dirty_products_xact_idx
+    ON mrp.shared_dirty_products (server_started_at, marked_by_xact);
+
 -- Existing runs are historical and cannot establish a baseline for incremental planning.
-ALTER TABLE mrp.runs ADD COLUMN mode text CHECK (mode IN ('regenerative', 'net_change'));
+ALTER TABLE mrp.runs
+    ADD COLUMN mode text CHECK (mode IN ('regenerative', 'net_change')),
+    ADD COLUMN input_snapshot pg_snapshot,
+    ADD COLUMN input_server_started_at timestamptz;
 CREATE INDEX mrp_runs_latest_plan_idx ON mrp.runs (company_id, created_at DESC, id DESC)
     WHERE mode IS NOT NULL;
 
@@ -19,6 +36,16 @@ CREATE FUNCTION mrp.mark_products(company uuid, products uuid[]) RETURNS void LA
     SELECT company, product FROM unnest(products) AS product
     WHERE company IS NOT NULL AND product IS NOT NULL
     ON CONFLICT DO NOTHING
+$$;
+
+CREATE FUNCTION mrp.mark_shared_products(products uuid[]) RETURNS void LANGUAGE sql AS $$
+    INSERT INTO mrp.shared_dirty_products AS dirty (product_id)
+    SELECT DISTINCT product FROM unnest(products) AS product
+    ORDER BY product
+    ON CONFLICT (product_id) DO UPDATE
+        SET marked_by_xact = EXCLUDED.marked_by_xact, server_started_at = EXCLUDED.server_started_at
+    WHERE (dirty.marked_by_xact, dirty.server_started_at)
+          <> (EXCLUDED.marked_by_xact, EXCLUDED.server_started_at)
 $$;
 
 -- Evaluate both row images. Before-row triggers can still see the children of a
@@ -47,40 +74,29 @@ BEGIN
 
         CASE TG_ARGV[0]
             WHEN 'product' THEN
-                -- Products and BOMs are shared by all companies.
-                INSERT INTO mrp.dirty_products (company_id, product_id)
-                SELECT c.id, p.id
-                FROM core.companies c
-                CROSS JOIN (
-                    SELECT record_id AS id
-                    UNION
+                affected := ARRAY[record_id] || ARRAY(
                     SELECT l.component_product_id
                     FROM engineering.boms b JOIN engineering.bom_lines l ON l.bom_id = b.id
                     WHERE b.product_id = record_id AND b.status = 'active'
                       AND row_data->>'product_type' IN ('manufactured', 'configurable')
-                ) p
-                ON CONFLICT DO NOTHING;
+                );
+                PERFORM mrp.mark_shared_products(affected);
                 CONTINUE;
             WHEN 'bom' THEN
                 IF row_data->>'status' = 'active' THEN
-                    INSERT INTO mrp.dirty_products (company_id, product_id)
-                    SELECT c.id, p.id
-                    FROM core.companies c
-                    CROSS JOIN (
-                        SELECT product AS id
-                        UNION
+                    affected := ARRAY[product] || ARRAY(
                         SELECT component_product_id FROM engineering.bom_lines WHERE bom_id = record_id
-                    ) p
-                    ON CONFLICT DO NOTHING;
+                    );
+                    PERFORM mrp.mark_shared_products(affected);
                 END IF;
                 CONTINUE;
             WHEN 'bom_line' THEN
-                INSERT INTO mrp.dirty_products (company_id, product_id)
-                SELECT c.id, p.id
-                FROM engineering.boms b CROSS JOIN core.companies c
-                CROSS JOIN LATERAL (VALUES (b.product_id), ((row_data->>'component_product_id')::uuid)) p(id)
-                WHERE b.id = (row_data->>'bom_id')::uuid AND b.status = 'active'
-                ON CONFLICT DO NOTHING;
+                affected := ARRAY(
+                    SELECT p.id FROM engineering.boms b
+                    CROSS JOIN LATERAL (VALUES (b.product_id), ((row_data->>'component_product_id')::uuid)) p(id)
+                    WHERE b.id = (row_data->>'bom_id')::uuid AND b.status = 'active'
+                );
+                PERFORM mrp.mark_shared_products(affected);
                 CONTINUE;
             WHEN 'sales_order' THEN
                 affected := ARRAY(SELECT product_id FROM sales.order_lines WHERE order_id = record_id);
@@ -99,15 +115,25 @@ BEGIN
                     SELECT product_id FROM sales.order_lines WHERE id = (row_data->>'order_line_id')::uuid
                 );
             WHEN 'purchase_order' THEN
+                IF row_data->>'status' NOT IN ('approved', 'sent', 'partially_received') THEN
+                    CONTINUE;
+                END IF;
                 affected := ARRAY(
-                    SELECT product_id FROM purchasing.purchase_order_lines WHERE purchase_order_id = record_id
+                    SELECT product_id FROM purchasing.purchase_order_lines
+                    WHERE purchase_order_id = record_id AND quantity > quantity_received
                 );
             WHEN 'purchase_line' THEN
+                -- Draft lines are not planning inputs. Approval marks the whole PO.
                 SELECT company_id INTO company FROM purchasing.purchase_orders
-                WHERE id = (row_data->>'purchase_order_id')::uuid;
+                WHERE id = (row_data->>'purchase_order_id')::uuid
+                  AND status IN ('approved', 'sent', 'partially_received');
+                IF company IS NULL THEN
+                    CONTINUE;
+                END IF;
                 affected := affected || ARRAY(
                     SELECT product_id FROM purchasing.purchase_order_lines
                     WHERE purchase_order_id = (row_data->>'purchase_order_id')::uuid
+                      AND quantity > quantity_received
                 );
             WHEN 'production_order' THEN
                 affected := affected || ARRAY(
@@ -117,33 +143,13 @@ BEGIN
                 SELECT company_id INTO company FROM production.production_orders
                 WHERE id = (row_data->>'production_order_id')::uuid;
                 affected := ARRAY[(row_data->>'component_product_id')::uuid];
-            WHEN 'supplier_calendar' THEN
-                affected := ARRAY(
-                    SELECT product_id FROM purchasing.supplier_products
-                    WHERE company_id = company AND supplier_id = COALESCE((row_data->>'supplier_id')::uuid, record_id)
-                    AND is_preferred
-                );
             WHEN 'routing' THEN
                 affected := ARRAY(SELECT product_id FROM engineering.boms WHERE id = (row_data->>'bom_id')::uuid);
-            WHEN 'work_calendar' THEN
-                affected := ARRAY(
-                    SELECT b.product_id FROM production.routing_operations r
-                    JOIN engineering.boms b ON b.id = r.bom_id
-                    WHERE r.company_id = company AND b.status = 'active'
-                      AND (r.work_centre_id = (row_data->>'work_centre_id')::uuid
-                           OR r.work_centre_id = record_id AND TG_TABLE_NAME = 'work_centres'
-                           OR TG_TABLE_NAME = 'work_centre_closures' AND row_data->>'work_centre_id' IS NULL)
-                );
-            WHEN 'location' THEN
-                -- Balances carry their own company. Honour the actual rows the runner reads.
-                INSERT INTO mrp.dirty_products (company_id, product_id)
-                SELECT company_id, product_id FROM inventory.stock_balances WHERE location_id = record_id
-                ON CONFLICT DO NOTHING;
-                CONTINUE;
-            WHEN 'warehouse' THEN
-                INSERT INTO mrp.dirty_products (company_id, product_id)
-                SELECT b.company_id, b.product_id FROM inventory.locations l
-                JOIN inventory.stock_balances b ON b.location_id = l.id WHERE l.warehouse_id = record_id
+            WHEN 'company' THEN
+                -- Dependents can be added by a concurrent transaction, and a plan
+                -- could consume that transaction's own marks before this edit commits.
+                -- Rebuild instead of enumerating dependents in the writer's snapshot.
+                INSERT INTO mrp.dirty_products (company_id) VALUES (company)
                 ON CONFLICT DO NOTHING;
                 CONTINUE;
             ELSE
@@ -181,9 +187,12 @@ CREATE TRIGGER mrp_dirty BEFORE INSERT OR DELETE OR UPDATE OF delivery_note_id, 
 CREATE TRIGGER mrp_dirty BEFORE INSERT OR DELETE OR UPDATE OF company_id, product_id, location_id, quantity
     ON inventory.stock_balances FOR EACH ROW EXECUTE FUNCTION mrp.mark_changed_input('direct');
 CREATE TRIGGER mrp_dirty BEFORE UPDATE OF warehouse_id, active, kind ON inventory.locations
-    FOR EACH ROW EXECUTE FUNCTION mrp.mark_changed_input('location');
+    FOR EACH ROW WHEN ((OLD.warehouse_id, OLD.active, OLD.kind) IS DISTINCT FROM
+                       (NEW.warehouse_id, NEW.active, NEW.kind))
+    EXECUTE FUNCTION mrp.mark_changed_input('company');
 CREATE TRIGGER mrp_dirty BEFORE UPDATE OF active, kind ON inventory.warehouses
-    FOR EACH ROW EXECUTE FUNCTION mrp.mark_changed_input('warehouse');
+    FOR EACH ROW WHEN ((OLD.active, OLD.kind) IS DISTINCT FROM (NEW.active, NEW.kind))
+    EXECUTE FUNCTION mrp.mark_changed_input('company');
 
 CREATE TRIGGER mrp_dirty BEFORE INSERT OR DELETE OR UPDATE OF id, company_id, number, status, expected_delivery_date
     ON purchasing.purchase_orders FOR EACH ROW EXECUTE FUNCTION mrp.mark_changed_input('purchase_order');
@@ -193,9 +202,10 @@ CREATE TRIGGER mrp_dirty BEFORE INSERT OR DELETE OR UPDATE OF
     id, company_id, product_id, supplier_id, is_preferred, moq, lead_time_days, created_at
     ON purchasing.supplier_products FOR EACH ROW EXECUTE FUNCTION mrp.mark_changed_input('direct');
 CREATE TRIGGER mrp_dirty BEFORE UPDATE OF order_weekdays
-    ON purchasing.suppliers FOR EACH ROW EXECUTE FUNCTION mrp.mark_changed_input('supplier_calendar');
+    ON purchasing.suppliers FOR EACH ROW WHEN (OLD.order_weekdays IS DISTINCT FROM NEW.order_weekdays)
+    EXECUTE FUNCTION mrp.mark_changed_input('company');
 CREATE TRIGGER mrp_dirty BEFORE INSERT OR DELETE OR UPDATE OF company_id, supplier_id, starts_on, ends_on
-    ON purchasing.supplier_closures FOR EACH ROW EXECUTE FUNCTION mrp.mark_changed_input('supplier_calendar');
+    ON purchasing.supplier_closures FOR EACH ROW EXECUTE FUNCTION mrp.mark_changed_input('company');
 
 CREATE TRIGGER mrp_dirty BEFORE INSERT OR DELETE OR UPDATE OF
     id, company_id, product_id, number, status, quantity, planned_ready_date, planned_start_date
@@ -207,8 +217,9 @@ CREATE TRIGGER mrp_dirty BEFORE INSERT OR DELETE OR UPDATE OF
     company_id, bom_id, work_centre_id, position, setup_minutes, run_minutes_per_unit
     ON production.routing_operations FOR EACH ROW EXECUTE FUNCTION mrp.mark_changed_input('routing');
 CREATE TRIGGER mrp_dirty BEFORE UPDATE OF capacity ON production.work_centres
-    FOR EACH ROW EXECUTE FUNCTION mrp.mark_changed_input('work_calendar');
+    FOR EACH ROW WHEN (OLD.capacity IS DISTINCT FROM NEW.capacity)
+    EXECUTE FUNCTION mrp.mark_changed_input('company');
 CREATE TRIGGER mrp_dirty BEFORE INSERT OR DELETE OR UPDATE OF company_id, work_centre_id, weekday, start_time, end_time
-    ON production.work_centre_hours FOR EACH ROW EXECUTE FUNCTION mrp.mark_changed_input('work_calendar');
+    ON production.work_centre_hours FOR EACH ROW EXECUTE FUNCTION mrp.mark_changed_input('company');
 CREATE TRIGGER mrp_dirty BEFORE INSERT OR DELETE OR UPDATE OF company_id, work_centre_id, from_date, to_date
-    ON production.work_centre_closures FOR EACH ROW EXECUTE FUNCTION mrp.mark_changed_input('work_calendar');
+    ON production.work_centre_closures FOR EACH ROW EXECUTE FUNCTION mrp.mark_changed_input('company');
