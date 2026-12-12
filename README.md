@@ -7,7 +7,7 @@ our own processes.
 
 **Stack:** Rust (Axum, SQLx) · PostgreSQL · Flutter (Windows, Android, iOS, web) · Typst for PDFs.
 
-> **Status: pre-1.0 (v0.3.0 is the latest release).** Interfaces, configuration and database schema may
+> **Status: pre-1.0 (v0.7.0 is the latest release).** Interfaces, configuration and database schema may
 > still change in a minor release; see the [CHANGELOG](CHANGELOG.md) and the [versioning policy](docs/RELEASING.md).
 > Modules that exist: CRM (customers, contacts, opportunities), products with price zones, rebates and
 > price lists, quotations and sales orders, customer invoices, stock, purchasing and delivery, production
