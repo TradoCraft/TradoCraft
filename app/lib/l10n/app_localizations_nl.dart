@@ -6888,6 +6888,11 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String purchReceiptBookedAsFirstSent(String number) {
+    return 'Goederenontvangst $number is geboekt zoals eerst verstuurd; de wijzigingen daarna zijn niet geboekt.';
+  }
+
+  @override
   String get purchOpenReceipt => 'Ontvangst openen';
 
   @override

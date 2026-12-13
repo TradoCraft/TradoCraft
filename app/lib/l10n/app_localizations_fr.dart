@@ -6898,6 +6898,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String purchReceiptBookedAsFirstSent(String number) {
+    return 'La réception $number a été enregistrée telle qu\'envoyée la première fois ; les modifications faites depuis ne l\'ont pas été.';
+  }
+
+  @override
   String get purchOpenReceipt => 'Ouvrir la réception';
 
   @override

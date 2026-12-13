@@ -28,7 +28,8 @@ class ReceiveGoodsInput {
   final String? carrier;
 
   /// Chosen by the client so that a retry is safe.
-  /// A retry with the id of a receipt already booked on this order returns that receipt (200).
+  /// A retry with the id and content of a receipt already booked on this order returns that receipt (200).
+  /// A retry with that id and other content is a 409 with the code `receipt_already_booked`.
   /// Without an id every call books a new receipt.
   @JsonKey(includeIfNull: false)
   final String? id;

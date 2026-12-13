@@ -44334,7 +44334,7 @@
               "string",
               "null"
             ],
-            "description": "Stable identifier for errors a client must tell apart (for example `repair_status_changed`);\nabsent for the rest."
+            "description": "Stable identifier for errors a client must tell apart; absent for the rest.\nFor example `repair_status_changed`, or `retry` for a passing conflict worth sending again."
           },
           "error": {
             "type": "string",
@@ -57792,7 +57792,7 @@
               "null"
             ],
             "format": "uuid",
-            "description": "Chosen by the client so that a retry is safe.\nA retry with the id of a receipt already booked on this order returns that receipt (200).\nWithout an id every call books a new receipt."
+            "description": "Chosen by the client so that a retry is safe.\nA retry with the id and content of a receipt already booked on this order returns that receipt (200).\nA retry with that id and other content is a 409 with the code `receipt_already_booked`.\nWithout an id every call books a new receipt."
           },
           "lines": {
             "type": "array",

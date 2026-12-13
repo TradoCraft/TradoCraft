@@ -6904,6 +6904,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String purchReceiptBookedAsFirstSent(String number) {
+    return 'Wareneingang $number wurde wie zuerst gesendet gebucht; die Änderungen danach wurden nicht gebucht.';
+  }
+
+  @override
   String get purchOpenReceipt => 'Wareneingang öffnen';
 
   @override

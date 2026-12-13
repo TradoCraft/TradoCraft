@@ -3938,6 +3938,14 @@
       }
     }
   },
+  "purchReceiptBookedAsFirstSent": "Goods receipt {number} was booked as first sent; the changes made since were not booked.",
+  "@purchReceiptBookedAsFirstSent": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "purchOpenReceipt": "Open receipt",
   "purchReceipts": "Goods receipts",
   "purchReceivedDate": "Received",

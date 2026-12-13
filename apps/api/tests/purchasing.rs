@@ -1593,6 +1593,15 @@ async fn a_retried_goods_receipt_is_booked_once(db: PgPool) {
         q("4")
     );
 
+    // Sent again with other content (edited after the reply went missing): the client is told
+    // the receipt was booked as first sent, not shown it as if the edit had been booked.
+    let mut edited = body.clone();
+    edited["lines"][0]["quantity"] = json!("6");
+    let (status, err) = post(&e.app, STORES, &uri, edited).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{err}");
+    assert_eq!(err["code"], "receipt_already_booked", "{err}");
+    assert_eq!(e.on_hand(FRAME).await, q("4"));
+
     // The id of a receipt on one order cannot be reused on another.
     let other = e.approved(&s).await;
     let mut clash =

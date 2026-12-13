@@ -2297,6 +2297,7 @@
   "purchReceiveLocationNeeded": "Choisissez un emplacement de destination.",
   "purchReceiveUnsettled": "La réception a peut-être déjà été enregistrée. Enregistrez à nouveau pour envoyer la même réception ; elle n’est pas enregistrée deux fois.",
   "purchReceiptBooked": "Réception {number} enregistrée.",
+  "purchReceiptBookedAsFirstSent": "La réception {number} a été enregistrée telle qu'envoyée la première fois ; les modifications faites depuis ne l'ont pas été.",
   "purchOpenReceipt": "Ouvrir la réception",
   "purchReceipts": "Réceptions de marchandises",
   "purchReceivedDate": "Reçu le",

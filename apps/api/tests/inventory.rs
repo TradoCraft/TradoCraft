@@ -3475,19 +3475,25 @@ async fn a_retry_of_a_return_reversal_made_before_the_rule_is_replayed(db: PgPoo
     assert_eq!(status, StatusCode::CREATED, "{r}");
     let ret = r["id"].as_str().unwrap().to_string();
     // A database that reversed the return before the rule existed: book that reversal with the
-    // rule out of the way (the ledger's triggers are bypassed to relabel the move meanwhile).
+    // rule out of the way (the ledger's immutability trigger is set aside to relabel the move).
     let relabel = |reason: &'static str| {
         let db = e.db.clone();
         let ret = ret.clone();
         async move {
             let mut tx = db.begin().await.unwrap();
-            sqlx::query("SET LOCAL session_replication_role = replica")
+            // Only the ledger's own immutability trigger is set aside, which the table owner may
+            // do without superuser rights; every other trigger and constraint still applies.
+            sqlx::query("ALTER TABLE inventory.stock_moves DISABLE TRIGGER stock_moves_immutable")
                 .execute(&mut *tx)
                 .await
                 .unwrap();
             sqlx::query("UPDATE inventory.stock_moves SET reason = $2 WHERE id = $1::uuid")
                 .bind(&ret)
                 .bind(reason)
+                .execute(&mut *tx)
+                .await
+                .unwrap();
+            sqlx::query("ALTER TABLE inventory.stock_moves ENABLE TRIGGER stock_moves_immutable")
                 .execute(&mut *tx)
                 .await
                 .unwrap();
