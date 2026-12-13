@@ -12,6 +12,7 @@ import 'job_form.dart';
 import 'offline/job_cache.dart';
 import 'offline/offline_queue.dart';
 import 'offline/offline_ui.dart';
+import 'offline/pending_overlay.dart';
 import '../../shared/app_icons.dart';
 
 final _day = DateFormat('EEE dd/MM');
@@ -36,6 +37,9 @@ class JobsPage extends ConsumerStatefulWidget {
 
 class _JobsPageState extends ConsumerState<JobsPage> {
   Future<List<Job>>? _jobs;
+
+  /// Whether [_jobs] was fetched with the planner's view.
+  bool? _fetchedAsPlanner;
   bool _activeOnly = true;
   String _technician = 'all';
 
@@ -109,15 +113,24 @@ class _JobsPageState extends ConsumerState<JobsPage> {
     }
   }
 
-  void _reload(bool planner) => setState(() => _jobs = _fetch(planner));
+  void _reload(bool planner) => setState(() {
+    _fetchedAsPlanner = planner;
+    _jobs = _fetch(planner);
+  });
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final theme = Theme.of(context);
-    final perms = ref.watch(meProvider).value?.permissions ?? const [];
-    final planner = perms.contains('field.plan');
-    _jobs ??= _fetch(planner);
+    final me = ref.watch(meProvider);
+    final planner = me.value?.permissions.contains('field.plan') ?? false;
+    // Wait for `/me` before the first fetch, so a planner does not get the technician's list. When
+    // it fails (no signal) this is a technician's view, which the device keeps a copy of.
+    if ((me.hasValue || me.hasError) &&
+        (_jobs == null || _fetchedAsPlanner != planner)) {
+      _fetchedAsPlanner = planner;
+      _jobs = _fetch(planner);
+    }
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -202,61 +215,72 @@ class _JobsPageState extends ConsumerState<JobsPage> {
                 if (!s.hasData) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                final jobs = s.data!;
-                if (jobs.isEmpty) return Center(child: Text(l.noJobsAssigned));
+                final queue = ref.watch(offlineQueueProvider);
+                if (s.data!.isEmpty) {
+                  return Center(child: Text(l.noJobsAssigned));
+                }
                 return RefreshIndicator(
                   onRefresh: () async => _reload(planner),
-                  child: ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      for (final j in jobs)
-                        OpenInTab(
-                          location: '/jobs/${j.id}',
-                          child: Card(
-                            child: ListTile(
-                              isThreeLine: true,
-                              onTap: () async {
-                                await context.push<bool>('/jobs/${j.id}');
-                                if (mounted) _reload(planner);
-                              },
-                              title: Text('${j.title} · ${j.customerName}'),
-                              subtitle: Text(
-                                [
-                                  whenText(j, l),
-                                  if (j.address.isNotEmpty) j.address,
-                                  if (j.tasksTotal > 0)
-                                    l.tasksProgress(
-                                      '${j.tasksDone}',
-                                      '${j.tasksTotal}',
+                  child: ListenableBuilder(
+                    listenable: queue,
+                    builder: (context, _) => ListView(
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        // The queued changes laid over each job, like the job screen does.
+                        for (final j in [
+                          for (final j in s.data!)
+                            applyPendingToJob(j, queue.ops),
+                        ])
+                          OpenInTab(
+                            location: '/jobs/${j.id}',
+                            child: Card(
+                              child: ListTile(
+                                isThreeLine: true,
+                                onTap: () async {
+                                  await context.push<bool>('/jobs/${j.id}');
+                                  if (mounted) _reload(planner);
+                                },
+                                title: Text('${j.title} · ${j.customerName}'),
+                                subtitle: Text(
+                                  [
+                                    whenText(j, l),
+                                    if (j.address.isNotEmpty) j.address,
+                                    if (j.tasksTotal > 0)
+                                      l.tasksProgress(
+                                        '${j.tasksDone}',
+                                        '${j.tasksTotal}',
+                                      ),
+                                    if (planner)
+                                      j.technicians.isEmpty
+                                          ? l.noTechnicians
+                                          : j.technicians
+                                                .map((t) => t.displayName)
+                                                .join(', '),
+                                    if (queue.hasJob(j.id))
+                                      l.offlinePendingSync,
+                                  ].join('\n'),
+                                ),
+                                trailing: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Chip(
+                                      label: Text(l.jobStatus(j.status)),
+                                      backgroundColor: j.status == 'in_progress'
+                                          ? theme.colorScheme.tertiaryContainer
+                                          : null,
+                                      visualDensity: VisualDensity.compact,
                                     ),
-                                  if (planner)
-                                    j.technicians.isEmpty
-                                        ? l.noTechnicians
-                                        : j.technicians
-                                              .map((t) => t.displayName)
-                                              .join(', '),
-                                ].join('\n'),
-                              ),
-                              trailing: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Chip(
-                                    label: Text(l.jobStatus(j.status)),
-                                    backgroundColor: j.status == 'in_progress'
-                                        ? theme.colorScheme.tertiaryContainer
-                                        : null,
-                                    visualDensity: VisualDensity.compact,
-                                  ),
-                                  Text(
-                                    l.jobKind(j.kind),
-                                    style: theme.textTheme.labelSmall,
-                                  ),
-                                ],
+                                    Text(
+                                      l.jobKind(j.kind),
+                                      style: theme.textTheme.labelSmall,
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 );
               },

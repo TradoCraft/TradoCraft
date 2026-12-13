@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -109,7 +112,10 @@ Future<void> _pump(WidgetTester tester, _World w, Widget home) async {
         userKvStoreProvider.overrideWithValue(w.store),
       ],
       child: MaterialApp(
-        localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: home,
       ),
@@ -252,5 +258,85 @@ void main() {
     await _pump(tester, w, const JobsPage());
     expect(find.textContaining('Service pump station'), findsOneWidget);
     expect(find.textContaining('Offline: data from'), findsOneWidget);
+  });
+
+  test('job details saved at the same time all stay listed', () async {
+    final store = MemoryKvStore();
+    final cache = JobCache(store);
+    JobDetail detail(String id) {
+      final j = _job();
+      return JobDetail.fromJson({
+        ...j,
+        'job': {...(j['job']! as Map<String, Object?>), 'id': id},
+      });
+    }
+
+    // The list prefetch and an open job screen save at the same time.
+    await Future.wait([
+      for (var i = 0; i < 5; i++) cache.saveDetail(detail('j$i')),
+    ]);
+    final index = jsonDecode(store.data['field_job_cache_v1_index']!) as List;
+    expect(index.toSet(), {'j0', 'j1', 'j2', 'j3', 'j4'});
+  });
+
+  testWidgets('the jobs list shows the changes waiting to sync', (
+    tester,
+  ) async {
+    final w = _World();
+    await _pump(tester, w, const JobsPage());
+    expect(find.text('Planned'), findsNothing);
+    final q = ProviderScope.containerOf(tester.element(find.byType(JobsPage)))
+        .read(offlineQueueProvider);
+    unawaited(() async {
+      await q.enqueue(
+        type: OpType.complete,
+        jobId: 'j1',
+        jobLabel: 'J',
+        payload: const {'notes': 'x'},
+      );
+      await q.enqueue(
+        type: OpType.taskDone,
+        jobId: 'j1',
+        jobLabel: 'J',
+        entityId: 't1',
+        payload: const {'done': true},
+      );
+    }());
+    await tester.pumpAndSettle();
+    expect(find.text('Completed'), findsOneWidget);
+    expect(find.textContaining('1 of 2 done'), findsOneWidget);
+    expect(find.textContaining('Waiting to sync'), findsOneWidget);
+  });
+
+  testWidgets('a planner waits for /me and gets every job', (tester) async {
+    final me = Completer<Object?>();
+    final http = FakeHttp({
+      'GET /api/v1/me': (_) => me.future,
+      'GET /api/v1/field/jobs': (_) => [_job()['job']],
+      'GET /api/v1/field/my-jobs': (_) => <Object?>[],
+    });
+    final w = _World();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          dioProvider.overrideWithValue(fakeDio(http)),
+          userKvStoreProvider.overrideWithValue(w.store),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const JobsPage(),
+        ),
+      ),
+    );
+    await tester.pump();
+    me.complete(meJson(['field.read', 'field.plan']));
+    await tester.pumpAndSettle();
+    expect(http.requests, isNot(contains('GET /api/v1/field/my-jobs')));
+    expect(http.requests, contains('GET /api/v1/field/jobs'));
+    expect(find.textContaining('Service pump station'), findsOneWidget);
   });
 }
