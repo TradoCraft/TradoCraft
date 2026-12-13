@@ -88,6 +88,13 @@ jobs:
           dart run swagger_parser
           dart run build_runner build -d
           git diff --exit-code lib/api/generated
+          # A generated file that is new (a model for a new schema) is untracked, which git diff misses.
+          untracked=$(git ls-files --others --exclude-standard lib/api/generated)
+          if [ -n "$untracked" ]; then
+            printf '%s\n' "$untracked"
+            echo "::error::New generated API client files are not committed (listed above). Run scripts/generate-api-client.sh and commit them."
+            exit 1
+          fi
       - run: flutter analyze
       - run: flutter test
 
