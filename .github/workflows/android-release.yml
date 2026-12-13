@@ -32,7 +32,7 @@ jobs:
             echo "::error::The signed Android build runs only on a version tag (vX.Y.Z), not on $REF. Start it from the tag."
             exit 1
           fi
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Check signing secrets
         working-directory: .
         env:
@@ -49,11 +49,11 @@ jobs:
             fi
           done
           exit $missing
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           # Same pin as the flutter job in ci.yml; raise them together.
           flutter-version: 3.50.0
@@ -86,7 +86,7 @@ jobs:
       - name: Remove the keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-release
           if-no-files-found: error

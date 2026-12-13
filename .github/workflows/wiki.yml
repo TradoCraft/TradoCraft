@@ -17,7 +17,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: scripts/check-wiki-links.sh
 
   publish:
@@ -33,7 +33,7 @@ jobs:
       # The tip of main, not the commit of this event: runs are serialized but not ordered, so an older
       # run that publishes last would otherwise put back older pages. Checked again because the tip
       # may be newer than the commit the check job saw.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
       - run: scripts/check-wiki-links.sh
