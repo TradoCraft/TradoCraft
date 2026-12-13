@@ -105,7 +105,10 @@ Widget _app(ProviderContainer c, Widget home) => UncontrolledProviderScope(
   container: c,
   child: MaterialApp(
     locale: const Locale('en'),
-    localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+    localizationsDelegates: [
+      AppLocalizations.delegate,
+      ...GlobalMaterialLocalizations.delegates,
+    ],
     supportedLocales: AppLocalizations.supportedLocales,
     home: home,
   ),
@@ -237,6 +240,28 @@ void main() {
       expect(stored.activeId, 'env-2');
     });
 
+    test('switching moves the client before the list is stored', () async {
+      final kv = _SlowWriteStore();
+      final c = _container(kv: kv);
+      c.read(environmentsProvider);
+      kv.hold = true;
+      final n = c.read(environmentsProvider.notifier);
+      final first = n.switchTo('env-2');
+      await Future<void>.delayed(Duration.zero);
+      // The save is still pending, yet requests already go to the new server.
+      expect(c.read(dioProvider).options.baseUrl, _testUrl);
+      expect(c.read(environmentsProvider).activeId, 'env-2');
+      // A second switch while the first one is still saving wins.
+      final second = n.switchTo('env-1');
+      await Future<void>.delayed(Duration.zero);
+      kv.hold = false;
+      kv.release();
+      await first;
+      await second;
+      expect(c.read(environmentsProvider).activeId, 'env-1');
+      expect(c.read(sessionProvider).serverUrl, _liveUrl);
+    });
+
     test('a new environment starts signed out, without a company', () async {
       final c = _container();
       c.read(environmentsProvider);
@@ -331,7 +356,10 @@ void main() {
               child: MaterialApp(
                 theme: ThemeData(brightness: brightness),
                 locale: const Locale('en'),
-                localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+                localizationsDelegates: [
+                  AppLocalizations.delegate,
+                  ...GlobalMaterialLocalizations.delegates,
+                ],
                 supportedLocales: AppLocalizations.supportedLocales,
                 home: const Scaffold(body: EnvironmentBanner()),
               ),
@@ -427,7 +455,10 @@ void main() {
             child: MaterialApp.router(
               routerConfig: router,
               locale: const Locale('en'),
-              localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+              localizationsDelegates: [
+                AppLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
+              ],
               supportedLocales: AppLocalizations.supportedLocales,
             ),
           ),
@@ -520,10 +551,7 @@ void main() {
       addTearDown(() => _servers.remove('http://localhost:8084'));
       final router = GoRouter(
         routes: [
-          GoRoute(
-            path: '/',
-            builder: (_, _) => switcherButton(),
-          ),
+          GoRoute(path: '/', builder: (_, _) => switcherButton()),
           GoRoute(
             path: '/setup',
             builder: (_, s) =>
@@ -537,7 +565,10 @@ void main() {
           child: MaterialApp.router(
             routerConfig: router,
             locale: const Locale('en'),
-            localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+            localizationsDelegates: [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
             supportedLocales: AppLocalizations.supportedLocales,
           ),
         ),
@@ -886,7 +917,10 @@ void main() {
           child: MaterialApp.router(
             routerConfig: router,
             locale: const Locale('en'),
-            localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+            localizationsDelegates: [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
             supportedLocales: AppLocalizations.supportedLocales,
           ),
         ),
@@ -898,17 +932,20 @@ void main() {
       expect(find.byKey(const ValueKey('env-tile-env-2')), findsOneWidget);
     });
 
-    test('copyWith preserves instanceId when omitted and clears it when null', () {
-      const env = AppEnvironment(
-        id: 'env-1',
-        name: 'Tut',
-        kind: EnvironmentKind.tutorial,
-        serverUrl: 'https://tut.example',
-        instanceId: 'inst-1',
-      );
-      expect(env.copyWith(name: 'Renamed').instanceId, 'inst-1');
-      expect(env.copyWith(instanceId: null).instanceId, isNull);
-    });
+    test(
+      'copyWith preserves instanceId when omitted and clears it when null',
+      () {
+        const env = AppEnvironment(
+          id: 'env-1',
+          name: 'Tut',
+          kind: EnvironmentKind.tutorial,
+          serverUrl: 'https://tut.example',
+          instanceId: 'inst-1',
+        );
+        expect(env.copyWith(name: 'Renamed').instanceId, 'inst-1');
+        expect(env.copyWith(instanceId: null).instanceId, isNull);
+      },
+    );
   });
 }
 
@@ -935,5 +972,22 @@ class _SlowStore extends MemoryKvStore {
     final v = await super.get(key);
     await _gate.future;
     return v;
+  }
+}
+
+/// A store whose writes wait while [hold] is set, until [release].
+class _SlowWriteStore extends MemoryKvStore {
+  bool hold = false;
+  Completer<void> _gate = Completer<void>();
+
+  void release() {
+    _gate.complete();
+    _gate = Completer<void>();
+  }
+
+  @override
+  Future<void> set(String key, String value) async {
+    if (hold) await _gate.future;
+    await super.set(key, value);
   }
 }

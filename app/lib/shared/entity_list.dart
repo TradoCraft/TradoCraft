@@ -539,6 +539,17 @@ class EntityListState<T> extends State<EntityList<T>> {
     }
   }
 
+  /// [fresh] followed by the rows of [tail] it does not already hold.
+  List<T> _withTail(List<T> fresh, Iterable<T> tail) {
+    final id = widget.idOf!;
+    final have = {for (final i in fresh) id(i)};
+    return [
+      ...fresh,
+      for (final i in tail)
+        if (!have.contains(id(i))) i,
+    ];
+  }
+
   /// Drops selected rows that the refresh of the expanded groups no longer returned. Rows of
   /// collapsed groups are not loaded, so they are not selectable and not kept.
   void _pruneGroupSelection() {
@@ -594,7 +605,12 @@ class EntityListState<T> extends State<EntityList<T>> {
       );
       if (!mounted || generation != _generation) return;
       setState(() {
+        final old = st.items;
         st.items = more ? [...st.items, ...items] : items;
+        // Past the most one refresh re-reads, the rows loaded before stay (see [_load]).
+        if (refresh && old.length > limit && widget.idOf != null) {
+          st.items = _withTail(items, old.skip(limit));
+        }
         st.total = total;
       });
       if (refresh) _pruneGroupSelection();
@@ -701,14 +717,20 @@ class EntityListState<T> extends State<EntityList<T>> {
       if (!mounted || generation != _generation) return;
       var pruned = false;
       setState(() {
+        final old = _items;
         _items = reset ? items : [..._items, ...items];
+        // More rows were loaded than one refresh re-reads: keep the rows past the refreshed range
+        // as they were, so their selection is neither lost nor dropped from bulk actions.
+        if (keepSelection && old.length > limit && widget.idOf != null) {
+          _items = _withTail(items, old.skip(limit));
+        }
         _total = total;
         if (reset) _loadedKey = queryKey;
         // Only prune when the reload covered the whole range that was loaded; a server that cut
         // the page short leaves the selection alone instead of dropping rows it did not return.
         final covered = items.length >= total || items.length >= limit;
         if (reset && covered && widget.idOf != null && _selected.isNotEmpty) {
-          final present = {for (final i in items) widget.idOf!(i)};
+          final present = {for (final i in _items) widget.idOf!(i)};
           final before = _selected.length;
           _selected.removeWhere((id) => !present.contains(id));
           pruned = _selected.length != before;
@@ -1099,9 +1121,8 @@ class EntityListState<T> extends State<EntityList<T>> {
                           ? null
                           : IconButton(
                               key: const ValueKey('entity-list-clear-search'),
-                              tooltip: MaterialLocalizations.of(
-                                context,
-                              ).deleteButtonTooltip,
+                              tooltip: MaterialLocalizations.of(context)
+                                  .deleteButtonTooltip,
                               icon: const Icon(AppIcons.close),
                               onPressed: _clearSearch,
                             ),

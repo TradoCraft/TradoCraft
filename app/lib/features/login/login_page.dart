@@ -110,6 +110,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       devUser: _useToken ? null : _user.text.trim(),
       accessToken: _useToken ? _token.text.trim() : null,
     );
+    // A token is a secret: never send it in clear text to another computer (same rule as the
+    // setup token).
+    if (_useToken && !isSecureServerUrl(session.serverUrl)) {
+      setState(() => _error = context.l10n.loginErrInsecure);
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -133,7 +139,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       }
       await ref.read(sessionProvider.notifier).signIn(session);
     } catch (e) {
-      setState(() => _error = errorMessage(e));
+      // Signing in publishes the session before storing it, so the router may already have left
+      // this page when the storing fails.
+      if (mounted) setState(() => _error = errorMessage(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

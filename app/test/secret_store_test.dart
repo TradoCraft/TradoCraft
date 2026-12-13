@@ -16,22 +16,25 @@ void main() {
     store = SecureKvStore(plain, secrets);
   });
 
-  test('the session token goes to the secret store, not the plain one', () async {
-    await SessionStore.save(
-      const Session(
-        serverUrl: 'https://x.test',
-        accessToken: 'tok-1',
-        companyId: 'c1',
-      ),
-      store,
-    );
-    expect(plain.data.containsKey('access_token'), isFalse);
-    expect(secrets.data.values, contains('tok-1'));
-    expect(plain.data['company_id'], 'c1');
-    final loaded = await SessionStore.load(store);
-    expect(loaded.accessToken, 'tok-1');
-    expect(loaded.serverUrl, 'https://x.test');
-  });
+  test(
+    'the session token goes to the secret store, not the plain one',
+    () async {
+      await SessionStore.save(
+        const Session(
+          serverUrl: 'https://x.test',
+          accessToken: 'tok-1',
+          companyId: 'c1',
+        ),
+        store,
+      );
+      expect(plain.data.containsKey('access_token'), isFalse);
+      expect(secrets.data.values, contains('tok-1'));
+      expect(plain.data['company_id'], 'c1');
+      final loaded = await SessionStore.load(store);
+      expect(loaded.accessToken, 'tok-1');
+      expect(loaded.serverUrl, 'https://x.test');
+    },
+  );
 
   test('signing out deletes the token everywhere', () async {
     await SessionStore.save(
@@ -73,6 +76,30 @@ void main() {
     final items = back['items'] as List;
     expect((items[0] as Map)['token'], 'secret-env');
     expect((items[1] as Map)['token'], isNull);
+  });
+
+  test('a removed environment takes its token with it', () async {
+    await store.set(
+      'environments',
+      jsonEncode({
+        'active': 'env-1',
+        'items': [
+          {'id': 'env-1', 'url': 'u', 'token': 'keep'},
+          {'id': 'env-2', 'url': 'v', 'token': 'gone'},
+        ],
+      }),
+    );
+    expect(secrets.data.values, containsAll(['keep', 'gone']));
+    await store.set(
+      'environments',
+      jsonEncode({
+        'active': 'env-1',
+        'items': [
+          {'id': 'env-1', 'url': 'u', 'token': 'keep'},
+        ],
+      }),
+    );
+    expect(secrets.data.values, ['keep']);
   });
 
   test('migrates tokens inside an old environments list', () async {

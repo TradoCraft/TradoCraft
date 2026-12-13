@@ -63,11 +63,7 @@ class GlobalSearchButton extends StatelessWidget {
 
 /// A prominent top-bar search trigger showing the search label and keyboard shortcut.
 class GlobalSearchPill extends StatelessWidget {
-  const GlobalSearchPill({
-    super.key,
-    required this.destinations,
-    this.onGoTo,
-  });
+  const GlobalSearchPill({super.key, required this.destinations, this.onGoTo});
 
   final List<SearchDestination> destinations;
   final void Function(String path)? onGoTo;
@@ -147,13 +143,11 @@ class _GlobalSearchDialogState extends ConsumerState<GlobalSearchDialog> {
     setState(() {
       _query = q;
       _selected = 0;
-      if (q.isEmpty) {
-        _seq++;
-        _groups = const [];
-        _loading = false;
-      } else {
-        _loading = true;
-      }
+      // Hits of the previous text are not offered (Enter would open them), and an answer for it
+      // still on its way is dropped.
+      _seq++;
+      _groups = const [];
+      _loading = q.isNotEmpty;
     });
     if (q.isEmpty) return;
     _debounce = Timer(globalSearchDebounce, () => _run(q));

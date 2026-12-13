@@ -164,6 +164,7 @@ class SecureKvStore implements KvStore {
     if (json is! Map || json['items'] is! List) {
       return _plain.set(environmentsKey, value);
     }
+    final before = await _storedEnvironmentIds();
     final stripped = <Object?>[];
     for (final item in json['items'] as List) {
       if (item is! Map) {
@@ -179,7 +180,26 @@ class SecureKvStore implements KvStore {
         await _secrets.delete(key);
       }
       stripped.add(copy);
+      before.remove('${copy['id']}');
     }
     await _plain.set(environmentsKey, jsonEncode({...json, 'items': stripped}));
+    // Environments that left the list take their sign-in with them.
+    for (final id in before) {
+      await _secrets.delete(_envKey(id));
+    }
+  }
+
+  /// The ids in the list as stored now (empty when there is none or it cannot be read).
+  Future<Set<String>> _storedEnvironmentIds() async {
+    try {
+      final json = jsonDecode(await _plain.get(environmentsKey) ?? '');
+      if (json is! Map || json['items'] is! List) return {};
+      return {
+        for (final item in json['items'] as List)
+          if (item is Map && item['id'] != null) '${item['id']}',
+      };
+    } catch (_) {
+      return {};
+    }
   }
 }

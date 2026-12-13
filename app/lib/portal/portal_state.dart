@@ -45,10 +45,17 @@ class PortalTokenStore {
     return secret ?? old;
   }
 
+  /// Stores [token]; null forgets it. Throws [StateError] when the platform store could not
+  /// delete the token, so the next start would sign the user in again.
   static Future<void> save(String? token) async {
-    token == null
-        ? await secrets.delete(_secretKey)
-        : await secrets.write(_secretKey, token);
+    if (token != null) return secrets.write(_secretKey, token);
+    await secrets.delete(_secretKey);
+    // [PlatformSecretStore.delete] swallows a failed platform delete; check the token is gone.
+    if (await secrets.read(_secretKey) != null) {
+      throw StateError(
+        'the portal sign-in could not be removed from this device',
+      );
+    }
   }
 }
 

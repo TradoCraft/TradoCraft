@@ -101,22 +101,26 @@ class WorkspaceNotifier extends Notifier<WorkspaceState> {
         return;
       }
       final json = jsonDecode(raw) as Map<String, dynamic>;
-      final tabs = <WorkTab>[
-        for (final t in (json['tabs'] as List? ?? const []))
-          if (t is Map &&
-              t['l'] is String &&
-              isDetailLocation(t['l'] as String))
-            WorkTab(
-              id: _next++,
-              location: t['l'] as String,
-              title: t['t'] as String?,
-            ),
-      ];
+      final saved = json['tabs'] as List? ?? const [];
       final a = json['active'];
-      state = WorkspaceState(
-        tabs: tabs,
-        active: a is int && a >= 0 && a < tabs.length ? tabs[a].id : null,
-      );
+      // The saved index counts the unfiltered list: resolve it before dropping invalid entries.
+      int? active;
+      final tabs = <WorkTab>[];
+      for (var i = 0; i < saved.length; i++) {
+        final t = saved[i];
+        if (t is Map &&
+            t['l'] is String &&
+            isDetailLocation(t['l'] as String)) {
+          final tab = WorkTab(
+            id: _next++,
+            location: t['l'] as String,
+            title: t['t'] as String?,
+          );
+          tabs.add(tab);
+          if (i == a) active = tab.id;
+        }
+      }
+      state = WorkspaceState(tabs: tabs, active: active);
     } catch (_) {
       // An unreadable list of tabs is not worth an error: start without tabs.
     }
@@ -339,6 +343,8 @@ class TabScope extends InheritedWidget {
 /// Detail prefixes whose section list lives under another path (`/suppliers/..` is in Purchasing).
 const _sectionOfPrefix = {
   'suppliers': 'purchasing',
+  'purchase-orders': 'purchasing',
+  'goods-receipts': 'purchasing',
   'supplier-invoices': 'finance',
 };
 

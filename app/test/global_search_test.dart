@@ -227,6 +227,24 @@ void main() {
       expect(router.state.matchedLocation, '/orders');
     });
 
+    testWidgets('hits of the previous text go away while typing', (
+      tester,
+    ) async {
+      await _shell(tester, ['customers.read']);
+      await tester.tap(find.byKey(const ValueKey('global-search-button')));
+      await tester.pumpAndSettle();
+      await _type(tester, 'beta');
+      expect(find.text('Bêta Industrie SA'), findsOneWidget);
+      await tester.enterText(_field, 'gamma');
+      await tester.pump();
+      // Enter now must not open a hit for "beta".
+      expect(find.text('Bêta Industrie SA'), findsNothing);
+      await tester.pump(
+        globalSearchDebounce + const Duration(milliseconds: 50),
+      );
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('shows an empty state', (tester) async {
       await _shell(
         tester,

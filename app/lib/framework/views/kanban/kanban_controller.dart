@@ -25,6 +25,9 @@ class KanbanColumnState<T> {
   /// Identifies the page request that may still clear [loadingMore].
   int moreToken = 0;
 
+  /// Identifies the latest first-page request; an older one that answers late is dropped.
+  int firstToken = 0;
+
   /// Items the column holds beyond those loaded.
   int get remaining => (total - items.length).clamp(0, total);
 }
@@ -79,6 +82,7 @@ class KanbanController<T> extends ChangeNotifier {
         // the old load.
         ..loadingMore = false
         ..moreToken += 1
+        ..firstToken += 1
         ..pendingDelta = 0;
     }
     _changed();
@@ -92,29 +96,36 @@ class KanbanController<T> extends ChangeNotifier {
     final gen = _generation;
     columns[id]!
       ..loading = true
-      ..failed = false;
+      ..failed = false
+      // A next page still on its way counts from the old first page: drop it.
+      ..loadingMore = false
+      ..moreToken += 1
+      ..firstToken += 1;
     _changed();
     await _loadFirstPage(id, gen);
   }
 
   Future<void> _loadFirstPage(String id, int gen) async {
     final state = columns[id]!;
+    final token = state.firstToken;
+    bool current() =>
+        !_disposed && gen == _generation && token == state.firstToken;
     try {
       final page = await config.loadColumn(id, 0, config.pageSize);
-      if (_disposed || gen != _generation) return;
+      if (!current()) return;
       state
         ..items = [...page.items]
         ..total = page.total
         ..serverOffset = page.items.length
         ..failed = false;
     } catch (_) {
-      if (_disposed || gen != _generation) return;
+      if (!current()) return;
       state
         ..items = []
         ..total = 0
         ..failed = true;
     } finally {
-      if (!_disposed && gen == _generation) {
+      if (current()) {
         state.loading = false;
         _changed();
       }

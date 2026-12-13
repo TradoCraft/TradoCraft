@@ -630,6 +630,55 @@ void main() {
       expect(find.text('1 selected'), findsOneWidget);
     });
 
+    testWidgets('a reload keeps selected rows past the most it re-reads', (
+      t,
+    ) async {
+      _size(t);
+      final l = _Loader(600);
+      final key = GlobalKey<EntityListState<String>>();
+      List<String> last = [];
+      await t.pumpWidget(
+        _app(
+          EntityList<String>(
+            key: key,
+            title: 'Things',
+            loadQuery: l.call,
+            columns: _cols(),
+            selectable: true,
+            idOf: (s) => s,
+            onSelectionChanged: (s) => last = s,
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      for (var page = 1; page < 12; page++) {
+        final pos = t
+            .state<ScrollableState>(find.byType(Scrollable).last)
+            .position;
+        pos.jumpTo(pos.maxScrollExtent);
+        await t.pumpAndSettle();
+        t
+            .widget<TextButton>(find.widgetWithText(TextButton, 'Load more'))
+            .onPressed!();
+        await t.pumpAndSettle();
+      }
+      final pos = t
+          .state<ScrollableState>(find.byType(Scrollable).last)
+          .position;
+      pos.jumpTo(pos.maxScrollExtent);
+      await t.pumpAndSettle();
+      expect(find.text('Item 599'), findsOneWidget);
+      await t.tap(find.byType(Checkbox).last);
+      await t.pump();
+      expect(last, ['Item 599']);
+
+      await key.currentState!.reload();
+      await t.pumpAndSettle();
+      expect(l.queries.last.limit, 500);
+      expect(find.text('1 selected'), findsOneWidget);
+      expect(last, ['Item 599']);
+    });
+
     testWidgets('bulk action asks, runs on the items, reloads, clears', (
       t,
     ) async {
