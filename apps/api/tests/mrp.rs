@@ -1077,3 +1077,99 @@ async fn a_new_company_sees_shared_product_changes_committed_after_its_baseline(
             .unwrap();
     assert_eq!(quantity, Decimal::from(3));
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_converted_purchase_is_in_the_currency_of_its_price_and_retired_suppliers_are_skipped(
+    db: PgPool,
+) {
+    let e = env(db).await;
+    e.order(FRAME, "2").await;
+    // The supplier invoices in euros by default, but quotes the profile in dollars.
+    let (status, steel) = post(
+        &e.app,
+        BUYER,
+        "/suppliers",
+        json!({ "name": "Steel NV", "code": "STEEL", "country": "be", "currency": "EUR",
+                "order_weekdays": [1, 2, 3, 4, 5, 6, 7] }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{steel}");
+    let steel = id(&steel);
+    let (status, sp) = post(
+        &e.app,
+        BUYER,
+        &format!("/suppliers/{steel}/products/{PROFILE}"),
+        json!({ "unit_price": "3.20", "currency": "USD", "is_preferred": true }),
+    )
+    .await;
+    assert!(status.is_success(), "{status}: {sp}");
+    // The preferred supplier of the bolts has been retired.
+    let (status, old) = post(
+        &e.app,
+        BUYER,
+        "/suppliers",
+        json!({ "name": "Old Bolts", "code": "OLD", "country": "be" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{old}");
+    let old = id(&old);
+    let (status, sp) = post(
+        &e.app,
+        BUYER,
+        &format!("/suppliers/{old}/products/{BOLT}"),
+        json!({ "unit_price": "0.10", "moq": "1000", "is_preferred": true }),
+    )
+    .await;
+    assert!(status.is_success(), "{status}: {sp}");
+    let (status, s) = put(
+        &e.app,
+        BUYER,
+        &format!("/suppliers/{old}"),
+        json!({ "active": false }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{s}");
+
+    e.run(PLANNER, json!({})).await;
+    let open = e.proposals(PLANNER, "").await;
+    let bolt = of(&open, BOLT);
+    assert_eq!(bolt["supplier_id"], Value::Null, "{bolt}");
+    // Its minimum order quantity no longer applies either: 2 frames need 48.96 bolts.
+    assert_eq!(dec(&bolt["quantity"]), "48.96".parse::<Decimal>().unwrap());
+
+    let profile = id(of(&open, PROFILE));
+    let (status, r) = post(
+        &e.app,
+        BUYER,
+        &format!("/mrp/proposals/{profile}/convert"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    let po = r["converted_to"].as_str().unwrap();
+    let (_, order) = get(&e.app, BUYER, &format!("/purchase-orders/{po}")).await;
+    assert_eq!(order["currency"], "USD", "{order}");
+    assert_eq!(
+        dec(&order["lines"][0]["unit_price"]),
+        "3.20".parse::<Decimal>().unwrap()
+    );
+
+    // Without a supplier product the standard cost is used, in the company's currency.
+    let (status, r) = post(
+        &e.app,
+        BUYER,
+        &format!("/mrp/proposals/{}/convert", id(bolt)),
+        json!({ "supplier_id": steel }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    let po = r["converted_to"].as_str().unwrap();
+    let (_, order) = get(&e.app, BUYER, &format!("/purchase-orders/{po}")).await;
+    let company: String =
+        sqlx::query_scalar("SELECT currency::text FROM core.companies WHERE id = $1::uuid")
+            .bind(COMPANY)
+            .fetch_one(&e.db)
+            .await
+            .unwrap();
+    assert_eq!(order["currency"], company.as_str(), "{order}");
+}
