@@ -660,8 +660,30 @@ fn release_in_tx<'a>(
         if let Some(d) = spec.division_id {
             check_division(&mut *tx, user.company_id, d).await?;
         }
+        // A subassembly order holds back the start of its parent (operations scheduling), so the
+        // parent must still be open and must use this product as one of its components.
         if let Some(parent) = spec.parent_order_id {
-            lock_order(&mut *tx, user.company_id, parent).await?;
+            let p = lock_order(&mut *tx, user.company_id, parent).await?;
+            if !matches!(p.status.as_str(), "released" | "in_progress") {
+                return Err(AppError::Conflict(format!(
+                    "production order {} is {}; a subassembly can only be linked to an open order",
+                    p.number, p.status
+                )));
+            }
+            let uses: bool = sqlx::query_scalar(
+                "SELECT EXISTS (SELECT 1 FROM production.order_components
+                                WHERE production_order_id = $1 AND component_product_id = $2)",
+            )
+            .bind(parent)
+            .bind(spec.product_id)
+            .fetch_one(&mut *tx)
+            .await?;
+            if !uses {
+                return Err(AppError::Validation(format!(
+                    "production order {} does not use {} as a component; it cannot be its parent",
+                    p.number, product.code
+                )));
+            }
         }
         let year = Utc::now().year();
         let seq = numbering::next_number(&mut *tx, user.company_id, "MO", year).await?;

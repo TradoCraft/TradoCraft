@@ -1531,3 +1531,66 @@ async fn mine_filter_returns_own_divisions_and_unassigned_orders(db: PgPool) {
     .await;
     assert_eq!(status, StatusCode::NO_CONTENT);
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_component_listed_twice_on_completion_is_refused(db: PgPool) {
+    let e = env(db).await;
+    e.frame_parts().await;
+    let po = e.build_for_stock(FRAME, "1").await;
+    let n = id(&po);
+    let profile = id(component(&po, "PROFILE-40"));
+    // The second entry would have been ignored, its scrap with it.
+    let plan = json!({ "output": { "quantity": "1", "location_id": e.main },
+        "components": [{ "component_id": profile, "consumed_quantity": "7.15" },
+                       { "component_id": profile, "consumed_quantity": "0", "scrap_quantity": "1" }] });
+    let (status, r) = e.complete(&n, plan).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
+    assert_eq!(
+        e.stock_of(PROFILE).await,
+        (q("20"), q("7.15")),
+        "nothing was booked"
+    );
+    let (_, now) = get(&e.app, PLANNER, &format!("/production-orders/{n}")).await;
+    assert_eq!(now["status"], "released");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_parent_order_must_be_open_and_use_the_product(db: PgPool) {
+    let e = env(db).await;
+    e.frame_parts().await;
+    let frame = e.build_for_stock(FRAME, "1").await;
+    // The frame is not made of frames: it cannot be the parent of another frame order.
+    let (status, r) = post(
+        &e.app,
+        PLANNER,
+        "/production-orders",
+        json!({ "product_id": FRAME, "quantity": "1", "parent_order_id": id(&frame) }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
+    // A cancelled order is no parent either.
+    let (status, unit) = post(
+        &e.app,
+        PLANNER,
+        "/production-orders",
+        json!({ "product_id": UNIT_100, "quantity": "1" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{unit}");
+    let (status, r) = post(
+        &e.app,
+        PLANNER,
+        &format!("/production-orders/{}/cancel", id(&unit)),
+        json!({ "reason": "not needed" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    let (status, r) = post(
+        &e.app,
+        PLANNER,
+        "/production-orders",
+        json!({ "product_id": FRAME, "quantity": "1", "parent_order_id": id(&unit) }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+}
