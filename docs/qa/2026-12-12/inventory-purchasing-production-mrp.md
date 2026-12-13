@@ -22,7 +22,7 @@ When a purchase proposal is converted, `convert_proposal` (`crates/mrp/src/route
 
 - Level: action_required · Correctness
 - Location: `crates/production/src/complete.rs:245-248`
-- Status: open
+- Status: fixed (80c8804, refined in b35c5f8)
 
 If a component has no actual consumption given, `complete_order` uses the component's `required_quantity`. That figure was calculated for the full ordered quantity, and the reported output does not change it. Reporting 5 of 10 units therefore backflushes components for 10 and records them as consumed. ADR 0036 says the rest of a short build is covered by another production order, and that order reserves the same components again. The complete dialog has the same gap: it pre-fills each component with `requiredQuantity` (`app/lib/features/production/complete_dialog.dart:26`).
 
@@ -30,7 +30,7 @@ If a component has no actual consumption given, `complete_order` uses the compon
 
 - Level: action_required · Correctness
 - Location: `crates/production/src/orders.rs:447-450`
-- Status: open
+- Status: fixed (80c8804)
 
 `sync_order_status` moves the sales order to `ready_for_shipping` once every production order is `completed`, whatever `completed_quantity` says. The status only moves forward (`orders.rs:459`). `release` and `to_release` both count `sum(quantity)` of the non-cancelled production orders, not their output (`orders.rs:837-843`, `orders.rs:1446-1450`), and both accept only `RELEASABLE` statuses, which do not include `ready_for_shipping` (`orders.rs:33`, `orders.rs:818`). After a short completion, the order drops out of the release queue and nobody can release the missing units against it. That contradicts ADR 0036 ("another production order covers the rest").
 

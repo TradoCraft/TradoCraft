@@ -37,6 +37,24 @@ reviewed changes in a local scratch worktree.
 
 4. Still inside the scratch worktree, run
    `qodo review --full --base <empty-commit> <scope>/`.
+
+   If the review fails with `MT-REPO-NO-CREDENTIAL` (`repo_not_connected`),
+   Qodo has no access to `TradoCraft/TradoCraft`. Do not retry the same
+   command. Until the repository is connected again, review against the
+   fork, which shares the object network and so already has the empty base
+   commit:
+
+   ```sh
+   qodo review --full --deep --repo PolyglotOpenstreetmap/TradoCraft \
+     --base <empty-commit> <scope>/
+   ```
+
+   Check first that the fork's `main` matches the reviewed commit
+   (`gh api repos/PolyglotOpenstreetmap/TradoCraft/branches/main --jq .commit.sha`)
+   and that the empty commit resolves there
+   (`gh api repos/PolyglotOpenstreetmap/TradoCraft/commits/<empty-commit>`).
+   Nothing needs to be pushed to the fork. For several scopes at once, add
+   `--async --json` and collect each result with `qodo review status <id>`.
 5. In the original checkout, triage the findings, record them in
    `docs/qa/<date>/<scope>.md`, and add a row to `INDEX.md`.
 
