@@ -64,6 +64,8 @@ pub struct SupplierInput {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notes: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub discount_percent: Option<Decimal>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub order_weekdays: Option<Vec<i32>>,
 }
 
@@ -90,6 +92,7 @@ impl Default for SupplierInput {
             payment_terms_days: None,
             tax_id: None,
             notes: None,
+            discount_percent: None,
             order_weekdays: None,
         }
     }
@@ -123,6 +126,8 @@ pub struct UpdateSupplierInput {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notes: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub discount_percent: Option<Decimal>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub order_weekdays: Option<Vec<i32>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expected_version: Option<i64>,
@@ -146,6 +151,7 @@ impl UpdateSupplierInput {
             tax_id: Some(supplier.tax_id.clone()),
             active: Some(supplier.active),
             notes: Some(supplier.notes.clone()),
+            discount_percent: Some(supplier.discount_percent),
             order_weekdays: (!supplier.order_weekdays.is_empty())
                 .then(|| supplier.order_weekdays.clone()),
             expected_version: Some(supplier.version),
@@ -218,7 +224,7 @@ pub struct SupplierProduct {
 /// Payload to create or replace a supplier price list entry via
 /// `POST /api/v1/suppliers/{id}/products/{product_id}`
 /// (OpenAPI schema `SetSupplierProductInput`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SupplierProductInput {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub supplier_product_code: Option<String>,
@@ -236,24 +242,21 @@ pub struct SupplierProductInput {
     pub lead_time_days: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_preferred: Option<bool>,
+    /// Zero removes the order multiple; None keeps it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub order_multiple: Option<Decimal>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub price_on_request: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub price_is_indicative: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub non_discountable: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
 }
 
 /// Request payload alias matching the OpenAPI schema name `SetSupplierProductInput`.
 pub type SetSupplierProductInput = SupplierProductInput;
-
-impl Default for SupplierProductInput {
-    fn default() -> Self {
-        Self {
-            supplier_product_code: None,
-            supplier_product_name: None,
-            currency: None,
-            unit_price: None,
-            moq: None,
-            lead_time_days: None,
-            is_preferred: None,
-        }
-    }
-}
 
 impl SupplierProductInput {
     /// Builds an upsert payload from an existing [`SupplierProduct`] entry.
@@ -268,6 +271,12 @@ impl SupplierProductInput {
             moq: Some(entry.moq),
             lead_time_days: Some(entry.lead_time_days),
             is_preferred: Some(entry.is_preferred),
+            // The server keeps what a payload leaves out.
+            order_multiple: None,
+            price_on_request: None,
+            price_is_indicative: None,
+            non_discountable: None,
+            url: None,
         }
     }
 }

@@ -34808,6 +34808,379 @@
         }
       }
     },
+    "/api/v1/suppliers/{id}/products/{product_id}/price": {
+      "get": {
+        "tags": [
+          "purchasing"
+        ],
+        "summary": "What a quantity costs on a date: the list price of the price set in effect and the price\nafter the supplier's discount. 404 when no list price applies (none has started, the quantity\nis below every break, or the product is priced on request).",
+        "operationId": "quote_supplier_price",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Supplier ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "path",
+            "description": "Product ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "quantity",
+            "in": "query",
+            "description": "Default: the minimum order quantity.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "description": "Default: today.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quote"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suppliers/{id}/products/{product_id}/prices": {
+      "get": {
+        "tags": [
+          "purchasing"
+        ],
+        "operationId": "list_supplier_prices",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Supplier ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "path",
+            "description": "Product ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Every price set, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PriceSet"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "purchasing"
+        ],
+        "summary": "Stores the prices that start on one date: a new price set, or a replacement of one that has\nnot started. Prices that are or were in effect are history (409).",
+        "operationId": "put_supplier_prices",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Supplier ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "path",
+            "description": "Product ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceSetInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Every price set, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PriceSet"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suppliers/{id}/products/{product_id}/prices/{valid_from}": {
+      "delete": {
+        "tags": [
+          "purchasing"
+        ],
+        "summary": "Deletes the prices that start on a date, as long as that date has not come (409 otherwise).",
+        "operationId": "delete_supplier_prices",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Supplier ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "path",
+            "description": "Product ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "valid_from",
+            "in": "path",
+            "description": "Start date of the price set",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tickets": {
       "get": {
         "tags": [
@@ -50457,6 +50830,12 @@
               "null"
             ]
           },
+          "discount_percent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "email": {
             "type": [
               "string",
@@ -53006,6 +53385,22 @@
           }
         }
       },
+      "PriceBreak": {
+        "type": "object",
+        "description": "One price of a set: from `min_quantity` up, a unit costs `unit_price`.",
+        "required": [
+          "min_quantity",
+          "unit_price"
+        ],
+        "properties": {
+          "min_quantity": {
+            "type": "string"
+          },
+          "unit_price": {
+            "type": "string"
+          }
+        }
+      },
       "PriceList": {
         "type": "object",
         "required": [
@@ -53483,6 +53878,57 @@
           "price_zone_id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "PriceSet": {
+        "type": "object",
+        "description": "The prices of a supplier product that start on one date.",
+        "required": [
+          "valid_from",
+          "in_effect",
+          "planned",
+          "breaks"
+        ],
+        "properties": {
+          "breaks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PriceBreak"
+            },
+            "description": "By `min_quantity`, smallest first."
+          },
+          "in_effect": {
+            "type": "boolean",
+            "description": "The set that applies today."
+          },
+          "planned": {
+            "type": "boolean",
+            "description": "The set has not started: it can still be replaced or deleted."
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "PriceSetInput": {
+        "type": "object",
+        "description": "Payload to store one price set.",
+        "required": [
+          "valid_from",
+          "breaks"
+        ],
+        "properties": {
+          "breaks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PriceBreak"
+            }
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date"
           }
         }
       },
@@ -57228,6 +57674,30 @@
           "valid_until": {
             "type": "string",
             "format": "date"
+          }
+        }
+      },
+      "Quote": {
+        "type": "object",
+        "description": "What a quantity of a supplier product costs on a date.",
+        "required": [
+          "list",
+          "net",
+          "valid_from"
+        ],
+        "properties": {
+          "list": {
+            "type": "string",
+            "description": "The supplier's list price per unit."
+          },
+          "net": {
+            "type": "string",
+            "description": "The list price less the supplier's discount; equal to `list` for a non-discountable\nproduct."
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date",
+            "description": "The start date of the price set the price comes from."
           }
         }
       },
@@ -61147,10 +61617,7 @@
       },
       "SetSupplierProductInput": {
         "type": "object",
-        "description": "Payload to create or replace a supplier price list entry.",
-        "required": [
-          "unit_price"
-        ],
+        "description": "Payload to create or replace a supplier product. The fields of ADR 0112 (`order_multiple`,\nthe three price flags, `url`) keep their stored value when omitted, so a client that does not\nknow them changes nothing.",
         "properties": {
           "currency": {
             "type": [
@@ -61177,6 +61644,31 @@
               "null"
             ]
           },
+          "non_discountable": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "order_multiple": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Zero removes the order multiple."
+          },
+          "price_is_indicative": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "price_on_request": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
           "supplier_product_code": {
             "type": [
               "string",
@@ -61190,7 +61682,17 @@
             ]
           },
           "unit_price": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A list price at the minimum order quantity. When it differs from the price in effect it is\nstored as a price that starts today. Omit it to leave the prices alone."
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -62237,6 +62739,7 @@
           "tax_id",
           "active",
           "notes",
+          "discount_percent",
           "order_weekdays",
           "created_at",
           "updated_at"
@@ -62264,6 +62767,10 @@
           },
           "currency": {
             "type": "string"
+          },
+          "discount_percent": {
+            "type": "string",
+            "description": "The discount the company receives on this supplier's list prices (ADR 0112)."
           },
           "email": {
             "type": "string"
@@ -62350,7 +62857,7 @@
       },
       "SupplierProduct": {
         "type": "object",
-        "description": "A supplier price list entry for a product.",
+        "description": "A product as a supplier offers it: the supplier's code and name for it and the terms of\nbuying it (ADR 0112). Its list prices are dated price sets, see [`crate::supplier_prices`].",
         "required": [
           "id",
           "company_id",
@@ -62362,10 +62869,13 @@
           "supplier_product_code",
           "supplier_product_name",
           "currency",
-          "unit_price",
           "moq",
           "lead_time_days",
           "is_preferred",
+          "price_on_request",
+          "price_is_indicative",
+          "non_discountable",
+          "url",
           "created_at",
           "updated_at"
         ],
@@ -62395,6 +62905,32 @@
           "moq": {
             "type": "string"
           },
+          "net_unit_price": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`unit_price` less the supplier's discount (not for a non-discountable product)."
+          },
+          "non_discountable": {
+            "type": "boolean",
+            "description": "The supplier's discount does not apply."
+          },
+          "order_multiple": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Orders are placed in multiples of this quantity; null: none."
+          },
+          "price_is_indicative": {
+            "type": "boolean",
+            "description": "The list price is a guide."
+          },
+          "price_on_request": {
+            "type": "boolean",
+            "description": "The supplier has no list price for the product."
+          },
           "product_code": {
             "type": "string"
           },
@@ -62419,11 +62955,19 @@
             "type": "string"
           },
           "unit_price": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The list price in effect today at the minimum order quantity; null when there is none."
           },
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "url": {
+            "type": "string",
+            "description": "The supplier's page or datasheet of the product (`https`), or empty."
           }
         }
       },
@@ -64634,6 +65178,12 @@
             ]
           },
           "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "discount_percent": {
             "type": [
               "string",
               "null"

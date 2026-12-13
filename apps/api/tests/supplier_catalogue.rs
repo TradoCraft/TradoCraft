@@ -62,8 +62,11 @@ async fn supplier(app: &axum::Router, name: &str, code: &str, discount: &str) ->
     s["id"].as_str().unwrap().into()
 }
 
-/// `(valid_from, in_effect, planned, [(min_quantity, unit_price)])` of the listed sets.
-fn sets(v: &Value) -> Vec<(String, bool, bool, Vec<(Decimal, Decimal)>)> {
+/// `(valid_from, in_effect, planned, [(min_quantity, unit_price)])` of one listed set.
+type Set = (String, bool, bool, Vec<(Decimal, Decimal)>);
+
+/// The listed price sets.
+fn sets(v: &Value) -> Vec<Set> {
     v.as_array()
         .unwrap()
         .iter()
@@ -513,7 +516,7 @@ async fn supplier_products_are_imported_updated_and_exported(db: PgPool) {
         false,
     )
     .await;
-    assert_eq!(job_failed(&bad), true, "{bad}");
+    assert!(job_failed(&bad), "{bad}");
     assert!(
         has_error(&bad, 2, "supplier_code", "unknown supplier"),
         "{bad}"

@@ -334,6 +334,8 @@ impl SupplierTab {
 
     fn to_order_days_request(&self) -> Result<UpdateSupplierInput, String> {
         Ok(UpdateSupplierInput {
+            // Not on this form yet; the server keeps the stored discount.
+            discount_percent: None,
             order_weekdays: Some(self.selected_order_weekdays()?),
             expected_version: self.version,
             ..UpdateSupplierInput::default()
@@ -419,6 +421,8 @@ impl SupplierTab {
     fn to_create_request(&self) -> Result<SupplierInput, String> {
         let (name, country, currency, payment_terms_days) = self.validate_common()?;
         Ok(SupplierInput {
+            // The discount (ADR 0112) is not on this form yet: a new supplier has none.
+            discount_percent: None,
             name,
             code: opt_trimmed(&self.code).map(|c| c.to_ascii_uppercase()),
             country,
@@ -436,6 +440,8 @@ impl SupplierTab {
     fn to_update_request(&self) -> Result<UpdateSupplierInput, String> {
         let (name, country, currency, payment_terms_days) = self.validate_common()?;
         Ok(UpdateSupplierInput {
+            // Not on this form yet; the server keeps the stored discount.
+            discount_percent: None,
             name: Some(name),
             code: Some(self.code.trim().to_ascii_uppercase()),
             country: Some(country),
@@ -489,6 +495,8 @@ impl SupplierTab {
                 moq,
                 lead_time_days,
                 is_preferred: Some(self.price_is_preferred),
+                // The terms of ADR 0112 are not on this form yet; the server keeps them.
+                ..SupplierProductInput::default()
             },
         ))
     }

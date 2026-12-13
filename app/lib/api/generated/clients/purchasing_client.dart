@@ -10,8 +10,11 @@ import '../models/goods_receipt_summary.dart';
 import '../models/new_purchase_order_input.dart';
 import '../models/new_supplier_closure_input.dart';
 import '../models/new_supplier_input.dart';
+import '../models/price_set.dart';
+import '../models/price_set_input.dart';
 import '../models/purchase_order_detail.dart';
 import '../models/purchase_order_summary.dart';
+import '../models/quote.dart';
 import '../models/receive_goods_input.dart';
 import '../models/set_supplier_product_input.dart';
 import '../models/supplier.dart';
@@ -187,5 +190,60 @@ abstract class PurchasingClient {
   Future<void> deleteSupplierProduct({
     @Path('id') required String id,
     @Path('product_id') required String productId,
+  });
+
+  /// What a quantity costs on a date: the list price of the price set in effect and the price.
+  /// after the supplier's discount. 404 when no list price applies (none has started, the quantity.
+  /// is below every break, or the product is priced on request).
+  ///
+  /// [id] - Supplier ID.
+  ///
+  /// [productId] - Product ID.
+  ///
+  /// [quantity] - Default: the minimum order quantity.
+  ///
+  /// [date] - Default: today.
+  @GET('/api/v1/suppliers/{id}/products/{product_id}/price')
+  Future<Quote> quoteSupplierPrice({
+    @Path('id') required String id,
+    @Path('product_id') required String productId,
+    @Query('quantity') String? quantity,
+    @Query('date') DateTime? date,
+  });
+
+  /// [id] - Supplier ID.
+  ///
+  /// [productId] - Product ID.
+  @GET('/api/v1/suppliers/{id}/products/{product_id}/prices')
+  Future<List<PriceSet>> listSupplierPrices({
+    @Path('id') required String id,
+    @Path('product_id') required String productId,
+  });
+
+  /// Stores the prices that start on one date: a new price set, or a replacement of one that has.
+  /// not started. Prices that are or were in effect are history (409).
+  ///
+  /// [id] - Supplier ID.
+  ///
+  /// [productId] - Product ID.
+  @PUT('/api/v1/suppliers/{id}/products/{product_id}/prices')
+  Future<List<PriceSet>> putSupplierPrices({
+    @Path('id') required String id,
+    @Path('product_id') required String productId,
+    @Body() required PriceSetInput body,
+  });
+
+  /// Deletes the prices that start on a date, as long as that date has not come (409 otherwise).
+  ///
+  /// [id] - Supplier ID.
+  ///
+  /// [productId] - Product ID.
+  ///
+  /// [validFrom] - Start date of the price set.
+  @DELETE('/api/v1/suppliers/{id}/products/{product_id}/prices/{valid_from}')
+  Future<void> deleteSupplierPrices({
+    @Path('id') required String id,
+    @Path('product_id') required String productId,
+    @Path('valid_from') required DateTime validFrom,
   });
 }
