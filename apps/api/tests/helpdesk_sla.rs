@@ -1122,6 +1122,57 @@ Content-Type: multipart/mixed; boundary=\"b1\"\r\n\r\n\
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn waiting_after_a_late_first_reply_does_not_make_it_on_time(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let id = new_ticket(&app, "Pump noise").await;
+    // The first reply waits for the customer, so the clock stops.
+    let (s, t) = call(
+        &app,
+        SUPPORT,
+        Method::POST,
+        &format!("/api/v1/tickets/{id}/replies"),
+        Some(json!({ "body": "Which model is it?" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{t}");
+    assert_eq!(t["ticket"]["status"], "pending_customer");
+    // Seen from now: created 15 h ago, answered 5 h ago (2 h after the 8 h window), waiting since.
+    sqlx::query(
+        "UPDATE helpdesk.tickets SET created_at = created_at - interval '15 hours',
+                first_response_at = first_response_at - interval '5 hours',
+                sla_paused_at = sla_paused_at - interval '5 hours'
+         WHERE id = $1::uuid",
+    )
+    .bind(&id)
+    .execute(&db)
+    .await
+    .unwrap();
+    sqlx::query(
+        "UPDATE helpdesk.sla_pauses SET started_at = started_at - interval '5 hours' WHERE ticket_id = $1::uuid",
+    )
+    .bind(&id)
+    .execute(&db)
+    .await
+    .unwrap();
+    // The customer answers: the 5 h of waiting moves the resolution time, not the first response.
+    let t = update(&app, &id, None, Some("open")).await;
+    let created = when(&t["ticket"]["created_at"]);
+    let sla = &t["ticket"]["sla"];
+    assert_eq!(
+        when(&sla["first_response"]["due_at"]),
+        created + Duration::minutes(480),
+        "{sla}"
+    );
+    assert!(
+        when(&t["ticket"]["first_response_at"]) > when(&sla["first_response"]["due_at"]),
+        "the late reply stays late: {t}"
+    );
+    let shift =
+        (when(&sla["resolution"]["due_at"]) - (created + Duration::minutes(4320))).num_seconds();
+    assert!((5 * 3600..5 * 3600 + 10).contains(&shift), "{shift}s");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn merge_keeps_internal_and_other_contacts_messages_apart_and_no_reply_predates_the_target(
     db: PgPool,
 ) {
