@@ -674,14 +674,14 @@ fn set_unsettled_receipt(po_id: Uuid, req: Option<ReceiveGoodsInput>) {
 }
 
 /// Whether an error answer proves the receipt was not booked. The first attempt rolls back on any
-/// 4xx. Once an attempt went unanswered, the server replays a booked receipt before it checks
+/// 4xx but a 408, which a proxy can send while the server still books the receipt. Once an attempt went unanswered, the server replays a booked receipt before it checks
 /// anything else, so only a validation or not-found answer proves that one was not booked: a 401,
 /// 403, 408 or 429 never reached that check, and a 409 may be a concurrent change to retry.
 const fn receipt_settled_by(status: u16, retry: bool) -> bool {
     if retry {
         matches!(status, 400 | 404 | 422)
     } else {
-        status >= 400 && status < 500
+        status >= 400 && status < 500 && status != 408
     }
 }
 
@@ -1119,6 +1119,7 @@ mod receipt_settle_tests {
         for status in [401, 403, 408, 409, 429, 500, 502, 503] {
             assert!(!receipt_settled_by(status, true), "{status}");
         }
+        assert!(!receipt_settled_by(408, false));
         assert!(!receipt_settled_by(503, false));
     }
 }

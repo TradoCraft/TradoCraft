@@ -14,12 +14,12 @@ import '../tutorial/targets.dart';
 final unsettledReceipts = <String, ReceiveGoodsInput>{};
 
 /// Whether an error status proves the receipt was not booked. A first attempt rolls back on any
-/// 4xx. Once an attempt went unanswered, the server replays a booked receipt before it checks
+/// 4xx but a 408, which a proxy can send while the server still books the receipt. Once an attempt went unanswered, the server replays a booked receipt before it checks
 /// anything else, so only a validation or not-found answer proves that one was not booked: a 401,
 /// 403, 408 or 429 never reached that check, and a 409 may be a concurrent change to retry.
 bool receiptSettledBy(int status, {required bool retry}) => retry
     ? const {400, 404, 422}.contains(status)
-    : status >= 400 && status < 500;
+    : status >= 400 && status < 500 && status != 408;
 
 /// Parses a decimal typed by the user (comma or dot); null when it is not a number.
 double? parseQuantity(String text) =>

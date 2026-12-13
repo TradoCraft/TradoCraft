@@ -439,9 +439,9 @@ void main() {
     unsettledReceipts.clear();
     addTearDown(unsettledReceipts.clear);
     final sent = <Map<String, dynamic>>[];
-    // No answer, then a conflict on the retry: neither proves the receipt was not booked.
+    // A proxy timeout, then a conflict on the retry: neither proves the receipt was not booked.
     final answers = <Object?>[
-      const FakeStatus(503, {'error': 'unavailable', 'message': 'down'}),
+      const FakeStatus(408, {'error': 'timeout', 'message': 'timed out'}),
       const FakeStatus(409, {'error': 'conflict', 'message': 'try again'}),
     ];
     final http = FakeHttp({
@@ -494,6 +494,9 @@ void main() {
     for (final s in [401, 403, 408, 409, 429, 500, 503]) {
       expect(receiptSettledBy(s, retry: true), isFalse, reason: '$s');
     }
+    // A proxy timeout: the server may still have booked it.
+    expect(receiptSettledBy(408, retry: false), isFalse);
+    expect(receiptSettledBy(503, retry: false), isFalse);
   });
 
   testWidgets('the receipt screen shows header, lines and links to the order', (
