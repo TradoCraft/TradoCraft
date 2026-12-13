@@ -232,7 +232,15 @@ async fn complete_order(
         }
         _ => {}
     }
+    // One entry per component: the consumption below takes the entry of each component, and a
+    // second one (with its own consumption, scrap and serial units) would be ignored.
+    let mut listed = std::collections::HashSet::new();
     for a in &input.components {
+        if !listed.insert(a.component_id) {
+            return Err(AppError::Validation(
+                "a component is listed more than once; give one entry per component".into(),
+            ));
+        }
         let known: bool = sqlx::query_scalar(
             "SELECT EXISTS (SELECT 1 FROM production.order_components WHERE id = $1 AND production_order_id = $2)",
         )

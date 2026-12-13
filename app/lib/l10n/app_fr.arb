@@ -2295,6 +2295,7 @@
   "purchReceiveSerialCount": "{product} : saisissez exactement {count} numéros de série différents.",
   "purchReceiveNothing": "Saisissez une quantité pour au moins une ligne.",
   "purchReceiveLocationNeeded": "Choisissez un emplacement de destination.",
+  "purchReceiveUnsettled": "La réception a peut-être déjà été enregistrée. Enregistrez à nouveau pour envoyer la même réception ; elle n’est pas enregistrée deux fois.",
   "purchReceiptBooked": "Réception {number} enregistrée.",
   "purchOpenReceipt": "Ouvrir la réception",
   "purchReceipts": "Réceptions de marchandises",

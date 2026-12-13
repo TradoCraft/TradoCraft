@@ -2588,6 +2588,17 @@ async fn a_delivered_serial_unit_comes_back_through_a_return_receipt(db: PgPool)
         (Some("in_stock"), true)
     );
     assert_eq!(e.totals(PUMP).await.0, q("1"));
+    // The return cannot be reversed: that would send the unit back to the customer with its
+    // customer and delivered status gone. Shipping it again is the way.
+    let (status, err) = post(
+        &e.app,
+        ADMIN,
+        &format!("/inventory/moves/{}/reverse", r["id"].as_str().unwrap()),
+        json!({ "id": uid(), "note": "booked by mistake" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{err}");
+    assert_eq!(e.totals(PUMP).await.0, q("1"));
     // Back in stock: it can be returned only once, and not when it was never delivered.
     let (status, _) = post(&e.app, STORES, "/inventory/receipts", json!({ "id": uid(), "product_id": PUMP, "location_id": e.main, "quantity": "1", "serial_unit_id": unit, "reason": "return" })).await;
     assert_eq!(status, StatusCode::CONFLICT);
@@ -3335,4 +3346,324 @@ async fn dev_seed_has_no_warehouse_and_a_new_one_brings_location_main(db: PgPool
     )
     .await;
     assert_eq!(st, StatusCode::CONFLICT, "the code is unique per company");
+}
+
+// ---------------------------------------------------------------------------------------------
+// QA 2026-12-12 regressions
+// ---------------------------------------------------------------------------------------------
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn stock_does_not_enter_a_location_or_warehouse_deactivated_meanwhile(db: PgPool) {
+    let e = env(db).await;
+    let shelf = e.location("B").await;
+    // A deactivation of the location has locked it, found it empty and set it inactive; it has
+    // not committed yet.
+    let mut tx = e.db.begin().await.unwrap();
+    sqlx::query("SELECT 1 FROM inventory.locations WHERE id = $1::uuid FOR UPDATE")
+        .bind(&shelf)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE inventory.locations SET active = false WHERE id = $1::uuid")
+        .bind(&shelf)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let (app, loc) = (e.app.clone(), shelf.clone());
+    let receipt = tokio::spawn(async move {
+        post(
+            &app,
+            STORES,
+            "/inventory/receipts",
+            json!({ "id": uid(), "product_id": FRAME, "location_id": loc, "quantity": "3" }),
+        )
+        .await
+    });
+    // The receipt waits for the deactivation, then sees the location inactive.
+    wait_for_blocked(&e.db, 1).await;
+    tx.commit().await.unwrap();
+    let (status, body) = receipt.await.unwrap();
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+
+    // The same for the warehouse, which a move does not reference at all.
+    let mut tx = e.db.begin().await.unwrap();
+    sqlx::query("SELECT 1 FROM inventory.warehouses WHERE id = $1::uuid FOR UPDATE")
+        .bind(&e.wh)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE inventory.warehouses SET active = false WHERE id = $1::uuid")
+        .bind(&e.wh)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let (app, loc) = (e.app.clone(), e.main.clone());
+    let receipt = tokio::spawn(async move {
+        post(
+            &app,
+            STORES,
+            "/inventory/receipts",
+            json!({ "id": uid(), "product_id": FRAME, "location_id": loc, "quantity": "3" }),
+        )
+        .await
+    });
+    wait_for_blocked(&e.db, 1).await;
+    tx.commit().await.unwrap();
+    let (status, body) = receipt.await.unwrap();
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    let on_hand: Decimal = sqlx::query_scalar(
+        "SELECT COALESCE(sum(quantity), 0) FROM inventory.stock_balances b
+         JOIN inventory.locations l ON l.id = b.location_id AND l.kind = 'internal'
+         WHERE b.product_id = $1::uuid",
+    )
+    .bind(FRAME)
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    assert_eq!(on_hand, Decimal::ZERO);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_correction_id_replays_only_the_same_correction(db: PgPool) {
+    let e = env(db).await;
+    let adjust = |body: Value| post(&e.app, ADMIN, "/inventory/adjustments", body);
+    let id = uid();
+    let first = json!({ "id": id, "product_id": FRAME, "location_id": e.main, "delta": "5", "note": "found" });
+    let (status, m) = adjust(first.clone()).await;
+    assert_eq!(status, StatusCode::CREATED, "{m}");
+    let (status, again) = adjust(first.clone()).await;
+    assert_eq!(status, StatusCode::OK, "{again}");
+    assert_eq!(again["id"], m["id"]);
+    // Another delta, the opposite direction or another note under the same id is another move.
+    for (field, value) in [("delta", "3"), ("delta", "-5"), ("note", "lost")] {
+        let mut other = first.clone();
+        other[field] = json!(value);
+        let (status, err) = adjust(other).await;
+        assert_eq!(status, StatusCode::CONFLICT, "{field} {value}: {err}");
+    }
+    // The id of a receipt at that place is not a correction.
+    let receipt = e.receive(FRAME, &e.main, "2").await;
+    let (status, err) = adjust(json!({ "id": receipt["id"], "product_id": FRAME, "location_id": e.main, "delta": "2", "note": "found" })).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{err}");
+    assert_eq!(e.totals(FRAME).await.0, q("7"));
+    e.integrity_ok().await;
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_correction_retry_naming_a_lot_of_an_untracked_product_is_replayed(db: PgPool) {
+    let e = env(db).await;
+    // FRAME keeps no lots, so the first call ignored the lot number; the retry is the same call.
+    let body = json!({ "id": uid(), "product_id": FRAME, "location_id": e.main, "delta": "4", "note": "found", "lot_number": "L-1" });
+    let (status, m) = post(&e.app, ADMIN, "/inventory/adjustments", body.clone()).await;
+    assert_eq!(status, StatusCode::CREATED, "{m}");
+    assert!(m["lot_id"].is_null(), "{m}");
+    let (status, again) = post(&e.app, ADMIN, "/inventory/adjustments", body).await;
+    assert_eq!(status, StatusCode::OK, "{again}");
+    assert_eq!(again["id"], m["id"]);
+    assert_eq!(e.totals(FRAME).await.0, q("4"));
+    e.integrity_ok().await;
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_retry_of_a_return_reversal_made_before_the_rule_is_replayed(db: PgPool) {
+    let e = env(db).await;
+    let (_, m) = post(&e.app, STORES, "/inventory/receipts", json!({ "id": uid(), "product_id": PUMP, "location_id": e.main, "quantity": "1", "serial_number": "P-OLD-1" })).await;
+    let unit = m["serial_unit_id"].as_str().unwrap().to_string();
+    let (status, _) = post(&e.app, STORES, "/inventory/issues", json!({ "id": uid(), "product_id": PUMP, "location_id": e.main, "quantity": "1", "serial_unit_id": unit, "reason": "shipment", "customer_id": ALPHA })).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let (status, r) = post(&e.app, STORES, "/inventory/receipts", json!({ "id": uid(), "product_id": PUMP, "location_id": e.main, "quantity": "1", "serial_unit_id": unit, "reason": "return" })).await;
+    assert_eq!(status, StatusCode::CREATED, "{r}");
+    let ret = r["id"].as_str().unwrap().to_string();
+    // A database that reversed the return before the rule existed: book that reversal with the
+    // rule out of the way (the ledger's triggers are bypassed to relabel the move meanwhile).
+    let relabel = |reason: &'static str| {
+        let db = e.db.clone();
+        let ret = ret.clone();
+        async move {
+            let mut tx = db.begin().await.unwrap();
+            sqlx::query("SET LOCAL session_replication_role = replica")
+                .execute(&mut *tx)
+                .await
+                .unwrap();
+            sqlx::query("UPDATE inventory.stock_moves SET reason = $2 WHERE id = $1::uuid")
+                .bind(&ret)
+                .bind(reason)
+                .execute(&mut *tx)
+                .await
+                .unwrap();
+            tx.commit().await.unwrap();
+        }
+    };
+    relabel("receipt").await;
+    let reversal = json!({ "id": uid(), "note": "booked by mistake" });
+    let uri = format!("/inventory/moves/{ret}/reverse");
+    let (status, first) = post(&e.app, ADMIN, &uri, reversal.clone()).await;
+    assert_eq!(status, StatusCode::CREATED, "{first}");
+    relabel("return").await;
+    // Its retry gets that reversal back; a new reversal is still refused.
+    let (status, again) = post(&e.app, ADMIN, &uri, reversal).await;
+    assert!(status.is_success(), "{status} {again}");
+    assert_eq!(again["id"], first["id"]);
+    let (status, err) = post(&e.app, ADMIN, &uri, json!({ "id": uid(), "note": "again" })).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{err}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_set_to_retry_racing_its_original_is_replayed(db: PgPool) {
+    let e = env(db).await;
+    e.receive(FRAME, &e.main, "10").await;
+    // Something else holds the balance, so both copies of the request queue up behind it.
+    let mut tx = e.db.begin().await.unwrap();
+    sqlx::query(
+        "SELECT 1 FROM inventory.stock_balances WHERE product_id = $1::uuid AND location_id = $2::uuid FOR UPDATE",
+    )
+    .bind(FRAME)
+    .bind(&e.main)
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    let body = json!({ "id": uid(), "product_id": FRAME, "location_id": e.main, "new_quantity": "6", "note": "counted" });
+    let mut tasks = Vec::new();
+    for _ in 0..2 {
+        let (app, body) = (e.app.clone(), body.clone());
+        tasks.push(tokio::spawn(async move {
+            post(&app, ADMIN, "/inventory/adjustments", body).await
+        }));
+    }
+    wait_for_blocked(&e.db, 2).await;
+    tx.commit().await.unwrap();
+    let mut statuses = Vec::new();
+    for t in tasks {
+        let (status, m) = t.await.unwrap();
+        assert!(status.is_success(), "{status}: {m}");
+        assert_eq!(m["id"], body["id"]);
+        statuses.push(status);
+    }
+    statuses.sort();
+    assert_eq!(statuses, [StatusCode::OK, StatusCode::CREATED]);
+    assert_eq!(e.totals(FRAME).await.0, q("6"));
+    e.integrity_ok().await;
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_receipt_retry_in_another_currency_is_a_conflict(db: PgPool) {
+    let e = env(db).await;
+    let body = json!({ "id": uid(), "product_id": FRAME, "location_id": e.main, "quantity": "2",
+                       "unit_cost": "10", "currency": "USD" });
+    let (status, m) = post(&e.app, ADMIN, "/inventory/receipts", body.clone()).await;
+    assert_eq!(status, StatusCode::CREATED, "{m}");
+    let mut same = body.clone();
+    same["currency"] = json!(" usd ");
+    let (status, again) = post(&e.app, ADMIN, "/inventory/receipts", same).await;
+    assert_eq!(status, StatusCode::OK, "{again}");
+    let mut other = body.clone();
+    other["currency"] = json!("EUR");
+    let (status, err) = post(&e.app, ADMIN, "/inventory/receipts", other).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{err}");
+    // Without a currency the cost would be booked in the company's (EUR): also another move.
+    let mut company = body.clone();
+    company.as_object_mut().unwrap().remove("currency");
+    let (status, err) = post(&e.app, ADMIN, "/inventory/receipts", company).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{err}");
+    assert_eq!(e.totals(FRAME).await.0, q("2"));
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_count_waiting_for_the_adjustment_balance_holds_no_place_a_move_needs(db: PgPool) {
+    let e = env(db).await;
+    // The adjustment location exists before the shelf, so its id sorts first: a move between the
+    // two locks the adjustment balance, then the shelf.
+    let (status, m) = post(&e.app, ADMIN, "/inventory/adjustments", json!({ "id": uid(), "product_id": FRAME, "location_id": e.main, "delta": "1", "note": "first" })).await;
+    assert_eq!(status, StatusCode::CREATED, "{m}");
+    let adj: Uuid = sqlx::query_scalar(
+        "SELECT id FROM inventory.locations WHERE kind = 'adjustment' AND company_id = $1::uuid",
+    )
+    .bind(COMPANY)
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    let shelf = e.location("Z-99").await;
+    assert!(adj < shelf.parse::<Uuid>().unwrap());
+    e.receive(FRAME, &shelf, "10").await;
+    let (_, c) = post(
+        &e.app,
+        STORES,
+        "/inventory/counts",
+        json!({ "warehouse_id": e.wh, "location_id": shelf }),
+    )
+    .await;
+    let cid = c["count"]["id"].as_str().unwrap().to_string();
+    let (status, d) = api(&e.app, STORES, Method::PUT, &format!("/inventory/counts/{cid}/lines"), Some(json!({ "entries": [{ "product_id": FRAME, "location_id": shelf, "counted_quantity": "7" }] }))).await;
+    assert_eq!(status, StatusCode::OK, "{d}");
+
+    // A move into the shelf from the adjustment location has taken its first lock.
+    let mut tx = e.db.begin().await.unwrap();
+    sqlx::query(
+        "SELECT 1 FROM inventory.stock_balances WHERE product_id = $1::uuid AND location_id = $2 FOR UPDATE",
+    )
+    .bind(FRAME)
+    .bind(adj)
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    let (app, uri) = (e.app.clone(), format!("/inventory/counts/{cid}/post"));
+    let count = tokio::spawn(async move { post(&app, ADMIN, &uri, json!({})).await });
+    wait_for_blocked(&e.db, 1).await;
+    // The move now takes the shelf. A count that locked the shelf first and then waited for the
+    // adjustment balance would deadlock here; it waits for the adjustment balance first instead.
+    sqlx::query("SET LOCAL lock_timeout = '5s'")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    sqlx::query(
+        "SELECT 1 FROM inventory.stock_balances WHERE product_id = $1::uuid AND location_id = $2::uuid FOR UPDATE",
+    )
+    .bind(FRAME)
+    .bind(&shelf)
+    .execute(&mut *tx)
+    .await
+    .expect("the shelf is free while the count waits");
+    tx.commit().await.unwrap();
+    let (status, d) = count.await.unwrap();
+    assert_eq!(status, StatusCode::OK, "{d}");
+    let at_shelf: Decimal = sqlx::query_scalar(
+        "SELECT quantity FROM inventory.stock_balances WHERE product_id = $1::uuid AND location_id = $2::uuid",
+    )
+    .bind(FRAME)
+    .bind(&shelf)
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    assert_eq!(at_shelf, q("7"));
+    e.integrity_ok().await;
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_reversed_serial_receipt_leaves_the_unit_registered_and_receivable(db: PgPool) {
+    let e = env(db).await;
+    let (status, m) = post(&e.app, STORES, "/inventory/receipts", json!({ "id": uid(), "product_id": PUMP, "location_id": e.main, "quantity": "1", "serial_number": "P-REV-1" })).await;
+    assert_eq!(status, StatusCode::CREATED, "{m}");
+    let unit = m["serial_unit_id"].as_str().unwrap().to_string();
+    let (status, r) = post(
+        &e.app,
+        ADMIN,
+        &format!("/inventory/moves/{}/reverse", m["id"].as_str().unwrap()),
+        json!({ "id": uid(), "note": "wrong product" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{r}");
+    // No location and no stock: the state of a unit registered but never received (ADR 0019),
+    // which a later receipt takes in again.
+    let located: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM inventory.serial_stock WHERE serial_unit_id = $1::uuid)",
+    )
+    .bind(&unit)
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    assert!(!located);
+    assert_eq!(e.totals(PUMP).await.0, q("0"));
+    let (status, m) = post(&e.app, STORES, "/inventory/receipts", json!({ "id": uid(), "product_id": PUMP, "location_id": e.main, "quantity": "1", "serial_unit_id": unit })).await;
+    assert_eq!(status, StatusCode::CREATED, "{m}");
+    e.integrity_ok().await;
 }

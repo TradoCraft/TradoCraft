@@ -78,6 +78,14 @@ impl From<sqlx::Error> for AppError {
                     // carries no constraint name and provides user-facing business-rule guidance.
                     return AppError::Validation(db.message().to_string());
                 }
+                // 40P01 deadlock_detected, 40001 serialization_failure: PostgreSQL rolled the
+                // transaction back and nothing was written, so the same request can simply be sent
+                // again (imports retry a conflict on their own).
+                Some("40P01" | "40001") => {
+                    return AppError::Conflict(
+                        "the request ran into a concurrent change; please try again".into(),
+                    )
+                }
                 _ => {}
             }
         }
@@ -118,7 +126,7 @@ mod tests {
     use std::borrow::Cow;
 
     #[derive(Debug)]
-    struct Fake(Option<&'static str>);
+    struct Fake(Option<&'static str>, &'static str);
 
     impl std::fmt::Display for Fake {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -131,7 +139,7 @@ mod tests {
             "new row for relation \"stock.moves\" violates check constraint \"moves_qty_check\""
         }
         fn code(&self) -> Option<Cow<'_, str>> {
-            Some("23514".into())
+            Some(self.1.into())
         }
         fn constraint(&self) -> Option<&str> {
             self.0
@@ -152,9 +160,10 @@ mod tests {
 
     #[test]
     fn check_constraint_errors_do_not_name_the_schema() {
-        let e = AppError::from(sqlx::Error::Database(Box::new(Fake(Some(
-            "moves_qty_check",
-        )))));
+        let e = AppError::from(sqlx::Error::Database(Box::new(Fake(
+            Some("moves_qty_check"),
+            "23514",
+        ))));
         let AppError::Validation(m) = e else {
             panic!("not a validation error")
         };
@@ -162,5 +171,13 @@ mod tests {
             !m.contains("stock.moves") && !m.contains("moves_qty_check"),
             "{m}"
         );
+    }
+
+    #[test]
+    fn a_deadlock_is_a_conflict_to_retry() {
+        for code in ["40P01", "40001"] {
+            let e = AppError::from(sqlx::Error::Database(Box::new(Fake(None, code))));
+            assert!(matches!(e, AppError::Conflict(_)), "{code}: {e:?}");
+        }
     }
 }

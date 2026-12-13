@@ -6853,6 +6853,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get purchReceiveLocationNeeded => 'Choose a destination location.';
 
   @override
+  String get purchReceiveUnsettled =>
+      'The receipt may have been booked. Book again to send the same receipt; it is not booked twice.';
+
+  @override
   String purchReceiptBooked(String number) {
     return 'Goods receipt $number booked.';
   }

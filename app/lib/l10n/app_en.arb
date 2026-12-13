@@ -3929,6 +3929,7 @@
   },
   "purchReceiveNothing": "Enter a quantity for at least one line.",
   "purchReceiveLocationNeeded": "Choose a destination location.",
+  "purchReceiveUnsettled": "The receipt may have been booked. Book again to send the same receipt; it is not booked twice.",
   "purchReceiptBooked": "Goods receipt {number} booked.",
   "@purchReceiptBooked": {
     "placeholders": {

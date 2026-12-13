@@ -15,6 +15,7 @@ use tradocraft_api_client::suppliers::{
     GoodsReceiptSummary, PurchaseOrderDetail, ReceiveGoodsInput, ReceiveGoodsLineInput,
     SupplierProduct, UpdatePurchaseOrderInput,
 };
+use tradocraft_api_client::ApiError;
 use uuid::Uuid;
 
 use crate::api::{ApiClient, WebApiClient};
@@ -128,7 +129,7 @@ pub fn PurchaseOrderDetailPage() -> impl IntoView {
             move |client| async move {
                 let detail = client.get_purchase_order(id).await?;
                 let list = client.list_order_receipts(id).await.unwrap_or_default();
-                Ok::<_, tradocraft_api_client::ApiError>((detail, list))
+                Ok::<_, ApiError>((detail, list))
             },
             move |res| {
                 if !guard.is_current(generation) {
@@ -650,6 +651,43 @@ pub fn PurchaseOrderDetailPage() -> impl IntoView {
     }
 }
 
+thread_local! {
+    /// Receipts sent without a definite answer, per purchase order. They outlive the dialog, so
+    /// closing and reopening it cannot start a second receipt while the first may be booked.
+    static UNSETTLED_RECEIPTS: std::cell::RefCell<std::collections::HashMap<Uuid, ReceiveGoodsInput>> =
+        std::cell::RefCell::new(std::collections::HashMap::new());
+}
+
+fn unsettled_receipt(po_id: Uuid) -> Option<ReceiveGoodsInput> {
+    UNSETTLED_RECEIPTS.with(|m| m.borrow().get(&po_id).cloned())
+}
+
+fn set_unsettled_receipt(po_id: Uuid, req: Option<ReceiveGoodsInput>) {
+    UNSETTLED_RECEIPTS.with(|m| match req {
+        Some(req) => {
+            m.borrow_mut().insert(po_id, req);
+        }
+        None => {
+            m.borrow_mut().remove(&po_id);
+        }
+    });
+}
+
+/// Whether an error answer proves the receipt was not booked. The first attempt rolls back on any
+/// 4xx but a 408, which a proxy can send while the server still books the receipt. Once an attempt went unanswered, the server replays a booked receipt before it checks
+/// anything else, so only a validation or not-found answer proves that one was not booked: a 401,
+/// 403, 408 or 429 never reached that check, and a 409 may be a concurrent change to retry.
+const fn receipt_settled_by(status: u16, retry: bool) -> bool {
+    if retry {
+        matches!(status, 400 | 404 | 422)
+    } else {
+        status >= 400 && status < 500 && status != 408
+    }
+}
+
+const UNSETTLED_RECEIPT_MESSAGE: &str = "The receipt may have been booked: book again to send the \
+     same receipt, which is not booked twice.";
+
 #[component]
 fn ReceiveGoodsModal(
     open: RwSignal<bool>,
@@ -666,6 +704,12 @@ fn ReceiveGoodsModal(
     let rows = RwSignal::new(Vec::<ReceiveLineDraft>::new());
     let fb = Feedback::new();
     let busy = RwSignal::new(false);
+    // One id per opening of the dialog: resending after a lost reply returns the receipt that was
+    // booked instead of booking it twice.
+    let receipt_id = RwSignal::new(Uuid::new_v4());
+    // A receipt sent without a definite answer (no reply, or a server error): it may have been
+    // booked, so the form stays locked and booking again resends exactly this request.
+    let unsettled = RwSignal::new(None::<ReceiveGoodsInput>);
 
     Effect::new(move |_| {
         if !open.get() {
@@ -673,11 +717,21 @@ fn ReceiveGoodsModal(
             busy.set(false);
             return;
         }
+        receipt_id.set(Uuid::new_v4());
+        // A receipt still unsettled from an earlier opening is resent as it was.
+        let pending = po.get_untracked().and_then(|d| unsettled_receipt(d.id));
+        let pending_shown = pending.is_some();
+        unsettled.set(pending);
         carrier.set(String::new());
         tracking.set(String::new());
         delivery_note.set(String::new());
         notes.set(String::new());
         fb.clear();
+        if pending_shown {
+            fb.fail(format!(
+                "An earlier receipt got no definite answer. {UNSETTLED_RECEIPT_MESSAGE}"
+            ));
+        }
 
         if let Some(detail) = po.get_untracked() {
             let line_drafts: Vec<ReceiveLineDraft> = detail
@@ -755,6 +809,46 @@ fn ReceiveGoodsModal(
         let Some(detail) = po.get_untracked() else {
             return;
         };
+        let po_id = detail.id;
+        let send = move |req: ReceiveGoodsInput| {
+            let retry = unsettled.get_untracked().is_some();
+            unsettled.set(Some(req.clone()));
+            set_unsettled_receipt(po_id, Some(req.clone()));
+            busy.set(true);
+            fb.clear();
+            spawn_api(
+                ctx,
+                move |client| async move { client.receive_goods(po_id, &req).await },
+                move |res| {
+                    let _ = set_alive(busy, false);
+                    match res {
+                        Ok(gr) => {
+                            set_unsettled_receipt(po_id, None);
+                            let _ = set_alive(unsettled, None);
+                            on_booked.run((gr.id, gr.number));
+                        }
+                        // The answer proves nothing was booked: the form can be changed.
+                        Err(err @ ApiError::Http { status, .. })
+                            if receipt_settled_by(status, retry) =>
+                        {
+                            set_unsettled_receipt(po_id, None);
+                            let _ = set_alive(unsettled, None);
+                            fb.fail(err.user_message());
+                        }
+                        Err(err) => {
+                            fb.fail(format!(
+                                "{} {UNSETTLED_RECEIPT_MESSAGE}",
+                                err.user_message()
+                            ));
+                        }
+                    }
+                },
+            );
+        };
+        if let Some(req) = unsettled.get_untracked() {
+            send(req);
+            return;
+        }
         let picked = location_choice.get_untracked();
         let Some((w_raw, l_raw)) = picked.split_once('|') else {
             fb.fail("Choose a destination location.");
@@ -829,6 +923,7 @@ fn ReceiveGoodsModal(
             (!v.trim().is_empty()).then(|| v.trim().to_string())
         };
         let req = ReceiveGoodsInput {
+            id: Some(receipt_id.get_untracked()),
             warehouse_id,
             location_id,
             carrier: opt(carrier),
@@ -837,22 +932,7 @@ fn ReceiveGoodsModal(
             notes: opt(notes),
             lines: line_inputs,
         };
-        let po_id = detail.id;
-        busy.set(true);
-        fb.clear();
-        spawn_api(
-            ctx,
-            move |client| async move { client.receive_goods(po_id, &req).await },
-            move |res| {
-                let _ = set_alive(busy, false);
-                match res {
-                    Ok(gr) => on_booked.run((gr.id, gr.number)),
-                    Err(err) => {
-                        fb.fail(err.user_message());
-                    }
-                }
-            },
-        );
+        send(req);
     });
 
     let footer = ViewFn::from(move || {
@@ -890,6 +970,12 @@ fn ReceiveGoodsModal(
         >
             <div class="tc-stack-md">
                 <FeedbackView fb prefix="po-receive" />
+                <fieldset
+                    class="tc-stack-md"
+                    style="border: none; padding: 0; margin: 0; min-width: 0;"
+                    data-target="po-receive-form"
+                    disabled=move || unsettled.with(Option::is_some)
+                >
 
                 <div class="tc-field">
                     <label class="tc-label" for="po-receive-location">"Destination location *"</label>
@@ -1010,7 +1096,30 @@ fn ReceiveGoodsModal(
                         }
                     }).collect_view()}
                 </div>
+                </fieldset>
             </div>
         </Modal>
+    }
+}
+
+#[cfg(test)]
+mod receipt_settle_tests {
+    use super::receipt_settled_by;
+
+    #[test]
+    fn only_a_definite_answer_unlocks_an_unsettled_receipt() {
+        // A first attempt rolled back on any client error.
+        for status in [400, 401, 403, 404, 409, 422, 429] {
+            assert!(receipt_settled_by(status, false), "{status}");
+        }
+        // A retry: a booked receipt would have been replayed before validation and lookups.
+        for status in [400, 404, 422] {
+            assert!(receipt_settled_by(status, true), "{status}");
+        }
+        for status in [401, 403, 408, 409, 429, 500, 502, 503] {
+            assert!(!receipt_settled_by(status, true), "{status}");
+        }
+        assert!(!receipt_settled_by(408, false));
+        assert!(!receipt_settled_by(503, false));
     }
 }

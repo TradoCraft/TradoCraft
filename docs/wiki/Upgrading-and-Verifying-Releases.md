@@ -82,6 +82,27 @@ Notes from the release document: Windows binaries are not Authenticode-signed, s
 
 If it goes wrong, stop the programs, restore the backup you took in step 2 together with the old version tag, and report the problem. Do not try to run an older program against a migrated database.
 
+## Before you upgrade: supplier countries
+
+From migration `20270321000001` (after 0.7.0) a supplier's country must be a two-letter code such as `DE`,
+because it decides whether purchase-order lines get domestic VAT. The migration corrects codes written in
+lower case or with spaces. Any other value (`Germany`, `D`, an empty text) stops it with a check
+constraint error naming `suppliers_country_check`, and the API does not start. Run this on the live
+database before step 4 of the upgrade procedure:
+
+```sql
+SELECT c.name AS company, s.code, s.name, s.country
+FROM purchasing.suppliers s
+JOIN core.companies c ON c.id = s.company_id
+WHERE upper(btrim(s.country)) !~ '^[A-Z]{2}$'
+ORDER BY c.name, s.name;
+```
+
+With Docker: `docker compose exec db psql -U tradocraft tradocraft -c "..."`. If it returns rows, open each
+supplier in the app and choose its country, then run the query again until it returns nothing. The
+migration does not guess a code. If the upgrade already stopped at this migration, restore the backup
+with the old version, correct the suppliers and upgrade again.
+
 ## A failed migration
 
 The API migrates at start and stops with the error `running migrations` when a migration fails. Its log shows the cause; the database keeps the migrations that completed. The one failure that the project documents is a checksum mismatch:
@@ -106,6 +127,7 @@ Any other migration error: do not edit the database by hand. Keep the log, resto
 | Compose refuses to start: `set POSTGRES_PASSWORD` | The password has no default. Put `POSTGRES_PASSWORD=...` in `.env`. An existing `pgdata` volume keeps the password it was created with. |
 | The API stops at start naming `CORS_ALLOWED_ORIGINS` | A wildcard `*` is refused with `AUTH_MODE=dev` or in a live environment. List the origins explicitly. |
 | The API fails with `was previously applied but has been modified` | See "A failed migration". |
+| The API fails at migration `20270321000001` with `suppliers_country_check` | A supplier's country is not a two-letter code. See "Before you upgrade: supplier countries". |
 | The portal server stops with an error about a missing table or `portal_url` | It started before the API migrated, or runs an older version. Start the API first and keep the versions equal. |
 | `cosign verify` fails | Check the version in the identity, the issuer and the image path. Do not run an image that does not verify. |
 | `sha256sum` reports `FAILED` | The download is damaged or changed. Download it again. |

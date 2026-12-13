@@ -64,6 +64,11 @@ pub struct ReceiveGoodsLineInput {
 /// Payload to book a goods receipt against a purchase order.
 #[derive(Debug, Clone, Deserialize, ToSchema)]
 pub struct ReceiveGoodsInput {
+    /// Chosen by the client so that a retry is safe.
+    /// A retry with the id of a receipt already booked on this order returns that receipt (200).
+    /// Without an id every call books a new receipt.
+    #[serde(default)]
+    pub id: Option<Uuid>,
     pub warehouse_id: Uuid,
     pub location_id: Uuid,
     pub carrier: Option<String>,
@@ -131,13 +136,15 @@ pub async fn list_for_po(
     .map_err(Into::into)
 }
 
-/// Books a goods receipt: locks the order, posts stock moves and updates line quantities and order status.
+/// Books a goods receipt: locks the order, posts stock moves and updates line quantities and order
+/// status. Returns the receipt and `true`, or, for a retry of a receipt already booked with the
+/// client's id, that receipt and `false`.
 pub async fn receive(
     conn: &mut PgConnection,
     user: &CurrentUser,
     po_id: Uuid,
     input: ReceiveGoodsInput,
-) -> AppResult<GoodsReceiptDetail> {
+) -> AppResult<(GoodsReceiptDetail, bool)> {
     if input.lines.is_empty() {
         return Err(AppError::Validation(
             "receipt must include at least one line".into(),
@@ -146,6 +153,28 @@ pub async fn receive(
 
     // 1. Lock the PO (serializes with cancel and concurrent receipts), verify status
     crate::orders::lock(&mut *conn, user.company_id, po_id).await?;
+    // A retry of a receipt that was booked: the lock above made it wait for the first attempt,
+    // so a committed receipt is seen here and is not booked a second time.
+    if let Some(id) = input.id {
+        let booked_on: Option<Uuid> = sqlx::query_scalar(
+            "SELECT purchase_order_id FROM purchasing.goods_receipts WHERE id = $1 AND company_id = $2",
+        )
+        .bind(id)
+        .bind(user.company_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+        match booked_on {
+            Some(order) if order == po_id => {
+                return Ok((load(conn, user.company_id, id).await?, false));
+            }
+            Some(_) => {
+                return Err(AppError::Conflict(format!(
+                    "the receipt id {id} was already used for another purchase order; choose a new id"
+                )));
+            }
+            None => {}
+        }
+    }
     let po = crate::orders::load(&mut *conn, user.company_id, po_id).await?;
     if !matches!(
         po.summary.status.as_str(),
@@ -184,7 +213,7 @@ pub async fn receive(
     let gr_year = today().year();
     let seq = numbering::next_number(&mut *conn, user.company_id, "GR", gr_year).await?;
     let gr_number = format!("GR{gr_year}-{seq:05}");
-    let gr_id = new_id();
+    let gr_id = input.id.unwrap_or_else(new_id);
 
     sqlx::query(
         "INSERT INTO purchasing.goods_receipts (
@@ -400,7 +429,7 @@ pub async fn receive(
     )
     .await?;
 
-    load(conn, user.company_id, gr_id).await
+    Ok((load(conn, user.company_id, gr_id).await?, true))
 }
 
 /// Total quantity received per purchase order line, summed over the goods receipt lines of the

@@ -30027,6 +30027,16 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "description": "Retry of a receipt that was already booked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoodsReceiptDetail"
+                }
+              }
+            }
+          },
           "201": {
             "description": "Created",
             "content": {
@@ -57775,6 +57785,14 @@
               "string",
               "null"
             ]
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Chosen by the client so that a retry is safe.\nA retry with the id of a receipt already booked on this order returns that receipt (200).\nWithout an id every call books a new receipt."
           },
           "lines": {
             "type": "array",
