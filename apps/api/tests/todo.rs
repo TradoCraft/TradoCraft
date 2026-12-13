@@ -1292,3 +1292,28 @@ async fn root_reorder_and_move_do_not_deadlock(db: PgPool) {
         );
     }
 }
+
+/// A client may store any `i32` position. A sibling at `i32::MAX` must not make the next item's
+/// position overflow: new items and moves into that list still work and sort after it.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_sibling_at_the_largest_position_does_not_block_new_items(db: PgPool) {
+    let app = setup(db).await;
+    let top = item(&app, ADMIN, json!({"title": "Top", "position": i32::MAX})).await;
+    item(&app, ADMIN, json!({"title": "Next"})).await;
+    let child = item(&app, ADMIN, json!({"title": "Child", "parent_id": top})).await;
+    // Moving a sub-item back to the roots appends it there.
+    let (status, v) = patch(
+        &app,
+        ADMIN,
+        &format!("/todo/items/{child}"),
+        json!({"make_root": true}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{v}");
+    let roots: Vec<Value> = list(&app, ADMIN, "")
+        .await
+        .into_iter()
+        .filter(|i| i["parent_id"].is_null())
+        .collect();
+    assert_eq!(titles(&roots), ["Top", "Next", "Child"]);
+}
