@@ -608,6 +608,57 @@ async fn unknown_senders_become_leads_once_linked_to_a_customer(db: PgPool) {
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn creating_a_lead_twice_at_once_makes_one_opportunity(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let r = import(
+        &app,
+        mail(
+            "anna@alpha.example",
+            "Nieuwe pompen",
+            "Wij willen drie pompen.",
+            "",
+        ),
+    )
+    .await;
+    let id = r["ticket_id"].as_str().unwrap().to_string();
+    let mut tasks = Vec::new();
+    for _ in 0..4 {
+        let app = app.clone();
+        let uri = format!("/api/v1/tickets/{id}/lead");
+        tasks.push(tokio::spawn(async move {
+            call(&app, SALES, Method::POST, &uri, Some(json!({})))
+                .await
+                .0
+        }));
+    }
+    let mut statuses = Vec::new();
+    for t in tasks {
+        statuses.push(t.await.unwrap());
+    }
+    statuses.sort();
+    assert_eq!(
+        statuses,
+        [
+            StatusCode::CREATED,
+            StatusCode::CONFLICT,
+            StatusCode::CONFLICT,
+            StatusCode::CONFLICT
+        ]
+    );
+    let number = ticket(&app, &id).await["ticket"]["number"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let opportunities: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM crm.opportunities WHERE notes = $1")
+            .bind(format!("From ticket {number}"))
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert_eq!(opportunities, 1);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn a_reply_from_another_address_does_not_claim_the_ticket(db: PgPool) {
     let app = setup(db).await;
     let r = import(

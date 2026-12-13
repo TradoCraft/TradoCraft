@@ -1377,6 +1377,8 @@ async fn create_lead(
 ) -> AppResult<(StatusCode, Json<TicketDetail>)> {
     user.require(Permission::HelpdeskWrite)?;
     let mut tx = state.db.begin().await?;
+    // Locked first, so a second request (a double click) waits and then sees the opportunity.
+    crate::checklists::lock_ticket(&mut tx, user.company_id, id).await?;
     let ticket = load_ticket(&mut tx, user.company_id, id).await?;
     let customer_id = ticket.customer_id.ok_or_else(|| {
         AppError::Validation("link the ticket to a customer first (or create the customer)".into())
@@ -1408,11 +1410,20 @@ async fn create_lead(
         },
     )
     .await?;
-    sqlx::query("UPDATE helpdesk.tickets SET opportunity_id = $2, category = 'lead', updated_at = now() WHERE id = $1")
-        .bind(id)
-        .bind(opp.id)
-        .execute(&mut *tx)
-        .await?;
+    let linked = sqlx::query(
+        "UPDATE helpdesk.tickets SET opportunity_id = $2, category = 'lead', updated_at = now()
+         WHERE id = $1 AND opportunity_id IS NULL",
+    )
+    .bind(id)
+    .bind(opp.id)
+    .execute(&mut *tx)
+    .await?;
+    if linked.rows_affected() == 0 {
+        // Linked meanwhile: the opportunity made here is rolled back with the transaction.
+        return Err(AppError::Conflict(
+            "the ticket is already linked to an opportunity".into(),
+        ));
+    }
     add_note(
         &mut tx,
         &user,
