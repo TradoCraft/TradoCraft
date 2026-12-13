@@ -95,10 +95,13 @@ abstract class PurchasingClient {
   });
 
   /// [q] - Searches name, code, e-mail address and contact person, ignoring case and accents.
+  ///
+  /// [limit] - At most this many suppliers (1 to 500); all of them when omitted.
   @GET('/api/v1/suppliers')
   Future<List<Supplier>> listSuppliers({
     @Query('active_only') bool? activeOnly,
     @Query('q') String? q,
+    @Query('limit') int? limit,
   });
 
   @POST('/api/v1/suppliers')

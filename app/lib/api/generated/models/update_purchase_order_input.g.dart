@@ -9,6 +9,7 @@ part of 'update_purchase_order_input.dart';
 UpdatePurchaseOrderInput _$UpdatePurchaseOrderInputFromJson(
   Map<String, dynamic> json,
 ) => UpdatePurchaseOrderInput(
+  clearExpectedDeliveryDate: json['clear_expected_delivery_date'] as bool?,
   currency: json['currency'] as String?,
   expectedDeliveryDate: json['expected_delivery_date'] == null
       ? null
@@ -22,6 +23,7 @@ UpdatePurchaseOrderInput _$UpdatePurchaseOrderInputFromJson(
 Map<String, dynamic> _$UpdatePurchaseOrderInputToJson(
   UpdatePurchaseOrderInput instance,
 ) => <String, dynamic>{
+  'clear_expected_delivery_date': ?instance.clearExpectedDeliveryDate,
   'currency': ?instance.currency,
   'expected_delivery_date': ?instance.expectedDeliveryDate?.toIso8601String(),
   'lines': ?instance.lines,

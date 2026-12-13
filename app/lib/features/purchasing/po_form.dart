@@ -49,6 +49,13 @@ class PoDateField extends StatelessWidget {
             if (d != null) onChanged(d);
           },
         ),
+        if (value != null)
+          IconButton(
+            key: const ValueKey('po-expected-date-clear'),
+            tooltip: context.l10n.clear,
+            icon: const Icon(AppIcons.close),
+            onPressed: () => onChanged(null),
+          ),
       ],
     );
   }

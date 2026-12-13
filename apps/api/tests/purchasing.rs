@@ -217,6 +217,10 @@ async fn suppliers_are_created_listed_updated_and_deactivated(db: PgPool) {
         .map(|s| s["name"].as_str().unwrap())
         .collect();
     assert_eq!(names, ["Alpha Parts", "Nordic Motors"], "ordered by name");
+    let (status, list) = get(&e.app, BUYER, "/suppliers?limit=1").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(list.as_array().unwrap().len(), 1, "{list}");
+    assert_eq!(list[0]["name"], "Alpha Parts");
 
     let (status, got) = get(&e.app, VIEWER, &format!("/suppliers/{id}")).await;
     assert_eq!(status, StatusCode::OK);
@@ -748,10 +752,30 @@ async fn draft_purchase_order_can_be_edited_until_approved(db: PgPool) {
     assert_eq!(u["lines"].as_array().unwrap().len(), 1);
     assert_eq!(q(u["total"].as_str().unwrap()), q("10"));
 
-    // Header-only change keeps the lines; invalid lines are rejected.
+    // Header-only change keeps the lines and the date; invalid lines are rejected.
     let (status, u) = put(&e.app, BUYER, &uri, json!({ "notes": "again" })).await;
     assert_eq!(status, StatusCode::OK, "{u}");
     assert_eq!(u["lines"].as_array().unwrap().len(), 1);
+    assert_eq!(u["expected_delivery_date"], "2030-01-15");
+    // A null date keeps it too; only the flag removes it.
+    let (status, u) = put(
+        &e.app,
+        BUYER,
+        &uri,
+        json!({ "expected_delivery_date": null }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{u}");
+    assert_eq!(u["expected_delivery_date"], "2030-01-15");
+    let (status, u) = put(
+        &e.app,
+        BUYER,
+        &uri,
+        json!({ "clear_expected_delivery_date": true }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{u}");
+    assert!(u["expected_delivery_date"].is_null(), "{u}");
     let (status, err) = put(&e.app, BUYER, &uri, json!({ "lines": [] })).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{err}");
 

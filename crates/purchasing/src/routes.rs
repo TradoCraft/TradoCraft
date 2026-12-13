@@ -28,6 +28,8 @@ pub struct ListSuppliersParams {
     pub active_only: Option<bool>,
     /// Searches name, code, e-mail address and contact person, ignoring case and accents.
     pub q: Option<String>,
+    /// At most this many suppliers (1 to 500); all of them when omitted.
+    pub limit: Option<i64>,
 }
 
 /// Query filters for listing purchase orders.
@@ -62,6 +64,7 @@ async fn list_suppliers(
         user.company_id,
         params.active_only.unwrap_or(false),
         params.q.as_deref(),
+        params.limit.map(|l| l.clamp(1, 500)),
     )
     .await?;
     Ok(Json(list))

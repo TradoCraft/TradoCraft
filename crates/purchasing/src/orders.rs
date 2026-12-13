@@ -98,8 +98,13 @@ pub struct NewPurchaseOrderInput {
 /// Payload to change a draft purchase order.
 #[derive(Debug, Clone, Deserialize, ToSchema)]
 pub struct UpdatePurchaseOrderInput {
+    /// Sets the expected delivery date; omitted or null keeps the current one.
+    /// `clear_expected_delivery_date` removes it.
     #[serde(default, deserialize_with = "tradocraft_core::serde_util::opt_date")]
     pub expected_delivery_date: Option<NaiveDate>,
+    /// `true` removes the expected delivery date.
+    #[serde(default)]
+    pub clear_expected_delivery_date: bool,
     pub currency: Option<String>,
     pub notes: Option<String>,
     pub lines: Option<Vec<NewPoLineInput>>,
@@ -439,9 +444,13 @@ pub async fn update(
         Some(c) => normalize_currency(&c)?,
         None => po.summary.currency.clone(),
     };
-    let expected = input
-        .expected_delivery_date
-        .or(po.summary.expected_delivery_date);
+    let expected = if input.clear_expected_delivery_date {
+        None
+    } else {
+        input
+            .expected_delivery_date
+            .or(po.summary.expected_delivery_date)
+    };
     let notes = match input.notes {
         Some(n) => n.trim().to_string(),
         None => po.summary.notes.clone(),

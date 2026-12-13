@@ -354,11 +354,16 @@ class _PurchasingClient implements PurchasingClient {
   }
 
   @override
-  Future<List<Supplier>> listSuppliers({bool? activeOnly, String? q}) async {
+  Future<List<Supplier>> listSuppliers({
+    bool? activeOnly,
+    String? q,
+    int? limit,
+  }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
       r'active_only': activeOnly,
       r'q': q,
+      r'limit': limit,
     };
     queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};

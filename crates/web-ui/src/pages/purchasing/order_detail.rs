@@ -213,6 +213,8 @@ pub fn PurchaseOrderDetailPage() -> impl IntoView {
         };
         let cur = edit_currency.get_untracked().trim().to_ascii_uppercase();
         let req = UpdatePurchaseOrderInput {
+            // An emptied field removes the date; leaving it out would keep the stored one.
+            clear_expected_delivery_date: expected_delivery_date.is_none(),
             expected_delivery_date,
             currency: (!cur.is_empty()).then_some(cur),
             notes: Some(edit_notes.get_untracked().trim().to_string()),

@@ -190,6 +190,8 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
         id: widget.id,
         body: UpdatePurchaseOrderInput(
           expectedDeliveryDate: _expected,
+          // A removed date must be said explicitly: leaving it out keeps the stored one.
+          clearExpectedDeliveryDate: _expected == null ? true : null,
           notes: _notes.text.trim(),
           lines: lines,
         ),
@@ -260,35 +262,47 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
           label: Text(l.edit),
         ),
       if (s.status == 'draft' && canApprove)
-        TutorialTarget(id: 'po-approve', child: FilledButton(
-          key: const ValueKey('po-approve'),
-          onPressed: _busy
-              ? null
-              : () => _transition(() => _api.approveOrder(id: widget.id)),
-          child: Text(l.purchApprove),
-        )),
+        TutorialTarget(
+          id: 'po-approve',
+          child: FilledButton(
+            key: const ValueKey('po-approve'),
+            onPressed: _busy
+                ? null
+                : () => _transition(() => _api.approveOrder(id: widget.id)),
+            child: Text(l.purchApprove),
+          ),
+        ),
       if (s.status == 'approved' && canWrite)
-        TutorialTarget(id: 'po-send', child: FilledButton(
-          key: const ValueKey('po-send'),
-          onPressed: _busy
-              ? null
-              : () => _transition(() => _api.sendOrder(id: widget.id)),
-          child: Text(l.send),
-        )),
+        TutorialTarget(
+          id: 'po-send',
+          child: FilledButton(
+            key: const ValueKey('po-send'),
+            onPressed: _busy
+                ? null
+                : () => _transition(() => _api.sendOrder(id: widget.id)),
+            child: Text(l.send),
+          ),
+        ),
       if (const {'approved', 'sent', 'partially_received'}.contains(s.status) &&
           can(ref, 'purchasing.receipt'))
-        TutorialTarget(id: 'po-receive', child: FilledButton(
-          key: const ValueKey('po-receive'),
-          onPressed: _busy ? null : _receive,
-          child: Text(l.purchReceiveGoods),
-        )),
+        TutorialTarget(
+          id: 'po-receive',
+          child: FilledButton(
+            key: const ValueKey('po-receive'),
+            onPressed: _busy ? null : _receive,
+            child: Text(l.purchReceiveGoods),
+          ),
+        ),
       if (const {'partially_received', 'received'}.contains(s.status) &&
           can(ref, 'finance.write'))
-        TutorialTarget(id: 'po-create-invoice', child: OutlinedButton(
-          key: const ValueKey('po-create-invoice'),
-          onPressed: _busy ? null : _createInvoice,
-          child: Text(l.finCreateInvoice),
-        )),
+        TutorialTarget(
+          id: 'po-create-invoice',
+          child: OutlinedButton(
+            key: const ValueKey('po-create-invoice'),
+            onPressed: _busy ? null : _createInvoice,
+            child: Text(l.finCreateInvoice),
+          ),
+        ),
       if (const {'draft', 'approved', 'sent'}.contains(s.status) && canWrite)
         TextButton(
           key: const ValueKey('po-cancel'),
@@ -302,7 +316,11 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
   Widget build(BuildContext context) {
     ref.listen(tutorialAssistCompletedProvider, (_, completed) {
       if (completed?.missionId == 'buying' &&
-          const {'approve', 'send', 'receiveRest'}.contains(completed?.stepId) &&
+          const {
+            'approve',
+            'send',
+            'receiveRest',
+          }.contains(completed?.stepId) &&
           ref.read(tutorialProvider).values['poId'] == widget.id) {
         _load();
       }

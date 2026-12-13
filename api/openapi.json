@@ -33819,6 +33819,19 @@
                 "null"
               ]
             }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "At most this many suppliers (1 to 500); all of them when omitted.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
           }
         ],
         "responses": {
@@ -64365,6 +64378,10 @@
         "type": "object",
         "description": "Payload to change a draft purchase order.",
         "properties": {
+          "clear_expected_delivery_date": {
+            "type": "boolean",
+            "description": "`true` removes the expected delivery date."
+          },
           "currency": {
             "type": [
               "string",
@@ -64376,7 +64393,8 @@
               "string",
               "null"
             ],
-            "format": "date"
+            "format": "date",
+            "description": "Sets the expected delivery date; omitted or null keeps the current one.\n`clear_expected_delivery_date` removes it."
           },
           "lines": {
             "type": [
