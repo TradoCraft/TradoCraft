@@ -353,6 +353,8 @@ impl Importable for Contacts {
 
     async fn export(pool: &PgPool, _user: &CurrentUser) -> AppResult<ExportTable> {
         let mut conn = pool.acquire().await?;
+        // Only contacts with a primary e-mail: `email` is the key column, so a row without one
+        // could not be imported back (ADR 0067 §3). The entity reference says so.
         let rows: Vec<ContactRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
             "{SELECT} JOIN crm.contact_emails e ON e.contact_id = c.id AND e.is_primary
              ORDER BY e.email"

@@ -312,7 +312,23 @@ pub async fn read(
     .fetch_optional(&mut *conn)
     .await?
     .ok_or(AppError::NotFound("knowledge base entry"))?;
-    let texts = crate::model::texts_of(conn, id).await?;
+    // The texts are read in their own statement, so a staff edit can commit in between. Checking
+    // the audience again in the same statement as the texts means an entry that just became
+    // internal returns nothing (404) instead of its new, internal text.
+    let texts: Vec<crate::model::EntryText> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT t.language::text AS language, t.title, t.summary, t.body
+         FROM kb.entry_texts t JOIN kb.entries e ON e.id = t.entry_id
+         WHERE t.entry_id = $1 AND e.company_id = $2 AND e.visibility = ANY($3)
+           AND e.status = ANY($4)
+         ORDER BY {}",
+        language_order("e.company_id")
+    )))
+    .bind(id)
+    .bind(company_id)
+    .bind(audience.visibilities())
+    .bind(audience.statuses())
+    .fetch_all(&mut *conn)
+    .await?;
     let langs: Vec<&str> = texts.iter().map(|t| t.language.as_str()).collect();
     let (i, fallback) = pick_language(&langs, language)
         .ok_or_else(|| AppError::NotFound("knowledge base entry"))?;

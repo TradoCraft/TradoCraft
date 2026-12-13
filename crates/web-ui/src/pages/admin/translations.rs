@@ -8,6 +8,7 @@ use leptos::prelude::*;
 use tradocraft_api_client::translations::{CatalogueInfo, CatalogueInput};
 
 use super::{begin_file_read, save_file, spawn_api, Feedback, FeedbackView};
+use crate::components::modal::ConfirmDialog;
 use crate::i18n::{source_catalogue, tr};
 use crate::pages::set_alive;
 use crate::state::AppContext;
@@ -37,6 +38,8 @@ pub fn InterfaceTranslations() -> impl IntoView {
     let language = RwSignal::new(String::new());
     let busy = RwSignal::new(false);
     let reload = RwSignal::new(0_u32);
+    // The language whose catalogue the admin asked to remove, waiting for confirmation.
+    let remove_target = RwSignal::new(Option::<String>::None);
 
     Effect::new(move |_| {
         let _ = reload.get();
@@ -138,7 +141,7 @@ pub fn InterfaceTranslations() -> impl IntoView {
                         <li class="tc-toolbar" data-target=format!("admin-translation-{}", c.language)>
                             <span class="tc-flex-1">{format!("{} · {} texts", c.language, c.company_entries)}</span>
                             <button type="button" class="tc-btn tc-btn-sm" disabled=move || busy.get()
-                                on:click=move |_| remove(code.clone())>
+                                on:click=move |_| remove_target.set(Some(code.clone()))>
                                 {move || tr("admin.translations.remove", "Remove")}
                             </button>
                         </li>
@@ -162,6 +165,25 @@ pub fn InterfaceTranslations() -> impl IntoView {
                     disabled=move || busy.get()
                     on:change=upload />
             </div>
+            <ConfirmDialog
+                open=Signal::derive(move || remove_target.with(Option::is_some))
+                title=Signal::derive(|| "Remove catalogue".to_string())
+                message=Signal::derive(move || {
+                    let code = remove_target.get().unwrap_or_default();
+                    format!("Remove the '{code}' interface texts? Browsers using this language fall back to English until the catalogue is uploaded again.")
+                })
+                confirm_label="Remove"
+                destructive=true
+                busy=Signal::derive(move || busy.get())
+                target="admin-translations-remove-confirm"
+                on_confirm=Callback::new(move |()| {
+                    if let Some(code) = remove_target.get_untracked() {
+                        remove_target.set(None);
+                        remove(code);
+                    }
+                })
+                on_cancel=Callback::new(move |()| remove_target.set(None))
+            />
         </section>
     }
 }

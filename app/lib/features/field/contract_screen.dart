@@ -74,6 +74,12 @@ class _Tpl {
     }
   }
 
+  /// Whether the interval, lead days and minutes are whole numbers (or left empty).
+  bool get numbersValid => [interval, lead, minutes].every((c) {
+    final t = c.text.trim();
+    return t.isEmpty || int.tryParse(t) != null;
+  });
+
   TemplateInput toInput() => TemplateInput(
     id: id,
     title: title.text.trim(),
@@ -110,6 +116,20 @@ class _ContractScreenState extends ConsumerState<ContractScreen> {
   String? _error;
   bool _busy = false;
   int _generation = 0;
+
+  /// The upcoming visits and jobs of the contract, asked for once per contract and [_generation]
+  /// rather than on every rebuild (a switch or a date picker would otherwise ask again).
+  Future<List<UpcomingVisit>>? _upcoming;
+  Future<List<Job>>? _contractJobs;
+  String? _listsOf;
+
+  void _loadLists(String id) {
+    final key = '$id-$_generation';
+    if (_listsOf == key) return;
+    _listsOf = key;
+    _upcoming = _field.listContractUpcoming(id: id);
+    _contractJobs = _field.listContractJobs(id: id);
+  }
 
   final _title = TextEditingController();
   final _notes = TextEditingController();
@@ -216,6 +236,10 @@ class _ContractScreenState extends ConsumerState<ContractScreen> {
       setState(() => _error = l.visitTitleRequired);
       return;
     }
+    if (_templates.any((t) => !t.numbersValid)) {
+      setState(() => _error = l.cfgInvalidNumber);
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -259,6 +283,7 @@ class _ContractScreenState extends ConsumerState<ContractScreen> {
     final l = context.l10n;
     final theme = Theme.of(context);
     final c = _c;
+    if (c != null) _loadLists(c.id);
     if (!_isNew && c == null) {
       return Scaffold(
         appBar: AppBar(),
@@ -482,7 +507,7 @@ class _ContractScreenState extends ConsumerState<ContractScreen> {
             Text(l.upcomingVisits, style: theme.textTheme.titleSmall),
             FutureBuilder<List<UpcomingVisit>>(
               key: ValueKey('up-$_generation'),
-              future: _field.listContractUpcoming(id: c.id),
+              future: _upcoming,
               builder: (context, s) {
                 if (!s.hasData) {
                   return s.hasError
@@ -513,7 +538,7 @@ class _ContractScreenState extends ConsumerState<ContractScreen> {
             Text(l.contractJobs, style: theme.textTheme.titleSmall),
             FutureBuilder<List<Job>>(
               key: ValueKey('jobs-$_generation'),
-              future: _field.listContractJobs(id: c.id),
+              future: _contractJobs,
               builder: (context, s) {
                 if (!s.hasData) {
                   return s.hasError

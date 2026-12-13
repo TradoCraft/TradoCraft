@@ -99,6 +99,9 @@ impl TutorialState {
         if self.chapter_idx + 1 < chapters.len() {
             self.chapter_idx += 1;
             self.step_idx = 0;
+        } else {
+            // "Finish" on the last step of the last chapter closes the narrator.
+            self.pause();
         }
     }
 
@@ -683,6 +686,18 @@ mod tests {
         assert_eq!(state.step_idx, 0);
         assert!(state.is_chapter_completed("welcome"));
         assert_eq!(state.current_chapter().unwrap().id, "product");
+    }
+
+    #[test]
+    fn finish_on_the_last_step_closes_the_narrator() {
+        let mut state = TutorialState::started();
+        let last = all_chapters().len() - 1;
+        state.jump_to_chapter(last);
+        state.step_idx = all_chapters()[last].steps.len() - 1;
+        state.next_step();
+        assert!(!state.active);
+        assert_eq!(state.chapter_idx, last);
+        assert!(state.is_chapter_completed(all_chapters()[last].id));
     }
 
     #[test]

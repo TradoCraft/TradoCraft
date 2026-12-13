@@ -234,22 +234,24 @@ pub async fn add_photo(
         &contact.full_name,
     )
     .await?;
-    attach_photo(conn, v.company_id, id, &file, created, caption).await?;
-    add_event(
-        conn,
-        id,
-        None,
-        &contact.full_name,
-        Event {
-            kind: "photo",
-            from_status: None,
-            to_status: None,
-            from_department: None,
-            to_department: None,
-            note: caption.trim(),
-        },
-    )
-    .await?;
+    // A retry of the same upload is not a new photo on the timeline.
+    if attach_photo(conn, v.company_id, id, &file, created, caption).await? {
+        add_event(
+            conn,
+            id,
+            None,
+            &contact.full_name,
+            Event {
+                kind: "photo",
+                from_status: None,
+                to_status: None,
+                from_department: None,
+                to_department: None,
+                note: caption.trim(),
+            },
+        )
+        .await?;
+    }
     get(conn, v, id).await
 }
 

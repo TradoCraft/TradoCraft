@@ -597,7 +597,8 @@ pub struct RepairInput {
 
 /// Changes the descriptive fields of a repair (not its status or department).
 #[utoipa::path(put, path = "/repairs/{id}", tag = "repairs", operation_id = "update_repair", params(("id" = Uuid, Path)),
-    request_body = RepairInput, responses((status = 200, body = RepairDetail), (status = 403, body = ErrorBody)))]
+    request_body = RepairInput, responses((status = 200, body = RepairDetail), (status = 403, body = ErrorBody),
+        (status = 409, body = ErrorBody), (status = 422, body = ErrorBody)))]
 async fn update_repair(
     State(state): State<AppState>,
     user: CurrentUser,
@@ -624,6 +625,7 @@ async fn update_repair(
     let warranty_changed = input.warranty != current.warranty;
     if warranty_changed {
         check_one_of("warranty", &input.warranty, &WARRANTIES)?;
+        warranty::ensure_warranty_open(&current.status)?;
         if current.warranty_overridden || current.warranty_auto != "unknown" {
             return Err(AppError::Validation(
                 "the warranty follows the serial unit lookup; mark it void to override it".into(),
@@ -911,6 +913,7 @@ pub struct UploadParams {
 }
 
 /// Links an uploaded image to a repair (idempotent on the file id). Shared with the portal.
+/// True when the photo was attached now, false for a replay of an earlier upload.
 /// When `created` is `false`, the file must already belong to this repair; a file owned by
 /// another module or record is never adopted.
 pub(crate) async fn attach_photo(
@@ -920,7 +923,7 @@ pub(crate) async fn attach_photo(
     file: &FileInfo,
     created: bool,
     caption: &str,
-) -> AppResult<()> {
+) -> AppResult<bool> {
     if !created {
         let same: bool = sqlx::query_scalar(
             "SELECT EXISTS (SELECT 1 FROM repairs.photos WHERE file_id = $1 AND repair_id = $2)",
@@ -934,7 +937,7 @@ pub(crate) async fn attach_photo(
                 "this photo id belongs to another record".into(),
             ));
         }
-        return Ok(());
+        return Ok(false);
     }
     sqlx::query(
         "INSERT INTO repairs.photos (id, repair_id, file_id, caption) VALUES ($1, $2, $3, $4)",
@@ -950,7 +953,7 @@ pub(crate) async fn attach_photo(
         .bind(company_id)
         .execute(conn)
         .await?;
-    Ok(())
+    Ok(true)
 }
 
 /// Adds a photo: the request body is the image itself (JPEG, PNG or WebP, at most 12 MB).
@@ -979,7 +982,7 @@ async fn upload_photo(
         &user.display_name,
     )
     .await?;
-    attach_photo(
+    let attached = attach_photo(
         &mut tx,
         user.company_id,
         id,
@@ -988,21 +991,24 @@ async fn upload_photo(
         p.caption.as_deref().unwrap_or(""),
     )
     .await?;
-    add_event(
-        &mut tx,
-        id,
-        Some(user.user_id),
-        &user.display_name,
-        Event {
-            kind: "photo",
-            from_status: None,
-            to_status: None,
-            from_department: None,
-            to_department: None,
-            note: p.caption.as_deref().unwrap_or("").trim(),
-        },
-    )
-    .await?;
+    // A retry of the same upload is not a new photo on the timeline.
+    if attached {
+        add_event(
+            &mut tx,
+            id,
+            Some(user.user_id),
+            &user.display_name,
+            Event {
+                kind: "photo",
+                from_status: None,
+                to_status: None,
+                from_department: None,
+                to_department: None,
+                note: p.caption.as_deref().unwrap_or("").trim(),
+            },
+        )
+        .await?;
+    }
     let d = load_detail(&mut tx, user.company_id, id).await?;
     tx.commit().await?;
     Ok((StatusCode::CREATED, Json(d)))

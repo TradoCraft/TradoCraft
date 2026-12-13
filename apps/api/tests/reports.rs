@@ -1699,3 +1699,106 @@ async fn an_admin_can_unshare_a_colleagues_report_and_gets_it_back(db: PgPool) {
         StatusCode::OK
     );
 }
+
+/// A shared report over an object the colleague may not read is not shown to them: its saved
+/// definition (filters, values) would otherwise leak what running it refuses.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn shared_reports_the_caller_may_not_run_are_hidden(db: PgPool) {
+    let app = setup(db.clone()).await;
+    seed(&db).await;
+    let def = json!({"object": "quotation", "columns": [{"field": "quotation.number"}],
+                     "filters": [{"field": "quotation.number", "op": "eq", "value": "Q-SECRET"}]});
+    let (status, created) = post(
+        &app,
+        SALES,
+        "/custom-reports",
+        json!({"name": "Big deal", "definition": def, "shared": true}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{created}");
+    let id = created["id"].as_str().unwrap().to_string();
+    let (_, list) = get(&app, SUPPORT, "/custom-reports").await;
+    assert_eq!(list.as_array().unwrap().len(), 1);
+
+    sqlx::query("UPDATE core.user_companies SET disabled_modules = '{sales}' WHERE user_id IN (SELECT id FROM core.users WHERE email = $1)")
+        .bind(SUPPORT)
+        .execute(&db)
+        .await
+        .unwrap();
+    let (status, list) = get(&app, SUPPORT, "/custom-reports").await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(list.as_array().unwrap().is_empty(), "{list}");
+    assert_eq!(
+        get(&app, SUPPORT, &format!("/custom-reports/{id}")).await.0,
+        StatusCode::NOT_FOUND
+    );
+    // The author still sees it.
+    assert_eq!(
+        get(&app, SALES, &format!("/custom-reports/{id}")).await.0,
+        StatusCode::OK
+    );
+}
+
+/// Amounts in different currencies are not added up: a group or totals line that mixes them is
+/// empty, with and without joins; grouping by currency gives one figure per currency.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn summaries_do_not_add_up_different_currencies(db: PgPool) {
+    let app = setup(db.clone()).await;
+    seed(&db).await;
+    sqlx::query("UPDATE sales.quotations SET currency = 'USD' WHERE company_id = $1::uuid AND number = 'Q2'")
+        .bind(COMPANY)
+        .execute(&db)
+        .await
+        .unwrap();
+    let (status, r) = run(
+        &app,
+        SALES,
+        json!({
+            "object": "quotation",
+            "columns": [{"field": "quotation.total", "summary": "sum"},
+                        {"field": "quotation.records", "summary": "count"}],
+            "group_by": [{"field": "quotation.status"}]
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    assert_eq!(strings(col(&r, 0)), ["accepted", "draft", "sent"]);
+    // "accepted" holds Q2 in USD and another quotation in EUR.
+    assert_eq!(col(&r, 1), [Value::Null, json!(50.0), json!(100.0)]);
+    assert!(r["totals"][1].is_null(), "{r}");
+    assert_eq!(r["totals"][2].as_f64(), Some(4.0));
+
+    let (status, r) = run(
+        &app,
+        SALES,
+        json!({
+            "object": "quotation",
+            "columns": [{"field": "quotation.total", "summary": "sum"}],
+            "group_by": [{"field": "quotation.currency"}]
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    assert_eq!(strings(col(&r, 0)), ["EUR", "USD"]);
+    assert_eq!(nums(col(&r, 1)), [350.0, 300.0]);
+    assert!(r["totals"][1].is_null(), "{r}");
+
+    // Joined in: each quotation once, but still not across currencies.
+    let (status, r) = run(
+        &app,
+        SALES,
+        json!({
+            "object": "customer", "joins": ["quotation"],
+            "columns": [{"field": "quotation.total", "summary": "sum"}],
+            "group_by": [{"field": "customer.name"}]
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    let names = strings(col(&r, 0));
+    let alpha = names
+        .iter()
+        .position(|n| n == "Alpha Installaties NV")
+        .unwrap();
+    assert!(col(&r, 1)[alpha].is_null(), "{r}");
+}

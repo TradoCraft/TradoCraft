@@ -202,7 +202,8 @@ async fn build_preview(
          JOIN kb.documents d ON d.id = p.document_id
          JOIN core.files f ON f.id = p.file_id AND f.company_id = d.company_id
          WHERE d.company_id = $1 AND p.document_id = $2 AND p.revision = $3
-           AND r.published_at IS NOT NULL AND f.content_type = 'application/pdf'",
+           AND r.published_at IS NOT NULL AND r.customer_shareable
+           AND f.content_type = 'application/pdf'",
     )
     .bind(user.company_id)
     .bind(d.document_id)
@@ -212,7 +213,9 @@ async fn build_preview(
     .into_iter()
     .collect();
     if pdfs.is_empty() {
-        return Err(AppError::NotFound("published document revision"));
+        return Err(AppError::NotFound(
+            "published, customer-shareable document revision",
+        ));
     }
     let sender = sender(&mut *conn, user.company_id).await?;
     let placeholder =
@@ -502,7 +505,7 @@ async fn queue_delivery(
             JOIN kb.document_revisions r USING (document_id,revision)
             JOIN core.files f ON f.id = p.file_id AND f.company_id = d.company_id
             WHERE d.company_id = $2 AND p.document_id = $6 AND p.revision = $7
-              AND p.language = $8 AND r.published_at IS NOT NULL
+              AND p.language = $8 AND r.published_at IS NOT NULL AND r.customer_shareable
             RETURNING id
         ) INSERT INTO crm.mailing_deliveries (mailing_id,customer_id,customer_name,language,outbox_id,unsubscribe_token_hash)
           SELECT $9,$10,$11,$8,id,$12 FROM queued",

@@ -138,7 +138,19 @@ pub fn FavoritesPage() -> impl IntoView {
             fb.fail("Valid main product ID is required.");
             return;
         };
-        let qty = parse_decimal_input(&new_qty.get_untracked()).unwrap_or(Decimal::ONE);
+        // An empty field means one; anything else must be a number, not silently one.
+        let raw_qty = new_qty.get_untracked();
+        let qty = if raw_qty.trim().is_empty() {
+            Decimal::ONE
+        } else {
+            match parse_decimal_input(&raw_qty) {
+                Some(qty) => qty,
+                None => {
+                    fb.fail("Quantity must be a number.");
+                    return;
+                }
+            }
+        };
         let remarks = opt_trimmed(&new_cust_rem.get_untracked())
             .map(|text| {
                 vec![FavoriteRemark {

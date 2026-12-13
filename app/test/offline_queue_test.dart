@@ -497,9 +497,9 @@ void main() {
   test(
     'the queue of a pinned token sign-in looks where the unpinned one saved',
     () async {
-      const pinned = Session(
+      final pinned = Session(
         serverUrl: 'http://test',
-        accessToken: 't',
+        accessToken: _jwt('tech-1'),
         companyId: 'co',
       );
       final c = ProviderContainer(
@@ -546,6 +546,144 @@ void main() {
       next.dispose();
     },
   );
+
+  test('two token sign-ins of one company keep separate storage', () async {
+    ProviderContainer signedIn(String sub) {
+      final c = ProviderContainer(
+        overrides: [
+          initialSessionProvider.overrideWithValue(
+            Session(
+              serverUrl: 'http://test',
+              accessToken: _jwt(sub),
+              companyId: 'co',
+            ),
+          ),
+          kvStoreProvider.overrideWithValue(store),
+          dioProvider.overrideWithValue(
+            Dio(BaseOptions(baseUrl: 'http://test'))
+              ..httpClientAdapter = server,
+          ),
+        ],
+      );
+      addTearDown(c.dispose);
+      return c;
+    }
+
+    server.answer = (_) => null;
+    final first = signedIn('tech-1').read(offlineQueueProvider);
+    await add(first, OpType.start, 'a', id: 's1');
+    final second = signedIn('tech-2').read(offlineQueueProvider);
+    await second.ready;
+    expect(second.count, 0, reason: 'the other technician sees nothing');
+    final again = signedIn('tech-1').read(offlineQueueProvider);
+    await again.ready;
+    expect([for (final o in again.ops) o.id], ['s1']);
+
+    // A token without a readable subject keeps nothing on the device.
+    final c = ProviderContainer(
+      overrides: [
+        initialSessionProvider.overrideWithValue(
+          const Session(
+            serverUrl: 'http://test',
+            accessToken: 'opaque',
+            companyId: 'co',
+          ),
+        ),
+        kvStoreProvider.overrideWithValue(store),
+      ],
+    );
+    addTearDown(c.dispose);
+    expect(c.read(userKvStoreProvider), isA<MemoryKvStore>());
+  });
+
+  test('an expired sign-in pauses the run and fails nothing', () async {
+    final q = open();
+    await add(q, OpType.start, 'a', id: 'a1');
+    await add(q, OpType.start, 'b', id: 'b1');
+    server.answer = (_) => 401;
+    await q.process();
+    expect(server.sent, ['POST $_a/start'], reason: 'the run stops');
+    expect(q.failedCount, 0);
+    expect(q.ops.first.nextAttemptAt, isNull);
+    q.dispose();
+
+    // After the next sign-in the new queue sends both at once.
+    server.answer = (_) => 200;
+    final next = open();
+    await next.process();
+    expect(next.count, 0);
+    expect(server.sent.skip(1), ['POST $_a/start', 'POST $_b/start']);
+    next.dispose();
+  });
+
+  test(
+    'a write queued by a replaced queue is kept and sent by the new one',
+    () async {
+      final old = open();
+      await old.ready;
+      old.dispose();
+      final next = open();
+      await add(next, OpType.start, 'b', id: 'b1');
+      // The replaced queue queues a change after a request it started failed.
+      await add(old, OpType.start, 'a', id: 'late');
+      expect(jsonDecode(store.data['offline_queue_v1']!), ['b1', 'late']);
+      await add(next, OpType.start, 'c', id: 'c1');
+      expect(jsonDecode(store.data['offline_queue_v1']!), ['b1', 'late', 'c1']);
+      await next.process();
+      expect(server.sent, [
+        'POST $_b/start',
+        'POST $_a/start',
+        'POST /api/v1/field/jobs/c/start',
+      ]);
+      expect(next.count, 0);
+      next.dispose();
+    },
+  );
+
+  test('a change whose list cannot be saved is reported, not kept', () async {
+    final failing = _FailIndexWrites(store);
+    final q = open2(failing, server, clock);
+    await q.ready;
+    failing.fail = true;
+    await expectLater(
+      add(q, OpType.start, 'a', id: 's1'),
+      throwsA(isA<StateError>()),
+    );
+    expect(q.count, 0);
+    expect(store.data.keys.where((k) => k.contains('_op_')), isEmpty);
+    failing.fail = false;
+    await add(q, OpType.start, 'a', id: 's1');
+    expect(q.count, 1, reason: 'the same id can be saved again');
+    q.dispose();
+  });
+}
+
+/// An unsigned JWT with subject [sub] (the app only reads the claim).
+String _jwt(String sub) {
+  String part(Object o) =>
+      base64Url.encode(utf8.encode(jsonEncode(o))).replaceAll('=', '');
+  return '${part({'alg': 'none'})}.${part({'sub': sub})}.sig';
+}
+
+/// Fails writes of the list of waiting operations while [fail] is set.
+class _FailIndexWrites implements KvStore {
+  _FailIndexWrites(this.inner);
+  final KvStore inner;
+  bool fail = false;
+
+  @override
+  Future<String?> get(String key) => inner.get(key);
+
+  @override
+  Future<void> set(String key, String value) {
+    if (fail && key == 'offline_queue_v1') {
+      throw StateError('Could not save $key on this device');
+    }
+    return inner.set(key, value);
+  }
+
+  @override
+  Future<void> remove(String key) => inner.remove(key);
 }
 
 OfflineQueue open2(

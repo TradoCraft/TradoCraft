@@ -1,7 +1,8 @@
 //! Interpreter: evaluates a checked or unchecked tree with exact decimal arithmetic.
 //!
-//! Safety: there is no I/O, every visited node costs one step of a shared [`Budget`], lists are
-//! capped at [`MAX_LIST`] elements and regular expressions are size limited.
+//! Safety: there is no I/O, every visited node costs one step of a shared [`Budget`] (reading a
+//! list costs a step per element, a table lookup a step per table row), lists are capped at
+//! [`MAX_LIST`] elements and regular expressions are size limited.
 
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, HashMap};
@@ -36,7 +37,12 @@ impl Budget {
     }
 
     fn step(&self, span: Span) -> Result<(), ExprError> {
-        let n = self.used.get() + 1;
+        self.charge(1, span)
+    }
+
+    /// Charges `n` steps at once, for work that grows with the data rather than the formula.
+    fn charge(&self, n: u64, span: Span) -> Result<(), ExprError> {
+        let n = self.used.get().saturating_add(n);
         self.used.set(n);
         if n > self.limit {
             return Err(ExprError::new(
@@ -71,6 +77,10 @@ pub trait Host {
     ) -> Result<Value, String>;
     /// All rows of a table as a list of records.
     fn rows(&self, table: &str) -> Result<Value, String>;
+    /// How many rows a table has (what a lookup in it may scan); 0 if unknown.
+    fn table_len(&self, _table: &str) -> usize {
+        0
+    }
     /// The product with this code as a record (`code`, `name`, `family`, `active`, `unit`,
     /// `attributes`), or null if unknown.
     fn product(&self, code: &str) -> Value;
@@ -186,7 +196,14 @@ impl<'a> Interp<'a> {
         self.budget.step(e.span)?;
         match &e.kind {
             ExprKind::Lit(v) => Ok(v.clone()),
-            ExprKind::Ident(n) => self.lookup_name(n, e.span),
+            ExprKind::Ident(n) => {
+                let v = self.lookup_name(n, e.span)?;
+                // An item table or a list held in a name is copied whole on every read.
+                if let Value::List(l) = &v {
+                    self.budget.charge(l.len() as u64, e.span)?;
+                }
+                Ok(v)
+            }
             ExprKind::List(items) => {
                 let mut out = Vec::with_capacity(items.len());
                 for i in items {
@@ -922,7 +939,9 @@ impl<'a> Interp<'a> {
                 if b < a {
                     return Ok(Value::List(vec![]));
                 }
-                check_len((b - a + 1) as usize, span)?;
+                // i128 so that extreme bounds cannot overflow before the length check.
+                let len = i128::from(b) - i128::from(a) + 1;
+                check_len(usize::try_from(len).unwrap_or(usize::MAX), span)?;
                 Ok(Value::List((a..=b).map(Value::Int).collect()))
             }
             "chunks" => {
@@ -1014,6 +1033,9 @@ impl<'a> Interp<'a> {
                     Some(a) => self.int_arg(a)?.unwrap_or(0),
                     None => 0,
                 };
+                // A lookup scans (and for range tables sorts) the table.
+                self.budget
+                    .charge(self.host.table_len(&table) as u64, span)?;
                 self.host
                     .lookup(&table, &keys, offset)
                     .map_err(|m| ExprError::new(m, span))
@@ -1028,6 +1050,8 @@ impl<'a> Interp<'a> {
                         )
                     }
                 };
+                self.budget
+                    .charge(self.host.table_len(&table) as u64, span)?;
                 self.host.rows(&table).map_err(|m| ExprError::new(m, span))
             }
             "product" => Ok(match self.str_arg(&args[0])? {

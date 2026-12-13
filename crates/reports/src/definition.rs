@@ -446,35 +446,38 @@ fn relative_value(
 /// `jsonb_object_agg` keyed by record id, which keeps one value per record. Min and max do not
 /// care about repeats.
 fn summary_sql(s: ReportSummary, o: &Object, f: &catalog::Field, dedup: bool) -> String {
-    if !dedup {
-        let aggregate = match s {
+    let aggregate = if dedup {
+        let id = format!("{}.id", o.alias);
+        let per_record = |func: &str| {
+            format!(
+                "(SELECT {func}(e.v::numeric) FROM jsonb_each_text(jsonb_object_agg({id}::text, {sql}) \
+                 FILTER (WHERE {id} IS NOT NULL)) AS e(k, v))",
+                sql = f.sql
+            )
+        };
+        match s {
+            ReportSummary::Count => {
+                format!("count(DISTINCT {id}) FILTER (WHERE {} IS NOT NULL)", f.sql)
+            }
+            ReportSummary::Sum => per_record("sum"),
+            ReportSummary::Avg => format!("round({}, 2)", per_record("avg")),
+            ReportSummary::Min => format!("min({})", f.sql),
+            ReportSummary::Max => format!("max({})", f.sql),
+        }
+    } else {
+        match s {
             ReportSummary::Count => format!("count({})", f.sql),
             ReportSummary::Sum => format!("sum({})", f.sql),
             ReportSummary::Avg => format!("round(avg({}), 2)", f.sql),
             ReportSummary::Min => format!("min({})", f.sql),
             ReportSummary::Max => format!("max({})", f.sql),
-        };
-        return match (s, f.unit_sql) {
-            (ReportSummary::Count, _) | (_, None) => aggregate,
-            (_, Some(unit)) => format!("CASE WHEN count(DISTINCT {unit}) = 1 THEN {aggregate} END"),
-        };
-    }
-    let id = format!("{}.id", o.alias);
-    let per_record = |func: &str| {
-        format!(
-            "(SELECT {func}(e.v::numeric) FROM jsonb_each_text(jsonb_object_agg({id}::text, {sql}) \
-             FILTER (WHERE {id} IS NOT NULL)) AS e(k, v))",
-            sql = f.sql
-        )
-    };
-    match s {
-        ReportSummary::Count => {
-            format!("count(DISTINCT {id}) FILTER (WHERE {} IS NOT NULL)", f.sql)
         }
-        ReportSummary::Sum => per_record("sum"),
-        ReportSummary::Avg => format!("round({}, 2)", per_record("avg")),
-        ReportSummary::Min => format!("min({})", f.sql),
-        ReportSummary::Max => format!("max({})", f.sql),
+    };
+    // A quantity or amount with a unit (stock unit, currency) is only summarised when the
+    // records have one unit; mixed units give no value rather than a meaningless one.
+    match (s, f.unit_sql) {
+        (ReportSummary::Count, _) | (_, None) => aggregate,
+        (_, Some(unit)) => format!("CASE WHEN count(DISTINCT {unit}) = 1 THEN {aggregate} END"),
     }
 }
 

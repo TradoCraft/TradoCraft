@@ -126,6 +126,21 @@ pub fn collect_languages(ctx: AppContext, pl: &PriceList) -> Vec<String> {
     langs
 }
 
+/// `langs` plus every language `existing` already has a text in, so editing shows (and saves) a
+/// text in a language that is no longer configured instead of dropping it: the server replaces
+/// the whole text set on update.
+fn with_existing_languages(
+    mut langs: Vec<String>,
+    existing: &BTreeMap<String, String>,
+) -> Vec<String> {
+    for lang in existing.keys() {
+        if !langs.contains(lang) {
+            langs.push(lang.clone());
+        }
+    }
+    langs
+}
+
 #[derive(Clone)]
 struct LangFieldDraft {
     lang: String,
@@ -271,7 +286,7 @@ pub fn PriceListEditorPage() -> impl IntoView {
                     group_page_break.set(g.page_break);
                     group_show_title.set(g.show_title);
                     group_title_fields.set(
-                        langs
+                        with_existing_languages(langs, &g.title)
                             .into_iter()
                             .map(|lang| LangFieldDraft {
                                 value: RwSignal::new(
@@ -419,7 +434,7 @@ pub fn PriceListEditorPage() -> impl IntoView {
                 item_price_on_request.set(it.price_on_request);
                 item_hidden.set(it.hidden);
                 item_desc_fields.set(
-                    langs
+                    with_existing_languages(langs, &it.description)
                         .into_iter()
                         .map(|lang| LangFieldDraft {
                             value: RwSignal::new(
@@ -1763,5 +1778,27 @@ pub fn PriceListEditorPage() -> impl IntoView {
                 </div>
             </Modal>
         </div>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn existing_texts_keep_their_language_field() {
+        let langs = vec!["nl".to_string(), "fr".to_string()];
+        let existing = BTreeMap::from([
+            ("de".to_string(), "Pumpen".to_string()),
+            ("nl".to_string(), "Pompen".to_string()),
+        ]);
+        assert_eq!(
+            with_existing_languages(langs.clone(), &existing),
+            ["nl", "fr", "de"]
+        );
+        assert_eq!(
+            with_existing_languages(langs, &BTreeMap::new()),
+            ["nl", "fr"]
+        );
     }
 }

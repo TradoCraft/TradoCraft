@@ -70,8 +70,8 @@ pub struct IdentityProviderInput {
 }
 
 /// A draft configuration (or an existing provider) and optionally a token to try it with
-/// (OpenAPI schema `IdentityProviderTest`).
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+/// (OpenAPI schema `IdentityProviderTest`). `Debug` leaves the sample token out.
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct IdentityProviderTest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub config: Option<IdentityProviderInput>,
@@ -80,6 +80,19 @@ pub struct IdentityProviderTest {
     /// Checked and discarded: never stored or logged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sample_token: Option<String>,
+}
+
+impl std::fmt::Debug for IdentityProviderTest {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("IdentityProviderTest")
+            .field("config", &self.config)
+            .field("id", &self.id)
+            .field(
+                "sample_token",
+                &self.sample_token.as_ref().map(|_| crate::auth::REDACTED),
+            )
+            .finish()
+    }
 }
 
 /// What signing in with the sample token would do (OpenAPI schema `BindingResult`).
@@ -185,11 +198,21 @@ impl Client {
     }
 
     /// Tests a draft or saved provider (`POST /api/v1/admin/identity-providers/test`).
+    ///
+    /// The sample token is a credential in the body: it is only sent over HTTPS (or loopback) and
+    /// the request is never replayed at a redirect target.
     pub async fn test_identity_provider(
         &self,
         req: &IdentityProviderTest,
     ) -> Result<IdentityProviderTestResult, ApiError> {
-        self.post_json("/api/v1/admin/identity-providers/test", req)
+        if req
+            .sample_token
+            .as_deref()
+            .is_some_and(|t| !t.trim().is_empty())
+        {
+            self.validate_secret_base_url("sample token")?;
+        }
+        self.post_json_authenticated_without_redirect("/api/v1/admin/identity-providers/test", req)
             .await
     }
 }

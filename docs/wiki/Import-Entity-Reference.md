@@ -121,7 +121,7 @@ Key: `email` (the contact's primary e-mail address, compared in lower case). Per
 | `phone` | no | the contact's work phone; write it with the country code (`+32 ...`); blank removes it |
 | `active` | no | boolean; default `true` |
 
-New contacts get no portal access from an import.
+New contacts get no portal access from an import. The export lists only contacts with a primary e-mail address: a contact without one has no key, so its row could not be imported back. Such contacts are edited on their customer.
 
 ```csv
 email,customer_code,first_name,last_name,job_title,title,address_form,language,phone,notes,active

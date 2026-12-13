@@ -659,13 +659,16 @@ async fn photos_are_checked_stored_served_and_retries_are_harmless(db: PgPool) {
     )
     .await;
     assert_eq!(status, StatusCode::CREATED);
-    assert_eq!(
-        serde_json::from_slice::<Value>(&body).unwrap()["photos"]
-            .as_array()
-            .unwrap()
-            .len(),
-        1
-    );
+    let again: Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(again["photos"].as_array().unwrap().len(), 1);
+    // ... nor a second photo entry on the timeline.
+    let photo_events = again["events"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|e| e["kind"] == "photo")
+        .count();
+    assert_eq!(photo_events, 1, "{again}");
 
     // The image comes back unchanged, as an image, and may not be sniffed as anything else.
     let (status, headers, bytes) = raw(

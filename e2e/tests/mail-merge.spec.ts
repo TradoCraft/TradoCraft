@@ -21,6 +21,10 @@ test('save a localized mailing draft and review its audience', async ({ page, re
     data: Buffer.from('%PDF-1.7 preview specimen'),
   })).toBeOK();
   await expect(await request.post(`${api}/kb/documents/${doc.id}/publish`, { headers })).toBeOK();
+  await expect(await request.put(`${api}/kb/documents/${doc.id}/revisions/1/customer-sharing`, {
+    headers,
+    data: { customer_shareable: true },
+  })).toBeOK();
   for (const [code, name, language, email] of [
     ['MERGE-DE', 'Mail Preview German', 'de', 'preview@example.test'],
     ['MERGE-NL', 'Mail Preview Dutch', 'nl', null],
@@ -82,6 +86,10 @@ test('confirm one mailing twice and retain the original localized PDFs', async (
     await upload(lang, `queue-${lang}.pdf`, content);
   }
   await expect(await request.post(`${api}/kb/documents/${document.id}/publish`, { headers })).toBeOK();
+  await expect(await request.put(`${api}/kb/documents/${document.id}/revisions/1/customer-sharing`, {
+    headers,
+    data: { customer_shareable: true },
+  })).toBeOK();
   for (const [code, name, language, email] of [
     ['QUEUE-FR', 'Queue French', 'fr', 'queue-fr@example.test'],
     ['QUEUE-NL', 'Queue Dutch', 'nl', 'queue-nl@example.test'],

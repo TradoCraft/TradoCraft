@@ -219,17 +219,21 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
           .read(apiProvider)
           .delivery
           .updateNote(id: widget.id, body: _input());
+      if (!mounted) return;
       _fill(saved);
       ok = true;
       if (success != null && mounted) _snack(success);
     });
-    if (ok) await _checkDate(_date);
+    if (ok && mounted) await _checkDate(_date);
     return ok;
   }
 
   Future<void> _ship() async {
     final l = context.l10n;
     if (_perms.contains('delivery.write') && !await _save()) return;
+    // Left during the save or its closure check: the note is saved, but not shipped from a
+    // screen that is gone.
+    if (!mounted) return;
     await _run(() async {
       final shipped = await ref
           .read(apiProvider)
@@ -241,6 +245,7 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
               trackingNumber: _tracking.text.trim(),
             ),
           );
+      if (!mounted) return;
       _fill(shipped);
       _check = null;
       if (mounted) _snack(l.deliveryShippedSnack);
@@ -263,6 +268,7 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
             id: widget.id,
             body: CancelDeliveryInput(reason: reason.trim()),
           );
+      if (!mounted) return;
       _fill(cancelled);
       _check = null;
     });
@@ -275,10 +281,16 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
       '/api/v1/deliveries/${n.id}/pdf',
     );
     if (!mounted) return;
-    await saveExport(context, ref, '${n.number}.pdf', Uint8List.fromList(bytes));
+    await saveExport(
+      context,
+      ref,
+      '${n.number}.pdf',
+      Uint8List.fromList(bytes),
+    );
   });
 
   Future<void> _run(Future<void> Function() action) async {
+    if (!mounted) return;
     setState(() => _busy = true);
     try {
       await action();
@@ -678,10 +690,7 @@ class _QuantityDialogState extends State<_QuantityDialog> {
           onPressed: () => Navigator.pop(context),
           child: Text(l.cancel),
         ),
-        FilledButton(
-          onPressed: _save,
-          child: Text(l.save),
-        ),
+        FilledButton(onPressed: _save, child: Text(l.save)),
       ],
     );
   }

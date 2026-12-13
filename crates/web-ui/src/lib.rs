@@ -81,11 +81,19 @@ pub fn App() -> impl IntoView {
 
     // A remembered session (see `session_store`): confirm it with the server once at start, so a
     // link opened from another application does not begin signed out.
+    // A sign-in or sign-out while the check runs wins: the late answer then changes nothing, so it
+    // can neither forget the new remembered login nor bring back the one just signed out.
     if let Some(stored) = crate::session_store::load() {
+        let epoch = ctx.session_epoch.get_untracked();
         leptos::task::spawn_local(async move {
             use crate::api::{ApiClient, ConnectionMode, WebApiClient};
             let connection = ConnectionMode::Live(stored);
-            match WebApiClient.get_me(&connection).await {
+            let result = WebApiClient.get_me(&connection).await;
+            if ctx.session_epoch.try_get_untracked() != Some(epoch) {
+                let _ = ctx.session_restoring.try_set(false);
+                return;
+            }
+            match result {
                 Ok(me) => {
                     if ctx.session.get_untracked().is_none() {
                         ctx.start_session(connection, me);

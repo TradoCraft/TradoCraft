@@ -82,6 +82,26 @@ impl RecordKind {
         }
     }
 
+    /// SQL condition that holds when the record named by the `kind`, `id` and `company`
+    /// expressions exists, as `exists_sql` checks it; for queries over chatter rows of every kind.
+    pub(crate) fn exists_condition(kind: &str, id: &str, company: &str) -> String {
+        let arms: String = Self::ALL
+            .into_iter()
+            .map(|k| {
+                let company_check = match k {
+                    RecordKind::Customer => String::new(),
+                    _ => format!(" AND r.company_id = {company}"),
+                };
+                format!(
+                    " WHEN '{}' THEN EXISTS (SELECT 1 FROM {} r WHERE r.id = {id}{company_check})",
+                    k.as_str(),
+                    k.table()
+                )
+            })
+            .collect();
+        format!("CASE {kind}{arms} ELSE false END")
+    }
+
     fn label_sql(self) -> &'static str {
         match self {
             RecordKind::Customer => "SELECT name FROM crm.customers WHERE id = $1 AND $2::uuid IS NOT NULL",

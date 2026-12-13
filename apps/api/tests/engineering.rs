@@ -74,6 +74,17 @@ async fn explodes_multi_level_bom_with_scrap(db: PgPool) {
         ("CTRL-01", "2"),
     ];
     assert_eq!(req, expected.map(|(c, q)| (c.to_string(), q.to_string())));
+
+    // A quantity whose requirements do not fit a decimal is refused, not a crash.
+    let (status, e) = call(
+        &app,
+        "viewer@example.com",
+        Method::GET,
+        &format!("/api/v1/products/{UNIT_100}/bom/explode?quantity=79228162514264337593543950335"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{e}");
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
@@ -413,4 +424,115 @@ async fn serial_units_record_what_was_built_in(db: PgPool) {
     )
     .await;
     assert_eq!(page["total"], 1);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn concurrent_attachments_cannot_close_a_loop(db: PgPool) {
+    let app = setup(db.clone()).await;
+    const COMPANY: &str = "00000000-0000-7000-8000-000000000001";
+    // An obsolete revision of UNIT-100 that contains UNIT-100 makes every link below pass the
+    // BOM check, so only the loop check stands between the units.
+    let bom = "00000000-0000-7000-8000-0000000005f1";
+    sqlx::query(
+        "INSERT INTO engineering.boms (id, product_id, revision, status, created_by)
+         SELECT $1::uuid, $2::uuid, 99, 'obsolete', id FROM core.users WHERE email = $3",
+    )
+    .bind(bom)
+    .bind(UNIT_100)
+    .bind(ADMIN)
+    .execute(&db)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO engineering.bom_lines (id, bom_id, position, component_product_id, quantity)
+         VALUES ('00000000-0000-7000-8000-0000000005f2', $1::uuid, 1, $2::uuid, 1)",
+    )
+    .bind(bom)
+    .bind(UNIT_100)
+    .execute(&db)
+    .await
+    .unwrap();
+    let mut ids = Vec::new();
+    for name in ["LOOP-P1", "LOOP-C1", "LOOP-P2", "LOOP-C2"] {
+        let id: uuid::Uuid = sqlx::query_scalar(
+            "INSERT INTO engineering.serial_units (id, company_id, product_id, serial_number, bom_id, created_by)
+             SELECT gen_random_uuid(), $1::uuid, $2::uuid, $3, $4::uuid, id FROM core.users WHERE email = $5
+             RETURNING id",
+        )
+        .bind(COMPANY)
+        .bind(UNIT_100)
+        .bind(name)
+        .bind(bom)
+        .bind(ADMIN)
+        .fetch_one(&db)
+        .await
+        .unwrap();
+        ids.push(id);
+    }
+    let (p1, c1, p2, c2) = (ids[0], ids[1], ids[2], ids[3]);
+    let link = "INSERT INTO engineering.serial_unit_components (id, parent_id, child_id, added_by)
+                SELECT gen_random_uuid(), $1, $2, id FROM core.users WHERE email = $3";
+    let built_in = "UPDATE engineering.serial_units SET status = 'built_in' WHERE id = $1";
+    // c1 contains p2 and c2 contains p1.
+    for (parent, child) in [(c1, p2), (c2, p1)] {
+        sqlx::query(link)
+            .bind(parent)
+            .bind(child)
+            .bind(ADMIN)
+            .execute(&db)
+            .await
+            .unwrap();
+        sqlx::query(built_in)
+            .bind(child)
+            .execute(&db)
+            .await
+            .unwrap();
+    }
+
+    // One attachment (c1 into p1) is under way, as the API makes it; meanwhile c2 goes into p2,
+    // which locks other units. Together they would make p1 → c1 → p2 → c2 → p1.
+    let mut first = db.begin().await.unwrap();
+    sqlx::query(
+        "SELECT pg_advisory_xact_lock(hashtextextended('engineering.serial_unit_components:' || $1::text, 0))",
+    )
+    .bind(COMPANY)
+    .execute(&mut *first)
+    .await
+    .unwrap();
+    sqlx::query(link)
+        .bind(p1)
+        .bind(c1)
+        .bind(ADMIN)
+        .execute(&mut *first)
+        .await
+        .unwrap();
+    sqlx::query(built_in)
+        .bind(c1)
+        .execute(&mut *first)
+        .await
+        .unwrap();
+    let second = {
+        let app = app.clone();
+        tokio::spawn(async move {
+            call(
+                &app,
+                ADMIN,
+                Method::POST,
+                &format!("/api/v1/serials/{p2}/components"),
+                Some(json!({ "child_id": c2 })),
+            )
+            .await
+        })
+    };
+    common::wait_for_blocked(&db, 1).await;
+    first.commit().await.unwrap();
+    let (status, body) = second.await.unwrap();
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert!(
+        body["message"]
+            .as_str()
+            .unwrap()
+            .contains("LOOP-C2 contains LOOP-P2"),
+        "{body}"
+    );
 }

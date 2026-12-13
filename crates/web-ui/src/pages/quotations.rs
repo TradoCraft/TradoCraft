@@ -20,6 +20,9 @@ use crate::components::editor_drafts::DraftLocation;
 use crate::pages::{opt_trimmed, parse_decimal, parse_i32, parse_opt_decimal, parse_uuid};
 use crate::state::AppContext;
 
+/// Rows per list page.
+const PAGE_SIZE: i64 = 50;
+
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 struct QuotationLineDraft {
     key: u64,
@@ -410,6 +413,8 @@ pub fn QuotationsPage() -> impl IntoView {
 
     let search = RwSignal::new(String::new());
     let status_filter = RwSignal::new(String::new());
+    // First row of the page shown; reset to 0 when the search or status filter changes.
+    let offset = RwSignal::new(0_i64);
 
     let loading = RwSignal::new(false);
     let error = RwSignal::new(Option::<String>::None);
@@ -500,8 +505,8 @@ pub fn QuotationsPage() -> impl IntoView {
         let params = ListQuotationsParams {
             q: (!q.trim().is_empty()).then_some(q),
             status: (!status.trim().is_empty()).then_some(status),
-            limit: Some(50),
-            offset: Some(0),
+            limit: Some(PAGE_SIZE),
+            offset: Some(offset.get()),
             ..ListQuotationsParams::default()
         };
         fetch_quotations(session.connection, params);
@@ -667,13 +672,19 @@ pub fn QuotationsPage() -> impl IntoView {
                                 type="search"
                                 placeholder="Search number or customer..."
                                 prop:value=move || search.get()
-                                on:input=move |ev| search.set(event_target_value(&ev))
+                                on:input=move |ev| {
+                                    offset.set(0);
+                                    search.set(event_target_value(&ev));
+                                }
                             />
                             <select
                                 data-target="quotations-status-filter"
                                 class="tc-select"
                                 prop:value=move || status_filter.get()
-                                on:change=move |ev| status_filter.set(event_target_value(&ev))
+                                on:change=move |ev| {
+                                    offset.set(0);
+                                    status_filter.set(event_target_value(&ev));
+                                }
                             >
                                 <option value="">"All statuses"</option>
                                 <option value="draft">"Draft"</option>
@@ -762,6 +773,11 @@ pub fn QuotationsPage() -> impl IntoView {
                                 </tbody>
                             </table>
                         </div>
+                        {move || {
+                            let total = total.get();
+                            (total > PAGE_SIZE || offset.get() > 0)
+                                .then(|| super::phase2::pager(offset, PAGE_SIZE, total))
+                        }}
                     </div>
 
                     {move || active_tab_id.get().map(move |current_tab_id| {

@@ -249,6 +249,17 @@ fn json_row(row: &sqlx::postgres::PgRow, n: usize) -> Result<Vec<serde_json::Val
         .collect()
 }
 
+/// A read-only transaction in which every statement sees one snapshot. The rows, the count and
+/// the totals of a run are separate statements; run them in this so a change committed between
+/// them cannot make them disagree.
+pub async fn snapshot(db: &sqlx::PgPool) -> AppResult<sqlx::Transaction<'static, Postgres>> {
+    let mut tx = db.begin().await?;
+    sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        .execute(&mut *tx)
+        .await?;
+    Ok(tx)
+}
+
 /// Runs a planned report for a company: one page of rows, the row count and (for grouped reports) the totals.
 pub async fn run(
     conn: &mut PgConnection,
@@ -455,10 +466,10 @@ mod tests {
         assert_eq!(
             s,
             "SELECT to_jsonb(date_trunc('month', q.quote_date)::date), to_jsonb(q.status), \
-             to_jsonb(sum(q.total)), to_jsonb(count(q.id)) FROM sales.quotations q \
+             to_jsonb(CASE WHEN count(DISTINCT q.currency) = 1 THEN sum(q.total) END), to_jsonb(count(q.id)) FROM sales.quotations q \
              WHERE TRUE AND q.company_id = $1 \
              GROUP BY date_trunc('month', q.quote_date)::date, q.status \
-             ORDER BY sum(q.total) DESC NULLS LAST, \
+             ORDER BY CASE WHEN count(DISTINCT q.currency) = 1 THEN sum(q.total) END DESC NULLS LAST, \
              date_trunc('month', q.quote_date)::date NULLS LAST, q.status NULLS LAST \
              LIMIT $2 OFFSET $3"
         );
@@ -468,7 +479,7 @@ mod tests {
         let t = sql(def, Mode::Totals);
         assert_eq!(
             t,
-            "SELECT to_jsonb(sum(q.total)), to_jsonb(count(q.id)) FROM sales.quotations q \
+            "SELECT to_jsonb(CASE WHEN count(DISTINCT q.currency) = 1 THEN sum(q.total) END), to_jsonb(count(q.id)) FROM sales.quotations q \
              WHERE TRUE AND q.company_id = $1"
         );
     }

@@ -185,6 +185,9 @@ pub fn FieldJobDetailPage() -> impl IntoView {
             move |client| async move { client.start_field_job(id).await },
             move |res| {
                 set_alive(busy, false);
+                if job_id.get_untracked() != Some(id) {
+                    return;
+                }
                 match res {
                     Ok(updated) => {
                         detail.set(Some(updated));
@@ -209,6 +212,9 @@ pub fn FieldJobDetailPage() -> impl IntoView {
             move |client| async move { client.reopen_field_job(id).await },
             move |res| {
                 set_alive(busy, false);
+                if job_id.get_untracked() != Some(id) {
+                    return;
+                }
                 match res {
                     Ok(updated) => {
                         detail.set(Some(updated));
@@ -387,6 +393,9 @@ pub fn FieldJobDetailPage() -> impl IntoView {
             },
             move |res| {
                 set_alive(busy, false);
+                if job_id.get_untracked() != Some(id) {
+                    return;
+                }
                 match res {
                     Ok(updated) => detail.set(Some(updated)),
                     Err(err) => {
@@ -418,6 +427,9 @@ pub fn FieldJobDetailPage() -> impl IntoView {
             move |client| async move { client.add_field_job_task(id, &body).await },
             move |res| {
                 set_alive(busy, false);
+                if job_id.get_untracked() != Some(id) {
+                    return;
+                }
                 match res {
                     Ok(updated) => {
                         new_task_desc.set(String::new());
@@ -473,6 +485,9 @@ pub fn FieldJobDetailPage() -> impl IntoView {
             move |client| async move { client.add_field_job_work_log(id, &body).await },
             move |res| {
                 set_alive(busy, false);
+                if job_id.get_untracked() != Some(id) {
+                    return;
+                }
                 match res {
                     Ok(updated) => {
                         log_notes.set(String::new());
@@ -525,6 +540,9 @@ pub fn FieldJobDetailPage() -> impl IntoView {
             move |client| async move { client.add_field_job_part(id, &body).await },
             move |res| {
                 set_alive(busy, false);
+                if job_id.get_untracked() != Some(id) {
+                    return;
+                }
                 match res {
                     Ok(updated) => {
                         part_product.set(None);
@@ -552,6 +570,9 @@ pub fn FieldJobDetailPage() -> impl IntoView {
             move |client| async move { client.delete_field_job_part(id, part_id).await },
             move |res| {
                 set_alive(busy, false);
+                if job_id.get_untracked() != Some(id) {
+                    return;
+                }
                 match res {
                     Ok(updated) => {
                         detail.set(Some(updated));
@@ -590,6 +611,9 @@ pub fn FieldJobDetailPage() -> impl IntoView {
             },
             move |res| {
                 set_alive(busy, false);
+                if job_id.get_untracked() != Some(id) {
+                    return;
+                }
                 match res {
                     Ok(updated) => {
                         eq_select.set(String::new());
@@ -615,6 +639,9 @@ pub fn FieldJobDetailPage() -> impl IntoView {
             move |client| async move { client.delete_field_job_equipment(id, unit_id).await },
             move |res| {
                 set_alive(busy, false);
+                if job_id.get_untracked() != Some(id) {
+                    return;
+                }
                 match res {
                     Ok(updated) => {
                         detail.set(Some(updated));
@@ -662,6 +689,9 @@ pub fn FieldJobDetailPage() -> impl IntoView {
                     },
                     move |res| {
                         set_alive(busy, false);
+                        if job_id.get_untracked() != Some(id) {
+                            return;
+                        }
                         match res {
                             Ok(updated) => {
                                 photo_caption.set(String::new());
@@ -715,6 +745,9 @@ pub fn FieldJobDetailPage() -> impl IntoView {
                     },
                     move |res| {
                         set_alive(busy, false);
+                        if job_id.get_untracked() != Some(id) {
+                            return;
+                        }
                         match res {
                             Ok(updated) => {
                                 detail.set(Some(updated));
@@ -789,6 +822,9 @@ pub fn FieldJobDetailPage() -> impl IntoView {
             move |client| async move { client.send_field_job_report(id).await },
             move |res| {
                 set_alive(busy, false);
+                if job_id.get_untracked() != Some(id) {
+                    return;
+                }
                 match res {
                     Ok(updated) => {
                         detail.set(Some(updated));

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -193,7 +195,10 @@ Future<void> _pump(
       child: MaterialApp.router(
         routerConfig: router,
         locale: const Locale('en'),
-        localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
       ),
     ),
@@ -589,5 +594,90 @@ void main() {
     ); // 187 min after 07:00 is 10:07 -> 10:00
     expect(axis.minuteAt(2 * 188), 420 + 195); // 10:08 -> 10:15
     expect(axis.xOf(480), 120);
+  });
+
+  testWidgets(
+    'a late answer for another technician does not replace the hours',
+    (tester) async {
+      final http = _server();
+      final tom = Completer<Object?>();
+      var calls = 0;
+      Map<String, Object?> block(String user, String start) => {
+        'id': 'x$user',
+        'user_id': user,
+        'weekday': 1,
+        'start_time': start,
+        'end_time': '12:00:00',
+      };
+      http.routes['GET /api/v1/planning/working-hours'] = (_) =>
+          switch (++calls) {
+            1 => <Object?>[],
+            2 => tom.future,
+            _ => [block('t2', '10:00:00')],
+          };
+      http.routes['PUT /api/v1/planning/working-hours'] = (_) => [];
+      http.routes['GET /api/v1/planning/absences'] = (_) => [];
+      await _pump(tester, http, home: const PlanningSettingsPage());
+      await tester.tap(find.text('Working hours'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('hours-scope')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tom Technician').last);
+      await tester.pump(const Duration(seconds: 1));
+      // Tom's hours are still loading (a spinner), so the menu is opened without settling.
+      await tester.tap(find.byKey(const ValueKey('hours-scope')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text('Tina Technician').last);
+      await tester.pumpAndSettle();
+      expect(find.text('10:00'), findsOneWidget);
+      // Tom's answer arrives last and is ignored.
+      tom.complete([block('t1', '07:00:00')]);
+      await tester.pumpAndSettle();
+      expect(find.text('07:00'), findsNothing);
+      expect(find.text('10:00'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('save-hours')));
+      await tester.pumpAndSettle();
+      final body = http.bodies['PUT /api/v1/planning/working-hours'] as Map;
+      expect(body['user_id'], 't2');
+      expect(body['slots'], [
+        {'weekday': 1, 'start_time': '10:00', 'end_time': '12:00'},
+      ]);
+    },
+  );
+
+  testWidgets('settings that fail to load offer to try again', (tester) async {
+    final http = _server();
+    var fail = true;
+    http.routes['GET /api/v1/planning/settings'] = (_) => fail
+        ? const FakeStatus(500, {'error': 'internal', 'message': 'Boom'})
+        : {
+            'travel_buffer_minutes': 15,
+            'default_job_minutes': 120,
+            'timezone': 'Europe/Brussels',
+          };
+    http.routes['GET /api/v1/planning/absences'] = (_) => [];
+    http.routes['GET /api/v1/planning/skills'] = (_) => [];
+    http.routes['GET /api/v1/planning/working-hours'] = (_) => [];
+    await _pump(tester, http, home: const PlanningSettingsPage());
+    await tester.tap(find.text('General'));
+    await tester.pumpAndSettle();
+    expect(find.text('Boom'), findsOneWidget);
+    fail = false;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('buffer')), findsOneWidget);
+  });
+
+  test('days and board positions follow the clock, also when it changes', () {
+    // The last Sunday of March and of October are 23 and 25 hours long in Europe.
+    for (final day in [DateTime(2026, 3, 29), DateTime(2026, 10, 25)]) {
+      expect(nextDay(day), DateTime(day.year, day.month, day.day + 1));
+      expect(
+        clockMinutes(day, DateTime(day.year, day.month, day.day, 10, 30)),
+        630,
+      );
+      expect(clockMinutes(day, nextDay(day)), 24 * 60);
+    }
   });
 }

@@ -108,10 +108,15 @@ pub fn load_catalogue(ctx: AppContext, i18n: I18n) {
         i18n.catalogue.set(HashMap::new());
         return;
     }
+    let requested = language.clone();
     spawn_api(
         ctx,
         move |c| async move { c.get_catalogue("web", &language).await },
         move |res| {
+            // The user may have picked another language while this one loaded.
+            if i18n.language.try_get_untracked().as_deref() != Some(requested.as_str()) {
+                return;
+            }
             let entries = res
                 .map(|d| d.entries.into_iter().collect())
                 .unwrap_or_default();

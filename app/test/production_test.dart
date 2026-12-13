@@ -1590,6 +1590,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const ValueKey('wc-code')), 'CNC1');
       await tester.enterText(find.byKey(const ValueKey('wc-name')), 'Lathe');
+      // A capacity that is not a whole number is refused, not saved as 1.
+      await tester.enterText(find.byKey(const ValueKey('wc-capacity')), '1.5');
+      await tester.tap(find.byKey(const ValueKey('wc-save')));
+      await tester.pumpAndSettle();
+      expect(find.text('Not a valid number'), findsOneWidget);
+      expect(http.requests, isNot(contains('POST /api/v1/production/work-centres')));
       await tester.enterText(find.byKey(const ValueKey('wc-capacity')), '3');
       await tester.enterText(find.byKey(const ValueKey('wc-cost')), '45,5');
       await tester.tap(find.byKey(const ValueKey('wc-save')));

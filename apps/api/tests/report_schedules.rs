@@ -584,3 +584,135 @@ async fn pausing_with_other_changes_saves_them_and_a_pure_pause_only_pauses(db: 
     assert_eq!(r["active"], false);
     assert_eq!(r["name"], "Weekly volume");
 }
+
+/// An admin taking a schedule over while its former owner deletes it: the delete waits for the
+/// takeover and is then refused, because the owner check runs on the locked row.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_former_owner_loses_a_schedule_an_admin_takes_over_meanwhile(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let (status, s) = post(
+        &app,
+        "manager@example.com",
+        "/report-schedules",
+        helpdesk("volume"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{s}");
+    let id = s["id"].as_str().unwrap().to_string();
+    // The admin's takeover holds the row.
+    let mut holder = db.begin().await.unwrap();
+    sqlx::query("UPDATE reports.schedules SET owner_id = $2::uuid WHERE id = $1::uuid")
+        .bind(&id)
+        .bind(ADMIN_ID)
+        .execute(&mut *holder)
+        .await
+        .unwrap();
+    let delete = tokio::spawn({
+        let app = app.clone();
+        let uri = format!("/report-schedules/{id}");
+        async move { api(&app, "manager@example.com", Method::DELETE, &uri, None).await }
+    });
+    common::wait_for_blocked(&db, 1).await;
+    holder.commit().await.unwrap();
+    let (status, body) = delete.await.unwrap();
+    assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM reports.schedules WHERE id = $1::uuid")
+        .bind(&id)
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert_eq!(n, 1);
+}
+
+/// The schedule list only names reports the caller may see: a private report scheduled by its
+/// author shows no name to a colleague.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn schedules_do_not_name_private_reports_of_others(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let private = saved_report(&app, ADMIN, false).await;
+    let s = schedule(&app, custom(&private, "csv")).await;
+    assert_eq!(s["report_name"], "Customers");
+    let (status, list) = api(
+        &app,
+        "manager@example.com",
+        Method::GET,
+        "/report-schedules",
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{list}");
+    assert_eq!(list[0]["id"], s["id"]);
+    assert_eq!(list[0]["report_name"], Value::Null);
+    let (_, mine) = api(&app, ADMIN, Method::GET, "/report-schedules", None).await;
+    assert_eq!(mine[0]["report_name"], "Customers");
+}
+
+/// A run that fails with an unexpected error (here the outbox refuses one address) is recorded and
+/// moves to its next time; the schedules due after it are still sent in the same pass.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn one_schedule_failing_unexpectedly_does_not_stall_the_others(db: PgPool) {
+    let (app, blobs) = common::setup_with_blobs(db.clone()).await;
+    let mut broken = helpdesk("volume");
+    broken["addresses"] = json!(["boom@example.com"]);
+    let broken = schedule(&app, broken).await["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let fine = schedule(&app, helpdesk("volume")).await["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    sqlx::raw_sql(
+        "CREATE FUNCTION public.refuse_boom() RETURNS trigger LANGUAGE plpgsql AS $$
+         BEGIN
+             IF NEW.to_address = 'boom@example.com' THEN RAISE EXCEPTION 'outbox unavailable'; END IF;
+             RETURN NEW;
+         END $$;
+         CREATE TRIGGER refuse_boom BEFORE INSERT ON core.mail_outbox
+             FOR EACH ROW EXECUTE FUNCTION public.refuse_boom();",
+    )
+    .execute(&db)
+    .await
+    .unwrap();
+    // The broken one is due first.
+    sqlx::query(
+        "UPDATE reports.schedules
+         SET next_run_at = now() - CASE WHEN id = $1::uuid THEN interval '2 hours' ELSE interval '1 hour' END",
+    )
+    .bind(&broken)
+    .execute(&db)
+    .await
+    .unwrap();
+    assert_eq!(
+        tradocraft_reports::schedule::run_due(&db, &blobs, &docs())
+            .await
+            .unwrap(),
+        2
+    );
+    let mails = outbox(&db, &blobs).await;
+    assert_eq!(mails.len(), 1);
+    assert_eq!(mails[0].0, "ops@example.com");
+    let state = |id: String| {
+        let db = db.clone();
+        async move {
+            sqlx::query_as::<_, (String, Option<String>, bool)>(
+                "SELECT last_status, last_error, next_run_at > now() FROM reports.schedules
+                 WHERE id = $1::uuid",
+            )
+            .bind(id)
+            .fetch_one(&db)
+            .await
+            .unwrap()
+        }
+    };
+    let (status, error, moved) = state(broken).await;
+    assert_eq!(status, "failed");
+    assert_eq!(
+        error.as_deref(),
+        Some(tradocraft_reports::schedule::UNEXPECTED_ERROR)
+    );
+    assert!(moved, "a failed run is not retried every pass");
+    let (status, _, moved) = state(fine).await;
+    assert_eq!(status, "sent");
+    assert!(moved);
+}

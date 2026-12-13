@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -506,5 +508,37 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('mrp-q')));
     await tester.pumpAndSettle();
     expect(find.text('production order mo1'), findsOneWidget);
+  });
+
+  testWidgets('a next page overtaken by a filter change does not block more', (
+    tester,
+  ) async {
+    final all = [
+      for (var i = 0; i < mrpPageSize + 3; i++)
+        _proposal('p$i', 'purchase', 'CODE-$i'),
+    ];
+    final gate = Completer<void>();
+    final http = _server();
+    http.routes['GET /api/v1/mrp/proposals'] = (_) {
+      final q = http.queries.last;
+      if (q.containsKey('after')) {
+        return gate.future.then((_) => all.skip(mrpPageSize).toList());
+      }
+      return all.take(mrpPageSize).toList();
+    };
+    await _pump(tester, http, size: const Size(1200, 20000));
+    await tester.tap(find.byKey(const ValueKey('mrp-more')));
+    await tester.pump();
+    // The filter changes while the next page is still on its way.
+    await tester.tap(find.byKey(const ValueKey('mrp-kind')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Buy').last);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('mrp-p100')), findsNothing);
+    expect(find.byKey(const ValueKey('mrp-more')), findsOneWidget);
   });
 }

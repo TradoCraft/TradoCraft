@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::client::Client;
+use crate::customer_details::encode_segment;
 use crate::error::ApiError;
 use crate::sales::PercentBase;
 
@@ -159,7 +160,10 @@ impl Client {
         req: &FavoriteRemarkInput,
     ) -> Result<Favorite, ApiError> {
         self.put_json(
-            &format!("/api/v1/favorites/items/{item_id}/remarks/{language}"),
+            &format!(
+                "/api/v1/favorites/items/{item_id}/remarks/{language}",
+                language = encode_segment(language)
+            ),
             req,
         )
         .await

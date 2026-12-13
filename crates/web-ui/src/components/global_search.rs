@@ -369,7 +369,12 @@ pub fn GlobalSearchModal(open: RwSignal<bool>) -> impl IntoView {
             return;
         }
 
-        let Some(active) = ctx.session.get_untracked() else {
+        // Tracked: when the session changes (modules or permissions saved, sign-out), the
+        // results fetched under the old one are replaced rather than kept on screen.
+        let Some(active) = ctx.session.get() else {
+            let _ = guard.bump();
+            loading.set(false);
+            entity_groups.set(Vec::new());
             return;
         };
         if !matches!(active.connection, ConnectionMode::Live(_)) {
