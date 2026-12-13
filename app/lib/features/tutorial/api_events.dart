@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,23 +20,6 @@ String tutorialSessionId(Session s) {
       ? ''
       : 'token:${tokenSubject(token) ?? token.hashCode}';
   return '${s.serverUrl}|${s.devUser ?? ''}|${s.companyId ?? ''}|$who';
-}
-
-/// The `sub` claim of a JWT access token (the stable user id), or null when [token] is not one.
-/// Sessions carry no user id of their own; without a readable subject the scope falls back to
-/// the company alone.
-String? tokenSubject(String token) {
-  try {
-    final parts = token.split('.');
-    if (parts.length != 3) return null;
-    final json = jsonDecode(
-      utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
-    );
-    final sub = json is Map ? json['sub'] : null;
-    return sub is String && sub.isNotEmpty ? sub : null;
-  } catch (_) {
-    return null;
-  }
 }
 
 /// A finished API call, as seen by the tutorial.
