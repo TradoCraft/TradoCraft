@@ -998,7 +998,11 @@ async fn warehouse_change_replans_stock_added_while_the_change_was_uncommitted(d
         Decimal::from(3)
     );
 
-    // The warehouse has no stock when this transaction changes its eligibility for MRP.
+    // Stock arrives. A receipt can no longer land in a warehouse while a change to it is
+    // uncommitted (the receipt holds the warehouse row FOR SHARE and waits), so the receipt goes
+    // first; what matters here is that the run below consumes its product mark while the
+    // warehouse change is still uncommitted.
+    e.receive(HOSE, "3").await;
     let mut warehouse_change = e.db.begin().await.unwrap();
     sqlx::query(
         "UPDATE inventory.warehouses SET active = false
@@ -1008,8 +1012,7 @@ async fn warehouse_change_replans_stock_added_while_the_change_was_uncommitted(d
     .execute(&mut *warehouse_change)
     .await
     .unwrap();
-    // A receipt still sees the active warehouse. A run consumes that receipt's product mark.
-    e.receive(HOSE, "3").await;
+    // The run still sees the active warehouse and consumes the receipt's product mark.
     let (status, intermediate) = e.run(PLANNER, input.clone()).await;
     assert_eq!(status, StatusCode::CREATED, "{intermediate}");
     assert!(e.proposals(PLANNER, "").await.is_empty());

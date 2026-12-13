@@ -16,8 +16,9 @@ use utoipa_axum::routes;
 use uuid::Uuid;
 
 use crate::ledger::{
-    get_or_create_lot, load_move, lock_balance, post_move, require_internal_location, reverse_move,
-    to_stock_quantity, virtual_location, NewMove, Posted, SerialEffect, StockMove, SELECT_MOVE,
+    get_or_create_lot, load_move, lock_balance, lock_balances, post_move,
+    require_internal_location, reverse_move, to_stock_quantity, virtual_location, BalanceKey,
+    NewMove, Posted, SerialEffect, StockMove, SELECT_MOVE,
 };
 use crate::reservations::SALES_ORDER_LINE;
 
@@ -457,23 +458,8 @@ async fn adjust(
     }
     let mut tx = state.db.begin().await?;
     // A retry returns the move that was posted, whatever the stock is now.
-    let earlier: Option<(Uuid, Uuid, Uuid, Uuid)> = sqlx::query_as(
-        "SELECT company_id, product_id, from_location_id, to_location_id FROM inventory.stock_moves WHERE id = $1",
-    )
-    .bind(input.id)
-    .fetch_optional(&mut *tx)
-    .await?;
-    if let Some((company, product, from, to)) = earlier {
-        if company == user.company_id
-            && product == input.product_id
-            && (from == input.location_id || to == input.location_id)
-        {
-            let m = load_move(&mut tx, user.company_id, input.id).await?;
-            return Ok((StatusCode::OK, Json(m.for_user(&user))));
-        }
-        return Err(AppError::Conflict(
-            "this move id was already used for a different move".into(),
-        ));
+    if let Some(m) = earlier_correction(&mut tx, &user, &input).await? {
+        return Ok((StatusCode::OK, Json(m.for_user(&user))));
     }
     let product = get_product(&mut *tx, input.product_id).await?;
     if product.tracking == "serial" {
@@ -498,6 +484,7 @@ async fn adjust(
         }
         _ => None,
     };
+    let adj = virtual_location(&mut tx, user.company_id, "adjustment").await?;
     let delta = match (input.new_quantity, input.delta) {
         (Some(q), _) => {
             if q < Decimal::ZERO {
@@ -506,8 +493,27 @@ async fn adjust(
                 ));
             }
             // Lock the place first (creating its balance row when there is none), so two calls that
-            // set the same quantity cannot both add it.
+            // set the same quantity cannot both add it. The adjustment balance the move will touch
+            // is locked with it, in the order `post_move` takes them, so that holding the place
+            // while waiting for the adjustment balance cannot deadlock with a move.
             require_internal_location(&mut tx, user.company_id, input.location_id).await?;
+            lock_balances(
+                &mut tx,
+                user.company_id,
+                [(input.location_id, true), (adj, false)]
+                    .map(|(location_id, internal)| BalanceKey {
+                        product_id: product.id,
+                        location_id,
+                        lot_id,
+                        internal,
+                    })
+                    .to_vec(),
+            )
+            .await?;
+            // A concurrent retry of this request may have posted it while this one waited.
+            if let Some(m) = earlier_correction(&mut tx, &user, &input).await? {
+                return Ok((StatusCode::OK, Json(m.for_user(&user))));
+            }
             let have = lock_balance(
                 &mut tx,
                 user.company_id,
@@ -526,7 +532,6 @@ async fn adjust(
             "the stock is already that quantity".into(),
         ));
     }
-    let adj = virtual_location(&mut tx, user.company_id, "adjustment").await?;
     let (from, to) = if delta > Decimal::ZERO {
         (adj, input.location_id)
     } else {
@@ -559,6 +564,66 @@ async fn adjust(
     let (status, body, _) = reply(posted);
     tx.commit().await?;
     Ok((status, Json(body.0.for_user(&user))))
+}
+
+/// The correction posted earlier with this request's id: a retry gets it back. The id must have
+/// been used for a correction of the same product at the same location and lot, with the same
+/// note and, for a `delta`, the same change; anything else is a conflict. A `new_quantity` retry
+/// cannot be compared on quantity (the stock it was compared with has gone), only on the rest.
+async fn earlier_correction(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    input: &AdjustmentInput,
+) -> AppResult<Option<StockMove>> {
+    #[derive(sqlx::FromRow)]
+    struct Earlier {
+        company_id: Uuid,
+        product_id: Uuid,
+        from_location_id: Uuid,
+        to_location_id: Uuid,
+        quantity: Decimal,
+        lot_id: Option<Uuid>,
+        lot_number: Option<String>,
+        kind: String,
+        reason: String,
+        note: String,
+    }
+    let earlier: Option<Earlier> = sqlx::query_as(
+        "SELECT m.company_id, m.product_id, m.from_location_id, m.to_location_id, m.quantity, m.lot_id,
+                lot.lot_number, m.kind, m.reason, m.note
+         FROM inventory.stock_moves m LEFT JOIN inventory.lots lot ON lot.id = m.lot_id
+         WHERE m.id = $1",
+    )
+    .bind(input.id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some(e) = earlier else {
+        return Ok(None);
+    };
+    let lot_ok = match (input.lot_id, input.lot_number.as_deref()) {
+        (Some(lot), _) => e.lot_id == Some(lot),
+        (None, Some(number)) => e.lot_number.as_deref() == Some(number.trim()),
+        (None, None) => e.lot_id.is_none(),
+    };
+    let signed = if e.to_location_id == input.location_id {
+        e.quantity
+    } else {
+        -e.quantity
+    };
+    let same = e.company_id == user.company_id
+        && e.product_id == input.product_id
+        && (e.from_location_id == input.location_id || e.to_location_id == input.location_id)
+        && e.kind == "adjustment"
+        && e.reason == "correction"
+        && e.note == input.note.trim()
+        && lot_ok
+        && input.delta.is_none_or(|d| d == signed);
+    if !same {
+        return Err(AppError::Conflict(
+            "this move id was already used for a different move".into(),
+        ));
+    }
+    Ok(Some(load_move(conn, user.company_id, input.id).await?))
 }
 
 /// Undoes a move with a new move in the opposite direction. The original stays in the ledger.

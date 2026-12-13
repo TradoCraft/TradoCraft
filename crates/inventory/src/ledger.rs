@@ -233,19 +233,21 @@ struct Existing {
     entered_quantity: Option<Decimal>,
     entered_uom: Option<String>,
     unit_cost: Option<Decimal>,
+    currency: Option<String>,
 }
 
 #[derive(FromRow)]
 struct Loc {
     kind: String,
     active: bool,
+    warehouse_id: Option<Uuid>,
     warehouse_active: Option<bool>,
     label: String,
 }
 
 async fn load_location(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<Loc> {
     sqlx::query_as(
-        "SELECT l.kind, l.active, w.active AS warehouse_active, COALESCE(w.code || '/' || l.code, l.kind) AS label
+        "SELECT l.kind, l.active, l.warehouse_id, w.active AS warehouse_active, COALESCE(w.code || '/' || l.code, l.kind) AS label
          FROM inventory.locations l LEFT JOIN inventory.warehouses w ON w.id = l.warehouse_id
          WHERE l.id = $1 AND l.company_id = $2",
     )
@@ -254,6 +256,42 @@ async fn load_location(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> A
     .fetch_optional(conn)
     .await?
     .ok_or(AppError::NotFound("location"))
+}
+
+/// Reads a stock location again with its row and its warehouse's row held `FOR SHARE` until the
+/// move commits. Deactivating a location or warehouse takes `FOR UPDATE` and then checks that it is
+/// empty: it waits for this move and sees its stock, or this read waits for the deactivation and
+/// sees `active = false`. A plain read could pass the active check just before a deactivation
+/// commits and put stock into an inactive place.
+async fn lock_stock_location(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    id: Uuid,
+) -> AppResult<Loc> {
+    let mut loc: Loc = sqlx::query_as(
+        "SELECT l.kind, l.active, l.warehouse_id, NULL::boolean AS warehouse_active,
+                COALESCE(w.code || '/' || l.code, l.kind) AS label
+         FROM inventory.locations l LEFT JOIN inventory.warehouses w ON w.id = l.warehouse_id
+         WHERE l.id = $1 AND l.company_id = $2
+         FOR SHARE OF l",
+    )
+    .bind(id)
+    .bind(company_id)
+    .fetch_optional(&mut *conn)
+    .await?
+    .ok_or(AppError::NotFound("location"))?;
+    if let Some(warehouse) = loc.warehouse_id {
+        loc.warehouse_active = Some(
+            sqlx::query_scalar(
+                "SELECT active FROM inventory.warehouses WHERE id = $1 AND company_id = $2 FOR SHARE",
+            )
+            .bind(warehouse)
+            .bind(company_id)
+            .fetch_one(&mut *conn)
+            .await?,
+        );
+    }
+    Ok(loc)
 }
 
 /// The virtual location of a kind (`supplier`, `customer`, `production_consumption`,
@@ -282,7 +320,8 @@ pub async fn virtual_location(
     .await?)
 }
 
-fn same_move(e: &Existing, m: &NewMove) -> bool {
+/// `currency` is the currency the retry would book its cost in (`None` when it gives no cost).
+fn same_move(e: &Existing, m: &NewMove, currency: Option<&str>) -> bool {
     e.company_id == m.company_id
         && e.product_id == m.product_id
         && e.quantity == m.quantity
@@ -299,6 +338,7 @@ fn same_move(e: &Existing, m: &NewMove) -> bool {
         && e.entered_quantity == m.entered.as_ref().map(|x| x.0)
         && e.entered_uom == m.entered.as_ref().map(|x| x.1.clone())
         && m.unit_cost.is_none_or(|c| e.unit_cost == Some(c))
+        && currency.is_none_or(|c| e.currency.as_deref() == Some(c))
 }
 
 /// Posts a move: validates it, appends it to the ledger and updates the balances, in the caller's
@@ -342,7 +382,10 @@ pub async fn post_move(conn: &mut PgConnection, m: &NewMove) -> AppResult<Posted
     }
 
     let from = load_location(conn, m.company_id, m.from_location_id).await?;
-    let to = load_location(conn, m.company_id, m.to_location_id).await?;
+    let mut to = load_location(conn, m.company_id, m.to_location_id).await?;
+    if to.kind == "internal" {
+        to = lock_stock_location(conn, m.company_id, m.to_location_id).await?;
+    }
     let (from_internal, to_internal) = (from.kind == "internal", to.kind == "internal");
     let shape_ok = if m.kind == "transfer" {
         from_internal && to_internal
@@ -478,21 +521,38 @@ async fn replay(conn: &mut PgConnection, m: &NewMove) -> AppResult<Option<Posted
     let existing: Option<Existing> = sqlx::query_as(
         "SELECT company_id, product_id, quantity, from_location_id, to_location_id, lot_id, serial_unit_id,
                 kind, reason, reversed_of, note, reference_type, reference_id, entered_quantity, entered_uom,
-                unit_cost
+                unit_cost, currency::text AS currency
          FROM inventory.stock_moves WHERE id = $1",
     )
     .bind(m.id)
     .fetch_optional(&mut *conn)
     .await?;
-    match existing {
-        None => Ok(None),
-        Some(e) if same_move(&e, m) => Ok(Some(Posted::Replayed(
+    let Some(e) = existing else {
+        return Ok(None);
+    };
+    // The currency the retry books its cost in: the one it gives, else (with a cost of its own)
+    // the company's, as `move_cost` would choose. A retry without a cost is not compared.
+    let currency = match (&m.currency, m.unit_cost) {
+        (Some(c), _) => Some(c.trim().to_uppercase()),
+        (None, Some(_)) => Some(
+            sqlx::query_scalar::<_, String>(
+                "SELECT currency::text FROM core.companies WHERE id = $1",
+            )
+            .bind(m.company_id)
+            .fetch_one(&mut *conn)
+            .await?,
+        ),
+        (None, None) => None,
+    };
+    if same_move(&e, m, currency.as_deref()) {
+        Ok(Some(Posted::Replayed(
             load_move(conn, m.company_id, m.id).await?,
-        ))),
-        Some(_) => Err(AppError::Conflict(format!(
+        )))
+    } else {
+        Err(AppError::Conflict(format!(
             "the move id {} was already used for a different move; choose a new id for a new move",
             m.id
-        ))),
+        )))
     }
 }
 
@@ -728,6 +788,58 @@ pub async fn lock_balance(
     .await?)
 }
 
+/// A balance to lock with [`lock_balances`]: product, location, lot, and whether the location is
+/// an internal one (virtual balances may go negative).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct BalanceKey {
+    pub product_id: Uuid,
+    pub location_id: Uuid,
+    pub lot_id: Option<Uuid>,
+    pub internal: bool,
+}
+
+/// Locks several balances up front (creating the rows that do not exist yet), ordered by product,
+/// location and lot. [`post_move`] locks the two sides of a move (one product and lot) in
+/// location order, so a caller that locks a set of balances this way and then posts its moves
+/// takes every row in the same order as any concurrent move or other such caller, and none of
+/// them can deadlock. Use it before reading stock that the caller then corrects with a move into
+/// or out of a shared virtual location (counts, set-to adjustments).
+pub async fn lock_balances(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    mut keys: Vec<BalanceKey>,
+) -> AppResult<()> {
+    keys.sort();
+    keys.dedup_by_key(|k| (k.product_id, k.location_id, k.lot_id));
+    for k in keys {
+        sqlx::query(
+            "INSERT INTO inventory.stock_balances (company_id, product_id, location_id, lot_id, quantity, allow_negative)
+             VALUES ($1, $2, $3, $4, 0, $5)
+             ON CONFLICT (company_id, product_id, location_id, (COALESCE(lot_id, '00000000-0000-0000-0000-000000000000'::uuid)))
+             DO NOTHING",
+        )
+        .bind(company_id)
+        .bind(k.product_id)
+        .bind(k.location_id)
+        .bind(k.lot_id)
+        .bind(!k.internal)
+        .execute(&mut *conn)
+        .await?;
+        sqlx::query(
+            "SELECT 1 FROM inventory.stock_balances
+             WHERE company_id = $1 AND product_id = $2 AND location_id = $3 AND lot_id IS NOT DISTINCT FROM $4
+             FOR UPDATE",
+        )
+        .bind(company_id)
+        .bind(k.product_id)
+        .bind(k.location_id)
+        .bind(k.lot_id)
+        .execute(&mut *conn)
+        .await?;
+    }
+    Ok(())
+}
+
 /// An internal location of the company that may hold stock (not a virtual one).
 pub async fn require_internal_location(
     conn: &mut PgConnection,
@@ -908,6 +1020,16 @@ pub async fn reverse_move(
     }
     if o.reversed_by.is_some_and(|r| r != new_id) {
         return Err(AppError::Conflict("this move was already reversed".into()));
+    }
+    // A return receipt cleared the unit's customer and its delivered or installed status; the
+    // ledger does not record either, so a reversal could not give them back. Shipping the unit
+    // again records the customer.
+    if o.reason == "return" && o.serial_unit_id.is_some() {
+        return Err(AppError::Conflict(
+            "a returned serial unit cannot be reversed back to the customer; issue it as a shipment \
+             to that customer instead"
+                .into(),
+        ));
     }
     let kind = KINDS
         .iter()
