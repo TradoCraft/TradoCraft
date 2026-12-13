@@ -610,7 +610,7 @@ async fn set_product_uoms(
                      FROM production.production_orders po
                      JOIN sales.order_lines ol ON ol.id = po.order_line_id
                      WHERE ol.product_id = $1
-                       AND ol.unit = $2
+                       AND btrim(ol.unit) = $2
                        AND po.status NOT IN ('completed', 'cancelled')
                  )",
             )
