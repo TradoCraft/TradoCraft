@@ -22,6 +22,9 @@ ImportDescription _$ImportDescriptionFromJson(Map<String, dynamic> json) =>
           .map((e) => (e as List<dynamic>).map((e) => e as String).toList())
           .toList(),
       externalRefs: json['external_refs'] as bool?,
+      families: (json['families'] as List<dynamic>?)
+          ?.map((e) => ColumnFamily.fromJson(e as Map<String, dynamic>))
+          .toList(),
     );
 
 Map<String, dynamic> _$ImportDescriptionToJson(ImportDescription instance) =>
@@ -29,6 +32,7 @@ Map<String, dynamic> _$ImportDescriptionToJson(ImportDescription instance) =>
       'audit_entity': instance.auditEntity,
       'columns': instance.columns,
       'external_refs': ?instance.externalRefs,
+      'families': ?instance.families,
       'file_stem': instance.fileStem,
       'key': instance.key,
       'key_column': instance.keyColumn,

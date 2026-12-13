@@ -50,6 +50,11 @@ pub struct Column {
     /// A family of columns `<name>_<language>`, one per ISO 639-1 language code (`name_nl`,
     /// `name_fr`); a file has any number of them.
     pub per_language: bool,
+    /// A family of columns `<name>_<key>`, one per key the entity knows (`attr_kw`, `attr_ip`);
+    /// a file has any number of them. The keys are listed in
+    /// [`ImportDescription::families`].
+    #[schema(required = false)]
+    pub per_key: bool,
 }
 
 impl Column {
@@ -59,6 +64,7 @@ impl Column {
             kind,
             required,
             per_language: false,
+            per_key: false,
         }
     }
 
@@ -69,12 +75,28 @@ impl Column {
             kind,
             required: false,
             per_language: true,
+            per_key: false,
         }
     }
 
-    /// The name a file is bound against: the name, or `<prefix>_*` for a family.
+    /// A keyed family `<prefix>_<key>`; never required. The entity decides which keys exist and
+    /// how a cell of each is read ([`Importable::family_members`]).
+    pub const fn per_key(prefix: &'static str, kind: ColumnKind) -> Self {
+        Column {
+            name: prefix,
+            kind,
+            required: false,
+            per_language: false,
+            per_key: true,
+        }
+    }
+
+    /// The name a file is bound against: the name, `<prefix>_*` for a per-language family or
+    /// `<prefix>_<key>` for a keyed one.
     pub fn field(&self) -> String {
-        if self.per_language {
+        if self.per_key {
+            format!("{}{KEYED_SUFFIX}", self.name)
+        } else if self.per_language {
             format!("{}{FAMILY_SUFFIX}", self.name)
         } else {
             self.name.to_string()
@@ -93,12 +115,69 @@ pub fn family_language<'a>(field: &'a str, prefix: &str) -> Option<&'a str> {
     crate::language::is_iso_639_1(code).then_some(code)
 }
 
-/// Whether `field` is one of `known`: equal to a name, or a member of a family `prefix_*`.
+/// The suffix that marks a keyed column family in the list of known fields: `attr_<key>` stands
+/// for `attr_kw`, `attr_ip`, ... (see [`Column::per_key`]).
+pub const KEYED_SUFFIX: &str = "_<key>";
+
+/// Longest key of a keyed family.
+const MAX_FAMILY_KEY: usize = 64;
+
+/// The key of `field` when it belongs to the keyed family `prefix`: `attr_kw` -> `kw` for
+/// `attr`. A key is snake_case: a lowercase letter, then lowercase letters, digits and `_`.
+/// Whether the key exists is the entity's to check.
+pub fn family_key<'a>(field: &'a str, prefix: &str) -> Option<&'a str> {
+    let key = field.strip_prefix(prefix)?.strip_prefix('_')?;
+    let mut chars = key.chars();
+    (chars.next().is_some_and(|c| c.is_ascii_lowercase())
+        && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+        && key.len() <= MAX_FAMILY_KEY)
+        .then_some(key)
+}
+
+/// The keys of the keyed family `prefix` among `columns` (bound field names), sorted.
+pub fn family_keys(columns: &[String], prefix: &str) -> Vec<String> {
+    let mut keys: Vec<String> = columns
+        .iter()
+        .filter_map(|c| family_key(c, prefix))
+        .map(str::to_string)
+        .collect();
+    keys.sort();
+    keys.dedup();
+    keys
+}
+
+/// Whether `field` is one of `known`: equal to a name, or a member of a family `prefix_*` or
+/// `prefix_<key>`. A name wins over a family, so `name_nl` of a per-language family is never
+/// taken for a key.
 pub fn is_known_field(known: &[&str], field: &str) -> bool {
-    known.iter().any(|k| match k.strip_suffix(FAMILY_SUFFIX) {
-        Some(prefix) => family_language(field, prefix).is_some(),
-        None => *k == field,
+    known.iter().any(|k| {
+        if let Some(prefix) = k.strip_suffix(KEYED_SUFFIX) {
+            family_key(field, prefix).is_some()
+        } else if let Some(prefix) = k.strip_suffix(FAMILY_SUFFIX) {
+            family_language(field, prefix).is_some()
+        } else {
+            *k == field
+        }
     })
+}
+
+/// One key of a keyed column family, as a mapping screen offers it.
+#[derive(Debug, Clone, Serialize, ToSchema, PartialEq, Eq)]
+pub struct FamilyMember {
+    /// The key: the column is `<prefix>_<key>`.
+    pub key: String,
+    /// What a person calls it.
+    pub label: String,
+    /// How a cell is written, e.g. `number`, `text`, `true/false`, `min..max`, or the options of
+    /// a choice.
+    pub hint: String,
+}
+
+/// The keys a keyed column family ([`Column::per_key`]) has for the caller's company.
+#[derive(Debug, Clone, Serialize, ToSchema, PartialEq, Eq)]
+pub struct ColumnFamily {
+    pub prefix: String,
+    pub members: Vec<FamilyMember>,
 }
 
 /// The languages of the family `prefix` among `columns` (bound field names), sorted.
@@ -163,6 +242,10 @@ pub struct ImportDescription {
     /// `external_id` and `external_source`, and a run may match rows on `external_id`.
     #[serde(default)]
     pub external_refs: bool,
+    /// The keys of the entity's keyed column families, for the caller's company. Empty in the
+    /// static description ([`Importable::describe`]); filled by the listing of entities.
+    #[serde(default)]
+    pub families: Vec<ColumnFamily>,
 }
 
 /// The key of a record from the trimmed values of its key columns (see
@@ -289,6 +372,15 @@ pub trait Importable: Send + Sync + 'static {
         async { Ok(None) }
     }
 
+    /// The keys of the entity's keyed column families ([`Column::per_key`]) for the company of
+    /// `user`, for a mapping screen. None by default.
+    fn family_members(
+        _pool: &PgPool,
+        _user: &CurrentUser,
+    ) -> impl Future<Output = AppResult<Vec<ColumnFamily>>> + Send {
+        async { Ok(Vec::new()) }
+    }
+
     /// The audit event of a written record (`id` is the record's id, `key` its key). By default
     /// `created` (with the key column) or `updated` of [`Importable::AUDIT_ENTITY`]; an entity whose
     /// manual edits are audited on another record (a price on its product) says so here.
@@ -377,6 +469,7 @@ pub trait Importable: Send + Sync + 'static {
                 .map(|g| g.iter().map(|f| f.to_string()).collect())
                 .collect(),
             external_refs: Self::EXTERNAL_REFS,
+            families: Vec::new(),
         }
     }
 }

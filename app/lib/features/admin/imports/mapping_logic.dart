@@ -19,6 +19,39 @@ String? familyField(ImportColumn column, String header) {
   return RegExp(r'^[a-z]{2}$').hasMatch(code) ? h : null;
 }
 
+/// Whether [column] is a keyed family (`attr` for `attr_kw`, `attr_ip`).
+bool isKeyed(ImportColumn column) => column.perKey ?? false;
+
+/// The members of the keyed families of [entity]: field name (`attr_kw`) to what a person calls
+/// it and how a cell is written (`Power — number (kW)`).
+Map<String, String> keyedMembers(ImportDescription entity) => {
+  for (final c in entity.columns)
+    if (isKeyed(c))
+      for (final f in entity.families ?? const <ColumnFamily>[])
+        if (f.prefix == c.name)
+          for (final m in f.members)
+            '${c.name}_${m.key}': '${m.label} — ${m.hint}',
+};
+
+/// The member of a keyed family that the file column [header] names: by its field name
+/// (`attr_kw`), or by the key or the label alone (`kw`, `Power`), as a technical sheet has them.
+String? keyedField(ImportDescription entity, String header) {
+  final h = normalizeName(header);
+  for (final c in entity.columns) {
+    if (!isKeyed(c)) continue;
+    for (final f in entity.families ?? const <ColumnFamily>[]) {
+      if (f.prefix != c.name) continue;
+      for (final m in f.members) {
+        final field = '${c.name}_${m.key}';
+        if (h == field || h == m.key || h == normalizeName(m.label)) {
+          return field;
+        }
+      }
+    }
+  }
+  return null;
+}
+
 /// The reserved field of the id a record had in another system (ADR 0103).
 const externalIdField = 'external_id';
 
@@ -44,9 +77,11 @@ List<String> reservedFields(ImportDescription entity) =>
 /// one of its reserved fields.
 bool isEntityField(ImportDescription entity, String field) =>
     reservedFields(entity).contains(field) ||
+    keyedMembers(entity).containsKey(field) ||
     entity.columns.any(
       (c) =>
-          (!c.perLanguage && c.name == field) || familyField(c, field) != null,
+          (!c.perLanguage && !isKeyed(c) && c.name == field) ||
+          familyField(c, field) != null,
     );
 
 /// The way a run matches rows as it is sent: [matchOnExternalId] only while [externalIdField] has
@@ -65,7 +100,12 @@ String effectiveMatchOn(
 /// family the member the header names.
 List<String> columnFieldOptions(ImportDescription entity, String header) => [
   for (final c in entity.columns)
-    if (!c.perLanguage) c.name else ?familyOption(c, header),
+    if (isKeyed(c))
+      ...keyedMembers(entity).keys.where((f) => f.startsWith('${c.name}_'))
+    else if (!c.perLanguage)
+      c.name
+    else
+      ?familyOption(c, header),
   ...reservedFields(entity),
 ];
 
@@ -104,7 +144,7 @@ String isoDate(DateTime d) {
 /// the reserved fields.
 List<ImportColumn> fixableColumns(ImportDescription entity) => [
   for (final c in entity.columns)
-    if (!c.perLanguage) c,
+    if (!c.perLanguage && !isKeyed(c)) c,
   for (final f in reservedFields(entity))
     ImportColumn(
       name: f,
@@ -164,12 +204,13 @@ ImportMapping? bestSavedMapping(
 List<String?> sameNameFields(List<String> header, ImportDescription entity) {
   final byName = {
     for (final c in entity.columns)
-      if (!c.perLanguage) normalizeName(c.name): c.name,
+      if (!c.perLanguage && !isKeyed(c)) normalizeName(c.name): c.name,
     for (final f in reservedFields(entity)) f: f,
   };
   String? field(String h) =>
       byName[normalizeName(h)] ??
-      entity.columns.map((c) => familyField(c, h)).nonNulls.firstOrNull;
+      entity.columns.map((c) => familyField(c, h)).nonNulls.firstOrNull ??
+      keyedField(entity, h);
   final used = <String>{};
   return [
     for (final h in header)
@@ -262,7 +303,7 @@ MappingCheck checkMapping(
   }
   final unmapped = [
     for (final c in entity.columns)
-      if (!c.perLanguage && !seen.contains(c.name)) c.name,
+      if (!c.perLanguage && !isKeyed(c) && !seen.contains(c.name)) c.name,
   ];
   return MappingCheck(
     missingKeys: [

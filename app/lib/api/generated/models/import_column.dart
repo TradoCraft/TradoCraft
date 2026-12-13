@@ -16,6 +16,7 @@ class ImportColumn {
     required this.name,
     required this.perLanguage,
     required this.requiredValue,
+    this.perKey,
   });
   
   factory ImportColumn.fromJson(Map<String, Object?> json) => _$ImportColumnFromJson(json);
@@ -24,6 +25,12 @@ class ImportColumn {
 
   /// The column name; for a per-language family the prefix (`name` for `name_nl`, `name_fr`).
   final String name;
+
+  /// A family of columns `<name>_<key>`, one per key the entity knows (`attr_kw`, `attr_ip`);.
+  /// a file has any number of them. The keys are listed in.
+  /// [`ImportDescription::families`].
+  @JsonKey(includeIfNull: false,name: 'per_key')
+  final bool? perKey;
 
   /// A family of columns `<name>_<language>`, one per ISO 639-1 language code (`name_nl`,.
   /// `name_fr`); a file has any number of them.

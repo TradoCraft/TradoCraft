@@ -30,6 +30,25 @@ pub struct ImportColumn {
     /// A family `<name>_<language>` (one column per ISO 639-1 code).
     #[serde(default)]
     pub per_language: bool,
+    /// A family `<name>_<key>`, one column per key in [`ImportDescription::families`].
+    #[serde(default)]
+    pub per_key: bool,
+}
+
+/// One key of a keyed column family (OpenAPI schema `FamilyMember`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FamilyMember {
+    pub key: String,
+    pub label: String,
+    /// How a cell is written, e.g. `number (kW)` or `min..max`.
+    pub hint: String,
+}
+
+/// The keys of a keyed column family (OpenAPI schema `ColumnFamily`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ColumnFamily {
+    pub prefix: String,
+    pub members: Vec<FamilyMember>,
 }
 
 /// How an import finds the stored record of a row (OpenAPI schema `MatchOn`).
@@ -80,6 +99,9 @@ pub struct ImportDescription {
     /// The entity keeps external references (`external_id`, `external_source`).
     #[serde(default)]
     pub external_refs: bool,
+    /// The keys of the keyed column families, for the caller's company.
+    #[serde(default)]
+    pub families: Vec<ColumnFamily>,
 }
 
 /// An uploaded file (OpenAPI schema `ImportFile`).

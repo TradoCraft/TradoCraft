@@ -4,6 +4,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
+import 'column_family.dart';
 import 'import_column.dart';
 
 part 'import_description.g.dart';
@@ -20,6 +21,7 @@ class ImportDescription {
     required this.keyColumns,
     required this.requiredAny,
     this.externalRefs,
+    this.families,
   });
   
   factory ImportDescription.fromJson(Map<String, Object?> json) => _$ImportDescriptionFromJson(json);
@@ -33,6 +35,11 @@ class ImportDescription {
   /// `external_id` and `external_source`, and a run may match rows on `external_id`.
   @JsonKey(includeIfNull: false,name: 'external_refs')
   final bool? externalRefs;
+
+  /// The keys of the entity's keyed column families, for the caller's company. Empty in the.
+  /// static description ([`Importable::describe`]); filled by the listing of entities.
+  @JsonKey(includeIfNull: false)
+  final List<ColumnFamily>? families;
 
   /// File stem of an export and name of its sheet.
   @JsonKey(name: 'file_stem')

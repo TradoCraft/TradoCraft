@@ -41549,6 +41549,25 @@
           }
         }
       },
+      "ColumnFamily": {
+        "type": "object",
+        "description": "The keys a keyed column family ([`Column::per_key`]) has for the caller's company.",
+        "required": [
+          "prefix",
+          "members"
+        ],
+        "properties": {
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FamilyMember"
+            }
+          },
+          "prefix": {
+            "type": "string"
+          }
+        }
+      },
       "ColumnKind": {
         "type": "string",
         "description": "What kind of value a column holds. It tells a person (and a mapping screen) how a cell is read\nand tells an export how to type the cell: text columns are always text cells, so `00123` and\n`=x` survive a spreadsheet.",
@@ -45633,6 +45652,29 @@
           }
         }
       },
+      "FamilyMember": {
+        "type": "object",
+        "description": "One key of a keyed column family, as a mapping screen offers it.",
+        "required": [
+          "key",
+          "label",
+          "hint"
+        ],
+        "properties": {
+          "hint": {
+            "type": "string",
+            "description": "How a cell is written, e.g. `number`, `text`, `true/false`, `min..max`, or the options of\na choice."
+          },
+          "key": {
+            "type": "string",
+            "description": "The key: the column is `<prefix>_<key>`."
+          },
+          "label": {
+            "type": "string",
+            "description": "What a person calls it."
+          }
+        }
+      },
       "Favorite": {
         "type": "object",
         "description": "A favorite with its items.",
@@ -46752,6 +46794,10 @@
             "type": "string",
             "description": "The column name; for a per-language family the prefix (`name` for `name_nl`, `name_fr`)."
           },
+          "per_key": {
+            "type": "boolean",
+            "description": "A family of columns `<name>_<key>`, one per key the entity knows (`attr_kw`, `attr_ip`);\na file has any number of them. The keys are listed in\n[`ImportDescription::families`]."
+          },
           "per_language": {
             "type": "boolean",
             "description": "A family of columns `<name>_<language>`, one per ISO 639-1 language code (`name_nl`,\n`name_fr`); a file has any number of them."
@@ -46810,6 +46856,13 @@
           "external_refs": {
             "type": "boolean",
             "description": "The entity keeps external references (ADR 0103): a mapping may use the reserved fields\n`external_id` and `external_source`, and a run may match rows on `external_id`."
+          },
+          "families": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ColumnFamily"
+            },
+            "description": "The keys of the entity's keyed column families, for the caller's company. Empty in the\nstatic description ([`Importable::describe`]); filled by the listing of entities."
           },
           "file_stem": {
             "type": "string",

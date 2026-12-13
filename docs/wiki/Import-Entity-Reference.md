@@ -59,6 +59,19 @@ Key: `code`. Permission: `products.write`. The product cost (`standard_cost`) is
 | `length_mm`, `width_mm`, `height_mm`, `weight_g` | no | whole numbers above 0 |
 | `default_production_remark` | no | free text |
 | `name_<language>`, `description_<language>` | no | translations, for example `name_fr`; the suffix must be an ISO 639-1 code; any number of languages |
+| `attr_<key>` | no | a product attribute, for example `attr_kw`; `<key>` must be an active attribute definition of scope `product` ([[Attributes-and-Products]]); any number of them |
+
+**Attribute columns.** A technical sheet usually has one column per specification. Each maps to one `attr_<key>` field; the attribute definition says how the cell is read:
+
+| Kind of the definition | Cell | Example |
+|---|---|---|
+| number | a number (`.` or `,` as decimal mark) | `0,55` |
+| range | `min..max` | `300..600` |
+| boolean | `true`/`false` (also `1`/`0`, `yes`/`no`) | `yes` |
+| text | text, at most 1000 characters | `IP65 housing` |
+| select | one of the option values of the definition | `wall` |
+
+The unit is the definition's. A blank cell removes the attribute from the product; attributes the file has no column for stay as they are. A column whose key has no active definition stops the import before any row is read: define the attribute first, or leave the column out. In the mapping screen every defined attribute is offered as a field (with its label and how to write it), and a file column named after the key or the label of an attribute is paired with it. The export has one `attr_<key>` column per defined attribute that at least one product has.
 
 Translations: a name sets that language's name; a description without a name sets the description on the stored translation (or, for a new translation, uses the product's own name as its name); blank or absent cells change nothing. A translation is never deleted by an import.
 
