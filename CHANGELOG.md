@@ -20,6 +20,11 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   page, and the flags `price_on_request`, `price_is_indicative` and `non_discountable`.
 - Imports `supplier_products` and `supplier_prices`. Both can name a product by the supplier's own code
   (`product_code_type` = `supplier`). The `suppliers` import has a `discount_percent` column.
+- Zone prices from supplier prices (ADR 0110): per price zone an administrator sets the percentage added
+  to the net price of each product's preferred supplier, for every supplier or per supplier
+  (`GET`/`PUT /price-zones/{id}/supplier-markups`). `GET /price-zones/{id}/supplier-price-proposal` shows
+  the resulting zone prices and `POST` stores them as dated zone prices. Web app: **Admin**, **Price
+  zones**, **Supplier markups**.
 - An import entity can have optional key columns: part of a record's identity, but not required in a file.
 
 ### Changed

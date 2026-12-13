@@ -1,7 +1,7 @@
 # 0110 — Supplier catalogues: dated price breaks, price flags, specifications and their import
 
-**Status:** Accepted; sections 1 to 3 are implemented except the attribute columns of section 3,
-sections 4 and 5 are not yet (extends [ADR 0031](0031-purchasing.md), [ADR 0034](0034-configurators.md),
+**Status:** Accepted; sections 1 to 3 and 6 are implemented except the attribute columns of
+section 3, sections 4 and 5 are not yet (extends [ADR 0031](0031-purchasing.md), [ADR 0034](0034-configurators.md),
 [ADR 0067](0067-data-import-framework.md) and [ADR 0100](0100-import-translations-zone-prices-price-list-items.md))
 
 **Context.** Many companies sell, install or build with products they buy. What they know about
@@ -152,6 +152,39 @@ their breaks, and marks the set in effect. The import screen lists the two new e
 configurator builder shows the `supply` fields in its name completion and a notice on a revision
 that reads purchase prices.
 
+### 6. Zone prices from supplier prices
+
+An administrator can set, per price zone, the percentage added to supplier prices
+(`pricing.zone_supplier_markups`): one markup for every supplier and, where needed, another for
+a single supplier, which replaces it. A zone without any markup takes no part. The public
+version provides the mechanism; the percentages are the installation's data.
+
+* **Base.** The net price of the product's **preferred** supplier, at the minimum order quantity,
+  from the price set in effect on the start date: the list price less the supplier's discount,
+  or the list price for a non-discountable product. Another supplier's price is never used, also
+  not when the preferred supplier has none.
+* **Price.** `net x (100 + markup) / 100`, rounded half away from zero to the zone's rounding
+  step, or to 0.01 when the zone has none. The zone's default multiplier is not involved: it
+  relates zones to each other when prices are typed, the markup relates a zone to purchase
+  prices.
+* **Proposal, then stored.** `GET /price-zones/{id}/supplier-price-proposal?valid_from=` lists,
+  for every active product whose preferred supplier has a markup in the zone, the net price, the
+  markup, the proposed price, the zone price in effect and a status. `POST` on the same path
+  stores the proposed prices as ordinary dated zone prices (ADR 0012), for all products of the
+  proposal or for the ones named. Nothing is derived on its own: a newly imported catalogue
+  changes no sales price until someone applies the proposal, and a quotation keeps reading zone
+  prices and their history.
+* **What is not priced.** Products priced on request, without a supplier price on the start
+  date, or with a supplier price in another currency than the company's are listed with that
+  status and skipped. A price from an indicative supplier price is stored only when asked for
+  (`include_indicative`).
+* **History.** The start date is today or later. A zone price that already started on the start
+  date is never edited (status `fixed`; choose a later date); one planned for it is corrected.
+  Each stored price is audited on the product with the supplier, net price and markup it came
+  from.
+* **Permissions.** All four routes need `purchasing.read` and `prices.write`, since they show
+  purchase prices and write sales prices.
+
 **Consequences.**
 
 * A supplier's catalogue, with prices and specifications, is loaded and refreshed from the
@@ -168,15 +201,9 @@ that reads purchase prices.
 
 **Not decided here.** Each is a separate record, in this order:
 
-1. Sales prices from supplier prices. An administrator sets, per price zone, the percentage to
-   add to a supplier's catalogue price; from it and the price set in effect the zone prices of
-   the supplier's products are proposed and stored as dated zone prices (ADR 0012), so a
-   quotation still reads a zone price and its history. To decide there: whether the percentage
-   applies to the list or the net price, per supplier or per product family as well as per zone,
-   how it relates to the zone's existing default multiplier and rounding, and what happens to
-   products with several suppliers or priced on request. The public version provides the
-   mechanism; the percentages are the installation's data. Also there: a standard cost from a
-   supplier price, and sales prices in formulas.
+1. More on sales prices from supplier prices (section 6 has the markup per zone and supplier):
+   a markup per product family, a standard cost from a supplier price, and sales prices in
+   formulas.
 2. Alternative solutions in a configurator: several candidate line trees with a score and a
    recommended one.
 3. A repeatable loader for an integrator's pack (definitions, attribute definitions, mappings),

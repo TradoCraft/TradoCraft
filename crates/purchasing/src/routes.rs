@@ -20,6 +20,9 @@ use crate::supplier_products::{self, SetSupplierProductInput, SupplierProduct};
 use crate::suppliers::{
     self, NewSupplierClosureInput, NewSupplierInput, Supplier, SupplierClosure, UpdateSupplierInput,
 };
+use crate::zone_markups::{
+    self, AppliedProposal, ApplyProposalInput, ZoneMarkups, ZoneMarkupsInput, ZonePriceProposal,
+};
 
 type ErrorBody = tradocraft_core::error::ErrorBody;
 
@@ -512,6 +515,131 @@ async fn quote_supplier_price(
     Ok(Json(quote))
 }
 
+// ---------------- Zone prices from supplier prices ----------------
+
+/// Both sides are involved: the purchase prices are read and sales prices are written.
+fn require_markups(user: &CurrentUser) -> AppResult<()> {
+    user.require(Permission::PurchasingRead)?;
+    user.require(Permission::PricesWrite)
+}
+
+/// The percentages a price zone adds to supplier prices: one for every supplier and others for
+/// single suppliers.
+#[utoipa::path(
+    get,
+    path = "/price-zones/{id}/supplier-markups",
+    tag = "purchasing",
+    params(("id" = Uuid, Path, description = "Price zone ID")),
+    responses(
+        (status = 200, body = ZoneMarkups),
+        (status = 401, body = ErrorBody),
+        (status = 403, body = ErrorBody),
+        (status = 404, body = ErrorBody)
+    )
+)]
+async fn get_zone_markups(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(id): Path<Uuid>,
+) -> AppResult<Json<ZoneMarkups>> {
+    require_markups(&user)?;
+    let mut conn = state.db.acquire().await?;
+    Ok(Json(
+        zone_markups::get(&mut conn, user.company_id, id).await?,
+    ))
+}
+
+/// Replaces the markups of a price zone. No price changes until a proposal is applied.
+#[utoipa::path(
+    put,
+    path = "/price-zones/{id}/supplier-markups",
+    tag = "purchasing",
+    params(("id" = Uuid, Path, description = "Price zone ID")),
+    request_body = ZoneMarkupsInput,
+    responses(
+        (status = 200, body = ZoneMarkups),
+        (status = 422, body = ErrorBody),
+        (status = 401, body = ErrorBody),
+        (status = 403, body = ErrorBody),
+        (status = 404, body = ErrorBody)
+    )
+)]
+async fn put_zone_markups(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(id): Path<Uuid>,
+    Json(input): Json<ZoneMarkupsInput>,
+) -> AppResult<Json<ZoneMarkups>> {
+    require_markups(&user)?;
+    let mut tx = state.db.begin().await?;
+    let markups = zone_markups::put(&mut tx, &user, id, input).await?;
+    tx.commit().await?;
+    Ok(Json(markups))
+}
+
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct ProposalParams {
+    /// The date the prices would start. Default: today; not before today.
+    valid_from: Option<chrono::NaiveDate>,
+}
+
+/// The zone prices the markups give: per product the net price of its preferred supplier at the
+/// minimum order quantity plus the markup, rounded with the zone's rounding. Nothing is stored.
+#[utoipa::path(
+    get,
+    path = "/price-zones/{id}/supplier-price-proposal",
+    tag = "purchasing",
+    params(("id" = Uuid, Path, description = "Price zone ID"), ProposalParams),
+    responses(
+        (status = 200, body = ZonePriceProposal),
+        (status = 422, body = ErrorBody),
+        (status = 401, body = ErrorBody),
+        (status = 403, body = ErrorBody),
+        (status = 404, body = ErrorBody)
+    )
+)]
+async fn get_zone_price_proposal(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(id): Path<Uuid>,
+    Query(params): Query<ProposalParams>,
+) -> AppResult<Json<ZonePriceProposal>> {
+    require_markups(&user)?;
+    let mut conn = state.db.acquire().await?;
+    Ok(Json(
+        zone_markups::propose(&mut conn, user.company_id, id, params.valid_from).await?,
+    ))
+}
+
+/// Stores the proposed prices as dated zone prices. Prices in effect are never edited: a price
+/// that already started on the start date stays, one planned for it is corrected.
+#[utoipa::path(
+    post,
+    path = "/price-zones/{id}/supplier-price-proposal",
+    tag = "purchasing",
+    params(("id" = Uuid, Path, description = "Price zone ID")),
+    request_body = ApplyProposalInput,
+    responses(
+        (status = 200, body = AppliedProposal),
+        (status = 422, body = ErrorBody),
+        (status = 401, body = ErrorBody),
+        (status = 403, body = ErrorBody),
+        (status = 404, body = ErrorBody)
+    )
+)]
+async fn apply_zone_price_proposal(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(id): Path<Uuid>,
+    Json(input): Json<ApplyProposalInput>,
+) -> AppResult<Json<AppliedProposal>> {
+    require_markups(&user)?;
+    let mut tx = state.db.begin().await?;
+    let applied = zone_markups::apply(&mut tx, &user, id, input).await?;
+    tx.commit().await?;
+    Ok(Json(applied))
+}
+
 // ---------------- Purchase Orders ----------------
 
 #[utoipa::path(
@@ -785,6 +913,8 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(list_supplier_prices, put_supplier_prices))
         .routes(routes!(delete_supplier_prices))
         .routes(routes!(quote_supplier_price))
+        .routes(routes!(get_zone_markups, put_zone_markups))
+        .routes(routes!(get_zone_price_proposal, apply_zone_price_proposal))
         .routes(routes!(list_orders, create_order))
         .routes(routes!(get_order, update_order))
         .routes(routes!(approve_order))

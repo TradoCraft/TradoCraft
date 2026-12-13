@@ -124,6 +124,15 @@ pub fn ZonesSection() -> impl IntoView {
     let editor_error = RwSignal::new(Option::<String>::None);
     let saving = RwSignal::new(false);
     let confirm_delete = RwSignal::new(Option::<Uuid>::None);
+    // Supplier markups read purchase prices and write sales prices.
+    let can_mark_up = Memo::new(move |_| {
+        ctx.session.with(|s| {
+            s.as_ref().is_some_and(|a| {
+                a.me.has_permission("prices.write") && a.me.has_permission("purchasing.read")
+            })
+        })
+    });
+    let markups_open = RwSignal::new(Option::<Uuid>::None);
 
     // Only the newest list request may fill the list; set_alive only covers the page being left.
     let list_seq = StoredValue::new(0_u64);
@@ -310,6 +319,8 @@ pub fn ZonesSection() -> impl IntoView {
                         {list.into_iter().map(|z| {
                             let id = z.id;
                             let code = z.code.clone();
+                            let panel_code = z.code.clone();
+                            let markups_code = z.code.clone();
                             let row_target = format!("admin-zone-{code}");
                             let title = format!("{}  {}", z.code, z.name);
                             let subtitle = zone_subtitle(&z);
@@ -322,6 +333,17 @@ pub fn ZonesSection() -> impl IntoView {
                                             <strong>{title}</strong>
                                             <div class="tc-label">{subtitle}</div>
                                         </div>
+                                        <Show when=move || can_mark_up.get()>
+                                            {
+                                                let code = panel_code.clone();
+                                                view! {
+                                                    <button type="button" class="tc-btn tc-btn-sm" data-target=format!("admin-zone-markups-open-{code}")
+                                                        aria-label=format!("Supplier markups of price zone {code}")
+                                                        aria-expanded=move || (markups_open.get() == Some(id)).to_string()
+                                                        on:click=move |_| markups_open.update(|o| *o = (*o != Some(id)).then_some(id))>"Supplier markups"</button>
+                                                }
+                                            }
+                                        </Show>
                                         <Show when=move || can_write.get()>
                                             {
                                                 let draft_of = draft_of.clone();
@@ -337,6 +359,12 @@ pub fn ZonesSection() -> impl IntoView {
                                             }
                                         </Show>
                                     </div>
+                                    {
+                                        let code = markups_code.clone();
+                                        move || (markups_open.get() == Some(id) && can_mark_up.get()).then(|| view! {
+                                            <super::zone_markups::ZoneMarkupsPanel zone_id=id code=code.clone() />
+                                        })
+                                    }
                                     <Show when=move || confirm_delete.get() == Some(id)>
                                         <div class="tc-toolbar tc-mt-sm" role="alert">
                                             <span>{question.clone()}</span>
