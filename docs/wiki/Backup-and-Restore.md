@@ -121,12 +121,13 @@ Do this once after setting up backups and then every few months. It brings a bac
 ```bash
 scripts/backupctl restore latest /srv/restore-drill --files-target /srv/restore-drill-files --start --port 55432
 # The copy runs on 127.0.0.1:55432 with the same users and passwords as the source.
+# --database-url takes no password: envctl reads it from ~/.pgpass (or PGPASSWORD).
 FILE_STORAGE_DIR=/srv/restore-drill-files scripts/envctl \
-  --database-url postgresql://tradocraft:PASSWORD@127.0.0.1:55432/postgres \
+  --database-url postgresql://tradocraft@127.0.0.1:55432/postgres \
   clone tradocraft restore_drill --kind test
 # In the app: add the printed address as an environment (amber "test" banner), sign in, and check
 # recent quotations, orders, tickets and that attachments and photos open.
-scripts/envctl --database-url postgresql://tradocraft:PASSWORD@127.0.0.1:55432/postgres drop restore_drill
+scripts/envctl --database-url postgresql://tradocraft@127.0.0.1:55432/postgres drop restore_drill
 /usr/lib/postgresql/16/bin/pg_ctl -D /srv/restore-drill stop && rm -rf /srv/restore-drill /srv/restore-drill-files
 ```
 
