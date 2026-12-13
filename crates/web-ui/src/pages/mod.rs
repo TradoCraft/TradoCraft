@@ -35,6 +35,7 @@ pub mod repairs;
 pub mod reports;
 pub mod setup;
 pub mod shipping;
+pub mod supplier_price_sets;
 pub mod suppliers;
 pub mod todo;
 

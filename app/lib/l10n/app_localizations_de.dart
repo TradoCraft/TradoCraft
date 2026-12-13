@@ -6690,6 +6690,85 @@ class AppLocalizationsDe extends AppLocalizations {
   String get purchPreferred => 'Bevorzugter Lieferant';
 
   @override
+  String get purchOrderMultiple => 'Bestellvielfaches';
+
+  @override
+  String get purchSupplierLink => 'Link zur Seite des Lieferanten';
+
+  @override
+  String get purchLinkInvalid => 'Der Link muss mit https:// beginnen.';
+
+  @override
+  String get purchPriceOnRequest => 'Preis auf Anfrage';
+
+  @override
+  String get purchPriceIndicative => 'Richtpreis';
+
+  @override
+  String get purchNonDiscountable => 'Lieferantenrabatt gilt nicht';
+
+  @override
+  String get purchListPriceHint =>
+      'Gilt bei Änderung ab heute; leer lässt die Preise unverändert';
+
+  @override
+  String get purchPriceSets => 'Preise nach Datum';
+
+  @override
+  String purchPriceSetsTitle(String code) {
+    return 'Preise von $code';
+  }
+
+  @override
+  String get purchPriceSetsHelp =>
+      'Die Preise ab einem Datum ersetzen die früheren vollständig. Geltende Preise können nicht geändert werden; fügen Sie neue Preise ab heute oder später hinzu.';
+
+  @override
+  String get purchNoPriceSets => 'Noch keine Listenpreise.';
+
+  @override
+  String purchPriceSetFrom(String date) {
+    return 'Ab $date';
+  }
+
+  @override
+  String get purchPriceInEffect => 'Gültig';
+
+  @override
+  String get purchPricePlanned => 'Geplant';
+
+  @override
+  String get purchPriceEarlier => 'Früher';
+
+  @override
+  String get purchNewPriceSet => 'Neue Preise ab einem Datum';
+
+  @override
+  String get purchPricesStartOn => 'Preise gelten ab';
+
+  @override
+  String get purchFromQuantity => 'Ab Menge';
+
+  @override
+  String get purchAddBreak => 'Mengenstaffel hinzufügen';
+
+  @override
+  String get purchPickStartDate =>
+      'Wählen Sie das Datum, ab dem die Preise gelten.';
+
+  @override
+  String get purchBreakInvalid =>
+      'Geben Sie in jeder Zeile eine Menge über null und einen Preis ein.';
+
+  @override
+  String get purchBreakDuplicate => 'Eine Menge ist doppelt aufgeführt.';
+
+  @override
+  String purchDeletePriceSetConfirm(String date) {
+    return 'Die geplanten Preise ab $date löschen?';
+  }
+
+  @override
   String purchRemoveProductConfirm(String code) {
     return '$code aus dieser Preisliste entfernen?';
   }

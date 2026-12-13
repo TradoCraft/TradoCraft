@@ -47,7 +47,14 @@ class _PriceDialogState extends ConsumerState<_PriceDialog> {
   late final _lead = TextEditingController(
     text: '${widget.existing?.leadTimeDays ?? 0}',
   );
+  late final _multiple = DecimalInputController(
+    text: editableDecimal(widget.existing?.orderMultiple),
+  );
+  late final _url = TextEditingController(text: widget.existing?.url ?? '');
   late bool _preferred = widget.existing?.isPreferred ?? false;
+  late bool _onRequest = widget.existing?.priceOnRequest ?? false;
+  late bool _indicative = widget.existing?.priceIsIndicative ?? false;
+  late bool _nonDiscountable = widget.existing?.nonDiscountable ?? false;
   String? _productId;
   String? _productText;
   String? _error;
@@ -55,7 +62,7 @@ class _PriceDialogState extends ConsumerState<_PriceDialog> {
 
   @override
   void dispose() {
-    for (final c in [_code, _name, _price, _currency, _moq, _lead]) {
+    for (final c in [_code, _name, _price, _currency, _moq, _lead, _multiple, _url]) {
       c.dispose();
     }
     super.dispose();
@@ -68,11 +75,20 @@ class _PriceDialogState extends ConsumerState<_PriceDialog> {
     final moq = _moq.decimal;
     final lead = int.tryParse(_lead.text.trim());
     final cur = _currency.text.trim();
+    final url = _url.text.trim();
+    // An empty price leaves the dated prices alone; an empty multiple removes it.
+    final priceGiven = _price.text.trim().isNotEmpty;
+    final multipleGiven = _multiple.text.trim().isNotEmpty;
+    final multiple = _multiple.decimal;
     String? problem;
     if (productId == null) {
       problem = l.purchPickProduct;
-    } else if (price == null) {
+    } else if (priceGiven && price == null) {
       problem = l.purchPriceInvalid;
+    } else if (multipleGiven && multiple == null) {
+      problem = l.purchMoqInvalid;
+    } else if (url.isNotEmpty && !url.startsWith('https://')) {
+      problem = l.purchLinkInvalid;
     } else if (moq == null) {
       problem = l.purchMoqInvalid;
     } else if (lead == null || lead < 0) {
@@ -98,11 +114,16 @@ class _PriceDialogState extends ConsumerState<_PriceDialog> {
             body: SetSupplierProductInput(
               supplierProductCode: _code.text.trim(),
               supplierProductName: _name.text.trim(),
-              unitPrice: price!,
+              unitPrice: priceGiven ? price : null,
               currency: cur.toUpperCase(),
               moq: moq,
               leadTimeDays: lead,
               isPreferred: _preferred,
+              orderMultiple: multipleGiven ? multiple : '0',
+              url: url,
+              priceOnRequest: _onRequest,
+              priceIsIndicative: _indicative,
+              nonDiscountable: _nonDiscountable,
             ),
           );
       if (mounted) Navigator.pop(context, true);
@@ -121,18 +142,19 @@ class _PriceDialogState extends ConsumerState<_PriceDialog> {
     TextEditingController c,
     String label, {
     double width = 200,
+    String? helper,
   }) => SizedBox(
     width: width,
     child: c is DecimalInputController
         ? DecimalField(
             fieldKey: ValueKey('price-$key'),
             controller: c,
-            decoration: InputDecoration(labelText: label),
+            decoration: InputDecoration(labelText: label, helperText: helper, helperMaxLines: 3),
           )
         : TextField(
             key: ValueKey('price-$key'),
             controller: c,
-            decoration: InputDecoration(labelText: label),
+            decoration: InputDecoration(labelText: label, helperText: helper, helperMaxLines: 3),
           ),
   );
 
@@ -180,10 +202,18 @@ class _PriceDialogState extends ConsumerState<_PriceDialog> {
                 children: [
                   _field('code', _code, l.purchSupplierArticleCode),
                   _field('name', _name, l.purchSupplierArticleName),
-                  _field('price', _price, l.unitPrice, width: 140),
+                  _field(
+                    'price',
+                    _price,
+                    l.unitPrice,
+                    width: 200,
+                    helper: l.purchListPriceHint,
+                  ),
                   _field('currency', _currency, l.currency, width: 90),
                   _field('moq', _moq, l.purchMoq, width: 120),
                   _field('lead', _lead, l.purchLeadTimeDays, width: 140),
+                  _field('multiple', _multiple, l.purchOrderMultiple, width: 140),
+                  _field('url', _url, l.purchSupplierLink, width: 412),
                 ],
               ),
               SwitchListTile(
@@ -192,6 +222,27 @@ class _PriceDialogState extends ConsumerState<_PriceDialog> {
                 title: Text(l.purchPreferred),
                 value: _preferred,
                 onChanged: (v) => setState(() => _preferred = v),
+              ),
+              SwitchListTile(
+                key: const ValueKey('price-on-request'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.purchPriceOnRequest),
+                value: _onRequest,
+                onChanged: (v) => setState(() => _onRequest = v),
+              ),
+              SwitchListTile(
+                key: const ValueKey('price-indicative'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.purchPriceIndicative),
+                value: _indicative,
+                onChanged: (v) => setState(() => _indicative = v),
+              ),
+              SwitchListTile(
+                key: const ValueKey('price-non-discountable'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.purchNonDiscountable),
+                value: _nonDiscountable,
+                onChanged: (v) => setState(() => _nonDiscountable = v),
               ),
               if (_error != null)
                 Text(

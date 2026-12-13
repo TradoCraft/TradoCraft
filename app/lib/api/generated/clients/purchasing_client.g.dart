@@ -108,12 +108,10 @@ class _PurchasingClient implements PurchasingClient {
   @override
   Future<ZonePriceProposal> getZonePriceProposal({
     required String id,
-    DateTime? validFrom,
+    String? validFrom,
   }) async {
     final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{
-      r'valid_from': validFrom?.toIso8601String(),
-    };
+    final queryParameters = <String, dynamic>{r'valid_from': validFrom};
     queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
@@ -810,12 +808,12 @@ class _PurchasingClient implements PurchasingClient {
     required String id,
     required String productId,
     String? quantity,
-    DateTime? date,
+    String? date,
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
       r'quantity': quantity,
-      r'date': date?.toIso8601String(),
+      r'date': date,
     };
     queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
@@ -911,7 +909,7 @@ class _PurchasingClient implements PurchasingClient {
   Future<void> deleteSupplierPrices({
     required String id,
     required String productId,
-    required DateTime validFrom,
+    required String validFrom,
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};

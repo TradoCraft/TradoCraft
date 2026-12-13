@@ -3769,6 +3769,50 @@
   "purchMoq": "Min. order qty",
   "purchLeadTimeDays": "Lead time (days)",
   "purchPreferred": "Preferred supplier",
+  "purchOrderMultiple": "Order multiple",
+  "purchSupplierLink": "Link to the supplier's page",
+  "purchLinkInvalid": "The link must start with https://",
+  "purchPriceOnRequest": "Price on request",
+  "purchPriceIndicative": "Indicative price",
+  "purchNonDiscountable": "Supplier discount does not apply",
+  "purchListPriceHint": "Starts today when changed; empty keeps the prices",
+  "purchPriceSets": "Prices by date",
+  "purchPriceSetsTitle": "Prices of {code}",
+  "@purchPriceSetsTitle": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "purchPriceSetsHelp": "The prices that start on a date replace the earlier ones entirely. Prices in effect cannot be changed; add new prices from today or later.",
+  "purchNoPriceSets": "No list prices yet.",
+  "purchPriceSetFrom": "From {date}",
+  "@purchPriceSetFrom": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "purchPriceInEffect": "In effect",
+  "purchPricePlanned": "Planned",
+  "purchPriceEarlier": "Earlier",
+  "purchNewPriceSet": "New prices from a date",
+  "purchPricesStartOn": "Prices start on",
+  "purchFromQuantity": "From quantity",
+  "purchAddBreak": "Add a quantity break",
+  "purchPickStartDate": "Choose the date the prices start.",
+  "purchBreakInvalid": "Enter a quantity above zero and a price in each row.",
+  "purchBreakDuplicate": "A quantity is listed twice.",
+  "purchDeletePriceSetConfirm": "Delete the planned prices from {date}?",
+  "@purchDeletePriceSetConfirm": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "purchRemoveProductConfirm": "Remove {code} from this price list?",
   "@purchRemoveProductConfirm": {
     "placeholders": {

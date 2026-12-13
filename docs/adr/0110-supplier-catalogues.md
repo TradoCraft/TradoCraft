@@ -1,7 +1,7 @@
 # 0110 — Supplier catalogues: dated price breaks, price flags, specifications and their import
 
-**Status:** Accepted; sections 1 to 3 and 6 are implemented except the attribute columns of
-section 3, sections 4 and 5 are not yet (extends [ADR 0031](0031-purchasing.md), [ADR 0034](0034-configurators.md),
+**Status:** Accepted; sections 1 to 3, 5 and 6 are implemented except the attribute columns of
+section 3 and the configurator builder part of section 5; section 4 is not yet (extends [ADR 0031](0031-purchasing.md), [ADR 0034](0034-configurators.md),
 [ADR 0067](0067-data-import-framework.md) and [ADR 0100](0100-import-translations-zone-prices-price-list-items.md))
 
 **Context.** Many companies sell, install or build with products they buy. What they know about
@@ -151,6 +151,12 @@ The supplier product editor (Flutter and web) shows the terms, the link and the 
 their breaks, and marks the set in effect. The import screen lists the two new entities. The
 configurator builder shows the `supply` fields in its name completion and a notice on a revision
 that reads purchase prices.
+
+Price sets are edited one at a time: the start date and a row per quantity break. A set in
+effect or past is shown without actions; a planned one can be edited or deleted. The single
+"unit price" field of the editor stays as a shortcut for a price that starts today, and may be
+left empty. Dates in a path or query are described as plain `YYYY-MM-DD` text in the OpenAPI
+document, since generated clients write a date-time otherwise.
 
 ### 6. Zone prices from supplier prices
 

@@ -14,6 +14,7 @@ import '../tutorial/controller.dart';
 import '../tutorial/targets.dart';
 import 'supplier_form.dart';
 import 'supplier_price_dialog.dart';
+import 'supplier_price_sets_dialog.dart';
 
 /// A supplier in a workspace tab: its details (editable with the write right) and its price list.
 class SupplierScreen extends ConsumerStatefulWidget {
@@ -137,6 +138,16 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
       existing: existing,
     );
     if (saved == true) await _reloadPrices();
+  }
+
+  Future<void> _showPriceSets(SupplierProduct p) async {
+    final changed = await showSupplierPriceSetsDialog(
+      context,
+      supplierId: widget.id,
+      product: p,
+      canWrite: can(ref, 'purchasing.write'),
+    );
+    if (changed == true && mounted) await _reloadPrices();
   }
 
   Future<void> _remove(SupplierProduct p) async {
@@ -274,6 +285,7 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
             for (final p in _prices)
               _PriceTile(
                 price: p,
+                onPrices: () => _showPriceSets(p),
                 onEdit: canWrite ? () => _addOrEdit(p) : null,
                 onRemove: canWrite ? () => _remove(p) : null,
               ),
@@ -307,8 +319,14 @@ class _Facts extends StatelessWidget {
 }
 
 class _PriceTile extends StatelessWidget {
-  const _PriceTile({required this.price, this.onEdit, this.onRemove});
+  const _PriceTile({
+    required this.price,
+    required this.onPrices,
+    this.onEdit,
+    this.onRemove,
+  });
   final SupplierProduct price;
+  final VoidCallback onPrices;
   final VoidCallback? onEdit;
   final VoidCallback? onRemove;
 
@@ -329,12 +347,22 @@ class _PriceTile extends StatelessWidget {
           l.purchMoqValue(number(p.moq)),
           l.purchLeadValue(p.leadTimeDays),
           if (p.isPreferred) l.purchPreferred,
+          if (p.priceOnRequest) l.purchPriceOnRequest,
+          if (p.priceIsIndicative) l.purchPriceIndicative,
         ].join(' · '),
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('${number(p.unitPrice)} ${p.currency}'),
+          Text(
+            p.unitPrice == null ? '—' : '${number(p.unitPrice)} ${p.currency}',
+          ),
+          IconButton(
+            key: ValueKey('price-sets-${p.productId}'),
+            tooltip: l.purchPriceSets,
+            onPressed: onPrices,
+            icon: const Icon(AppIcons.editCalendar),
+          ),
           if (onEdit != null)
             IconButton(
               key: ValueKey('price-edit-${p.productId}'),

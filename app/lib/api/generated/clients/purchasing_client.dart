@@ -64,11 +64,11 @@ abstract class PurchasingClient {
   ///
   /// [id] - Price zone ID.
   ///
-  /// [validFrom] - The date the prices would start. Default: today; not before today.
+  /// [validFrom] - The date the prices would start, YYYY-MM-DD. Default: today; not before today.
   @GET('/api/v1/price-zones/{id}/supplier-price-proposal')
   Future<ZonePriceProposal> getZonePriceProposal({
     @Path('id') required String id,
-    @Query('valid_from') DateTime? validFrom,
+    @Query('valid_from') String? validFrom,
   });
 
   /// Stores the proposed prices as dated zone prices. Prices in effect are never edited: a price.
@@ -244,13 +244,13 @@ abstract class PurchasingClient {
   ///
   /// [quantity] - Default: the minimum order quantity.
   ///
-  /// [date] - Default: today.
+  /// [date] - YYYY-MM-DD. Default: today.
   @GET('/api/v1/suppliers/{id}/products/{product_id}/price')
   Future<Quote> quoteSupplierPrice({
     @Path('id') required String id,
     @Path('product_id') required String productId,
     @Query('quantity') String? quantity,
-    @Query('date') DateTime? date,
+    @Query('date') String? date,
   });
 
   /// [id] - Supplier ID.
@@ -281,11 +281,11 @@ abstract class PurchasingClient {
   ///
   /// [productId] - Product ID.
   ///
-  /// [validFrom] - Start date of the price set.
+  /// [validFrom] - Start date of the price set, YYYY-MM-DD.
   @DELETE('/api/v1/suppliers/{id}/products/{product_id}/prices/{valid_from}')
   Future<void> deleteSupplierPrices({
     @Path('id') required String id,
     @Path('product_id') required String productId,
-    @Path('valid_from') required DateTime validFrom,
+    @Path('valid_from') required String validFrom,
   });
 }

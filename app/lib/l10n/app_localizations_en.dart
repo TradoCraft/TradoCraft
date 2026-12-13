@@ -6649,6 +6649,84 @@ class AppLocalizationsEn extends AppLocalizations {
   String get purchPreferred => 'Preferred supplier';
 
   @override
+  String get purchOrderMultiple => 'Order multiple';
+
+  @override
+  String get purchSupplierLink => 'Link to the supplier\'s page';
+
+  @override
+  String get purchLinkInvalid => 'The link must start with https://';
+
+  @override
+  String get purchPriceOnRequest => 'Price on request';
+
+  @override
+  String get purchPriceIndicative => 'Indicative price';
+
+  @override
+  String get purchNonDiscountable => 'Supplier discount does not apply';
+
+  @override
+  String get purchListPriceHint =>
+      'Starts today when changed; empty keeps the prices';
+
+  @override
+  String get purchPriceSets => 'Prices by date';
+
+  @override
+  String purchPriceSetsTitle(String code) {
+    return 'Prices of $code';
+  }
+
+  @override
+  String get purchPriceSetsHelp =>
+      'The prices that start on a date replace the earlier ones entirely. Prices in effect cannot be changed; add new prices from today or later.';
+
+  @override
+  String get purchNoPriceSets => 'No list prices yet.';
+
+  @override
+  String purchPriceSetFrom(String date) {
+    return 'From $date';
+  }
+
+  @override
+  String get purchPriceInEffect => 'In effect';
+
+  @override
+  String get purchPricePlanned => 'Planned';
+
+  @override
+  String get purchPriceEarlier => 'Earlier';
+
+  @override
+  String get purchNewPriceSet => 'New prices from a date';
+
+  @override
+  String get purchPricesStartOn => 'Prices start on';
+
+  @override
+  String get purchFromQuantity => 'From quantity';
+
+  @override
+  String get purchAddBreak => 'Add a quantity break';
+
+  @override
+  String get purchPickStartDate => 'Choose the date the prices start.';
+
+  @override
+  String get purchBreakInvalid =>
+      'Enter a quantity above zero and a price in each row.';
+
+  @override
+  String get purchBreakDuplicate => 'A quantity is listed twice.';
+
+  @override
+  String purchDeletePriceSetConfirm(String date) {
+    return 'Delete the planned prices from $date?';
+  }
+
+  @override
   String purchRemoveProductConfirm(String code) {
     return 'Remove $code from this price list?';
   }
