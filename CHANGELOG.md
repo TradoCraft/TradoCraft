@@ -28,6 +28,10 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Supplier price screens (ADR 0110): in the Flutter app and the web app a supplier product shows its dated
   price sets with quantity breaks and the set in effect; new sets are added and planned ones edited or
   deleted. The supplier product form has the order multiple, the link and the three price flags.
+- Product attributes are columns of the `products` import and export (ADR 0110): `attr_<key>` for every
+  attribute definition of scope `product`, read as the definition says (a range as `min..max`). The mapping
+  screens of the web app and the Flutter app offer each defined attribute as a field. For this an import
+  entity can have keyed column families, and `GET /imports/entities` lists their keys (`families`).
 - An import entity can have optional key columns: part of a record's identity, but not required in a file.
 
 ### Changed

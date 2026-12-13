@@ -1,7 +1,7 @@
 # 0110 — Supplier catalogues: dated price breaks, price flags, specifications and their import
 
-**Status:** Accepted; sections 1 to 3, 5 and 6 are implemented except the attribute columns of
-section 3 and the configurator builder part of section 5; section 4 is not yet (extends [ADR 0031](0031-purchasing.md), [ADR 0034](0034-configurators.md),
+**Status:** Accepted; sections 1 to 3, 5 and 6 are implemented except the configurator builder
+part of section 5; section 4 is not yet (extends [ADR 0031](0031-purchasing.md), [ADR 0034](0034-configurators.md),
 [ADR 0067](0067-data-import-framework.md) and [ADR 0100](0100-import-translations-zone-prices-price-list-items.md))
 
 **Context.** Many companies sell, install or build with products they buy. What they know about
@@ -117,6 +117,15 @@ editor does. A `range` is written `min..max`. A blank cell removes the attribute
 file has no column for are untouched. The export writes one column per defined key that occurs.
 This keeps a technical sheet, which has one column per specification, importable without
 reshaping it.
+
+The framework gains *keyed column families* for this (`Column::per_key`, next to the per-language
+ones): a field `<prefix>_<key>` with a snake_case key is known to the binding, and the entity
+decides which keys exist. A column whose key has no active definition refuses the whole run,
+since nothing says how to read it. The keys with their label and a hint on how to write a cell
+are part of the entity listing (`ImportDescription.families`, filled per company by
+`Importable::family_members`), so a mapping screen offers every defined attribute as a field and
+pairs a file column named after a key or a label. The unit written is the definition's. An
+attribute change is audited with the product's `updated` event, which lists the keys.
 
 A supplier's price list is thus loaded with saved mappings over the same file: `products`
 (creating what is new, with the supplier's code as an external reference, ADR 0103, and the

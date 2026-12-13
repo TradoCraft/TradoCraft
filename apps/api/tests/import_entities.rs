@@ -159,6 +159,249 @@ async fn product_translations_are_upserted_per_language(db: PgPool) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Product attributes (ADR 0110)
+// ---------------------------------------------------------------------------------------------
+
+/// `(key, kind, value, unit)` of the attributes of a product, by key.
+async fn attributes(app: &axum::Router, id: &str) -> Vec<(String, String, String, String)> {
+    let (status, list) = call(
+        app,
+        ADMIN,
+        Method::GET,
+        &format!("/api/v1/products/{id}/attributes"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{list}");
+    list.as_array()
+        .unwrap()
+        .iter()
+        .map(|a| {
+            let s = |k: &str| a[k].as_str().unwrap_or("").to_string();
+            (s("key"), s("kind"), s("value"), s("unit"))
+        })
+        .collect()
+}
+
+async fn define(app: &axum::Router, body: Value) {
+    let (status, d) = call(
+        app,
+        ADMIN,
+        Method::POST,
+        "/api/v1/attribute-definitions",
+        Some(body),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{d}");
+}
+
+fn attr(k: &str, kind: &str, v: &str, u: &str) -> (String, String, String, String) {
+    (k.into(), kind.into(), v.into(), u.into())
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn product_attributes_are_columns_of_the_products_file(db: PgPool) {
+    let app = setup(db.clone()).await;
+    define(
+        &app,
+        json!({"key": "t_power", "label": "Power", "kind": "number", "unit": "kW"}),
+    )
+    .await;
+    define(
+        &app,
+        json!({"key": "t_dial", "label": "Dial size", "kind": "range", "unit": "mm"}),
+    )
+    .await;
+    define(
+        &app,
+        json!({"key": "t_outdoor", "label": "Outdoor", "kind": "boolean"}),
+    )
+    .await;
+    define(
+        &app,
+        json!({"key": "t_note", "label": "Note", "kind": "text"}),
+    )
+    .await;
+    define(
+        &app,
+        json!({"key": "t_mount", "label": "Mounting", "kind": "select",
+               "options": [{"value": "wall", "label": "Wall"}, {"value": "floor", "label": "Floor"}]}),
+    )
+    .await;
+    // An attribute the file has no column for stays as it is.
+    sqlx::query(
+        "INSERT INTO products.product_attributes (product_id, key, kind, value_text)
+         VALUES ($1::uuid, 'kept', 'text', 'as it was')",
+    )
+    .bind(UNIT_200)
+    .execute(&db)
+    .await
+    .unwrap();
+
+    // The entity listing tells a mapping screen which attribute columns exist.
+    let (_, entities) = call(&app, ADMIN, Method::GET, "/api/v1/imports/entities", None).await;
+    let products = entities
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["key"] == "products")
+        .unwrap();
+    let column = products["columns"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["name"] == "attr")
+        .unwrap();
+    assert_eq!(column["per_key"], true);
+    let members = products["families"][0]["members"].as_array().unwrap();
+    assert_eq!(products["families"][0]["prefix"], "attr");
+    let member = |key: &str| members.iter().find(|m| m["key"] == key).unwrap().clone();
+    assert_eq!(member("t_power")["hint"], "number (kW)");
+    assert_eq!(member("t_dial")["hint"], "min..max (mm)");
+    assert_eq!(member("t_mount")["hint"], "wall | floor");
+    assert_eq!(member("t_power")["label"], "Power");
+
+    // A technical sheet: one column per specification. A new product gets its attributes too.
+    let csv =
+        "code,name,vat_rate,attr_t_power,attr_t_dial,attr_t_outdoor,attr_t_note,attr_t_mount\n\
+               UNIT-200,,,\"0,55\",300..600,yes, IP65 housing ,wall\n\
+               P-ATTR,Attributed,21,1.5,,false,,\n";
+    let dry = run(&app, "products", csv, Value::Null, true).await;
+    assert_eq!(errors(&dry), vec![]);
+    assert!(!attributes(&app, UNIT_200)
+        .await
+        .iter()
+        .any(|a| a.0 == "t_power"));
+    let job = run(&app, "products", csv, Value::Null, false).await;
+    assert_eq!(errors(&job), vec![]);
+    assert_eq!(counts(&job), (1, 1, 0));
+    assert_eq!(
+        attributes(&app, UNIT_200).await,
+        [
+            attr("kept", "text", "as it was", ""),
+            attr("t_dial", "range", "300..600", "mm"),
+            attr("t_mount", "text", "wall", ""),
+            attr("t_note", "text", "IP65 housing", ""),
+            attr("t_outdoor", "boolean", "true", ""),
+            attr("t_power", "number", "0.55", "kW"),
+        ]
+    );
+    let new_id: String =
+        sqlx::query_scalar("SELECT id::text FROM products.products WHERE code = 'P-ATTR'")
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert_eq!(
+        attributes(&app, &new_id).await,
+        [
+            attr("t_outdoor", "boolean", "false", ""),
+            attr("t_power", "number", "1.5", "kW"),
+        ]
+    );
+
+    // The same file again changes nothing, and neither does the export, which has one column
+    // per defined key that occurs.
+    let job = run(&app, "products", csv, Value::Null, false).await;
+    assert_eq!(counts(&job), (0, 0, 2));
+    let exported = export(&app, "products").await;
+    let header = exported.lines().next().unwrap();
+    assert!(
+        header.ends_with("attr_t_dial,attr_t_mount,attr_t_note,attr_t_outdoor,attr_t_power"),
+        "{header}"
+    );
+    assert!(!header.contains("attr_kept"), "no definition, no column");
+    let job = run(&app, "products", &exported, Value::Null, false).await;
+    assert_eq!(errors(&job), vec![]);
+    assert_eq!(
+        (job["created"].as_i64(), job["updated"].as_i64()),
+        (Some(0), Some(0))
+    );
+
+    // A blank cell removes the attribute; a column that is not in the file leaves it.
+    let job = run(
+        &app,
+        "products",
+        "code,attr_t_power,attr_t_note\nUNIT-200,0.75,\n",
+        Value::Null,
+        false,
+    )
+    .await;
+    assert_eq!(errors(&job), vec![]);
+    assert_eq!(counts(&job), (0, 1, 0));
+    let after = attributes(&app, UNIT_200).await;
+    assert!(after.contains(&attr("t_power", "number", "0.75", "kW")));
+    assert!(!after.iter().any(|a| a.0 == "t_note"));
+    assert!(after.contains(&attr("t_dial", "range", "300..600", "mm")));
+    assert!(after.contains(&attr("kept", "text", "as it was", "")));
+
+    // A mapping names the attribute fields for a supplier's own column names.
+    let job = run(
+        &app,
+        "products",
+        "Art,Leistung\nUNIT-200,2.2\n",
+        json!([{"column": "Art", "field": "code"}, {"column": "Leistung", "field": "attr_t_power"}]),
+        false,
+    )
+    .await;
+    assert_eq!(errors(&job), vec![]);
+    assert!(attributes(&app, UNIT_200)
+        .await
+        .contains(&attr("t_power", "number", "2.2", "kW")));
+
+    // Values are checked as the definition says.
+    let job = run(
+        &app,
+        "products",
+        "code,attr_t_power,attr_t_dial,attr_t_outdoor,attr_t_mount\n\
+         UNIT-200,strong,600..300,maybe,ceiling\n",
+        Value::Null,
+        true,
+    )
+    .await;
+    assert!(has_error(&job, 2, "attr_t_power", "not a number"), "{job}");
+    assert!(has_error(&job, 2, "attr_t_dial", "lower bound"), "{job}");
+    assert!(has_error(&job, 2, "attr_t_outdoor", ""), "{job}");
+    assert!(
+        has_error(&job, 2, "attr_t_mount", "not one of the options"),
+        "{job}"
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_attribute_column_needs_a_definition(db: PgPool) {
+    let app = setup(db).await;
+    let file = upload(&app, "f.csv", "code,attr_t_undefined\nUNIT-200,1\n").await;
+    let (status, job) = call(
+        &app,
+        ADMIN,
+        Method::POST,
+        "/api/v1/imports/jobs",
+        Some(json!({"file_id": file, "entity": "products", "columns": null, "dry_run": true})),
+    )
+    .await;
+    let text = job.to_string();
+    assert!(
+        text.contains("no active product attribute is defined for attr_t_undefined"),
+        "{status}: {text}"
+    );
+    assert_ne!(job["status"], "done", "{job}");
+
+    // Not a key at all: an unknown column, as any other.
+    let job = run(
+        &app,
+        "products",
+        "code,attr_Bad-Key\nUNIT-200,1\n",
+        Value::Null,
+        true,
+    )
+    .await;
+    assert!(
+        has_error(&job, 1, "attr_bad-key", "unknown column"),
+        "{job}"
+    );
+}
+
+// ---------------------------------------------------------------------------------------------
 // Zone prices
 // ---------------------------------------------------------------------------------------------
 

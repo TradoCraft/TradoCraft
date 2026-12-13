@@ -76,6 +76,7 @@ class MappingEditor extends ConsumerWidget {
     // The plain columns, and of a per-language family the member this file column names.
     // The field already chosen for the column (e.g. `name_fr` from a saved mapping for a file
     // column named otherwise) is always offered, so the list shows what will be applied.
+    final hints = keyedMembers(entity);
     List<String> fieldOptions(int i) {
       final options = columnFieldOptions(entity, preview.columns[i]);
       final chosen = s.fields[i];
@@ -112,6 +113,7 @@ class MappingEditor extends ConsumerWidget {
               child: Text(
                 [
                   name,
+                  if (hints[name] case final hint?) '· $hint',
                   if (keys.contains(name)) '(${l.impKeyBadge})',
                   if (required.contains(name)) '*',
                 ].join(' '),

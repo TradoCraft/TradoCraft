@@ -75,6 +75,46 @@ pub(crate) fn family_field(column: &ImportColumn, header: &str) -> Option<String
     (code.len() == 2 && code.chars().all(|c| c.is_ascii_lowercase())).then_some(h)
 }
 
+/// The members of the keyed family `column` (`attr_kw`, `attr_ip`, ...) with what a person
+/// calls each and how a cell is written; none for another column.
+pub(crate) fn keyed_members(
+    entity: &ImportDescription,
+    column: &ImportColumn,
+) -> Vec<(String, String)> {
+    if !column.per_key {
+        return Vec::new();
+    }
+    entity
+        .families
+        .iter()
+        .filter(|f| f.prefix == column.name)
+        .flat_map(|f| f.members.iter())
+        .map(|m| {
+            (
+                format!("{}_{}", column.name, m.key),
+                format!("{} \u{2014} {}", m.label, m.hint),
+            )
+        })
+        .collect()
+}
+
+/// The member of a keyed family that the file column `header` names: by its field name
+/// (`attr_kw`), or by the key or the label alone (`kw`, `Power`), as a technical sheet has them.
+pub(crate) fn keyed_field(entity: &ImportDescription, header: &str) -> Option<String> {
+    let h = normalize_name(header);
+    entity.columns.iter().filter(|c| c.per_key).find_map(|c| {
+        entity
+            .families
+            .iter()
+            .filter(|f| f.prefix == c.name)
+            .flat_map(|f| f.members.iter())
+            .find(|m| {
+                h == format!("{}_{}", c.name, m.key) || h == m.key || h == normalize_name(&m.label)
+            })
+            .map(|m| format!("{}_{}", c.name, m.key))
+    })
+}
+
 /// Offers the translation field of the language named at the end of a file column, even
 /// when the source uses another prefix (e.g. `product_name_fr` can map to `name_fr`).
 fn family_option(column: &ImportColumn, header: &str, languages: &[String]) -> Option<String> {
@@ -96,7 +136,12 @@ fn is_field(entity: &ImportDescription, field: &str) -> bool {
         || entity
             .columns
             .iter()
-            .any(|c| c.name == field || family_field(c, field).is_some())
+            .any(|c| (!c.per_key && c.name == field) || family_field(c, field).is_some())
+        || entity.columns.iter().any(|c| {
+            keyed_members(entity, c)
+                .iter()
+                .any(|(name, _)| name == field)
+        })
 }
 
 /// File columns paired with the field of the same name; a repeated header name is paired once.
@@ -111,9 +156,12 @@ pub(crate) fn same_name_fields(
             let field = entity
                 .columns
                 .iter()
-                .find(|c| !c.per_language && normalize_name(&c.name) == normalize_name(h))
+                .find(|c| {
+                    !c.per_language && !c.per_key && normalize_name(&c.name) == normalize_name(h)
+                })
                 .map(|c| c.name.clone())
-                .or_else(|| entity.columns.iter().find_map(|c| family_field(c, h)))?;
+                .or_else(|| entity.columns.iter().find_map(|c| family_field(c, h)))
+                .or_else(|| keyed_field(entity, h))?;
             if used.contains(&field) {
                 return None;
             }
@@ -328,7 +376,7 @@ pub(crate) fn check_mapping(
         unmapped: entity
             .columns
             .iter()
-            .filter(|c| !c.per_language && !seen.contains(&c.name.as_str()))
+            .filter(|c| !c.per_language && !c.per_key && !seen.contains(&c.name.as_str()))
             .map(|c| c.name.clone())
             .collect(),
         unmapped_required: entity
@@ -1486,7 +1534,7 @@ fn FixedValues(w: Wizard, entity: ImportDescription) -> impl IntoView {
     let mut columns = entity
         .columns
         .into_iter()
-        .filter(|column| !column.per_language)
+        .filter(|column| !column.per_language && !column.per_key)
         .collect::<Vec<_>>();
     if entity.external_refs {
         for field in EXTERNAL_REF_FIELDS {
@@ -1496,6 +1544,7 @@ fn FixedValues(w: Wizard, entity: ImportDescription) -> impl IntoView {
                     kind: ColumnKind::Text,
                     required: false,
                     per_language: false,
+                    per_key: false,
                 });
             }
         }
@@ -1919,18 +1968,31 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                         .cloned();
                     let select_id = format!("admin-import-field-{i}");
                     // A per-language family is offered as the member the file column names.
+                    // A per-language family is offered as the member the file column names, a
+                    // keyed family as all its members.
                     let options: Vec<ImportColumn> = entity
                         .columns
                         .iter()
-                        .filter_map(|c| {
-                            if !c.per_language {
-                                return Some(c.clone());
+                        .flat_map(|c| {
+                            if c.per_key {
+                                return keyed_members(&entity, c)
+                                    .into_iter()
+                                    .map(|(name, _)| ImportColumn { name, ..c.clone() })
+                                    .collect::<Vec<_>>();
                             }
-                            family_option(c, col, &languages).map(|name| ImportColumn {
-                                name,
-                                ..c.clone()
-                            })
+                            if !c.per_language {
+                                return vec![c.clone()];
+                            }
+                            family_option(c, col, &languages)
+                                .map(|name| ImportColumn { name, ..c.clone() })
+                                .into_iter()
+                                .collect()
                         })
+                        .collect();
+                    let hints: std::collections::HashMap<String, String> = entity
+                        .columns
+                        .iter()
+                        .flat_map(|c| keyed_members(&entity, c))
                         .collect();
                     let offered: Vec<String> = options.iter().map(|c| c.name.clone()).collect();
                     let key_column = entity.key_column.clone();
@@ -1965,6 +2027,9 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                                         }
                                         if c.required {
                                             label.push_str(" *");
+                                        }
+                                        if let Some(hint) = hints.get(&name) {
+                                            label = format!("{name}: {hint}");
                                         }
                                         view! {
                                             <option value=name selected=move || w.fields.with(|f| f.get(i).cloned().flatten().as_deref() == Some(name_sel.as_str()))>
@@ -2568,6 +2633,7 @@ mod tests {
             kind: ColumnKind::Text,
             required,
             per_language: false,
+            per_key: false,
         };
         ImportDescription {
             key: "customers".into(),
@@ -2578,6 +2644,7 @@ mod tests {
             columns: vec![col("code", true), col("name", true), col("city", false)],
             required_any: vec![],
             external_refs: false,
+            families: Vec::new(),
         }
     }
 
@@ -2810,6 +2877,54 @@ mod tests {
     }
 
     #[test]
+    fn a_keyed_family_offers_its_members_and_pairs_technical_columns() {
+        use tradocraft_api_client::imports::{ColumnFamily, FamilyMember};
+        let mut e = entity();
+        e.columns.push(ImportColumn {
+            name: "attr".into(),
+            kind: ColumnKind::Text,
+            required: false,
+            per_language: false,
+            per_key: true,
+        });
+        e.families = vec![ColumnFamily {
+            prefix: "attr".into(),
+            members: vec![FamilyMember {
+                key: "kw".into(),
+                label: "Power".into(),
+                hint: "number (kW)".into(),
+            }],
+        }];
+        let attr = e.columns.last().unwrap().clone();
+        assert_eq!(
+            keyed_members(&e, &attr),
+            vec![(
+                "attr_kw".to_string(),
+                "Power \u{2014} number (kW)".to_string()
+            )]
+        );
+        // By field name, by key and by label; an undefined key is not a field.
+        for header in ["attr_kw", "KW", " power "] {
+            assert_eq!(
+                keyed_field(&e, header).as_deref(),
+                Some("attr_kw"),
+                "{header}"
+            );
+        }
+        assert_eq!(keyed_field(&e, "attr_ip"), None);
+        assert!(is_field(&e, "attr_kw"));
+        assert!(!is_field(&e, "attr_ip"));
+        assert!(!is_field(&e, "attr"));
+        let header: Vec<String> = vec!["Power".into(), "attr_kw".into()];
+        let paired = same_name_fields(&header, &e);
+        assert_eq!(
+            paired,
+            vec![Some("attr_kw".to_string()), None],
+            "paired once"
+        );
+    }
+
+    #[test]
     fn a_per_language_family_takes_the_member_the_file_names() {
         let mut e = entity();
         e.columns.push(ImportColumn {
@@ -2817,6 +2932,7 @@ mod tests {
             kind: ColumnKind::Text,
             required: false,
             per_language: true,
+            per_key: false,
         });
         let family = e.columns.last().unwrap().clone();
         assert_eq!(family_field(&family, " Name_FR "), Some("name_fr".into()));

@@ -365,15 +365,18 @@ async fn fetch_job(db: &PgPool, company_id: Uuid, id: Uuid) -> AppResult<ImportJ
 /// The entities the caller may import, with their columns.
 #[utoipa::path(get, path = "/imports/entities", tag = "imports", operation_id = "list_import_entities",
     responses((status = 200, body = Vec<ImportDescription>), (status = 403, body = ErrorBody)))]
-async fn list_entities(user: CurrentUser) -> AppResult<Json<Vec<ImportDescription>>> {
+async fn list_entities(
+    State(state): State<AppState>,
+    user: CurrentUser,
+) -> AppResult<Json<Vec<ImportDescription>>> {
     admin(&user)?;
-    Ok(Json(
-        registry::entities()
-            .into_iter()
-            .filter(|e| user.can(e.write_permission()))
-            .map(|e| e.describe().clone())
-            .collect(),
-    ))
+    let mut out = Vec::new();
+    for entity in registry::entities() {
+        if user.can(entity.write_permission()) {
+            out.push(entity.describe_for(&state.db, &user).await?);
+        }
+    }
+    Ok(Json(out))
 }
 
 /// An export of the entity in the columns of its import (`format` csv, xlsx or ods): what an

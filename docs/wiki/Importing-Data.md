@@ -96,6 +96,8 @@ An export of an entity imports back as everything `unchanged`, which makes expor
    | 8 | `open_quotations` and `open_sales_orders` | customers (quotations need commercial terms for the company), products |
    | 9 | `open_helpdesk_tickets` | customers |
 
+   A supplier's catalogue with technical data is loaded from the one file with three saved mappings: `products` (new products, the supplier's code as `external_id`, and each specification column mapped to an `attr_<key>` field), then `supplier_products`, then `supplier_prices`. See [[Import-Entity-Reference]].
+
 5. Spot-check in the app: counts, a few customers, products with prices, stock per location, an open order and a ticket.
 6. Keep the files and reports with the project notes.
 

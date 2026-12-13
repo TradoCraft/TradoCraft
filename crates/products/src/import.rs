@@ -6,6 +6,9 @@
 //! any ISO 639-1 code) are part of the file (ADR 0100): they read and write
 //! `products.product_translations`.
 //!
+//! The attributes of a product (`attr_<key>` for any attribute definition of scope `product`)
+//! are part of the file too (ADR 0110): see [`crate::attribute_import`].
+//!
 //! Not part of the file: the standard cost (permissioned, set in the product form). The zone
 //! prices are an entity of their own (`zone_prices`, ADR 0100).
 
@@ -20,14 +23,15 @@ use sqlx::{PgConnection, PgPool};
 use tradocraft_core::csv_io::{self, ImportParams, ImportReport};
 use tradocraft_core::error::ErrorBody;
 use tradocraft_core::import::{
-    self, BinaryFile, Cell, CellValue, Cells, Column, ColumnKind, ExportParams, ExportTable,
-    ImportEntity, Importable, Row, Table,
+    self, AuditEvent, BinaryFile, Cell, CellValue, Cells, Column, ColumnFamily, ColumnKind,
+    ExportParams, ExportTable, ImportEntity, Importable, Row, Table,
 };
 use tradocraft_core::{AppError, AppResult, AppState, CurrentUser, Permission};
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
 
+use crate::attribute_import::{self, FileAttributes};
 use crate::{
     barcode, check_packaging, check_service_conversion, insert_product, update_product_row,
     Product, ProductInput, SELECT_PRODUCT, SELECT_PRODUCT_LOCKABLE,
@@ -35,7 +39,7 @@ use crate::{
 
 /// The columns, in export order. `code` is the key; the others are optional in an import file.
 /// `required` means a new product needs a value.
-const COLUMNS: [Column; 27] = [
+const COLUMNS: [Column; 28] = [
     Column::new("code", ColumnKind::Code, true),
     Column::new("name", ColumnKind::Text, true),
     Column::new("description", ColumnKind::Text, false),
@@ -63,6 +67,7 @@ const COLUMNS: [Column; 27] = [
     Column::new("included_in_turnover", ColumnKind::Boolean, false),
     Column::per_language(NAME, ColumnKind::Text),
     Column::per_language(DESCRIPTION, ColumnKind::Text),
+    Column::per_key(attribute_import::ATTR, ColumnKind::Text),
 ];
 
 /// The prefixes of the translation columns `name_<code>` and `description_<code>`.
@@ -89,6 +94,7 @@ pub struct Translation {
 pub struct StoredProduct {
     product: Product,
     translations: BTreeMap<String, Translation>,
+    attributes: attribute_import::Stored,
 }
 
 /// What one row writes: the product, and the translations of the languages the row sets (the
@@ -96,6 +102,8 @@ pub struct StoredProduct {
 pub struct ProductChange {
     input: ProductInput,
     translations: BTreeMap<String, Translation>,
+    /// The attributes the row sets or removes; already compared with what is stored.
+    attributes: attribute_import::Changes,
 }
 
 /// The translation a row asks for in one language, or None when the row leaves it as it is.
@@ -180,6 +188,27 @@ async fn write_translations(
         .await?;
     }
     Ok(())
+}
+
+/// Writes the attribute changes of one product. The definitions are read again for the units:
+/// `create` and `update` have no access to the run's context.
+async fn write_attributes(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    id: Uuid,
+    changes: &attribute_import::Changes,
+) -> AppResult<()> {
+    if changes.is_empty() {
+        return Ok(());
+    }
+    let columns: Vec<String> = changes
+        .keys()
+        .map(|k| attribute_import::column(k))
+        .collect();
+    FileAttributes::of(conn, user.company_id, &columns)
+        .await?
+        .write(conn, id, changes)
+        .await
 }
 
 /// One product as the cells of an export row, in [`COLUMNS`] order.
@@ -321,6 +350,8 @@ pub struct ProductContext {
     vat_rules: Vec<tradocraft_core::vat_rates::CountryVatRate>,
     /// The languages with a name or description column in the file.
     languages: Vec<String>,
+    /// The attribute columns of the file.
+    attributes: FileAttributes,
 }
 
 /// The products as an importable entity.
@@ -378,11 +409,13 @@ impl Importable for Products {
             "SELECT barcode, code FROM products.products WHERE barcode = ANY($1)",
         )
         .bind(&barcodes)
-        .fetch_all(conn)
+        .fetch_all(&mut *conn)
         .await?
         .into_iter()
         .collect();
+        let attributes = FileAttributes::of(conn, user.company_id, &table.columns).await?;
         Ok(ProductContext {
+            attributes,
             families,
             categories,
             barcode_owner,
@@ -418,15 +451,18 @@ impl Importable for Products {
         );
         let ids: Vec<Uuid> = products.iter().map(|p| p.id).collect();
         let mut translations = load_translations(conn, &ids).await?;
+        let mut attributes = attribute_import::load(conn, &ids).await?;
         Ok(products
             .into_iter()
             .map(|p| {
                 let t = translations.remove(&p.id).unwrap_or_default();
+                let a = attributes.remove(&p.id).unwrap_or_default();
                 (
                     p.code.clone(),
                     StoredProduct {
                         product: p,
                         translations: t,
+                        attributes: a,
                     },
                 )
             })
@@ -447,6 +483,7 @@ impl Importable for Products {
         cells: &mut Cells<'_>,
     ) -> AppResult<ProductChange> {
         let stored_translations = current.map(|c| &c.translations);
+        let stored_attributes = current.map(|c| &c.attributes);
         let current = current.map(|c| &c.product);
         let ProductContext {
             families,
@@ -456,6 +493,7 @@ impl Importable for Products {
             company_country,
             vat_rules,
             languages,
+            attributes,
         } = context;
         let before = cells.error_count();
         // Start from the stored values (or the API defaults) and overlay the columns of the file.
@@ -687,9 +725,11 @@ impl Importable for Products {
                 translations.insert(language.clone(), t);
             }
         }
+        let attributes = attributes.plan(cells, stored_attributes);
         Ok(ProductChange {
             input,
             translations,
+            attributes,
         })
     }
 
@@ -699,6 +739,31 @@ impl Importable for Products {
                 .translations
                 .iter()
                 .all(|(language, t)| stored.translations.get(language) == Some(t))
+            && change.attributes.is_empty()
+    }
+
+    fn audit_event(id: Uuid, key: &str, change: &ProductChange, created: bool) -> AuditEvent {
+        let mut data = serde_json::Map::new();
+        if created {
+            data.insert(Self::KEY_COLUMN.to_string(), key.into());
+        }
+        if !change.attributes.is_empty() {
+            let keys: Vec<&str> = change.attributes.keys().map(String::as_str).collect();
+            data.insert("attributes".into(), keys.into());
+        }
+        AuditEvent {
+            entity: Self::AUDIT_ENTITY,
+            id,
+            action: if created { "created" } else { "updated" },
+            data,
+        }
+    }
+
+    async fn family_members(pool: &PgPool, user: &CurrentUser) -> AppResult<Vec<ColumnFamily>> {
+        let mut conn = pool.acquire().await?;
+        Ok(vec![
+            attribute_import::family(&mut conn, user.company_id).await?,
+        ])
     }
 
     async fn create(
@@ -708,7 +773,8 @@ impl Importable for Products {
         change: &ProductChange,
     ) -> AppResult<()> {
         insert_product(conn, id, user.company_id, &change.input, false).await?;
-        write_translations(conn, id, &change.translations).await
+        write_translations(conn, id, &change.translations).await?;
+        write_attributes(conn, user, id, &change.attributes).await
     }
 
     async fn update(
@@ -718,7 +784,8 @@ impl Importable for Products {
         change: &ProductChange,
     ) -> AppResult<()> {
         update_product_row(conn, id, user.company_id, &change.input, false).await?;
-        write_translations(conn, id, &change.translations).await
+        write_translations(conn, id, &change.translations).await?;
+        write_attributes(conn, user, id, &change.attributes).await
     }
 
     async fn export(pool: &PgPool, user: &CurrentUser) -> AppResult<ExportTable> {
@@ -749,16 +816,36 @@ impl Importable for Products {
         languages.dedup();
         let mut header: Vec<String> = COLUMNS
             .iter()
-            .filter(|c| !c.per_language)
+            .filter(|c| !c.per_language && !c.per_key)
             .map(|c| c.name.to_string())
             .collect();
         for language in &languages {
             header.push(format!("{NAME}_{language}"));
             header.push(format!("{DESCRIPTION}_{language}"));
         }
+        // One column per defined attribute key that occurs, sorted by key. An attribute without
+        // an active definition is left out (an import could not read it back).
+        let attributes = attribute_import::load(&mut conn, &ids).await?;
+        let defined = attribute_import::family(&mut conn, user.company_id).await?;
+        let mut keys: Vec<&str> = defined
+            .members
+            .iter()
+            .map(|m| m.key.as_str())
+            .filter(|k| attributes.values().any(|a| a.contains_key(*k)))
+            .collect();
+        keys.sort_unstable();
+        header.extend(keys.iter().map(|k| attribute_import::column(k)));
         let rows = products
             .iter()
-            .map(|p| export_row(p, translations.get(&p.id), &languages))
+            .map(|p| {
+                let mut row = export_row(p, translations.get(&p.id), &languages);
+                let stored = attributes.get(&p.id);
+                row.extend(
+                    keys.iter()
+                        .map(|k| attribute_import::export_cell(stored.and_then(|a| a.get(*k)))),
+                );
+                row
+            })
             .collect();
         Ok(ExportTable { header, rows })
     }
