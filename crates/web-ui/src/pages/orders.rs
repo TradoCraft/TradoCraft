@@ -11,6 +11,9 @@ use crate::api::ConnectionMode;
 use crate::components::async_ops::live_client;
 use crate::state::AppContext;
 
+/// Rows per list page.
+const PAGE_SIZE: i64 = 50;
+
 #[derive(Debug, Clone, PartialEq)]
 struct OrderTab {
     instance_id: u64,
@@ -144,6 +147,8 @@ pub fn OrdersPage() -> impl IntoView {
 
     let search = RwSignal::new(String::new());
     let status_filter = RwSignal::new(String::new());
+    // First row of the page shown; reset to 0 when the search or status filter changes.
+    let offset = RwSignal::new(0_i64);
 
     let loading = RwSignal::new(false);
     let error = RwSignal::new(Option::<String>::None);
@@ -203,8 +208,8 @@ pub fn OrdersPage() -> impl IntoView {
         let params = ListOrdersParams {
             q: (!q.trim().is_empty()).then_some(q),
             status: (!status.trim().is_empty()).then_some(status),
-            limit: Some(50),
-            offset: Some(0),
+            limit: Some(PAGE_SIZE),
+            offset: Some(offset.get()),
             ..ListOrdersParams::default()
         };
         fetch_orders(session.connection, params);
@@ -317,13 +322,19 @@ pub fn OrdersPage() -> impl IntoView {
                                 type="search"
                                 placeholder="Search order, quote, customer or PO ref..."
                                 prop:value=move || search.get()
-                                on:input=move |ev| search.set(event_target_value(&ev))
+                                on:input=move |ev| {
+                                    offset.set(0);
+                                    search.set(event_target_value(&ev));
+                                }
                             />
                             <select
                                 data-target="orders-status-filter"
                                 class="tc-select"
                                 prop:value=move || status_filter.get()
-                                on:change=move |ev| status_filter.set(event_target_value(&ev))
+                                on:change=move |ev| {
+                                    offset.set(0);
+                                    status_filter.set(event_target_value(&ev));
+                                }
                             >
                                 <option value="">"All statuses"</option>
                                 <option value="draft">"Draft"</option>
@@ -416,6 +427,11 @@ pub fn OrdersPage() -> impl IntoView {
                                 </tbody>
                             </table>
                         </div>
+                        {move || {
+                            let total = total.get();
+                            (total > PAGE_SIZE || offset.get() > 0)
+                                .then(|| super::phase2::pager(offset, PAGE_SIZE, total))
+                        }}
                     </div>
 
                     {move || active_tab_id.get().map(move |current_tab_id| {
