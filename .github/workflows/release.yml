@@ -48,8 +48,17 @@ jobs:
       - id: commit
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-  docker-backend:
+  # Known vulnerabilities, committed secrets and licences of the tagged commit, and its SBOM. The image
+  # jobs and the release wait for it, so nothing is published from a commit that fails these checks.
+  security:
     needs: release-info
+    uses: ./.github/workflows/security.yml
+    with:
+      ref: ${{ needs.release-info.outputs.sha }}
+      version: ${{ needs.release-info.outputs.tag }}
+
+  docker-backend:
+    needs: [release-info, security]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -88,7 +97,7 @@ jobs:
         run: cosign sign --yes "${IMAGE}@${DIGEST}"
 
   docker-web:
-    needs: release-info
+    needs: [release-info, security]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -158,7 +167,7 @@ jobs:
       version: ${{ needs.release-info.outputs.version }}
 
   release:
-    needs: [release-info, docker-backend, docker-web, windows-app, windows-demo]
+    needs: [release-info, security, docker-backend, docker-web, windows-app, windows-demo]
     runs-on: ubuntu-latest
     permissions:
       contents: write   # create the GitHub Release
@@ -177,6 +186,10 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: tradocraft-demo-windows-x64
+          path: dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: sbom
           path: dist
       - name: Prepare docker-compose.yml
         # The default of TRADOCRAFT_VERSION becomes X.Y.Z@sha256:...: without the variable, Compose runs
@@ -224,7 +237,7 @@ jobs:
       - name: Checksums and signature
         working-directory: dist
         run: |
-          sha256sum tradocraft-windows-x64.zip docker-compose.yml tradocraft-demo-windows-x64* > SHA256SUMS
+          sha256sum tradocraft-windows-x64.zip docker-compose.yml tradocraft-demo-windows-x64* tradocraft.cdx.json > SHA256SUMS
           cat SHA256SUMS
           # Keyless: the signature is bound to this workflow's GitHub OIDC identity and logged in
           # the public Rekor transparency log. SHA256SUMS.sigstore.json holds signature, certificate
@@ -277,6 +290,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ needs.release-info.outputs.tag }}
         run: |
-          gh release create "$RELEASE_TAG" --verify-tag dist/tradocraft-windows-x64.zip dist/docker-compose.yml dist/tradocraft-demo-windows-x64* dist/SHA256SUMS dist/SHA256SUMS.sigstore.json \
+          gh release create "$RELEASE_TAG" --verify-tag dist/tradocraft-windows-x64.zip dist/docker-compose.yml dist/tradocraft-demo-windows-x64* dist/tradocraft.cdx.json dist/SHA256SUMS dist/SHA256SUMS.sigstore.json \
             --title "TradoCraft $RELEASE_TAG" \
-            --notes "For the offline Windows demo, extract the demo ZIP or run the per-user setup EXE. For Docker, set POSTGRES_PASSWORD in a .env file next to docker-compose.yml, then run docker compose up -d. Verify downloads with SHA256SUMS and cosign (docs/RELEASING.md). Open http://localhost:8088 for the Web UI, or extract the Windows x64 zip and connect to http://localhost:8080. Docker Desktop runs PostgreSQL and the prebuilt backend with Typst."
+            --notes "For the offline Windows demo, extract the demo ZIP or run the per-user setup EXE. For Docker, set POSTGRES_PASSWORD in a .env file next to docker-compose.yml, then run docker compose up -d. Verify downloads with SHA256SUMS and cosign (docs/RELEASING.md); tradocraft.cdx.json is the software bill of materials. Open http://localhost:8088 for the Web UI, or extract the Windows x64 zip and connect to http://localhost:8080. Docker Desktop runs PostgreSQL and the prebuilt backend with Typst."

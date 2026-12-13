@@ -78,13 +78,15 @@ The API is described by `api/openapi.json` (served at `/api-docs/openapi.json`) 
 5. Tag the merge commit and push the tag:
    `git tag -s vX.Y.Z -m "TradoCraft X.Y.Z" && git push origin vX.Y.Z`
    (use `-a` instead of `-s` if you have no signing key for git).
-6. The `Release` workflow then builds all parts from the one commit the tag names: it pushes
-   `tradocraft-backend` and `tradocraft-web` to GHCR tagged `X.Y.Z` and signs each image by digest;
-   builds the Windows app and the portable demo; writes the packaged `docker-compose.yml` with both
-   images pinned by digest and smoke-tests it; writes `SHA256SUMS` and signs it; checks that the tag
+6. The `Release` workflow then builds all parts from the one commit the tag names. First it runs the
+   checks of `security.yml` on that commit (known vulnerabilities, committed secrets, licences) and
+   writes the software bill of materials `tradocraft.cdx.json`; nothing is pushed or published if a
+   check fails. It then pushes `tradocraft-backend` and `tradocraft-web` to GHCR tagged `X.Y.Z` and
+   signs each image by digest; builds the Windows app and the portable demo; writes the packaged
+   `docker-compose.yml` with both images pinned by digest and smoke-tests it; writes `SHA256SUMS` and signs it; checks that the tag
    still names the commit it built; moves the `X.Y` image tags to the new images if this is the newest
-   patch release of its minor; and creates the GitHub Release with all files. Only one run per tag
-   runs at a time.
+   patch release of its minor; and creates the GitHub Release with all files, the SBOM included (it is
+   also listed in `SHA256SUMS`). Only one run per tag runs at a time.
 7. Check the release page, make sure both GHCR packages are public, and verify the signatures (below).
 8. Android builds are released by their own workflow; see
    [app/android/SIGNING.md](../app/android/SIGNING.md) for the signing keys and procedure.

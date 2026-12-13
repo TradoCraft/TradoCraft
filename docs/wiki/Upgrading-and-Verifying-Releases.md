@@ -16,7 +16,7 @@ Database migrations only move forward. **There is no supported downgrade.** Goin
 
 ## Verify a download
 
-Releases are signed with [cosign](https://docs.sigstore.dev/cosign/overview/) in keyless mode: the release workflow proves its identity to Sigstore and the signatures are logged in the public Rekor log. There is no key to manage. Images are signed by digest; `SHA256SUMS` is signed as a file and its bundle `SHA256SUMS.sigstore.json` is attached to the release. The release files are `docker-compose.yml`, `tradocraft-windows-x64.zip`, the Windows demo files, `SHA256SUMS` and `SHA256SUMS.sigstore.json`.
+Releases are signed with [cosign](https://docs.sigstore.dev/cosign/overview/) in keyless mode: the release workflow proves its identity to Sigstore and the signatures are logged in the public Rekor log. There is no key to manage. Images are signed by digest; `SHA256SUMS` is signed as a file and its bundle `SHA256SUMS.sigstore.json` is attached to the release. The release files are `docker-compose.yml`, `tradocraft-windows-x64.zip`, the Windows demo files, the software bill of materials `tradocraft.cdx.json` (CycloneDX), `SHA256SUMS` and `SHA256SUMS.sigstore.json`.
 
 **Prerequisite:** `cosign` installed.
 
