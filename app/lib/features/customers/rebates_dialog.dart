@@ -23,6 +23,9 @@ class RebatesDialog extends ConsumerStatefulWidget {
 class _RebatesDialogState extends ConsumerState<RebatesDialog> {
   List<CustomerRebate>? _rebates;
 
+  /// Why the list could not be read; shown with a retry instead of a spinner that never stops.
+  String? _loadError;
+
   @override
   void initState() {
     super.initState();
@@ -30,11 +33,16 @@ class _RebatesDialogState extends ConsumerState<RebatesDialog> {
   }
 
   Future<void> _load() async {
-    final list = await ref
-        .read(apiProvider)
-        .crm
-        .listRebates(id: widget.customer.id);
-    if (mounted) setState(() => _rebates = list);
+    if (_loadError != null) setState(() => _loadError = null);
+    try {
+      final list = await ref
+          .read(apiProvider)
+          .crm
+          .listRebates(id: widget.customer.id);
+      if (mounted) setState(() => _rebates = list);
+    } catch (e) {
+      if (mounted) setState(() => _loadError = errorMessage(e));
+    }
   }
 
   String _period(CustomerRebate r) {
@@ -53,7 +61,21 @@ class _RebatesDialogState extends ConsumerState<RebatesDialog> {
       title: Text(context.l10n.rebatesOf(c.name)),
       content: SizedBox(
         width: 620,
-        child: list == null
+        child: list == null && _loadError != null
+            ? Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _loadError!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+                  TextButton(onPressed: _load, child: Text(context.l10n.retry)),
+                ],
+              )
+            : list == null
             ? const LinearProgressIndicator()
             : Column(
                 mainAxisSize: MainAxisSize.min,

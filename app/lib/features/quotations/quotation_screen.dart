@@ -733,6 +733,12 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
   /// Sends the draft. While the shipping cost is still to be quoted the server answers 409; people
   /// who may override that (logistics) are offered "send anyway", others see the message.
   Future<void> _send(bool canOverride) async {
+    // The server sends the stored version: save the edits on screen first, and send nothing when
+    // that fails (the error or conflict notice is shown and the edits stay).
+    if (_form.dirty) {
+      await _save();
+      if (!mounted || _form.dirty || _form.error != null) return;
+    }
     // Sending is never blocked by marked options; the user is only told afterwards.
     final marked = _markedCount;
     await _doSend(canOverride);
@@ -2038,17 +2044,17 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
           ? () => _openReadOnlyRemarksDialog(l)
           : null,
       extra: singleLine ? null : _remarkText(l),
-        quantity: Text('${number(l.quantity)} ${l.unit}'),
-        listPrice: Text(money(l.listUnitPrice, currency: currency)),
-        rebate: _rebateText(l),
-        discount: Text(
-          l.nonDiscountable
-              ? context.l10n.pricingNet
-              : '${number(l.lineDiscountPercent)} %',
-        ),
-        netPrice: money(l.netUnitPrice, currency: currency),
-        total: money(l.lineTotal, currency: currency),
-      );
+      quantity: Text('${number(l.quantity)} ${l.unit}'),
+      listPrice: Text(money(l.listUnitPrice, currency: currency)),
+      rebate: _rebateText(l),
+      discount: Text(
+        l.nonDiscountable
+            ? context.l10n.pricingNet
+            : '${number(l.lineDiscountPercent)} %',
+      ),
+      netPrice: money(l.netUnitPrice, currency: currency),
+      total: money(l.lineTotal, currency: currency),
+    );
   }
 
   /// Tells the salesperson that logistics still has to price the shipment (or has done so).
@@ -2223,7 +2229,10 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
                           0,
                           Padding(
                             padding: EdgeInsets.only(left: 16.0 * r.level),
-                            child: Text(r.code, overflow: TextOverflow.ellipsis),
+                            child: Text(
+                              r.code,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                         ),
                         cell(
@@ -2242,7 +2251,8 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
                                   ),
                                 Flexible(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Text(

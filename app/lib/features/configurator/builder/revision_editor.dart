@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/api.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/app_icons.dart';
+import '../../../shared/live_record_watcher.dart';
 import 'common.dart';
 import 'draft.dart';
 import 'editor_state.dart';
@@ -347,11 +348,13 @@ class _RevisionEditorScreenState extends ConsumerState<RevisionEditorScreen>
             Expanded(
               child: ReadOnlyScope(
                 readOnly: s.readOnly,
+                // No edits while saving or activating: activation replaces the draft with the
+                // server's answer, so an edit made meanwhile would be dropped.
                 child: TabBarView(
                   controller: _tabs,
                   physics: const NeverScrollableScrollPhysics(),
                   children: [for (final t in EditorTab.values) tab(t)],
-                ),
+                ).lockRecordEditing(s.busy),
               ),
             ),
           ],

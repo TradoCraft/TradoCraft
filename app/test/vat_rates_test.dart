@@ -13,10 +13,7 @@ import 'package:tradocraft_app/shared/vat_field.dart';
 
 import 'fake_http.dart';
 
-Map<String, Object?> _meForCountry(
-  String countryCode,
-  List<String> perms,
-) => {
+Map<String, Object?> _meForCountry(String countryCode, List<String> perms) => {
   ...meJson(perms),
   'company': {
     ...(meJson(perms)['company']! as Map<String, Object?>),
@@ -45,11 +42,7 @@ Map<String, Object?> _vatRuleJson({
   'updated_at': '2026-01-01T00:00:00Z',
 };
 
-Future<void> _pumpHost(
-  WidgetTester tester,
-  FakeHttp http,
-  Widget child,
-) async {
+Future<void> _pumpHost(WidgetTester tester, FakeHttp http, Widget child) async {
   tester.view.physicalSize = const Size(1400, 1800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -300,10 +293,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('vat-rate-add')));
       await tester.pumpAndSettle();
 
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Rate (%)'),
-        '12',
-      );
+      await tester.enterText(find.widgetWithText(TextField, 'Rate (%)'), '12');
       await tester.tap(find.widgetWithText(FilledButton, 'Save'));
       await tester.pumpAndSettle();
 
@@ -380,7 +370,9 @@ void main() {
       );
 
       // Switching category to Reduced updates preview badge to 5,5 %.
-      await tester.tap(find.widgetWithText(DropdownButtonFormField<String>, 'Standard'));
+      await tester.tap(
+        find.widgetWithText(DropdownButtonFormField<String>, 'Standard'),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Reduced').last);
       await tester.pumpAndSettle();
@@ -392,10 +384,7 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Code'),
-        'SOL-FR',
-      );
+      await tester.enterText(find.widgetWithText(TextField, 'Code'), 'SOL-FR');
       await tester.enterText(
         find.widgetWithText(TextField, 'Name'),
         'French Panel',
@@ -416,7 +405,8 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Save'));
       await tester.pumpAndSettle();
 
-      final sent = http.bodies['POST /api/v1/products']! as Map<String, Object?>;
+      final sent =
+          http.bodies['POST /api/v1/products']! as Map<String, Object?>;
       expect(sent['vat_category'], 'reduced');
       expect(sent['vat_rate_override'], '10');
       expect(sent['vat_rate'], '10');
@@ -537,8 +527,14 @@ void main() {
         find.byKey(const ValueKey('opportunity-building-year')),
         '1995',
       );
+      // A double click creates one opportunity.
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
       await tester.tap(find.widgetWithText(FilledButton, 'Save'));
       await tester.pumpAndSettle();
+      expect(
+        http.requests.where((r) => r == 'POST /api/v1/opportunities'),
+        hasLength(1),
+      );
 
       final sent =
           http.bodies['POST /api/v1/opportunities']! as Map<String, Object?>;
@@ -550,10 +546,8 @@ void main() {
       (tester) async {
         String previewRegime = 'domestic';
         final http = FakeHttp({
-          'GET /api/v1/me': (_) => _meForCountry('BE', [
-            'quotations.read',
-            'quotations.write',
-          ]),
+          'GET /api/v1/me': (_) =>
+              _meForCountry('BE', ['quotations.read', 'quotations.write']),
           'GET /api/v1/quotations/q1': (_) => {
             'id': 'q1',
             'company_id': 'co',
@@ -700,8 +694,9 @@ void main() {
                     {'vat_rate': '21', 'base': '3686.00', 'vat': '774.06'},
                   ],
             'subtotal': '3686.00',
-            'vat_total':
-                previewRegime == 'domestic_reverse_charge' ? '0.00' : '774.06',
+            'vat_total': previewRegime == 'domestic_reverse_charge'
+                ? '0.00'
+                : '774.06',
             'total': previewRegime == 'domestic_reverse_charge'
                 ? '3686.00'
                 : '4460.06',

@@ -1,4 +1,3 @@
-
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,7 +12,12 @@ import 'price_lists_api.dart';
 /// Result of one file of a generation: [path] when it was written to a folder, [error] when it
 /// failed (the other files carry on).
 class GeneratedFile {
-  const GeneratedFile(this.entry, {this.path, this.error, this.cancelled = false});
+  const GeneratedFile(
+    this.entry, {
+    this.path,
+    this.error,
+    this.cancelled = false,
+  });
   final ExportPlanEntry entry;
   final String? path;
   final String? error;
@@ -40,7 +44,11 @@ Future<List<GeneratedFile>> generateFiles({
     onProgress?.call(i, e);
     try {
       final bytes = await render(e);
-      final r = await export.save(e.relativePath, bytes, baseFolder: baseFolder);
+      final r = await export.save(
+        e.relativePath,
+        bytes,
+        baseFolder: baseFolder,
+      );
       out.add(GeneratedFile(e, path: r.path, cancelled: !r.saved));
     } catch (err) {
       out.add(GeneratedFile(e, error: errorMessage(err)));
@@ -75,7 +83,8 @@ List<PlanZone> groupPlan(List<ExportPlanEntry> plan) {
 typedef FolderPicker = Future<String?> Function();
 
 final folderPickerProvider = Provider<FolderPicker>(
-  (_) => () => getDirectoryPath(),
+  (_) =>
+      () => getDirectoryPath(),
 );
 
 /// Whether the platform can write into a chosen folder (desktop).
@@ -242,7 +251,9 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
             value: _state([for (final v in z.languages.values) ...v]),
             onChanged: _running
                 ? null
-                : (v) => _toggle([for (final x in z.languages.values) ...x], v == true),
+                : (v) => _toggle([
+                    for (final x in z.languages.values) ...x,
+                  ], v == true),
           ),
           for (final lang in z.languages.entries) ...[
             Padding(
@@ -254,7 +265,9 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
                 controlAffinity: ListTileControlAffinity.leading,
                 title: Text(languageName(lang.key)),
                 value: _state(lang.value),
-                onChanged: _running ? null : (v) => _toggle(lang.value, v == true),
+                onChanged: _running
+                    ? null
+                    : (v) => _toggle(lang.value, v == true),
               ),
             ),
             for (final i in lang.value)
@@ -283,6 +296,9 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
     final l = context.l10n;
     final results = _results!;
     final failed = results.where((r) => r.error != null).toList();
+    final cancelled = results
+        .where((r) => r.error == null && r.cancelled)
+        .toList();
     final written = results.where((r) => r.ok).length;
     final folder = _usedFolder;
     final theme = Theme.of(context);
@@ -306,6 +322,12 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
               '${r.entry.relativePath}: ${r.error}',
               style: TextStyle(color: theme.colorScheme.error),
             ),
+          ),
+        // Saves the person cancelled are named too, so the count adds up.
+        for (final r in cancelled)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text('${r.entry.relativePath}: ${l.plGenCancelled}'),
           ),
       ],
     );
@@ -356,7 +378,9 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
                   children: [
                     Expanded(
                       child: Text(
-                        folder == null ? l.plGenDownloads : l.plGenTargetFolder(folder),
+                        folder == null
+                            ? l.plGenDownloads
+                            : l.plGenTargetFolder(folder),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -393,7 +417,9 @@ class _GenerateDialogState extends ConsumerState<GenerateDialog> {
                   ),
                   Text(
                     l.plGenProgress(
-                      _done + 1 > _selected.length ? _selected.length : _done + 1,
+                      _done + 1 > _selected.length
+                          ? _selected.length
+                          : _done + 1,
                       _selected.length,
                       _current?.relativePath ?? '',
                     ),

@@ -7,6 +7,7 @@ import '../../app/api.dart';
 import '../../shared/actions.dart';
 import '../../shared/decimal_field.dart';
 import '../../shared/format.dart';
+import '../../shared/live_record_watcher.dart';
 import '../../shared/search_picker.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
@@ -32,6 +33,12 @@ class _EditOp {
   final TextEditingController setup;
   final TextEditingController run;
   final String notes;
+
+  void dispose() {
+    name.dispose();
+    setup.dispose();
+    run.dispose();
+  }
 }
 
 /// An editable line of a draft BOM.
@@ -56,6 +63,11 @@ class _EditLine {
   final String unit;
   final DecimalInputController quantity;
   final DecimalInputController scrap;
+
+  void dispose() {
+    quantity.dispose();
+    scrap.dispose();
+  }
 }
 
 /// Bill of materials of a product: revisions, editing the draft, activation and explosion.
@@ -89,6 +101,9 @@ class _BomTabState extends ConsumerState<BomTab> {
   final _explodeQty = DecimalInputController(text: '1');
   Explosion? _explosion;
   bool _loading = true;
+
+  /// A save or activation is under way; the editor is locked meanwhile.
+  bool _saving = false;
   int _loadGeneration = 0;
   String? _error;
 
@@ -158,6 +173,7 @@ class _BomTabState extends ConsumerState<BomTab> {
       setState(() {
         _routingLoadedFor = bomId;
         _routingFailed = false;
+        _dropOps(_ops);
         _ops
           ..clear()
           ..addAll(
@@ -183,10 +199,45 @@ class _BomTabState extends ConsumerState<BomTab> {
     }
   }
 
+  /// Disposes the controllers of rows taken off the screen, once their fields are gone.
+  void _dropLines(Iterable<_EditLine> lines) {
+    final gone = [...lines];
+    if (gone.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final l in gone) {
+        l.dispose();
+      }
+    });
+  }
+
+  void _dropOps(Iterable<_EditOp> ops) {
+    final gone = [...ops];
+    if (gone.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final o in gone) {
+        o.dispose();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    for (final l in _lines) {
+      l.dispose();
+    }
+    for (final o in _ops) {
+      o.dispose();
+    }
+    _notes.dispose();
+    _explodeQty.dispose();
+    super.dispose();
+  }
+
   void _setBom(Bom? bom) {
     // The routing belongs to the revision: it stays when the same revision is shown again (after
     // a save) and is loaded when another one is.
     if (bom?.id != _bom?.id) {
+      _dropOps(_ops);
       _ops.clear();
       _routingDirty = false;
       _routingLoadedFor = null;
@@ -194,6 +245,7 @@ class _BomTabState extends ConsumerState<BomTab> {
     }
     _bom = bom;
     _notes.text = bom?.notes ?? '';
+    _dropLines(_lines);
     _lines
       ..clear()
       ..addAll(
@@ -211,9 +263,21 @@ class _BomTabState extends ConsumerState<BomTab> {
   }
 
   Future<void> _select(String id) async {
-    final bom = await _api.engineering.getBom(id: id);
-    setState(() => _setBom(bom));
-    await _loadRouting(bom.id);
+    // A later choice (or reload) wins over an answer that arrives late.
+    final generation = ++_loadGeneration;
+    try {
+      final bom = await _api.engineering.getBom(id: id);
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        _setBom(bom);
+        _error = null;
+      });
+      await _loadRouting(bom.id);
+    } catch (e) {
+      if (mounted && generation == _loadGeneration) {
+        setState(() => _error = errorMessage(e));
+      }
+    }
   }
 
   Future<void> _newRevision() async {
@@ -227,7 +291,23 @@ class _BomTabState extends ConsumerState<BomTab> {
     if (ok) await _load(select: created!.id);
   }
 
-  Future<bool> _saveDraft() async {
+  /// Runs [action] with the editor locked, so nothing changes on screen between taking the
+  /// payload and showing the server's answer (which replaces the lines and notes).
+  Future<bool> _whileSaving(Future<bool> Function() action) async {
+    if (_saving) return false;
+    setState(() => _saving = true);
+    try {
+      return await action();
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<bool> _saveDraft() => _whileSaving(_doSaveDraft);
+
+  /// Saves the routing, the lines and the notes; true only when all of it went to the revision
+  /// that is still shown.
+  Future<bool> _doSaveDraft() async {
     // Everything this save needs is taken now: the user may pick another revision while the
     // requests are under way, and the lines, the notes and the routing must all go to this one.
     final bomId = _bom!.id;
@@ -265,8 +345,9 @@ class _BomTabState extends ConsumerState<BomTab> {
       ),
       success: context.l10n.draftSaved,
     );
-    if (ok && mounted && _bom?.id == bomId) setState(() => _setBom(saved));
-    return ok;
+    if (!ok || !mounted || _bom?.id != bomId) return false;
+    setState(() => _setBom(saved));
+    return true;
   }
 
   Future<bool> _saveRouting(String bomId) async {
@@ -321,16 +402,20 @@ class _BomTabState extends ConsumerState<BomTab> {
   }
 
   Future<void> _activate() async {
-    if (!await _saveDraft()) return;
-    if (!mounted) return;
-    final ok = await runAction(
-      context,
-      () => _api.engineering.activateBom(id: _bom!.id),
-      success: context.l10n.revisionActivated,
-    );
-    if (ok) {
+    final bomId = _bom!.id;
+    var activated = false;
+    await _whileSaving(() async {
+      if (!await _doSaveDraft() || !mounted) return false;
+      activated = await runAction(
+        context,
+        () => _api.engineering.activateBom(id: bomId),
+        success: context.l10n.revisionActivated,
+      );
+      return activated;
+    });
+    if (activated && mounted) {
       _explosion = null;
-      await _load(select: _bom!.id);
+      await _load(select: bomId);
     }
   }
 
@@ -379,6 +464,8 @@ class _BomTabState extends ConsumerState<BomTab> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        // The revision choice, the lines and the notes are locked while saving: the answer
+        // replaces them. The routing counts its own edits and stays open.
         if (_error != null)
           Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
         Wrap(
@@ -442,7 +529,7 @@ class _BomTabState extends ConsumerState<BomTab> {
               ),
             ],
           ],
-        ),
+        ).lockRecordEditing(_saving),
         if (_bom != null) ...[
           const SizedBox(height: 8),
           if (!_isDraft)
@@ -453,7 +540,10 @@ class _BomTabState extends ConsumerState<BomTab> {
               style: theme.textTheme.bodySmall,
             ),
           const SizedBox(height: 8),
-          _linesTable(theme, editable: canWrite && _isDraft),
+          _linesTable(
+            theme,
+            editable: canWrite && _isDraft,
+          ).lockRecordEditing(_saving),
           if (canWrite && _isDraft) ...[
             const SizedBox(height: 8),
             Align(
@@ -491,14 +581,14 @@ class _BomTabState extends ConsumerState<BomTab> {
                   ),
                 ),
               ),
-            ),
+            ).lockRecordEditing(_saving),
             const SizedBox(height: 8),
             TextField(
               controller: _notes,
               decoration: InputDecoration(
                 labelText: context.l10n.revisionNotes,
               ),
-            ),
+            ).lockRecordEditing(_saving),
           ],
         ],
         if (_bom != null && _canSeeRouting)
@@ -714,7 +804,7 @@ class _BomTabState extends ConsumerState<BomTab> {
                               key: ValueKey('op-remove-$i'),
                               tooltip: l.remove,
                               onPressed: () => setState(() {
-                                _ops.removeAt(i);
+                                _dropOps([_ops.removeAt(i)]);
                                 _touchRouting();
                               }),
                               icon: const Icon(AppIcons.close),
@@ -736,9 +826,7 @@ class _BomTabState extends ConsumerState<BomTab> {
                 ? null
                 : () => setState(() {
                     _ops.add(
-                      _EditOp(
-                        centreId: centres.firstWhere((w) => w.active).id,
-                      ),
+                      _EditOp(centreId: centres.firstWhere((w) => w.active).id),
                     );
                     _touchRouting();
                   }),
@@ -844,7 +932,8 @@ class _BomTabState extends ConsumerState<BomTab> {
               editable
                   ? IconButton(
                       tooltip: context.l10n.removeLine,
-                      onPressed: () => setState(() => _lines.removeAt(i)),
+                      onPressed: () =>
+                          setState(() => _dropLines([_lines.removeAt(i)])),
                       icon: const Icon(AppIcons.close),
                     )
                   : const SizedBox.shrink(),

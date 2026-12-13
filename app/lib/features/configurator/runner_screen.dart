@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
+import '../../shared/live_record_watcher.dart';
 import '../../shared/search_picker.dart';
 import 'runner_state.dart';
 import 'widgets/field_widgets.dart';
@@ -184,7 +185,9 @@ class _RunnerScreenState extends ConsumerState<RunnerScreen>
         ? null
         : lineAt(lines, _selectedLine!);
 
-    final form = RunnerForm(view: view);
+    // No input while saving or quoting: the quotation is made from the stored inputs, so an
+    // edit made meanwhile would be left out of it.
+    final form = RunnerForm(view: view).lockRecordEditing(s.busy);
     final issuesPanel = IssuesPanel(
       issues: issues,
       onTap: (i) => _focusIssue(i, wide),
@@ -320,7 +323,7 @@ class _RunnerScreenState extends ConsumerState<RunnerScreen>
                       isDense: true,
                     ),
                     onChanged: _notifier.setName,
-                  ),
+                  ).lockRecordEditing(s.busy),
                 ),
                 if (s.customerId != null)
                   InputChip(
@@ -343,7 +346,7 @@ class _RunnerScreenState extends ConsumerState<RunnerScreen>
                                 .listCustomers(q: q, limit: 20))
                             .items,
                     onSelected: (c) => _notifier.setCustomer(c.id, c.name),
-                  ),
+                  ).lockRecordEditing(s.busy),
                 ),
                 if (s.dirty)
                   Text(

@@ -396,6 +396,8 @@ class FakeApi implements HttpClientAdapter {
           );
         }
         json = _quotation(status, configured: configured);
+      case 'POST /api/v1/quotations/$_quotationId/send':
+        json = _quotation('sent', configured: configured);
       case 'POST /api/v1/quotations/$_quotationId/convert':
         json = {
           'created_at': '2026-11-06T09:00:00Z',
@@ -678,18 +680,19 @@ bool _isCurrentStep(WidgetTester tester, String value) {
 }
 
 void main() {
-  testWidgets('the status bar shows the quotation lifecycle and its current step', (
-    tester,
-  ) async {
-    await _pump(tester, 'sent');
-    expect(find.byType(FormStatusBar), findsOneWidget);
-    for (final v in ['draft', 'sent', 'accepted']) {
-      expect(find.byKey(ValueKey('status-$v')), findsOneWidget);
-    }
-    expect(find.byKey(const ValueKey('status-rejected')), findsNothing);
-    expect(_isCurrentStep(tester, 'sent'), isTrue);
-    expect(_isCurrentStep(tester, 'draft'), isFalse);
-  });
+  testWidgets(
+    'the status bar shows the quotation lifecycle and its current step',
+    (tester) async {
+      await _pump(tester, 'sent');
+      expect(find.byType(FormStatusBar), findsOneWidget);
+      for (final v in ['draft', 'sent', 'accepted']) {
+        expect(find.byKey(ValueKey('status-$v')), findsOneWidget);
+      }
+      expect(find.byKey(const ValueKey('status-rejected')), findsNothing);
+      expect(_isCurrentStep(tester, 'sent'), isTrue);
+      expect(_isCurrentStep(tester, 'draft'), isFalse);
+    },
+  );
 
   testWidgets('a rejected quotation is shown off the path in the status bar', (
     tester,
@@ -699,7 +702,9 @@ void main() {
     expect(_isCurrentStep(tester, 'rejected'), isTrue);
   });
 
-  testWidgets('the site baseline is a smart button of the form', (tester) async {
+  testWidgets('the site baseline is a smart button of the form', (
+    tester,
+  ) async {
     await _pumpLinkedQuotation(tester, []);
     final button = find.byKey(const ValueKey('quotation-site-baseline'));
     expect(button, findsOneWidget);
@@ -878,7 +883,9 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.tap(
       find.byWidgetPredicate(
-        (w) => w.key is ValueKey && '${(w.key as ValueKey).value}'.startsWith('opp-'),
+        (w) =>
+            w.key is ValueKey &&
+            '${(w.key as ValueKey).value}'.startsWith('opp-'),
       ),
     );
     await tester.pumpAndSettle();
@@ -993,26 +1000,29 @@ void main() {
     expect(find.byKey(const ValueKey('baseline-edit-b1')), findsNothing);
   });
 
-  testWidgets('catalogue results appear before their site suitability arrives', (
-    tester,
-  ) async {
-    final fake = await _pumpLinkedQuotation(tester, []);
-    final gate = fake.productMatchesGate = Completer<void>();
-    final picker = find.widgetWithText(TextField, 'Add product');
-    await tester.ensureVisible(picker);
-    await tester.enterText(picker, 'COAT');
-    await tester.pumpAndSettle();
+  testWidgets(
+    'catalogue results appear before their site suitability arrives',
+    (tester) async {
+      final fake = await _pumpLinkedQuotation(tester, []);
+      final gate = fake.productMatchesGate = Completer<void>();
+      final picker = find.widgetWithText(TextField, 'Add product');
+      await tester.ensureVisible(picker);
+      await tester.enterText(picker, 'COAT');
+      await tester.pumpAndSettle();
 
-    expect(fake.matchedProductIds, 'p2');
-    expect(find.text('COAT-PROT · Corrosion protection'), findsOneWidget);
-    gate.complete();
-    await tester.pumpAndSettle();
-    final result = find.text('COAT-PROT · Corrosion protection · Not suitable');
-    expect(result, findsOneWidget);
-    await tester.tap(result);
-    await tester.pumpAndSettle();
-    expect(fake.requests, contains('GET /api/v1/products/p2/options'));
-  });
+      expect(fake.matchedProductIds, 'p2');
+      expect(find.text('COAT-PROT · Corrosion protection'), findsOneWidget);
+      gate.complete();
+      await tester.pumpAndSettle();
+      final result = find.text(
+        'COAT-PROT · Corrosion protection · Not suitable',
+      );
+      expect(result, findsOneWidget);
+      await tester.tap(result);
+      await tester.pumpAndSettle();
+      expect(fake.requests, contains('GET /api/v1/products/p2/options'));
+    },
+  );
 
   testWidgets('product search stays selectable if site matching fails', (
     tester,
@@ -1129,6 +1139,47 @@ void main() {
     expect(line['production_remark'], 'Weld first');
   });
 
+  testWidgets('Mark as Sent saves unsaved edits first', (tester) async {
+    final fake = await _pump(tester, 'draft');
+    await tester.tap(find.byKey(const ValueKey('line-remarks-$_productId')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('customer-remark-$_productId')),
+      'Call first',
+    );
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mark as sent'));
+    await tester.pumpAndSettle();
+    final put = fake.requests.indexOf('PUT /api/v1/quotations/$_quotationId');
+    final send = fake.requests.indexOf(
+      'POST /api/v1/quotations/$_quotationId/send',
+    );
+    expect(put, isNonNegative);
+    expect(send, greaterThan(put));
+  });
+
+  testWidgets('Mark as Sent sends nothing when saving the edits fails', (
+    tester,
+  ) async {
+    final fake = await _pump(tester, 'draft');
+    fake.conflictOnSave = true;
+    await tester.tap(find.byKey(const ValueKey('line-remarks-$_productId')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('customer-remark-$_productId')),
+      'Call first',
+    );
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mark as sent'));
+    await tester.pumpAndSettle();
+    expect(
+      fake.requests,
+      isNot(contains('POST /api/v1/quotations/$_quotationId/send')),
+    );
+  });
+
   testWidgets('the remark history has three scopes and fills the field', (
     tester,
   ) async {
@@ -1179,14 +1230,18 @@ void main() {
     );
   });
 
-  testWidgets('two-line quotation layout shows remarks inline when configured', (
-    tester,
-  ) async {
-    await _pump(tester, 'draft', singleLine: false);
-    expect(find.text('Production remark'), findsOneWidget);
-    expect(find.text('Customer remark'), findsOneWidget);
-    expect(find.byKey(const ValueKey('line-remarks-$_productId')), findsNothing);
-  });
+  testWidgets(
+    'two-line quotation layout shows remarks inline when configured',
+    (tester) async {
+      await _pump(tester, 'draft', singleLine: false);
+      expect(find.text('Production remark'), findsOneWidget);
+      expect(find.text('Customer remark'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('line-remarks-$_productId')),
+        findsNothing,
+      );
+    },
+  );
 
   testWidgets('configured draft keeps its structure in preview and save', (
     tester,
@@ -1293,7 +1348,8 @@ void main() {
       final f = FocusManager.instance.primaryFocus;
       return f?.context?.findAncestorWidgetOfExactType<EditableText>() == null
           ? null
-          : f!.context!.findAncestorWidgetOfExactType<EditableText>()!
+          : f!.context!
+                .findAncestorWidgetOfExactType<EditableText>()!
                 .controller
                 .text;
     }
@@ -1390,10 +1446,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.enterText(
-      find.byType(TextField).last,
-      'Autosave note',
-    );
+    await tester.enterText(find.byType(TextField).last, 'Autosave note');
     await tester.pump();
     expect(
       fake.requests.where((r) => r == 'PUT /api/v1/quotations/$_quotationId'),
