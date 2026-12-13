@@ -37,8 +37,9 @@ Commands:
                                with WAL archiving off
   help                         This text
 
-Connection: DATABASE_URL (environment, --database-url or the config file) names the server, the
-user and the application database (for the migration check). The user needs the REPLICATION
+Connection: DATABASE_URL (environment, the config file or --database-url, which takes no password:
+use ~/.pgpass or PGPASSWORD) names the server, the user and the application database (for the
+migration check). The user needs the REPLICATION
 attribute (a superuser has it) and pg_hba.conf must allow it a replication connection.
 Config file: --config FILE, $BACKUPCTL_CONFIG, ./.env or the repository .env (only known keys are
 read; the file is never sourced).
@@ -81,13 +82,23 @@ load_config() {
   done <"$file"
 }
 
+# A password given as an argument is visible in the process list and the shell history.
+refuse_url_password() {
+  local rest="${1#*://}" query=""
+  if [[ "$rest" == *\?* ]]; then query="&${rest#*\?}"; rest="${rest%%\?*}"; fi
+  if [[ ( "$rest" == *@* && "${rest%@*}" == *:* ) || "$query" == *"&password="* ]]; then
+    die "--database-url must not contain a password (it would show in the process list and the shell history): leave it out and use ~/.pgpass or PGPASSWORD, or put DATABASE_URL in the config file"
+  fi
+  return 0
+}
+
 CONFIG_FILE="${BACKUPCTL_CONFIG:-}"
 ARGS=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --config) CONFIG_FILE="${2:-}"; shift 2 ;;
     --dir) export BACKUP_DIR="${2:-}"; shift 2 ;;
-    --database-url) export DATABASE_URL="${2:-}"; shift 2 ;;
+    --database-url) refuse_url_password "${2:-}"; export DATABASE_URL="${2:-}"; shift 2 ;;
     *) ARGS+=("$1"); shift ;;
   esac
 done
@@ -452,6 +463,16 @@ unpack() {
   fi
 }
 
+# Connection settings inherited from the shell (PGHOSTADDR, PGSERVICE, PGSSLMODE, ...) are for the
+# source server: PGHOSTADDR would even win over the socket directory of the restored copy.
+clear_libpq_env() {
+  local v
+  for v in $(compgen -e); do
+    [[ "$v" =~ ^PG[A-Z]+$ ]] && unset "$v"
+  done
+  return 0
+}
+
 # Configuration files that a packaged server (Debian, RHEL) keeps outside the data directory.
 ensure_conf() {
   local data="$1"
@@ -477,6 +498,7 @@ cmd_verify() {
   find_pg_bin "$(( $(info_get "$id" server_version_num) / 10000 ))"
   local work data sock user db ok=1 started=0
   work="$(mktemp -d "${TMPDIR:-/tmp}/backupctl.XXXXXX")"
+  work="$(cd "$work" && pwd)"
   data="$work/data"
   sock="$work"
   user="$(info_get "$id" user)"
@@ -490,10 +512,12 @@ cmd_verify() {
     ensure_conf "$data"
     # Only this run can connect: no TCP listener, a socket in the private work directory, and an
     # hba file of its own. WAL archiving is off so the copy never writes into the live archive.
+    # data_directory is pinned as well: a postgresql.conf from the backup may name the source's.
     printf 'local all all trust\n' >"$work/pg_hba.conf"
+    clear_libpq_env
     info "starting PostgreSQL on the restored copy (crash recovery replays the backup's WAL)"
     if "$PG_BIN/pg_ctl" -D "$data" -l "$work/postgres.log" -w -t 600 -o \
-      "-c listen_addresses='' -c port=5432 -c unix_socket_directories='$sock' -c hba_file='$work/pg_hba.conf' -c archive_mode=off" \
+      "-c data_directory='$data' -c listen_addresses='' -c port=5432 -c unix_socket_directories='$sock' -c hba_file='$work/pg_hba.conf' -c archive_mode=off" \
       start >/dev/null; then
       started=1
     else
@@ -610,15 +634,18 @@ EOF
     return 0
   fi
   ensure_conf "$target"
-  # A drill copy: loopback only, its own socket directory, and never archiving WAL.
+  # A drill copy: its own data directory (whatever a postgresql.conf from the backup says),
+  # loopback only, its own socket directory, and never archiving WAL.
+  target="$(cd "$target" && pwd)"
   "$PG_BIN/pg_ctl" -D "$target" -l "$target/restore-drill.log" -w -t 600 -o \
-    "-c listen_addresses='127.0.0.1' -c port=$port -c unix_socket_directories='$target' -c archive_mode=off" \
+    "-c data_directory='$target' -c listen_addresses='127.0.0.1' -c port=$port -c unix_socket_directories='$target' -c archive_mode=off" \
     start >/dev/null || { tail -n 20 "$target/restore-drill.log" >&2 || true; die "PostgreSQL did not start on $target"; }
   cat <<EOF
 backupctl: the restored copy runs on 127.0.0.1:$port (same users and passwords as the source).
   Clone it into a test environment (outbound mail off, credentials scrubbed):
-    scripts/envctl --database-url postgresql://$(info_get "$id" user):PASSWORD@127.0.0.1:$port/postgres \\
+    scripts/envctl --database-url postgresql://$(info_get "$id" user)@127.0.0.1:$port/postgres \\
       clone $(info_get "$id" database) restore_drill --kind test
+  (envctl reads the password from ~/.pgpass or PGPASSWORD.)
   Stop it:  $PG_BIN/pg_ctl -D $target stop
 EOF
 }

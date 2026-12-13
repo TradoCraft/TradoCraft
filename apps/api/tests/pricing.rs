@@ -748,3 +748,53 @@ async fn planned_prices_can_be_corrected_or_replaced_but_prices_in_effect_cannot
     .await;
     assert_eq!(status, StatusCode::NO_CONTENT);
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn out_of_range_quantities_prices_and_rounding_steps_are_refused(db: PgPool) {
+    let app = setup(db).await;
+    // Quantities and entered prices beyond what the columns hold are a validation error, not an
+    // arithmetic overflow that drops the connection.
+    let huge = "79228162514264337593543950335";
+    for body in [
+        json!({ "customer_id": ALPHA, "lines": [line(PUMP, huge)] }),
+        json!({ "customer_id": ALPHA, "lines": [line(PUMP, "100000000000000")] }),
+        json!({ "customer_id": ALPHA, "lines": [
+            { "product_id": UNIT_200, "quantity": "1000000", "unit_price": huge }
+        ]}),
+    ] {
+        let (status, e) = call(
+            &app,
+            SALES,
+            Method::POST,
+            "/api/v1/pricing/preview",
+            Some(body),
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{e}");
+        assert!(e["message"].as_str().unwrap().contains("too large"), "{e}");
+    }
+
+    // Prices are stored with 4 decimals, so a finer rounding step is refused.
+    let from = (tradocraft_core::today() + chrono::Duration::days(30)).to_string();
+    let body = json!({ "family_id": PUMPS, "kind": "percent", "value": "5", "rounding": "0.00003", "valid_from": from });
+    let (status, e) = call(
+        &app,
+        ADMIN,
+        Method::POST,
+        "/api/v1/prices/bulk/preview",
+        Some(body),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{e}");
+    assert!(e["message"].as_str().unwrap().contains("4 decimals"), "{e}");
+    let body = json!({ "family_id": PUMPS, "kind": "percent", "value": "5", "rounding": "0.0005", "valid_from": from });
+    let (status, e) = call(
+        &app,
+        ADMIN,
+        Method::POST,
+        "/api/v1/prices/bulk/preview",
+        Some(body),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{e}");
+}

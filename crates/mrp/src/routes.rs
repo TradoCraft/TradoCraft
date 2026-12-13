@@ -356,8 +356,8 @@ async fn convert_proposal(
         let supplier = input.supplier_id.or(p.supplier_id).ok_or_else(|| {
             AppError::Validation("the product has no preferred supplier: choose one".into())
         })?;
-        let price: Option<(Decimal, String)> = sqlx::query_as(
-            "SELECT unit_price, supplier_product_code FROM purchasing.supplier_products
+        let price: Option<(Decimal, String, String)> = sqlx::query_as(
+            "SELECT unit_price, supplier_product_code, currency FROM purchasing.supplier_products
              WHERE company_id = $1 AND supplier_id = $2 AND product_id = $3",
         )
         .bind(user.company_id)
@@ -365,15 +365,26 @@ async fn convert_proposal(
         .bind(p.product_id)
         .fetch_optional(&mut *tx)
         .await?;
-        let unit_price = match &price {
-            Some((price, _)) => *price,
-            None => sqlx::query_scalar::<_, Option<Decimal>>(
-                "SELECT standard_cost FROM products.products WHERE id = $1",
-            )
-            .bind(p.product_id)
-            .fetch_one(&mut *tx)
-            .await?
-            .unwrap_or(Decimal::ZERO),
+        // The order is in the currency the price is in: the supplier product's own currency, or
+        // the company's for the standard cost. The supplier's default currency only applies to
+        // orders typed in by a buyer.
+        let (unit_price, currency) = match &price {
+            Some((price, _, currency)) => (*price, currency.clone()),
+            None => (
+                sqlx::query_scalar::<_, Option<Decimal>>(
+                    "SELECT standard_cost FROM products.products WHERE id = $1",
+                )
+                .bind(p.product_id)
+                .fetch_one(&mut *tx)
+                .await?
+                .unwrap_or(Decimal::ZERO),
+                sqlx::query_scalar::<_, String>(
+                    "SELECT currency::text FROM core.companies WHERE id = $1",
+                )
+                .bind(user.company_id)
+                .fetch_one(&mut *tx)
+                .await?,
+            ),
         };
         let po = tradocraft_purchasing::orders::create(
             &mut tx,
@@ -382,11 +393,11 @@ async fn convert_proposal(
                 supplier_id: supplier,
                 order_date: Some(tradocraft_core::today()),
                 expected_delivery_date: Some(p.need_date),
-                currency: None,
+                currency: Some(currency),
                 notes: Some(note),
                 lines: vec![tradocraft_purchasing::orders::NewPoLineInput {
                     product_id: p.product_id,
-                    supplier_product_code: price.map(|(_, c)| c).filter(|c| !c.is_empty()),
+                    supplier_product_code: price.map(|(_, c, _)| c).filter(|c| !c.is_empty()),
                     description: None,
                     quantity: p.quantity,
                     unit_price,

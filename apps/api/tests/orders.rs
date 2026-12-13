@@ -763,3 +763,101 @@ async fn customers_request_a_priority_change_and_staff_apply_or_dismiss_it(db: P
     let (_, d) = portal(&app, &jan, Method::GET, &format!("/orders/{oid}"), None).await;
     assert_eq!(d["order"]["open_priority_requests"], 0);
 }
+
+const SOFIE_ID: &str = "00000000-0000-7000-8000-000000000602";
+
+/// A ticket of the customer for `contact`, then linked to the order or the quotation.
+async fn link_ticket(app: &axum::Router, db: &PgPool, contact: &str, column: &str, target: &str) {
+    let (status, t) = call(
+        app,
+        SUPPORT,
+        Method::POST,
+        "/api/v1/tickets",
+        Some(json!({
+        "subject": "Order", "language": "nl", "customer_id": ALPHA, "contact_id": contact,
+        "body": "Please confirm", "category": "order_confirmation" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{t}");
+    let sql = match column {
+        "order_id" => "UPDATE helpdesk.tickets SET order_id = $1::uuid WHERE id = $2::uuid",
+        _ => "UPDATE helpdesk.tickets SET quotation_id = $1::uuid WHERE id = $2::uuid",
+    };
+    sqlx::query(sql)
+        .bind(target)
+        .bind(t["ticket"]["id"].as_str().unwrap())
+        .execute(db)
+        .await
+        .unwrap();
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_ticket_on_the_order_wins_over_a_newer_one_on_its_quotation(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let o = draft_order(&app, ALPHA, "1").await;
+    let oid = id(&o);
+    let qid = o["order"]["quotation_id"].as_str().unwrap().to_string();
+    link_ticket(&app, &db, JAN_ID, "order_id", &oid).await;
+    // Newer, but only linked to the quotation (its order_id is NULL).
+    link_ticket(&app, &db, SOFIE_ID, "quotation_id", &qid).await;
+    let s = send(&app, &oid).await;
+    assert_eq!(s["revisions"][0]["sent_to"], JAN);
+    let contact: uuid::Uuid =
+        sqlx::query_scalar("SELECT contact_id FROM sales.orders WHERE id = $1::uuid")
+            .bind(&oid)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert_eq!(
+        contact.to_string(),
+        JAN_ID,
+        "portal visibility follows the recipient"
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_contact_who_loses_the_order_while_requesting_a_priority_is_refused(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let sofie = portal_login(&app, &db, SOFIE).await;
+    let o = draft_order(&app, ALPHA, "1").await;
+    let oid = id(&o);
+    let qid = o["order"]["quotation_id"].as_str().unwrap().to_string();
+    link_ticket(&app, &db, SOFIE_ID, "quotation_id", &qid).await;
+    send(&app, &oid).await;
+    let (status, _) = portal(&app, &sofie, Method::GET, &format!("/orders/{oid}"), None).await;
+    assert_eq!(status, StatusCode::OK, "sent to Sofie (scope own)");
+
+    // Staff hold the order and give it to another contact while Sofie's request comes in.
+    let mut staff_tx = db.begin().await.unwrap();
+    sqlx::query("UPDATE sales.orders SET contact_id = $2::uuid WHERE id = $1::uuid")
+        .bind(&oid)
+        .bind(JAN_ID)
+        .execute(&mut *staff_tx)
+        .await
+        .unwrap();
+    let request = {
+        let (app, sofie, oid) = (app.clone(), sofie.clone(), oid.clone());
+        tokio::spawn(async move {
+            portal(
+                &app,
+                &sofie,
+                Method::POST,
+                &format!("/orders/{oid}/priority-requests"),
+                Some(json!({ "priority": "expedite", "message": "Needed by Friday" })),
+            )
+            .await
+        })
+    };
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    staff_tx.commit().await.unwrap();
+    let (status, r) = request.await.unwrap();
+    assert_eq!(status, StatusCode::NOT_FOUND, "{r}");
+    let n: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM sales.order_priority_requests WHERE order_id = $1::uuid",
+    )
+    .bind(&oid)
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!(n, 0);
+}

@@ -25,6 +25,7 @@ fn is_document_number(s: &str, prefix: char) -> bool {
 }
 
 /// Quotation numbers (`Q2026-00012`) mentioned in a text, in order of appearance, without duplicates.
+/// A number must stand on its own: no letter or digit directly before or after it.
 pub fn find_quotation_numbers(text: &str) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     let chars: Vec<char> = text.chars().collect();
@@ -35,7 +36,7 @@ pub fn find_quotation_numbers(text: &str) -> Vec<String> {
         let candidate: String = chars[i..].iter().take(11).collect();
         let after = chars.get(i + 11);
         if is_document_number(&candidate, 'Q')
-            && !after.is_some_and(|c| c.is_ascii_digit())
+            && !after.is_some_and(|c| c.is_alphanumeric())
             && !found.contains(&candidate)
         {
             found.push(candidate);
@@ -160,7 +161,7 @@ mod tests {
 
     #[test]
     fn finds_quotation_numbers() {
-        let text = "About Q2026-00012 rev 2 (and again Q2026-00012), not XQ2026-00099 or Q2026-000123, but Q2027-00001.";
+        let text = "About Q2026-00012 rev 2 (and again Q2026-00012), not XQ2026-00099, Q2026-000123 or Q2026-00034X, but Q2027-00001.";
         assert_eq!(
             find_quotation_numbers(text),
             vec!["Q2026-00012", "Q2027-00001"]

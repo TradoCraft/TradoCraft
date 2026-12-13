@@ -62,6 +62,9 @@ q tradocraft "CREATE TABLE _sqlx_migrations (version bigint PRIMARY KEY, success
   INSERT INTO files (body) SELECT decode(string_agg(md5(i::text || g::text), ''), 'hex')
     FROM generate_series(1, 3) g, generate_series(1, 200000) i GROUP BY g;"
 unset PGPASSWORD
+# A data directory named in postgresql.conf is copied into the backup; verify and the drill must
+# still start on their own copy (the server running here keeps the directory it started with).
+echo "data_directory = '$WORK/not-the-copy'" >>"$SRC/postgresql.conf"
 
 export BACKUPCTL_CONFIG=/dev/null BACKUP_DIR="$WORK/backups"
 export DATABASE_URL="postgresql://tradocraft:s3cret-Pw9@127.0.0.1:$PORT/tradocraft"
@@ -116,6 +119,10 @@ check "verify reports the point in time (2 users, not 3)" grep -q "companies 1, 
 check "verification recorded" grep -qx "verify_result=ok" "$BACKUP_DIR/$ID/backup.info"
 check "list shows the verification" bash -c "'$BACKUPCTL' list | grep '$ID' | grep -q ok"
 OUT="$("$BACKUPCTL" verify "$ID" --amcheck 2>&1)" && pass "verify --amcheck succeeds" || { fail "verify --amcheck succeeds"; echo "$OUT" >&2; }
+# Connection settings for the source in the shell must not lead the checks anywhere else
+# (192.0.2.1 is a documentation address: nothing answers there).
+OUT="$(PGHOSTADDR=192.0.2.1 PGCONNECT_TIMEOUT=3 PGSERVICE=backupctl_smoke_absent "$BACKUPCTL" verify "$ID" 2>&1)" \
+  && pass "verify ignores inherited PGHOSTADDR and PGSERVICE" || { fail "verify ignores inherited PGHOSTADDR and PGSERVICE"; echo "$OUT" >&2; }
 
 # --- a damaged archive is detected ---
 BAD="20200101T000000Z"
@@ -183,6 +190,9 @@ check "lost protection publishes no backup" bash -c "! find '$WORK/lost-lock' -n
 # --- configuration errors ---
 check "missing BACKUP_DIR fails" bash -c "! env -u BACKUP_DIR '$BACKUPCTL' list"
 check "bad retention value is refused" bash -c "! BACKUP_KEEP_DAILY=x '$BACKUPCTL' list"
+check "--database-url with a password is refused" bash -c "! '$BACKUPCTL' --database-url postgresql://u:pw@127.0.0.1/x list"
+check "--database-url with a password in the query is refused" bash -c "! '$BACKUPCTL' --database-url 'postgresql://u@127.0.0.1/x?sslmode=disable&password=pw' list"
+check "--database-url without a password is accepted" "$BACKUPCTL" --database-url "postgresql://tradocraft@127.0.0.1:$PORT/tradocraft" list
 
 echo
 if ((FAILS)); then echo "$FAILS check(s) failed"; exit 1; fi

@@ -12324,11 +12324,23 @@ abstract class AppLocalizations {
   /// **'Choose a destination location.'**
   String get purchReceiveLocationNeeded;
 
+  /// No description provided for @purchReceiveUnsettled.
+  ///
+  /// In en, this message translates to:
+  /// **'The receipt may have been booked. Book again to send the same receipt; it is not booked twice.'**
+  String get purchReceiveUnsettled;
+
   /// No description provided for @purchReceiptBooked.
   ///
   /// In en, this message translates to:
   /// **'Goods receipt {number} booked.'**
   String purchReceiptBooked(String number);
+
+  /// No description provided for @purchReceiptBookedAsFirstSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods receipt {number} was booked as first sent; the changes made since were not booked.'**
+  String purchReceiptBookedAsFirstSent(String number);
 
   /// No description provided for @purchOpenReceipt.
   ///

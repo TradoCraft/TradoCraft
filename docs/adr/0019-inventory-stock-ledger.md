@@ -80,7 +80,7 @@ tables below are explicit. The crate is `crates/inventory`, schema `inventory`, 
 ### Idempotency
 The move `id` is chosen by the client (like the work-log ids in field service). A retry with the
 same id and the same content (product, quantity, locations, lot, serial unit, kind, reason, note,
-reference, entered quantity and unit, and the cost when one was given) returns the existing move with
+reference, entered quantity and unit, and the cost and its currency when a cost was given) returns the existing move with
 `200`; the same id with different content is a `409` naming the id. A concurrent retry that loses the
 race (`INSERT ... ON CONFLICT (id) DO NOTHING`) re-reads the winner and takes the same path. Reversals
 take their own client id.
@@ -147,6 +147,9 @@ product has moves (trigger). Services are not stocked.
   component of another is refused; ADR 0011 genealogy links are untouched). The unit is `in_stock`
   at the receiving location again and its customer is cleared. A `scrapped` unit does not come
   back this way, and an unknown serial number is a 422 (nothing is registered by a return).
+  Such a return cannot be reversed (409): the ledger does not keep the customer and status it
+  cleared, so the unit is shipped to the customer again instead. Reversing any other receipt of a
+  serial unit leaves it `in_stock` without a location, like a unit registered but never received.
 * `engineering` refuses to change the status of, or attach, a unit that currently has a location
   (409, "issue it from stock"), so the two cannot disagree. Units that were registered before
   inventory existed have no location until they are received; they are not counted as stock.

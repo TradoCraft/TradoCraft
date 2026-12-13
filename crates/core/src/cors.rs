@@ -124,9 +124,38 @@ pub fn origin_of(url: &str) -> Option<String> {
     Some(url.origin().ascii_serialization())
 }
 
+/// A company's `portal_url` as the base that portal links are appended to
+/// (`<base>/login#token=...`): an http(s) address with a host, no user name, query or fragment,
+/// without its trailing `/`. `None` when links built on it would not work.
+pub fn portal_base(url: &str) -> Option<String> {
+    let trimmed = url.trim();
+    origin_of(trimmed)?;
+    let parsed = Url::parse(trimmed).ok()?;
+    if parsed.query().is_some() || parsed.fragment().is_some() {
+        return None;
+    }
+    Some(parsed.as_str().trim_end_matches('/').to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn portal_base_refuses_addresses_links_cannot_be_appended_to() {
+        assert_eq!(
+            portal_base(" https://portal.example.com/ ").as_deref(),
+            Some("https://portal.example.com")
+        );
+        assert_eq!(
+            portal_base("https://example.com/portal/").as_deref(),
+            Some("https://example.com/portal")
+        );
+        assert_eq!(portal_base("https://portal.example.com/?a=1"), None);
+        assert_eq!(portal_base("https://portal.example.com/#x"), None);
+        assert_eq!(portal_base("portal.example.com"), None);
+        assert_eq!(portal_base("https://user@portal.example.com"), None);
+    }
 
     #[test]
     fn origin_is_scheme_host_and_port() {

@@ -12,7 +12,8 @@
 # the output of `openssl rand -hex 16`> in a .env file next to this one, or export it, before
 # `docker compose up -d`.
 # Images are pinned to the release version (the release's copy of this file also pins their digest);
-# set TRADOCRAFT_VERSION only to run another release.
+# set TRADOCRAFT_VERSION only to run another release. A version tag names what was published under
+# it; `cosign verify` prints the digests to check against (docs/wiki/Upgrading-and-Verifying-Releases.md).
 #
 # For local evaluation only (AUTH_MODE=dev, loopback-bound ports).
 
@@ -35,7 +36,10 @@ services:
   api:
     image: ghcr.io/tradocraft/tradocraft-backend:${TRADOCRAFT_VERSION:-0.7.0}
     networks:
-      - internal
+      internal:
+        # Fixed, because nginx in `web` resolves `api` once at start: a recreated api container
+        # keeps the address the running web container already uses.
+        ipv4_address: 172.30.0.11
     security_opt:
       - no-new-privileges:true
     cap_drop:

@@ -475,11 +475,13 @@ pub async fn sync(conn: &mut PgConnection, ticket_id: Uuid) -> AppResult<()> {
         priority: String,
         internal: bool,
         created_at: DateTime<Utc>,
+        first_response_at: Option<DateTime<Utc>>,
         sla_paused_at: Option<DateTime<Utc>>,
         sla_paused_seconds: i64,
     }
     let Some(t): Option<Row> = sqlx::query_as(
-        "SELECT company_id, team_id, status, priority, internal, created_at, sla_paused_at, sla_paused_seconds
+        "SELECT company_id, team_id, status, priority, internal, created_at, first_response_at,
+                sla_paused_at, sla_paused_seconds
          FROM helpdesk.tickets WHERE id = $1 FOR UPDATE",
     )
     .bind(ticket_id)
@@ -558,6 +560,19 @@ pub async fn sync(conn: &mut PgConnection, ticket_id: Uuid) -> AppResult<()> {
     let recorded: i64 = pauses.iter().map(|(a, b)| (*b - *a).num_seconds()).sum();
     let legacy = (pause.paused_seconds - recorded).max(0);
     let paused = paused_seconds(cal.as_ref(), &pauses, legacy);
+    // The first-response clock stops at the first response: waiting after it (a late answer that
+    // asks the customer something) must not move that deadline past the answer.
+    let paused_first_response = match t.first_response_at {
+        Some(answered) => {
+            let before: Vec<_> = pauses
+                .iter()
+                .filter(|(start, _)| *start < answered)
+                .map(|(start, end)| (*start, (*end).min(answered)))
+                .collect();
+            paused_seconds(cal.as_ref(), &before, legacy)
+        }
+        None => paused,
+    };
     let (fr, res) = (
         i64::from(policy.first_response_minutes) * 60,
         i64::from(policy.resolution_minutes) * 60,
@@ -571,7 +586,7 @@ pub async fn sync(conn: &mut PgConnection, ticket_id: Uuid) -> AppResult<()> {
     .bind(ticket_id)
     .bind(policy.first_response_minutes)
     .bind(policy.resolution_minutes)
-    .bind(due_in(cal.as_ref(), t.created_at, fr, paused))
+    .bind(due_in(cal.as_ref(), t.created_at, fr, paused_first_response))
     .bind(due_in(cal.as_ref(), t.created_at, res, paused))
     .bind(pause.paused_at)
     .bind(pause.paused_seconds)
@@ -579,7 +594,7 @@ pub async fn sync(conn: &mut PgConnection, ticket_id: Uuid) -> AppResult<()> {
         cal.as_ref(),
         t.created_at,
         fr * (100 - AT_RISK_PERCENT) / 100,
-        paused,
+        paused_first_response,
     ))
     .bind(due_in(
         cal.as_ref(),

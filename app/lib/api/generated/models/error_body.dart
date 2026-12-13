@@ -17,8 +17,8 @@ class ErrorBody {
   
   factory ErrorBody.fromJson(Map<String, Object?> json) => _$ErrorBodyFromJson(json);
   
-  /// Stable identifier for errors a client must tell apart (for example `repair_status_changed`);.
-  /// absent for the rest.
+  /// Stable identifier for errors a client must tell apart; absent for the rest.
+  /// For example `repair_status_changed`, or `retry` for a passing conflict worth sending again.
   @JsonKey(includeIfNull: false)
   final String? code;
 

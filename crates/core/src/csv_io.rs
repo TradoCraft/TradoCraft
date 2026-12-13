@@ -210,7 +210,11 @@ where
     let mut tries = 1;
     loop {
         match attempt().await {
-            Err(AppError::Conflict(_)) if tries < MAX_PLAN_ATTEMPTS => tries += 1,
+            Err(AppError::Conflict(_) | AppError::ConflictCode(crate::error::RETRY, _))
+                if tries < MAX_PLAN_ATTEMPTS =>
+            {
+                tries += 1
+            }
             result => return result,
         }
     }

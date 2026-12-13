@@ -12,6 +12,12 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 
 ## [Unreleased]
 
+### Upgrade notes
+- Migration `20270321000001` requires a supplier's country to be a two-letter code. Codes in lower case
+  or with spaces are corrected; any other value stops the migration and the API does not start. Before
+  upgrading, list the suppliers it cannot correct and fix their country in the app (see
+  [Upgrading and verifying releases](docs/wiki/Upgrading-and-Verifying-Releases.md#before-you-upgrade-supplier-countries)).
+
 ## [0.7.0] - 2026-12-07
 
 ### Added

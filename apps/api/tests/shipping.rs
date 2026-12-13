@@ -620,3 +620,93 @@ async fn removing_the_product_cancels_the_request(db: PgPool) {
     .await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_new_delivery_country_reopens_a_quoted_request(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let q = quote(&app, PANEL, json!({})).await;
+    let qid = id(&q).to_string();
+    let country = q["delivery_country_code"].as_str().unwrap().to_string();
+    let rid = queue(&app).await[0]["id"].as_str().unwrap().to_string();
+
+    // Each outreach keeps its notes in the audit log, even when a retry overwrites the row.
+    for (carrier, notes) in [("DHL Freight", "EUR 180, 3 days"), ("DSV", "")] {
+        let (status, r) = api(
+            &app,
+            LOGISTICS,
+            Method::POST,
+            &format!("/shipping-requests/{rid}/request"),
+            Some(json!({ "carrier": carrier, "notes": notes })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{r}");
+    }
+    let outreach: Vec<serde_json::Value> = sqlx::query_scalar(
+        "SELECT data FROM audit.events
+         WHERE entity = 'shipping_request' AND entity_id = $1::uuid AND action = 'requested'
+         ORDER BY id",
+    )
+    .bind(&rid)
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    assert_eq!(
+        outreach,
+        vec![
+            json!({ "carrier": "DHL Freight", "notes": "EUR 180, 3 days" }),
+            json!({ "carrier": "DSV", "notes": "" }),
+        ]
+    );
+
+    let (status, _) = api(
+        &app,
+        LOGISTICS,
+        Method::POST,
+        &format!("/shipping-requests/{rid}/quote"),
+        Some(json!({ "amount": "90" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+
+    // A changed quantity keeps the quote (ADR 0026).
+    let save = |lines_qty: &str, country: &str| {
+        json!({ "customer_id": ALPHA, "delivery_country_code": country,
+                "lines": [{ "product_id": PANEL, "quantity": lines_qty }] })
+    };
+    let uri = format!("/quotations/{qid}");
+    let (status, saved) = api(&app, SALES, Method::PUT, &uri, Some(save("2", &country))).await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    assert_eq!(saved["shipping_status"], "quoted");
+    assert_eq!(saved["lines"].as_array().unwrap().len(), 2);
+
+    // Another destination does not: the quote is cancelled and logistics asked again.
+    let other = if country == "DE" { "FR" } else { "DE" };
+    let (status, saved) = api(&app, SALES, Method::PUT, &uri, Some(save("2", other))).await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    assert_eq!(saved["delivery_country_code"], other);
+    assert_eq!(saved["shipping_status"], "pending");
+    let lines = saved["lines"].as_array().unwrap();
+    assert_eq!(lines.len(), 1, "the old freight line is gone");
+    assert_ne!(lines[0]["product_code"], "SHIPPING");
+    let open = queue(&app).await;
+    assert_eq!(open.len(), 1);
+    assert_ne!(open[0]["id"], rid.as_str(), "a fresh request");
+    assert_eq!(open[0]["status"], "open");
+    let (status, e) = api(&app, SALES, Method::POST, &format!("{uri}/send"), None).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{e}");
+
+    // Quoted for the new country, it is kept on the next save.
+    let new_rid = open[0]["id"].as_str().unwrap();
+    let (status, _) = api(
+        &app,
+        LOGISTICS,
+        Method::POST,
+        &format!("/shipping-requests/{new_rid}/quote"),
+        Some(json!({ "amount": "120" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, saved) = api(&app, SALES, Method::PUT, &uri, Some(save("3", other))).await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    assert_eq!(saved["shipping_status"], "quoted");
+}

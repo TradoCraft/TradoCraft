@@ -688,6 +688,81 @@ async fn watchers_are_mailed_at_most_every_ten_minutes_and_never_about_their_own
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn deactivated_members_get_no_watcher_or_escalation_mail(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let id = ticket_with(&app, "Pump", true).await;
+    let jan = portal_login(&app, &db, JAN).await;
+    let n = number(&get(&app, SUPPORT, &id).await);
+    watch(&app, SALES, &id).await;
+    watch(&app, ADMIN, &id).await;
+    // Sales and admin leave this company; their user accounts stay active.
+    sqlx::query(
+        "UPDATE core.user_companies SET active = false
+         WHERE user_id IN ($1::uuid, $2::uuid) AND company_id = '00000000-0000-7000-8000-000000000001'",
+    )
+    .bind(SALES_ID)
+    .bind(ADMIN_ID)
+    .execute(&db)
+    .await
+    .unwrap();
+
+    customer_message(&app, &jan, &id, "Question").await;
+    assert_eq!(mails(&db, SUPPORT, &n).await.len(), 1);
+    assert!(mails(&db, SALES, &n).await.is_empty());
+    assert!(mails(&db, ADMIN, &n).await.is_empty());
+
+    // Escalating to a former member is refused ...
+    let (s, _) = escalate(
+        &app,
+        SUPPORT,
+        &id,
+        json!({ "reason": "Urgent", "to_user_id": SALES_ID }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+    // ... and an escalation without a target does not mail the former administrator.
+    let (s, _) = escalate(&app, SUPPORT, &id, json!({ "reason": "Urgent" })).await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(mails(&db, ADMIN, &n).await.is_empty());
+
+    // A former member, or a deactivated user, cannot be made the owner.
+    let assign = |owner: &str| json!({ "team_id": null, "owner_user_id": owner });
+    let (s, e) = call(
+        &app,
+        SUPPORT,
+        Method::PUT,
+        &format!("/api/v1/tickets/{id}/assignment"),
+        Some(assign(SALES_ID)),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{e}");
+    sqlx::query("UPDATE core.users SET active = false WHERE id = $1::uuid")
+        .bind(PRODUCTION_ID)
+        .execute(&db)
+        .await
+        .unwrap();
+    let (s, e) = call(
+        &app,
+        SUPPORT,
+        Method::PUT,
+        &format!("/api/v1/tickets/{id}/assignment"),
+        Some(assign(PRODUCTION_ID)),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{e}");
+    // An active member still can.
+    let (s, e) = call(
+        &app,
+        SUPPORT,
+        Method::PUT,
+        &format!("/api/v1/tickets/{id}/assignment"),
+        Some(assign(SUPPORT_ID)),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{e}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn replying_and_noting_make_you_a_watcher(db: PgPool) {
     let app = setup(db.clone()).await;
     let id = new_ticket(&app, "Pump").await;
@@ -943,6 +1018,21 @@ async fn the_timeline_merges_events_and_messages_in_order(db: PgPool) {
     assert_eq!(
         (status["from_value"].as_str(), status["to_value"].as_str()),
         (Some("open"), Some("pending_customer"))
+    );
+    // The customer's portal message reopened the ticket, and that shows too.
+    let statuses: Vec<(&str, &str)> = items
+        .iter()
+        .filter(|e| e["kind"] == "status")
+        .map(|e| {
+            (
+                e["from_value"].as_str().unwrap(),
+                e["to_value"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        statuses,
+        [("open", "pending_customer"), ("pending_customer", "open")]
     );
     let prio = find("priority");
     assert_eq!(

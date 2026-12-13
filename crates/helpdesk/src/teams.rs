@@ -396,8 +396,12 @@ async fn assign(
             ));
         }
     }
-    if let Some(owner) = input.owner_user_id {
-        check_company_user(&mut tx, user.company_id, owner).await?;
+    // A new owner must be able to work on the ticket; keeping the current one is not re-checked.
+    if let Some(owner) = input
+        .owner_user_id
+        .filter(|o| old.owner_user_id != Some(*o))
+    {
+        crate::collab::ensure_active_member(&mut tx, user.company_id, owner).await?;
     }
     sqlx::query(
         "UPDATE helpdesk.tickets SET team_id = $2, owner_user_id = $3, updated_at = now() WHERE id = $1",

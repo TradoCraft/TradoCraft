@@ -6377,8 +6377,15 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get purchReceiveLocationNeeded => _m('purchReceiveLocationNeeded', const {}) ?? this.base.purchReceiveLocationNeeded;
 
   @override
+  String get purchReceiveUnsettled => _m('purchReceiveUnsettled', const {}) ?? this.base.purchReceiveUnsettled;
+
+  @override
   String purchReceiptBooked(String number) =>
       _m('purchReceiptBooked', {'number': number}) ?? this.base.purchReceiptBooked(number);
+
+  @override
+  String purchReceiptBookedAsFirstSent(String number) =>
+      _m('purchReceiptBookedAsFirstSent', {'number': number}) ?? this.base.purchReceiptBookedAsFirstSent(number);
 
   @override
   String get purchOpenReceipt => _m('purchOpenReceipt', const {}) ?? this.base.purchOpenReceipt;
@@ -13406,7 +13413,9 @@ const runtimeMessageKeys = <String>[
   'purchReceiveSerialCount',
   'purchReceiveNothing',
   'purchReceiveLocationNeeded',
+  'purchReceiveUnsettled',
   'purchReceiptBooked',
+  'purchReceiptBookedAsFirstSent',
   'purchOpenReceipt',
   'purchReceipts',
   'purchReceivedDate',

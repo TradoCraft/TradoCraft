@@ -76,6 +76,24 @@ fn mailer(transport: &str) -> anyhow::Result<Mailer> {
     }
 }
 
+/// The pause between passes (`POLL_SECONDS`, default 30). Zero is refused: the import task and
+/// the main loop would then run their database work back to back.
+fn poll_interval(value: Option<&str>) -> anyhow::Result<Duration> {
+    let seconds: u64 = value
+        .map(str::parse)
+        .transpose()
+        .context("POLL_SECONDS must be a whole number of seconds")?
+        .unwrap_or(30);
+    anyhow::ensure!(seconds >= 1, "POLL_SECONDS must be at least 1");
+    Ok(Duration::from_secs(seconds))
+}
+
+/// Whether the single `IMAP_*` mailbox is polled: it is the fallback of one company, so only that
+/// company's own active mailboxes replace it (they would fetch the same mail a second time).
+fn fallback_due(company_id: Uuid, active: &[mailboxes::ActiveMailbox]) -> bool {
+    !active.iter().any(|m| m.company_id == company_id)
+}
+
 async fn company_id(db: &sqlx::PgPool) -> anyhow::Result<Uuid> {
     if let Some(id) = env("HELPDESK_COMPANY_ID") {
         return Ok(Uuid::parse_str(&id)?);
@@ -145,12 +163,7 @@ async fn main() -> anyhow::Result<()> {
         typst_bin: PathBuf::from(env("TYPST_BIN").unwrap_or_else(|| "typst".into())),
         template_dir: PathBuf::from(env("TEMPLATE_DIR").unwrap_or_else(|| "templates".into())),
     };
-    let interval = Duration::from_secs(
-        env("POLL_SECONDS")
-            .map(|s| s.parse())
-            .transpose()?
-            .unwrap_or(30),
-    );
+    let interval = poll_interval(env("POLL_SECONDS").as_deref())?;
     let imap = match env("IMAP_HOST") {
         Some(_) if !policy.inbound_allowed => {
             tracing::warn!(
@@ -261,10 +274,9 @@ async fn main() -> anyhow::Result<()> {
         } else {
             Some(Vec::new())
         };
-        // The single IMAP_* mailbox is the fallback of a company that has no mailbox of its own:
-        // with active mailboxes it would fetch the same mail a second time.
+        // The single IMAP_* mailbox is the fallback of a company that has no mailbox of its own.
         if let (Some(cfg), Some(active)) = (&imap, &active)
-            && active.is_empty()
+            && fallback_due(cfg.company_id, active)
         {
             match poll(&db, &blobs, cfg).await {
                 Ok(0) => {}
@@ -364,5 +376,51 @@ async fn main() -> anyhow::Result<()> {
                 return Ok(());
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn mailbox(company_id: Uuid) -> mailboxes::ActiveMailbox {
+        mailboxes::ActiveMailbox {
+            id: Uuid::new_v4(),
+            company_id,
+            name: "Support".into(),
+            address: "support@example.test".into(),
+            kind: "imap".into(),
+            team_id: None,
+            inbound_enabled: true,
+            secret_ref: "SUPPORT".into(),
+            tenant_id: None,
+            client_id: None,
+            username: Some("support".into()),
+            imap_host: Some("imap.example.test".into()),
+            imap_port: None,
+            imap_tls: true,
+            imap_folder: "INBOX".into(),
+            smtp_host: None,
+            smtp_port: None,
+            smtp_security: "starttls".into(),
+        }
+    }
+
+    #[test]
+    fn fallback_mailbox_ignores_other_companies() {
+        let own = Uuid::new_v4();
+        let other = Uuid::new_v4();
+        assert!(fallback_due(own, &[]));
+        assert!(fallback_due(own, &[mailbox(other)]));
+        assert!(!fallback_due(own, &[mailbox(other), mailbox(own)]));
+    }
+
+    #[test]
+    fn poll_interval_is_at_least_one_second() {
+        assert_eq!(poll_interval(None).unwrap(), Duration::from_secs(30));
+        assert_eq!(poll_interval(Some("15")).unwrap(), Duration::from_secs(15));
+        assert!(poll_interval(Some("0")).is_err());
+        assert!(poll_interval(Some("-1")).is_err());
+        assert!(poll_interval(Some("soon")).is_err());
     }
 }

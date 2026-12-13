@@ -1,9 +1,13 @@
 # Flutter Web UI served by nginx, with the API on the same origin.
 FROM debian:trixie-20261123-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS build
+# The tag is checked against its commit, so a moved upstream tag cannot change the SDK of a rebuild.
+# Raise both together (git ls-remote https://github.com/flutter/flutter.git refs/tags/<version>).
 ARG FLUTTER_VERSION=3.50.0
+ARG FLUTTER_COMMIT=ab2912035e160d9cad6306df307576da6128ebdb
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git unzip xz-utils zip \
     && rm -rf /var/lib/apt/lists/* \
-    && git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git /opt/flutter
+    && git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git /opt/flutter \
+    && test "$(git -C /opt/flutter rev-parse HEAD)" = "$FLUTTER_COMMIT"
 ENV PATH="/opt/flutter/bin:$PATH"
 ENV CI=true
 WORKDIR /src/app

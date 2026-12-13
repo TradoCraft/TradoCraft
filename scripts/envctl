@@ -37,9 +37,10 @@ Commands:
   drop <name> [--yes]               Stop, drop the database and remove the directory
   help                              This text
 
-Connection: DATABASE_URL (from the environment, --database-url or the config file) names the
-server and the default source database. Config file: --config FILE, $ENVCTL_CONFIG, ./.env or the
-repository .env (only known keys are read; the file is never sourced).
+Connection: DATABASE_URL (from the environment, the config file or --database-url, which takes
+no password: use ~/.pgpass or PGPASSWORD) names the server and the default source database.
+Config file: --config FILE, $ENVCTL_CONFIG, ./.env or the repository .env (only known keys are
+read; the file is never sourced).
 Settings: ENVCTL_DIR (default ~/.local/share/tradocraft-envs), ENVCTL_PORT_MIN/ENVCTL_PORT_MAX
 (8100-8199), ENVCTL_BIND_HOST (127.0.0.1), ENVCTL_API_BIN, ENVCTL_WORKER_BIN, ENVCTL_START_TIMEOUT
 (180 s), ENVCTL_MAINTENANCE_DB (postgres), ENVCTL_SOURCE_DB (default source for clone).
@@ -70,13 +71,23 @@ load_config() {
   done <"$file"
 }
 
+# A password given as an argument is visible in the process list and the shell history.
+refuse_url_password() {
+  local rest="${1#*://}" query=""
+  if [[ "$rest" == *\?* ]]; then query="&${rest#*\?}"; rest="${rest%%\?*}"; fi
+  if [[ ( "$rest" == *@* && "${rest%@*}" == *:* ) || "$query" == *"&password="* ]]; then
+    die "--database-url must not contain a password (it would show in the process list and the shell history): leave it out and use ~/.pgpass or PGPASSWORD, or put DATABASE_URL in the config file"
+  fi
+  return 0
+}
+
 CONFIG_FILE="${ENVCTL_CONFIG:-}"
 ARGS=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --config) CONFIG_FILE="${2:-}"; shift 2 ;;
     --dir) export ENVCTL_DIR="${2:-}"; shift 2 ;;
-    --database-url) export DATABASE_URL="${2:-}"; shift 2 ;;
+    --database-url) refuse_url_password "${2:-}"; export DATABASE_URL="${2:-}"; shift 2 ;;
     *) ARGS+=("$1"); shift ;;
   esac
 done
@@ -311,9 +322,17 @@ start_process() {
   [[ -n "${CORS_ALLOWED_ORIGINS:-}" ]] && envs+=("CORS_ALLOWED_ORIGINS=$CORS_ALLOWED_ORIGINS")
   [[ -n "${TYPST_BIN:-}" ]] && envs+=("TYPST_BIN=$TYPST_BIN")
   [[ -n "${TEMPLATE_DIR:-}" ]] && envs+=("TEMPLATE_DIR=$TEMPLATE_DIR")
-  # A clone never inherits a mailbox or SMTP server from the shell (the worker policy would
-  # ignore them too; this keeps the process environment clean as well).
-  setsid nohup env -u SMTP_HOST -u SMTP_PASSWORD "${envs[@]}" "${cmd[@]}" >"$logf" 2>&1 </dev/null 9>&- &
+  # A clone never inherits a mailbox or SMTP server from the shell: every SMTP_* and IMAP_*
+  # variable is removed, so even ALLOW_INBOUND_MAIL_IN_NON_LIVE only lets the worker fetch from a
+  # helpdesk mailbox switched on in the clone itself. The settings are exported in a subshell
+  # instead of being passed to `env`, so the database password never appears in a command line.
+  (
+    for v in $(compgen -e); do
+      case "$v" in SMTP_* | IMAP_*) unset "$v" ;; esac
+    done
+    export "${envs[@]}"
+    exec setsid nohup "${cmd[@]}"
+  ) >"$logf" 2>&1 </dev/null 9>&- &
   pid=$!
   reg_set "$name" "${label}_pid" "$pid"
   info "$label started (pid $pid), log: $logf"
@@ -346,8 +365,9 @@ cmd_start_instance() {
   check_server "$name"
   [[ -n "$seed" ]] || seed="$(reg_get "$name" seed)"
   [[ "$seed" == true ]] || seed=false
-  # One lock for port choice and start-up, so concurrent starts never claim the same port. The
-  # lock is released once the API answers; child processes do not inherit it.
+  # One lock for port choice and start-up, so concurrent starts never claim the same port or
+  # launch a second worker. The lock is released once the API answers and the worker is
+  # launched; child processes do not inherit it.
   mkdir -p "$ENVCTL_DIR"
   if command -v flock >/dev/null; then
     exec 9>"$ENVCTL_DIR/.start.lock"
@@ -364,15 +384,22 @@ cmd_start_instance() {
     wait_ready "$name" "$port"
     reg_set "$name" seed false
   fi
-  exec 9>&- || true
   port="$(reg_get "$name" port)"
   if [[ "$worker" == yes ]]; then
     if pid_matches "$(reg_get "$name" worker_pid)" "$name"; then
       info "worker of '$name' is already running: reusing it"
     else
       start_process "$name" worker "$port" false
+      # Hold the lock until the new process carries APP_ENV_NAME, so a start waiting for the
+      # lock recognises it instead of launching a second worker.
+      local i
+      for ((i = 0; i < 50; i++)); do
+        pid_matches "$(reg_get "$name" worker_pid)" "$name" && break
+        sleep 0.1
+      done
     fi
   fi
+  exec 9>&- || true
   info "'$name' ($kind) is ready: http://$BIND_HOST:$port  (add this URL as an environment in the app)"
 }
 
@@ -532,7 +559,11 @@ cmd_clone() {
   parse_create_flags "$@"
   check_new_name "$name"
   local src_db="$source"
-  if reg_exists "$source"; then src_db="$(reg_get "$source" database)"; fi
+  if reg_exists "$source"; then
+    # The dump and the payload files must come from the same installation.
+    check_server "$source"
+    src_db="$(reg_get "$source" database)"
+  fi
   [[ "$src_db" =~ ^[A-Za-z0-9_.-]+$ ]] || die "unsafe source database name"
   [[ "$src_db" != "$name" ]] || die "refusing to clone a database onto itself"
   db_exists "$src_db" || die "source database '$src_db' does not exist"
@@ -655,6 +686,16 @@ cmd_drop() {
   local db
   db="$(reg_get "$name" database)"
   [[ "$db" != "${URL_DB:-}" ]] || die "'$db' is the database of DATABASE_URL: refusing to drop it"
+  # Another entry for the same database (for example a copy later registered as live) protects it.
+  local other server other_server
+  server="$(reg_get "$name" server)"
+  for other in $(reg_names); do
+    [[ "$other" != "$name" && "$(reg_get "$other" database)" == "$db" ]] || continue
+    other_server="$(reg_get "$other" server)"
+    if [[ -z "$server" || -z "$other_server" || "$other_server" == "$server" ]]; then
+      die "database '$db' is also registered as '$other' ($(reg_get "$other" kind)): refusing to drop it"
+    fi
+  done
   if [[ "$yes" != yes ]]; then
     [[ -t 0 ]] || die "not interactive: pass --yes to confirm"
     read -r -p "Drop environment '$name' and its database '$db'? Type the name to confirm: " answer

@@ -78,6 +78,26 @@ pub fn order_totals(lines: &[OrderLine]) -> Totals {
     totals(&priced)
 }
 
+/// The discount column and unit price of a line, as on the quotation PDF: one combined discount
+/// (rebate and line discount) next to the list price; for a surcharge (negative rebate) only the
+/// resulting net price, with no discount.
+fn discount_column(l: &OrderLine) -> (String, String) {
+    let hundred = Decimal::ONE_HUNDRED;
+    if l.non_discountable {
+        return (String::new(), format_unit_price(l.list_unit_price));
+    }
+    let factor = (hundred - l.rebate_percent) * (hundred - l.line_discount_percent) / hundred;
+    if l.rebate_percent < Decimal::ZERO || factor > hundred {
+        return (String::new(), format_unit_price(l.net_unit_price));
+    }
+    let discount = if !l.rebate_percent.is_zero() || !l.line_discount_percent.is_zero() {
+        format!("{} %", format_number((hundred - factor).round_dp(2)))
+    } else {
+        String::new()
+    };
+    (discount, format_unit_price(l.list_unit_price))
+}
+
 pub fn document(company: &Company, o: &Order, c: &CustomerSnapshot, language: &str) -> Doc {
     document_with_images(company, o, c, language, &Images::new())
 }
@@ -89,7 +109,6 @@ pub fn document_with_images(
     language: &str,
     images: &Images,
 ) -> Doc {
-    let hundred = Decimal::ONE_HUNDRED;
     Doc {
         language: language.to_string(),
         draft: o.revision_status == "draft",
@@ -126,21 +145,13 @@ pub fn document_with_images(
             .iter()
             .map(|l| {
                 let net = l.non_discountable;
-                let discount = if net {
-                    String::new()
-                } else if !l.rebate_percent.is_zero() || !l.line_discount_percent.is_zero() {
-                    let factor = (hundred - l.rebate_percent) * (hundred - l.line_discount_percent)
-                        / hundred;
-                    format!("{} %", format_number((hundred - factor).round_dp(2)))
-                } else {
-                    String::new()
-                };
+                let (discount, unit_price) = discount_column(l);
                 DocLine {
                     code: l.product_code.clone(),
                     description: l.description.clone(),
                     quantity: format_number(l.quantity),
                     unit: l.unit.clone(),
-                    unit_price: format_unit_price(l.list_unit_price),
+                    unit_price,
                     discount,
                     net,
                     vat_rate: format!("{} %", format_number(l.vat_rate)),
@@ -195,4 +206,48 @@ pub fn confirmation_mail(
         texts.format("mail.order_confirmation.subject", &args),
         texts.format("mail.order_confirmation.body", &args),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rust_decimal_macros::dec;
+
+    fn line(rebate: Decimal, line_discount: Decimal, net: Decimal) -> OrderLine {
+        OrderLine {
+            id: uuid::Uuid::nil(),
+            position: 1,
+            product_id: None,
+            product_code: "A".into(),
+            description: String::new(),
+            unit: "pc".into(),
+            quantity: dec!(1),
+            list_unit_price: dec!(100),
+            non_discountable: false,
+            price_on_request: false,
+            price_is_indicative: false,
+            rebate_percent: rebate,
+            line_discount_percent: line_discount,
+            net_unit_price: net,
+            line_total: net,
+            vat_rate: dec!(21),
+            production_remark: String::new(),
+            customer_remark: String::new(),
+            delivery_date: None,
+        }
+    }
+
+    #[test]
+    fn discount_is_combined_next_to_the_list_price() {
+        let (discount, price) = discount_column(&line(dec!(10), dec!(10), dec!(81)));
+        assert_eq!(discount, format!("{} %", format_number(dec!(19))));
+        assert_eq!(price, format_unit_price(dec!(100)));
+    }
+
+    #[test]
+    fn surcharge_shows_only_the_net_price() {
+        let (discount, price) = discount_column(&line(dec!(-10), dec!(0), dec!(110)));
+        assert_eq!(discount, "");
+        assert_eq!(price, format_unit_price(dec!(110)));
+    }
 }
