@@ -168,8 +168,15 @@ that reads purchase prices.
 
 **Not decided here.** Each is a separate record, in this order:
 
-1. Deriving a standard cost or a sales price from a supplier price (cost plus a margin), and
-   sales prices in formulas.
+1. Sales prices from supplier prices. An administrator sets, per price zone, the percentage to
+   add to a supplier's catalogue price; from it and the price set in effect the zone prices of
+   the supplier's products are proposed and stored as dated zone prices (ADR 0012), so a
+   quotation still reads a zone price and its history. To decide there: whether the percentage
+   applies to the list or the net price, per supplier or per product family as well as per zone,
+   how it relates to the zone's existing default multiplier and rounding, and what happens to
+   products with several suppliers or priced on request. The public version provides the
+   mechanism; the percentages are the installation's data. Also there: a standard cost from a
+   supplier price, and sales prices in formulas.
 2. Alternative solutions in a configurator: several candidate line trees with a score and a
    recommended one.
 3. A repeatable loader for an integrator's pack (definitions, attribute definitions, mappings),

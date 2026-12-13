@@ -146,6 +146,7 @@ FakeHttp _server({
         'notes': '',
         'payment_terms_days': 30,
         'active': true,
+        'discount_percent': '0',
         'order_weekdays': [1, 2, 3, 4, 5],
         'created_at': '2027-01-01T00:00:00Z',
         'updated_at': '2027-01-01T00:00:00Z',

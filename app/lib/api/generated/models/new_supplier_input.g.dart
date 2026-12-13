@@ -13,6 +13,7 @@ NewSupplierInput _$NewSupplierInputFromJson(Map<String, dynamic> json) =>
       code: json['code'] as String?,
       contactPerson: json['contact_person'] as String?,
       currency: json['currency'] as String?,
+      discountPercent: json['discount_percent'] as String?,
       email: json['email'] as String?,
       notes: json['notes'] as String?,
       orderWeekdays: (json['order_weekdays'] as List<dynamic>?)
@@ -29,6 +30,7 @@ Map<String, dynamic> _$NewSupplierInputToJson(NewSupplierInput instance) =>
       'contact_person': ?instance.contactPerson,
       'country': instance.country,
       'currency': ?instance.currency,
+      'discount_percent': ?instance.discountPercent,
       'email': ?instance.email,
       'name': instance.name,
       'notes': ?instance.notes,

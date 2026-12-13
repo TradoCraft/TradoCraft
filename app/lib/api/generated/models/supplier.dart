@@ -17,6 +17,7 @@ class Supplier {
     required this.country,
     required this.createdAt,
     required this.currency,
+    required this.discountPercent,
     required this.email,
     required this.id,
     required this.name,
@@ -41,6 +42,10 @@ class Supplier {
   @JsonKey(name: 'created_at')
   final DateTime createdAt;
   final String currency;
+
+  /// The discount the company receives on this supplier's list prices (ADR 0110).
+  @JsonKey(name: 'discount_percent')
+  final String discountPercent;
   final String email;
   final String id;
   final String name;

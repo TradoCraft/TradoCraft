@@ -34,6 +34,7 @@ Map<String, Object?> _supplier({
   'tax_id': 'DE123',
   'active': active,
   'notes': 'Reliable',
+  'discount_percent': '0',
   'order_weekdays': [1, 2, 3, 4, 5],
   'created_at': '2027-01-01T00:00:00Z',
   'updated_at': '2027-01-01T00:00:00Z',
@@ -59,6 +60,10 @@ Map<String, Object?> _price({
   'moq': '10.0000',
   'lead_time_days': 14,
   'is_preferred': true,
+  'price_on_request': false,
+  'price_is_indicative': false,
+  'non_discountable': false,
+  'url': '',
   'created_at': '2027-01-01T00:00:00Z',
   'updated_at': '2027-01-01T00:00:00Z',
 };
