@@ -1302,3 +1302,183 @@ async fn start_tick_and_complete_can_be_replayed(db: PgPool) {
     .unwrap();
     assert_eq!(events, 1);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Review fixes: sign-offs and locking
+// ---------------------------------------------------------------------------------------------
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_customer_of_a_signed_job_cannot_change(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let id = started(&app).await;
+    assert_eq!(
+        sign(&app, TECH, &id, "Sofie%20Maes", PNG.to_vec()).await,
+        StatusCode::CREATED
+    );
+    let body = |customer: &str, title: &str| json!({ "title": title, "kind": "maintenance", "customer_id": customer, "technician_ids": [TOM] });
+    let (s, e) = put(
+        &app,
+        DISPATCHER,
+        &format!("/api/v1/field/jobs/{id}"),
+        body(BETA, "Service pump station"),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CONFLICT, "{e}");
+    let (s, d) = put(
+        &app,
+        DISPATCHER,
+        &format!("/api/v1/field/jobs/{id}"),
+        body(ALPHA, "Service pump station, north"),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{d}");
+    assert_eq!(d["job"]["customer_id"], ALPHA);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn reopening_a_job_drops_its_sign_off(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let id = started(&app).await;
+    assert_eq!(
+        sign(&app, TECH, &id, "Sofie%20Maes", PNG.to_vec()).await,
+        StatusCode::CREATED
+    );
+    let (s, _) = post(
+        &app,
+        TECH,
+        &format!("/api/v1/field/jobs/{id}/complete"),
+        json!({ "notes": "Done" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    // As if the report had been mailed.
+    sqlx::query("UPDATE field.jobs SET report_sent_at = now(), report_sent_to = 'sofie@example.com' WHERE id = $1::uuid")
+        .bind(&id)
+        .execute(&db)
+        .await
+        .unwrap();
+    let (s, d) = post(
+        &app,
+        DISPATCHER,
+        &format!("/api/v1/field/jobs/{id}/reopen"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{d}");
+    assert_eq!(d["job"]["status"], "in_progress");
+    assert!(d["signature"].is_null(), "{d}");
+    assert!(d["job"]["report_sent_at"].is_null(), "{d}");
+    let files: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM core.files WHERE filename = 'signature.png'")
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert_eq!(files, 0);
+    // The customer signs again for the finished work.
+    assert_eq!(
+        sign(&app, TECH, &id, "Sofie%20Maes", png_variant(3)).await,
+        StatusCode::CREATED
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_signature_waits_for_a_report_being_sent(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let id = started(&app).await;
+    // The report is being sent (the job row is locked) and is recorded when that commits.
+    let mut tx = db.begin().await.unwrap();
+    sqlx::query("SELECT 1 FROM field.jobs WHERE id = $1::uuid FOR UPDATE")
+        .bind(&id)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let task = {
+        let app = app.clone();
+        let id = id.clone();
+        tokio::spawn(async move { sign(&app, TECH, &id, "Sofie", PNG.to_vec()).await })
+    };
+    common::wait_for_blocked(&db, 1).await;
+    sqlx::query("UPDATE field.jobs SET report_sent_at = now() WHERE id = $1::uuid")
+        .bind(&id)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+    assert_eq!(task.await.unwrap(), StatusCode::CONFLICT);
+    let sigs: i64 = sqlx::query_scalar("SELECT count(*) FROM field.job_signatures")
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert_eq!(sigs, 0);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_replayed_signature_with_another_signer_is_a_conflict(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let id = started(&app).await;
+    let up = |name: &'static str| {
+        let app = app.clone();
+        let uri = format!("/api/v1/field/jobs/{id}/signature?signer_name={name}&client_id=00000000-0000-7000-8000-00000000fff2");
+        async move {
+            raw(
+                &app,
+                Who::Staff(TECH),
+                Method::POST,
+                &uri,
+                Some(("image/png", PNG.to_vec())),
+            )
+            .await
+            .0
+        }
+    };
+    assert_eq!(up("Sofie").await, StatusCode::CREATED);
+    assert_eq!(up("Sofie").await, StatusCode::CREATED, "replay");
+    assert_eq!(up("Someone%20else").await, StatusCode::CONFLICT);
+    let signer: String =
+        sqlx::query_scalar("SELECT signer_name FROM field.job_signatures WHERE job_id = $1::uuid")
+            .bind(&id)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert_eq!(signer, "Sofie");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_completion_waiting_for_another_one_is_a_conflict(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let id = started(&app).await;
+    // A colleague's completion holds the job and commits after this one started.
+    let mut tx = db.begin().await.unwrap();
+    sqlx::query(
+        "UPDATE field.jobs SET status = 'completed', completed_at = now(), completion_notes = 'First'
+         WHERE id = $1::uuid",
+    )
+    .bind(&id)
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    let task = {
+        let app = app.clone();
+        let id = id.clone();
+        tokio::spawn(async move {
+            post(
+                &app,
+                TECH,
+                &format!("/api/v1/field/jobs/{id}/complete"),
+                json!({ "notes": "Second" }),
+            )
+            .await
+        })
+    };
+    common::wait_for_blocked(&db, 1).await;
+    tx.commit().await.unwrap();
+    let (s, e) = task.await.unwrap();
+    assert_eq!(s, StatusCode::CONFLICT, "{e}");
+    let notes: String =
+        sqlx::query_scalar("SELECT completion_notes FROM field.jobs WHERE id = $1::uuid")
+            .bind(&id)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert_eq!(notes, "First");
+}

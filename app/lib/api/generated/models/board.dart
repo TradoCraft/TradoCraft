@@ -35,6 +35,8 @@ class Board {
 
   /// The skills catalogue (for filters).
   final List<Skill> skills;
+
+  /// Users with the technician role, then anyone else assigned to a job of the period.
   final List<BoardTechnician> technicians;
   final DateTime to;
 

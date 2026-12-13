@@ -117,9 +117,14 @@ abstract class FieldClient {
     @Query('to') DateTime? to,
   });
 
+  /// Creates a job. An appointment with technicians is checked like on the planning board: a.
+  /// double booking or an absence is a 409 unless `force=true`.
+  ///
+  /// [force] - Save although the appointment conflicts with another job of a technician or an absence.
   @POST('/api/v1/field/jobs')
   Future<JobDetail> createJob({
     @Body() required JobInput body,
+    @Query('force') bool? force,
   });
 
   @GET('/api/v1/field/jobs/{id}')
@@ -127,10 +132,16 @@ abstract class FieldClient {
     @Path('id') required String id,
   });
 
+  /// Changes a job. A changed appointment or technicians of an open job are checked like on the.
+  /// planning board: a double booking or an absence is a 409 unless `force=true`. The customer.
+  /// cannot change once they signed (or declined to sign) or the service report was sent (409).
+  ///
+  /// [force] - Save although the appointment conflicts with another job of a technician or an absence.
   @PUT('/api/v1/field/jobs/{id}')
   Future<JobDetail> updateJob({
     @Path('id') required String id,
     @Body() required JobInput body,
+    @Query('force') bool? force,
   });
 
   /// Cancels a job (planners only).
@@ -193,7 +204,9 @@ abstract class FieldClient {
     @Path('photo_id') required String photoId,
   });
 
-  /// Takes a completed or cancelled job back into work (planners only).
+  /// Takes a completed or cancelled job back into work (planners only). The customer's signature.
+  /// (or refusal) and the record of the sent report are dropped: they covered the work done until.
+  /// then, and the customer signs again for the job as finished later. The audit log keeps both.
   @POST('/api/v1/field/jobs/{id}/reopen')
   Future<JobDetail> reopenJob({
     @Path('id') required String id,

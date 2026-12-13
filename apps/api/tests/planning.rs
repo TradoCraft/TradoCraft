@@ -1190,6 +1190,87 @@ async fn a_second_planner_booking_the_same_technician_waits_and_sees_the_first_j
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_job_form_checks_bookings_like_the_board(db: PgPool) {
+    let app = setup(db.clone()).await;
+    office_hours(&app).await;
+    let first = new_job(&app, "First").await;
+    schedule(
+        &app,
+        &first,
+        "",
+        slot("2026-11-09T08:00:00Z", "2026-11-09T09:00:00Z", &[TOM]),
+    )
+    .await;
+    let form = |start: &str, end: &str, title: &str| {
+        json!({ "title": title, "kind": "maintenance", "customer_id": ALPHA, "technician_ids": [TOM],
+                "scheduled_start": start, "scheduled_end": end })
+    };
+    // Creating an overlapping job with Tom is refused, unless forced.
+    let (s, e) = post(
+        &app,
+        DISPATCHER,
+        "field/jobs",
+        form("2026-11-09T08:30:00Z", "2026-11-09T09:30:00Z", "Overlap"),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CONFLICT, "{e}");
+    assert!(e.to_string().contains("double_booked"), "{e}");
+    let (s, j) = post(
+        &app,
+        DISPATCHER,
+        "field/jobs?force=true",
+        form("2026-11-09T08:30:00Z", "2026-11-09T09:30:00Z", "Overlap"),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{j}");
+    let forced = j["job"]["id"].as_str().unwrap().to_string();
+    // Editing other fields of the forced job keeps working; moving it onto the other job again
+    // (a new appointment) is checked.
+    let (s, e) = put(
+        &app,
+        DISPATCHER,
+        &format!("field/jobs/{forced}"),
+        form("2026-11-09T08:30:00Z", "2026-11-09T09:30:00Z", "Renamed"),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{e}");
+    let (s, e) = put(
+        &app,
+        DISPATCHER,
+        &format!("field/jobs/{forced}"),
+        form("2026-11-09T08:45:00Z", "2026-11-09T09:45:00Z", "Renamed"),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CONFLICT, "{e}");
+    // A free slot is fine.
+    let (s, e) = put(
+        &app,
+        DISPATCHER,
+        &format!("field/jobs/{forced}"),
+        form("2026-11-09T12:00:00Z", "2026-11-09T13:00:00Z", "Renamed"),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{e}");
+    // An absence is an error on the form too.
+    let (s, e) = post(
+        &app,
+        DISPATCHER,
+        "planning/absences",
+        json!({ "user_id": TOM, "from_date": "2026-11-10", "to_date": "2026-11-10", "kind": "vacation" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{e}");
+    let (s, e) = post(
+        &app,
+        DISPATCHER,
+        "field/jobs",
+        form("2026-11-10T08:00:00Z", "2026-11-10T09:00:00Z", "On holiday"),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CONFLICT, "{e}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn a_job_assigned_to_a_colleague_without_the_technician_role_has_a_lane(db: PgPool) {
     let app = setup(db.clone()).await;
     let sales = "00000000-0000-7000-8000-000000000102";

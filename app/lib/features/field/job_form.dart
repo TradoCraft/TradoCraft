@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -115,15 +116,58 @@ class _JobFormState extends ConsumerState<JobForm> {
     );
     try {
       final field = ref.read(apiProvider).field;
-      final d = j == null
-          ? await field.createJob(body: input)
-          : await field.updateJob(id: j!.id, body: input);
+      Future<JobDetail> save({bool? force}) => j == null
+          ? field.createJob(body: input, force: force)
+          : field.updateJob(id: j!.id, body: input, force: force);
+      JobDetail d;
+      try {
+        d = await save();
+      } on DioException catch (e) {
+        // A double booking or an absence (as on the planning board): save anyway when confirmed.
+        final message = errorMessage(e);
+        if (e.response?.statusCode != 409 ||
+            !message.startsWith('scheduling conflicts') ||
+            !mounted) {
+          rethrow;
+        }
+        if (await _confirmConflicts(message) != true) return;
+        d = await save(force: true);
+      }
       if (mounted) Navigator.pop(context, d);
     } catch (e) {
       if (mounted) setState(() => _error = errorMessage(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<bool?> _confirmConflicts(String message) {
+    final l = context.l10n;
+    return showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.planningConfirmTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.planningConfirmBody),
+            const SizedBox(height: 8),
+            Text(message),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l.planningScheduleAnyway),
+          ),
+        ],
+      ),
+    );
   }
 
   @override

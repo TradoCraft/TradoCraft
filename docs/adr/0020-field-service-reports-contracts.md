@@ -15,7 +15,10 @@ warranty), a document for the customer, and recurring maintenance that plans its
   who captured it and when. "Declined to sign" is the same row with `declined` and a mandatory
   reason (`POST .../signature/declined`). A new signature replaces the old one (the old file is
   deleted) until the service report has been sent; after that it is a 409. A job must be started
-  (or completed) to be signed. The image is read at `GET /field/jobs/{id}/signature`.
+  (or completed) to be signed. The image is read at `GET /field/jobs/{id}/signature`. Reopening a
+  job removes the signature (or refusal) and the record of the sent report, since they did not
+  cover the work still to come; the audit log keeps both. The customer of a job cannot change once
+  it is signed or its report was sent.
 * **Parts used** (`field.job_parts`). Product (optional) or free text, quantity, unit, optional
   serial unit, billable flag, and a client-chosen id so a retried upload from a phone is harmless
   (ADR 0006). Added and removed by the job's technician or a planner while the job is not
