@@ -12336,6 +12336,12 @@ abstract class AppLocalizations {
   /// **'Goods receipt {number} booked.'**
   String purchReceiptBooked(String number);
 
+  /// No description provided for @purchReceiptBookedAsFirstSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods receipt {number} was booked as first sent; the changes made since were not booked.'**
+  String purchReceiptBookedAsFirstSent(String number);
+
   /// No description provided for @purchOpenReceipt.
   ///
   /// In en, this message translates to:

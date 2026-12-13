@@ -439,10 +439,15 @@ void main() {
     unsettledReceipts.clear();
     addTearDown(unsettledReceipts.clear);
     final sent = <Map<String, dynamic>>[];
-    // A proxy timeout, then a conflict on the retry: neither proves the receipt was not booked.
+    // A proxy timeout, then a passing conflict on the retry: neither proves the receipt was not
+    // booked.
     final answers = <Object?>[
       const FakeStatus(408, {'error': 'timeout', 'message': 'timed out'}),
-      const FakeStatus(409, {'error': 'conflict', 'message': 'try again'}),
+      const FakeStatus(409, {
+        'error': 'conflict',
+        'code': 'retry',
+        'message': 'try again',
+      }),
     ];
     final http = FakeHttp({
       ..._routes(_recv, () => _po()),
@@ -469,13 +474,20 @@ void main() {
     await _submit(tester);
     expect(find.textContaining('may have been booked'), findsOneWidget);
     expect(locked(), isTrue);
-    // Closing and reopening the dialog keeps that receipt.
+    // Closing and reopening the dialog keeps that receipt, shown as it was sent.
     await tester.tap(find.byKey(const ValueKey('receive-cancel')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('po-receive')));
     await tester.pumpAndSettle();
     expect(find.textContaining('may have been booked'), findsOneWidget);
     expect(locked(), isTrue);
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('receive-qty-1')))
+          .controller!
+          .text,
+      '6',
+    );
     await _submit(tester);
     expect(sent, hasLength(3));
     expect(sent[1], sent[0]);
@@ -488,15 +500,66 @@ void main() {
     for (final s in [400, 401, 403, 404, 409, 422, 429]) {
       expect(receiptSettledBy(s, retry: false), isTrue, reason: '$s');
     }
-    for (final s in [400, 404, 422]) {
+    // A retry: a booked receipt would have been replayed before these checks.
+    for (final s in [400, 404, 409, 422]) {
       expect(receiptSettledBy(s, retry: true), isTrue, reason: '$s');
     }
-    for (final s in [401, 403, 408, 409, 429, 500, 503]) {
+    for (final s in [401, 403, 408, 429, 500, 503]) {
       expect(receiptSettledBy(s, retry: true), isFalse, reason: '$s');
     }
     // A proxy timeout: the server may still have booked it.
     expect(receiptSettledBy(408, retry: false), isFalse);
     expect(receiptSettledBy(503, retry: false), isFalse);
+    // A passing conflict proves nothing.
+    expect(receiptSettledBy(409, code: 'retry', retry: false), isFalse);
+    expect(receiptSettledBy(409, code: 'retry', retry: true), isFalse);
+  });
+
+  test('an unsettled receipt is kept per server and company', () {
+    final live = receiptScope('https://erp.example', 'c1', 'po1');
+    expect(receiptScope('https://test.example', 'c1', 'po1'), isNot(live));
+    expect(receiptScope('https://erp.example', 'c2', 'po1'), isNot(live));
+    expect(receiptScope('https://erp.example', 'c1', 'po1'), live);
+  });
+
+  testWidgets('an edit after a definite answer is told the receipt was booked as first sent', (
+    tester,
+  ) async {
+    unsettledReceipts.clear();
+    addTearDown(unsettledReceipts.clear);
+    final sent = <Map<String, dynamic>>[];
+    late final FakeHttp http;
+    http = FakeHttp({
+      ..._routes(_recv, () => _po()),
+      'POST /api/v1/purchase-orders/po1/receipts': (body) {
+        final b = body! as Map<String, dynamic>;
+        sent.add(b);
+        // The first one was booked meanwhile, under its id.
+        http.routes['GET /api/v1/goods-receipts/${b['id']}'] = (_) => _receipt();
+        return switch (sent.length) {
+          1 => const FakeStatus(503, {'error': 'unavailable', 'message': 'down'}),
+          2 => const FakeStatus(422, {'error': 'validation', 'message': 'location inactive'}),
+          _ => const FakeStatus(409, {
+            'error': 'conflict',
+            'code': 'receipt_already_booked',
+            'message': 'already booked',
+          }),
+        };
+      },
+    });
+    await _app(tester, http);
+    await _openDialog(tester);
+    await tester.enterText(find.byKey(const ValueKey('receive-qty-1')), '6');
+    await _submit(tester);
+    await _submit(tester);
+    // The 422 settled it: the form can be changed again.
+    await tester.enterText(find.byKey(const ValueKey('receive-qty-1')), '5');
+    await _submit(tester);
+    expect(sent, hasLength(3));
+    expect(sent[2]['id'], sent[0]['id']);
+    expect(find.byKey(const ValueKey('receive-submit')), findsNothing);
+    expect(find.textContaining('booked as first sent'), findsOneWidget);
+    expect(unsettledReceipts, isEmpty);
   });
 
   testWidgets('the receipt screen shows header, lines and links to the order', (

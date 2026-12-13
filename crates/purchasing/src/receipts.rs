@@ -52,7 +52,7 @@ pub struct GoodsReceiptDetail {
 }
 
 /// One purchase order line being received.
-#[derive(Debug, Clone, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct ReceiveGoodsLineInput {
     pub po_line_id: Uuid,
     #[schema(value_type = String)]
@@ -61,11 +61,19 @@ pub struct ReceiveGoodsLineInput {
     pub serial_numbers: Option<Vec<String>>,
 }
 
+/// Conflict code of a receipt id resent with other content than it was booked with.
+pub const RECEIPT_ALREADY_BOOKED: &str = "receipt_already_booked";
+
+fn request_json(input: &ReceiveGoodsInput) -> AppResult<serde_json::Value> {
+    serde_json::to_value(input).map_err(|e| AppError::Internal(e.into()))
+}
+
 /// Payload to book a goods receipt against a purchase order.
-#[derive(Debug, Clone, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct ReceiveGoodsInput {
     /// Chosen by the client so that a retry is safe.
-    /// A retry with the id of a receipt already booked on this order returns that receipt (200).
+    /// A retry with the id and content of a receipt already booked on this order returns that receipt (200).
+    /// A retry with that id and other content is a 409 with the code `receipt_already_booked`.
     /// Without an id every call books a new receipt.
     #[serde(default)]
     pub id: Option<Uuid>,
@@ -156,15 +164,24 @@ pub async fn receive(
     // A retry of a receipt that was booked: the lock above made it wait for the first attempt,
     // so a committed receipt is seen here and is not booked a second time.
     if let Some(id) = input.id {
-        let booked_on: Option<Uuid> = sqlx::query_scalar(
-            "SELECT purchase_order_id FROM purchasing.goods_receipts WHERE id = $1 AND company_id = $2",
+        let booked_on: Option<(Uuid, Option<serde_json::Value>)> = sqlx::query_as(
+            "SELECT purchase_order_id, request FROM purchasing.goods_receipts WHERE id = $1 AND company_id = $2",
         )
         .bind(id)
         .bind(user.company_id)
         .fetch_optional(&mut *conn)
         .await?;
         match booked_on {
-            Some(order) if order == po_id => {
+            Some((order, Some(request))) if order == po_id && request != request_json(&input)? => {
+                return Err(AppError::ConflictCode(
+                    RECEIPT_ALREADY_BOOKED,
+                    format!(
+                        "the receipt {id} was already booked on this order with what was first sent; \
+                         the changes since were not booked"
+                    ),
+                ));
+            }
+            Some((order, _)) if order == po_id => {
                 return Ok((load(conn, user.company_id, id).await?, false));
             }
             Some(_) => {
@@ -215,13 +232,14 @@ pub async fn receive(
     let gr_number = format!("GR{gr_year}-{seq:05}");
     let gr_id = input.id.unwrap_or_else(new_id);
 
+    let request = request_json(&input)?;
     sqlx::query(
         "INSERT INTO purchasing.goods_receipts (
             id, company_id, number, purchase_order_id, warehouse_id, location_id,
             received_date, received_by_user_id, carrier, tracking_number,
-            supplier_delivery_note, notes, created_at
+            supplier_delivery_note, notes, created_at, request
          )
-         VALUES ($1, $2, $3, $4, $5, $6, now(), $7, $8, $9, $10, $11, now())",
+         VALUES ($1, $2, $3, $4, $5, $6, now(), $7, $8, $9, $10, $11, now(), $12)",
     )
     .bind(gr_id)
     .bind(user.company_id)
@@ -234,6 +252,7 @@ pub async fn receive(
     .bind(input.tracking_number.unwrap_or_default().trim())
     .bind(input.supplier_delivery_note.unwrap_or_default().trim())
     .bind(input.notes.unwrap_or_default().trim())
+    .bind(&request)
     .execute(&mut *conn)
     .await?;
 

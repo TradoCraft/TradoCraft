@@ -2297,6 +2297,7 @@
   "purchReceiveLocationNeeded": "Ziellagerplatz wählen.",
   "purchReceiveUnsettled": "Der Wareneingang wurde möglicherweise schon gebucht. Erneut buchen sendet denselben Wareneingang; er wird nicht doppelt gebucht.",
   "purchReceiptBooked": "Wareneingang {number} gebucht.",
+  "purchReceiptBookedAsFirstSent": "Wareneingang {number} wurde wie zuerst gesendet gebucht; die Änderungen danach wurden nicht gebucht.",
   "purchOpenReceipt": "Wareneingang öffnen",
   "purchReceipts": "Wareneingänge",
   "purchReceivedDate": "Erhalten",

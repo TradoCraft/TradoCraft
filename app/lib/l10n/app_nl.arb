@@ -2297,6 +2297,7 @@
   "purchReceiveLocationNeeded": "Kies een bestemmingslocatie.",
   "purchReceiveUnsettled": "De ontvangst is mogelijk al geboekt. Boek opnieuw om dezelfde ontvangst te versturen; ze wordt niet twee keer geboekt.",
   "purchReceiptBooked": "Goederenontvangst {number} geboekt.",
+  "purchReceiptBookedAsFirstSent": "Goederenontvangst {number} is geboekt zoals eerst verstuurd; de wijzigingen daarna zijn niet geboekt.",
   "purchOpenReceipt": "Ontvangst openen",
   "purchReceipts": "Goederenontvangsten",
   "purchReceivedDate": "Ontvangen",

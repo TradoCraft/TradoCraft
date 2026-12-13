@@ -6886,6 +6886,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String purchReceiptBookedAsFirstSent(String number) {
+    return 'La recepción $number se registró tal como se envió primero; los cambios posteriores no se registraron.';
+  }
+
+  @override
   String get purchOpenReceipt => 'Abrir recepción';
 
   @override
