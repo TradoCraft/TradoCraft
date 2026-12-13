@@ -1,5 +1,8 @@
 import 'dart:convert';
 
+import 'dart:async';
+
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tradocraft_app/app/secret_store.dart';
 import 'package:tradocraft_app/app/session.dart';
@@ -129,4 +132,166 @@ void main() {
     await a.set('access_token', 'ta');
     expect(await b.get('access_token'), isNull);
   });
+
+  test('a save that removes an environment cannot delete the token of a later save', () async {
+    String list(Map<String, String> tokens) => jsonEncode({
+      'active': 'env-1',
+      'items': [
+        for (final e in tokens.entries)
+          {'id': e.key, 'url': 'u', 'token': e.value},
+      ],
+    });
+    await store.set('environments', list({'env-1': 'a', 'env-2': 'old'}));
+    // Hold the first save just before its clean-up; the second reuses the removed id.
+    final gated = _GatedKvStore(plain);
+    final s2 = SecureKvStore(gated, secrets);
+    final gate = gated.gate = Completer<void>();
+    final removal = s2.set('environments', list({'env-1': 'a'}));
+    await Future<void>.delayed(Duration.zero);
+    final readd = s2.set('environments', list({'env-1': 'a', 'env-2': 'new'}));
+    await Future<void>.delayed(Duration.zero);
+    gate.complete();
+    await Future.wait([removal, readd]);
+    final back = jsonDecode((await s2.get('environments'))!) as Map;
+    final env2 = (back['items'] as List).cast<Map>().firstWhere(
+      (e) => e['id'] == 'env-2',
+    );
+    expect(env2['token'], 'new');
+  });
+
+  test(
+    'a token that could not be deleted is deleted on a later save',
+    () async {
+      final sticky = _StickySecretStore();
+      final s2 = SecureKvStore(plain, sticky);
+      String list(List<String> ids) => jsonEncode({
+        'active': 'env-1',
+        'items': [
+          for (final id in ids) {'id': id, 'url': 'u', 'token': 't-$id'},
+        ],
+      });
+      await s2.set('environments', list(['env-1', 'env-2']));
+      sticky.stuck = true;
+      await s2.set('environments', list(['env-1']));
+      expect(sticky.data.values, contains('t-env-2'));
+      sticky.stuck = false;
+      await s2.set('environments', list(['env-1']));
+      expect(sticky.data.values, ['t-env-1']);
+    },
+  );
+
+  group('PlatformSecretStore.deleteConfirmed', () {
+    test(
+      'a failed delete and a failed read are not taken for a deleted token',
+      () async {
+        final platform = _FlakyStorage();
+        final store = PlatformSecretStore(platform);
+        await store.write('k', 'v');
+        platform.failing = true;
+        expect(await store.deleteConfirmed('k'), isFalse);
+        platform.failing = false;
+        expect(await store.deleteConfirmed('k'), isTrue);
+      },
+    );
+
+    test(
+      'without any secure store nothing was kept, so nothing is left',
+      () async {
+        final store = PlatformSecretStore(_FlakyStorage()..failing = true);
+        await store.write('k', 'v');
+        expect(await store.deleteConfirmed('k'), isTrue);
+        expect(await store.read('k'), isNull);
+      },
+    );
+  });
+}
+
+class _GatedKvStore implements KvStore {
+  _GatedKvStore(this._inner);
+  final KvStore _inner;
+  Completer<void>? gate;
+
+  @override
+  Future<String?> get(String key) => _inner.get(key);
+
+  @override
+  Future<void> set(String key, String value) async {
+    final g = gate;
+    if (key == 'environments' && g != null) {
+      gate = null;
+      await g.future;
+    }
+    await _inner.set(key, value);
+  }
+
+  @override
+  Future<void> remove(String key) => _inner.remove(key);
+}
+
+class _StickySecretStore extends MemorySecretStore {
+  bool stuck = false;
+
+  @override
+  Future<void> delete(String key) async {
+    if (!stuck) await super.delete(key);
+  }
+}
+
+class _FlakyStorage implements FlutterSecureStorage {
+  final data = <String, String>{};
+  bool failing = false;
+
+  void _check() {
+    if (failing) throw StateError('no secure store');
+  }
+
+  @override
+  Future<String?> read({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    _check();
+    return data[key];
+  }
+
+  @override
+  Future<void> write({
+    required String key,
+    required String? value,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    _check();
+    if (value == null) {
+      data.remove(key);
+    } else {
+      data[key] = value;
+    }
+  }
+
+  @override
+  Future<void> delete({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    _check();
+    data.remove(key);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

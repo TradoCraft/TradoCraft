@@ -754,6 +754,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
     Future<TicketDetail> Function() action, {
     String? success,
     bool keepEdits = false,
+    String? actionStatus,
   }) async {
     if (_busy) return false;
     setState(() => _busy = true);
@@ -793,15 +794,20 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
     }
     if (ok && d != null) {
       _mutationGen++;
-      keepEdits ? _applyKeepingEdits(d) : _apply(d);
+      keepEdits
+          ? _applyKeepingEdits(d, actionSetStatus: actionStatus != null)
+          : _apply(d);
     }
     return ok;
   }
 
   /// Shows the ticket the server returned after a reply or note without dropping the property
   /// edits the agent has not saved yet. A field the action itself changed (the status after
-  /// sending) takes the server's value.
-  void _applyKeepingEdits(TicketDetail fresh) {
+  /// sending, when [actionSetStatus]) takes the server's value, even when that equals the status
+  /// the form was opened with.
+  void _applyKeepingEdits(TicketDetail fresh, {bool actionSetStatus = false}) {
+    // The tab may have been closed while the action ran.
+    if (!mounted) return;
     final shown = _d;
     if (shown == null) return _apply(fresh);
     final base = ticketValues(shown.ticket);
@@ -812,6 +818,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
     _applyMerged(fresh, {
       ...merge.resolved,
       for (final f in merge.conflicts) f: theirs[f],
+      if (actionSetStatus) TicketField.status: theirs[TicketField.status],
     });
   }
 
@@ -946,6 +953,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
             ),
       success: isReply ? l.replyQueued : l.noteAdded,
       keepEdits: true,
+      actionStatus: _statusAfter,
     );
     if (sent && mounted && _d != null) {
       setState(() {

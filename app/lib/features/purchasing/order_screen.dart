@@ -389,6 +389,7 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
           PoDateField(
             label: l.purchExpectedDate,
             value: _expected,
+            enabled: !_busy,
             onChanged: (d) {
               setState(() => _expected = d);
               _dirty();

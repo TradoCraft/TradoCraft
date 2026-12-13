@@ -329,7 +329,10 @@ class _RunnerScreenState extends ConsumerState<RunnerScreen>
                   InputChip(
                     avatar: const Icon(AppIcons.business, size: 18),
                     label: Text(s.customerName ?? s.customerId!),
-                    onDeleted: () => _notifier.setCustomer(null, null),
+                    // Locked with the picker while a quote or save is under way.
+                    onDeleted: s.busy
+                        ? null
+                        : () => _notifier.setCustomer(null, null),
                   ),
                 SizedBox(
                   width: 240,

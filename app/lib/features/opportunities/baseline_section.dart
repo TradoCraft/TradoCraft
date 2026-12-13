@@ -650,6 +650,11 @@ class _BaselineQuickEditDialogState
           );
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
+      // Refresh the list behind the dialog now, however the dialog is closed afterwards (a tap
+      // outside it pops null): reopening the item then edits the current version.
+      if (isRecordChangedError(e) && mounted) {
+        ref.invalidate(_baselineProvider(widget.opportunityId));
+      }
       if (mounted) {
         setState(() {
           _stale = _stale || isRecordChangedError(e);
@@ -842,6 +847,11 @@ class _BaselineItemDialogState extends ConsumerState<BaselineItemDialog> {
       }
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
+      // Refresh the list behind the dialog now, however the dialog is closed afterwards (a tap
+      // outside it pops null): reopening the item then edits the current version.
+      if (isRecordChangedError(e) && mounted) {
+        ref.invalidate(_baselineProvider(widget.opportunityId));
+      }
       if (mounted) {
         setState(() {
           _stale = _stale || isRecordChangedError(e);

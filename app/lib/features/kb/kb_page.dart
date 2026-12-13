@@ -45,6 +45,22 @@ class _KbPageState extends ConsumerState<KbPage> {
     _entries = _load();
   });
 
+  /// The language the default choice stood for when the list was last loaded.
+  String? _defaultLanguage;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The default choice is the user's own language: when the app switches language, the list
+    // has to follow. An explicit choice stays as it is.
+    final lang = Localizations.localeOf(context).languageCode;
+    final before = _defaultLanguage;
+    _defaultLanguage = lang;
+    if (before != null && before != lang && _language == null) {
+      _entries = _load();
+    }
+  }
+
   @override
   void dispose() {
     _debounce?.cancel();

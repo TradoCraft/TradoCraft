@@ -105,6 +105,10 @@ class _BomTabState extends ConsumerState<BomTab> {
   /// A save or activation is under way; the editor is locked meanwhile.
   bool _saving = false;
   int _loadGeneration = 0;
+
+  /// The explosion is of the product, not of the revision on screen: picking another revision
+  /// must not drop it, so it has a counter of its own.
+  int _explodeGeneration = 0;
   String? _error;
 
   TradocraftApi get _api => ref.read(apiProvider);
@@ -139,9 +143,12 @@ class _BomTabState extends ConsumerState<BomTab> {
         _setBom(bom);
         _error = null;
       });
+      // Not tied to the revision shown, so it runs alongside the routing and survives a switch.
+      final explosion = active != null && _explosion == null
+          ? _explode()
+          : Future<void>.value();
       if (bom != null) await _loadRouting(bom.id);
-      if (!mounted || generation != _loadGeneration) return;
-      if (active != null && _explosion == null) await _explode();
+      await explosion;
     } catch (e) {
       if (mounted && generation == _loadGeneration) {
         setState(() => _error = errorMessage(e));
@@ -276,6 +283,12 @@ class _BomTabState extends ConsumerState<BomTab> {
     } catch (e) {
       if (mounted && generation == _loadGeneration) {
         setState(() => _error = errorMessage(e));
+        // The switch invalidated the routing load of the revision still on screen: start it
+        // again, or its section would wait forever.
+        final shown = _bom;
+        if (shown != null && _routingLoadedFor != shown.id) {
+          await _loadRouting(shown.id);
+        }
       }
     }
   }
@@ -422,17 +435,17 @@ class _BomTabState extends ConsumerState<BomTab> {
   Future<void> _explode() async {
     final q = _explodeQty.decimal;
     if (q == null) return;
-    final generation = _loadGeneration;
+    final generation = ++_explodeGeneration;
     try {
       final e = await _api.engineering.explodeBom(
         id: widget.product.id,
         quantity: q,
       );
-      if (mounted && generation == _loadGeneration) {
+      if (mounted && generation == _explodeGeneration) {
         setState(() => _explosion = e);
       }
     } catch (_) {
-      if (mounted && generation == _loadGeneration) {
+      if (mounted && generation == _explodeGeneration) {
         setState(() => _explosion = null);
       }
     }

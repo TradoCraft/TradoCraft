@@ -117,7 +117,11 @@ class TodoRepository {
 final todoRepositoryProvider = Provider<TodoRepository>(
   (ref) => TodoRepository(
     ref.watch(apiProvider),
-    () => ref.read(todoMutationProvider.notifier).bump(),
+    // A repository made for an earlier session may outlive its provider: the change is then
+    // done, there is just no badge of that session left to refresh.
+    () {
+      if (ref.mounted) ref.read(todoMutationProvider.notifier).bump();
+    },
   ),
 );
 

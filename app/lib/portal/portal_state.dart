@@ -49,9 +49,9 @@ class PortalTokenStore {
   /// delete the token, so the next start would sign the user in again.
   static Future<void> save(String? token) async {
     if (token != null) return secrets.write(_secretKey, token);
-    await secrets.delete(_secretKey);
-    // [PlatformSecretStore.delete] swallows a failed platform delete; check the token is gone.
-    if (await secrets.read(_secretKey) != null) {
+    // [SecretStore.delete] swallows a failed platform delete, and a failed read looks like a
+    // missing token: only a confirmed delete counts.
+    if (!await secrets.deleteConfirmed(_secretKey)) {
       throw StateError(
         'the portal sign-in could not be removed from this device',
       );
@@ -156,6 +156,9 @@ final portalDioProvider = Provider<Dio>((ref) {
       headers: {'Authorization': ?(token == null ? null : 'Bearer $token')},
       connectTimeout: const Duration(seconds: 10),
       receiveTimeout: const Duration(seconds: 60),
+      // Never let a redirect carry the bearer token elsewhere; the API does not redirect.
+      followRedirects: false,
+      maxRedirects: 0,
     ),
   );
 });

@@ -46,6 +46,10 @@ class _CallerLookupDialogState extends ConsumerState<CallerLookupDialog> {
   String? _error;
   bool _busy = false;
 
+  /// Bumped by every edit of the number and every lookup: an answer for an older number is
+  /// dropped, so it cannot bring back matches for a number that is no longer there.
+  int _generation = 0;
+
   @override
   void dispose() {
     _phone.dispose();
@@ -54,6 +58,7 @@ class _CallerLookupDialogState extends ConsumerState<CallerLookupDialog> {
 
   Future<void> _lookUp() async {
     if (_phone.text.trim().isEmpty) return;
+    final generation = ++_generation;
     setState(() {
       _busy = true;
       _error = null;
@@ -63,11 +68,13 @@ class _CallerLookupDialogState extends ConsumerState<CallerLookupDialog> {
           .read(apiProvider)
           .crm
           .lookupContacts(phone: _phone.text.trim());
-      if (mounted) setState(() => _result = r);
+      if (mounted && generation == _generation) setState(() => _result = r);
     } catch (e) {
-      if (mounted) setState(() => _error = errorMessage(e));
+      if (mounted && generation == _generation) {
+        setState(() => _error = errorMessage(e));
+      }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted && generation == _generation) setState(() => _busy = false);
     }
   }
 
@@ -108,7 +115,14 @@ class _CallerLookupDialogState extends ConsumerState<CallerLookupDialog> {
                     // The matches belong to the number they were found for: an edited
                     // number has to be looked up again.
                     onChanged: (_) {
-                      if (_result != null) setState(() => _result = null);
+                      _generation++;
+                      if (_result != null || _busy || _error != null) {
+                        setState(() {
+                          _result = null;
+                          _busy = false;
+                          _error = null;
+                        });
+                      }
                     },
                     onSubmitted: (_) => _lookUp(),
                   ),

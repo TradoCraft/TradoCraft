@@ -412,6 +412,41 @@ void main() {
       expect(todo.loadingMore, isFalse);
     });
 
+    test(
+      'no next page is asked for while the column is being reloaded',
+      () async {
+        final data = five();
+        final loads = <(String, int)>[];
+        final gate = Completer<void>();
+        var holding = false;
+        final c = KanbanController<Card1>(
+          gated(
+            data,
+            loads,
+            hold: (col, offset) async {
+              if (holding && col == 'todo') await gate.future;
+            },
+          ),
+        );
+        addTearDown(c.dispose);
+        await c.load();
+        holding = true;
+        final reload = c.reloadColumn('todo');
+        await Future<void>.delayed(Duration.zero);
+        expect(c.columns['todo']!.loading, isTrue);
+        loads.clear();
+        await c.loadMore('todo');
+        expect(
+          loads,
+          isEmpty,
+          reason: 'the page would be counted from the old offset',
+        );
+        gate.complete();
+        await reload;
+        expect(c.columns['todo']!.loading, isFalse);
+      },
+    );
+
     test('with reloadAfterMove a worked move reads both columns again, a refused one does not', () async {
       final f = Fixture();
       final c = KanbanController<Card1>(f.config(reload: true));

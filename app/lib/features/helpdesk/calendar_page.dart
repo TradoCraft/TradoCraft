@@ -357,6 +357,9 @@ class _HolidaysCardState extends ConsumerState<_HolidaysCard> {
           .showSnackBar(SnackBar(content: Text(l.holidayInvalid)));
       return;
     }
+    // The card can be removed while the save runs (another team picked): its controllers and
+    // ref are gone then, the calendar still has to be refreshed.
+    final container = ProviderScope.containerOf(context, listen: false);
     final ok = await runAction(
       context,
       () => ref
@@ -369,9 +372,11 @@ class _HolidaysCardState extends ConsumerState<_HolidaysCard> {
       success: l.saved,
     );
     if (ok) {
-      _day.clear();
-      _name.clear();
-      ref.invalidate(_calendarProvider);
+      if (mounted) {
+        _day.clear();
+        _name.clear();
+      }
+      container.invalidate(_calendarProvider);
     }
   }
 

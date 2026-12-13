@@ -150,7 +150,8 @@ class KanbanController<T> extends ChangeNotifier {
   /// The next page of a column.
   Future<void> loadMore(String id) async {
     final state = columns[id]!;
-    if (state.loadingMore || state.remaining == 0) return;
+    // While the first page reloads, the offset still counts the old page: wait for it.
+    if (state.loading || state.loadingMore || state.remaining == 0) return;
     final gen = _generation;
     final token = ++state.moreToken;
     state.loadingMore = true;

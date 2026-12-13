@@ -487,7 +487,7 @@ async fn create_item(
 #[utoipa::path(put, path = "/opportunities/{id}/baseline/items/{item_id}", tag = "crm",
     params(("id" = Uuid, Path), ("item_id" = Uuid, Path)), request_body = BaselineItemUpdate,
     responses((status = 200, body = BaselineItem), (status = 404, body = ErrorBody),
-        (status = 422, body = ErrorBody)))]
+        (status = 409, body = ErrorBody), (status = 422, body = ErrorBody)))]
 async fn update_item(
     State(state): State<AppState>,
     user: CurrentUser,
@@ -501,7 +501,19 @@ async fn update_item(
     check_opportunity(&mut tx, user.company_id, opportunity_id, true).await?;
     // The opportunity lock above serialises edits of its tree, so the version read here is the
     // one this update replaces.
-    let current = load_item(&mut tx, opportunity_id, item_id).await?;
+    let current = match load_item(&mut tx, opportunity_id, item_id).await {
+        // A versioned edit of an item that is gone (a re-import replaces the imported items with
+        // new ones) is a stale edit like any other: the editor reloads instead of showing a 404.
+        Err(AppError::NotFound(_)) if input.expected_version.is_some() => {
+            return Err(AppError::ConflictCode(
+                tradocraft_core::concurrency::RECORD_CHANGED,
+                format!(
+                    "baseline item {item_id} was changed by someone else; reload it before saving"
+                ),
+            ));
+        }
+        other => other?,
+    };
     tradocraft_core::concurrency::check_version(
         input.expected_version,
         current.version,
