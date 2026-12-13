@@ -549,6 +549,100 @@ async fn a_build_completes_when_its_line_unit_lost_its_conversion(db: PgPool) {
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_unit_cannot_be_removed_while_its_line_is_in_production(db: PgPool) {
+    let e = env(db).await;
+    e.frame_parts().await;
+    let uoms = format!("/inventory/products/{FRAME}/uoms");
+    let (status, u) = put(
+        &e.app,
+        ADMIN,
+        &uoms,
+        json!({ "uoms": [{ "uom_code": "set", "factor": "1" }] }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{u}");
+    let (order, line) = e.order(FRAME, "2").await;
+    sqlx::query("UPDATE sales.order_lines SET unit = 'set' WHERE id = $1::uuid")
+        .bind(&line)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    let (_, po) = e.release(&order, &line, json!({})).await;
+
+    // Completing the build needs the line in the stock unit, so the unit stays until then.
+    let (status, r) = put(&e.app, ADMIN, &uoms, json!({ "uoms": [] })).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+    let (status, done) = e
+        .complete(
+            &id(&po),
+            json!({ "output": { "quantity": "2", "location_id": e.main } }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{done}");
+    assert_eq!(e.order_status(&order).await, "ready_for_shipping");
+    let (status, r) = put(&e.app, ADMIN, &uoms, json!({ "uoms": [] })).await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_release_waits_for_a_unit_change_that_is_under_way(db: PgPool) {
+    let e = env(db).await;
+    e.frame_parts().await;
+    let (status, u) = put(
+        &e.app,
+        ADMIN,
+        &format!("/inventory/products/{FRAME}/uoms"),
+        json!({ "uoms": [{ "uom_code": "set", "factor": "1" }] }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{u}");
+    let (order, line) = e.order(FRAME, "2").await;
+    sqlx::query("UPDATE sales.order_lines SET unit = 'set' WHERE id = $1::uuid")
+        .bind(&line)
+        .execute(&e.db)
+        .await
+        .unwrap();
+
+    // A unit change that has locked the product and removed the conversion, not yet committed.
+    let mut change = e.db.begin().await.unwrap();
+    sqlx::query("SELECT 1 FROM products.products WHERE id = $1::uuid FOR UPDATE")
+        .bind(FRAME)
+        .execute(&mut *change)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM inventory.product_uoms WHERE product_id = $1::uuid")
+        .bind(FRAME)
+        .execute(&mut *change)
+        .await
+        .unwrap();
+    let app = e.app.clone();
+    let body = json!({ "order_id": order, "order_line_id": line });
+    let release =
+        tokio::spawn(async move { post(&app, PLANNER, "/production-orders", body).await });
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    assert!(
+        !release.is_finished(),
+        "the release must wait for the unit change"
+    );
+    change.commit().await.unwrap();
+
+    // Once the change is in, the release sees the conversion is gone and builds nothing.
+    let (status, r) = tokio::time::timeout(std::time::Duration::from_secs(10), release)
+        .await
+        .expect("the release finishes")
+        .unwrap();
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
+    let open: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM production.production_orders WHERE order_line_id = $1::uuid",
+    )
+    .bind(&line)
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    assert_eq!(open, 0);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn actual_consumption_scrap_and_extra_stock_are_booked(db: PgPool) {
     let e = env(db).await;
     e.frame_parts().await;

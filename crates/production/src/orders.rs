@@ -863,6 +863,13 @@ async fn release(
             let product_id = line
                 .product_id
                 .ok_or_else(|| AppError::Validation("the order line has no product".into()))?;
+            // A change to the product's unit conversions locks the product FOR UPDATE and refuses
+            // while open production uses the unit; sharing the lock until this release commits
+            // keeps that change from removing the conversion read here.
+            sqlx::query("SELECT 1 FROM products.products WHERE id = $1 FOR SHARE")
+                .bind(product_id)
+                .execute(&mut *tx)
+                .await?;
             let ordered = line_reservation(&mut tx, user.company_id, line_id, false)
                 .await?
                 .ordered;

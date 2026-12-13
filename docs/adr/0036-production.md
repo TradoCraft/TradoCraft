@@ -52,7 +52,8 @@ Production never writes `sales.*`, `inventory.*` or `engineering.*` directly.
   A short build keeps the order `in_production`: release and the to-release list count what
   completed production orders really built, so the rest of the line can be released again. A line whose unit no longer converts to the stock
   unit counts as short too: its production still completes, but the order is not called ready on a
-  guess. The order never goes back, and
+  guess. A product's unit conversion cannot be changed or removed while open production for a line
+  in that unit depends on it. The order never goes back, and
   the promised date (`sales.orders.promised_date`, shown on the order screen) is the latest
   planned-ready date once every open production order has one.
   `sales::orders::set_production_status` is the only way production touches the order. A sales order
