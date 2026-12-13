@@ -11988,6 +11988,144 @@ abstract class AppLocalizations {
   /// **'Preferred supplier'**
   String get purchPreferred;
 
+  /// No description provided for @purchOrderMultiple.
+  ///
+  /// In en, this message translates to:
+  /// **'Order multiple'**
+  String get purchOrderMultiple;
+
+  /// No description provided for @purchSupplierLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link to the supplier\'s page'**
+  String get purchSupplierLink;
+
+  /// No description provided for @purchLinkInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The link must start with https://'**
+  String get purchLinkInvalid;
+
+  /// No description provided for @purchPriceOnRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Price on request'**
+  String get purchPriceOnRequest;
+
+  /// No description provided for @purchPriceIndicative.
+  ///
+  /// In en, this message translates to:
+  /// **'Indicative price'**
+  String get purchPriceIndicative;
+
+  /// No description provided for @purchNonDiscountable.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier discount does not apply'**
+  String get purchNonDiscountable;
+
+  /// No description provided for @purchListPriceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts today when changed; empty keeps the prices'**
+  String get purchListPriceHint;
+
+  /// No description provided for @purchPriceSets.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices by date'**
+  String get purchPriceSets;
+
+  /// No description provided for @purchPriceSetsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices of {code}'**
+  String purchPriceSetsTitle(String code);
+
+  /// No description provided for @purchPriceSetsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The prices that start on a date replace the earlier ones entirely. Prices in effect cannot be changed; add new prices from today or later.'**
+  String get purchPriceSetsHelp;
+
+  /// No description provided for @purchNoPriceSets.
+  ///
+  /// In en, this message translates to:
+  /// **'No list prices yet.'**
+  String get purchNoPriceSets;
+
+  /// No description provided for @purchPriceSetFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {date}'**
+  String purchPriceSetFrom(String date);
+
+  /// No description provided for @purchPriceInEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'In effect'**
+  String get purchPriceInEffect;
+
+  /// No description provided for @purchPricePlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned'**
+  String get purchPricePlanned;
+
+  /// No description provided for @purchPriceEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier'**
+  String get purchPriceEarlier;
+
+  /// No description provided for @purchNewPriceSet.
+  ///
+  /// In en, this message translates to:
+  /// **'New prices from a date'**
+  String get purchNewPriceSet;
+
+  /// No description provided for @purchPricesStartOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices start on'**
+  String get purchPricesStartOn;
+
+  /// No description provided for @purchFromQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'From quantity'**
+  String get purchFromQuantity;
+
+  /// No description provided for @purchAddBreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a quantity break'**
+  String get purchAddBreak;
+
+  /// No description provided for @purchPickStartDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the date the prices start.'**
+  String get purchPickStartDate;
+
+  /// No description provided for @purchBreakInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a quantity above zero and a price in each row.'**
+  String get purchBreakInvalid;
+
+  /// No description provided for @purchBreakDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'A quantity is listed twice.'**
+  String get purchBreakDuplicate;
+
+  /// No description provided for @purchDeletePriceSetConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the planned prices from {date}?'**
+  String purchDeletePriceSetConfirm(String date);
+
   /// No description provided for @purchRemoveProductConfirm.
   ///
   /// In en, this message translates to:

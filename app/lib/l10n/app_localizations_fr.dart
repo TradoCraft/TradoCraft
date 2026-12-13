@@ -6688,6 +6688,85 @@ class AppLocalizationsFr extends AppLocalizations {
   String get purchPreferred => 'Fournisseur préféré';
 
   @override
+  String get purchOrderMultiple => 'Multiple de commande';
+
+  @override
+  String get purchSupplierLink => 'Lien vers la page du fournisseur';
+
+  @override
+  String get purchLinkInvalid => 'Le lien doit commencer par https://';
+
+  @override
+  String get purchPriceOnRequest => 'Prix sur demande';
+
+  @override
+  String get purchPriceIndicative => 'Prix indicatif';
+
+  @override
+  String get purchNonDiscountable =>
+      'La remise du fournisseur ne s\'applique pas';
+
+  @override
+  String get purchListPriceHint =>
+      'Débute aujourd\'hui s\'il change ; vide conserve les prix';
+
+  @override
+  String get purchPriceSets => 'Prix par date';
+
+  @override
+  String purchPriceSetsTitle(String code) {
+    return 'Prix de $code';
+  }
+
+  @override
+  String get purchPriceSetsHelp =>
+      'Les prix qui débutent à une date remplacent entièrement les précédents. Les prix en vigueur ne peuvent pas être modifiés ; ajoutez de nouveaux prix à partir d\'aujourd\'hui ou plus tard.';
+
+  @override
+  String get purchNoPriceSets => 'Pas encore de prix de liste.';
+
+  @override
+  String purchPriceSetFrom(String date) {
+    return 'À partir du $date';
+  }
+
+  @override
+  String get purchPriceInEffect => 'En vigueur';
+
+  @override
+  String get purchPricePlanned => 'Prévu';
+
+  @override
+  String get purchPriceEarlier => 'Antérieur';
+
+  @override
+  String get purchNewPriceSet => 'Nouveaux prix à partir d\'une date';
+
+  @override
+  String get purchPricesStartOn => 'Les prix débutent le';
+
+  @override
+  String get purchFromQuantity => 'À partir de la quantité';
+
+  @override
+  String get purchAddBreak => 'Ajouter un palier de quantité';
+
+  @override
+  String get purchPickStartDate => 'Choisissez la date de début des prix.';
+
+  @override
+  String get purchBreakInvalid =>
+      'Saisissez sur chaque ligne une quantité supérieure à zéro et un prix.';
+
+  @override
+  String get purchBreakDuplicate => 'Une quantité figure deux fois.';
+
+  @override
+  String purchDeletePriceSetConfirm(String date) {
+    return 'Supprimer les prix prévus à partir du $date ?';
+  }
+
+  @override
   String purchRemoveProductConfirm(String code) {
     return 'Retirer $code de cette liste de prix ?';
   }

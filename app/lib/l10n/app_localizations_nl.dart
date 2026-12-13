@@ -6679,6 +6679,84 @@ class AppLocalizationsNl extends AppLocalizations {
   String get purchPreferred => 'Voorkeursleverancier';
 
   @override
+  String get purchOrderMultiple => 'Bestelveelvoud';
+
+  @override
+  String get purchSupplierLink => 'Link naar de pagina van de leverancier';
+
+  @override
+  String get purchLinkInvalid => 'De link moet met https:// beginnen.';
+
+  @override
+  String get purchPriceOnRequest => 'Prijs op aanvraag';
+
+  @override
+  String get purchPriceIndicative => 'Richtprijs';
+
+  @override
+  String get purchNonDiscountable => 'Leverancierskorting geldt niet';
+
+  @override
+  String get purchListPriceHint =>
+      'Gaat vandaag in bij wijziging; leeg laat de prijzen ongemoeid';
+
+  @override
+  String get purchPriceSets => 'Prijzen per datum';
+
+  @override
+  String purchPriceSetsTitle(String code) {
+    return 'Prijzen van $code';
+  }
+
+  @override
+  String get purchPriceSetsHelp =>
+      'De prijzen die op een datum ingaan vervangen de vorige volledig. Geldende prijzen kunnen niet worden gewijzigd; voeg nieuwe prijzen toe vanaf vandaag of later.';
+
+  @override
+  String get purchNoPriceSets => 'Nog geen lijstprijzen.';
+
+  @override
+  String purchPriceSetFrom(String date) {
+    return 'Vanaf $date';
+  }
+
+  @override
+  String get purchPriceInEffect => 'Geldig';
+
+  @override
+  String get purchPricePlanned => 'Gepland';
+
+  @override
+  String get purchPriceEarlier => 'Eerder';
+
+  @override
+  String get purchNewPriceSet => 'Nieuwe prijzen vanaf een datum';
+
+  @override
+  String get purchPricesStartOn => 'Prijzen gaan in op';
+
+  @override
+  String get purchFromQuantity => 'Vanaf hoeveelheid';
+
+  @override
+  String get purchAddBreak => 'Hoeveelheidsstaffel toevoegen';
+
+  @override
+  String get purchPickStartDate => 'Kies de datum waarop de prijzen ingaan.';
+
+  @override
+  String get purchBreakInvalid =>
+      'Vul in elke rij een hoeveelheid boven nul en een prijs in.';
+
+  @override
+  String get purchBreakDuplicate => 'Een hoeveelheid staat er twee keer in.';
+
+  @override
+  String purchDeletePriceSetConfirm(String date) {
+    return 'De geplande prijzen vanaf $date verwijderen?';
+  }
+
+  @override
   String purchRemoveProductConfirm(String code) {
     return '$code uit deze prijslijst verwijderen?';
   }

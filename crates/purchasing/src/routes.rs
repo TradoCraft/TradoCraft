@@ -445,7 +445,7 @@ async fn put_supplier_prices(
     params(
         ("id" = Uuid, Path, description = "Supplier ID"),
         ("product_id" = Uuid, Path, description = "Product ID"),
-        ("valid_from" = chrono::NaiveDate, Path, description = "Start date of the price set")
+        ("valid_from" = String, Path, description = "Start date of the price set, YYYY-MM-DD")
     ),
     responses(
         (status = 204),
@@ -473,7 +473,8 @@ struct QuoteParams {
     /// Default: the minimum order quantity.
     #[param(value_type = Option<String>)]
     quantity: Option<rust_decimal::Decimal>,
-    /// Default: today.
+    /// YYYY-MM-DD. Default: today.
+    #[param(value_type = Option<String>)]
     date: Option<chrono::NaiveDate>,
 }
 
@@ -582,7 +583,8 @@ async fn put_zone_markups(
 
 #[derive(Debug, Deserialize, IntoParams)]
 pub struct ProposalParams {
-    /// The date the prices would start. Default: today; not before today.
+    /// The date the prices would start, YYYY-MM-DD. Default: today; not before today.
+    #[param(value_type = Option<String>)]
     valid_from: Option<chrono::NaiveDate>,
 }
 

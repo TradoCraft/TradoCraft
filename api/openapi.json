@@ -24823,14 +24823,13 @@
           {
             "name": "valid_from",
             "in": "query",
-            "description": "The date the prices would start. Default: today; not before today.",
+            "description": "The date the prices would start, YYYY-MM-DD. Default: today; not before today.",
             "required": false,
             "schema": {
               "type": [
                 "string",
                 "null"
-              ],
-              "format": "date"
+              ]
             }
           }
         ],
@@ -35162,14 +35161,13 @@
           {
             "name": "date",
             "in": "query",
-            "description": "Default: today.",
+            "description": "YYYY-MM-DD. Default: today.",
             "required": false,
             "schema": {
               "type": [
                 "string",
                 "null"
-              ],
-              "format": "date"
+              ]
             }
           }
         ],
@@ -35437,11 +35435,10 @@
           {
             "name": "valid_from",
             "in": "path",
-            "description": "Start date of the price set",
+            "description": "Start date of the price set, YYYY-MM-DD",
             "required": true,
             "schema": {
-              "type": "string",
-              "format": "date"
+              "type": "string"
             }
           }
         ],

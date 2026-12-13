@@ -255,6 +255,33 @@ pub struct SupplierProductInput {
     pub url: Option<String>,
 }
 
+/// One price of a set: from `min_quantity` up, a unit costs `unit_price`
+/// (OpenAPI schema `PriceBreak`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PriceBreak {
+    pub min_quantity: Decimal,
+    pub unit_price: Decimal,
+}
+
+/// The list prices of a supplier product that start on one date (OpenAPI schema `PriceSet`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PriceSet {
+    pub valid_from: NaiveDate,
+    /// The set that applies today.
+    pub in_effect: bool,
+    /// The set has not started: it can still be replaced or deleted.
+    pub planned: bool,
+    /// By `min_quantity`, smallest first.
+    pub breaks: Vec<PriceBreak>,
+}
+
+/// Payload to store one price set (OpenAPI schema `PriceSetInput`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PriceSetInput {
+    pub valid_from: NaiveDate,
+    pub breaks: Vec<PriceBreak>,
+}
+
 /// Request payload alias matching the OpenAPI schema name `SetSupplierProductInput`.
 pub type SetSupplierProductInput = SupplierProductInput;
 
@@ -721,6 +748,49 @@ impl Client {
             &format!("/api/v1/suppliers/{supplier_id}/products/{product_id}"),
             req,
         )
+        .await
+    }
+
+    /// The price sets of a supplier product, newest first
+    /// (`GET /api/v1/suppliers/{id}/products/{product_id}/prices`).
+    pub async fn list_supplier_prices(
+        &self,
+        supplier_id: Uuid,
+        product_id: Uuid,
+    ) -> Result<Vec<PriceSet>, ApiError> {
+        self.get_json(
+            &format!("/api/v1/suppliers/{supplier_id}/products/{product_id}/prices"),
+            &(),
+        )
+        .await
+    }
+
+    /// Stores a price set; one in effect cannot be changed
+    /// (`PUT /api/v1/suppliers/{id}/products/{product_id}/prices`).
+    pub async fn put_supplier_prices(
+        &self,
+        supplier_id: Uuid,
+        product_id: Uuid,
+        req: &PriceSetInput,
+    ) -> Result<Vec<PriceSet>, ApiError> {
+        self.put_json(
+            &format!("/api/v1/suppliers/{supplier_id}/products/{product_id}/prices"),
+            req,
+        )
+        .await
+    }
+
+    /// Deletes a planned price set
+    /// (`DELETE /api/v1/suppliers/{id}/products/{product_id}/prices/{valid_from}`).
+    pub async fn delete_supplier_prices(
+        &self,
+        supplier_id: Uuid,
+        product_id: Uuid,
+        valid_from: NaiveDate,
+    ) -> Result<(), ApiError> {
+        self.delete_empty(&format!(
+            "/api/v1/suppliers/{supplier_id}/products/{product_id}/prices/{valid_from}"
+        ))
         .await
     }
 
