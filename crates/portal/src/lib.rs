@@ -47,6 +47,8 @@ const LINK_MINUTES: i64 = 15;
 const SESSION_HOURS: i64 = 24;
 /// At most one login link per contact in this many seconds (mail flooding, brute force).
 const LINK_THROTTLE_SECONDS: i64 = 60;
+/// The shortest time a login-link request takes to answer, longer than sending a link does.
+const LOGIN_ANSWER_FLOOR: std::time::Duration = std::time::Duration::from_millis(250);
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct LoginLinkInput {
@@ -62,10 +64,22 @@ pub struct LoginLinkInput {
 async fn request_login_link(
     State(state): State<AppState>,
     Json(input): Json<LoginLinkInput>,
-) -> AppResult<StatusCode> {
+) -> StatusCode {
+    // Every answer takes at least this long and is 202, also when sending the link failed, so
+    // neither the time nor the status tells a portal user from any other address.
+    let answer_at = tokio::time::Instant::now() + LOGIN_ANSWER_FLOOR;
+    if let Err(e) = send_login_link(&state, &input).await {
+        tracing::error!(company = %input.company_id, error = %e, "portal login link not sent");
+    }
+    tokio::time::sleep_until(answer_at).await;
+    StatusCode::ACCEPTED
+}
+
+/// Sends a login link if the address may use this company's portal; does nothing otherwise.
+async fn send_login_link(state: &AppState, input: &LoginLinkInput) -> AppResult<()> {
     let mut tx = state.db.begin().await?;
     let Some(contact) = contacts::find_by_email(&mut tx, &input.email).await? else {
-        return Ok(StatusCode::ACCEPTED);
+        return Ok(());
     };
     let eligible: bool = sqlx::query_scalar(
         "SELECT c.active AND c.portal_access AND cu.active
@@ -82,11 +96,15 @@ async fn request_login_link(
             .fetch_optional(&mut *tx)
             .await?;
     let (Some((company_name, portal_url)), true) = (company, eligible) else {
-        return Ok(StatusCode::ACCEPTED);
+        return Ok(());
     };
-    let Some(portal_url) = portal_url.filter(|u| !u.trim().is_empty()) else {
-        tracing::warn!(company = %input.company_id, "portal login requested but the company has no portal_url");
-        return Ok(StatusCode::ACCEPTED);
+    let Some(portal_base) = portal_url
+        .as_deref()
+        .and_then(tradocraft_core::cors::portal_base)
+    else {
+        tracing::warn!(company = %input.company_id,
+            "portal login requested but the company has no usable portal_url (an http(s) address without query or fragment)");
+        return Ok(());
     };
     // Serialize concurrent login-link requests for the same (company, contact) so the 60s
     // throttle cannot be bypassed under READ COMMITTED.
@@ -108,7 +126,7 @@ async fn request_login_link(
     .fetch_one(&mut *tx)
     .await?;
     if recent {
-        return Ok(StatusCode::ACCEPTED);
+        return Ok(());
     }
     // Old links for this company are of no use any more.
     sqlx::query(
@@ -130,7 +148,7 @@ async fn request_login_link(
     .execute(&mut *tx)
     .await?;
     // The token travels in the fragment, which browsers do not send to servers or in referrers.
-    let link = format!("{}/login#token={token}", portal_url.trim_end_matches('/'));
+    let link = format!("{portal_base}/login#token={token}");
     let to = input.email.trim().to_lowercase();
     let texts = tradocraft_core::translations::mail_texts(
         &mut *tx,
@@ -147,7 +165,7 @@ async fn request_login_link(
     );
     tradocraft_core::mail::enqueue(&mut tx, input.company_id, &to, &subject, &body).await?;
     tx.commit().await?;
-    Ok(StatusCode::ACCEPTED)
+    Ok(())
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
