@@ -337,6 +337,61 @@ void main() {
       expect(http.queries.last['language'], 'nl');
     });
 
+    testWidgets('a language switch of the app reloads the default choice only', (
+      tester,
+    ) async {
+      final http = FakeHttp({
+        'GET /api/v1/me': (_) => meJson(_kbPerms),
+        'GET /api/v1/kb/categories': (_) => [],
+        'GET /api/v1/kb/entries': (_) => [_summary('e1', 'Reset the pump')],
+      });
+      tester.view.physicalSize = const Size(1700, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final dio = fakeDio(http);
+      Future<void> pump(String locale) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [dioProvider.overrideWithValue(dio)],
+            child: MaterialApp(
+              locale: Locale(locale),
+              localizationsDelegates: [
+                AppLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
+              ],
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const Scaffold(body: KbPage()),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await pump('en');
+      expect(http.queries.last['language'], 'en');
+      // The default choice follows the app's language.
+      await pump('de');
+      expect(http.queries.last['language'], 'de');
+      await pump('en');
+      expect(http.queries.last['language'], 'en');
+
+      // An explicit choice stays, also when the app switches to that language.
+      await tester.tap(find.byKey(const ValueKey('filter-language')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Nederlands').last);
+      await tester.pumpAndSettle();
+      expect(http.queries.last['language'], 'nl');
+      final asked = http.queries.length;
+      await pump('nl');
+      expect(tester.takeException(), isNull);
+      expect(
+        http.queries.length,
+        asked,
+        reason: 'the explicit choice did not change',
+      );
+      expect(http.queries.last['language'], 'nl');
+    });
+
     testWidgets('the editor edits per language, previews, saves and restores', (
       tester,
     ) async {

@@ -175,7 +175,9 @@ class _KbPageState extends ConsumerState<KbPage> {
               items: [
                 DropdownMenuItem(value: null, child: Text(languageName(lang))),
                 for (final c in languageCodes)
-                  if (c != lang)
+                  // The user's own language is the first choice; one chosen explicitly stays in
+                  // the list after the app switches to it, or the menu would lose its value.
+                  if (c != lang || c == _language)
                     DropdownMenuItem(value: c, child: Text(languageName(c))),
               ],
               onChanged: (v) {
