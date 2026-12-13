@@ -502,6 +502,71 @@ async fn a_send_email_rule_uses_the_template_in_the_ticket_language(db: PgPool) 
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_rule_sends_no_unfilled_placeholders_and_no_retired_template(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let (_, a) = post(
+        &app,
+        SUPPORT,
+        "/prepared-answers",
+        json!({ "code": "ops", "name": "Ops", "texts": [
+            { "language": "en", "subject": "New {{ticket.number}}", "body": "Owner: {{agent.name}}" },
+        ] }),
+    )
+    .await;
+    let id = a["id"].as_str().unwrap();
+    let (status, r) = post(
+        &app,
+        ADMIN,
+        "/helpdesk/automation/rules",
+        mail_rule(Some(id)),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{r}");
+    // A new mail ticket has no owner, so {{agent.name}} has no value: nothing is sent.
+    receive(
+        &app,
+        "someone@nowhere.example",
+        "Question",
+        "Hello, a question.",
+    )
+    .await;
+    assert!(outbox(&db).await.is_empty(), "{:?}", outbox(&db).await);
+
+    // A retired template is not sent either, even with every value filled in.
+    let (_, b) = post(
+        &app,
+        SUPPORT,
+        "/prepared-answers",
+        json!({ "code": "ops2", "name": "Ops 2", "texts": [
+            { "language": "en", "subject": "New {{ticket.number}}", "body": "Hello" },
+        ] }),
+    )
+    .await;
+    let retired = b["id"].as_str().unwrap();
+    let (status, r) = post(
+        &app,
+        ADMIN,
+        "/helpdesk/automation/rules",
+        mail_rule(Some(retired)),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{r}");
+    sqlx::query("UPDATE helpdesk.prepared_answers SET active = false WHERE id = $1::uuid")
+        .bind(retired)
+        .execute(&db)
+        .await
+        .unwrap();
+    receive(
+        &app,
+        "other@nowhere.example",
+        "Question",
+        "Hello, a question.",
+    )
+    .await;
+    assert!(outbox(&db).await.is_empty(), "{:?}", outbox(&db).await);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn a_rule_with_a_template_is_validated_when_saved(db: PgPool) {
     let app = setup(db).await;
     // Unknown template.
@@ -742,11 +807,16 @@ async fn edited_template_placeholders_are_checked_before_the_mail_guard(db: PgPo
         assert_eq!(claims, 0);
         assert!(outbox(&db).await.is_empty());
     }
+    // Valid again, and with a value for every placeholder on this ticket (it has no contact
+    // name, so `{{contact.name}}` would hold the mail back).
     put(
         &app,
         SUPPORT,
         &format!("/prepared-answers/{id}"),
-        answer("guard", json!({})),
+        answer(
+            "guard",
+            json!({ "texts": [{ "language": "en", "subject": "Re: {{ticket.subject}}", "body": "Hello" }] }),
+        ),
     )
     .await;
     assert_eq!(
