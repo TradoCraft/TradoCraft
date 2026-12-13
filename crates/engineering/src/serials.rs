@@ -562,6 +562,15 @@ pub async fn attach_component_in(
     if child_id == id {
         return Err(AppError::Validation("a unit cannot contain itself".into()));
     }
+    // Attachments of a company run one at a time: the loop check below reads links of units
+    // that are not locked, so two attachments locking disjoint units could each pass it and
+    // together close a loop.
+    sqlx::query(
+        "SELECT pg_advisory_xact_lock(hashtextextended('engineering.serial_unit_components:' || $1::text, 0))",
+    )
+    .bind(user.company_id)
+    .execute(&mut *conn)
+    .await?;
     lock(conn, user.company_id, &[id, child_id]).await?;
     let parent = load(conn, user.company_id, id).await?;
     let child = load(conn, user.company_id, child_id).await?;

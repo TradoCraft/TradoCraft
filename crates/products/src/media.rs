@@ -428,11 +428,22 @@ async fn delete_media(
         .execute(&mut *tx)
         .await?;
     let current = load_one(&mut tx, id, media_id).await?;
-    sqlx::query("DELETE FROM products.media WHERE product_id = $1 AND file_id = $2")
-        .bind(id)
-        .bind(media_id)
-        .execute(&mut *tx)
-        .await?;
+    let owner: Uuid = sqlx::query_scalar(
+        "DELETE FROM products.media WHERE product_id = $1 AND file_id = $2 RETURNING company_id",
+    )
+    .bind(id)
+    .bind(media_id)
+    .fetch_one(&mut *tx)
+    .await?;
+    // The file record belongs to this item only; without it the blob is freed below (or, if
+    // that fails, by the worker's orphan sweep).
+    let storage_key: Option<String> = sqlx::query_scalar(
+        "DELETE FROM core.files WHERE id = $1 AND company_id = $2 RETURNING storage_key",
+    )
+    .bind(media_id)
+    .bind(owner)
+    .fetch_optional(&mut *tx)
+    .await?;
     if current.is_default {
         sqlx::query(
             "UPDATE products.media SET is_default = true WHERE file_id = (
@@ -453,6 +464,9 @@ async fn delete_media(
     )
     .await?;
     tx.commit().await?;
+    if let Some(key) = storage_key {
+        let _ = state.blobs.delete(&key).await;
+    }
     Ok(StatusCode::NO_CONTENT)
 }
 

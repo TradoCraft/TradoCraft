@@ -16,7 +16,7 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
 
-use crate::explode::{self, Cycle, LineSpec, Structure};
+use crate::explode::{self, Cycle, ExplodeError, LineSpec, Structure};
 
 type ErrorBody = tradocraft_core::error::ErrorBody;
 
@@ -611,6 +611,10 @@ async fn activate_bom(
     Ok(Json(bom))
 }
 
+fn too_large() -> AppError {
+    AppError::Validation("the quantity is too large to explode this BOM".into())
+}
+
 /// Explodes the active BOM of a product through all levels.
 #[utoipa::path(get, path = "/products/{id}/bom/explode", tag = "engineering", params(("id" = Uuid, Path), ExplodeParams),
     responses((status = 200, body = Explosion), (status = 404, body = ErrorBody)))]
@@ -638,7 +642,8 @@ async fn explode_bom(
     let structure = active_structure(&mut *conn).await?;
     let nodes = match explode::explode(&structure, product_id, quantity) {
         Ok(n) => n,
-        Err(cycle) => {
+        Err(ExplodeError::TooLarge) => return Err(too_large()),
+        Err(ExplodeError::Cycle(cycle)) => {
             // Activation prevents this; report rather than loop if data was changed outside the API.
             let path = describe_cycle(&mut conn, cycle).await?;
             return Err(AppError::Internal(anyhow::anyhow!(
@@ -673,6 +678,7 @@ async fn explode_bom(
         bom_revision: revision,
         quantity,
         requirements: explode::leaf_requirements(&nodes)
+            .map_err(|_| too_large())?
             .into_iter()
             .map(|(id, q)| {
                 let p = info(id);

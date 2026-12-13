@@ -531,6 +531,33 @@ async fn bulk_price_change_is_previewed_then_applied(db: PgPool) {
     )
     .await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+
+    // Values that would overflow the price computation, or give no valid price, are refused.
+    for (kind, value) in [
+        ("percent", "1e27"),
+        ("percent", "1000000000000000000000000000"),
+        ("percent", "10001"),
+        ("percent", "-100"),
+        ("amount", "-100000000000000"),
+        ("amount", "79228162514264337593543950335"),
+        // Takes every pump below zero.
+        ("amount", "-1000000"),
+    ] {
+        let body = json!({ "family_id": PUMPS, "kind": kind, "value": value, "valid_from": from });
+        let (status, e) = call(
+            &app,
+            ADMIN,
+            Method::POST,
+            "/api/v1/prices/bulk/preview",
+            Some(body),
+        )
+        .await;
+        assert_eq!(
+            status,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{kind} {value}: {e}"
+        );
+    }
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
