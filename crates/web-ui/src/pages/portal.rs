@@ -227,6 +227,9 @@ pub fn PortalPage() -> impl IntoView {
             match client.create_portal_session(&SessionInput { token }).await {
                 Ok(session) => {
                     session_gen.update(|g| *g = g.wrapping_add(1));
+                    // The token belongs to the server that issued it: pin the session to that
+                    // address, even if the field was edited while the exchange was pending.
+                    base_url.set(base);
                     portal_token.set(Some(session.token));
                     portal_profile.set(Some(session.profile));
                     session_token_input.set(String::new());

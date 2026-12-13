@@ -352,7 +352,11 @@ pub fn CustomerBillingSection() -> impl IntoView {
         new_open.set(true);
     });
 
+    // Only the newest pick may fill the draft: an older reply would put another note's lines
+    // (and note id) under the delivery the picker shows.
+    let pick_guard = RequestGuard::new();
     let on_pick_delivery = Callback::new(move |choice: Option<DeliverySummary>| {
+        let token = pick_guard.bump();
         loaded_delivery.set(None);
         draft_lines.set(Vec::new());
         new_fb.clear();
@@ -365,6 +369,9 @@ pub fn CustomerBillingSection() -> impl IntoView {
             move |client| async move { client.get_delivery(summary.id).await },
             move |res| {
                 set_alive(busy, false);
+                if !pick_guard.is_current(token) {
+                    return;
+                }
                 match res {
                     Ok(note) => {
                         let rows = note

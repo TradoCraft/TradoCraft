@@ -48,6 +48,9 @@ pub struct AppContext {
     /// True while a remembered session is being checked with the server after a page load. Pages
     /// that would send a signed-out user to sign in wait for this to turn false first.
     pub session_restoring: RwSignal<bool>,
+    /// Bumped by every sign-in and sign-out, so a late answer to an older session check can tell
+    /// that the user has acted since and must not override that.
+    pub session_epoch: RwSignal<u64>,
     pub draft_connection: RwSignal<ConnectionMode>,
     pub theme: RwSignal<ThemeMode>,
     pub tabs: RwSignal<Vec<WorkspaceTab>>,
@@ -65,6 +68,7 @@ impl AppContext {
         Self {
             session: RwSignal::new(None),
             session_restoring: RwSignal::new(crate::session_store::load().is_some()),
+            session_epoch: RwSignal::new(0),
             draft_connection: RwSignal::new(ConnectionMode::default()),
             theme: RwSignal::new(ThemeMode::Dark),
             tabs: RwSignal::new(Vec::new()),
@@ -136,11 +140,13 @@ impl AppContext {
             crate::session_store::save(session);
         }
         self.draft_connection.set(connection.clone());
+        self.session_epoch.update(|n| *n = n.wrapping_add(1));
         self.session.set(Some(ActiveSession { connection, me }));
     }
 
     pub fn sign_out(&self) {
         crate::session_store::clear();
+        self.session_epoch.update(|n| *n = n.wrapping_add(1));
         self.session.set(None);
         self.tabs.set(Vec::new());
         self.active_tab.set(None);

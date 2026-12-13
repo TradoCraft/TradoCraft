@@ -338,6 +338,7 @@ pub fn PackagesPage() -> impl IntoView {
             ctx,
             move |client| async move { client.open_package(pid, &body).await },
             move |res| {
+                set_alive(busy, false);
                 let is_active = detail_open.get_untracked()
                     && detail_guard.is_current(token)
                     && detail.get_untracked().is_some_and(|d| d.package.id == pid);
@@ -345,14 +346,12 @@ pub fn PackagesPage() -> impl IntoView {
                     Ok(updated) => {
                         reload.update(|n| *n = n.wrapping_add(1));
                         if is_active {
-                            set_alive(busy, false);
                             detail.set(Some(updated));
                             detail_fb.ok("Package opened.");
                         }
                     }
                     Err(err) => {
                         if is_active {
-                            set_alive(busy, false);
                             detail_fb.fail(err.user_message());
                         }
                     }
@@ -380,6 +379,7 @@ pub fn PackagesPage() -> impl IntoView {
             ctx,
             move |client| async move { client.close_package(pid, &body).await },
             move |res| {
+                set_alive(busy, false);
                 let is_active = detail_open.get_untracked()
                     && detail_guard.is_current(token)
                     && detail.get_untracked().is_some_and(|d| d.package.id == pid);
@@ -387,7 +387,6 @@ pub fn PackagesPage() -> impl IntoView {
                     Ok(updated) => {
                         reload.update(|n| *n = n.wrapping_add(1));
                         if is_active {
-                            set_alive(busy, false);
                             close_note.set(String::new());
                             detail.set(Some(updated));
                             detail_fb.ok("Package closed.");
@@ -395,7 +394,6 @@ pub fn PackagesPage() -> impl IntoView {
                     }
                     Err(err) => {
                         if is_active {
-                            set_alive(busy, false);
                             detail_fb.fail(err.user_message());
                         }
                     }
@@ -412,6 +410,7 @@ pub fn PackagesPage() -> impl IntoView {
             ctx,
             move |client| async move { client.unlink_package_repair(pkg_id, repair_id).await },
             move |res| {
+                set_alive(busy, false);
                 let is_active = detail_open.get_untracked()
                     && detail_guard.is_current(token)
                     && detail
@@ -421,14 +420,12 @@ pub fn PackagesPage() -> impl IntoView {
                     Ok(updated) => {
                         reload.update(|n| *n = n.wrapping_add(1));
                         if is_active {
-                            set_alive(busy, false);
                             detail.set(Some(updated));
                             detail_fb.ok("Unlinked repair from package.");
                         }
                     }
                     Err(err) => {
                         if is_active {
-                            set_alive(busy, false);
                             detail_fb.fail(err.user_message());
                         }
                     }
@@ -475,6 +472,7 @@ pub fn PackagesPage() -> impl IntoView {
                             .await
                     },
                     move |res| {
+                        set_alive(busy, false);
                         let is_active = detail_open.get_untracked()
                             && detail_guard.is_current(token)
                             && detail.get_untracked().is_some_and(|d| d.package.id == pid);
@@ -482,7 +480,6 @@ pub fn PackagesPage() -> impl IntoView {
                             Ok(updated) => {
                                 reload.update(|n| *n = n.wrapping_add(1));
                                 if is_active {
-                                    set_alive(busy, false);
                                     photo_caption.set(String::new());
                                     detail.set(Some(updated));
                                     detail_fb.ok("Uploaded photo.");
@@ -490,7 +487,6 @@ pub fn PackagesPage() -> impl IntoView {
                             }
                             Err(err) => {
                                 if is_active {
-                                    set_alive(busy, false);
                                     detail_fb.fail(err.user_message());
                                 }
                             }
