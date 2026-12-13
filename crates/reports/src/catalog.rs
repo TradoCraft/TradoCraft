@@ -121,9 +121,9 @@ const QUOTATION_FIELDS: &[Field] = &[
     field("currency", "Currency", Text, "q.currency::text"),
     field("quote_date", "Quote date", Date, "q.quote_date"),
     field("valid_until", "Valid until", Date, "q.valid_until"),
-    field("subtotal", "Subtotal", Number, "q.subtotal"),
-    field("vat_total", "VAT", Number, "q.vat_total"),
-    field("total", "Total", Number, "q.total"),
+    amount("subtotal", "Subtotal", "q.subtotal", "q.currency"),
+    amount("vat_total", "VAT", "q.vat_total", "q.currency"),
+    amount("total", "Total", "q.total", "q.currency"),
     field("created_at", "Created", Datetime, "q.created_at"),
     field("sent_at", "Sent", Datetime, "q.sent_at"),
 ];
@@ -141,9 +141,9 @@ const ORDER_FIELDS: &[Field] = &[
     ),
     field("currency", "Currency", Text, "o.currency::text"),
     field("order_date", "Order date", Date, "o.order_date"),
-    field("subtotal", "Subtotal", Number, "o.subtotal"),
-    field("vat_total", "VAT", Number, "o.vat_total"),
-    field("total", "Total", Number, "o.total"),
+    amount("subtotal", "Subtotal", "o.subtotal", "o.currency"),
+    amount("vat_total", "VAT", "o.vat_total", "o.currency"),
+    amount("total", "Total", "o.total", "o.currency"),
     field("created_at", "Created", Datetime, "o.created_at"),
 ];
 
@@ -161,6 +161,19 @@ const PRODUCT_FIELDS: &[Field] = &[
         ..field("standard_cost", "Standard cost", Number, "p.standard_cost")
     },
 ];
+
+/// An amount in the record's currency: summaries refuse to add up mixed currencies.
+const fn amount(
+    name: &'static str,
+    label: &'static str,
+    sql: &'static str,
+    currency: &'static str,
+) -> Field {
+    Field {
+        unit_sql: Some(currency),
+        ..field(name, label, Number, sql)
+    }
+}
 
 const fn stock_quantity(name: &'static str, label: &'static str, sql: &'static str) -> Field {
     Field {

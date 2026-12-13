@@ -185,6 +185,15 @@ async fn load(conn: &mut PgConnection, user: &CurrentUser, id: Uuid) -> AppResul
     }
 }
 
+/// Whether the caller may see a report's definition: their own, or one they may run. A shared
+/// report over objects or fields the caller may not read (cost prices, another module) would
+/// otherwise show its saved filters, so it is left out of the list and is "not found".
+fn may_see_definition(user: &CurrentUser, report: &SavedReport) -> bool {
+    report.mine
+        || make_plan(&report.definition, None, &None)
+            .is_ok_and(|plan| plan.permissions().into_iter().all(|p| user.can(p)))
+}
+
 fn is_admin(user: &CurrentUser) -> bool {
     user.roles.iter().any(|r| r == "admin")
 }
@@ -329,6 +338,7 @@ async fn list_reports(
     let reports = rows
         .into_iter()
         .map(|r| to_report(r, &user))
+        .filter(|r| !matches!(r, Ok(r) if !may_see_definition(&user, r)))
         .collect::<AppResult<Vec<_>>>()?;
     Ok(Json(reports))
 }
@@ -385,7 +395,11 @@ async fn get_report(
 ) -> AppResult<Json<SavedReport>> {
     user.require(Permission::ReportsRead)?;
     let mut conn = state.db.acquire().await?;
-    Ok(Json(load(&mut conn, &user, id).await?))
+    let report = load(&mut conn, &user, id).await?;
+    if !may_see_definition(&user, &report) {
+        return Err(AppError::NotFound("report"));
+    }
+    Ok(Json(report))
 }
 
 #[utoipa::path(put, path = "/custom-reports/{id}", tag = "reports", operation_id = "reports_update",
@@ -486,7 +500,7 @@ async fn run_definition(
     let plan = make_plan(&req.definition, req.as_of.as_deref(), &clock)?;
     require_plan(&user, &plan)?;
     let (limit, offset) = page(req.limit, req.offset);
-    let mut conn = state.db.acquire().await?;
+    let mut conn = engine::snapshot(&state.db).await?;
     Ok(Json(
         engine::run(&mut conn, user.company_id, &plan, limit, offset).await?,
     ))
@@ -503,7 +517,7 @@ async fn run_report(
     Query(p): Query<PageParams>,
 ) -> AppResult<Json<ReportRunResult>> {
     user.require(Permission::ReportsRead)?;
-    let mut conn = state.db.acquire().await?;
+    let mut conn = engine::snapshot(&state.db).await?;
     let report = load(&mut conn, &user, id).await?;
     let plan = make_plan(&report.definition, p.as_of.as_deref(), &clock)?;
     require_plan(&user, &plan)?;
@@ -608,7 +622,7 @@ async fn export_report(
     Query(p): Query<ExportParams>,
 ) -> AppResult<Response> {
     user.require(Permission::ReportsRead)?;
-    let mut conn = state.db.acquire().await?;
+    let mut conn = engine::snapshot(&state.db).await?;
     let report = load(&mut conn, &user, id).await?;
     // One day for the filters and the page, even across midnight.
     let plan = make_plan(&report.definition, p.as_of.as_deref(), &clock)?;
