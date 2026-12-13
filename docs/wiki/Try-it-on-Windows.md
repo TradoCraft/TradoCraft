@@ -11,7 +11,7 @@ A bundle that includes PostgreSQL and Typst and runs the backend, a worker and t
 ## Prerequisites
 
 - Windows x64 (the release notes name Windows 11 as the tested system).
-- A writable folder with an ASCII-only path. Spaces are fine; avoid `%` and `!` in the path.
+- A writable folder with an ASCII-only path. Spaces are fine; avoid `%` and `!` in the path. The setup EXE refuses other folders; when your profile folder name is not ASCII it suggests `C:\TradoCraft Demo` instead of the default under `%LOCALAPPDATA%\Programs`.
 - No administrator rights needed: the installer installs for the current user.
 
 ## Steps
