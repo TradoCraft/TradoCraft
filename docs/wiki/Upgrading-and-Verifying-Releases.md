@@ -105,8 +105,10 @@ migration does not guess a code.
 The old version still accepts any two characters (such as `12`), so a supplier saved after that check
 can stop the migration all the same. Run the query once more after the old programs are stopped
 (`docker compose stop api portal-api worker`, which leaves the database running) and right before
-step 5: that final check is the one that counts. If it returns rows, start the old version again,
-correct those suppliers, and repeat.
+step 5: that final check is the one that counts. If it returns rows, start the stopped containers
+again with `docker compose start api portal-api worker`, correct those suppliers, then stop them and
+run the final check again. Do not use `docker compose up` here: after step 4 it would start the new
+version, which runs the migration.
 
 If the upgrade already stopped at this migration, restore the backup with the old version, correct the
 suppliers and upgrade again.

@@ -528,6 +528,7 @@ void main() {
     unsettledReceipts.clear();
     addTearDown(unsettledReceipts.clear);
     final sent = <Map<String, dynamic>>[];
+    var lookups = 0;
     late final FakeHttp http;
     http = FakeHttp({
       ..._routes(_recv, () => _po()),
@@ -535,7 +536,9 @@ void main() {
         final b = body! as Map<String, dynamic>;
         sent.add(b);
         // The first one was booked meanwhile, under its id.
-        http.routes['GET /api/v1/goods-receipts/${b['id']}'] = (_) => _receipt();
+        http.routes['GET /api/v1/goods-receipts/${b['id']}'] = (_) => ++lookups == 1
+            ? const FakeStatus(503, {'error': 'unavailable', 'message': 'down'})
+            : _receipt();
         return switch (sent.length) {
           1 => const FakeStatus(503, {'error': 'unavailable', 'message': 'down'}),
           2 => const FakeStatus(422, {'error': 'validation', 'message': 'location inactive'}),
@@ -553,10 +556,28 @@ void main() {
     await _submit(tester);
     await _submit(tester);
     // The 422 settled it: the form can be changed again.
+    expect(
+      tester
+          .widgetList<AbsorbPointer>(
+            find.ancestor(
+              of: find.byKey(const ValueKey('receive-carrier')),
+              matching: find.byType(AbsorbPointer),
+            ),
+          )
+          .any((a) => a.absorbing),
+      isFalse,
+    );
     await tester.enterText(find.byKey(const ValueKey('receive-qty-1')), '5');
     await _submit(tester);
     expect(sent, hasLength(3));
     expect(sent[2]['id'], sent[0]['id']);
+    expect((sent[2]['lines'] as List).first['quantity'], '5');
+    // Loading the booked receipt failed: the request stays pending and the form locked.
+    expect(find.textContaining('may have been booked'), findsOneWidget);
+    expect(unsettledReceipts, isNotEmpty);
+    await _submit(tester);
+    expect(sent, hasLength(4));
+    expect(sent[3], sent[2]);
     expect(find.byKey(const ValueKey('receive-submit')), findsNothing);
     expect(find.textContaining('booked as first sent'), findsOneWidget);
     expect(unsettledReceipts, isEmpty);

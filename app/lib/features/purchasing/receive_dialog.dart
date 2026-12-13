@@ -118,8 +118,9 @@ class _ReceiveGoodsDialogState extends ConsumerState<ReceiveGoodsDialog> {
   void initState() {
     super.initState();
     final session = ref.read(sessionProvider);
+    // The company the client writes to: the pinned one, else the one `/me` reported.
     final company =
-        ref.read(meProvider).value?.company.id ?? session.companyId;
+        session.companyId ?? ref.read(meProvider).value?.company.id;
     _scope = receiptScope(session.serverUrl, company, widget.po.id);
     final pending = _unsettled = unsettledReceipts[_scope];
     _resumed = pending != null;
@@ -278,17 +279,26 @@ class _ReceiveGoodsDialogState extends ConsumerState<ReceiveGoodsDialog> {
       final code = body is Map ? body['code'] as String? : null;
       final id = input.id;
       if (status == 409 && code == receiptAlreadyBookedCode && id != null) {
-        // Booked as first sent, before these changes: show that receipt and say so.
-        unsettledReceipts.remove(scope);
+        // Booked as first sent, before these changes: show that receipt and say so. The request
+        // stays pending (and the form locked) until it is shown: should loading it fail, booking
+        // again repeats this with the same id instead of starting a second receipt.
         try {
           final gr = await api.getReceipt(id: id);
+          unsettledReceipts.remove(scope);
           if (mounted) {
             Navigator.pop(context, ReceiptBooked(gr, asFirstSent: true));
           }
-          return;
-        } catch (_) {
-          // Fall through to show the conflict itself.
+        } catch (lookup) {
+          if (mounted) {
+            setState(() {
+              _resumed = false;
+              _error =
+                  '${errorMessage(e)} ${errorMessage(lookup)} ${l.purchReceiveUnsettled}';
+              _busy = false;
+            });
+          }
         }
+        return;
       }
       // The answer proves nothing was booked: the form can be changed.
       final settled =

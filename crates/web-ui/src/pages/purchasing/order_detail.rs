@@ -674,7 +674,13 @@ fn receipt_scope(ctx: AppContext) -> String {
                 ConnectionMode::Live(session) => session.base_url.as_str(),
                 ConnectionMode::MockDemo => "mock",
             };
-            format!("{server}|{}", active.me.company.id)
+            // The company the client writes to: the pinned one, else the one `/me` reported.
+            let company = match &active.connection {
+                ConnectionMode::Live(session) => session.company_id,
+                ConnectionMode::MockDemo => None,
+            }
+            .unwrap_or(active.me.company.id);
+            format!("{server}|{company}")
         }
         None => String::new(),
     })
@@ -903,20 +909,29 @@ fn ReceiveGoodsModal(
                             body: Some(b),
                             ..
                         }) if b.code.as_deref() == Some(RECEIPT_ALREADY_BOOKED) => {
-                            set_unsettled_receipt(&scope, po_id, None);
-                            let _ = set_alive(unsettled, None);
+                            // The request stays pending (and the form locked) until the booked
+                            // receipt is shown: should loading it fail, booking again repeats
+                            // this with the same id instead of starting a second receipt.
                             if let Some(rid) = sent_id {
+                                let _ = set_alive(busy, true);
                                 spawn_api(
                                     ctx,
                                     move |client| async move { client.get_goods_receipt(rid).await },
-                                    move |res| match res {
-                                        Ok(gr) => on_booked.run((gr.id, gr.number, true)),
-                                        Err(err) => {
-                                            fb.fail(format!(
-                                                "{} {}",
-                                                b.message,
-                                                err.user_message()
-                                            ));
+                                    move |res| {
+                                        let _ = set_alive(busy, false);
+                                        match res {
+                                            Ok(gr) => {
+                                                set_unsettled_receipt(&scope, po_id, None);
+                                                let _ = set_alive(unsettled, None);
+                                                on_booked.run((gr.id, gr.number, true));
+                                            }
+                                            Err(err) => {
+                                                fb.fail(format!(
+                                                    "{} {} {UNSETTLED_RECEIPT_MESSAGE}",
+                                                    b.message,
+                                                    err.user_message()
+                                                ));
+                                            }
                                         }
                                     },
                                 );
