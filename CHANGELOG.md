@@ -12,6 +12,25 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 
 ## [Unreleased]
 
+### Added
+- Supplier catalogues (ADR 0110): list prices of a supplier product are dated price sets with quantity
+  breaks (`GET`/`PUT /suppliers/{id}/products/{product_id}/prices`, `DELETE .../prices/{valid_from}`), and
+  `GET .../price` answers what a quantity costs on a date, before and after the supplier's discount.
+- Suppliers have a `discount_percent`; supplier products have an order multiple, a link to the supplier's
+  page, and the flags `price_on_request`, `price_is_indicative` and `non_discountable`.
+- Imports `supplier_products` and `supplier_prices`. Both can name a product by the supplier's own code
+  (`product_code_type` = `supplier`). The `suppliers` import has a `discount_percent` column.
+- An import entity can have optional key columns: part of a record's identity, but not required in a file.
+
+### Changed
+- **Breaking:** `unit_price` of a supplier product is the list price in effect today at the minimum order
+  quantity and can be null; `net_unit_price` is that price after the supplier's discount. When writing a
+  supplier product `unit_price` is optional; a value that differs from the price in effect starts a price
+  today. The database column `purchasing.supplier_products.unit_price` is gone; existing prices became
+  price sets that start on the day the entry was made.
+- A purchase order made from a planning proposal uses the supplier's price for the proposed quantity,
+  after discount. Planning uses the supplier's order multiple when it has one, else the product's.
+
 ## [0.7.0] - 2026-12-07
 
 ### Added

@@ -100,6 +100,7 @@ struct Preferred {
     supplier_id: Uuid,
     moq: Decimal,
     lead_time_days: i32,
+    order_multiple: Option<Decimal>,
 }
 
 #[derive(FromRow)]
@@ -582,7 +583,8 @@ async fn calculate(
         .map(|(i, _)| i.id)
         .collect();
     let preferred: HashMap<Uuid, Preferred> = sqlx::query_as::<_, Preferred>(
-        "SELECT DISTINCT ON (product_id) product_id, supplier_id, moq, lead_time_days
+        "SELECT DISTINCT ON (product_id) product_id, supplier_id, moq, lead_time_days,
+                order_multiple
          FROM purchasing.supplier_products
          WHERE company_id = $1 AND product_id = ANY($2) AND is_preferred
          ORDER BY product_id, created_at, id",
@@ -705,7 +707,11 @@ async fn calculate(
             floor,
             reorder_max: info.reorder_max,
             lead_days: i64::from(lead.max(0)),
-            multiple: info.order_multiple,
+            // The supplier's order multiple wins when it has one (ADR 0110); else the product's.
+            multiple: preferred
+                .get(&info.id)
+                .and_then(|p| p.order_multiple)
+                .or(info.order_multiple),
             bom: uses,
             routing,
             requirements: requirements.remove(&info.id).unwrap_or_default(),

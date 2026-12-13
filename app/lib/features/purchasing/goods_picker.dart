@@ -66,7 +66,8 @@ List<PoLineDraft> selectedGoodsLines(
         label: '${e.productCode} · ${e.productName}',
         supplierCode: e.supplierProductCode,
         quantity: selection.qty(e.productId).decimal!,
-        unitPrice: trimDecimal(e.unitPrice),
+        // The supplier's price after its discount (ADR 0110); empty when it has none.
+        unitPrice: trimDecimal(e.netUnitPrice ?? e.unitPrice ?? ''),
       ),
 ];
 

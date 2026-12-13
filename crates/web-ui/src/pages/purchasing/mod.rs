@@ -245,8 +245,11 @@ pub fn PoLinesEditor(
                             if let Some(prod) = opt {
                                 let entry = prices.with_untracked(|map| map.get(&prod.id).cloned());
                                 if let Some(sp) = entry {
-                                    if draft.unit_price.get_untracked().trim().is_empty() {
-                                        draft.unit_price.set(sp.unit_price.normalize().to_string());
+                                    // The supplier's price after its discount (ADR 0110).
+                                    if draft.unit_price.get_untracked().trim().is_empty()
+                                        && let Some(price) = sp.net_unit_price.or(sp.unit_price)
+                                    {
+                                        draft.unit_price.set(price.normalize().to_string());
                                     }
                                     if draft.supplier_product_code.get_untracked().trim().is_empty()
                                         && !sp.supplier_product_code.trim().is_empty()
@@ -816,7 +819,11 @@ fn NewPurchaseOrderModal(open: RwSignal<bool>, on_created: Callback<Uuid>) -> im
                 description: (!row.entry.supplier_product_name.trim().is_empty())
                     .then(|| row.entry.supplier_product_name.clone()),
                 quantity: qty,
-                unit_price: row.entry.unit_price,
+                unit_price: row
+                    .entry
+                    .net_unit_price
+                    .or(row.entry.unit_price)
+                    .unwrap_or_default(),
                 vat_rate: None,
             });
         }
@@ -982,7 +989,10 @@ fn NewPurchaseOrderModal(open: RwSignal<bool>, on_created: Callback<Uuid>) -> im
                                                 {rows.into_iter().map(|row| {
                                                     let code = row.entry.product_code.clone();
                                                     let name = row.entry.product_name.clone();
-                                                    let price_label = format!("{} {}", row.entry.unit_price, row.entry.currency);
+                                                    let price_label = match row.entry.unit_price {
+                                                        Some(price) => format!("{} {}", price, row.entry.currency),
+                                                        None => "—".to_string(),
+                                                    };
                                                     let row_target = format!("po-goods-row-{code}");
                                                     view! {
                                                         <tr data-target=row_target>

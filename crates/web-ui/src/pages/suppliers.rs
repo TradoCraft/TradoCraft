@@ -380,7 +380,10 @@ impl SupplierTab {
         self.price_supplier_product_code = entry.supplier_product_code.clone();
         self.price_supplier_product_name = entry.supplier_product_name.clone();
         self.price_currency = entry.currency.clone();
-        self.price_unit_price = entry.unit_price.to_string();
+        self.price_unit_price = entry
+            .unit_price
+            .map(|price| price.to_string())
+            .unwrap_or_default();
         self.price_moq = entry.moq.to_string();
         self.price_lead_time_days = entry.lead_time_days.to_string();
         self.price_is_preferred = entry.is_preferred;
@@ -482,7 +485,7 @@ impl SupplierTab {
                 supplier_product_code: Some(self.price_supplier_product_code.trim().to_string()),
                 supplier_product_name: Some(self.price_supplier_product_name.trim().to_string()),
                 currency,
-                unit_price,
+                unit_price: Some(unit_price),
                 moq,
                 lead_time_days,
                 is_preferred: Some(self.price_is_preferred),
@@ -1997,7 +2000,7 @@ pub fn SuppliersPage() -> impl IntoView {
                                                                                             {if entry.is_preferred { " · Preferred" } else { "" }}
                                                                                         </div>
                                                                                     </td>
-                                                                                    <td class="tc-num tc-mono">{format!("{} {}", entry.unit_price, entry.currency)}</td>
+                                                                                    <td class="tc-num tc-mono">{match entry.unit_price { Some(price) => format!("{} {}", price, entry.currency), None => "—".to_string() }}</td>
                                                                                     <td class="tc-num tc-mono">{entry.moq.to_string()}</td>
                                                                                     <td class="tc-num tc-mono">{format!("{}d", entry.lead_time_days)}</td>
                                                                                     <td>

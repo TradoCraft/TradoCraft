@@ -185,6 +185,11 @@ pub fn key_parts(key: &str, count: usize) -> Option<Vec<String>> {
     (parts.len() == count).then_some(parts)
 }
 
+/// How many parts the key of an entity has: its key columns and its optional key columns.
+pub fn key_width<E: Importable>() -> usize {
+    E::KEY_COLUMNS.len() + E::OPTIONAL_KEY_COLUMNS.len()
+}
+
 /// A step of an import that a progress sink is told about.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Phase {
@@ -252,6 +257,12 @@ pub trait Importable: Send + Sync + 'static {
     /// [`Importable::plan_row`]. One column ([`Importable::KEY_COLUMN`]) unless an entity says
     /// otherwise.
     const KEY_COLUMNS: &'static [&'static str] = &[Self::KEY_COLUMN];
+    /// Columns that are part of a record's identity but may be left out of a file or left blank
+    /// in a row, where the entity gives them a default (a start quantity, a kind of code). Their
+    /// trimmed values (the empty text when absent or blank) follow those of
+    /// [`Importable::KEY_COLUMNS`] in the key, which then has [`key_width`] parts. They are
+    /// columns of the entity like any other and never required in a file.
+    const OPTIONAL_KEY_COLUMNS: &'static [&'static str] = &[];
     /// Canonicalises the key from a file before looking up or comparing records.
     fn normalize_key(key: String) -> String {
         key

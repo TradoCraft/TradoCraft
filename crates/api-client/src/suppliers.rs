@@ -30,6 +30,9 @@ pub struct Supplier {
     pub active: bool,
     #[serde(default)]
     pub notes: String,
+    /// The discount the company receives on this supplier's list prices.
+    #[serde(default)]
+    pub discount_percent: Decimal,
     #[serde(default)]
     pub order_weekdays: Vec<i32>,
     pub created_at: DateTime<Utc>,
@@ -189,10 +192,25 @@ pub struct SupplierProduct {
     #[serde(default)]
     pub supplier_product_name: String,
     pub currency: String,
-    pub unit_price: Decimal,
+    /// The list price in effect today at the minimum order quantity; None when there is none.
+    #[serde(default)]
+    pub unit_price: Option<Decimal>,
+    /// `unit_price` less the supplier's discount.
+    #[serde(default)]
+    pub net_unit_price: Option<Decimal>,
     pub moq: Decimal,
+    #[serde(default)]
+    pub order_multiple: Option<Decimal>,
     pub lead_time_days: i32,
     pub is_preferred: bool,
+    #[serde(default)]
+    pub price_on_request: bool,
+    #[serde(default)]
+    pub price_is_indicative: bool,
+    #[serde(default)]
+    pub non_discountable: bool,
+    #[serde(default)]
+    pub url: String,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
@@ -208,7 +226,10 @@ pub struct SupplierProductInput {
     pub supplier_product_name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub currency: Option<String>,
-    pub unit_price: Decimal,
+    /// A list price at the minimum order quantity; when it differs from the price in effect it
+    /// starts today. None leaves the prices alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit_price: Option<Decimal>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub moq: Option<Decimal>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -226,7 +247,7 @@ impl Default for SupplierProductInput {
             supplier_product_code: None,
             supplier_product_name: None,
             currency: None,
-            unit_price: Decimal::ZERO,
+            unit_price: None,
             moq: None,
             lead_time_days: None,
             is_preferred: None,
@@ -919,7 +940,7 @@ mod tests {
         let item = &items[0];
         assert_eq!(item.product_code, "FRAME-ALU-200");
         assert_eq!(item.supplier_product_code, "NC-ALU-200");
-        assert_eq!(item.unit_price, Decimal::from_str("142.50").unwrap());
+        assert_eq!(item.unit_price, Some(Decimal::from_str("142.50").unwrap()));
         assert_eq!(item.moq, Decimal::from_str("5.00").unwrap());
         assert_eq!(item.lead_time_days, 14);
         assert!(item.is_preferred);
@@ -984,7 +1005,7 @@ mod tests {
         let req = SupplierProductInput {
             supplier_product_code: Some("NC-ALU-200".to_string()),
             currency: Some("EUR".to_string()),
-            unit_price: Decimal::from_str("142.50").unwrap(),
+            unit_price: Some(Decimal::from_str("142.50").unwrap()),
             moq: Some(Decimal::from_str("5").unwrap()),
             lead_time_days: Some(14),
             is_preferred: Some(true),

@@ -2,6 +2,7 @@ mod import;
 pub use import::suppliers_import;
 
 use chrono::{DateTime, Datelike, NaiveDate, Utc};
+use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgConnection};
 use tradocraft_core::vat_check::{Assessment, VatDuplicate};
@@ -27,6 +28,9 @@ pub struct Supplier {
     pub tax_id: String,
     pub active: bool,
     pub notes: String,
+    /// The discount the company receives on this supplier's list prices (ADR 0110).
+    #[schema(value_type = String)]
+    pub discount_percent: Decimal,
     /// ISO weekdays (1 = Monday .. 7 = Sunday) on which orders can be placed.
     pub order_weekdays: Vec<i16>,
     pub created_at: DateTime<Utc>,
@@ -48,6 +52,8 @@ pub struct NewSupplierInput {
     pub payment_terms_days: Option<i32>,
     pub tax_id: Option<String>,
     pub notes: Option<String>,
+    #[schema(value_type = Option<String>)]
+    pub discount_percent: Option<Decimal>,
     pub order_weekdays: Option<Vec<i16>>,
 }
 
@@ -65,6 +71,8 @@ pub struct UpdateSupplierInput {
     pub tax_id: Option<String>,
     pub active: Option<bool>,
     pub notes: Option<String>,
+    #[schema(value_type = Option<String>)]
+    pub discount_percent: Option<Decimal>,
     pub order_weekdays: Option<Vec<i16>>,
     pub expected_version: Option<i64>,
 }
@@ -89,6 +97,19 @@ pub fn normalize_order_weekdays(days: &[i16]) -> AppResult<Vec<i16>> {
     Ok(out)
 }
 
+/// Checks a supplier discount: 0 to 100 with at most two decimals.
+pub fn check_discount_percent(discount: Decimal) -> AppResult<Decimal> {
+    if discount < Decimal::ZERO
+        || discount > Decimal::ONE_HUNDRED
+        || discount.normalize().scale() > 2
+    {
+        return Err(AppError::Validation(
+            "discount_percent must be between 0 and 100 with at most 2 decimals".into(),
+        ));
+    }
+    Ok(discount)
+}
+
 /// Normalizes a currency code to upper case and requires exactly 3 ASCII letters.
 pub fn normalize_currency(raw: &str) -> AppResult<String> {
     let c = raw.trim().to_uppercase();
@@ -104,7 +125,7 @@ pub fn normalize_currency(raw: &str) -> AppResult<String> {
 pub async fn load(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<Supplier> {
     sqlx::query_as::<_, Supplier>(
         "SELECT id, company_id, name, code, country, currency, email, phone, contact_person,
-                payment_terms_days, tax_id, active, notes, order_weekdays, created_at, updated_at, version
+                payment_terms_days, tax_id, active, notes, discount_percent, order_weekdays, created_at, updated_at, version
          FROM purchasing.suppliers
          WHERE company_id = $1 AND id = $2",
     )
@@ -132,7 +153,7 @@ pub async fn list(
     );
     sqlx::query_as::<_, Supplier>(sqlx::AssertSqlSafe(format!(
         "SELECT id, company_id, name, code, country, currency, email, phone, contact_person,
-                payment_terms_days, tax_id, active, notes, order_weekdays, created_at, updated_at, version
+                payment_terms_days, tax_id, active, notes, discount_percent, order_weekdays, created_at, updated_at, version
          FROM purchasing.suppliers
          WHERE company_id = $1 AND ($2 = false OR active = true) AND {filter}
          ORDER BY name ASC"
@@ -171,16 +192,17 @@ pub async fn create(
         Some(days) => normalize_order_weekdays(days)?,
         None => DEFAULT_ORDER_WEEKDAYS.to_vec(),
     };
+    let discount_percent = check_discount_percent(input.discount_percent.unwrap_or(Decimal::ZERO))?;
     let id = new_id();
 
     let res = sqlx::query_as::<_, Supplier>(
         "INSERT INTO purchasing.suppliers (
             id, company_id, name, code, country, currency, email, phone, contact_person,
-            payment_terms_days, tax_id, active, notes, order_weekdays, created_at, updated_at
+            payment_terms_days, tax_id, active, notes, order_weekdays, discount_percent, created_at, updated_at
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, true, $12, $13, now(), now())
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, true, $12, $13, $14, now(), now())
          RETURNING id, company_id, name, code, country, currency, email, phone, contact_person,
-                   payment_terms_days, tax_id, active, notes, order_weekdays, created_at, updated_at, version",
+                   payment_terms_days, tax_id, active, notes, discount_percent, order_weekdays, created_at, updated_at, version",
     )
     .bind(id)
     .bind(user.company_id)
@@ -195,6 +217,7 @@ pub async fn create(
     .bind(&tax_id)
     .bind(input.notes.unwrap_or_default().trim())
     .bind(&order_weekdays)
+    .bind(discount_percent)
     .fetch_one(&mut *conn)
     .await;
 
@@ -298,15 +321,17 @@ pub async fn update(
         Some(days) => normalize_order_weekdays(days)?,
         None => current.order_weekdays,
     };
+    let discount_percent =
+        check_discount_percent(input.discount_percent.unwrap_or(current.discount_percent))?;
 
     let res = sqlx::query_as::<_, Supplier>(
         "UPDATE purchasing.suppliers
          SET name = $3, code = $4, country = $5, currency = $6, email = $7, phone = $8,
              contact_person = $9, payment_terms_days = $10, tax_id = $11, active = $12,
-             notes = $13, order_weekdays = $14, updated_at = now()
+             notes = $13, order_weekdays = $14, discount_percent = $15, updated_at = now()
          WHERE company_id = $1 AND id = $2
          RETURNING id, company_id, name, code, country, currency, email, phone, contact_person,
-                   payment_terms_days, tax_id, active, notes, order_weekdays, created_at, updated_at, version",
+                   payment_terms_days, tax_id, active, notes, discount_percent, order_weekdays, created_at, updated_at, version",
     )
     .bind(user.company_id)
     .bind(id)
@@ -322,6 +347,7 @@ pub async fn update(
     .bind(active)
     .bind(&notes)
     .bind(&order_weekdays)
+    .bind(discount_percent)
     .fetch_one(&mut *conn)
     .await;
 
@@ -350,7 +376,12 @@ pub async fn update(
         .field("tax_id", &before.tax_id, &tax_id)
         .field("active", &before.active, &active)
         .field("notes", &before.notes, &notes)
-        .field("order_weekdays", &before.order_weekdays, &order_weekdays);
+        .field("order_weekdays", &before.order_weekdays, &order_weekdays)
+        .field(
+            "discount_percent",
+            &before.discount_percent.normalize().to_string(),
+            &discount_percent.normalize().to_string(),
+        );
     audit::record(
         conn,
         user,

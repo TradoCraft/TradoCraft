@@ -356,8 +356,8 @@ async fn convert_proposal(
         let supplier = input.supplier_id.or(p.supplier_id).ok_or_else(|| {
             AppError::Validation("the product has no preferred supplier: choose one".into())
         })?;
-        let price: Option<(Decimal, String)> = sqlx::query_as(
-            "SELECT unit_price, supplier_product_code FROM purchasing.supplier_products
+        let supplier_code: Option<String> = sqlx::query_scalar(
+            "SELECT supplier_product_code FROM purchasing.supplier_products
              WHERE company_id = $1 AND supplier_id = $2 AND product_id = $3",
         )
         .bind(user.company_id)
@@ -365,8 +365,19 @@ async fn convert_proposal(
         .bind(p.product_id)
         .fetch_optional(&mut *tx)
         .await?;
-        let unit_price = match &price {
-            Some((price, _)) => *price,
+        // The supplier's price for this quantity today, after its discount (ADR 0110); without
+        // one, the standard cost.
+        let quote = tradocraft_purchasing::supplier_prices::quote(
+            &mut tx,
+            user.company_id,
+            supplier,
+            p.product_id,
+            Some(p.quantity),
+            tradocraft_core::today(),
+        )
+        .await?;
+        let unit_price = match quote {
+            Some(quote) => quote.net,
             None => sqlx::query_scalar::<_, Option<Decimal>>(
                 "SELECT standard_cost FROM products.products WHERE id = $1",
             )
@@ -386,7 +397,7 @@ async fn convert_proposal(
                 notes: Some(note),
                 lines: vec![tradocraft_purchasing::orders::NewPoLineInput {
                     product_id: p.product_id,
-                    supplier_product_code: price.map(|(_, c)| c).filter(|c| !c.is_empty()),
+                    supplier_product_code: supplier_code.filter(|c| !c.is_empty()),
                     description: None,
                     quantity: p.quantity,
                     unit_price,

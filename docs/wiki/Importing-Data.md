@@ -25,7 +25,7 @@ These rules are the same for every entity ([ADR 0029](https://github.com/TradoCr
   | `zone_prices` | `prices.write` |
   | `price_list_items` | `price_lists.write` |
   | `contacts` | `contacts.write` |
-  | `suppliers` | `purchasing.write` |
+  | `suppliers`, `supplier_products`, `supplier_prices` | `purchasing.write` |
   | `stock_opening_balances`, `lot_opening_balances`, `serial_opening_balances` | `inventory.admin` |
   | `open_sales_orders` | `orders.write` |
   | `open_quotations` | `quotations.write` |
@@ -91,7 +91,7 @@ An export of an entity imports back as everything `unchanged`, which makes expor
    | 3 | `zone_prices` | products, price zones |
    | 4 | `price_list_items` | price lists, products |
    | 5 | `contacts` | customers |
-   | 6 | `suppliers` | |
+   | 6 | `suppliers`, then `supplier_products`, then `supplier_prices` | products |
    | 7 | `stock_opening_balances`, then `lot_opening_balances`, then `serial_opening_balances` | products with the matching tracking, warehouses and locations |
    | 8 | `open_quotations` and `open_sales_orders` | customers (quotations need commercial terms for the company), products |
    | 9 | `open_helpdesk_tickets` | customers |
