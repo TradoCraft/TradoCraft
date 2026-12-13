@@ -35,7 +35,11 @@ The header comment of `20270103000001_packaging_shipping.sql` cites ADR 0025, th
   revision with `pricing: keep` copies the request and its quoted cost; `pricing: current`
   reprices and asks again. Changing quantities on an already quoted quotation does **not** reopen
   the request: logistics priced the shipment, and the salesperson can ask for a new quote through a
-  revision with current prices. This is a deliberate simplification.
+  revision with current prices. This is a deliberate simplification. Changing the delivery
+  country does reopen it: the request remembers the country it was quoted for
+  (`quoted_country_code`, migration `20270320000001_shipping_quote_country.sql`), and when a saved
+  draft no longer matches, the quoted request is cancelled, the `SHIPPING` line removed and a new
+  `open` request created (QA 2026-12-12).
 * **Logistics endpoints** (new permission `shipping.manage`, granted to `admin` and the new
   `logistics` role, which also reads customers, products, quotations, orders and stock):
   `GET /shipping-requests` (open and requested by default, `?status=` for others),

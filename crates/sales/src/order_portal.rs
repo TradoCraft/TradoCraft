@@ -159,6 +159,13 @@ pub async fn request_priority(
     priority: &str,
     message: &str,
 ) -> AppResult<PriorityRequest> {
+    // Lock the order before checking visibility, so a revision sent to another contact at the
+    // same moment either commits first (and this check sees it) or waits for the request.
+    sqlx::query("SELECT 1 FROM sales.orders WHERE id = $1 AND company_id = $2 FOR UPDATE")
+        .bind(id)
+        .bind(v.company_id)
+        .execute(&mut *conn)
+        .await?;
     load(conn, v, id).await?;
     order_priority::create_request(conn, v.company_id, id, v.contact_id, priority, message).await
 }

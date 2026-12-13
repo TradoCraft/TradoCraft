@@ -510,6 +510,17 @@ async fn invoice_number_is_unique_per_supplier_and_input_is_validated(db: PgPool
                 "lines": [{ "quantity": "1", "unit_price": "1" }] }),
         json!({ "invoice_number": "X", "supplier_id": s1, "invoice_date": "2027-02-01",
                 "lines": [{ "purchase_order_line_id": Uuid::now_v7(), "quantity": "1", "unit_price": "1" }] }),
+        // Values beyond the columns are refused; net plus VAT beyond the Decimal range used to panic.
+        json!({ "invoice_number": "X", "supplier_id": s1, "invoice_date": "2027-02-01",
+                "lines": [{ "description": "x", "quantity": "39614081257132168796771975168",
+                            "unit_price": "1", "vat_rate": "100" }] }),
+        json!({ "invoice_number": "X", "supplier_id": s1, "invoice_date": "2027-02-01",
+                "lines": [{ "description": "x", "quantity": "99999999999", "unit_price": "1000",
+                            "vat_rate": "0" }] }),
+        // Each line fits, the invoice total does not.
+        json!({ "invoice_number": "X", "supplier_id": s1, "invoice_date": "2027-02-01",
+                "lines": [{ "description": "x", "quantity": "60000000000", "unit_price": "100", "vat_rate": "0" },
+                          { "description": "y", "quantity": "60000000000", "unit_price": "100", "vat_rate": "0" }] }),
     ] {
         let (status, r) = post(&e.app, FIN, "/supplier-invoices", bad).await;
         assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
