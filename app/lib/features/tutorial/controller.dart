@@ -62,23 +62,6 @@ class TutorialScope {
   int get hashCode => Object.hash(envId, kind, who, instanceId);
 }
 
-/// The `sub` claim of a JWT access token (the stable user id), or null when [token] is not one.
-/// Sessions carry no user id of their own; without a readable subject the scope falls back to
-/// the company alone.
-String? tokenSubject(String token) {
-  try {
-    final parts = token.split('.');
-    if (parts.length != 3) return null;
-    final json = jsonDecode(
-      utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
-    );
-    final sub = json is Map ? json['sub'] : null;
-    return sub is String && sub.isNotEmpty ? sub : null;
-  } catch (_) {
-    return null;
-  }
-}
-
 /// The environment and user the tutorial currently belongs to.
 final tutorialScopeProvider = Provider<TutorialScope>((ref) {
   final env = ref.watch(activeEnvironmentProvider);

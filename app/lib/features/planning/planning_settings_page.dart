@@ -73,19 +73,34 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
   final _length = TextEditingController();
   final _zone = TextEditingController();
   bool _loaded = false;
+  Object? _error;
 
   @override
   void initState() {
     super.initState();
-    ref.read(apiProvider).planning.getPlanningSettings().then((s) {
-      if (!mounted) return;
-      setState(() {
-        _buffer.text = '${s.travelBufferMinutes}';
-        _length.text = '${s.defaultJobMinutes}';
-        _zone.text = s.timezone;
-        _loaded = true;
-      });
-    });
+    _load();
+  }
+
+  void _load() {
+    ref
+        .read(apiProvider)
+        .planning
+        .getPlanningSettings()
+        .then(
+          (s) {
+            if (!mounted) return;
+            setState(() {
+              _buffer.text = '${s.travelBufferMinutes}';
+              _length.text = '${s.defaultJobMinutes}';
+              _zone.text = s.timezone;
+              _loaded = true;
+              _error = null;
+            });
+          },
+          onError: (Object e) {
+            if (mounted) setState(() => _error = e);
+          },
+        );
   }
 
   @override
@@ -99,14 +114,24 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
   Future<void> _save() async {
     final l = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
+    int? whole(TextEditingController c, int empty) {
+      final t = c.text.trim();
+      return t.isEmpty ? empty : int.tryParse(t);
+    }
+
+    final buffer = whole(_buffer, 15), length = whole(_length, 120);
+    if (buffer == null || length == null) {
+      messenger.showSnackBar(SnackBar(content: Text(l.cfgInvalidNumber)));
+      return;
+    }
     try {
       await ref
           .read(apiProvider)
           .planning
           .updatePlanningSettings(
             body: Settings(
-              travelBufferMinutes: int.tryParse(_buffer.text) ?? 15,
-              defaultJobMinutes: int.tryParse(_length.text) ?? 120,
+              travelBufferMinutes: buffer,
+              defaultJobMinutes: length,
               timezone: _zone.text.trim(),
             ),
           );
@@ -119,6 +144,15 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    if (!_loaded && _error != null) {
+      return LoadFailed(
+        error: _error!,
+        onRetry: () {
+          setState(() => _error = null);
+          _load();
+        },
+      );
+    }
     if (!_loaded) return const Center(child: CircularProgressIndicator());
     return ListView(
       padding: const EdgeInsets.all(16),

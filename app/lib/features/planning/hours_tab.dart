@@ -21,7 +21,12 @@ class _HoursTabState extends ConsumerState<HoursTab> {
   /// null = the company default.
   String? _user;
   bool _loaded = false;
+  Object? _error;
   final Map<int, List<(int, int)>> _blocks = {};
+
+  /// Only the answer to the latest load is shown: switching technicians quickly must not put
+  /// one technician's hours under another's name (and save them there).
+  int _token = 0;
 
   @override
   void initState() {
@@ -30,12 +35,20 @@ class _HoursTabState extends ConsumerState<HoursTab> {
   }
 
   Future<void> _load() async {
+    final token = ++_token;
     final api = ref.read(apiProvider).planning;
-    final rows = _user == null
-        ? await api.listWorkingHours(defaults: true)
-        : await api.listWorkingHours(userId: _user);
-    if (!mounted) return;
+    final List<TechnicianHours> rows;
+    try {
+      rows = _user == null
+          ? await api.listWorkingHours(defaults: true)
+          : await api.listWorkingHours(userId: _user);
+    } catch (e) {
+      if (mounted && token == _token) setState(() => _error = e);
+      return;
+    }
+    if (!mounted || token != _token) return;
     setState(() {
+      _error = null;
       _blocks.clear();
       for (final r in rows) {
         (_blocks[r.weekday] ??= []).add((
@@ -104,8 +117,11 @@ class _HoursTabState extends ConsumerState<HoursTab> {
               DropdownMenuItem(value: t.userId, child: Text(t.displayName)),
           ],
           onChanged: (v) {
-            _user = v;
-            _loaded = false;
+            setState(() {
+              _user = v;
+              _loaded = false;
+              _error = null;
+            });
             _load();
           },
         ),
@@ -114,7 +130,16 @@ class _HoursTabState extends ConsumerState<HoursTab> {
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(l.planningUsesDefault),
           ),
-        if (!_loaded) const Center(child: CircularProgressIndicator()),
+        if (!_loaded && _error != null)
+          LoadFailed(
+            error: _error!,
+            onRetry: () {
+              setState(() => _error = null);
+              _load();
+            },
+          )
+        else if (!_loaded)
+          const Center(child: CircularProgressIndicator()),
         if (_loaded)
           for (var wd = 1; wd <= 7; wd++)
             Padding(
@@ -192,4 +217,26 @@ class _HoursTabState extends ConsumerState<HoursTab> {
       ],
     );
   }
+}
+
+/// The server's message after a failed load, with a button to try again.
+class LoadFailed extends StatelessWidget {
+  const LoadFailed({super.key, required this.error, required this.onRetry});
+  final Object error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(errorMessage(error), textAlign: TextAlign.center),
+          const SizedBox(height: 8),
+          TextButton(onPressed: onRetry, child: Text(context.l10n.retry)),
+        ],
+      ),
+    ),
+  );
 }

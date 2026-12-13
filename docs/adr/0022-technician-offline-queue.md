@@ -38,7 +38,8 @@ or take a photo. This ADR is part 2 of roadmap item A3.
   UUID (reused as the record's id), type, job, payload, `created_at`, `attempts`, `last_error`,
   state. They are stored in `shared_preferences` as an index plus one entry per operation, so
   rewriting an operation's attempt count does not rewrite a photo. The keys are prefixed with the
-  server, and the dev user or company, so two people on one device do not send each other's work.
+  server, and the dev user or the company and the token's subject (`sub`), so two people on one
+  device do not send each other's work.
 * **Writing path.** A job screen action first sends the request normally. If the request fails
   *without a response* (no signal, timeout), the operation is queued and shown at once
   (`applyPending` lays the queue over the last server copy of the job) with a "waiting to sync"
@@ -52,6 +53,8 @@ or take a photo. This ADR is part 2 of roadmap item A3.
   * 2xx (including an idempotent duplicate) removes the operation and refreshes the open job with
     the server's answer.
   * 408, 429, 5xx: tried again later, only the same job waits.
+  * 401 (the sign-in expired): the run stops like after a network error and the operation keeps
+    waiting, not failed, so the first run after the next sign-in sends it.
   * Any other 4xx (job reassigned = 404, cancelled = 409, no rights = 403, validation = 422) marks
     the operation **failed**: it stays in the list with the server's message, the banner turns red,
     later operations of the same job wait behind it (so a completion never overtakes a refused

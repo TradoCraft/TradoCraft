@@ -96,8 +96,16 @@ class _RepairWarrantySectionState extends ConsumerState<RepairWarrantySection> {
       if (ok) _w = w;
     });
     if (ok) {
-      final d = await _api.getRepair(id: _id);
-      if (mounted) widget.onChanged(d);
+      // The repair shows the new warranty too; when it cannot be read now, the next load does.
+      try {
+        final d = await _api.getRepair(id: _id);
+        if (mounted) widget.onChanged(d);
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(errorMessage(e))));
+        }
+      }
     }
   }
 

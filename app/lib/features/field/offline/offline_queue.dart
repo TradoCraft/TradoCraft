@@ -124,7 +124,7 @@ class QueueFullException implements Exception {
 }
 
 /// What the server said about one attempt.
-enum SendResult { done, network, transient, permanent }
+enum SendResult { done, network, signedOut, transient, permanent }
 
 /// True when the request never got an answer: no signal, a timeout, a server that is down.
 bool isNetworkError(Object e) => e is DioException && e.response == null;
@@ -136,9 +136,10 @@ bool isNetworkError(Object e) => e is DioException && e.response == null;
 ///   that job wait behind it (other jobs carry on).
 /// * A network error stops the run and tries again later with a growing delay; the periodic timer,
 ///   the app coming to the front and "Sync now" start a run.
-/// * 2xx is done. 408, 429 and 5xx are tried again later. Any other 4xx (job reassigned or
-///   cancelled, validation, no rights) is kept, with the server's message, until the user retries
-///   or discards it. Nothing is dropped silently.
+/// * 2xx is done. 408, 429 and 5xx are tried again later. 401 (the sign-in expired) stops the
+///   run like a network error; the change goes again after the next sign-in. Any other 4xx (job
+///   reassigned or cancelled, validation, no rights) is kept, with the server's message, until
+///   the user retries or discards it. Nothing is dropped silently.
 /// * The server accepts every operation twice (ADR 0006, 0022), so a run that was cut off after
 ///   the server saw the request is harmless when repeated.
 class OfflineQueue extends ChangeNotifier {
@@ -218,6 +219,7 @@ class OfflineQueue extends ChangeNotifier {
   Future<void> _adopt(KvStore from) => _listed(() async {
     final ids = await _indexOf(from);
     if (ids.isEmpty) return;
+    await _pickUp();
     for (final id in ids) {
       final raw = await from.get(_opKey(id));
       final op = raw == null ? null : QueuedOp.fromJson(jsonDecode(raw));
@@ -311,11 +313,50 @@ class OfflineQueue extends ChangeNotifier {
     await _listed(() async {
       if (data != null) await store.set(_dataKey(id!), base64Encode(data));
       await _saveOp(op);
+      if (_disposed) {
+        // Replaced while the write was on its way (the session changed): this queue's list is
+        // out of date, so the change is only added to the stored list. The queue that owns this
+        // storage now picks it up on its next run; the one of another user leaves it alone.
+        final ids = await _indexOf(store);
+        if (!ids.contains(op.id)) {
+          await store.set(_indexKey, jsonEncode([...ids, op.id]));
+        }
+        return;
+      }
+      await _pickUp();
       _ops.add(op);
-      await _saveIndex();
+      try {
+        await _saveIndex();
+      } catch (_) {
+        // Not listed on the device, so it would be gone after a restart: report it instead of
+        // showing it as waiting.
+        _ops.remove(op);
+        try {
+          await store.remove(_opKey(op.id));
+          if (data != null) await store.remove(_dataKey(op.id));
+        } catch (_) {}
+        rethrow;
+      }
     });
-    notifyListeners();
+    if (!_disposed) notifyListeners();
     return op;
+  }
+
+  /// Adds the operations listed on the device but not in [_ops]: those a replaced queue saved
+  /// after this one loaded. Must run inside [_listed], before a change to the list is written,
+  /// so that writing [_ops] never drops them.
+  Future<bool> _pickUp() async {
+    final ids = await _indexOf(store);
+    var found = false;
+    for (final id in ids) {
+      if (_ops.any((o) => o.id == id)) continue;
+      final raw = await store.get(_opKey(id));
+      final op = raw == null ? null : QueuedOp.fromJson(jsonDecode(raw));
+      if (op == null) continue;
+      _ops.add(op);
+      found = true;
+    }
+    return found;
   }
 
   /// Sends what is waiting, in order. Safe to call at any time; a run in progress is not doubled.
@@ -330,7 +371,19 @@ class OfflineQueue extends ChangeNotifier {
         // Left where they were; a later run tries again.
       }
     }
-    if (_running || _ops.isEmpty) return;
+    if (!_running && !_disposed) {
+      try {
+        final listed = await _indexOf(store);
+        if (listed.any((id) => !_ops.any((o) => o.id == id)) &&
+            await _listed(_pickUp) &&
+            !_disposed) {
+          notifyListeners();
+        }
+      } catch (_) {
+        // Unreadable list: send what is known.
+      }
+    }
+    if (_disposed || _running || _ops.isEmpty) return;
     final pause = _pausedUntil;
     if (!force && pause != null && pause.isAfter(_now())) return;
     _running = true;
@@ -378,6 +431,14 @@ class OfflineQueue extends ChangeNotifier {
         }
         op.attempts++;
         op.lastError = error;
+        if (result == SendResult.signedOut) {
+          // The sign-in expired: every change would be refused the same way. Stop and keep it
+          // waiting with no delay of its own, so the run after the next sign-in sends it at once.
+          _pausedUntil = _now().add(backoff(op.attempts));
+          await _saveOp(op);
+          notifyListeners();
+          return;
+        }
         if (result == SendResult.permanent) {
           op.failed = true;
           op.nextAttemptAt = null;
@@ -411,6 +472,7 @@ class OfflineQueue extends ChangeNotifier {
     if (e is! DioException) return SendResult.transient;
     final code = e.response?.statusCode;
     if (code == null) return SendResult.network;
+    if (code == 401) return SendResult.signedOut;
     if (code == 408 || code == 429 || code >= 500) return SendResult.transient;
     if (code >= 400) return SendResult.permanent;
     return SendResult.transient;
@@ -438,6 +500,7 @@ class OfflineQueue extends ChangeNotifier {
   }
 
   Future<void> _remove(QueuedOp op) => _listed(() async {
+    await _pickUp();
     _ops.removeWhere((o) => o.id == op.id);
     await _saveIndex();
     await store.remove(_opKey(op.id));

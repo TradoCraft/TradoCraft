@@ -29,7 +29,10 @@ Future<void> _pump(
       ],
       child: MaterialApp(
         locale: Locale(locale),
-        localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: home,
       ),
@@ -213,7 +216,10 @@ void main() {
       final uploads = <PickedPhoto>[];
       await tester.pumpWidget(
         MaterialApp(
-          localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: PhotoGallery(
@@ -428,7 +434,10 @@ void main() {
         ],
         child: MaterialApp.router(
           routerConfig: router,
-          localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
           supportedLocales: AppLocalizations.supportedLocales,
         ),
       ),
@@ -476,9 +485,7 @@ void main() {
       final rail = find.byType(NavigationRail);
       await tester.drag(rail, const Offset(0, -2000));
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.descendant(of: rail, matching: find.text('Jobs')),
-      );
+      await tester.tap(find.descendant(of: rail, matching: find.text('Jobs')));
       await tester.pumpAndSettle();
       expect(find.text('page /jobs'), findsOneWidget);
 
@@ -542,5 +549,28 @@ void main() {
   testWidgets('an account without any right is told so', (tester) async {
     await pumpShell(tester, [], '/repairs');
     expect(find.textContaining('no access to any section'), findsOneWidget);
+  });
+
+  testWidgets('a note the server refuses stays in the field', (tester) async {
+    var fail = true;
+    final http = FakeHttp({
+      'GET /api/v1/repairs/r1': (_) =>
+          _repairDetail('in_progress', department: 'Electronics'),
+      'GET /api/v1/me': (_) => meJson(['repairs.read', 'repairs.write']),
+      'GET /api/v1/departments': (_) => <Object?>[],
+      'POST /api/v1/repairs/r1/notes': (_) => fail
+          ? const FakeStatus(500, {'error': 'internal', 'message': 'Boom'})
+          : _repairDetail('in_progress', department: 'Electronics'),
+    });
+    await _pump(tester, http, const RepairScreen(id: 'r1'));
+    final field = find.widgetWithText(TextField, 'Add an internal note');
+    await tester.enterText(field, 'Customer called back');
+    await tester.tap(find.widgetWithText(FilledButton, 'Add note'));
+    await tester.pumpAndSettle();
+    expect(find.text('Customer called back'), findsOneWidget);
+    fail = false;
+    await tester.tap(find.widgetWithText(FilledButton, 'Add note'));
+    await tester.pumpAndSettle();
+    expect(find.text('Customer called back'), findsNothing);
   });
 }

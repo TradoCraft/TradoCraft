@@ -42,7 +42,21 @@ class JobCache {
     }
   }
 
-  Future<void> saveDetail(JobDetail d) async {
+  /// The end of the chain of index changes per device storage: the list prefetch and an open
+  /// job screen may save at the same time, and neither may drop the other's id from the index
+  /// (a job missing from it would never be evicted).
+  static final _indexTails = Expando<Future<void>>();
+
+  Future<void> saveDetail(JobDetail d) {
+    final root = rootStore(_store);
+    final run = (_indexTails[root] ?? Future<void>.value()).then(
+      (_) => _saveDetail(d),
+    );
+    _indexTails[root] = run.then((_) {}, onError: (Object _) {});
+    return run;
+  }
+
+  Future<void> _saveDetail(JobDetail d) async {
     final id = d.job.id;
     await _store.set(
       _key(id),

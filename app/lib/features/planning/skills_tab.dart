@@ -136,11 +136,18 @@ class _SkillsTabState extends ConsumerState<SkillsTab> {
               tooltip: l.remove,
               icon: const Icon(AppIcons.delete),
               onPressed: () async {
-                await _api.deleteSkill(id: s.id);
-                for (final m in _levels.values) {
-                  m.remove(s.id);
+                final messenger = ScaffoldMessenger.of(context);
+                try {
+                  await _api.deleteSkill(id: s.id);
+                  for (final m in _levels.values) {
+                    m.remove(s.id);
+                  }
+                  await _reloadSkills();
+                } catch (e) {
+                  messenger.showSnackBar(
+                    SnackBar(content: Text(errorMessage(e))),
+                  );
                 }
-                await _reloadSkills();
               },
             ),
           ),

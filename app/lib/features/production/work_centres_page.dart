@@ -203,11 +203,17 @@ class _WorkCentreDialogState extends ConsumerState<_WorkCentreDialog> {
       setState(() => _error = context.l10n.cfgInvalidNumber);
       return;
     }
+    final capacityText = _capacity.text.trim();
+    final capacity = capacityText.isEmpty ? 1 : int.tryParse(capacityText);
+    if (capacity == null) {
+      setState(() => _error = context.l10n.cfgInvalidNumber);
+      return;
+    }
     final body = WorkCentreInput(
       code: _code.text.trim(),
       name: _name.text.trim(),
       divisionId: _division,
-      capacity: int.tryParse(_capacity.text.trim()) ?? 1,
+      capacity: capacity,
       costPerHour: cost,
       active: _active,
       sortOrder: e?.sortOrder ?? 0,
