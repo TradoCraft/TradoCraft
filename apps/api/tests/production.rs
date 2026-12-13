@@ -549,6 +549,42 @@ async fn a_build_completes_when_its_line_unit_lost_its_conversion(db: PgPool) {
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_unit_cannot_be_removed_while_its_line_is_in_production(db: PgPool) {
+    let e = env(db).await;
+    e.frame_parts().await;
+    let uoms = format!("/inventory/products/{FRAME}/uoms");
+    let (status, u) = put(
+        &e.app,
+        ADMIN,
+        &uoms,
+        json!({ "uoms": [{ "uom_code": "set", "factor": "1" }] }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{u}");
+    let (order, line) = e.order(FRAME, "2").await;
+    sqlx::query("UPDATE sales.order_lines SET unit = 'set' WHERE id = $1::uuid")
+        .bind(&line)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    let (_, po) = e.release(&order, &line, json!({})).await;
+
+    // Completing the build needs the line in the stock unit, so the unit stays until then.
+    let (status, r) = put(&e.app, ADMIN, &uoms, json!({ "uoms": [] })).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+    let (status, done) = e
+        .complete(
+            &id(&po),
+            json!({ "output": { "quantity": "2", "location_id": e.main } }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{done}");
+    assert_eq!(e.order_status(&order).await, "ready_for_shipping");
+    let (status, r) = put(&e.app, ADMIN, &uoms, json!({ "uoms": [] })).await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn actual_consumption_scrap_and_extra_stock_are_booked(db: PgPool) {
     let e = env(db).await;
     e.frame_parts().await;
