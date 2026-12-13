@@ -212,6 +212,40 @@ async fn the_first_upload_is_the_default_and_the_default_can_be_changed(db: PgPo
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn deleting_an_item_frees_its_file_and_blob(db: PgPool) {
+    let (app, blobs) = common::setup_with_blobs(db.clone()).await;
+    let (s, m) = upload(&app, SALES, UNIT_100, PNG.to_vec(), "?filename=a.png").await;
+    assert_eq!(s, StatusCode::CREATED, "{m}");
+    let id: uuid::Uuid = m["id"].as_str().unwrap().parse().unwrap();
+    let key: String = sqlx::query_scalar("SELECT storage_key FROM core.files WHERE id = $1")
+        .bind(id)
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert_eq!(blobs.get(&key).await.unwrap(), PNG);
+
+    let (s, _) = call(
+        &app,
+        SALES,
+        Method::DELETE,
+        &format!("/api/v1/products/{UNIT_100}/media/{id}"),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    let left: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM core.files WHERE id = $1)")
+        .bind(id)
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert!(!left, "the file record outlives the media item");
+    assert!(
+        blobs.get(&key).await.is_err(),
+        "the blob outlives the media item"
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn uploads_are_checked_and_scoped_to_their_product(db: PgPool) {
     let app = setup(db.clone()).await;
     let (s, _) = upload(

@@ -372,7 +372,6 @@ crates/products/src/media.rs | product media belong to the product (products are
 crates/products/src/media.rs | product media belong to the product (products are shared master data); company_id only records which company owns the file | UPDATE products.media SET caption = $1 WHERE product_id = $2 AND file_id = $3
 crates/products/src/media.rs | product media belong to the product (products are shared master data); company_id only records which company owns the file | UPDATE products.media SET is_default = false WHERE product_id = $1 AND is_default
 crates/products/src/media.rs | product media belong to the product (products are shared master data); company_id only records which company owns the file | UPDATE products.media SET is_default = true WHERE product_id = $1 AND file_id = $2
-crates/products/src/media.rs | product media belong to the product (products are shared master data); company_id only records which company owns the file | DELETE FROM products.media WHERE product_id = $1 AND file_id = $2
 crates/products/src/media.rs | product media belong to the product (products are shared master data); company_id only records which company owns the file | UPDATE products.media SET is_default = true WHERE file_id = ( SELECT file_id FROM products.media WHERE product_id = $1 ORDER BY created_at, file_id LIMIT 1)
 
 # crates/products/src/price_lists.rs
