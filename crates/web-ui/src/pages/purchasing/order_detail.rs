@@ -666,6 +666,9 @@ fn ReceiveGoodsModal(
     let rows = RwSignal::new(Vec::<ReceiveLineDraft>::new());
     let fb = Feedback::new();
     let busy = RwSignal::new(false);
+    // One id per opening of the dialog: resending after a lost reply returns the receipt that was
+    // booked instead of booking it twice.
+    let receipt_id = RwSignal::new(Uuid::new_v4());
 
     Effect::new(move |_| {
         if !open.get() {
@@ -673,6 +676,7 @@ fn ReceiveGoodsModal(
             busy.set(false);
             return;
         }
+        receipt_id.set(Uuid::new_v4());
         carrier.set(String::new());
         tracking.set(String::new());
         delivery_note.set(String::new());
@@ -829,6 +833,7 @@ fn ReceiveGoodsModal(
             (!v.trim().is_empty()).then(|| v.trim().to_string())
         };
         let req = ReceiveGoodsInput {
+            id: Some(receipt_id.get_untracked()),
             warehouse_id,
             location_id,
             carrier: opt(carrier),

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/decimal_field.dart';
+import '../../shared/photos.dart' show newClientId;
 import '../inventory/inventory_common.dart';
 import '../tutorial/targets.dart';
 
@@ -59,6 +60,10 @@ class _ReceiveGoodsDialogState extends ConsumerState<ReceiveGoodsDialog> {
   String? _location;
   String? _error;
   bool _busy = false;
+
+  /// One id for this receipt: sending it again after a lost reply returns the receipt that was
+  /// booked instead of booking the goods twice.
+  final _receiptId = newClientId();
 
   @override
   void initState() {
@@ -148,6 +153,7 @@ class _ReceiveGoodsDialogState extends ConsumerState<ReceiveGoodsDialog> {
     String? opt(TextEditingController c) =>
         c.text.trim().isEmpty ? null : c.text.trim();
     return ReceiveGoodsInput(
+      id: _receiptId,
       warehouseId: warehouseId,
       locationId: _location!,
       carrier: opt(_carrier),

@@ -16,6 +16,7 @@ class ReceiveGoodsInput {
     required this.locationId,
     required this.warehouseId,
     this.carrier,
+    this.id,
     this.notes,
     this.supplierDeliveryNote,
     this.trackingNumber,
@@ -25,6 +26,12 @@ class ReceiveGoodsInput {
   
   @JsonKey(includeIfNull: false)
   final String? carrier;
+
+  /// Chosen by the client so that a retry is safe.
+  /// A retry with the id of a receipt already booked on this order returns that receipt (200).
+  /// Without an id every call books a new receipt.
+  @JsonKey(includeIfNull: false)
+  final String? id;
   final List<ReceiveGoodsLineInput> lines;
   @JsonKey(name: 'location_id')
   final String locationId;

@@ -46,6 +46,8 @@ lead times and open purchase orders to calculate component availability (ATP) an
     3. Increments `quantity_received` on `purchasing.purchase_order_lines`.
     4. Automatically transitions `purchase_orders.status` to `partially_received` or `received`.
     5. Records audit events in `audit.events`.
+  - The receipt `id` may be chosen by the client. A retry with an id already booked against the same
+    order returns that receipt with `200` and books nothing; the id on another order is a `409`.
 
 * **Authorisation & Permissions:**
   New permissions: `PurchasingRead`, `PurchasingWrite`, `PurchasingApprove`, `GoodsReceipt`.
