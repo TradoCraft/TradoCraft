@@ -73,19 +73,34 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
   final _length = TextEditingController();
   final _zone = TextEditingController();
   bool _loaded = false;
+  Object? _error;
 
   @override
   void initState() {
     super.initState();
-    ref.read(apiProvider).planning.getPlanningSettings().then((s) {
-      if (!mounted) return;
-      setState(() {
-        _buffer.text = '${s.travelBufferMinutes}';
-        _length.text = '${s.defaultJobMinutes}';
-        _zone.text = s.timezone;
-        _loaded = true;
-      });
-    });
+    _load();
+  }
+
+  void _load() {
+    ref
+        .read(apiProvider)
+        .planning
+        .getPlanningSettings()
+        .then(
+          (s) {
+            if (!mounted) return;
+            setState(() {
+              _buffer.text = '${s.travelBufferMinutes}';
+              _length.text = '${s.defaultJobMinutes}';
+              _zone.text = s.timezone;
+              _loaded = true;
+              _error = null;
+            });
+          },
+          onError: (Object e) {
+            if (mounted) setState(() => _error = e);
+          },
+        );
   }
 
   @override
@@ -119,6 +134,15 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    if (!_loaded && _error != null) {
+      return LoadFailed(
+        error: _error!,
+        onRetry: () {
+          setState(() => _error = null);
+          _load();
+        },
+      );
+    }
     if (!_loaded) return const Center(child: CircularProgressIndicator());
     return ListView(
       padding: const EdgeInsets.all(16),

@@ -172,5 +172,20 @@ class BoardPreview {
 
 DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
+/// The local midnight after [day]. Adding 24 hours would miss it on the days the clock changes
+/// (23 or 25 hours long).
+DateTime nextDay(DateTime day) => DateTime(day.year, day.month, day.day + 1);
+
+/// The clock time of [t] in minutes after the midnight of [day] (1440 for the next midnight),
+/// so that positions on the board match the clock also on the days it changes.
+int clockMinutes(DateTime day, DateTime t) {
+  final days = DateTime.utc(
+    t.year,
+    t.month,
+    t.day,
+  ).difference(DateTime.utc(day.year, day.month, day.day)).inDays;
+  return days * 24 * 60 + t.hour * 60 + t.minute;
+}
+
 String dayKey(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
