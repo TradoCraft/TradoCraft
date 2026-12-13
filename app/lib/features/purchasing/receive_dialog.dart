@@ -270,8 +270,11 @@ class _ReceiveGoodsDialogState extends ConsumerState<ReceiveGoodsDialog> {
     });
     try {
       final gr = await api.receiveGoods(id: widget.po.id, body: input);
+      // Settled only once the order screen hears of it: should the dialog be gone, the request
+      // stays pending and booking again replays this receipt instead of starting another.
+      if (!mounted) return;
       unsettledReceipts.remove(scope);
-      if (mounted) Navigator.pop(context, ReceiptBooked(gr));
+      Navigator.pop(context, ReceiptBooked(gr));
     } catch (e) {
       final response = e is DioException ? e.response : null;
       final status = response?.statusCode;
@@ -284,10 +287,9 @@ class _ReceiveGoodsDialogState extends ConsumerState<ReceiveGoodsDialog> {
         // again repeats this with the same id instead of starting a second receipt.
         try {
           final gr = await api.getReceipt(id: id);
+          if (!mounted) return;
           unsettledReceipts.remove(scope);
-          if (mounted) {
-            Navigator.pop(context, ReceiptBooked(gr, asFirstSent: true));
-          }
+          Navigator.pop(context, ReceiptBooked(gr, asFirstSent: true));
         } catch (lookup) {
           if (mounted) {
             setState(() {
@@ -325,7 +327,9 @@ class _ReceiveGoodsDialogState extends ConsumerState<ReceiveGoodsDialog> {
     // With a single active location there is nothing to choose: preselect it.
     final choices = locationChoices(ref.watch(warehousesProvider).value ?? []);
     if (_location == null && choices.length == 1) _location = choices.single.$1;
-    return AlertDialog(
+    // No dismissal (barrier tap, Escape, back) while a send or lookup is in flight: its answer
+    // must reach the order screen, or the stock it booked would go unreported.
+    return PopScope(canPop: !_busy, child: AlertDialog(
       title: Text(l.purchReceiveTitle(widget.po.number)),
       content: SizedBox(
         width: 560,
@@ -424,6 +428,6 @@ class _ReceiveGoodsDialogState extends ConsumerState<ReceiveGoodsDialog> {
           child: Text(l.purchReceiveGoods),
         )),
       ],
-    );
+    ));
   }
 }

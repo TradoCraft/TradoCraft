@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -529,6 +531,7 @@ void main() {
     addTearDown(unsettledReceipts.clear);
     final sent = <Map<String, dynamic>>[];
     var lookups = 0;
+    final slowLookup = Completer<Object?>();
     late final FakeHttp http;
     http = FakeHttp({
       ..._routes(_recv, () => _po()),
@@ -538,7 +541,7 @@ void main() {
         // The first one was booked meanwhile, under its id.
         http.routes['GET /api/v1/goods-receipts/${b['id']}'] = (_) => ++lookups == 1
             ? const FakeStatus(503, {'error': 'unavailable', 'message': 'down'})
-            : _receipt();
+            : slowLookup.future;
         return switch (sent.length) {
           1 => const FakeStatus(503, {'error': 'unavailable', 'message': 'down'}),
           2 => const FakeStatus(422, {'error': 'validation', 'message': 'location inactive'}),
@@ -578,6 +581,13 @@ void main() {
     await _submit(tester);
     expect(sent, hasLength(4));
     expect(sent[3], sent[2]);
+    // While the booked receipt loads, the dialog cannot be dismissed: its answer must reach the
+    // order screen.
+    await tester.tapAt(const Offset(4, 4));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('receive-submit')), findsOneWidget);
+    slowLookup.complete(_receipt());
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('receive-submit')), findsNothing);
     expect(find.textContaining('booked as first sent'), findsOneWidget);
     expect(unsettledReceipts, isEmpty);
