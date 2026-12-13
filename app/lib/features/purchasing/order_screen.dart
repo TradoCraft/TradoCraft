@@ -101,17 +101,22 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
   /// Opens the receive dialog; on success refreshes the order and offers to open the receipt.
   Future<void> _receive() async {
     final po = _po!;
-    final gr = await showDialog<GoodsReceiptDetail>(
+    final booked = await showDialog<ReceiptBooked>(
       context: context,
       builder: (_) => ReceiveGoodsDialog(po: po),
     );
-    if (gr == null || !mounted) return;
+    if (booked == null || !mounted) return;
+    final gr = booked.receipt;
     final l = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
     messenger.showSnackBar(
       SnackBar(
-        content: Text(l.purchReceiptBooked(gr.number)),
+        content: Text(
+          booked.asFirstSent
+              ? l.purchReceiptBookedAsFirstSent(gr.number)
+              : l.purchReceiptBooked(gr.number),
+        ),
         action: SnackBarAction(
           label: l.purchOpenReceipt,
           onPressed: () => router.push('/goods-receipts/${gr.id}'),

@@ -334,14 +334,16 @@ async fn validate_lines(
             )));
         }
 
-        let product_vat: Option<(String, Option<Decimal>)> = sqlx::query_as(
-            "SELECT vat_category, vat_rate_override FROM products.products WHERE id = $1",
-        )
-        .bind(line.product_id)
-        .fetch_optional(&mut *conn)
-        .await?;
+        let product_vat: Option<(String, Option<Decimal>, String, String, String)> =
+            sqlx::query_as(
+                "SELECT vat_category, vat_rate_override, code, product_type, tracking
+                 FROM products.products WHERE id = $1",
+            )
+            .bind(line.product_id)
+            .fetch_optional(&mut *conn)
+            .await?;
 
-        let (vat_category, vat_override) = match product_vat {
+        let (vat_category, vat_override, code, product_type, tracking) = match product_vat {
             Some(v) => v,
             None => {
                 return Err(AppError::Validation(format!(
@@ -350,6 +352,20 @@ async fn validate_lines(
                 )));
             }
         };
+        // Every line is received into stock (ADR 0031): a service is not stocked, and serial
+        // units are received one by one, so such a line could never be received in full.
+        if product_type == "service" {
+            return Err(AppError::Validation(format!(
+                "line {}: {code} is a service and cannot be received into stock",
+                idx + 1
+            )));
+        }
+        if tracking == "serial" && line.quantity.fract() != Decimal::ZERO {
+            return Err(AppError::Validation(format!(
+                "line {}: {code} is serial-tracked; order a whole number of units",
+                idx + 1
+            )));
+        }
 
         let vat_rate = match line.vat_rate {
             Some(r) => {
@@ -444,6 +460,15 @@ pub async fn update(
         Some(c) => normalize_currency(&c)?,
         None => po.summary.currency.clone(),
     };
+    // The unit prices are amounts in the order's currency and are not converted. A new currency
+    // with the old lines would relabel them (a draft from planning carries prices the buyer never
+    // typed), so the lines have to come with it, priced in the new currency.
+    if currency != po.summary.currency && input.lines.is_none() && !po.lines.is_empty() {
+        return Err(AppError::Validation(format!(
+            "changing the currency from {} to {currency} needs the lines too, with their prices in {currency}",
+            po.summary.currency
+        )));
+    }
     let expected = if input.clear_expected_delivery_date {
         None
     } else {

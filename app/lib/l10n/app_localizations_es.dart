@@ -6877,8 +6877,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get purchReceiveLocationNeeded => 'Elija una ubicación de destino.';
 
   @override
+  String get purchReceiveUnsettled =>
+      'Es posible que la recepción ya se haya registrado. Vuelva a registrar para enviar la misma recepción; no se registra dos veces.';
+
+  @override
   String purchReceiptBooked(String number) {
     return 'Recepción $number registrada.';
+  }
+
+  @override
+  String purchReceiptBookedAsFirstSent(String number) {
+    return 'La recepción $number se registró tal como se envió primero; los cambios posteriores no se registraron.';
   }
 
   @override

@@ -6879,8 +6879,17 @@ class AppLocalizationsNl extends AppLocalizations {
   String get purchReceiveLocationNeeded => 'Kies een bestemmingslocatie.';
 
   @override
+  String get purchReceiveUnsettled =>
+      'De ontvangst is mogelijk al geboekt. Boek opnieuw om dezelfde ontvangst te versturen; ze wordt niet twee keer geboekt.';
+
+  @override
   String purchReceiptBooked(String number) {
     return 'Goederenontvangst $number geboekt.';
+  }
+
+  @override
+  String purchReceiptBookedAsFirstSent(String number) {
+    return 'Goederenontvangst $number is geboekt zoals eerst verstuurd; de wijzigingen daarna zijn niet geboekt.';
   }
 
   @override

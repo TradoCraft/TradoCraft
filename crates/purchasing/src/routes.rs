@@ -564,6 +564,7 @@ async fn cancel_order(
     request_body = ReceiveGoodsInput,
     responses(
         (status = 201, body = GoodsReceiptDetail),
+        (status = 200, body = GoodsReceiptDetail, description = "Retry of a receipt that was already booked"),
         (status = 400, body = ErrorBody),
         (status = 422, body = ErrorBody),
         (status = 401, body = ErrorBody),
@@ -580,9 +581,14 @@ async fn receive_goods(
 ) -> AppResult<(StatusCode, Json<GoodsReceiptDetail>)> {
     user.require(Permission::GoodsReceipt)?;
     let mut tx = state.db.begin().await?;
-    let gr = receipts::receive(&mut tx, &user, id, input).await?;
+    let (gr, booked) = receipts::receive(&mut tx, &user, id, input).await?;
     tx.commit().await?;
-    Ok((StatusCode::CREATED, Json(gr)))
+    let status = if booked {
+        StatusCode::CREATED
+    } else {
+        StatusCode::OK
+    };
+    Ok((status, Json(gr)))
 }
 
 #[utoipa::path(

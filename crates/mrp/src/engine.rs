@@ -558,11 +558,13 @@ fn plan_item(
                     items[c].requirements.push(Flow {
                         date: order_date,
                         quantity: need,
+                        // Like every other peg, the quantity of the requirement itself (the
+                        // component quantity), not the parent build's.
                         peg: Peg {
                             kind: PegKind::Planned,
                             id: Some(it.product_id),
                             number: it.code.clone(),
-                            quantity,
+                            quantity: need,
                         },
                         open_order: None,
                     });
@@ -972,7 +974,8 @@ mod tests {
         // Where it comes from is kept.
         assert_eq!(by(2)[0].pegging[0].kind, PegKind::Planned);
         assert_eq!(by(2)[0].pegging[0].number, "P1");
-        assert_eq!(by(2)[0].pegging[0].quantity, dec!(4));
+        // 4 frames × 3 parts: the peg carries the component requirement, not the 4 frames.
+        assert_eq!(by(2)[0].pegging[0].quantity, dec!(12));
         // Sorted by when to order.
         assert!(r.windows(2).all(|w| w[0].order_date <= w[1].order_date));
     }

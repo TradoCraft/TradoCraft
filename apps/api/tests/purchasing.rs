@@ -292,6 +292,8 @@ async fn supplier_validation_and_duplicate_codes(db: PgPool) {
         json!({ "name": "   ", "country": "DE" }),
         json!({ "name": "X", "country": "DEU" }),
         json!({ "name": "X", "country": "D" }),
+        // Two characters that are not letters: stored, it would make every line 0 % VAT.
+        json!({ "name": "X", "country": "12" }),
     ] {
         let (status, err) = post(&e.app, BUYER, "/suppliers", body.clone()).await;
         assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body} -> {err}");
@@ -338,6 +340,20 @@ async fn supplier_validation_and_duplicate_codes(db: PgPool) {
     )
     .await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    let (status, _) = put(
+        &e.app,
+        BUYER,
+        &format!("/suppliers/{first}"),
+        json!({ "country": "1D" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    // The table refuses it too, for writers that bypass the API.
+    let stored = sqlx::query("UPDATE purchasing.suppliers SET country = '12' WHERE id = $1::uuid")
+        .bind(&first)
+        .execute(&e.db)
+        .await;
+    assert!(stored.is_err(), "the country check should reject 12");
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1496,4 +1512,144 @@ async fn unauthenticated_requests_are_rejected(db: PgPool) {
     )
     .await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn lines_that_could_never_be_received_are_refused(db: PgPool) {
+    let e = env(db).await;
+    let s = e.supplier("One", "S1").await;
+    let service = "00000000-0000-7000-8000-000000000305";
+    for line in [
+        // A service is not stocked, so no receipt could ever book it.
+        json!({ "product_id": service, "quantity": "1", "unit_price": "10" }),
+        // Serial units are received one by one: the last half could never arrive.
+        json!({ "product_id": PUMP, "quantity": "2.5", "unit_price": "10" }),
+    ] {
+        let (status, err) = post(
+            &e.app,
+            BUYER,
+            "/purchase-orders",
+            json!({ "supplier_id": s, "lines": [line.clone()] }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{line}: {err}");
+    }
+    let (status, po) = post(
+        &e.app,
+        BUYER,
+        "/purchase-orders",
+        json!({ "supplier_id": s, "lines": [{ "product_id": PUMP, "quantity": "2.0", "unit_price": "10" }] }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{po}");
+    // Changing the lines of a draft is checked the same way.
+    let (status, err) = put(
+        &e.app,
+        BUYER,
+        &format!("/purchase-orders/{}", po["id"].as_str().unwrap()),
+        json!({ "lines": [{ "product_id": PUMP, "quantity": "1.5", "unit_price": "10" }] }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{err}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_new_currency_on_a_draft_needs_its_lines_priced_again(db: PgPool) {
+    let e = env(db).await;
+    let s = e.supplier("One", "S1").await;
+    let po = e.draft(&s).await;
+    assert_eq!(po["currency"], "EUR");
+    let uri = format!("/purchase-orders/{}", po["id"].as_str().unwrap());
+
+    // The prices are euros: relabelling them as dollars is refused.
+    let (status, err) = put(&e.app, BUYER, &uri, json!({ "currency": "USD" })).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{err}");
+    let (_, now) = get(&e.app, BUYER, &uri).await;
+    assert_eq!(now["currency"], "EUR");
+    // The same currency, in any spelling, changes nothing and needs nothing.
+    let (status, u) = put(
+        &e.app,
+        BUYER,
+        &uri,
+        json!({ "currency": " eur ", "notes": "x" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{u}");
+    // With the lines priced in the new currency it goes through.
+    let (status, u) = put(
+        &e.app,
+        BUYER,
+        &uri,
+        json!({ "currency": "USD", "lines": [{ "product_id": FRAME, "quantity": "10", "unit_price": "13.75" }] }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{u}");
+    assert_eq!(u["currency"], "USD");
+    assert_eq!(q(u["lines"][0]["unit_price"].as_str().unwrap()), q("13.75"));
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_retried_goods_receipt_is_booked_once(db: PgPool) {
+    let e = env(db).await;
+    let s = e.supplier("One", "S1").await;
+    let po = e.approved(&s).await;
+    let po_id = po["id"].as_str().unwrap().to_string();
+    let receipt = Uuid::now_v7().to_string();
+    let mut body = e.receipt_body(json!([{ "po_line_id": po["lines"][0]["id"], "quantity": "4" }]));
+    body["id"] = json!(receipt);
+    let uri = format!("/purchase-orders/{po_id}/receipts");
+
+    let (status, gr) = post(&e.app, STORES, &uri, body.clone()).await;
+    assert_eq!(status, StatusCode::CREATED, "{gr}");
+    assert_eq!(gr["id"], receipt.as_str());
+    assert_eq!(e.on_hand(FRAME).await, q("4"));
+
+    // The reply was lost and the client sends the same receipt again: nothing more is booked,
+    // even though 6 more frames could still be received.
+    let (status, again) = post(&e.app, STORES, &uri, body.clone()).await;
+    assert_eq!(status, StatusCode::OK, "{again}");
+    assert_eq!(again["id"], receipt.as_str());
+    assert_eq!(again["number"], gr["number"]);
+    assert_eq!(e.on_hand(FRAME).await, q("4"));
+    let (_, order) = get(&e.app, BUYER, &format!("/purchase-orders/{po_id}")).await;
+    assert_eq!(
+        q(order["lines"][0]["quantity_received"].as_str().unwrap()),
+        q("4")
+    );
+
+    // Sent again with other content (edited after the reply went missing): the client is told
+    // the receipt was booked as first sent, not shown it as if the edit had been booked.
+    let mut edited = body.clone();
+    edited["lines"][0]["quantity"] = json!("6");
+    let (status, err) = post(&e.app, STORES, &uri, edited).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{err}");
+    assert_eq!(err["code"], "receipt_already_booked", "{err}");
+    assert_eq!(e.on_hand(FRAME).await, q("4"));
+
+    // The id of a receipt on one order cannot be reused on another.
+    let other = e.approved(&s).await;
+    let mut clash =
+        e.receipt_body(json!([{ "po_line_id": other["lines"][0]["id"], "quantity": "1" }]));
+    clash["id"] = json!(receipt);
+    let (status, err) = post(
+        &e.app,
+        STORES,
+        &format!(
+            "/purchase-orders/{}/receipts",
+            other["id"].as_str().unwrap()
+        ),
+        clash,
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{err}");
+
+    // Without an id every call is a new receipt, as before.
+    let (status, _) = e
+        .receive(
+            &po_id,
+            json!([{ "po_line_id": po["lines"][0]["id"], "quantity": "1" }]),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(e.on_hand(FRAME).await, q("5"));
 }

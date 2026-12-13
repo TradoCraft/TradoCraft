@@ -15,8 +15,10 @@ use tradocraft_api_client::suppliers::{
     GoodsReceiptSummary, PurchaseOrderDetail, ReceiveGoodsInput, ReceiveGoodsLineInput,
     SupplierProduct, UpdatePurchaseOrderInput,
 };
+use tradocraft_api_client::ApiError;
 use uuid::Uuid;
 
+use crate::api::ConnectionMode;
 use crate::api::{ApiClient, WebApiClient};
 use crate::components::async_ops::{set_alive, spawn_api, RequestGuard};
 use crate::components::chatter::format_timestamp;
@@ -80,7 +82,8 @@ pub fn PurchaseOrderDetailPage() -> impl IntoView {
     // Cancel & Receive dialogs
     let confirm_cancel = RwSignal::new(false);
     let receive_open = RwSignal::new(false);
-    let last_receipt = RwSignal::new(Option::<(Uuid, String)>::None);
+    // The receipt last booked, and whether it was booked as first sent rather than as edited.
+    let last_receipt = RwSignal::new(Option::<(Uuid, String, bool)>::None);
 
     let is_signed_in = Memo::new(move |_| ctx.session.with(|s| s.is_some()));
     let can_write = Memo::new(move |_| {
@@ -128,7 +131,7 @@ pub fn PurchaseOrderDetailPage() -> impl IntoView {
             move |client| async move {
                 let detail = client.get_purchase_order(id).await?;
                 let list = client.list_order_receipts(id).await.unwrap_or_default();
-                Ok::<_, tradocraft_api_client::ApiError>((detail, list))
+                Ok::<_, ApiError>((detail, list))
             },
             move |res| {
                 if !guard.is_current(generation) {
@@ -426,9 +429,13 @@ pub fn PurchaseOrderDetailPage() -> impl IntoView {
 
                     <FeedbackView fb prefix="po-detail" dismissible=true />
 
-                    {move || last_receipt.get().map(|(rid, rnum)| view! {
+                    {move || last_receipt.get().map(|(rid, rnum, as_first_sent)| view! {
                         <div class="tc-alert-success" style="margin-bottom: var(--space-md); display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm);" data-target="po-receive-last-banner">
-                            <span>{format!("Booked goods receipt {rnum}.")}</span>
+                            <span>{if as_first_sent {
+                                format!("Goods receipt {rnum} was booked as first sent; the changes made since were not booked.")
+                            } else {
+                                format!("Booked goods receipt {rnum}.")
+                            }}</span>
                             <A href=app_href(&format!("/goods-receipts/{rid}")) attr:class="tc-btn tc-btn-sm" attr:data-target="po-receive-last-link">
                                 "Open receipt"
                             </A>
@@ -640,9 +647,9 @@ pub fn PurchaseOrderDetailPage() -> impl IntoView {
                     <ReceiveGoodsModal
                         open=receive_open
                         po=Signal::derive(move || po.get())
-                        on_booked=Callback::new(move |(rid, rnum): (Uuid, String)| {
+                        on_booked=Callback::new(move |(rid, rnum, as_first_sent): (Uuid, String, bool)| {
                             receive_open.set(false);
-                            last_receipt.set(Some((rid, rnum)));
+                            last_receipt.set(Some((rid, rnum, as_first_sent)));
                             reload.update(|n| *n = n.wrapping_add(1));
                         })
                     />
@@ -652,11 +659,80 @@ pub fn PurchaseOrderDetailPage() -> impl IntoView {
     }
 }
 
+thread_local! {
+    /// Receipts sent without a definite answer, per environment, company and purchase order. They
+    /// outlive the dialog, so closing and reopening it cannot start a second receipt while the
+    /// first may be booked, and a receipt left in one environment is never sent to another that
+    /// holds the same order.
+    static UNSETTLED_RECEIPTS: std::cell::RefCell<HashMap<(String, Uuid), ReceiveGoodsInput>> =
+        std::cell::RefCell::new(HashMap::new());
+}
+
+/// The server and company a receipt goes to.
+fn receipt_scope(ctx: AppContext) -> String {
+    ctx.session.with_untracked(|s| match s {
+        Some(active) => {
+            let server = match &active.connection {
+                ConnectionMode::Live(session) => session.base_url.as_str(),
+                ConnectionMode::MockDemo => "mock",
+            };
+            // The company the client writes to: the pinned one, else the one `/me` reported.
+            let company = match &active.connection {
+                ConnectionMode::Live(session) => session.company_id,
+                ConnectionMode::MockDemo => None,
+            }
+            .unwrap_or(active.me.company.id);
+            format!("{server}|{company}")
+        }
+        None => String::new(),
+    })
+}
+
+fn unsettled_receipt(scope: &str, po_id: Uuid) -> Option<ReceiveGoodsInput> {
+    UNSETTLED_RECEIPTS.with(|m| m.borrow().get(&(scope.to_string(), po_id)).cloned())
+}
+
+fn set_unsettled_receipt(scope: &str, po_id: Uuid, req: Option<ReceiveGoodsInput>) {
+    let key = (scope.to_string(), po_id);
+    UNSETTLED_RECEIPTS.with(|m| match req {
+        Some(req) => {
+            m.borrow_mut().insert(key, req);
+        }
+        None => {
+            m.borrow_mut().remove(&key);
+        }
+    });
+}
+
+/// Code of a passing conflict (a deadlock): the same request can be sent again.
+const RETRY_CODE: &str = "retry";
+/// Code of a receipt id sent again with other content than the receipt was booked with.
+const RECEIPT_ALREADY_BOOKED: &str = "receipt_already_booked";
+
+/// Whether an error answer proves the receipt was not booked. A passing conflict proves nothing.
+/// The first attempt rolls back on any other 4xx but a 408, which a proxy can send while the
+/// server still books the receipt. Once an attempt went unanswered, the server replays a booked
+/// receipt before it checks anything else, so a validation, not-found or lasting conflict answer
+/// proves that one was not booked; a 401, 403, 408 or 429 never reached that check.
+fn receipt_settled_by(status: u16, code: Option<&str>, retry: bool) -> bool {
+    if code == Some(RETRY_CODE) {
+        return false;
+    }
+    if retry {
+        matches!(status, 400 | 404 | 409 | 422)
+    } else {
+        (400..500).contains(&status) && status != 408
+    }
+}
+
+const UNSETTLED_RECEIPT_MESSAGE: &str = "The receipt may have been booked: book again to send the \
+     same receipt, which is not booked twice.";
+
 #[component]
 fn ReceiveGoodsModal(
     open: RwSignal<bool>,
     #[prop(into)] po: Signal<Option<PurchaseOrderDetail>>,
-    on_booked: Callback<(Uuid, String)>,
+    on_booked: Callback<(Uuid, String, bool)>,
 ) -> impl IntoView {
     let ctx = expect_context::<AppContext>();
     let warehouses = RwSignal::new(Vec::<Warehouse>::new());
@@ -668,6 +744,12 @@ fn ReceiveGoodsModal(
     let rows = RwSignal::new(Vec::<ReceiveLineDraft>::new());
     let fb = Feedback::new();
     let busy = RwSignal::new(false);
+    // One id per opening of the dialog: resending after a lost reply returns the receipt that was
+    // booked instead of booking it twice.
+    let receipt_id = RwSignal::new(Uuid::new_v4());
+    // A receipt sent without a definite answer (no reply, or a server error): it may have been
+    // booked, so the form stays locked and booking again resends exactly this request.
+    let unsettled = RwSignal::new(None::<ReceiveGoodsInput>);
 
     Effect::new(move |_| {
         if !open.get() {
@@ -675,11 +757,34 @@ fn ReceiveGoodsModal(
             busy.set(false);
             return;
         }
-        carrier.set(String::new());
-        tracking.set(String::new());
-        delivery_note.set(String::new());
-        notes.set(String::new());
+        receipt_id.set(Uuid::new_v4());
+        // A receipt still unsettled from an earlier opening is resent as it was.
+        // It is shown as it was sent.
+        let scope = receipt_scope(ctx);
+        let pending = po
+            .get_untracked()
+            .and_then(|d| unsettled_receipt(&scope, d.id));
+        let pending_shown = pending.is_some();
+        unsettled.set(pending.clone());
+        let sent = |f: fn(&ReceiveGoodsInput) -> &Option<String>| {
+            pending
+                .as_ref()
+                .and_then(|p| f(p).clone())
+                .unwrap_or_default()
+        };
+        carrier.set(sent(|p| &p.carrier));
+        tracking.set(sent(|p| &p.tracking_number));
+        delivery_note.set(sent(|p| &p.supplier_delivery_note));
+        notes.set(sent(|p| &p.notes));
+        if let Some(p) = &pending {
+            location_choice.set(format!("{}|{}", p.warehouse_id, p.location_id));
+        }
         fb.clear();
+        if pending_shown {
+            fb.fail(format!(
+                "An earlier receipt got no definite answer. {UNSETTLED_RECEIPT_MESSAGE}"
+            ));
+        }
 
         if let Some(detail) = po.get_untracked() {
             let line_drafts: Vec<ReceiveLineDraft> = detail
@@ -687,15 +792,33 @@ fn ReceiveGoodsModal(
                 .iter()
                 .filter_map(|l| {
                     let rem = l.quantity - l.quantity_received;
+                    let sent_line = pending
+                        .as_ref()
+                        .map(|p| p.lines.iter().find(|s| s.po_line_id == l.id));
+                    let qty = match sent_line {
+                        None => rem.normalize().to_string(),
+                        Some(Some(s)) => s.quantity.normalize().to_string(),
+                        Some(None) => "0".to_string(),
+                    };
+                    let sent_line = sent_line.flatten();
                     (rem > Decimal::ZERO).then(|| ReceiveLineDraft {
                         po_line_id: l.id,
                         product_id: l.product_id,
                         product_code: l.product_code.clone(),
                         product_name: l.product_name.clone(),
                         remaining: rem,
-                        qty: RwSignal::new(rem.normalize().to_string()),
-                        lot_number: RwSignal::new(String::new()),
-                        serial_numbers: RwSignal::new(String::new()),
+                        qty: RwSignal::new(qty),
+                        lot_number: RwSignal::new(
+                            sent_line
+                                .and_then(|s| s.lot_number.clone())
+                                .unwrap_or_default(),
+                        ),
+                        serial_numbers: RwSignal::new(
+                            sent_line
+                                .and_then(|s| s.serial_numbers.as_ref())
+                                .map(|list| list.join("\n"))
+                                .unwrap_or_default(),
+                        ),
                         tracking: RwSignal::new("none".to_string()),
                     })
                 })
@@ -733,7 +856,11 @@ fn ReceiveGoodsModal(
                             }
                         }
                     }
-                    if active_locs.len() == 1 {
+                    // A pending receipt keeps the location it was sent to.
+                    let pending = unsettled.try_with_untracked(Option::is_some) == Some(true);
+                    if pending {
+                        // Nothing to choose.
+                    } else if active_locs.len() == 1 {
                         let (wid, lid) = active_locs[0];
                         let _ = set_alive(location_choice, format!("{wid}|{lid}"));
                     } else if let Some((wid, lid)) = active_locs.first().copied()
@@ -757,6 +884,94 @@ fn ReceiveGoodsModal(
         let Some(detail) = po.get_untracked() else {
             return;
         };
+        let po_id = detail.id;
+        let send = move |req: ReceiveGoodsInput| {
+            let scope = receipt_scope(ctx);
+            let retry = unsettled.get_untracked().is_some();
+            let sent_id = req.id;
+            unsettled.set(Some(req.clone()));
+            set_unsettled_receipt(&scope, po_id, Some(req.clone()));
+            busy.set(true);
+            fb.clear();
+            spawn_api(
+                ctx,
+                move |client| async move { client.receive_goods(po_id, &req).await },
+                move |res| {
+                    let _ = set_alive(busy, false);
+                    match res {
+                        Ok(gr) => {
+                            set_unsettled_receipt(&scope, po_id, None);
+                            let _ = set_alive(unsettled, None);
+                            on_booked.run((gr.id, gr.number, false));
+                        }
+                        // The receipt was booked as first sent, before this edited version: show
+                        // that receipt, saying the changes were not booked.
+                        Err(ApiError::Http {
+                            status: 409,
+                            body: Some(b),
+                            ..
+                        }) if b.code.as_deref() == Some(RECEIPT_ALREADY_BOOKED) => {
+                            // The request stays pending (and the form locked) until the booked
+                            // receipt is shown: should loading it fail, booking again repeats
+                            // this with the same id instead of starting a second receipt.
+                            if let Some(rid) = sent_id {
+                                let _ = set_alive(busy, true);
+                                spawn_api(
+                                    ctx,
+                                    move |client| async move { client.get_goods_receipt(rid).await },
+                                    move |res| {
+                                        let _ = set_alive(busy, false);
+                                        match res {
+                                            Ok(gr) => {
+                                                set_unsettled_receipt(&scope, po_id, None);
+                                                let _ = set_alive(unsettled, None);
+                                                on_booked.run((gr.id, gr.number, true));
+                                            }
+                                            Err(err) => {
+                                                fb.fail(format!(
+                                                    "{} {} {UNSETTLED_RECEIPT_MESSAGE}",
+                                                    b.message,
+                                                    err.user_message()
+                                                ));
+                                            }
+                                        }
+                                    },
+                                );
+                            } else {
+                                fb.fail(b.message);
+                            }
+                        }
+                        // The answer proves nothing was booked: the form can be changed.
+                        Err(err @ ApiError::Http { status, .. })
+                            if receipt_settled_by(
+                                status,
+                                match &err {
+                                    ApiError::Http { body, .. } => {
+                                        body.as_ref().and_then(|b| b.code.as_deref())
+                                    }
+                                    _ => None,
+                                },
+                                retry,
+                            ) =>
+                        {
+                            set_unsettled_receipt(&scope, po_id, None);
+                            let _ = set_alive(unsettled, None);
+                            fb.fail(err.user_message());
+                        }
+                        Err(err) => {
+                            fb.fail(format!(
+                                "{} {UNSETTLED_RECEIPT_MESSAGE}",
+                                err.user_message()
+                            ));
+                        }
+                    }
+                },
+            );
+        };
+        if let Some(req) = unsettled.get_untracked() {
+            send(req);
+            return;
+        }
         let picked = location_choice.get_untracked();
         let Some((w_raw, l_raw)) = picked.split_once('|') else {
             fb.fail("Choose a destination location.");
@@ -831,6 +1046,7 @@ fn ReceiveGoodsModal(
             (!v.trim().is_empty()).then(|| v.trim().to_string())
         };
         let req = ReceiveGoodsInput {
+            id: Some(receipt_id.get_untracked()),
             warehouse_id,
             location_id,
             carrier: opt(carrier),
@@ -839,22 +1055,7 @@ fn ReceiveGoodsModal(
             notes: opt(notes),
             lines: line_inputs,
         };
-        let po_id = detail.id;
-        busy.set(true);
-        fb.clear();
-        spawn_api(
-            ctx,
-            move |client| async move { client.receive_goods(po_id, &req).await },
-            move |res| {
-                let _ = set_alive(busy, false);
-                match res {
-                    Ok(gr) => on_booked.run((gr.id, gr.number)),
-                    Err(err) => {
-                        fb.fail(err.user_message());
-                    }
-                }
-            },
-        );
+        send(req);
     });
 
     let footer = ViewFn::from(move || {
@@ -892,6 +1093,12 @@ fn ReceiveGoodsModal(
         >
             <div class="tc-stack-md">
                 <FeedbackView fb prefix="po-receive" />
+                <fieldset
+                    class="tc-stack-md"
+                    style="border: none; padding: 0; margin: 0; min-width: 0;"
+                    data-target="po-receive-form"
+                    disabled=move || unsettled.with(Option::is_some)
+                >
 
                 <div class="tc-field">
                     <label class="tc-label" for="po-receive-location">"Destination location *"</label>
@@ -1012,7 +1219,33 @@ fn ReceiveGoodsModal(
                         }
                     }).collect_view()}
                 </div>
+                </fieldset>
             </div>
         </Modal>
+    }
+}
+
+#[cfg(test)]
+mod receipt_settle_tests {
+    use super::receipt_settled_by;
+
+    #[test]
+    fn only_a_definite_answer_unlocks_an_unsettled_receipt() {
+        // A first attempt rolled back on any client error but a proxy timeout.
+        for status in [400, 401, 403, 404, 409, 422, 429] {
+            assert!(receipt_settled_by(status, None, false), "{status}");
+        }
+        // A retry: a booked receipt would have been replayed before these checks.
+        for status in [400, 404, 409, 422] {
+            assert!(receipt_settled_by(status, None, true), "{status}");
+        }
+        for status in [401, 403, 408, 429, 500, 502, 503] {
+            assert!(!receipt_settled_by(status, None, true), "{status}");
+        }
+        assert!(!receipt_settled_by(408, None, false));
+        assert!(!receipt_settled_by(503, None, false));
+        // A passing conflict proves nothing, first attempt or not.
+        assert!(!receipt_settled_by(409, Some("retry"), false));
+        assert!(!receipt_settled_by(409, Some("retry"), true));
     }
 }

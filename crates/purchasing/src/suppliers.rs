@@ -100,6 +100,14 @@ pub fn normalize_currency(raw: &str) -> AppResult<String> {
     Ok(c)
 }
 
+/// A supplier country: two letters, upper-cased, as everywhere else a country code is stored. Its
+/// comparison with the company's country decides domestic VAT on purchase orders, so anything else
+/// (digits, a blank) is refused rather than silently treated as a foreign country.
+pub fn normalize_country(raw: &str) -> AppResult<String> {
+    tradocraft_core::filter::country_code(raw.trim())
+        .ok_or_else(|| AppError::Validation("country must be a 2-letter ISO code".into()))
+}
+
 /// Loads a supplier of the company.
 pub async fn load(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<Supplier> {
     sqlx::query_as::<_, Supplier>(
@@ -159,12 +167,7 @@ pub async fn create(
     if name.is_empty() {
         return Err(AppError::Validation("supplier name cannot be empty".into()));
     }
-    let country = input.country.trim().to_uppercase();
-    if country.len() != 2 {
-        return Err(AppError::Validation(
-            "country must be a 2-letter ISO code".into(),
-        ));
-    }
+    let country = normalize_country(&input.country)?;
     let code = input.code.unwrap_or_default().trim().to_uppercase();
     let currency = normalize_currency(input.currency.as_deref().unwrap_or("EUR"))?;
     let tax_id = input.tax_id.unwrap_or_default().trim().to_string();
@@ -253,15 +256,10 @@ pub async fn update(
     if name.is_empty() {
         return Err(AppError::Validation("supplier name cannot be empty".into()));
     }
-    let country = input
-        .country
-        .map(|c| c.trim().to_uppercase())
-        .unwrap_or(current.country);
-    if country.len() != 2 {
-        return Err(AppError::Validation(
-            "country must be a 2-letter ISO code".into(),
-        ));
-    }
+    let country = match input.country {
+        Some(c) => normalize_country(&c)?,
+        None => current.country,
+    };
     let code = input
         .code
         .map(|c| c.trim().to_uppercase())
