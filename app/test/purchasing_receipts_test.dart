@@ -6,6 +6,7 @@ import 'package:tradocraft_app/app/api.dart';
 import 'package:tradocraft_app/app/workspace.dart';
 import 'package:tradocraft_app/features/purchasing/order_screen.dart';
 import 'package:tradocraft_app/features/purchasing/receipt_screen.dart';
+import 'package:tradocraft_app/features/purchasing/receive_dialog.dart';
 import 'package:tradocraft_app/l10n/app_localizations.dart';
 
 import 'fake_http.dart';
@@ -435,37 +436,64 @@ void main() {
   testWidgets('a receipt without a definite answer is sent again unchanged', (
     tester,
   ) async {
+    unsettledReceipts.clear();
+    addTearDown(unsettledReceipts.clear);
     final sent = <Map<String, dynamic>>[];
+    // No answer, then a conflict on the retry: neither proves the receipt was not booked.
+    final answers = <Object?>[
+      const FakeStatus(503, {'error': 'unavailable', 'message': 'down'}),
+      const FakeStatus(409, {'error': 'conflict', 'message': 'try again'}),
+    ];
     final http = FakeHttp({
       ..._routes(_recv, () => _po()),
       'POST /api/v1/purchase-orders/po1/receipts': (body) {
         sent.add(body! as Map<String, dynamic>);
-        return sent.length == 1
-            ? const FakeStatus(503, {'error': 'unavailable', 'message': 'down'})
-            : _receipt();
+        return sent.length <= answers.length ? answers[sent.length - 1] : _receipt();
       },
     });
+    bool locked() => tester
+        .widgetList<AbsorbPointer>(
+          find.ancestor(
+            of: find.byKey(const ValueKey('receive-carrier')),
+            matching: find.byType(AbsorbPointer),
+          ),
+        )
+        .any((a) => a.absorbing);
     await _app(tester, http);
     await _openDialog(tester);
     await tester.enterText(find.byKey(const ValueKey('receive-qty-1')), '6');
     await _submit(tester);
     // It may have been booked: the form is locked and says so.
     expect(find.textContaining('may have been booked'), findsOneWidget);
-    expect(
-      tester
-          .widgetList<AbsorbPointer>(
-            find.ancestor(
-              of: find.byKey(const ValueKey('receive-carrier')),
-              matching: find.byType(AbsorbPointer),
-            ),
-          )
-          .any((a) => a.absorbing),
-      isTrue,
-    );
+    expect(locked(), isTrue);
     await _submit(tester);
-    expect(sent, hasLength(2));
+    expect(find.textContaining('may have been booked'), findsOneWidget);
+    expect(locked(), isTrue);
+    // Closing and reopening the dialog keeps that receipt.
+    await tester.tap(find.byKey(const ValueKey('receive-cancel')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('po-receive')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('may have been booked'), findsOneWidget);
+    expect(locked(), isTrue);
+    await _submit(tester);
+    expect(sent, hasLength(3));
     expect(sent[1], sent[0]);
+    expect(sent[2], sent[0]);
     expect(find.byKey(const ValueKey('receive-submit')), findsNothing);
+    expect(unsettledReceipts, isEmpty);
+  });
+
+  test('only a definite answer settles a receipt', () {
+    for (final s in [400, 401, 403, 404, 409, 422, 429]) {
+      expect(receiptSettledBy(s, retry: false), isTrue, reason: '$s');
+    }
+    for (final s in [400, 404, 422]) {
+      expect(receiptSettledBy(s, retry: true), isTrue, reason: '$s');
+    }
+    for (final s in [401, 403, 408, 409, 429, 500, 503]) {
+      expect(receiptSettledBy(s, retry: true), isFalse, reason: '$s');
+    }
   });
 
   testWidgets('the receipt screen shows header, lines and links to the order', (

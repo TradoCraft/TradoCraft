@@ -651,6 +651,43 @@ pub fn PurchaseOrderDetailPage() -> impl IntoView {
     }
 }
 
+thread_local! {
+    /// Receipts sent without a definite answer, per purchase order. They outlive the dialog, so
+    /// closing and reopening it cannot start a second receipt while the first may be booked.
+    static UNSETTLED_RECEIPTS: std::cell::RefCell<std::collections::HashMap<Uuid, ReceiveGoodsInput>> =
+        std::cell::RefCell::new(std::collections::HashMap::new());
+}
+
+fn unsettled_receipt(po_id: Uuid) -> Option<ReceiveGoodsInput> {
+    UNSETTLED_RECEIPTS.with(|m| m.borrow().get(&po_id).cloned())
+}
+
+fn set_unsettled_receipt(po_id: Uuid, req: Option<ReceiveGoodsInput>) {
+    UNSETTLED_RECEIPTS.with(|m| match req {
+        Some(req) => {
+            m.borrow_mut().insert(po_id, req);
+        }
+        None => {
+            m.borrow_mut().remove(&po_id);
+        }
+    });
+}
+
+/// Whether an error answer proves the receipt was not booked. The first attempt rolls back on any
+/// 4xx. Once an attempt went unanswered, the server replays a booked receipt before it checks
+/// anything else, so only a validation or not-found answer proves that one was not booked: a 401,
+/// 403, 408 or 429 never reached that check, and a 409 may be a concurrent change to retry.
+const fn receipt_settled_by(status: u16, retry: bool) -> bool {
+    if retry {
+        matches!(status, 400 | 404 | 422)
+    } else {
+        status >= 400 && status < 500
+    }
+}
+
+const UNSETTLED_RECEIPT_MESSAGE: &str = "The receipt may have been booked: book again to send the \
+     same receipt, which is not booked twice.";
+
 #[component]
 fn ReceiveGoodsModal(
     open: RwSignal<bool>,
@@ -681,12 +718,20 @@ fn ReceiveGoodsModal(
             return;
         }
         receipt_id.set(Uuid::new_v4());
-        unsettled.set(None);
+        // A receipt still unsettled from an earlier opening is resent as it was.
+        let pending = po.get_untracked().and_then(|d| unsettled_receipt(d.id));
+        let pending_shown = pending.is_some();
+        unsettled.set(pending);
         carrier.set(String::new());
         tracking.set(String::new());
         delivery_note.set(String::new());
         notes.set(String::new());
         fb.clear();
+        if pending_shown {
+            fb.fail(format!(
+                "An earlier receipt got no definite answer. {UNSETTLED_RECEIPT_MESSAGE}"
+            ));
+        }
 
         if let Some(detail) = po.get_untracked() {
             let line_drafts: Vec<ReceiveLineDraft> = detail
@@ -766,7 +811,9 @@ fn ReceiveGoodsModal(
         };
         let po_id = detail.id;
         let send = move |req: ReceiveGoodsInput| {
+            let retry = unsettled.get_untracked().is_some();
             unsettled.set(Some(req.clone()));
+            set_unsettled_receipt(po_id, Some(req.clone()));
             busy.set(true);
             fb.clear();
             spawn_api(
@@ -776,22 +823,21 @@ fn ReceiveGoodsModal(
                     let _ = set_alive(busy, false);
                     match res {
                         Ok(gr) => {
+                            set_unsettled_receipt(po_id, None);
                             let _ = set_alive(unsettled, None);
                             on_booked.run((gr.id, gr.number));
                         }
-                        // The server answered and booked nothing: the form can be changed.
-                        Err(
-                            err @ ApiError::Http {
-                                status: 400..=499, ..
-                            },
-                        ) => {
+                        // The answer proves nothing was booked: the form can be changed.
+                        Err(err @ ApiError::Http { status, .. })
+                            if receipt_settled_by(status, retry) =>
+                        {
+                            set_unsettled_receipt(po_id, None);
                             let _ = set_alive(unsettled, None);
                             fb.fail(err.user_message());
                         }
                         Err(err) => {
                             fb.fail(format!(
-                                "{} The receipt may have been booked: book again to send the same \
-                                 receipt, which is not booked twice.",
+                                "{} {UNSETTLED_RECEIPT_MESSAGE}",
                                 err.user_message()
                             ));
                         }
@@ -1053,5 +1099,26 @@ fn ReceiveGoodsModal(
                 </fieldset>
             </div>
         </Modal>
+    }
+}
+
+#[cfg(test)]
+mod receipt_settle_tests {
+    use super::receipt_settled_by;
+
+    #[test]
+    fn only_a_definite_answer_unlocks_an_unsettled_receipt() {
+        // A first attempt rolled back on any client error.
+        for status in [400, 401, 403, 404, 409, 422, 429] {
+            assert!(receipt_settled_by(status, false), "{status}");
+        }
+        // A retry: a booked receipt would have been replayed before validation and lookups.
+        for status in [400, 404, 422] {
+            assert!(receipt_settled_by(status, true), "{status}");
+        }
+        for status in [401, 403, 408, 409, 429, 500, 502, 503] {
+            assert!(!receipt_settled_by(status, true), "{status}");
+        }
+        assert!(!receipt_settled_by(503, false));
     }
 }

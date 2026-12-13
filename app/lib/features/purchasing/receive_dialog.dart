@@ -9,6 +9,18 @@ import '../../shared/photos.dart' show newClientId;
 import '../inventory/inventory_common.dart';
 import '../tutorial/targets.dart';
 
+/// Receipts sent without a definite answer, by purchase order id. They outlive the dialog, so
+/// closing and reopening it cannot start a second receipt while the first may be booked.
+final unsettledReceipts = <String, ReceiveGoodsInput>{};
+
+/// Whether an error status proves the receipt was not booked. A first attempt rolls back on any
+/// 4xx. Once an attempt went unanswered, the server replays a booked receipt before it checks
+/// anything else, so only a validation or not-found answer proves that one was not booked: a 401,
+/// 403, 408 or 429 never reached that check, and a 409 may be a concurrent change to retry.
+bool receiptSettledBy(int status, {required bool retry}) => retry
+    ? const {400, 404, 422}.contains(status)
+    : status >= 400 && status < 500;
+
 /// Parses a decimal typed by the user (comma or dot); null when it is not a number.
 double? parseQuantity(String text) =>
     double.tryParse(text.trim().replaceAll(',', '.'));
@@ -70,9 +82,14 @@ class _ReceiveGoodsDialogState extends ConsumerState<ReceiveGoodsDialog> {
   /// booked, so the form is locked and booking again resends exactly this request.
   ReceiveGoodsInput? _unsettled;
 
+  /// The dialog reopened on a receipt still unsettled from an earlier opening.
+  bool _resumed = false;
+
   @override
   void initState() {
     super.initState();
+    _unsettled = unsettledReceipts[widget.po.id];
+    _resumed = _unsettled != null;
     _rows = [];
     for (final l in widget.po.lines) {
       final remaining =
@@ -192,6 +209,9 @@ class _ReceiveGoodsDialogState extends ConsumerState<ReceiveGoodsDialog> {
 
   Future<void> _send(ReceiveGoodsInput input) async {
     final l = context.l10n;
+    final retry = _unsettled != null;
+    final poId = widget.po.id;
+    unsettledReceipts[poId] = input;
     setState(() {
       _unsettled = input;
       _busy = true;
@@ -201,13 +221,16 @@ class _ReceiveGoodsDialogState extends ConsumerState<ReceiveGoodsDialog> {
           .read(apiProvider)
           .purchasing
           .receiveGoods(id: widget.po.id, body: input);
+      unsettledReceipts.remove(poId);
       if (mounted) Navigator.pop(context, gr);
     } catch (e) {
-      if (!mounted) return;
       final status = e is DioException ? e.response?.statusCode : null;
-      // The server answered and booked nothing: the form can be changed.
-      final settled = status != null && status >= 400 && status < 500;
+      // The answer proves nothing was booked: the form can be changed.
+      final settled = status != null && receiptSettledBy(status, retry: retry);
+      if (settled) unsettledReceipts.remove(poId);
+      if (!mounted) return;
       setState(() {
+        _resumed = false;
         if (settled) {
           _unsettled = null;
           _error = errorMessage(e);
@@ -237,11 +260,11 @@ class _ReceiveGoodsDialogState extends ConsumerState<ReceiveGoodsDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (_error != null)
+              if (_error != null || _resumed)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Text(
-                    _error!,
+                    _error ?? l.purchReceiveUnsettled,
                     key: const ValueKey('receive-error'),
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.error,
