@@ -254,6 +254,7 @@ pub async fn ingest_from(
             } else {
                 (None, None, None)
             };
+            let before = crate::collab::ticket_status(&mut tx, company_id, t.id).await?;
             // A customer reply reopens the ticket; links found now are added if still empty.
             sqlx::query(
                 "UPDATE helpdesk.tickets SET
@@ -275,6 +276,7 @@ pub async fn ingest_from(
             .bind(source.map(|s| s.mailbox_id))
             .execute(&mut *tx)
             .await?;
+            crate::collab::record_status_change(&mut tx, company_id, t.id, None, &before).await?;
             crate::sla::sync(&mut tx, t.id).await?;
             if !mail.auto_submitted {
                 crate::collab::notify_watchers(

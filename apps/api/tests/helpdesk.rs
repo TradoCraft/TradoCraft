@@ -660,7 +660,7 @@ async fn creating_a_lead_twice_at_once_makes_one_opportunity(db: PgPool) {
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn a_reply_from_another_address_does_not_claim_the_ticket(db: PgPool) {
-    let app = setup(db).await;
+    let app = setup(db.clone()).await;
     let r = import(
         &app,
         mail(
@@ -676,6 +676,13 @@ async fn a_reply_from_another_address_does_not_claim_the_ticket(db: PgPool) {
         .as_str()
         .unwrap()
         .to_string();
+    sqlx::query(
+        "UPDATE helpdesk.tickets SET status = 'closed', closed_at = now() WHERE id = $1::uuid",
+    )
+    .bind(&id)
+    .execute(&db)
+    .await
+    .unwrap();
     // A known contact of Alpha replies onto the ticket number.
     let r = import(
         &app,
@@ -692,6 +699,26 @@ async fn a_reply_from_another_address_does_not_claim_the_ticket(db: PgPool) {
     let t = ticket(&app, &id).await;
     assert!(t["ticket"]["customer_id"].is_null(), "{t}");
     assert!(t["ticket"]["contact_id"].is_null(), "{t}");
+    // The reply reopened the ticket, and the timeline says so.
+    assert_eq!(t["ticket"]["status"], "open");
+    let (_, events) = call(
+        &app,
+        SUPPORT,
+        Method::GET,
+        &format!("/api/v1/tickets/{id}/events"),
+        None,
+    )
+    .await;
+    assert!(
+        events
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|e| e["kind"] == "status"
+                && e["from_value"] == "closed"
+                && e["to_value"] == "open"),
+        "{events}"
+    );
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]

@@ -1747,6 +1747,7 @@ async fn log_call(
     .bind(user.user_id)
     .execute(&mut *tx)
     .await?;
+    let before = crate::collab::ticket_status(&mut tx, user.company_id, ticket_id).await?;
     // An incoming call is a customer reaction: it reopens a ticket that waited for the customer
     // or was closed. Calling the customer back is a response.
     sqlx::query(
@@ -1763,6 +1764,16 @@ async fn log_call(
     .bind(kind == "call_out")
     .execute(&mut *tx)
     .await?;
+    if !new_ticket {
+        crate::collab::record_status_change(
+            &mut tx,
+            user.company_id,
+            ticket_id,
+            Some(user.user_id),
+            &before,
+        )
+        .await?;
+    }
     sla::sync(&mut tx, ticket_id).await?;
     let trigger = match (new_ticket, kind) {
         (true, _) => "created",

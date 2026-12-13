@@ -180,6 +180,48 @@ pub struct EventData {
     pub comment: String,
 }
 
+/// The status of a ticket, read before a change that may move it, for [`record_status_change`].
+pub async fn ticket_status(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    ticket_id: Uuid,
+) -> Result<String, sqlx::Error> {
+    sqlx::query_scalar("SELECT status FROM helpdesk.tickets WHERE id = $1 AND company_id = $2")
+        .bind(ticket_id)
+        .bind(company_id)
+        .fetch_one(conn)
+        .await
+}
+
+/// Adds a `status` event when the ticket's status is no longer `before`: for status changes that
+/// come with something else (a customer mail or portal message, a call) instead of an explicit
+/// status change, so a reopening shows in the timeline like any other.
+pub async fn record_status_change(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    ticket_id: Uuid,
+    actor: Option<Uuid>,
+    before: &str,
+) -> Result<(), sqlx::Error> {
+    let now = ticket_status(conn, company_id, ticket_id).await?;
+    if now == before {
+        return Ok(());
+    }
+    record_event(
+        conn,
+        company_id,
+        ticket_id,
+        "status",
+        actor,
+        EventData {
+            from_value: Some(before.into()),
+            to_value: Some(now),
+            ..Default::default()
+        },
+    )
+    .await
+}
+
 /// Adds a line to the ticket's activity timeline. `actor` is empty for the system.
 pub async fn record_event(
     conn: &mut PgConnection,

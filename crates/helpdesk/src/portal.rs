@@ -273,6 +273,7 @@ pub async fn add_message(
         Some(contact.id),
     )
     .await?;
+    let before = crate::collab::ticket_status(conn, v.company_id, ticket_id).await?;
     sqlx::query(
         "UPDATE helpdesk.tickets SET
             status = CASE WHEN status IN ('pending_customer', 'closed') THEN 'open' ELSE status END,
@@ -282,6 +283,7 @@ pub async fn add_message(
     .bind(ticket_id)
     .execute(&mut *conn)
     .await?;
+    crate::collab::record_status_change(conn, v.company_id, ticket_id, None, &before).await?;
     crate::sla::sync(conn, ticket_id).await?;
     crate::automation::run(conn, v.company_id, ticket_id, "customer_replied").await?;
     crate::collab::notify_watchers(

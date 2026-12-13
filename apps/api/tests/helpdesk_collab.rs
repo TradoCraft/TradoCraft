@@ -1019,6 +1019,21 @@ async fn the_timeline_merges_events_and_messages_in_order(db: PgPool) {
         (status["from_value"].as_str(), status["to_value"].as_str()),
         (Some("open"), Some("pending_customer"))
     );
+    // The customer's portal message reopened the ticket, and that shows too.
+    let statuses: Vec<(&str, &str)> = items
+        .iter()
+        .filter(|e| e["kind"] == "status")
+        .map(|e| {
+            (
+                e["from_value"].as_str().unwrap(),
+                e["to_value"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        statuses,
+        [("open", "pending_customer"), ("pending_customer", "open")]
+    );
     let prio = find("priority");
     assert_eq!(
         (prio["from_value"].as_str(), prio["to_value"].as_str()),
