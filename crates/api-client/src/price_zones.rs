@@ -1,5 +1,6 @@
 //! Price zones (`/api/v1/price-zones`): the sales price levels customers are put in.
 
+use chrono::NaiveDate;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -35,6 +36,99 @@ pub struct PriceZoneInput {
     pub default_rounding: Option<String>,
 }
 
+/// The markup of one supplier in a zone (OpenAPI schema `SupplierMarkup`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SupplierMarkup {
+    pub supplier_id: Uuid,
+    /// The percentage added to the supplier's net price.
+    pub markup_percent: Decimal,
+}
+
+/// The markups of a price zone on supplier prices (OpenAPI schema `ZoneMarkups`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ZoneMarkups {
+    /// For every supplier without a markup of its own; none: only the suppliers listed are used.
+    #[serde(default)]
+    pub default_percent: Option<Decimal>,
+    pub suppliers: Vec<SupplierMarkup>,
+}
+
+/// Replaces the markups of a zone (OpenAPI schema `ZoneMarkupsInput`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ZoneMarkupsInput {
+    #[serde(default)]
+    pub default_percent: Option<Decimal>,
+    #[serde(default)]
+    pub suppliers: Vec<SupplierMarkup>,
+}
+
+/// What happens to the zone price of a product (OpenAPI schema `ProposalStatus`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ProposalStatus {
+    New,
+    Change,
+    Unchanged,
+    /// A different price already started on the start date and can no longer be edited.
+    Fixed,
+    PriceOnRequest,
+    NoPrice,
+    Currency,
+}
+
+impl ProposalStatus {
+    /// Whether applying the proposal writes a zone price.
+    pub fn writes(self) -> bool {
+        matches!(self, ProposalStatus::New | ProposalStatus::Change)
+    }
+}
+
+/// The proposed zone price of one product (OpenAPI schema `PriceProposal`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PriceProposal {
+    pub product_id: Uuid,
+    pub product_code: String,
+    pub product_name: String,
+    pub supplier_id: Uuid,
+    pub supplier_name: String,
+    #[serde(default)]
+    pub net_price: Option<Decimal>,
+    pub price_is_indicative: bool,
+    pub markup_percent: Decimal,
+    #[serde(default)]
+    pub proposed_price: Option<Decimal>,
+    #[serde(default)]
+    pub current_price: Option<Decimal>,
+    pub status: ProposalStatus,
+}
+
+/// The proposal for a zone and a start date (OpenAPI schema `ZonePriceProposal`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ZonePriceProposal {
+    pub valid_from: NaiveDate,
+    pub rounding: Decimal,
+    pub lines: Vec<PriceProposal>,
+}
+
+/// Which proposed prices to store (OpenAPI schema `ApplyProposalInput`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ApplyProposalInput {
+    #[serde(default)]
+    pub valid_from: Option<NaiveDate>,
+    #[serde(default)]
+    pub product_ids: Option<Vec<Uuid>>,
+    #[serde(default)]
+    pub include_indicative: bool,
+}
+
+/// What applying a proposal did (OpenAPI schema `AppliedProposal`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AppliedProposal {
+    pub valid_from: NaiveDate,
+    pub written: i64,
+    pub skipped: i64,
+}
+
 impl Client {
     /// The price zones in sort order (`GET /api/v1/price-zones`).
     pub async fn list_price_zones(&self) -> Result<Vec<PriceZone>, ApiError> {
@@ -60,6 +154,52 @@ impl Client {
     pub async fn delete_price_zone(&self, id: Uuid) -> Result<(), ApiError> {
         self.delete_empty(&format!("/api/v1/price-zones/{id}"))
             .await
+    }
+    /// The zone's markups on supplier prices (`GET /api/v1/price-zones/{id}/supplier-markups`).
+    pub async fn get_zone_markups(&self, id: Uuid) -> Result<ZoneMarkups, ApiError> {
+        self.get_json(&format!("/api/v1/price-zones/{id}/supplier-markups"), &())
+            .await
+    }
+
+    /// Replaces the zone's markups (`PUT /api/v1/price-zones/{id}/supplier-markups`).
+    pub async fn put_zone_markups(
+        &self,
+        id: Uuid,
+        req: &ZoneMarkupsInput,
+    ) -> Result<ZoneMarkups, ApiError> {
+        self.put_json(&format!("/api/v1/price-zones/{id}/supplier-markups"), req)
+            .await
+    }
+
+    /// The zone prices the markups give
+    /// (`GET /api/v1/price-zones/{id}/supplier-price-proposal`).
+    pub async fn get_zone_price_proposal(
+        &self,
+        id: Uuid,
+        valid_from: Option<NaiveDate>,
+    ) -> Result<ZonePriceProposal, ApiError> {
+        let query: Vec<(&str, String)> = valid_from
+            .map(|d| ("valid_from", d.to_string()))
+            .into_iter()
+            .collect();
+        self.get_json(
+            &format!("/api/v1/price-zones/{id}/supplier-price-proposal"),
+            &query,
+        )
+        .await
+    }
+
+    /// Stores proposed prices (`POST /api/v1/price-zones/{id}/supplier-price-proposal`).
+    pub async fn apply_zone_price_proposal(
+        &self,
+        id: Uuid,
+        req: &ApplyProposalInput,
+    ) -> Result<AppliedProposal, ApiError> {
+        self.post_json(
+            &format!("/api/v1/price-zones/{id}/supplier-price-proposal"),
+            req,
+        )
+        .await
     }
 }
 

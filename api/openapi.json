@@ -24658,6 +24658,317 @@
         }
       }
     },
+    "/api/v1/price-zones/{id}/supplier-markups": {
+      "get": {
+        "tags": [
+          "purchasing"
+        ],
+        "summary": "The percentages a price zone adds to supplier prices: one for every supplier and others for\nsingle suppliers.",
+        "operationId": "get_zone_markups",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Price zone ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneMarkups"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "purchasing"
+        ],
+        "summary": "Replaces the markups of a price zone. No price changes until a proposal is applied.",
+        "operationId": "put_zone_markups",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Price zone ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZoneMarkupsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneMarkups"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/price-zones/{id}/supplier-price-proposal": {
+      "get": {
+        "tags": [
+          "purchasing"
+        ],
+        "summary": "The zone prices the markups give: per product the net price of its preferred supplier at the\nminimum order quantity plus the markup, rounded with the zone's rounding. Nothing is stored.",
+        "operationId": "get_zone_price_proposal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Price zone ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "valid_from",
+            "in": "query",
+            "description": "The date the prices would start. Default: today; not before today.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZonePriceProposal"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "purchasing"
+        ],
+        "summary": "Stores the proposed prices as dated zone prices. Prices in effect are never edited: a price\nthat already started on the start date stays, one planned for it is corrected.",
+        "operationId": "apply_zone_price_proposal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Price zone ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyProposalInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppliedProposal"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/prices/bulk/apply": {
       "post": {
         "tags": [
@@ -38816,6 +39127,60 @@
           },
           "subject": {
             "type": "string"
+          }
+        }
+      },
+      "AppliedProposal": {
+        "type": "object",
+        "description": "What applying a proposal did.",
+        "required": [
+          "valid_from",
+          "written",
+          "skipped"
+        ],
+        "properties": {
+          "skipped": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Products of the proposal that kept their price."
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date"
+          },
+          "written": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Zone prices added or, for a price that had not started yet, corrected."
+          }
+        }
+      },
+      "ApplyProposalInput": {
+        "type": "object",
+        "description": "Which proposed prices to store.",
+        "properties": {
+          "include_indicative": {
+            "type": "boolean",
+            "description": "Also store prices derived from indicative supplier prices. Default: false."
+          },
+          "product_ids": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Only these products; none: every product of the proposal."
+          },
+          "valid_from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Default: today. Not before today."
           }
         }
       },
@@ -53881,6 +54246,70 @@
           }
         }
       },
+      "PriceProposal": {
+        "type": "object",
+        "description": "The proposed zone price of one product.",
+        "required": [
+          "product_id",
+          "product_code",
+          "product_name",
+          "supplier_id",
+          "supplier_name",
+          "price_is_indicative",
+          "markup_percent",
+          "status"
+        ],
+        "properties": {
+          "current_price": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The zone price in effect on the start date."
+          },
+          "markup_percent": {
+            "type": "string"
+          },
+          "net_price": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The supplier's price after its discount; none when the status says why."
+          },
+          "price_is_indicative": {
+            "type": "boolean",
+            "description": "The supplier's list price is a guide only."
+          },
+          "product_code": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product_name": {
+            "type": "string"
+          },
+          "proposed_price": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProposalStatus"
+          },
+          "supplier_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The preferred supplier of the product."
+          },
+          "supplier_name": {
+            "type": "string"
+          }
+        }
+      },
       "PriceSet": {
         "type": "object",
         "description": "The prices of a supplier product that start on one date.",
@@ -56678,6 +57107,19 @@
             }
           }
         }
+      },
+      "ProposalStatus": {
+        "type": "string",
+        "description": "What happens to the zone price of one product.",
+        "enum": [
+          "new",
+          "change",
+          "unchanged",
+          "fixed",
+          "price_on_request",
+          "no_price",
+          "currency"
+        ]
       },
       "ProvisionSpec": {
         "type": "object",
@@ -62855,6 +63297,25 @@
           }
         }
       },
+      "SupplierMarkup": {
+        "type": "object",
+        "description": "The markup of one supplier in a zone.",
+        "required": [
+          "supplier_id",
+          "markup_percent"
+        ],
+        "properties": {
+          "markup_percent": {
+            "type": "string",
+            "description": "The percentage added to the supplier's net price.",
+            "example": "35"
+          },
+          "supplier_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "SupplierProduct": {
         "type": "object",
         "description": "A product as a supplier offers it: the supplier's code and name for it and the terms of\nbuying it (ADR 0112). Its list prices are dated price sets, see [`crate::supplier_prices`].",
@@ -66291,6 +66752,48 @@
           }
         }
       },
+      "ZoneMarkups": {
+        "type": "object",
+        "description": "The markups of a price zone on supplier prices.",
+        "required": [
+          "suppliers"
+        ],
+        "properties": {
+          "default_percent": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The percentage added to the net price of every supplier without a markup of its own.\nNone: only the suppliers listed are used.",
+            "example": "40"
+          },
+          "suppliers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierMarkup"
+            }
+          }
+        }
+      },
+      "ZoneMarkupsInput": {
+        "type": "object",
+        "description": "Replaces the markups of a zone.",
+        "properties": {
+          "default_percent": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "40"
+          },
+          "suppliers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierMarkup"
+            }
+          }
+        }
+      },
       "ZonePriceCorrection": {
         "type": "object",
         "description": "A correction of a zone price that has not started yet.",
@@ -66360,6 +66863,31 @@
           "zone_id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "ZonePriceProposal": {
+        "type": "object",
+        "description": "The proposal for a zone and a start date.",
+        "required": [
+          "valid_from",
+          "rounding",
+          "lines"
+        ],
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PriceProposal"
+            }
+          },
+          "rounding": {
+            "type": "string",
+            "description": "The rounding step used: the zone's, or 0.01."
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date"
           }
         }
       }

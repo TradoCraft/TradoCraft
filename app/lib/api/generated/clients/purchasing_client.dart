@@ -5,6 +5,8 @@
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
+import '../models/applied_proposal.dart';
+import '../models/apply_proposal_input.dart';
 import '../models/goods_receipt_detail.dart';
 import '../models/goods_receipt_summary.dart';
 import '../models/new_purchase_order_input.dart';
@@ -23,6 +25,9 @@ import '../models/supplier_product.dart';
 import '../models/update_purchase_order_input.dart';
 import '../models/update_supplier_input.dart';
 import '../models/vat_check.dart';
+import '../models/zone_markups.dart';
+import '../models/zone_markups_input.dart';
+import '../models/zone_price_proposal.dart';
 
 part 'purchasing_client.g.dart';
 
@@ -34,6 +39,46 @@ abstract class PurchasingClient {
   @GET('/api/v1/goods-receipts/{id}')
   Future<GoodsReceiptDetail> getReceipt({
     @Path('id') required String id,
+  });
+
+  /// The percentages a price zone adds to supplier prices: one for every supplier and others for.
+  /// single suppliers.
+  ///
+  /// [id] - Price zone ID.
+  @GET('/api/v1/price-zones/{id}/supplier-markups')
+  Future<ZoneMarkups> getZoneMarkups({
+    @Path('id') required String id,
+  });
+
+  /// Replaces the markups of a price zone. No price changes until a proposal is applied.
+  ///
+  /// [id] - Price zone ID.
+  @PUT('/api/v1/price-zones/{id}/supplier-markups')
+  Future<ZoneMarkups> putZoneMarkups({
+    @Path('id') required String id,
+    @Body() required ZoneMarkupsInput body,
+  });
+
+  /// The zone prices the markups give: per product the net price of its preferred supplier at the.
+  /// minimum order quantity plus the markup, rounded with the zone's rounding. Nothing is stored.
+  ///
+  /// [id] - Price zone ID.
+  ///
+  /// [validFrom] - The date the prices would start. Default: today; not before today.
+  @GET('/api/v1/price-zones/{id}/supplier-price-proposal')
+  Future<ZonePriceProposal> getZonePriceProposal({
+    @Path('id') required String id,
+    @Query('valid_from') DateTime? validFrom,
+  });
+
+  /// Stores the proposed prices as dated zone prices. Prices in effect are never edited: a price.
+  /// that already started on the start date stays, one planned for it is corrected.
+  ///
+  /// [id] - Price zone ID.
+  @POST('/api/v1/price-zones/{id}/supplier-price-proposal')
+  Future<AppliedProposal> applyZonePriceProposal({
+    @Path('id') required String id,
+    @Body() required ApplyProposalInput body,
   });
 
   /// [id] - Product ID
