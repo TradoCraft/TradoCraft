@@ -265,6 +265,39 @@ fn pinned_overrides_are_calculated_pinned_or_stale() {
 }
 
 #[test]
+fn a_pin_outside_the_options_is_an_error_unless_it_went_stale() {
+    // Never allowed: no calculated value recorded, and not one of the options.
+    let mut v = sample();
+    v["pins"] = json!([
+        { "name": "motor_code", "table": "segments", "row": 0, "value": "MOT-999" }
+    ]);
+    let e = run(v);
+    assert_eq!(item_value(&e, 0, "motor_code").source, ValueSource::Stale);
+    let bad = e
+        .issues
+        .iter()
+        .find(|i| i.code == "invalid_value" && i.field.as_deref() == Some("motor_code"))
+        .unwrap_or_else(|| panic!("{:?}", e.issues));
+    assert_eq!(bad.severity, Severity::Error);
+    assert_eq!(bad.scope, "segments[0]");
+    // Pinned while allowed (a calculated value is recorded): a stale warning only (ADR 0034).
+    let mut v = sample();
+    v["pins"] = json!([
+        { "name": "motor_code", "table": "segments", "row": 0, "value": "MOT-999", "calculated": "MOT-055" }
+    ]);
+    let e = run(v);
+    assert!(
+        e.issues.iter().all(|i| i.code != "invalid_value"),
+        "{:?}",
+        e.issues
+    );
+    assert!(e
+        .issues
+        .iter()
+        .any(|i| i.code == "pin_stale" && i.severity == Severity::Warning));
+}
+
+#[test]
 fn input_errors_and_lookup_failures_become_issues() {
     let e = run(json!({
         "project": { "phases": 1, "voltage": 2000 },

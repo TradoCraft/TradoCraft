@@ -1173,7 +1173,23 @@ impl<'a> Engine<'a> {
                     .as_ref()
                     .is_some_and(|o| !o.iter().any(|x| x.loose_eq(&pv)));
                 let w = self.where_(inst);
-                source = if changed || not_allowed {
+                // A pin that records no calculated value was never checked against the options
+                // when it was set: outside them it is invalid, not stale, and blocks quoting.
+                let never_allowed = not_allowed && pin.calculated.is_none();
+                source = if never_allowed {
+                    self.issue(
+                        Severity::Error,
+                        "invalid_value",
+                        format!(
+                            "{w}{label} is set to {} by hand, which is not an allowed value",
+                            pv.to_text()
+                        ),
+                        inst,
+                        Some(&node.name),
+                        None,
+                    );
+                    ValueSource::Stale
+                } else if changed || not_allowed {
                     let why = if not_allowed {
                         format!("{} is no longer an allowed value", pv.to_text())
                     } else {
