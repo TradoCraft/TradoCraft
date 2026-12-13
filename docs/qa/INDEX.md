@@ -17,3 +17,8 @@
 | 2026-12-13 | crates/products + configurator + engineering (deep) | 431f8130 | 17 | 12 | 0 | 5 | [report](2026-12-13/products-configurator-engineering.md) |
 | 2026-12-13 | crates/fieldservice + repairs + delivery + planning (deep) | 431f8130 | 21 | 15 | 0 | 6 | [report](2026-12-13/fieldservice-repairs-delivery-planning.md) |
 | 2026-12-13 | crates/imports + reports (deep) | 431f8130 | 9 | 7 | 0 | 2 | [report](2026-12-13/imports-reports.md) |
+| 2026-12-13 | .github workflows (deep) | 431f8130 | 14 | 12 | 0 | 2 | [report](2026-12-13/github-workflows.md) |
+| 2026-12-13 | app shell: app, core, framework, shared, portal, login, setup, home, admin (deep) | 431f8130 | 12 | 11 | 0 | 1 | [report](2026-12-13/app-shell.md) |
+| 2026-12-13 | app sales: quotations, orders, customers, contacts, opportunities, price lists, products, configurator, shipping (deep) | 431f8130 | 15 | 11 | 0 | 4 | [report](2026-12-13/app-sales.md) |
+| 2026-12-13 | app ops: inventory, purchasing, production, mrp, delivery, packages, repairs, field, planning (deep) | 431f8130 | 30 | 25 | 0 | 5 | [report](2026-12-13/app-ops.md) |
+| 2026-12-13 | app service: helpdesk, kb, todo, finance, reports, tutorial (deep) | 431f8130 | 17 | 14 | 0 | 3 | [report](2026-12-13/app-service.md) |
