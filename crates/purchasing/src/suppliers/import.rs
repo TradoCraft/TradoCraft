@@ -1,3 +1,4 @@
+use rust_decimal::Decimal;
 use sqlx::{PgConnection, PgPool};
 use tradocraft_core::import::{
     Cell, CellValue, Cells, Column, ColumnKind, ExportTable, ImportEntity, Importable, Row, Table,
@@ -19,6 +20,7 @@ const COLUMNS: &[Column] = &[
     Column::new("tax_id", ColumnKind::Text, false),
     Column::new("active", ColumnKind::Boolean, false),
     Column::new("notes", ColumnKind::Text, false),
+    Column::new("discount_percent", ColumnKind::Decimal, false),
 ];
 
 struct Suppliers;
@@ -36,6 +38,7 @@ struct Change {
     tax_id: String,
     active: bool,
     notes: String,
+    discount_percent: Decimal,
 }
 
 impl From<&Supplier> for Change {
@@ -52,6 +55,7 @@ impl From<&Supplier> for Change {
             tax_id: s.tax_id.clone(),
             active: s.active,
             notes: s.notes.clone(),
+            discount_percent: s.discount_percent,
         }
     }
 }
@@ -112,7 +116,7 @@ impl Importable for Suppliers {
     ) -> AppResult<Vec<(String, Supplier)>> {
         Ok(sqlx::query_as::<_, Supplier>(
             "SELECT id, company_id, name, code, country, currency, email, phone, contact_person,
-                    payment_terms_days, tax_id, active, notes, order_weekdays, created_at, updated_at, version
+                    payment_terms_days, tax_id, active, notes, discount_percent, order_weekdays, created_at, updated_at, version
              FROM purchasing.suppliers
              WHERE company_id = $1 AND code <> '' AND code = ANY($2) ORDER BY id FOR UPDATE",
         )
@@ -150,6 +154,7 @@ impl Importable for Suppliers {
             tax_id: String::new(),
             active: true,
             notes: String::new(),
+            discount_percent: Decimal::ZERO,
         });
         cells.trimmed("name").apply(&mut change.name);
         if change.name.is_empty() {
@@ -183,6 +188,17 @@ impl Importable for Suppliers {
             );
         }
         cells.boolean("active").apply(&mut change.active);
+        match cells.decimal("discount_percent") {
+            Cell::Value(discount) => match super::check_discount_percent(discount) {
+                Ok(discount) => change.discount_percent = discount,
+                Err(AppError::Validation(message)) => {
+                    cells.error(Some("discount_percent"), message)
+                }
+                Err(error) => return Err(error),
+            },
+            Cell::Blank => change.discount_percent = Decimal::ZERO,
+            Cell::Absent => {}
+        }
         let country = Some(change.country.as_str());
         if !current.is_some_and(|s| vat::same_number(&change.tax_id, &s.tax_id, country))
             && let Some(message) = vat::problem(&change.tax_id, country)
@@ -205,8 +221,8 @@ impl Importable for Suppliers {
         sqlx::query(
             "INSERT INTO purchasing.suppliers
                 (id, company_id, name, code, country, currency, email, phone, contact_person,
-                 payment_terms_days, tax_id, active, notes)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
+                 payment_terms_days, tax_id, active, notes, discount_percent)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)",
         )
         .bind(id)
         .bind(user.company_id)
@@ -221,6 +237,7 @@ impl Importable for Suppliers {
         .bind(&change.tax_id)
         .bind(change.active)
         .bind(&change.notes)
+        .bind(change.discount_percent)
         .execute(conn)
         .await?;
         Ok(())
@@ -236,7 +253,7 @@ impl Importable for Suppliers {
             "UPDATE purchasing.suppliers
              SET name = $3, country = $4, currency = $5, email = $6, phone = $7,
                  contact_person = $8, payment_terms_days = $9, tax_id = $10, active = $11,
-                 notes = $12, updated_at = now()
+                 notes = $12, discount_percent = $13, updated_at = now()
              WHERE company_id = $1 AND id = $2",
         )
         .bind(user.company_id)
@@ -251,6 +268,7 @@ impl Importable for Suppliers {
         .bind(&change.tax_id)
         .bind(change.active)
         .bind(&change.notes)
+        .bind(change.discount_percent)
         .execute(conn)
         .await?;
         Ok(())
@@ -259,7 +277,7 @@ impl Importable for Suppliers {
     async fn export(pool: &PgPool, user: &CurrentUser) -> AppResult<ExportTable> {
         let suppliers = sqlx::query_as::<_, Supplier>(
             "SELECT id, company_id, name, code, country, currency, email, phone, contact_person,
-                    payment_terms_days, tax_id, active, notes, order_weekdays, created_at, updated_at, version
+                    payment_terms_days, tax_id, active, notes, discount_percent, order_weekdays, created_at, updated_at, version
              FROM purchasing.suppliers
              WHERE company_id = $1 AND code <> '' ORDER BY code",
         )
@@ -282,6 +300,7 @@ impl Importable for Suppliers {
                         CellValue::text(&s.tax_id),
                         CellValue::Bool(s.active),
                         CellValue::text(&s.notes),
+                        CellValue::Number(s.discount_percent.normalize()),
                     ]
                 })
                 .collect(),

@@ -1,6 +1,7 @@
 # 0112 — Supplier catalogues: dated price breaks, price flags, specifications and their import
 
-**Status:** Proposed (extends [ADR 0031](0031-purchasing.md), [ADR 0034](0034-configurators.md),
+**Status:** Accepted; sections 1 to 3 are implemented except the attribute columns of section 3,
+sections 4 and 5 are not yet (extends [ADR 0031](0031-purchasing.md), [ADR 0034](0034-configurators.md),
 [ADR 0067](0067-data-import-framework.md) and [ADR 0100](0100-import-translations-zone-prices-price-list-items.md))
 
 **Context.** Many companies sell, install or build with products they buy. What they know about
@@ -69,13 +70,15 @@ numeric(15,4), unit_price numeric(15,4), created_by, created_at)`, unique on
   date, `min_quantity` = its `moq`).
 
 Routes: `GET /suppliers/{id}/products/{product_id}/prices` (all sets, newest first),
-`PUT .../prices` (one set: a start date and its breaks) and `DELETE .../prices/{valid_from}`
-(planned sets only). Reading needs `purchasing.read`, writing `purchasing.write`; changes are
-audited on the supplier product.
+`PUT .../prices` (one set: a start date and its breaks), `DELETE .../prices/{valid_from}`
+(planned sets only) and `GET .../price?quantity=&date=` (the list and net price of a quantity on a
+date; 404 when none applies). Reading needs `purchasing.read`, writing `purchasing.write`; changes
+are audited on the supplier product.
 
-Consumers: a new purchase order line defaults to the net price for its quantity on the order date
-(still editable), and leaves the price empty for a `price_on_request` product. MRP is unchanged;
-it reads the minimum quantity, the lead time and now also the order multiple.
+Consumers: a purchase order form asks `GET .../price` for the default of a new line (still
+editable; nothing for a `price_on_request` product). A purchase order made from a planning
+proposal takes the net price of the proposed quantity. MRP reads the minimum quantity, the lead
+time and now also the supplier's order multiple, which wins over the product's.
 
 ### 3. Imports
 
@@ -89,15 +92,23 @@ row filters (ADR 0102).
 `url`. Needs `purchasing.write`.
 
 **`supplier_prices`.** Key: `supplier_code` + `product_code` + `valid_from` + `min_quantity`.
-Column: `unit_price`. `min_quantity` defaults to the supplier product's `moq`. A file that names a
-start date replaces that whole price set, as in section 2; a set already in effect is refused as a
-row error. Needs `purchasing.write`.
+Column: `unit_price`. `min_quantity` defaults to the supplier product's `moq`. A row that would
+change a price of a set that is or was in effect, or add a break to it, is a row error. A set that
+has not started gains breaks and has prices corrected. An import deletes nothing (ADR 0067), so
+unlike `PUT .../prices` it does not remove the breaks of a planned set that a file leaves out.
+Needs `purchasing.write`.
 
-In both, a supplier's own file usually has no code of ours. A mapping may therefore bind
-`supplier_product_code` **instead of** `product_code`; the row then names the product that
-supplier sells under that code. A code that names none, or more than one, is a row error.
-`supplier_code` and `valid_from` are typically fixed values of the mapping, since they hold for
-the whole file.
+In both, a supplier's own file usually has no code of ours. The optional column
+`product_code_type` says whose code `product_code` holds: `own` (the default) or `supplier`. With
+`supplier` the row names the product that supplier already sells under that code, or the product
+that carries the code as an external reference (ADR 0103) whose source is the supplier's code. A
+code that names none, or more than one, is a row error. `supplier_code`, `product_code_type` and
+`valid_from` are typically fixed values of the mapping, since they hold for the whole file.
+
+`product_code_type` and `min_quantity` are part of what a row identifies but have a default. The
+import framework therefore gains *optional key columns* (`Importable::OPTIONAL_KEY_COLUMNS`): their
+trimmed values follow the key columns in the key, and a file need not have them. Rows that turn
+out to name the same record in two ways are refused by the entity.
 
 **Attribute columns on `products`.** A column family `attr_<key>` (like the per-language families
 of ADR 0100) writes product attributes. `<key>` must have an attribute definition of scope

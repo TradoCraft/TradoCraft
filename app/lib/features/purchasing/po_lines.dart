@@ -193,7 +193,7 @@ class _PoLinesEditorState extends ConsumerState<PoLinesEditor> {
     d.label = '${p.code} · ${p.name}';
     final entry = widget.prices[p.id];
     if (entry != null) {
-      d.price.text = trimDecimal(entry.unitPrice);
+      d.price.text = trimDecimal(entry.netUnitPrice ?? entry.unitPrice ?? '');
       d.supplierCode = entry.supplierProductCode;
       widget.onPriceDefaults?.call(entry);
     }
