@@ -36,6 +36,13 @@ pub struct Node {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Cycle(pub Vec<Uuid>);
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ExplodeError {
+    Cycle(Cycle),
+    /// A required quantity does not fit a decimal (a huge request or a deep BOM of large lines).
+    TooLarge,
+}
+
 /// Gross quantity of one BOM line for one parent: quantity × (1 + scrap %).
 pub fn gross(line: &LineSpec) -> Decimal {
     line.quantity * (Decimal::ONE_HUNDRED + line.scrap_percent) / Decimal::ONE_HUNDRED
@@ -63,9 +70,13 @@ pub fn find_cycle(structure: &Structure, root: Uuid) -> Option<Cycle> {
 }
 
 /// Explodes `quantity` of `root` through all levels.
-pub fn explode(structure: &Structure, root: Uuid, quantity: Decimal) -> Result<Vec<Node>, Cycle> {
+pub fn explode(
+    structure: &Structure,
+    root: Uuid,
+    quantity: Decimal,
+) -> Result<Vec<Node>, ExplodeError> {
     if let Some(c) = find_cycle(structure, root) {
-        return Err(c);
+        return Err(ExplodeError::Cycle(c));
     }
     fn walk(
         structure: &Structure,
@@ -74,9 +85,9 @@ pub fn explode(structure: &Structure, root: Uuid, quantity: Decimal) -> Result<V
         parent: Option<usize>,
         level: u32,
         out: &mut Vec<Node>,
-    ) {
+    ) -> Result<(), ExplodeError> {
         for line in structure.get(&id).map(Vec::as_slice).unwrap_or_default() {
-            let required = qty * gross(line);
+            let required = qty.checked_mul(gross(line)).ok_or(ExplodeError::TooLarge)?;
             let children = structure.get(&line.component_id);
             out.push(Node {
                 product_id: line.component_id,
@@ -95,24 +106,29 @@ pub fn explode(structure: &Structure, root: Uuid, quantity: Decimal) -> Result<V
                 Some(index),
                 level + 1,
                 out,
-            );
+            )?;
         }
+        Ok(())
     }
     let mut out = Vec::new();
-    walk(structure, root, quantity, None, 1, &mut out);
+    walk(structure, root, quantity, None, 1, &mut out)?;
     Ok(out)
 }
 
 /// Total leaf requirements (what must be bought or made without a BOM), in order of first use.
-pub fn leaf_requirements(nodes: &[Node]) -> Vec<(Uuid, Decimal)> {
+pub fn leaf_requirements(nodes: &[Node]) -> Result<Vec<(Uuid, Decimal)>, ExplodeError> {
     let mut totals: Vec<(Uuid, Decimal)> = Vec::new();
     for n in nodes.iter().filter(|n| n.is_leaf) {
         match totals.iter_mut().find(|(id, _)| *id == n.product_id) {
-            Some((_, q)) => *q += n.required_quantity,
+            Some((_, q)) => {
+                *q = q
+                    .checked_add(n.required_quantity)
+                    .ok_or(ExplodeError::TooLarge)?;
+            }
             None => totals.push((n.product_id, n.required_quantity)),
         }
     }
-    totals
+    Ok(totals)
 }
 
 #[cfg(test)]
@@ -175,7 +191,7 @@ mod tests {
     fn leaf_requirements_sum_the_same_component_across_levels() {
         let nodes = explode(&sample(), id(1), dec!(3)).unwrap();
         assert_eq!(
-            leaf_requirements(&nodes),
+            leaf_requirements(&nodes).unwrap(),
             vec![(id(4), dec!(21.45)), (id(5), dec!(96)), (id(3), dec!(6))]
         );
     }
@@ -201,6 +217,30 @@ mod tests {
     }
 
     #[test]
+    fn huge_quantities_are_an_error_not_a_panic() {
+        // Each level multiplies: 10^10 per line over three levels overflows a decimal.
+        let big = dec!(10_000_000_000);
+        let s = HashMap::from([
+            (id(1), vec![line(2, big, dec!(0))]),
+            (id(2), vec![line(3, big, dec!(0))]),
+            (id(3), vec![line(4, big, dec!(0))]),
+        ]);
+        assert_eq!(explode(&s, id(1), dec!(1)), Err(ExplodeError::TooLarge));
+        assert_eq!(
+            explode(&sample(), id(1), Decimal::MAX),
+            Err(ExplodeError::TooLarge)
+        );
+        // Summing leaves of the same component can overflow too.
+        let half = Decimal::MAX / dec!(2) + dec!(1);
+        let s = HashMap::from([(
+            id(1),
+            vec![line(2, dec!(1), dec!(0)), line(2, dec!(1), dec!(0))],
+        )]);
+        let nodes = explode(&s, id(1), half).unwrap();
+        assert_eq!(leaf_requirements(&nodes), Err(ExplodeError::TooLarge));
+    }
+
+    #[test]
     fn shared_subassembly_is_not_a_cycle() {
         // Diamond: 1 -> 2 -> 4 and 1 -> 3 -> 4.
         let s = HashMap::from([
@@ -213,7 +253,7 @@ mod tests {
         ]);
         assert_eq!(find_cycle(&s, id(1)), None);
         assert_eq!(
-            leaf_requirements(&explode(&s, id(1), dec!(1)).unwrap()),
+            leaf_requirements(&explode(&s, id(1), dec!(1)).unwrap()).unwrap(),
             vec![(id(4), dec!(5))]
         );
     }
