@@ -20,14 +20,24 @@ use uuid::Uuid;
 
 const HUNDRED: Decimal = Decimal::ONE_HUNDRED;
 
+/// Largest quantity a line accepts: what the `numeric(18,4)` quantity columns can hold.
+pub const MAX_QUANTITY: Decimal = Decimal::from_parts(2_808_348_671, 232_830_643, 0, false, 4);
+/// Largest list unit price a line accepts: what the `numeric(18,4)` price columns can hold.
+pub const MAX_UNIT_PRICE: Decimal = MAX_QUANTITY;
+/// Largest line total: what the `numeric(18,2)` line total columns can hold. Bounding every line
+/// also keeps [`totals`] far from the `Decimal` range for any realistic number of lines.
+pub const MAX_LINE_TOTAL: Decimal = Decimal::from_parts(2_808_348_671, 232_830_643, 0, false, 2);
+
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum PricingError {
     #[error("quantity must be greater than zero")]
     NonPositiveQuantity,
     #[error("discount must be between -100 and 100 percent")]
     InvalidDiscount,
-    #[error("VAT rate cannot be negative")]
-    NegativeVatRate,
+    #[error("VAT rate must be between 0 and 100 percent")]
+    InvalidVatRate,
+    #[error("quantity, price or line total is too large")]
+    AmountTooLarge,
     #[error("percentage of the parent price must be between 0 and 1000")]
     InvalidPercent,
     #[error("no price for this product in price zone {zone_code} on {date}")]
@@ -97,14 +107,24 @@ pub fn price_line(input: &LineInput) -> Result<PricedLine, PricingError> {
     {
         return Err(PricingError::InvalidDiscount);
     }
-    if input.vat_rate < Decimal::ZERO {
-        return Err(PricingError::NegativeVatRate);
+    if input.vat_rate < Decimal::ZERO || input.vat_rate > HUNDRED {
+        return Err(PricingError::InvalidVatRate);
+    }
+    if input.quantity > MAX_QUANTITY || input.list_unit_price.abs() > MAX_UNIT_PRICE {
+        return Err(PricingError::AmountTooLarge);
     }
 
     let factor = (HUNDRED - input.customer_discount_percent) / HUNDRED
         * (HUNDRED - input.line_discount_percent)
         / HUNDRED;
+    // Within the bounds above these products stay far inside the `Decimal` range (at most
+    // 4 × 10^14 × 10^14), so plain arithmetic cannot overflow.
     let net_unit_exact = input.list_unit_price * factor;
+    // Round once, from the exact value, to avoid double-rounding drift.
+    let line_total = round_money(net_unit_exact * input.quantity);
+    if line_total.abs() > MAX_LINE_TOTAL {
+        return Err(PricingError::AmountTooLarge);
+    }
 
     Ok(PricedLine {
         list_unit_price: input.list_unit_price,
@@ -112,8 +132,7 @@ pub fn price_line(input: &LineInput) -> Result<PricedLine, PricingError> {
         customer_discount_percent: input.customer_discount_percent,
         line_discount_percent: input.line_discount_percent,
         net_unit_price: round_unit(net_unit_exact),
-        // Round once, from the exact value, to avoid double-rounding drift.
-        line_total: round_money(net_unit_exact * input.quantity),
+        line_total,
         vat_rate: input.vat_rate,
     })
 }
@@ -414,8 +433,40 @@ mod tests {
         );
         assert_eq!(
             price_line(&line(dec!(1), dec!(1), dec!(0), dec!(0), dec!(-6))),
-            Err(PricingError::NegativeVatRate)
+            Err(PricingError::InvalidVatRate)
         );
+        assert_eq!(
+            price_line(&line(dec!(1), dec!(1), dec!(0), dec!(0), dec!(1e20))),
+            Err(PricingError::InvalidVatRate)
+        );
+    }
+
+    #[test]
+    fn huge_quantities_and_prices_are_refused_not_overflowed() {
+        let huge = Decimal::MAX;
+        assert_eq!(
+            price_line(&line(dec!(1), huge, dec!(0), dec!(0), dec!(21))),
+            Err(PricingError::AmountTooLarge)
+        );
+        assert_eq!(
+            price_line(&line(huge, dec!(1), dec!(0), dec!(0), dec!(21))),
+            Err(PricingError::AmountTooLarge)
+        );
+        // Both at the column limit, with a double surcharge: no panic, refused as too large.
+        assert_eq!(
+            price_line(&line(
+                MAX_UNIT_PRICE,
+                MAX_QUANTITY,
+                dec!(-100),
+                dec!(-100),
+                dec!(21)
+            )),
+            Err(PricingError::AmountTooLarge)
+        );
+        assert_eq!(MAX_QUANTITY, dec!(99999999999999.9999));
+        assert_eq!(MAX_LINE_TOTAL, dec!(9999999999999999.99));
+        let p = price_line(&line(dec!(1), MAX_QUANTITY, dec!(0), dec!(0), dec!(21))).unwrap();
+        assert_eq!(p.line_total, dec!(100000000000000.00));
     }
 
     #[test]

@@ -276,6 +276,12 @@ pub async fn send(
     // Answers can change after the rule was saved. Validate before consuming the loop guard.
     let answer = if let Some(answer_id) = a.answer_id {
         let answer = crate::answers::load(&mut *conn, company_id, answer_id).await?;
+        // A retired answer is not sent any more, as with bundle replies.
+        if !answer.active {
+            return Err(AppError::Validation(
+                "the rule's prepared answer is no longer active".into(),
+            ));
+        }
         for t in &answer.texts {
             crate::render::check_automation_placeholders(
                 &format!("template {} subject", t.language),
@@ -316,9 +322,15 @@ pub async fn send(
         let (text, _) =
             crate::answers::pick_text(&answer.texts, &language, &values["__company_language"])
                 .ok_or_else(|| AppError::Validation("the template has no text".into()))?;
+        // Nobody reads this mail before it goes out: a placeholder without a value for this
+        // ticket (no owner, no order) stops it instead of reaching the recipient as `{{...}}`.
+        let unresolved =
+            || AppError::Validation("the prepared answer has unfilled placeholders".into());
         (
-            one_line(&crate::render::render(&text.subject, &values)),
-            crate::render::render(&text.body, &values),
+            one_line(
+                &crate::render::render_complete(&text.subject, &values).ok_or_else(unresolved)?,
+            ),
+            crate::render::render_complete(&text.body, &values).ok_or_else(unresolved)?,
         )
     } else {
         let customer = t

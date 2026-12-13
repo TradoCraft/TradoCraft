@@ -58,13 +58,16 @@ export ENVCTL_PORT_MAX="${SMOKE_API_PORT_MAX:-18250}"
 export AUTH_MODE=dev
 
 _rest="${DATABASE_URL#*://}"
-_userinfo="${_rest%@*}"
+_rest="${_rest%%\?*}"
+_userinfo=""
+[[ "$_rest" == *@* ]] && _userinfo="${_rest%@*}"
 _hostport="${_rest##*@}"
 _hostport="${_hostport%%/*}"
-export PGUSER="${_userinfo%%:*}"
-export PGPASSWORD="${_userinfo#*:}"
-export PGHOST="${_hostport%%:*}"
-export PGPORT="${_hostport#*:}"
+[[ -n "$_userinfo" ]] && export PGUSER="${_userinfo%%:*}"
+[[ "$_userinfo" == *:* ]] && export PGPASSWORD="${_userinfo#*:}"
+[[ -n "${_hostport%%:*}" ]] && export PGHOST="${_hostport%%:*}"
+# Only a URL with a port sets one (postgresql://user@host/db uses the default port).
+[[ "$_hostport" == *:* ]] && export PGPORT="${_hostport#*:}"
 q() { psql -X -q -t -A -v ON_ERROR_STOP=1 -d "$1" -c "$2"; }
 
 echo "== help and usage errors =="

@@ -24,7 +24,7 @@ Resolution: `convert_proposal` now reads the supplier product's `currency` with 
 
 - Level: action_required · Correctness
 - Location: `crates/production/src/complete.rs:245-248`
-- Status: fixed (80c8804)
+- Status: fixed (80c8804, refined in b35c5f8)
 
 If a component has no actual consumption given, `complete_order` uses the component's `required_quantity`. That figure was calculated for the full ordered quantity, and the reported output does not change it. Reporting 5 of 10 units therefore backflushes components for 10 and records them as consumed. ADR 0036 says the rest of a short build is covered by another production order, and that order reserves the same components again. The complete dialog has the same gap: it pre-fills each component with `requiredQuantity` (`app/lib/features/production/complete_dialog.dart:26`).
 

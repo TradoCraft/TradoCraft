@@ -88,7 +88,9 @@ pub struct ShippingQuoteInput {
 /// * a line with a product that requires a shipping quote and no live request: opens one;
 /// * no such line any more: cancels the live request and drops the `SHIPPING` line;
 /// * the request is already quoted: makes sure the `SHIPPING` line is on the quotation (saving a
-///   draft replaces all lines).
+///   draft replaces all lines);
+/// * the request was quoted for another delivery country than the quotation's: cancels it, drops
+///   the `SHIPPING` line and opens a new one.
 ///
 /// Sets `shipping_status` and recomputes the totals when it changed a line. Call it inside the
 /// transaction that holds the quotation lock, after the lines are written.
@@ -107,9 +109,13 @@ pub async fn sync(
     let needed = !tradocraft_products::requiring_shipping_quote(&mut *conn, &product_ids)
         .await?
         .is_empty();
-    let active: Option<(Uuid, String, Option<Decimal>)> = sqlx::query_as(
-        "SELECT id, status, quoted_amount FROM sales.shipping_requests
-         WHERE quotation_id = $1 AND status <> 'cancelled' FOR UPDATE",
+    // `country_changed`: a quote was priced for another delivery country than the quotation's
+    // current one.
+    let active: Option<(Uuid, String, Option<Decimal>, bool)> = sqlx::query_as(
+        "SELECT r.id, r.status, r.quoted_amount,
+                (r.status = 'quoted' AND r.quoted_country_code IS DISTINCT FROM q.delivery_country_code)
+         FROM sales.shipping_requests r JOIN sales.quotations q ON q.id = r.quotation_id
+         WHERE r.quotation_id = $1 AND r.status <> 'cancelled' FOR UPDATE OF r",
     )
     .bind(quotation_id)
     .fetch_optional(&mut *conn)
@@ -118,28 +124,19 @@ pub async fn sync(
     let mut totals_changed = false;
     let status = match (needed, active) {
         (true, None) => {
-            let id = new_id();
-            sqlx::query(
-                "INSERT INTO sales.shipping_requests (id, company_id, quotation_id) VALUES ($1, $2, $3)",
-            )
-            .bind(id)
-            .bind(user.company_id)
-            .bind(quotation_id)
-            .execute(&mut *conn)
-            .await?;
-            audit::record(
-                conn,
-                user,
-                "quotation",
-                quotation_id,
-                "shipping_request_opened",
-                serde_json::json!({ "request_id": id }),
-            )
-            .await?;
-            notify_logistics(conn, user.company_id, quotation_id).await?;
+            open_request(conn, user, quotation_id).await?;
             "pending"
         }
-        (true, Some((_, status, amount))) if status == "quoted" => {
+        // The freight was priced for another destination: the quoted request is cancelled (it
+        // stays as history), its line removed and logistics asked again. Changed quantities keep
+        // the quote (ADR 0026); a changed delivery country does not.
+        (true, Some((id, _, _, true))) => {
+            cancel_request(conn, user, quotation_id, id, "delivery_country_changed").await?;
+            totals_changed = remove_shipping_line(conn, quotation_id).await?;
+            open_request(conn, user, quotation_id).await?;
+            "pending"
+        }
+        (true, Some((_, status, amount, _))) if status == "quoted" => {
             if let Some(amount) = amount {
                 totals_changed =
                     put_shipping_line(conn, user.company_id, quotation_id, amount).await?;
@@ -147,22 +144,8 @@ pub async fn sync(
             "quoted"
         }
         (true, Some(_)) => "pending",
-        (false, Some((id, _, _))) => {
-            sqlx::query(
-                "UPDATE sales.shipping_requests SET status = 'cancelled', updated_at = now() WHERE id = $1",
-            )
-            .bind(id)
-            .execute(&mut *conn)
-            .await?;
-            audit::record(
-                conn,
-                user,
-                "quotation",
-                quotation_id,
-                "shipping_request_cancelled",
-                serde_json::json!({ "request_id": id }),
-            )
-            .await?;
+        (false, Some((id, _, _, _))) => {
+            cancel_request(conn, user, quotation_id, id, "not_required").await?;
             totals_changed = remove_shipping_line(conn, quotation_id).await?;
             "not_required"
         }
@@ -182,6 +165,57 @@ pub async fn sync(
     Ok(())
 }
 
+async fn open_request(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    quotation_id: Uuid,
+) -> AppResult<()> {
+    let id = new_id();
+    sqlx::query(
+        "INSERT INTO sales.shipping_requests (id, company_id, quotation_id) VALUES ($1, $2, $3)",
+    )
+    .bind(id)
+    .bind(user.company_id)
+    .bind(quotation_id)
+    .execute(&mut *conn)
+    .await?;
+    audit::record(
+        conn,
+        user,
+        "quotation",
+        quotation_id,
+        "shipping_request_opened",
+        serde_json::json!({ "request_id": id }),
+    )
+    .await?;
+    notify_logistics(conn, user.company_id, quotation_id).await
+}
+
+async fn cancel_request(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    quotation_id: Uuid,
+    id: Uuid,
+    reason: &str,
+) -> AppResult<()> {
+    sqlx::query(
+        "UPDATE sales.shipping_requests SET status = 'cancelled', updated_at = now() WHERE id = $1",
+    )
+    .bind(id)
+    .execute(&mut *conn)
+    .await?;
+    audit::record(
+        conn,
+        user,
+        "quotation",
+        quotation_id,
+        "shipping_request_cancelled",
+        serde_json::json!({ "request_id": id, "reason": reason }),
+    )
+    .await?;
+    Ok(())
+}
+
 /// A revision that keeps the agreed prices keeps the shipping request with its quoted cost.
 pub async fn copy_for_revision(
     conn: &mut PgConnection,
@@ -190,9 +224,9 @@ pub async fn copy_for_revision(
 ) -> AppResult<()> {
     sqlx::query(
         "INSERT INTO sales.shipping_requests (id, company_id, quotation_id, status, carrier, quoted_amount,
-                currency, notes, requested_at, requested_by, quoted_at, quoted_by)
+                currency, notes, requested_at, requested_by, quoted_at, quoted_by, quoted_country_code)
          SELECT $3, company_id, $2, status, carrier, quoted_amount, currency, notes, requested_at,
-                requested_by, quoted_at, quoted_by
+                requested_by, quoted_at, quoted_by, quoted_country_code
          FROM sales.shipping_requests WHERE quotation_id = $1 AND status <> 'cancelled'",
     )
     .bind(old_id)
@@ -480,7 +514,9 @@ async fn mark_shipping_requested(
         "shipping_request",
         id,
         "requested",
-        serde_json::json!({ "carrier": input.carrier.trim() }),
+        // Each outreach is kept here with its notes: a retry with another carrier overwrites the
+        // row, not this history.
+        serde_json::json!({ "carrier": input.carrier.trim(), "notes": input.notes.trim() }),
     )
     .await?;
     let out = sqlx::query_as(sqlx::AssertSqlSafe(format!("{SELECT} WHERE r.id = $1")))
@@ -507,6 +543,9 @@ async fn enter_shipping_quote(
     if input.amount < Decimal::ZERO {
         return Err(AppError::Validation("amount cannot be negative".into()));
     }
+    if input.amount > tradocraft_pricing::MAX_LINE_TOTAL {
+        return Err(AppError::Validation("amount is too large".into()));
+    }
     let amount = input.amount.round_dp(2);
     let mut tx = state.db.begin().await?;
     let (r, q) = lock_request(&mut tx, &user, id).await?;
@@ -530,7 +569,10 @@ async fn enter_shipping_quote(
     sqlx::query(
         "UPDATE sales.shipping_requests SET status = 'quoted', quoted_amount = $2, currency = $3,
                 carrier = COALESCE(NULLIF(btrim($4), ''), carrier), notes = COALESCE($5, notes),
-                quoted_at = now(), quoted_by = $6, updated_at = now() WHERE id = $1",
+                quoted_at = now(), quoted_by = $6, updated_at = now(),
+                quoted_country_code = (SELECT delivery_country_code FROM sales.quotations
+                                       WHERE id = sales.shipping_requests.quotation_id)
+         WHERE id = $1",
     )
     .bind(id)
     .bind(amount)

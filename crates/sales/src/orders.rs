@@ -1172,7 +1172,7 @@ async fn recipient(
          WHERE t.company_id = $1 AND (t.order_id = $2 OR t.quotation_id = $3)
            AND (t.customer_id IS NULL OR t.customer_id = $4)
            AND (t.contact_id IS NOT NULL OR t.contact_email <> '')
-         ORDER BY (t.order_id = $2) DESC, t.created_at DESC LIMIT 1",
+         ORDER BY (t.order_id = $2) DESC NULLS LAST, t.created_at DESC LIMIT 1",
     )
     .bind(company_id)
     .bind(head.id)

@@ -245,6 +245,11 @@ const SELECT_SUMMARY: &str = "SELECT id, company_id, number, supplier_id, purcha
     FROM finance.supplier_invoices";
 
 /// Rounds an amount to 2 decimals, half away from zero.
+/// Largest quantity or unit price the `numeric(15,4)` columns hold.
+const MAX_QUANTITY: Decimal = Decimal::from_parts(2_764_472_319, 232_830, 0, false, 4);
+/// Largest amount the `numeric(15,2)` line and total columns hold.
+const MAX_AMOUNT: Decimal = Decimal::from_parts(2_764_472_319, 232_830, 0, false, 2);
+
 fn money(v: Decimal) -> Decimal {
     v.round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero)
 }
@@ -319,6 +324,9 @@ async fn validate_lines(
         if l.unit_price < Decimal::ZERO {
             return Err(bad("unit price cannot be negative"));
         }
+        if l.quantity > MAX_QUANTITY || l.unit_price > MAX_QUANTITY {
+            return Err(bad("quantity or unit price too large"));
+        }
         if l.quantity.scale() > 4 || l.unit_price.scale() > 4 {
             return Err(bad(
                 "quantity and unit price allow at most 4 decimal places",
@@ -352,6 +360,11 @@ async fn validate_lines(
         let overflow = || bad("amount too large");
         let net = money(l.quantity.checked_mul(l.unit_price).ok_or_else(overflow)?);
         let vat = money(net.checked_mul(vat_rate).ok_or_else(overflow)? / Decimal::from(100));
+        // The line amounts must fit the `numeric(15,2)` columns; within that bound the gross and
+        // the invoice totals below cannot leave the `Decimal` range.
+        if net.checked_add(vat).is_none_or(|gross| gross > MAX_AMOUNT) {
+            return Err(overflow());
+        }
         out.push(ValidLine {
             po_line_id: l.purchase_order_line_id,
             product_id,
@@ -396,6 +409,9 @@ async fn insert_lines(
         .await?;
         net += l.net;
         vat += l.vat;
+        if net + vat > MAX_AMOUNT {
+            return Err(AppError::Validation("invoice total too large".into()));
+        }
     }
     Ok((net, vat))
 }

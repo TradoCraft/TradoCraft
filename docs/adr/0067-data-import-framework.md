@@ -258,7 +258,10 @@ and other supported regimes require a zero VAT rate.
 The import assigns a TradoCraft number and stores revision 1. Use `draft` for an editable
 offer, or `sent` for an offer already issued by the source system. The latter is eligible
 for the normal acceptance and conversion workflow. Importing it sends no email and keeps
-the original sent date unspecified. Editing a draft uses the normal quotation repricing rules.
+the original sent date unspecified (`sent_at` stays empty: the file has no send date, and
+neither the import time nor the quote date is the date the offer was really issued). Reports
+that filter or show the sent date therefore leave these quotations out; select them by status.
+Editing a draft uses the normal quotation repricing rules.
 
 Search Sales by the source quotation number to find the quotation and later revisions.
 An identical retry leaves the quotation unchanged even after editing or conversion. The

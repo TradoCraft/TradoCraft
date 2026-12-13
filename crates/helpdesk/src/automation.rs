@@ -600,7 +600,8 @@ async fn apply_change(
         "set_owner" => {
             sqlx::query(
                 "UPDATE helpdesk.tickets SET owner_user_id = $3 WHERE id = $1 AND company_id = $2
-                 AND EXISTS (SELECT 1 FROM core.user_companies WHERE user_id = $3 AND company_id = $2)",
+                 AND EXISTS (SELECT 1 FROM core.user_companies uc JOIN core.users u ON u.id = uc.user_id
+                             WHERE uc.user_id = $3 AND uc.company_id = $2 AND uc.active AND u.active)",
             )
             .bind(ticket_id)
             .bind(company_id)
@@ -758,7 +759,8 @@ async fn validate(
                     .user_id
                     .ok_or_else(|| AppError::Validation("set_owner needs user_id".into()))?;
                 let ok: bool = sqlx::query_scalar(
-                    "SELECT EXISTS (SELECT 1 FROM core.user_companies WHERE user_id = $1 AND company_id = $2)",
+                    "SELECT EXISTS (SELECT 1 FROM core.user_companies uc JOIN core.users u ON u.id = uc.user_id
+                                    WHERE uc.user_id = $1 AND uc.company_id = $2 AND uc.active AND u.active)",
                 )
                 .bind(user)
                 .bind(company_id)
@@ -766,7 +768,7 @@ async fn validate(
                 .await?;
                 if !ok {
                     return Err(AppError::Validation(
-                        "the owner is not a member of this company".into(),
+                        "the owner is not an active member of this company".into(),
                     ));
                 }
             }

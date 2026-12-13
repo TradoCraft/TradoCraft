@@ -602,7 +602,23 @@ async fn set_product_uoms(
             .bind(uom_code)
             .fetch_one(&mut *tx)
             .await?;
-            if in_use {
+            // Open production for a line in this unit: completing it needs the line's quantity in
+            // the stock unit to tell whether the sales order is ready to ship.
+            let in_production: bool = sqlx::query_scalar(
+                "SELECT EXISTS (
+                     SELECT 1
+                     FROM production.production_orders po
+                     JOIN sales.order_lines ol ON ol.id = po.order_line_id
+                     WHERE ol.product_id = $1
+                       AND btrim(ol.unit) = $2
+                       AND po.status NOT IN ('completed', 'cancelled')
+                 )",
+            )
+            .bind(id)
+            .bind(uom_code)
+            .fetch_one(&mut *tx)
+            .await?;
+            if in_use || in_production {
                 return Err(AppError::Conflict(format!(
                     "cannot change or remove unit {uom_code} while open or shipped order lines depend on it"
                 )));

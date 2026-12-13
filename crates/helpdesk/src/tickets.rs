@@ -971,19 +971,12 @@ async fn update_ticket(
             ));
         }
     }
-    if let Some(owner) = input.owner_user_id {
-        let ok: bool = sqlx::query_scalar(
-            "SELECT EXISTS (SELECT 1 FROM core.user_companies WHERE user_id = $1 AND company_id = $2)",
-        )
-        .bind(owner)
-        .bind(user.company_id)
-        .fetch_one(&mut *tx)
-        .await?;
-        if !ok {
-            return Err(AppError::Validation(
-                "the owner is not a member of this company".into(),
-            ));
-        }
+    // A new owner must be able to work on the ticket; keeping the current one is not re-checked.
+    if let Some(owner) = input
+        .owner_user_id
+        .filter(|o| old.owner_user_id != Some(*o))
+    {
+        crate::collab::ensure_active_member(&mut tx, user.company_id, owner).await?;
     }
     sqlx::query(
         "UPDATE helpdesk.tickets SET subject = $2, priority = $3, category = $4, language = $5,
@@ -1384,6 +1377,8 @@ async fn create_lead(
 ) -> AppResult<(StatusCode, Json<TicketDetail>)> {
     user.require(Permission::HelpdeskWrite)?;
     let mut tx = state.db.begin().await?;
+    // Locked first, so a second request (a double click) waits and then sees the opportunity.
+    crate::checklists::lock_ticket(&mut tx, user.company_id, id).await?;
     let ticket = load_ticket(&mut tx, user.company_id, id).await?;
     let customer_id = ticket.customer_id.ok_or_else(|| {
         AppError::Validation("link the ticket to a customer first (or create the customer)".into())
@@ -1415,11 +1410,20 @@ async fn create_lead(
         },
     )
     .await?;
-    sqlx::query("UPDATE helpdesk.tickets SET opportunity_id = $2, category = 'lead', updated_at = now() WHERE id = $1")
-        .bind(id)
-        .bind(opp.id)
-        .execute(&mut *tx)
-        .await?;
+    let linked = sqlx::query(
+        "UPDATE helpdesk.tickets SET opportunity_id = $2, category = 'lead', updated_at = now()
+         WHERE id = $1 AND opportunity_id IS NULL",
+    )
+    .bind(id)
+    .bind(opp.id)
+    .execute(&mut *tx)
+    .await?;
+    if linked.rows_affected() == 0 {
+        // Linked meanwhile: the opportunity made here is rolled back with the transaction.
+        return Err(AppError::Conflict(
+            "the ticket is already linked to an opportunity".into(),
+        ));
+    }
     add_note(
         &mut tx,
         &user,
@@ -1743,6 +1747,7 @@ async fn log_call(
     .bind(user.user_id)
     .execute(&mut *tx)
     .await?;
+    let before = crate::collab::ticket_status(&mut tx, user.company_id, ticket_id).await?;
     // An incoming call is a customer reaction: it reopens a ticket that waited for the customer
     // or was closed. Calling the customer back is a response.
     sqlx::query(
@@ -1759,6 +1764,16 @@ async fn log_call(
     .bind(kind == "call_out")
     .execute(&mut *tx)
     .await?;
+    if !new_ticket {
+        crate::collab::record_status_change(
+            &mut tx,
+            user.company_id,
+            ticket_id,
+            Some(user.user_id),
+            &before,
+        )
+        .await?;
+    }
     sla::sync(&mut tx, ticket_id).await?;
     let trigger = match (new_ticket, kind) {
         (true, _) => "created",

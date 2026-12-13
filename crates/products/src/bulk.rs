@@ -104,6 +104,13 @@ async fn compute(
             "rounding must be between 0 and 100".into(),
         ));
     }
+    // Prices are stored with 4 decimals: a finer step would give prices that are not multiples
+    // of it once stored.
+    if step.normalize().scale() > 4 {
+        return Err(AppError::Validation(
+            "rounding can have at most 4 decimals".into(),
+        ));
+    }
     if input.value.is_zero() {
         return Err(AppError::Validation("the change is zero".into()));
     }
