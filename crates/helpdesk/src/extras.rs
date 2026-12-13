@@ -367,6 +367,18 @@ async fn merge(
             ))
         }
     }
+    // The moved messages are shown in the portal with the target's (ADR 0017): an internal
+    // ticket's stay internal, and another person's do not go to a contact who sees only their own.
+    if source.internal != target.internal {
+        return Err(AppError::Validation(
+            "an internal ticket and a customer ticket cannot be merged".into(),
+        ));
+    }
+    if target.contact_id.is_some() && source.contact_id != target.contact_id {
+        return Err(AppError::Validation(
+            "the target ticket belongs to another contact: set the same contact on both tickets first".into(),
+        ));
+    }
     if source.merged_into_id.is_some() {
         return Err(AppError::Conflict("this ticket was already merged".into()));
     }
@@ -397,9 +409,13 @@ async fn merge(
         .bind(id)
         .execute(&mut *tx)
         .await?;
-    // The earliest response of either ticket counts for the one that remains.
+    // The earliest response of either ticket counts for the one that remains, but not one from
+    // before the target was created: response times are measured from the target's creation,
+    // so an older answer would read as an instant reply.
     sqlx::query(
-        "UPDATE helpdesk.tickets SET first_response_at = LEAST(first_response_at, $2), updated_at = now()
+        "UPDATE helpdesk.tickets
+         SET first_response_at = LEAST(first_response_at, CASE WHEN $2 >= created_at THEN $2 END),
+             updated_at = now()
          WHERE id = $1",
     )
     .bind(target_id)

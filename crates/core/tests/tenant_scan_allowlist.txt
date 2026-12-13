@@ -172,7 +172,7 @@ crates/helpdesk/src/collab.rs | background job over all companies by design; row
 crates/helpdesk/src/csat.rs | public survey endpoint; the survey was found by its secret token | UPDATE helpdesk.csat_surveys SET rating = $2, comment = $3, rated_at = now() WHERE id = $1 AND rating IS NULL AND expires_at > now()
 
 # crates/helpdesk/src/extras.rs
-crates/helpdesk/src/extras.rs | merge: the row (or its parent) was loaded or locked with company_id earlier in this function | UPDATE helpdesk.tickets SET first_response_at = LEAST(first_response_at, $2), updated_at = now() WHERE id = $1
+crates/helpdesk/src/extras.rs | merge: the row (or its parent) was loaded or locked with company_id earlier in this function | UPDATE helpdesk.tickets SET first_response_at = LEAST(first_response_at, CASE WHEN $2 >= created_at THEN $2 END), updated_at = now() WHERE id = $1
 crates/helpdesk/src/extras.rs | merge: the row (or its parent) was loaded or locked with company_id earlier in this function | UPDATE helpdesk.tickets SET status = 'closed', closed_at = coalesce(closed_at, now()), merged_into_id = $2, updated_at = now() WHERE id = $1
 
 # crates/helpdesk/src/ingest.rs

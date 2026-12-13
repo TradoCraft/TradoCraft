@@ -1122,6 +1122,55 @@ Content-Type: multipart/mixed; boundary=\"b1\"\r\n\r\n\
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn merge_keeps_internal_and_other_contacts_messages_apart_and_no_reply_predates_the_target(
+    db: PgPool,
+) {
+    let app = setup(db.clone()).await;
+    let set = |sql: &'static str, id: String| {
+        let db = db.clone();
+        async move {
+            sqlx::query(sql).bind(id).execute(&db).await.unwrap();
+        }
+    };
+    let older = new_ticket(&app, "Older, answered").await;
+    let newer = new_ticket(&app, "Newer").await;
+    // An internal ticket's messages cannot go to a customer ticket, nor the other way round.
+    let internal = new_ticket(&app, "Internal").await;
+    set(
+        "UPDATE helpdesk.tickets SET internal = true WHERE id = $1::uuid",
+        internal.clone(),
+    )
+    .await;
+    assert_eq!(
+        merge(&app, &internal, &newer).await.0,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    assert_eq!(
+        merge(&app, &newer, &internal).await.0,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    // Another person's messages do not go to a ticket of a contact.
+    set(
+        "UPDATE helpdesk.tickets SET contact_id = '00000000-0000-7000-8000-000000000601' WHERE id = $1::uuid",
+        newer.clone(),
+    )
+    .await;
+    let (s, e) = merge(&app, &older, &newer).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{e}");
+    set(
+        "UPDATE helpdesk.tickets SET contact_id = '00000000-0000-7000-8000-000000000601',
+                created_at = created_at - interval '3 days', first_response_at = now() - interval '2 days'
+         WHERE id = $1::uuid",
+        older.clone(),
+    )
+    .await;
+    // The older ticket's reply came before the newer ticket existed: it does not count there.
+    let (s, d) = merge(&app, &older, &newer).await;
+    assert_eq!(s, StatusCode::OK, "{d}");
+    assert!(d["ticket"]["first_response_at"].is_null(), "{d}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn tags_time_entries_and_merge(db: PgPool) {
     let app = setup(db.clone()).await;
     let a = new_ticket(&app, "Duplicate").await;
