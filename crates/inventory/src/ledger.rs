@@ -801,9 +801,11 @@ pub struct BalanceKey {
 /// Locks several balances up front (creating the rows that do not exist yet), ordered by product,
 /// location and lot. [`post_move`] locks the two sides of a move (one product and lot) in
 /// location order, so a caller that locks a set of balances this way and then posts its moves
-/// takes every row in the same order as any concurrent move or other such caller, and none of
-/// them can deadlock. Use it before reading stock that the caller then corrects with a move into
-/// or out of a shared virtual location (counts, set-to adjustments).
+/// takes every row in the same order as any single move or other such caller, and cannot deadlock
+/// with them. A transaction that posts several moves in its own order (an import, a receipt with
+/// several lines) can still deadlock with it; PostgreSQL then rolls one back, which reaches the
+/// client as a 409 to retry. Use it before reading stock that the caller then corrects with a move
+/// into or out of a shared virtual location (counts, set-to adjustments).
 pub async fn lock_balances(
     conn: &mut PgConnection,
     company_id: Uuid,
@@ -1023,8 +1025,8 @@ pub async fn reverse_move(
     }
     // A return receipt cleared the unit's customer and its delivered or installed status; the
     // ledger does not record either, so a reversal could not give them back. Shipping the unit
-    // again records the customer.
-    if o.reason == "return" && o.serial_unit_id.is_some() {
+    // again records the customer. A retry of a reversal made before this rule still gets it back.
+    if o.reason == "return" && o.serial_unit_id.is_some() && o.reversed_by.is_none() {
         return Err(AppError::Conflict(
             "a returned serial unit cannot be reversed back to the customer; issue it as a shipment \
              to that customer instead"

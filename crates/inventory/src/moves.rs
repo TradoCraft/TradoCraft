@@ -600,10 +600,13 @@ async fn earlier_correction(
     let Some(e) = earlier else {
         return Ok(None);
     };
-    let lot_ok = match (input.lot_id, input.lot_number.as_deref()) {
-        (Some(lot), _) => e.lot_id == Some(lot),
-        (None, Some(number)) => e.lot_number.as_deref() == Some(number.trim()),
-        (None, None) => e.lot_id.is_none(),
+    let lot_ok = match (e.lot_id, input.lot_id, input.lot_number.as_deref()) {
+        // Only a lot-tracked product stores a lot; for any other the first call ignored the lot
+        // the request named, so a retry naming one is the same correction.
+        (None, _, _) => true,
+        (Some(stored), Some(lot), _) => stored == lot,
+        (Some(_), None, Some(number)) => e.lot_number.as_deref() == Some(number.trim()),
+        (Some(_), None, None) => false,
     };
     let signed = if e.to_location_id == input.location_id {
         e.quantity

@@ -6895,6 +6895,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get purchReceiveLocationNeeded => 'Ziellagerplatz wählen.';
 
   @override
+  String get purchReceiveUnsettled =>
+      'Der Wareneingang wurde möglicherweise schon gebucht. Erneut buchen sendet denselben Wareneingang; er wird nicht doppelt gebucht.';
+
+  @override
   String purchReceiptBooked(String number) {
     return 'Wareneingang $number gebucht.';
   }

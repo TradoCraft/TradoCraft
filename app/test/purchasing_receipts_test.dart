@@ -432,6 +432,42 @@ void main() {
     expect(find.byKey(const ValueKey('receive-submit')), findsOneWidget);
   });
 
+  testWidgets('a receipt without a definite answer is sent again unchanged', (
+    tester,
+  ) async {
+    final sent = <Map<String, dynamic>>[];
+    final http = FakeHttp({
+      ..._routes(_recv, () => _po()),
+      'POST /api/v1/purchase-orders/po1/receipts': (body) {
+        sent.add(body! as Map<String, dynamic>);
+        return sent.length == 1
+            ? const FakeStatus(503, {'error': 'unavailable', 'message': 'down'})
+            : _receipt();
+      },
+    });
+    await _app(tester, http);
+    await _openDialog(tester);
+    await tester.enterText(find.byKey(const ValueKey('receive-qty-1')), '6');
+    await _submit(tester);
+    // It may have been booked: the form is locked and says so.
+    expect(find.textContaining('may have been booked'), findsOneWidget);
+    expect(
+      tester
+          .widgetList<AbsorbPointer>(
+            find.ancestor(
+              of: find.byKey(const ValueKey('receive-carrier')),
+              matching: find.byType(AbsorbPointer),
+            ),
+          )
+          .any((a) => a.absorbing),
+      isTrue,
+    );
+    await _submit(tester);
+    expect(sent, hasLength(2));
+    expect(sent[1], sent[0]);
+    expect(find.byKey(const ValueKey('receive-submit')), findsNothing);
+  });
+
   testWidgets('the receipt screen shows header, lines and links to the order', (
     tester,
   ) async {

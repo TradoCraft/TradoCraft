@@ -3450,6 +3450,65 @@ async fn a_correction_id_replays_only_the_same_correction(db: PgPool) {
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_correction_retry_naming_a_lot_of_an_untracked_product_is_replayed(db: PgPool) {
+    let e = env(db).await;
+    // FRAME keeps no lots, so the first call ignored the lot number; the retry is the same call.
+    let body = json!({ "id": uid(), "product_id": FRAME, "location_id": e.main, "delta": "4", "note": "found", "lot_number": "L-1" });
+    let (status, m) = post(&e.app, ADMIN, "/inventory/adjustments", body.clone()).await;
+    assert_eq!(status, StatusCode::CREATED, "{m}");
+    assert!(m["lot_id"].is_null(), "{m}");
+    let (status, again) = post(&e.app, ADMIN, "/inventory/adjustments", body).await;
+    assert_eq!(status, StatusCode::OK, "{again}");
+    assert_eq!(again["id"], m["id"]);
+    assert_eq!(e.totals(FRAME).await.0, q("4"));
+    e.integrity_ok().await;
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_retry_of_a_return_reversal_made_before_the_rule_is_replayed(db: PgPool) {
+    let e = env(db).await;
+    let (_, m) = post(&e.app, STORES, "/inventory/receipts", json!({ "id": uid(), "product_id": PUMP, "location_id": e.main, "quantity": "1", "serial_number": "P-OLD-1" })).await;
+    let unit = m["serial_unit_id"].as_str().unwrap().to_string();
+    let (status, _) = post(&e.app, STORES, "/inventory/issues", json!({ "id": uid(), "product_id": PUMP, "location_id": e.main, "quantity": "1", "serial_unit_id": unit, "reason": "shipment", "customer_id": ALPHA })).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let (status, r) = post(&e.app, STORES, "/inventory/receipts", json!({ "id": uid(), "product_id": PUMP, "location_id": e.main, "quantity": "1", "serial_unit_id": unit, "reason": "return" })).await;
+    assert_eq!(status, StatusCode::CREATED, "{r}");
+    let ret = r["id"].as_str().unwrap().to_string();
+    // A database that reversed the return before the rule existed: book that reversal with the
+    // rule out of the way (the ledger's triggers are bypassed to relabel the move meanwhile).
+    let relabel = |reason: &'static str| {
+        let db = e.db.clone();
+        let ret = ret.clone();
+        async move {
+            let mut tx = db.begin().await.unwrap();
+            sqlx::query("SET LOCAL session_replication_role = replica")
+                .execute(&mut *tx)
+                .await
+                .unwrap();
+            sqlx::query("UPDATE inventory.stock_moves SET reason = $2 WHERE id = $1::uuid")
+                .bind(&ret)
+                .bind(reason)
+                .execute(&mut *tx)
+                .await
+                .unwrap();
+            tx.commit().await.unwrap();
+        }
+    };
+    relabel("receipt").await;
+    let reversal = json!({ "id": uid(), "note": "booked by mistake" });
+    let uri = format!("/inventory/moves/{ret}/reverse");
+    let (status, first) = post(&e.app, ADMIN, &uri, reversal.clone()).await;
+    assert_eq!(status, StatusCode::CREATED, "{first}");
+    relabel("return").await;
+    // Its retry gets that reversal back; a new reversal is still refused.
+    let (status, again) = post(&e.app, ADMIN, &uri, reversal).await;
+    assert!(status.is_success(), "{status} {again}");
+    assert_eq!(again["id"], first["id"]);
+    let (status, err) = post(&e.app, ADMIN, &uri, json!({ "id": uid(), "note": "again" })).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{err}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn a_set_to_retry_racing_its_original_is_replayed(db: PgPool) {
     let e = env(db).await;
     e.receive(FRAME, &e.main, "10").await;

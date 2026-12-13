@@ -1154,12 +1154,22 @@ async fn a_converted_purchase_is_in_the_currency_of_its_price_and_retired_suppli
         "3.20".parse::<Decimal>().unwrap()
     );
 
-    // Without a supplier product the standard cost is used, in the company's currency.
+    // Without a supplier product the standard cost is used, in the company's currency, not in
+    // the supplier's default one.
+    let (status, pounds) = post(
+        &e.app,
+        BUYER,
+        "/suppliers",
+        json!({ "name": "Bolt Trading Ltd", "code": "BOLTGB", "country": "gb", "currency": "GBP",
+                "order_weekdays": [1, 2, 3, 4, 5, 6, 7] }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{pounds}");
     let (status, r) = post(
         &e.app,
         BUYER,
         &format!("/mrp/proposals/{}/convert", id(bolt)),
-        json!({ "supplier_id": steel }),
+        json!({ "supplier_id": id(&pounds) }),
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{r}");
@@ -1172,4 +1182,65 @@ async fn a_converted_purchase_is_in_the_currency_of_its_price_and_retired_suppli
             .await
             .unwrap();
     assert_eq!(order["currency"], company.as_str(), "{order}");
+    assert_ne!(company, "GBP");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn net_change_follows_a_supplier_that_is_retired_or_brought_back(db: PgPool) {
+    let e = env(db).await;
+    e.order(FRAME, "2").await;
+    let (status, bolts) = post(
+        &e.app,
+        BUYER,
+        "/suppliers",
+        json!({ "name": "Bolts NV", "code": "BOLTS", "country": "be",
+                "order_weekdays": [1, 2, 3, 4, 5, 6, 7] }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{bolts}");
+    let bolts = id(&bolts);
+    let (status, sp) = post(
+        &e.app,
+        BUYER,
+        &format!("/suppliers/{bolts}/products/{BOLT}"),
+        json!({ "unit_price": "0.10", "moq": "1000", "is_preferred": true }),
+    )
+    .await;
+    assert!(status.is_success(), "{status}: {sp}");
+    let input = json!({ "mode": "net_change" });
+    let (status, run) = e.run(PLANNER, input.clone()).await;
+    assert_eq!(status, StatusCode::CREATED, "{run}");
+    let bolt = |open: &[Value]| {
+        let p = of(open, BOLT).clone();
+        (p["supplier_id"].clone(), dec(&p["quantity"]))
+    };
+    let with_supplier = (json!(bolts), Decimal::from(1000));
+    let without = (Value::Null, "48.96".parse::<Decimal>().unwrap());
+    assert_eq!(bolt(&e.proposals(PLANNER, "").await), with_supplier);
+
+    // Retired: the next net-change run plans without it, and its minimum order no longer applies.
+    let (status, s) = put(
+        &e.app,
+        BUYER,
+        &format!("/suppliers/{bolts}"),
+        json!({ "active": false }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{s}");
+    let (status, run) = e.run(PLANNER, input.clone()).await;
+    assert_eq!(status, StatusCode::CREATED, "{run}");
+    assert_eq!(bolt(&e.proposals(PLANNER, "").await), without);
+
+    // Brought back: the next net-change run uses it again.
+    let (status, s) = put(
+        &e.app,
+        BUYER,
+        &format!("/suppliers/{bolts}"),
+        json!({ "active": true }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{s}");
+    let (status, run) = e.run(PLANNER, input).await;
+    assert_eq!(status, StatusCode::CREATED, "{run}");
+    assert_eq!(bolt(&e.proposals(PLANNER, "").await), with_supplier);
 }

@@ -6889,6 +6889,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Choisissez un emplacement de destination.';
 
   @override
+  String get purchReceiveUnsettled =>
+      'La réception a peut-être déjà été enregistrée. Enregistrez à nouveau pour envoyer la même réception ; elle n’est pas enregistrée deux fois.';
+
+  @override
   String purchReceiptBooked(String number) {
     return 'Réception $number enregistrée.';
   }

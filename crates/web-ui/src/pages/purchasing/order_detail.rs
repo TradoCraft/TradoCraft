@@ -15,6 +15,7 @@ use tradocraft_api_client::suppliers::{
     GoodsReceiptSummary, PurchaseOrderDetail, ReceiveGoodsInput, ReceiveGoodsLineInput,
     SupplierProduct, UpdatePurchaseOrderInput,
 };
+use tradocraft_api_client::ApiError;
 use uuid::Uuid;
 
 use crate::api::{ApiClient, WebApiClient};
@@ -128,7 +129,7 @@ pub fn PurchaseOrderDetailPage() -> impl IntoView {
             move |client| async move {
                 let detail = client.get_purchase_order(id).await?;
                 let list = client.list_order_receipts(id).await.unwrap_or_default();
-                Ok::<_, tradocraft_api_client::ApiError>((detail, list))
+                Ok::<_, ApiError>((detail, list))
             },
             move |res| {
                 if !guard.is_current(generation) {
@@ -669,6 +670,9 @@ fn ReceiveGoodsModal(
     // One id per opening of the dialog: resending after a lost reply returns the receipt that was
     // booked instead of booking it twice.
     let receipt_id = RwSignal::new(Uuid::new_v4());
+    // A receipt sent without a definite answer (no reply, or a server error): it may have been
+    // booked, so the form stays locked and booking again resends exactly this request.
+    let unsettled = RwSignal::new(None::<ReceiveGoodsInput>);
 
     Effect::new(move |_| {
         if !open.get() {
@@ -677,6 +681,7 @@ fn ReceiveGoodsModal(
             return;
         }
         receipt_id.set(Uuid::new_v4());
+        unsettled.set(None);
         carrier.set(String::new());
         tracking.set(String::new());
         delivery_note.set(String::new());
@@ -759,6 +764,45 @@ fn ReceiveGoodsModal(
         let Some(detail) = po.get_untracked() else {
             return;
         };
+        let po_id = detail.id;
+        let send = move |req: ReceiveGoodsInput| {
+            unsettled.set(Some(req.clone()));
+            busy.set(true);
+            fb.clear();
+            spawn_api(
+                ctx,
+                move |client| async move { client.receive_goods(po_id, &req).await },
+                move |res| {
+                    let _ = set_alive(busy, false);
+                    match res {
+                        Ok(gr) => {
+                            let _ = set_alive(unsettled, None);
+                            on_booked.run((gr.id, gr.number));
+                        }
+                        // The server answered and booked nothing: the form can be changed.
+                        Err(
+                            err @ ApiError::Http {
+                                status: 400..=499, ..
+                            },
+                        ) => {
+                            let _ = set_alive(unsettled, None);
+                            fb.fail(err.user_message());
+                        }
+                        Err(err) => {
+                            fb.fail(format!(
+                                "{} The receipt may have been booked: book again to send the same \
+                                 receipt, which is not booked twice.",
+                                err.user_message()
+                            ));
+                        }
+                    }
+                },
+            );
+        };
+        if let Some(req) = unsettled.get_untracked() {
+            send(req);
+            return;
+        }
         let picked = location_choice.get_untracked();
         let Some((w_raw, l_raw)) = picked.split_once('|') else {
             fb.fail("Choose a destination location.");
@@ -842,22 +886,7 @@ fn ReceiveGoodsModal(
             notes: opt(notes),
             lines: line_inputs,
         };
-        let po_id = detail.id;
-        busy.set(true);
-        fb.clear();
-        spawn_api(
-            ctx,
-            move |client| async move { client.receive_goods(po_id, &req).await },
-            move |res| {
-                let _ = set_alive(busy, false);
-                match res {
-                    Ok(gr) => on_booked.run((gr.id, gr.number)),
-                    Err(err) => {
-                        fb.fail(err.user_message());
-                    }
-                }
-            },
-        );
+        send(req);
     });
 
     let footer = ViewFn::from(move || {
@@ -895,6 +924,12 @@ fn ReceiveGoodsModal(
         >
             <div class="tc-stack-md">
                 <FeedbackView fb prefix="po-receive" />
+                <fieldset
+                    class="tc-stack-md"
+                    style="border: none; padding: 0; margin: 0; min-width: 0;"
+                    data-target="po-receive-form"
+                    disabled=move || unsettled.with(Option::is_some)
+                >
 
                 <div class="tc-field">
                     <label class="tc-label" for="po-receive-location">"Destination location *"</label>
@@ -1015,6 +1050,7 @@ fn ReceiveGoodsModal(
                         }
                     }).collect_view()}
                 </div>
+                </fieldset>
             </div>
         </Modal>
     }
