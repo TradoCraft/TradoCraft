@@ -971,19 +971,12 @@ async fn update_ticket(
             ));
         }
     }
-    if let Some(owner) = input.owner_user_id {
-        let ok: bool = sqlx::query_scalar(
-            "SELECT EXISTS (SELECT 1 FROM core.user_companies WHERE user_id = $1 AND company_id = $2)",
-        )
-        .bind(owner)
-        .bind(user.company_id)
-        .fetch_one(&mut *tx)
-        .await?;
-        if !ok {
-            return Err(AppError::Validation(
-                "the owner is not a member of this company".into(),
-            ));
-        }
+    // A new owner must be able to work on the ticket; keeping the current one is not re-checked.
+    if let Some(owner) = input
+        .owner_user_id
+        .filter(|o| old.owner_user_id != Some(*o))
+    {
+        crate::collab::ensure_active_member(&mut tx, user.company_id, owner).await?;
     }
     sqlx::query(
         "UPDATE helpdesk.tickets SET subject = $2, priority = $3, category = $4, language = $5,

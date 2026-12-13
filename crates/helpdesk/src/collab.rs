@@ -395,7 +395,7 @@ async fn recipients_of(
     sqlx::query_as(
         "SELECT u.email, coalesce(u.language, c.default_language)::text AS language
          FROM core.users u
-         JOIN core.user_companies uc ON uc.user_id = u.id AND uc.company_id = $1
+         JOIN core.user_companies uc ON uc.user_id = u.id AND uc.company_id = $1 AND uc.active
          JOIN core.companies c ON c.id = uc.company_id
          WHERE u.id = ANY($2) AND u.active
          ORDER BY u.email",
@@ -406,8 +406,9 @@ async fn recipients_of(
     .await
 }
 
-/// Mails the watchers about a change, at most once per watcher and ticket per 10 minutes, and
-/// never the person who made the change (`actor`) or the users in `exclude`.
+/// Mails the watchers who are still active members of the company about a change, at most once
+/// per watcher and ticket per 10 minutes, and never the person who made the change (`actor`) or
+/// the users in `exclude`.
 pub async fn notify_watchers(
     conn: &mut PgConnection,
     company_id: Uuid,
@@ -421,6 +422,8 @@ pub async fn notify_watchers(
         "UPDATE helpdesk.ticket_watchers w SET last_notified_at = now()
          FROM core.users u, core.companies c
          WHERE w.ticket_id = $1 AND w.company_id = $2 AND u.id = w.user_id AND u.active AND c.id = w.company_id
+           AND EXISTS (SELECT 1 FROM core.user_companies uc
+                       WHERE uc.user_id = w.user_id AND uc.company_id = w.company_id AND uc.active)
            AND ($3::uuid IS NULL OR w.user_id <> $3) AND NOT (w.user_id = ANY($4))
            AND (w.last_notified_at IS NULL OR w.last_notified_at < now() - interval '10 minutes')
          RETURNING u.email, coalesce(u.language, c.default_language)::text",
@@ -514,14 +517,15 @@ async fn mail_users(
 // Checks
 // ---------------------------------------------------------------------------------------------
 
-async fn ensure_active_member(
+/// `Validation` unless the user's account and their membership of the company are both active.
+pub(crate) async fn ensure_active_member(
     conn: &mut PgConnection,
     company_id: Uuid,
     user_id: Uuid,
 ) -> AppResult<()> {
     let ok: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM core.user_companies uc JOIN core.users u ON u.id = uc.user_id
-                        WHERE uc.user_id = $1 AND uc.company_id = $2 AND u.active)",
+                        WHERE uc.user_id = $1 AND uc.company_id = $2 AND uc.active AND u.active)",
     )
     .bind(user_id)
     .bind(company_id)
