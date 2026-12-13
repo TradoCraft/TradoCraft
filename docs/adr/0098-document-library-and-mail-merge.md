@@ -53,7 +53,8 @@ modules `documents` and `mail_merge`); migrations `20270225000001_kb_documents.s
    `document_language`, foreign key to `kb.document_pdfs`). Library PDFs count towards the ten
    files per message, and the same variant cannot be attached twice.
 6. **Mail merge draft.** One saved draft per user and company (`crm.mail_merge_drafts`): a
-   published document revision, a subject and plain-text body per language, and an optional
+   published document revision approved for customers (`customer_shareable`, as in §5; preview
+   and confirm return 404 otherwise, and revoking approval blocks a later confirm), a subject and plain-text body per language, and an optional
    contact choice per customer. Subjects have no line breaks and at most 500 bytes; bodies at most
    32 000. `GET` and `PUT /customers/mail-merge` return the draft with a preview of the audience;
    a preview never queues mail.
