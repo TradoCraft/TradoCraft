@@ -60,7 +60,7 @@ The environment-backed `IMAP_*` mailbox is polled only when `active.is_empty()`,
 
 - Level: action_required · Reliability
 - Location: `scripts/backupctl:524-525`
-- Status: open
+- Status: fixed (02759cc)
 
 The database list for the full read is produced inside `for d in $(q ...)`. `set -e` does not stop the script when a command substitution in a `for` word list fails, so a failing query yields an empty loop, `ok` stays 1 and the backup is recorded as verified without a single `pg_dump`. Earlier queries against the same server make this unlikely, but the list should be read into a variable with its exit status checked, and an empty list treated as a failure.
 
