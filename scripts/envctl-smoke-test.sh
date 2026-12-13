@@ -64,13 +64,16 @@ export AUTH_MODE=dev
 # Parse the connection once for psql helpers (no password on the command line).
 # Connection settings for the psql helpers, assigned as plain data (no eval, no command line).
 _rest="${DATABASE_URL#*://}"
-_userinfo="${_rest%@*}"
+_rest="${_rest%%\?*}"
+_userinfo=""
+[[ "$_rest" == *@* ]] && _userinfo="${_rest%@*}"
 _hostport="${_rest##*@}"
 _hostport="${_hostport%%/*}"
-export PGUSER="${_userinfo%%:*}"
-export PGPASSWORD="${_userinfo#*:}"
-export PGHOST="${_hostport%%:*}"
-export PGPORT="${_hostport#*:}"
+[[ -n "$_userinfo" ]] && export PGUSER="${_userinfo%%:*}"
+[[ "$_userinfo" == *:* ]] && export PGPASSWORD="${_userinfo#*:}"
+[[ -n "${_hostport%%:*}" ]] && export PGHOST="${_hostport%%:*}"
+# Only a URL with a port sets one (postgresql://user@host/db uses the default port).
+[[ "$_hostport" == *:* ]] && export PGPORT="${_hostport#*:}"
 q() { psql -X -q -t -A -v ON_ERROR_STOP=1 -d "$1" -c "$2"; }
 
 echo "== source: an empty environment with the development seed =="
@@ -141,9 +144,10 @@ for _ in $(seq 1 60); do
 done
 check "API log shows the outbound safety banner" grep -q "OUTBOUND SAFETY" "$API_LOG"
 check "worker log shows the outbound safety banner" grep -q "OUTBOUND SAFETY" "$WORKER_LOG"
-check "worker ignored IMAP_HOST" grep -q "IMAP_HOST ignored" "$WORKER_LOG"
+check "worker never saw the shell's IMAP_HOST" grep -q "IMAP_HOST not set" "$WORKER_LOG"
 check "worker did not poll IMAP" bash -c "! grep -qi 'IMAP poll failed' '$WORKER_LOG'"
 check "worker writes mail to files" grep -q "MAIL_TRANSPORT=files" "$WORKER_LOG"
+check "worker inherited no IMAP_* or SMTP_* variable" bash -c "! tr '\\0' '\\n' </proc/$WORKER_PID/environ | grep -q '^IMAP_\\|^SMTP_'"
 
 echo "== isolation =="
 q smoke_clone "INSERT INTO crm.customers (id, code, name) VALUES (gen_random_uuid(), 'ONLYCLONE', 'Only in clone')"
@@ -159,9 +163,11 @@ check "a clone whose migration step fails is refused" bash -c "! ENVCTL_API_BIN=
 [[ "$(q postgres "SELECT count(*) FROM pg_database WHERE datname = 'smoke_nobin'")" == 0 ]] && pass "failed migration removed the restored target" || fail "restored target left behind"
 check "refuses an unsafe name" bash -c "! '$ENVCTL' clone smoke_src 'x; drop database postgres' --no-start"
 check "refuses cloning onto the source" bash -c "! '$ENVCTL' clone smoke_src smoke_src --no-start"
+check "refuses a password in --database-url" bash -c "! '$ENVCTL' --database-url postgresql://u:pw@127.0.0.1/x list"
 check "refuses kind live" bash -c "! '$ENVCTL' create-empty smoke_live --kind live --no-start"
 "$ENVCTL" register smoke_livereg --database smoke_src --kind live >/dev/null
 check "refuses to drop a live-registered environment" bash -c "! '$ENVCTL' drop smoke_livereg --yes"
+check "refuses to drop a database that is also registered as live" bash -c "! '$ENVCTL' drop smoke_src --yes"
 rm -f "$ENVCTL_DIR/registry/smoke_livereg.env"
 check "refuses to drop without confirmation" bash -c "! '$ENVCTL' drop smoke_clone </dev/null"
 
@@ -189,6 +195,7 @@ echo "== server identity =="
 cp "$ENVCTL_DIR/registry/smoke_anon.env" "$WORK/anon.env.bak"
 sed -i 's/^server=.*/server=other-host:1/' "$ENVCTL_DIR/registry/smoke_anon.env"
 check "refuses to drop an environment registered for another server" bash -c "! '$ENVCTL' drop smoke_anon --yes"
+check "refuses to clone an environment registered for another server" bash -c "! '$ENVCTL' clone smoke_anon smoke_xserver --no-start"
 cp "$WORK/anon.env.bak" "$ENVCTL_DIR/registry/smoke_anon.env"
 
 echo "== versions, status, drop =="
