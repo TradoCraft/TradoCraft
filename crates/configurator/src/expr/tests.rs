@@ -30,6 +30,13 @@ impl Host for TestHost {
     fn rows(&self, _: &str) -> Result<Value, String> {
         Ok(Value::List(vec![]))
     }
+    fn table_len(&self, table: &str) -> usize {
+        if table == "sizes" {
+            3_000
+        } else {
+            0
+        }
+    }
     fn product(&self, code: &str) -> Value {
         if code != "MOT-1" {
             return Value::Null;
@@ -249,6 +256,44 @@ fn the_step_budget_stops_runaway_formulas() {
 }
 
 #[test]
+fn table_and_list_work_counts_against_the_budget() {
+    // A lookup costs a step per table row (3 000 here), however small the formula.
+    let budget = Budget::new(5_000);
+    eval(
+        &parse("lookup('sizes', {n: 1})").unwrap(),
+        &env(),
+        &TestHost,
+        &budget,
+    )
+    .unwrap();
+    assert!(budget.used() > 3_000, "{}", budget.used());
+    let e = parse("sum(range(1, 3), i => lookup('sizes', {n: i}).size)").unwrap();
+    let err = eval(&e, &env(), &TestHost, &Budget::new(5_000)).unwrap_err();
+    assert!(err.message.contains("step budget"), "{err:?}");
+    // Reading a list held in a name costs a step per element.
+    let budget = Budget::new(5_000);
+    eval(&parse("items").unwrap(), &env(), &TestHost, &budget).unwrap();
+    assert_eq!(budget.used(), 1 + 3);
+}
+
+#[test]
+fn extreme_range_bounds_are_errors_not_panics() {
+    let min = "(-9223372036854775807 - 1)";
+    let max = "9223372036854775807";
+    for src in [
+        format!("range(0, {max})"),
+        format!("range({min}, {max})"),
+        format!("range({min}, 0)"),
+    ] {
+        assert!(run_err(&src).message.contains("at most"), "{src}");
+    }
+    assert_eq!(
+        run(&format!("range({max}, {max})")),
+        run(&format!("[{max}]"))
+    );
+}
+
+#[test]
 fn templates_interpolate_and_report_positions() {
     let t = Template::parse("DRV-{pad(a, 2)}{x < 3 ? 'L' : 'H'} {{raw}}").unwrap();
     let s = t
@@ -383,6 +428,20 @@ fn type_checker_reports_mistakes_with_positions() {
     assert!(e[0].message.contains("'not'"));
     let e = ty("map(items, a)").unwrap_err();
     assert!(e[0].message.contains("expected a function"), "{e:?}");
+    let e = ty("lookup('sizes', {}).size").unwrap_err();
+    assert!(e[0].message.contains("needs key(s) n"), "{e:?}");
+    for src in [
+        "range(1.5, 3)",
+        "chunks(10, 2.5)",
+        "pow(2, 0.5)",
+        "round(x, -1.5)",
+        "pad(name, 2.5)",
+    ] {
+        let e = ty(src).unwrap_err();
+        assert!(e[0].message.contains("whole number"), "{src}: {e:?}");
+    }
+    // A whole decimal is accepted, as the interpreter accepts it.
+    assert!(ty("range(1.0, 3)").is_ok());
     // Several mistakes are reported together.
     assert_eq!(ty("nope1 + nope2").unwrap_err().len(), 2);
     // An open environment accepts any name.

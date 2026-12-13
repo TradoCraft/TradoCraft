@@ -178,6 +178,11 @@ impl CompiledTable {
         }
     }
 
+    /// How many rows the table has (what a lookup in it scans).
+    pub fn row_count(&self) -> usize {
+        self.rows.len()
+    }
+
     pub fn rows_value(&self) -> Value {
         Value::List(self.rows.iter().cloned().map(Value::Record).collect())
     }

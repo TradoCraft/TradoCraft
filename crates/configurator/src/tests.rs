@@ -528,6 +528,25 @@ fn mini_lines(outputs: J, items: J) -> Vec<Line> {
 }
 
 #[test]
+fn merging_huge_quantities_is_an_error_not_a_panic() {
+    let rules = json!([{ "id": "m", "scope": "item", "code": "'A'", "merge_identical": true,
+        "quantity": "70000000000000000000000000000" }]);
+    let c = compile(&mini(rules)).unwrap_or_else(|e| panic!("{e:#?}"));
+    let e = evaluate(
+        &c,
+        &inputs(json!({"items": {"rows": [{}, {}]}})),
+        &Catalog::default(),
+    );
+    assert!(
+        e.issues.iter().any(|i| i.severity == Severity::Error
+            && i.code == "evaluation_error"
+            && i.message.contains("too large")),
+        "{:?}",
+        e.issues
+    );
+}
+
+#[test]
 fn output_rules_for_each_merge_children_and_percent() {
     // for_each over chunks: one line per board.
     let lines = mini_lines(
