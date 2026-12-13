@@ -59252,7 +59252,8 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "Empty when the caller may not see the report (another user's private report)."
           },
           "send_time": {
             "type": "string",

@@ -50,7 +50,10 @@ leaves the application, possibly to an outside address, so it must not become a 
 * **Failures.** A refusal (the owner lost access, the report was deleted, more rows than the export limit,
   PDF over 2 000 rows, Typst failed) queues nothing, is stored as `last_status = failed` with the reason,
   audited, and the schedule moves on to its next time: it is **not** retried every pass and not
-  switched off. Database errors are not recorded; the transaction rolls back and the next pass retries.
+  switched off. Any other error (database, blob store) rolls the run back; it is then recorded in a
+  new transaction with a generic reason (the details go to the worker log) and the schedule moves on
+  to its next time too, so one schedule that keeps failing cannot hold back the ones due after it.
+  When recording fails as well (the database is down), the pass ends and the next pass retries.
   There is no failure mail; the app shows the reason on the schedule.
 * **Endpoints** (tag `reports`): `GET/POST /report-schedules`, `PUT/DELETE /report-schedules/{id}`, and
   `POST /report-schedules/{id}/send` (builds and queues the mail now, with the owner's permissions, without

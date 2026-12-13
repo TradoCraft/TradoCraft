@@ -14,22 +14,24 @@ const PENDING_UPLOAD_DAYS: i32 = 1;
 /// deleted file is removed by the blob sweep.
 pub async fn remove_orphans(db: &PgPool) -> Result<u64, sqlx::Error> {
     let mut removed = 0;
-    let mut released: Vec<Uuid> = Vec::new();
     for kind in RecordKind::ALL {
         let table = kind.table();
-        // The links first, so the files they held can be released.
+        // The links first, so the files they held can be released. Links and files go in one
+        // transaction: a link deleted on its own would leave a file no later pass can find.
         let sql = format!(
             "DELETE FROM chatter.message_files c
              WHERE c.record_kind = $1
                AND NOT EXISTS (SELECT 1 FROM {table} r WHERE r.id = c.record_id)
              RETURNING c.file_id"
         );
+        let mut tx = db.begin().await?;
         let ids: Vec<Uuid> = sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
             .bind(kind.as_str())
-            .fetch_all(db)
+            .fetch_all(&mut *tx)
             .await?;
+        release_files(&mut tx, &ids).await?;
+        tx.commit().await?;
         removed += ids.len() as u64;
-        released.extend(ids);
         for chatter_table in ["messages", "activities", "followers"] {
             let sql = format!(
                 "DELETE FROM chatter.{chatter_table} c
@@ -43,20 +45,18 @@ pub async fn remove_orphans(db: &PgPool) -> Result<u64, sqlx::Error> {
                 .rows_affected();
         }
     }
+    let mut tx = db.begin().await?;
     let stale: Vec<Uuid> = sqlx::query_scalar(
         "DELETE FROM chatter.message_files
          WHERE message_id IS NULL AND created_at < now() - make_interval(days => $1)
          RETURNING file_id",
     )
     .bind(PENDING_UPLOAD_DAYS)
-    .fetch_all(db)
+    .fetch_all(&mut *tx)
     .await?;
+    release_files(&mut tx, &stale).await?;
+    tx.commit().await?;
     removed += stale.len() as u64;
-    released.extend(stale);
-    if !released.is_empty() {
-        let mut conn = db.acquire().await?;
-        release_files(&mut conn, &released).await?;
-    }
     Ok(removed)
 }
 

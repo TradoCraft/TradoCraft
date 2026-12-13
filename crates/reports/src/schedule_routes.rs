@@ -29,6 +29,7 @@ pub struct ReportSchedule {
     /// `custom` (a saved report of the report builder) or `helpdesk` (a table of the helpdesk report).
     pub source: String,
     pub report_id: Option<Uuid>,
+    /// Empty when the caller may not see the report (another user's private report).
     pub report_name: Option<String>,
     pub helpdesk: Option<HelpdeskReportSpec>,
     /// daily | weekly | monthly
@@ -119,14 +120,21 @@ struct Row {
     updated_at: DateTime<Utc>,
 }
 
-const SELECT: &str =
-    "SELECT s.id, s.name, s.source, s.report_id, r.name AS report_name, s.helpdesk,
-        s.frequency, s.weekday, s.day_of_month, s.send_time, s.time_zone, s.format, s.user_ids,
-        s.addresses, s.active, s.owner_id, u.display_name AS owner_name, s.next_run_at,
-        s.last_run_at, s.last_status, s.last_error, s.created_at, s.updated_at
-    FROM reports.schedules s
-    JOIN core.users u ON u.id = s.owner_id
-    LEFT JOIN reports.reports r ON r.id = s.report_id";
+/// The schedules as `viewer` (an SQL parameter, the caller's user id) may see them: the name of a
+/// report is only shown when the caller may see that report (their own, or shared), as in
+/// `/custom-reports`.
+fn select(viewer: &str) -> String {
+    format!(
+        "SELECT s.id, s.name, s.source, s.report_id,
+            CASE WHEN r.shared OR r.owner_id = {viewer} THEN r.name END AS report_name, s.helpdesk,
+            s.frequency, s.weekday, s.day_of_month, s.send_time, s.time_zone, s.format, s.user_ids,
+            s.addresses, s.active, s.owner_id, u.display_name AS owner_name, s.next_run_at,
+            s.last_run_at, s.last_status, s.last_error, s.created_at, s.updated_at
+        FROM reports.schedules s
+        JOIN core.users u ON u.id = s.owner_id
+        LEFT JOIN reports.reports r ON r.id = s.report_id"
+    )
+}
 
 impl From<Row> for ReportSchedule {
     fn from(r: Row) -> Self {
@@ -158,16 +166,34 @@ impl From<Row> for ReportSchedule {
     }
 }
 
-async fn load(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<ReportSchedule> {
+async fn load(conn: &mut PgConnection, user: &CurrentUser, id: Uuid) -> AppResult<ReportSchedule> {
     let row: Row = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "{SELECT} WHERE s.id = $1 AND s.company_id = $2"
+        "{} WHERE s.id = $1 AND s.company_id = $2",
+        select("$3")
     )))
     .bind(id)
-    .bind(company_id)
+    .bind(user.company_id)
+    .bind(user.user_id)
     .fetch_optional(conn)
     .await?
     .ok_or(AppError::NotFound("report schedule"))?;
     Ok(row.into())
+}
+
+/// `load` with the schedule row locked, so the owner check holds until the write: an admin taking
+/// the schedule over meanwhile makes the former owner's request wait and then fail the check.
+async fn load_locked(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    id: Uuid,
+) -> AppResult<ReportSchedule> {
+    sqlx::query("SELECT 1 FROM reports.schedules WHERE id = $1 AND company_id = $2 FOR UPDATE")
+        .bind(id)
+        .bind(user.company_id)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(AppError::NotFound("report schedule"))?;
+    load(conn, user, id).await
 }
 
 fn is_admin(user: &CurrentUser) -> bool {
@@ -397,9 +423,11 @@ async fn list_schedules(
 ) -> AppResult<Json<Vec<ReportSchedule>>> {
     user.require(Permission::ReportsSchedule)?;
     let rows: Vec<Row> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "{SELECT} WHERE s.company_id = $1 ORDER BY lower(s.name), s.id"
+        "{} WHERE s.company_id = $1 ORDER BY lower(s.name), s.id",
+        select("$2")
     )))
     .bind(user.company_id)
+    .bind(user.user_id)
     .fetch_all(&state.db)
     .await?;
     Ok(Json(rows.into_iter().map(Into::into).collect()))
@@ -452,7 +480,7 @@ async fn create_schedule(
             "format": input.format, "recipients": input.user_ids.len() + p.addresses.len() }),
     )
     .await?;
-    let schedule = load(&mut tx, user.company_id, id).await?;
+    let schedule = load(&mut tx, &user, id).await?;
     tx.commit().await?;
     Ok((StatusCode::CREATED, Json(schedule)))
 }
@@ -468,7 +496,7 @@ async fn update_schedule(
 ) -> AppResult<Json<ReportSchedule>> {
     user.require(Permission::ReportsSchedule)?;
     let mut tx = state.db.begin().await?;
-    let existing = load(&mut tx, user.company_id, id).await?;
+    let existing = load_locked(&mut tx, &user, id).await?;
     if existing.owner_id != user.user_id && !is_admin(&user) {
         return Err(AppError::Forbidden(
             "only the owner or an admin can change a schedule".into(),
@@ -519,7 +547,7 @@ async fn update_schedule(
             serde_json::json!({ "name": existing.name, "active": false }),
         )
         .await?;
-        let schedule = load(&mut tx, user.company_id, id).await?;
+        let schedule = load(&mut tx, &user, id).await?;
         tx.commit().await?;
         return Ok(Json(schedule));
     }
@@ -563,7 +591,7 @@ async fn update_schedule(
             "recipients": input.user_ids.len() + p.addresses.len() }),
     )
     .await?;
-    let schedule = load(&mut tx, user.company_id, id).await?;
+    let schedule = load(&mut tx, &user, id).await?;
     tx.commit().await?;
     Ok(Json(schedule))
 }
@@ -578,7 +606,7 @@ async fn delete_schedule(
 ) -> AppResult<StatusCode> {
     user.require(Permission::ReportsSchedule)?;
     let mut tx = state.db.begin().await?;
-    let existing = load(&mut tx, user.company_id, id).await?;
+    let existing = load_locked(&mut tx, &user, id).await?;
     if existing.owner_id != user.user_id && !is_admin(&user) {
         return Err(AppError::Forbidden(
             "only the owner or an admin can delete a schedule".into(),
@@ -615,7 +643,7 @@ async fn send_schedule(
 ) -> AppResult<Json<SendNowResult>> {
     user.require(Permission::ReportsSchedule)?;
     let mut tx = state.db.begin().await?;
-    let existing = load(&mut tx, user.company_id, id).await?;
+    let existing = load_locked(&mut tx, &user, id).await?;
     if existing.owner_id != user.user_id && !is_admin(&user) {
         return Err(AppError::Forbidden(
             "only the owner or an admin can send a schedule".into(),

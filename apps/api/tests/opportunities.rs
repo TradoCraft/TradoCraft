@@ -232,3 +232,44 @@ async fn pipeline_reports_every_stage_with_weighted_value(db: PgPool) {
     .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 }
+
+/// Two stage changes at once: the second waits for the first and records the stage the first
+/// one set as its `from`, not the stage it saw before the first committed.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_stage_change_records_the_stage_a_concurrent_one_set(db: PgPool) {
+    let app = setup(db.clone()).await;
+    // A concurrent stage change holds the row: qualified -> proposal.
+    let mut holder = db.begin().await.unwrap();
+    sqlx::query("UPDATE crm.opportunities SET stage = 'proposal' WHERE id = $1::uuid")
+        .bind(OPP_ALPHA)
+        .execute(&mut *holder)
+        .await
+        .unwrap();
+    let change = tokio::spawn({
+        let app = app.clone();
+        async move {
+            call(
+                &app,
+                SALES,
+                Method::POST,
+                &format!("/api/v1/opportunities/{OPP_ALPHA}/stage"),
+                Some(json!({ "stage": "negotiation" })),
+            )
+            .await
+        }
+    });
+    common::wait_for_blocked(&db, 1).await;
+    holder.commit().await.unwrap();
+    let (status, o) = change.await.unwrap();
+    assert_eq!(status, StatusCode::OK, "{o}");
+    let from: String = sqlx::query_scalar(
+        "SELECT data->>'from' FROM audit.events
+         WHERE entity = 'opportunity' AND entity_id = $1::uuid AND action = 'stage_changed'
+         ORDER BY id DESC LIMIT 1",
+    )
+    .bind(OPP_ALPHA)
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!(from, "proposal");
+}

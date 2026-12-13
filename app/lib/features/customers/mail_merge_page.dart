@@ -49,7 +49,7 @@ class _MailMergePageState extends ConsumerState<MailMergePage> {
   Future<List<int>> _publishedRevisions(String id) async {
     final detail = await ref.read(apiProvider).kb.getKbDocument(id: id);
     return detail.pdfs
-        .where((p) => p.published)
+        .where((p) => p.published && p.customerShareable)
         .map((p) => p.revision)
         .toSet()
         .toList()
@@ -60,7 +60,7 @@ class _MailMergePageState extends ConsumerState<MailMergePage> {
     try {
       final api = ref.read(apiProvider);
       final dio = ref.read(dioProvider);
-      final documents = await api.kb.listKbDocuments();
+      final documents = await api.kb.listKbDocuments(customerShareable: true);
       final response = await dio.get<Map<String, dynamic>>(_path);
       final history = await dio.get<List<dynamic>>('$_path/history');
       if (!mounted) return;

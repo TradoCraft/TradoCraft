@@ -231,8 +231,14 @@ fn chart(lang: &str, def: &ReportDefinition, result: &ReportRunResult) -> Option
         })
         .collect();
     let max = values.iter().map(|(_, v)| *v).fold(0.0, f64::max);
-    // Shares are of the whole result, not only of the groups that are drawn.
+    // Shares are of the whole result, not only of the groups that are drawn. With a negative
+    // value there is no meaningful share of a whole, so none are shown (the bars are drawn from
+    // zero; a negative one stays empty next to its signed value).
     let sum: f64 = result.rows.iter().map(value_of).sum();
+    let any_negative = result
+        .rows
+        .iter()
+        .any(|r| r[yi].as_f64().is_some_and(|v| v < 0.0));
     let omitted = result.rows.len().saturating_sub(MAX_BARS);
     let bars = values
         .into_iter()
@@ -245,7 +251,7 @@ fn chart(lang: &str, def: &ReportDefinition, result: &ReportRunResult) -> Option
             } else {
                 0.0
             },
-            share: if ch.kind == ReportChartKind::Pie && sum > 0.0 {
+            share: if ch.kind == ReportChartKind::Pie && sum > 0.0 && !any_negative {
                 format!("{:.1} %", v / sum * 100.0).replace('.', ",")
             } else {
                 String::new()
@@ -533,6 +539,21 @@ mod tests {
         r.rows = vec![vec![json!("x"), json!(0)], vec![json!("y"), json!(-5)]];
         let c = chart("en", &d, &r).unwrap();
         assert!(c.bars.iter().all(|b| b.pct == 0.0 && b.share.is_empty()));
+    }
+
+    #[test]
+    fn a_pie_with_a_negative_value_shows_no_shares() {
+        let (d, mut r) = grouped_result();
+        r.rows = vec![
+            vec![json!("x"), json!(10)],
+            vec![json!("y"), json!(-5)],
+            vec![json!("z"), json!(20)],
+        ];
+        let c = chart("en", &d, &r).unwrap();
+        assert!(c.bars.iter().all(|b| b.share.is_empty()), "{:?}", c.bars);
+        let pct: Vec<f64> = c.bars.iter().map(|b| b.pct).collect();
+        assert_eq!(pct, [50.0, 0.0, 100.0]);
+        assert_eq!(c.bars[1].text, "-5");
     }
 
     #[test]

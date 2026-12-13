@@ -191,6 +191,22 @@ async fn load(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<
     .ok_or(AppError::NotFound("opportunity"))
 }
 
+/// Loads the opportunity with its row locked, so a stage change reads the stage it replaces after
+/// any concurrent change has committed (the history's `from` is then never stale).
+async fn load_locked(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    id: Uuid,
+) -> AppResult<Opportunity> {
+    sqlx::query("SELECT 1 FROM crm.opportunities WHERE id = $1 AND company_id = $2 FOR UPDATE")
+        .bind(id)
+        .bind(company_id)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(AppError::NotFound("opportunity"))?;
+    load(conn, company_id, id).await
+}
+
 fn validate_probability(p: Option<i16>) -> AppResult<()> {
     match p {
         Some(p) if !(0..=100).contains(&p) => Err(AppError::Validation(
@@ -286,7 +302,7 @@ pub async fn link_quotation(
     opportunity_id: Uuid,
     customer_id: Uuid,
 ) -> AppResult<()> {
-    let opp = load(conn, user.company_id, opportunity_id).await?;
+    let opp = load_locked(conn, user.company_id, opportunity_id).await?;
     let stage = OpportunityStage::parse(&opp.stage).unwrap_or(OpportunityStage::Lead);
     if stage.is_closed() {
         return Err(AppError::Conflict(format!(
@@ -312,7 +328,7 @@ pub async fn mark_won(
     user: &CurrentUser,
     opportunity_id: Uuid,
 ) -> AppResult<()> {
-    let opp = load(conn, user.company_id, opportunity_id).await?;
+    let opp = load_locked(conn, user.company_id, opportunity_id).await?;
     if opp.stage != "won" {
         set_stage(conn, user, &opp, OpportunityStage::Won, None, None).await?;
     }
@@ -619,7 +635,7 @@ async fn change_stage(
 ) -> AppResult<Json<Opportunity>> {
     user.require(Permission::OpportunitiesWrite)?;
     let mut tx = state.db.begin().await?;
-    let current = load(&mut tx, user.company_id, id).await?;
+    let current = load_locked(&mut tx, user.company_id, id).await?;
     set_stage(
         &mut tx,
         &user,
