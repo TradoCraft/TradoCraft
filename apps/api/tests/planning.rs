@@ -1146,3 +1146,120 @@ async fn board_backlog_lists_open_jobs_without_schedule_or_technician(db: PgPool
         StatusCode::UNPROCESSABLE_ENTITY
     );
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_second_planner_booking_the_same_technician_waits_and_sees_the_first_job(db: PgPool) {
+    let app = setup(db.clone()).await;
+    office_hours(&app).await;
+    let first = new_job(&app, "First").await;
+    let second = new_job(&app, "Second").await;
+    // Another planner is booking Tom on the first job and has not committed yet.
+    let tom: uuid::Uuid = TOM.parse().unwrap();
+    let mut tx = db.begin().await.unwrap();
+    tradocraft_planning::lock_technicians(&mut tx, &[tom])
+        .await
+        .unwrap();
+    sqlx::query(
+        "UPDATE field.jobs SET scheduled_start = '2026-11-09T08:00:00Z', scheduled_end = '2026-11-09T09:00:00Z'
+         WHERE id = $1::uuid",
+    )
+    .bind(&first)
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    tradocraft_planning::set_technicians(&mut tx, first.parse().unwrap(), &[tom])
+        .await
+        .unwrap();
+    let task = {
+        let app = app.clone();
+        tokio::spawn(async move {
+            schedule(
+                &app,
+                &second,
+                "",
+                slot("2026-11-09T08:30:00Z", "2026-11-09T09:30:00Z", &[TOM]),
+            )
+            .await
+        })
+    };
+    common::wait_for_blocked(&db, 1).await;
+    tx.commit().await.unwrap();
+    let (s, e) = task.await.unwrap();
+    assert_eq!(s, StatusCode::CONFLICT, "{e}");
+    assert!(e.to_string().contains("double_booked"), "{e}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_job_assigned_to_a_colleague_without_the_technician_role_has_a_lane(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let sales = "00000000-0000-7000-8000-000000000102";
+    let job = new_job(&app, "Demo at the customer").await;
+    let (s, r) = schedule(
+        &app,
+        &job,
+        "?force=true",
+        slot("2026-11-09T08:00:00Z", "2026-11-09T09:00:00Z", &[sales]),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    let (s, b) = get(
+        &app,
+        DISPATCHER,
+        "planning/board?from=2026-11-09&to=2026-11-13",
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{b}");
+    let lanes: Vec<&str> = b["technicians"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["user_id"].as_str().unwrap())
+        .collect();
+    assert!(lanes.contains(&TOM), "technicians first: {lanes:?}");
+    assert!(lanes.contains(&sales), "{lanes:?}");
+    assert_eq!(*lanes.last().unwrap(), sales);
+    assert!(b["jobs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|j| j["id"] == job.as_str()));
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn suggestions_keep_their_length_on_the_night_the_clocks_change(db: PgPool) {
+    let app = setup(db.clone()).await;
+    // Sunday 28 March 2027: in Brussels the clocks go from 02:00 to 03:00.
+    let (s, b) = put(
+        &app,
+        ADMIN,
+        "planning/working-hours",
+        json!({ "slots": [{ "weekday": 7, "start_time": "02:45", "end_time": "04:00" }] }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{b}");
+    let (s, st) = put(&app, ADMIN, "planning/settings", json!({ "travel_buffer_minutes": 15, "default_job_minutes": 30, "timezone": "Europe/Brussels" })).await;
+    assert_eq!(s, StatusCode::OK, "{st}");
+    let job = new_job(&app, "Night shift").await;
+    let (s, r) = get(
+        &app,
+        DISPATCHER,
+        &format!("planning/suggestions/{job}?from=2027-03-28&to=2027-03-28"),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    let first = &r.as_array().unwrap()[0];
+    let start: chrono::DateTime<chrono::Utc> =
+        serde_json::from_value(first["scheduled_start"].clone()).unwrap();
+    let end: chrono::DateTime<chrono::Utc> =
+        serde_json::from_value(first["scheduled_end"].clone()).unwrap();
+    assert_eq!(end - start, chrono::Duration::minutes(30), "{first}");
+    // The suggestion can be scheduled as it is.
+    let (s, e) = schedule(
+        &app,
+        &job,
+        "",
+        json!({ "scheduled_start": start, "scheduled_end": end, "technician_ids": [TOM] }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{e}");
+}

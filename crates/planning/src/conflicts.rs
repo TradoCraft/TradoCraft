@@ -101,7 +101,7 @@ impl Conflict {
 }
 
 /// The last calendar day a job touches (a job ending exactly at midnight stays on the day before).
-fn last_day(start: NaiveDateTime, end: NaiveDateTime) -> NaiveDate {
+pub(crate) fn last_day(start: NaiveDateTime, end: NaiveDateTime) -> NaiveDate {
     if end > start && end.time() == NaiveTime::MIN {
         end.date() - Duration::days(1)
     } else {

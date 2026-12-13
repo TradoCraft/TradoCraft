@@ -267,6 +267,7 @@ pub struct Board {
     pub from: NaiveDate,
     pub to: NaiveDate,
     pub settings: Settings,
+    /// Users with the technician role, then anyone else assigned to a job of the period.
     pub technicians: Vec<BoardTechnician>,
     /// The skills catalogue (for filters).
     pub skills: Vec<Skill>,
@@ -309,7 +310,37 @@ async fn get_board(
     let from = midnight_utc(&mut conn, &tz, p.from).await?;
     let to = midnight_utc(&mut conn, &tz, p.to + Duration::days(1)).await?;
 
-    let techs = technicians(&mut conn, cid).await?;
+    let jobs: Vec<BoardJob> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "{BOARD_SELECT} WHERE j.company_id = $1 AND j.status <> 'cancelled' AND j.scheduled_start IS NOT NULL
+           AND j.scheduled_start < $3 AND coalesce(j.scheduled_end, j.scheduled_start + make_interval(mins => $4)) > $2
+           AND EXISTS (SELECT 1 FROM field.job_technicians t WHERE t.job_id = j.id)
+         ORDER BY j.scheduled_start, j.number"
+    )))
+    .bind(cid)
+    .bind(from)
+    .bind(to)
+    .bind(settings.default_job_minutes)
+    .fetch_all(&mut *conn)
+    .await?;
+    // Anyone else assigned to a job of the period (a colleague without the technician role, or
+    // one who lost it) gets a lane too, so the job does not vanish from both lanes and backlog.
+    let mut techs = technicians(&mut conn, cid).await?;
+    let mut others: Vec<Uuid> = jobs
+        .iter()
+        .flat_map(|j| j.technician_ids.iter().copied())
+        .filter(|u| !techs.iter().any(|t| t.id == *u))
+        .collect();
+    others.sort();
+    others.dedup();
+    if !others.is_empty() {
+        let extra: Vec<TechRow> = sqlx::query_as(
+            "SELECT id, display_name FROM core.users WHERE id = ANY($1) ORDER BY display_name, id",
+        )
+        .bind(&others)
+        .fetch_all(&mut *conn)
+        .await?;
+        techs.extend(extra);
+    }
     let hours: Vec<TechnicianHours> = sqlx::query_as(
         "SELECT id, user_id, weekday, start_time, end_time FROM planning.working_hours
          WHERE company_id = $1 ORDER BY weekday, start_time",
@@ -402,18 +433,6 @@ async fn get_board(
         })
         .collect();
 
-    let jobs: Vec<BoardJob> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "{BOARD_SELECT} WHERE j.company_id = $1 AND j.status <> 'cancelled' AND j.scheduled_start IS NOT NULL
-           AND j.scheduled_start < $3 AND coalesce(j.scheduled_end, j.scheduled_start + make_interval(mins => $4)) > $2
-           AND EXISTS (SELECT 1 FROM field.job_technicians t WHERE t.job_id = j.id)
-         ORDER BY j.scheduled_start, j.number"
-    )))
-    .bind(cid)
-    .bind(from)
-    .bind(to)
-    .bind(settings.default_job_minutes)
-    .fetch_all(&mut *conn)
-    .await?;
     let backlog: Vec<BoardJob> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "{BOARD_SELECT} WHERE j.company_id = $1 AND j.status = 'planned'
            AND (j.scheduled_start IS NULL OR NOT EXISTS (SELECT 1 FROM field.job_technicians t WHERE t.job_id = j.id))
@@ -433,6 +452,105 @@ async fn get_board(
         jobs,
         backlog,
     }))
+}
+
+// ---------------------------------------------------------------------------------------------
+// Booking technicians (shared with the job form of the field module)
+// ---------------------------------------------------------------------------------------------
+
+/// Takes the booking lock of each technician, in id order, until the transaction ends. Every
+/// path that gives technicians an appointment (the board, the job form) takes it after locking
+/// the job row and before reading the technicians' calendars, so two plans for the same
+/// technician run one after the other and the second sees the first one's job.
+pub async fn lock_technicians(conn: &mut PgConnection, ids: &[Uuid]) -> AppResult<()> {
+    let mut ids = ids.to_vec();
+    ids.sort();
+    ids.dedup();
+    for id in ids {
+        sqlx::query(
+            "SELECT pg_advisory_xact_lock(hashtextextended('planning.technician:' || $1::text, 0))",
+        )
+        .bind(id)
+        .execute(&mut *conn)
+        .await?;
+    }
+    Ok(())
+}
+
+/// Replaces the technicians of a job.
+pub async fn set_technicians(conn: &mut PgConnection, job_id: Uuid, ids: &[Uuid]) -> AppResult<()> {
+    sqlx::query("DELETE FROM field.job_technicians WHERE job_id = $1")
+        .bind(job_id)
+        .execute(&mut *conn)
+        .await?;
+    let mut unique = ids.to_vec();
+    unique.sort();
+    unique.dedup();
+    for u in unique {
+        sqlx::query("INSERT INTO field.job_technicians (job_id, user_id) VALUES ($1, $2)")
+            .bind(job_id)
+            .bind(u)
+            .execute(&mut *conn)
+            .await?;
+    }
+    Ok(())
+}
+
+/// The conflicts of giving job `job_id` the appointment `start`..`end` (the default job length
+/// when there is no end) with `technicians`, see [`conflicts::detect`]. Takes the technicians'
+/// booking locks first ([`lock_technicians`]), so the answer stays true until the caller commits.
+pub async fn booking_conflicts(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    job_id: Uuid,
+    start: DateTime<Utc>,
+    end: Option<DateTime<Utc>>,
+    technicians: &[Uuid],
+) -> AppResult<Vec<Conflict>> {
+    lock_technicians(conn, technicians).await?;
+    let settings = load_settings(conn, company_id).await?;
+    let tz = settings.timezone.clone();
+    let end = end.unwrap_or(start + Duration::minutes(i64::from(settings.default_job_minutes)));
+    let local_start = local_of(conn, &tz, start).await?;
+    let local_end = local_of(conn, &tz, end).await?;
+    let required: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT skill_id FROM field.job_required_skills WHERE job_id = $1 ORDER BY skill_id",
+    )
+    .bind(job_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let calendars = load_calendars(
+        conn,
+        company_id,
+        &settings,
+        technicians,
+        start,
+        end,
+        Some(job_id),
+    )
+    .await?;
+    Ok(detect(
+        &Candidate {
+            start: local_start,
+            end: local_end,
+            required_skills: &required,
+        },
+        i64::from(settings.travel_buffer_minutes),
+        &calendars,
+    ))
+}
+
+/// The 409 for a booking with errors among its conflicts.
+pub fn refusal(found: &[Conflict]) -> AppError {
+    let keys: Vec<&str> = found
+        .iter()
+        .filter(|c| c.severity == conflicts::Severity::Error)
+        .map(|c| c.message_key.as_str())
+        .collect();
+    AppError::Conflict(format!(
+        "scheduling conflicts: {}; confirm with force",
+        keys.join(", ")
+    ))
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -523,35 +641,15 @@ async fn schedule_job(
         calendar::ensure_member(&mut tx, cid, *t).await?;
     }
 
-    let settings = load_settings(&mut tx, cid).await?;
-    let tz = settings.timezone.clone();
-    let start = local_of(&mut tx, &tz, input.scheduled_start).await?;
-    let end = local_of(&mut tx, &tz, input.scheduled_end).await?;
-    let required: Vec<Uuid> = sqlx::query_scalar(
-        "SELECT skill_id FROM field.job_required_skills WHERE job_id = $1 ORDER BY skill_id",
-    )
-    .bind(id)
-    .fetch_all(&mut *tx)
-    .await?;
-    let calendars = load_calendars(
+    let found = booking_conflicts(
         &mut tx,
         cid,
-        &settings,
-        &techs,
+        id,
         input.scheduled_start,
-        input.scheduled_end,
-        Some(id),
+        Some(input.scheduled_end),
+        &techs,
     )
     .await?;
-    let found = detect(
-        &Candidate {
-            start,
-            end,
-            required_skills: &required,
-        },
-        i64::from(settings.travel_buffer_minutes),
-        &calendars,
-    );
     if p.dry_run {
         return Ok(Json(ScheduleResult {
             applied: false,
@@ -560,23 +658,18 @@ async fn schedule_job(
         }));
     }
     if has_errors(&found) && !p.force {
-        let keys: Vec<&str> = found
-            .iter()
-            .filter(|c| c.severity == conflicts::Severity::Error)
-            .map(|c| c.message_key.as_str())
-            .collect();
-        return Err(AppError::Conflict(format!(
-            "scheduling conflicts: {}; confirm with force",
-            keys.join(", ")
-        )));
+        return Err(refusal(&found));
     }
+    let tz = load_settings(&mut tx, cid).await?.timezone;
+    let start = local_of(&mut tx, &tz, input.scheduled_start).await?;
+    let end = local_of(&mut tx, &tz, input.scheduled_end).await?;
 
     let before: Vec<Uuid> =
         sqlx::query_scalar("SELECT user_id FROM field.job_technicians WHERE job_id = $1")
             .bind(id)
             .fetch_all(&mut *tx)
             .await?;
-    tradocraft_fieldservice::set_technicians(&mut tx, id, &techs).await?;
+    set_technicians(&mut tx, id, &techs).await?;
     sqlx::query("UPDATE field.jobs SET scheduled_start = $2, scheduled_end = $3, updated_at = now() WHERE id = $1")
         .bind(id)
         .bind(input.scheduled_start)
@@ -720,11 +813,14 @@ async fn suggestions(
     let names: HashMap<Uuid, String> = techs.into_iter().map(|t| (t.id, t.display_name)).collect();
     let mut out = Vec::new();
     for s in found {
+        // Only the start is converted: on the night the clocks change, converting the end on its
+        // own would make the slot an hour longer or shorter, or end it before it starts.
+        let start = utc_of(&mut conn, &tz, s.start).await?;
         out.push(SuggestionOut {
             technician_id: s.technician_id,
             technician_name: names.get(&s.technician_id).cloned().unwrap_or_default(),
-            scheduled_start: utc_of(&mut conn, &tz, s.start).await?,
-            scheduled_end: utc_of(&mut conn, &tz, s.end).await?,
+            scheduled_start: start,
+            scheduled_end: start + (s.end - s.start),
             missing_skill_ids: s.missing_skills,
             slack_minutes: s.slack_minutes,
         });
