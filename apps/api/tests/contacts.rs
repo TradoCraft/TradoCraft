@@ -559,6 +559,34 @@ async fn an_unknown_or_ambiguous_caller_is_not_guessed(db: PgPool) {
     .await;
     assert_eq!(t["ticket"]["contact_id"], who);
     assert_eq!(t["ticket"]["customer_id"], ALPHA);
+
+    // A number that belongs to a person at another customer: the chosen customer wins, and
+    // that person is not taken for the caller.
+    let (status, t) = post(
+        &app,
+        SUPPORT,
+        "/api/v1/helpdesk/calls",
+        json!({
+            "direction": "in", "phone_number": "+32 478 00 00 44", "customer_id": ALPHA,
+            "summary": "Called from a borrowed phone."
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{t}");
+    assert_eq!(t["ticket"]["customer_id"], ALPHA);
+    assert_eq!(t["ticket"]["contact_id"], Value::Null);
+    // An explicitly chosen person of another customer is still refused.
+    let (status, _) = post(
+        &app,
+        SUPPORT,
+        "/api/v1/helpdesk/calls",
+        json!({
+            "direction": "in", "phone_number": "+32 478 00 00 44", "customer_id": ALPHA,
+            "contact_id": LUC, "summary": "Luc for Alpha?"
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]

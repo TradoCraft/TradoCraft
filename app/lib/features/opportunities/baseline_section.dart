@@ -654,6 +654,7 @@ class _BaselineQuickEditDialogState
       // outside it pops null): reopening the item then edits the current version.
       if (isRecordChangedError(e) && mounted) {
         ref.invalidate(_baselineProvider(widget.opportunityId));
+        ref.invalidate(productMatchesProvider);
       }
       if (mounted) {
         setState(() {
@@ -851,6 +852,7 @@ class _BaselineItemDialogState extends ConsumerState<BaselineItemDialog> {
       // outside it pops null): reopening the item then edits the current version.
       if (isRecordChangedError(e) && mounted) {
         ref.invalidate(_baselineProvider(widget.opportunityId));
+        ref.invalidate(productMatchesProvider);
       }
       if (mounted) {
         setState(() {

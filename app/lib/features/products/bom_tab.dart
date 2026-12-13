@@ -427,6 +427,8 @@ class _BomTabState extends ConsumerState<BomTab> {
       return activated;
     });
     if (activated && mounted) {
+      // An explosion still under way was computed for the revision active before.
+      _explodeGeneration++;
       _explosion = null;
       await _load(select: bomId);
     }

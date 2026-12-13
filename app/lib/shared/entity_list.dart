@@ -220,6 +220,10 @@ class EntityListState<T> extends State<EntityList<T>> {
   /// How far the server's own order has been read: the offset of the next page. Kept apart from
   /// [_items], which can also hold rows retained from before a refresh (see [_withTail]).
   int _serverOffset = 0;
+
+  /// How many of the last [_items] are that retained tail: rows no server page has confirmed
+  /// since the refresh. Pages are placed before it, in the server's order.
+  int _tailLength = 0;
   int _total = 0;
   bool _loading = false;
   String? _error;
@@ -543,20 +547,29 @@ class EntityListState<T> extends State<EntityList<T>> {
     }
   }
 
-  /// [fresh] followed by the rows of [tail] it does not already hold.
-  /// [page] after [rows], without the rows already shown: after a refresh that kept a tail, the
-  /// next server page can repeat rows of that tail (and brings the ones a shift pushed past it).
-  List<T> _appendNew(List<T> rows, List<T> page) {
+  /// [page] added to [rows], whose last [tailLength] rows are a tail kept from before a refresh
+  /// (see [_withTail]). The page joins the rows the server confirmed, in its order, before that
+  /// tail; tail rows the page brings again leave the tail. Returns the rows and the new tail
+  /// length. After a refresh that kept a tail, the next server page can repeat rows of that tail
+  /// and brings the ones a shift pushed past the refreshed range.
+  (List<T>, int) _appendNew(List<T> rows, int tailLength, List<T> page) {
     final id = widget.idOf;
-    if (id == null) return [...rows, ...page];
-    final have = {for (final i in rows) id(i)};
-    return [
-      ...rows,
+    if (id == null) return ([...rows, ...page], 0);
+    final confirmed = (rows.length - tailLength).clamp(0, rows.length);
+    final have = {for (final i in rows.take(confirmed)) id(i)};
+    final head = [
+      ...rows.take(confirmed),
       for (final i in page)
         if (have.add(id(i))) i,
     ];
+    final tail = [
+      for (final i in rows.skip(confirmed))
+        if (!have.contains(id(i))) i,
+    ];
+    return ([...head, ...tail], tail.length);
   }
 
+  /// [fresh] followed by the rows of [tail] it does not already hold.
   List<T> _withTail(List<T> fresh, Iterable<T> tail) {
     final id = widget.idOf!;
     final have = {for (final i in fresh) id(i)};
@@ -623,7 +636,15 @@ class EntityListState<T> extends State<EntityList<T>> {
       if (!mounted || generation != _generation) return;
       setState(() {
         final old = st.items;
-        st.items = more ? _appendNew(st.items, items) : items;
+        if (more) {
+          final (rows, tail) = _appendNew(st.items, st.tailLength, items);
+          st
+            ..items = rows
+            ..tailLength = tail;
+        } else {
+          st.items = items;
+          st.tailLength = 0;
+        }
         st.serverOffset = more ? st.serverOffset + items.length : items.length;
         // Past the most one refresh re-reads, the rows loaded before stay (see [_load]); not
         // when the answer holds the whole group, which then is the truth.
@@ -632,6 +653,7 @@ class EntityListState<T> extends State<EntityList<T>> {
             items.length < total &&
             widget.idOf != null) {
           st.items = _withTail(items, old.skip(limit));
+          st.tailLength = st.items.length - items.length;
         }
         st.total = total;
       });
@@ -740,7 +762,14 @@ class EntityListState<T> extends State<EntityList<T>> {
       var pruned = false;
       setState(() {
         final old = _items;
-        _items = reset ? items : _appendNew(_items, items);
+        if (reset) {
+          _items = items;
+          _tailLength = 0;
+        } else {
+          final (rows, tail) = _appendNew(_items, _tailLength, items);
+          _items = rows;
+          _tailLength = tail;
+        }
         _serverOffset = reset ? items.length : _serverOffset + items.length;
         // More rows were loaded than one refresh re-reads: keep the rows past the refreshed range
         // as they were, so their selection is neither lost nor dropped from bulk actions. Not
@@ -750,6 +779,7 @@ class EntityListState<T> extends State<EntityList<T>> {
             items.length < total &&
             widget.idOf != null) {
           _items = _withTail(items, old.skip(limit));
+          _tailLength = _items.length - items.length;
         }
         _total = total;
         if (reset) _loadedKey = queryKey;
@@ -1786,6 +1816,9 @@ class _GroupState<T> {
 
   /// The offset of the next page in the server's order (see [EntityListState._serverOffset]).
   int serverOffset = 0;
+
+  /// See [EntityListState._tailLength].
+  int tailLength = 0;
   int? loadingGen;
   String? error;
   bool failedMore = false;

@@ -195,12 +195,31 @@ void main() {
     );
 
     test(
-      'without any secure store nothing was kept, so nothing is left',
+      'a token an earlier run stored stays pending until it can be deleted',
       () async {
-        final store = PlatformSecretStore(_FlakyStorage()..failing = true);
-        await store.write('k', 'v');
-        expect(await store.deleteConfirmed('k'), isTrue);
-        expect(await store.read('k'), isNull);
+        final platform = _FlakyStorage();
+        String list(List<String> ids) => jsonEncode({
+          'active': 'env-1',
+          'items': [
+            for (final id in ids) {'id': id, 'url': 'u', 'token': 't-$id'},
+          ],
+        });
+        await SecureKvStore(
+          plain,
+          PlatformSecretStore(platform),
+        ).set('environments', list(['env-1', 'env-2']));
+        expect(platform.data.values, containsAll(['t-env-1', 't-env-2']));
+
+        // A restart: the store has not answered once in this run, then fails altogether.
+        platform.failing = true;
+        final restarted = SecureKvStore(plain, PlatformSecretStore(platform));
+        await restarted.set('environments', list(['env-1']));
+        platform.failing = false;
+        expect(platform.data.values, contains('t-env-2'));
+
+        // The next save, with the store back, removes what was left.
+        await restarted.set('environments', list(['env-1']));
+        expect(platform.data.values, ['t-env-1']);
       },
     );
   });

@@ -52,15 +52,10 @@ class PlatformSecretStore implements SecretStore {
   final FlutterSecureStorage _storage;
   final MemorySecretStore _memory = MemorySecretStore();
 
-  /// Whether the platform store answered at least once in this run. Where it never does (no
-  /// secure store at all) nothing reached it, so a failed delete leaves nothing behind.
-  bool _platformWorks = false;
-
   @override
   Future<String?> read(String key) async {
     try {
       final value = await _storage.read(key: key);
-      _platformWorks = true;
       return value ?? await _memory.read(key);
     } catch (_) {
       return _memory.read(key);
@@ -71,7 +66,6 @@ class PlatformSecretStore implements SecretStore {
   Future<void> write(String key, String value) async {
     try {
       await _storage.write(key: key, value: value);
-      _platformWorks = true;
       await _memory.delete(key);
     } catch (_) {
       await _memory.write(key, value);
@@ -83,17 +77,16 @@ class PlatformSecretStore implements SecretStore {
     await _memory.delete(key);
     try {
       await _storage.delete(key: key);
-      _platformWorks = true;
       return true;
     } catch (_) {
       // The delete failed: only a successful read can show that nothing is left.
     }
     try {
-      final left = await _storage.read(key: key);
-      _platformWorks = true;
-      return left == null;
+      return await _storage.read(key: key) == null;
     } catch (_) {
-      return !_platformWorks;
+      // Neither answered. A token an earlier run stored may still be there, even when the store
+      // has not answered once in this run: not confirmed.
+      return false;
     }
   }
 
@@ -247,7 +240,9 @@ class SecureKvStore implements KvStore {
 
   Future<Set<String>> _pendingTokenDeletes() async {
     try {
-      final json = jsonDecode(await _plain.get(_pendingTokenDeletesKey) ?? '[]');
+      final json = jsonDecode(
+        await _plain.get(_pendingTokenDeletesKey) ?? '[]',
+      );
       return json is List ? {for (final id in json) '$id'} : {};
     } catch (_) {
       return {};

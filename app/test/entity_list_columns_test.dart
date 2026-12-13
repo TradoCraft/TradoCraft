@@ -756,6 +756,18 @@ void main() {
         }
         // 550 shown, plus the 10 the next page brings; the 40 it repeats are not doubled.
         expect(find.text('560 of 610'), findsOneWidget);
+        // In the server's order: the recovered rows come before the kept tail, not after it.
+        await t.scrollUntilVisible(
+          find.text('Item 499'),
+          -300,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await t.pumpAndSettle();
+        expect(find.text('Item 500'), findsOneWidget);
+        expect(
+          t.getTopLeft(find.text('Item 499')).dy,
+          lessThan(t.getTopLeft(find.text('Item 500')).dy),
+        );
       },
     );
 
