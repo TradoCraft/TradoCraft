@@ -245,7 +245,8 @@ abstract class RepairsClient {
   });
 
   /// Links the repair to a serial unit (or unlinks it) and reruns the warranty lookup. Fills the.
-  /// product and serial number of the repair from the unit when they are empty.
+  /// product and serial number of the repair from the unit when they are empty. The unit must be.
+  /// of the repair's customer or of nobody (422); a shipped or cancelled repair is a 409.
   @PUT('/api/v1/repairs/{id}/serial-unit')
   Future<RepairDetail> setRepairSerialUnit({
     @Path('id') required String id,
@@ -281,7 +282,8 @@ abstract class RepairsClient {
     @Body() required WarrantyOverrideInput body,
   });
 
-  /// Runs the warranty lookup again (after the serial unit's warranty date was filled in).
+  /// Runs the warranty lookup again (after the serial unit's warranty date was filled in). Not on a.
+  /// shipped or cancelled repair (409).
   @POST('/api/v1/repairs/{id}/warranty/recheck')
   Future<RepairWarranty> recheckRepairWarranty({
     @Path('id') required String id,

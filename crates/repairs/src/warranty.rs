@@ -162,6 +162,7 @@ async fn load_unit(
 
 #[derive(FromRow)]
 struct Basis {
+    status: String,
     customer_id: Uuid,
     product_id: Option<Uuid>,
     serial_number: String,
@@ -173,6 +174,16 @@ struct Basis {
     warranty_overridden: bool,
 }
 
+/// Shipped and cancelled repairs are closed: their warranty outcome no longer changes.
+pub(crate) fn ensure_warranty_open(status: &str) -> AppResult<()> {
+    if matches!(status, "shipped" | "cancelled") {
+        return Err(AppError::Conflict(format!(
+            "the warranty of a repair that is {status} can no longer change"
+        )));
+    }
+    Ok(())
+}
+
 /// Runs the lookup for a repair and stores the result, in the caller's transaction. A change of
 /// the automatic result is recorded as a `warranty_auto` event. `user` is None for system runs.
 pub(crate) async fn refresh(
@@ -182,7 +193,7 @@ pub(crate) async fn refresh(
     repair_id: Uuid,
 ) -> AppResult<()> {
     let b: Basis = sqlx::query_as(
-        "SELECT customer_id, product_id, serial_number, serial_unit_id, received_at, warranty, warranty_auto,
+        "SELECT status, customer_id, product_id, serial_number, serial_unit_id, received_at, warranty, warranty_auto,
                 warranty_auto_until, warranty_overridden
          FROM repairs.repairs WHERE id = $1 AND company_id = $2 FOR UPDATE",
     )
@@ -191,6 +202,10 @@ pub(crate) async fn refresh(
     .fetch_optional(&mut *conn)
     .await?
     .ok_or(AppError::NotFound("repair"))?;
+    if ensure_warranty_open(&b.status).is_err() {
+        // A closed repair keeps the outcome it was invoiced and shipped with.
+        return Ok(());
+    }
     let unit = match b.serial_unit_id {
         Some(u) => Some(load_unit(conn, company_id, u).await?),
         None => {
@@ -350,18 +365,21 @@ async fn get_warranty(
     Ok(Json(load_warranty(&mut conn, user.company_id, id).await?))
 }
 
-/// Runs the warranty lookup again (after the serial unit's warranty date was filled in).
+/// Runs the warranty lookup again (after the serial unit's warranty date was filled in). Not on a
+/// shipped or cancelled repair (409).
 #[utoipa::path(post, path = "/repairs/{id}/warranty/recheck", tag = "repairs", operation_id = "recheck_repair_warranty",
     params(("id" = Uuid, Path)),
-    responses((status = 200, body = RepairWarranty), (status = 403, body = ErrorBody), (status = 404, body = ErrorBody)))]
+    responses((status = 200, body = RepairWarranty), (status = 403, body = ErrorBody), (status = 404, body = ErrorBody),
+              (status = 409, body = ErrorBody)))]
 async fn recheck_warranty(
     State(state): State<AppState>,
     user: CurrentUser,
     Path(id): Path<Uuid>,
 ) -> AppResult<Json<RepairWarranty>> {
     let mut tx = state.db.begin().await?;
-    load_repair(&mut tx, user.company_id, id).await?;
+    let current = load_repair(&mut tx, user.company_id, id).await?;
     ensure_can_work(&mut tx, &user, id).await?;
+    ensure_warranty_open(&current.status)?;
     refresh(&mut tx, user.company_id, Some(&user), id).await?;
     let w = load_warranty(&mut tx, user.company_id, id).await?;
     tx.commit().await?;
@@ -394,12 +412,7 @@ async fn void_warranty(
     let mut tx = state.db.begin().await?;
     let current = load_repair(&mut tx, user.company_id, id).await?;
     ensure_can_work(&mut tx, &user, id).await?;
-    if matches!(current.status.as_str(), "shipped" | "cancelled") {
-        return Err(AppError::Conflict(format!(
-            "the warranty of a repair that is {} can no longer change",
-            current.status
-        )));
-    }
+    ensure_warranty_open(&current.status)?;
     let overridden: bool = sqlx::query_scalar(
         "SELECT warranty_overridden FROM repairs.repairs WHERE id = $1 FOR UPDATE",
     )
@@ -472,12 +485,7 @@ async fn remove_override(
     let mut tx = state.db.begin().await?;
     let current = load_repair(&mut tx, user.company_id, id).await?;
     ensure_can_work(&mut tx, &user, id).await?;
-    if matches!(current.status.as_str(), "shipped" | "cancelled") {
-        return Err(AppError::Conflict(format!(
-            "the warranty of a repair that is {} can no longer change",
-            current.status
-        )));
-    }
+    ensure_warranty_open(&current.status)?;
     let (overridden, auto): (bool, String) = sqlx::query_as(
         "SELECT warranty_overridden, warranty_auto FROM repairs.repairs WHERE id = $1 FOR UPDATE",
     )
@@ -585,11 +593,12 @@ pub struct SerialUnitInput {
 }
 
 /// Links the repair to a serial unit (or unlinks it) and reruns the warranty lookup. Fills the
-/// product and serial number of the repair from the unit when they are empty.
+/// product and serial number of the repair from the unit when they are empty. The unit must be
+/// of the repair's customer or of nobody (422); a shipped or cancelled repair is a 409.
 #[utoipa::path(put, path = "/repairs/{id}/serial-unit", tag = "repairs", operation_id = "set_repair_serial_unit",
     params(("id" = Uuid, Path)), request_body = SerialUnitInput,
     responses((status = 200, body = RepairDetail), (status = 403, body = ErrorBody), (status = 404, body = ErrorBody),
-              (status = 422, body = ErrorBody)))]
+              (status = 409, body = ErrorBody), (status = 422, body = ErrorBody)))]
 async fn set_serial_unit(
     State(state): State<AppState>,
     user: CurrentUser,
@@ -605,12 +614,19 @@ async fn set_serial_unit(
     let mut tx = state.db.begin().await?;
     let current = load_repair(&mut tx, user.company_id, id).await?;
     ensure_can_work(&mut tx, &user, id).await?;
+    ensure_warranty_open(&current.status)?;
     let note = match input.serial_unit_id {
         Some(uid) => {
             let unit = load_unit(&mut tx, user.company_id, uid).await?;
             if current.product_id.is_some_and(|p| p != unit.product_id) {
                 return Err(AppError::Validation(
                     "the serial unit is of another product than the repair".into(),
+                ));
+            }
+            // Like the automatic lookup: a unit of another customer is not this customer's.
+            if unit.customer_id.is_some_and(|c| c != current.customer_id) {
+                return Err(AppError::Validation(
+                    "the serial unit belongs to another customer".into(),
                 ));
             }
             sqlx::query(
