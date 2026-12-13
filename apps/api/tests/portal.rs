@@ -632,6 +632,33 @@ async fn customers_set_how_they_are_addressed_and_staff_can_cut_access(db: PgPoo
     );
 }
 
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn deactivating_a_customer_revokes_sessions_that_reactivation_does_not_restore(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let jan = login(&app, &db, JAN).await;
+    let customer = |active: bool| {
+        json!({ "code": "C0001", "name": "Alpha NV", "price_zone_id": "00000000-0000-7000-8000-000000000202",
+                "active": active })
+    };
+    for active in [false, true] {
+        let (status, c) = call(
+            &app,
+            "sales@example.com",
+            Method::PUT,
+            &format!("/api/v1/customers/{ALPHA}"),
+            Some(customer(active)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{c}");
+        assert_eq!(c["active"], active);
+    }
+    // The customer is active again, but the session from before stays revoked.
+    assert_eq!(
+        portal(&app, &jan, Method::GET, "/me", None).await.0,
+        StatusCode::UNAUTHORIZED
+    );
+}
+
 /// ADR 0101: the portal app loads the interface languages the company installed.
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn the_portal_serves_installed_interface_languages(db: PgPool) {

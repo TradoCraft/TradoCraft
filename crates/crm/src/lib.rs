@@ -589,6 +589,18 @@ pub(crate) async fn update_customer_row(
     if updated.rows_affected() == 0 {
         return Err(AppError::NotFound("customer"));
     }
+    if !input.active {
+        // A deactivated customer ends its contacts' portal sessions at once (ADR 0014), so
+        // setting it active again does not bring the old sessions back.
+        sqlx::query(
+            "UPDATE portal.sessions SET revoked_at = now()
+             WHERE revoked_at IS NULL
+               AND contact_id IN (SELECT id FROM crm.contacts WHERE customer_id = $1)",
+        )
+        .bind(id)
+        .execute(&mut *conn)
+        .await?;
+    }
     Ok(())
 }
 
