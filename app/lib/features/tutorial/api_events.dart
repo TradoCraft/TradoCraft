@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,10 +13,32 @@ const tutorialProbeExtra = 'tutorialProbe';
 const tutorialScopeExtra = 'tutorialScope';
 
 /// Identifies who a request was sent as (server, user, company): events of another session or
-/// environment must not finish a step of this one.
-String tutorialSessionId(Session s) =>
-    '${s.serverUrl}|${s.devUser ?? ''}|${s.companyId ?? ''}|'
-    '${(s.accessToken?.isNotEmpty ?? false) ? 'token' : ''}';
+/// environment must not finish a step of this one. A token session is told apart by the token's
+/// user (its `sub`), or by the token itself when it is not a JWT, as tutorial progress is.
+String tutorialSessionId(Session s) {
+  final token = s.accessToken;
+  final who = token == null || token.isEmpty
+      ? ''
+      : 'token:${tokenSubject(token) ?? token.hashCode}';
+  return '${s.serverUrl}|${s.devUser ?? ''}|${s.companyId ?? ''}|$who';
+}
+
+/// The `sub` claim of a JWT access token (the stable user id), or null when [token] is not one.
+/// Sessions carry no user id of their own; without a readable subject the scope falls back to
+/// the company alone.
+String? tokenSubject(String token) {
+  try {
+    final parts = token.split('.');
+    if (parts.length != 3) return null;
+    final json = jsonDecode(
+      utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+    );
+    final sub = json is Map ? json['sub'] : null;
+    return sub is String && sub.isNotEmpty ? sub : null;
+  } catch (_) {
+    return null;
+  }
+}
 
 /// A finished API call, as seen by the tutorial.
 class ApiEvent {

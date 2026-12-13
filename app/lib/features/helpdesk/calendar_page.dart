@@ -155,6 +155,14 @@ class _HoursCardState extends ConsumerState<_HoursCard> {
     }
   }
 
+  @override
+  void dispose() {
+    for (final c in [_zone, ..._start.values, ..._end.values]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
   Future<void> _save() async {
     final l = context.l10n;
     final hours = <WorkingHours>[];
@@ -319,6 +327,13 @@ class _HolidaysCardState extends ConsumerState<_HolidaysCard> {
   final _day = TextEditingController();
   final _name = TextEditingController();
 
+  @override
+  void dispose() {
+    _day.dispose();
+    _name.dispose();
+    super.dispose();
+  }
+
   Future<void> _pick() async {
     final now = DateTime.now();
     final d = await showDatePicker(
@@ -327,7 +342,8 @@ class _HolidaysCardState extends ConsumerState<_HolidaysCard> {
       firstDate: DateTime(now.year - 1),
       lastDate: DateTime(now.year + 5),
     );
-    if (d != null) {
+    // The controller is disposed with the card, which may be gone by now.
+    if (d != null && mounted) {
       _day.text =
           '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
     }

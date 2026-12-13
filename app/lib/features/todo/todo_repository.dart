@@ -45,16 +45,18 @@ class TodoRepository {
     String? linkId,
     String? linkLabel,
     String? linkLocation,
-  }) => _api.todo.todoCreate(
-    body: TodoCreate(
-      clientId: newClientId(),
-      title: title,
-      parentId: parentId,
-      dueDate: dueDate,
-      linkKind: linkKind,
-      linkId: linkId,
-      linkLabel: linkLabel,
-      linkLocation: linkLocation,
+  }) => _changed(
+    _api.todo.todoCreate(
+      body: TodoCreate(
+        clientId: newClientId(),
+        title: title,
+        parentId: parentId,
+        dueDate: dueDate,
+        linkKind: linkKind,
+        linkId: linkId,
+        linkLabel: linkLabel,
+        linkLocation: linkLocation,
+      ),
     ),
   );
 

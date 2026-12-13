@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:tradocraft_app/app/api.dart';
 import 'package:tradocraft_app/app/shell.dart';
 import 'package:tradocraft_app/features/todo/todo_page.dart';
+import 'package:tradocraft_app/features/todo/todo_repository.dart';
 import 'package:tradocraft_app/l10n/app_localizations.dart';
 
 import 'fake_http.dart';
@@ -121,6 +122,20 @@ void main() {
       expect(tree.first.hasOpenChildren, true);
     },
   );
+
+  test('adding an item tells the badge to refresh', () async {
+    var changes = 0;
+    final repo = TodoRepository(
+      TradocraftApi(
+        fakeDio(
+          FakeHttp({'POST /api/v1/todo/items': (_) => _item('n', 'New')}),
+        ),
+      ),
+      () => changes++,
+    );
+    await repo.add(title: 'New');
+    expect(changes, 1);
+  });
 
   testWidgets('an empty list says so and offers to add the first item', (
     tester,

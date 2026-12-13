@@ -315,6 +315,8 @@ void main() {
       await _pumpStaff(tester, http, const KbPage());
       expect(find.text('Reset the pump'), findsOneWidget);
       expect(find.text('Internal (staff only)'), findsOneWidget);
+      // The first choice is named after the user's language, and that is what is asked for.
+      expect(http.queries.last['language'], 'en');
 
       await tester.enterText(find.byType(TextField).first, 'pump');
       await tester.pump(const Duration(milliseconds: 400));

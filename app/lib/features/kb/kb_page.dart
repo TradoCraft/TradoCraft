@@ -36,7 +36,9 @@ class _KbPageState extends ConsumerState<KbPage> {
         categoryId: _category,
         status: _status,
         visibility: _audience,
-        language: _language,
+        // The empty choice is labelled with the user's own language, so ask for that one: left
+        // out, the server would use the company's default language instead.
+        language: _language ?? Localizations.localeOf(context).languageCode,
       );
 
   void _reload() => setState(() {
@@ -65,7 +67,10 @@ class _KbPageState extends ConsumerState<KbPage> {
           children: [
             Text(l.kbTitle, style: Theme.of(context).textTheme.headlineSmall),
             const Spacer(),
-            TextButton(onPressed: () => context.push('/kb/documents'), child: Text(l.documentLibrary)),
+            TextButton(
+              onPressed: () => context.push('/kb/documents'),
+              child: Text(l.documentLibrary),
+            ),
             TextButton.icon(
               onPressed: () => context.go('/kb/categories'),
               icon: const Icon(AppIcons.folder),

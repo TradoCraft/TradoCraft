@@ -121,6 +121,7 @@ class _AnswerEditorState extends ConsumerState<AnswerEditor>
   late String _kind = a?.kind ?? 'reply';
   late String? _teamId = a?.teamId;
   late final _keywords = TextEditingController(text: a?.keywords.join(', '));
+
   /// The company's languages plus any the answer already has texts in (ADR 0101).
   late final _langs = [
     ...languageCodes,
@@ -141,6 +142,19 @@ class _AnswerEditorState extends ConsumerState<AnswerEditor>
   };
   late final _tabs = TabController(length: _langs.length, vsync: this);
   String? _error;
+
+  @override
+  void dispose() {
+    for (final c in [_code, _name, _category, _keywords]) {
+      c.dispose();
+    }
+    for (final (subject, body) in _texts.values) {
+      subject.dispose();
+      body.dispose();
+    }
+    _tabs.dispose();
+    super.dispose();
+  }
 
   void _insert(String placeholder) {
     final body = _texts[_langs[_tabs.index]]!.$2;
@@ -188,7 +202,8 @@ class _AnswerEditorState extends ConsumerState<AnswerEditor>
         Navigator.pop(context, true);
       }
     } catch (e) {
-      setState(() => _error = errorMessage(e));
+      // The dialog may have been closed while the request ran.
+      if (mounted) setState(() => _error = errorMessage(e));
     }
   }
 
@@ -247,10 +262,21 @@ class _AnswerEditorState extends ConsumerState<AnswerEditor>
                     key: const ValueKey('answer-kind'),
                     initialValue: _kind,
                     isExpanded: true,
-                    decoration: InputDecoration(labelText: l.answerKind, isDense: true),
+                    decoration: InputDecoration(
+                      labelText: l.answerKind,
+                      isDense: true,
+                    ),
                     items: [
-                      for (final k in const ['reply', 'internal_note', 'handover', 'notice'])
-                        DropdownMenuItem(value: k, child: Text(l.answerKindName(k))),
+                      for (final k in const [
+                        'reply',
+                        'internal_note',
+                        'handover',
+                        'notice',
+                      ])
+                        DropdownMenuItem(
+                          value: k,
+                          child: Text(l.answerKindName(k)),
+                        ),
                     ],
                     onChanged: (v) => setState(() => _kind = v ?? 'reply'),
                   ),
@@ -263,9 +289,15 @@ class _AnswerEditorState extends ConsumerState<AnswerEditor>
                     key: const ValueKey('answer-team'),
                     initialValue: _teamId,
                     isExpanded: true,
-                    decoration: InputDecoration(labelText: l.answerTeam, isDense: true),
+                    decoration: InputDecoration(
+                      labelText: l.answerTeam,
+                      isDense: true,
+                    ),
                     items: [
-                      DropdownMenuItem<String?>(value: null, child: Text(l.answerAllTeams)),
+                      DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text(l.answerAllTeams),
+                      ),
                       if (_teamId != null && !teams.any((t) => t.id == _teamId))
                         DropdownMenuItem<String?>(
                           value: _teamId,
@@ -273,7 +305,10 @@ class _AnswerEditorState extends ConsumerState<AnswerEditor>
                           child: Text('$_teamId (${l.answerUnavailable})'),
                         ),
                       for (final t in teams)
-                        DropdownMenuItem<String?>(value: t.id, child: Text(t.name)),
+                        DropdownMenuItem<String?>(
+                          value: t.id,
+                          child: Text(t.name),
+                        ),
                     ],
                     onChanged: (v) => setState(() => _teamId = v),
                   ),
