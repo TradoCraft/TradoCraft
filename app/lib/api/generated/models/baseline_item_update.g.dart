@@ -8,6 +8,7 @@ part of 'baseline_item_update.dart';
 
 BaselineItemUpdate _$BaselineItemUpdateFromJson(Map<String, dynamic> json) =>
     BaselineItemUpdate(
+      expectedVersion: (json['expected_version'] as num?)?.toInt(),
       name: json['name'] as String?,
       parentId: json['parent_id'] as String?,
       quantity: (json['quantity'] as num?)?.toInt(),
@@ -17,6 +18,7 @@ BaselineItemUpdate _$BaselineItemUpdateFromJson(Map<String, dynamic> json) =>
 
 Map<String, dynamic> _$BaselineItemUpdateToJson(BaselineItemUpdate instance) =>
     <String, dynamic>{
+      'expected_version': ?instance.expectedVersion,
       'name': ?instance.name,
       'parent_id': ?instance.parentId,
       'quantity': ?instance.quantity,

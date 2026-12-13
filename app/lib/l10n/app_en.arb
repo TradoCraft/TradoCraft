@@ -6872,5 +6872,12 @@
   "translationsBadFile": "The file is not an ARB or JSON file with texts.",
   "translationsBadKeys": "Unknown keys or invalid messages: {keys}",
   "@translationsBadKeys": {"placeholders": {"keys": {"type": "String"}}},
-  "translationsMissingOnly": "Missing only"
+  "translationsMissingOnly": "Missing only",
+  "loginErrInsecure": "An access token is not sent over an unencrypted connection to another computer. Use an https:// address (plain http is only allowed for localhost).",
+  "portalSignOutNotForgotten": "You are signed out, but this device could not forget the sign-in. It may come back after a restart; clear the site data of this browser to be sure.",
+  "baselineItemChangedElsewhere": "Someone else changed this item meanwhile. Close this window to see their change, then make yours again.",
+  "plGenCancelled": "not saved (cancelled)",
+  "cbSavedNotRefreshed": "Saved. The list could not be refreshed: {error}",
+  "@cbSavedNotRefreshed": {"placeholders": {"error": {"type": "String"}}},
+  "rsDayOfMonthInvalid": "Enter a day of the month from 1 to 28."
 }

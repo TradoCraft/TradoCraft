@@ -4223,5 +4223,11 @@
   "translationsExported": "Datei exportiert",
   "translationsBadFile": "Die Datei ist keine ARB- oder JSON-Datei mit Texten.",
   "translationsBadKeys": "Unbekannte Schlüssel oder ungültige Meldungen: {keys}",
-  "translationsMissingOnly": "Nur fehlende"
+  "translationsMissingOnly": "Nur fehlende",
+  "loginErrInsecure": "Ein Zugriffstoken wird nicht über eine unverschlüsselte Verbindung an einen anderen Rechner gesendet. Verwenden Sie eine https://-Adresse (reines http ist nur für localhost erlaubt).",
+  "portalSignOutNotForgotten": "Sie sind abgemeldet, aber dieses Gerät konnte die Anmeldung nicht vergessen. Sie kann nach einem Neustart zurückkehren; löschen Sie die Websitedaten dieses Browsers, um sicherzugehen.",
+  "baselineItemChangedElsewhere": "Jemand anderes hat dieses Element inzwischen geändert. Schließen Sie dieses Fenster, um die Änderung zu sehen, und nehmen Sie Ihre dann erneut vor.",
+  "plGenCancelled": "nicht gespeichert (abgebrochen)",
+  "cbSavedNotRefreshed": "Gespeichert. Die Liste konnte nicht aktualisiert werden: {error}",
+  "rsDayOfMonthInvalid": "Geben Sie einen Tag des Monats von 1 bis 28 ein."
 }

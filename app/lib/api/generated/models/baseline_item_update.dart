@@ -11,6 +11,7 @@ part 'baseline_item_update.g.dart';
 @JsonSerializable()
 class BaselineItemUpdate {
   const BaselineItemUpdate({
+    this.expectedVersion,
     this.name,
     this.parentId,
     this.quantity,
@@ -20,6 +21,10 @@ class BaselineItemUpdate {
   
   factory BaselineItemUpdate.fromJson(Map<String, Object?> json) => _$BaselineItemUpdateFromJson(json);
   
+  /// The `version` the edit was based on; a stale value is refused with 409 `record_changed`.
+  /// (ADR 0073). Omit to overwrite unchecked.
+  @JsonKey(includeIfNull: false,name: 'expected_version')
+  final int? expectedVersion;
   @JsonKey(includeIfNull: false)
   final String? name;
 

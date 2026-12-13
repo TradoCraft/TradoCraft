@@ -4223,5 +4223,11 @@
   "translationsExported": "Bestand geëxporteerd",
   "translationsBadFile": "Het bestand is geen ARB- of JSON-bestand met teksten.",
   "translationsBadKeys": "Onbekende sleutels of ongeldige berichten: {keys}",
-  "translationsMissingOnly": "Alleen ontbrekende"
+  "translationsMissingOnly": "Alleen ontbrekende",
+  "loginErrInsecure": "Een toegangstoken wordt niet via een onversleutelde verbinding naar een andere computer gestuurd. Gebruik een https://-adres (gewone http mag alleen voor localhost).",
+  "portalSignOutNotForgotten": "U bent afgemeld, maar dit apparaat kon de aanmelding niet vergeten. Die kan na een herstart terugkomen; wis de sitegegevens van deze browser om zeker te zijn.",
+  "baselineItemChangedElsewhere": "Iemand anders heeft dit item intussen gewijzigd. Sluit dit venster om die wijziging te zien en breng de uwe daarna opnieuw aan.",
+  "plGenCancelled": "niet opgeslagen (geannuleerd)",
+  "cbSavedNotRefreshed": "Opgeslagen. De lijst kon niet worden vernieuwd: {error}",
+  "rsDayOfMonthInvalid": "Voer een dag van de maand van 1 tot 28 in."
 }

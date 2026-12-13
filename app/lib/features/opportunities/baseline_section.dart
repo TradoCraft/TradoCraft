@@ -8,6 +8,7 @@ import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/csv_transfer.dart';
+import '../../shared/live_record_watcher.dart';
 import '../products/suitability_logic.dart';
 import 'baseline_logic.dart';
 import 'matches_panel.dart';
@@ -327,13 +328,8 @@ class BaselineSection extends ConsumerWidget {
             key: ValueKey('baseline-edit-${item.id}'),
             tooltip: l.edit,
             icon: const Icon(AppIcons.edit),
-            onPressed: () => _edit(
-              context,
-              ref,
-              types: typeList,
-              tree: items,
-              item: item,
-            ),
+            onPressed: () =>
+                _edit(context, ref, types: typeList, tree: items, item: item),
           ),
           IconButton(
             key: ValueKey('baseline-delete-${item.id}'),
@@ -550,7 +546,9 @@ class _TowerImportDialogState extends State<_TowerImportDialog> {
                   const SizedBox(height: 12),
                   Text(
                     _error!,
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
                   ),
                 ],
                 if (_busy) ...[
@@ -579,7 +577,8 @@ class _TowerImportDialogState extends State<_TowerImportDialog> {
 }
 
 /// Sets one attribute of an existing item without the full item dialog: the same input as the
-/// form, the other values, name, parent and quantity are sent back unchanged. Pops true when saved.
+/// form, the other values, name, parent and quantity are sent back unchanged. Pops true when saved,
+/// or when the item turned out to be stale (the caller then reads the list again).
 /// Reusable wherever a baseline item is shown (for example a quotation view of the baseline).
 class BaselineQuickEditDialog extends ConsumerStatefulWidget {
   const BaselineQuickEditDialog({
@@ -603,6 +602,9 @@ class _BaselineQuickEditDialogState
   Map<String, AttrError> _errors = {};
   String? _error;
   bool _busy = false;
+
+  /// Someone else changed the item since this dialog opened; closing it refreshes the list.
+  bool _stale = false;
 
   String _message(AttrError e) {
     final l = context.l10n;
@@ -642,13 +644,18 @@ class _BaselineQuickEditDialogState
               parentId: item.parentId,
               quantity: item.quantity,
               values: r.values,
+              // The rest of the item is sent as this dialog saw it: refuse it when it is stale.
+              expectedVersion: item.version,
             ),
           );
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
         setState(() {
-          _error = errorMessage(e);
+          _stale = _stale || isRecordChangedError(e);
+          _error = isRecordChangedError(e)
+              ? context.l10n.baselineItemChangedElsewhere
+              : errorMessage(e);
           _busy = false;
         });
       }
@@ -680,7 +687,9 @@ class _BaselineQuickEditDialogState
                 if (_error != null)
                   Text(
                     _error!,
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
                   ),
               ],
             ),
@@ -688,7 +697,7 @@ class _BaselineQuickEditDialogState
         ),
         actions: [
           TextButton(
-            onPressed: _busy ? null : () => Navigator.pop(context, false),
+            onPressed: _busy ? null : () => Navigator.pop(context, _stale),
             child: Text(l.cancel),
           ),
           FilledButton(
@@ -707,7 +716,8 @@ class _FieldsHandle {
   Map<String, List<String>> Function() read = () => const {};
 }
 
-/// Create ([item] null) or edit dialog of a baseline item; pops true when saved. The type of an
+/// Create ([item] null) or edit dialog of a baseline item; pops true when saved or found stale
+/// (a colleague changed it meanwhile; the caller reads the list again). The type of an
 /// existing item is fixed; the parent is limited to items of a type allowed as parent.
 class BaselineItemDialog extends ConsumerStatefulWidget {
   const BaselineItemDialog({
@@ -737,6 +747,9 @@ class _BaselineItemDialogState extends ConsumerState<BaselineItemDialog> {
   Map<String, AttrError> _errors = {};
   String? _error;
   bool _busy = false;
+
+  /// Someone else changed the item since this dialog opened; closing it refreshes the list.
+  bool _stale = false;
 
   bool get _editing => widget.item != null;
 
@@ -823,6 +836,7 @@ class _BaselineItemDialogState extends ConsumerState<BaselineItemDialog> {
             parentId: _parent,
             quantity: qty,
             values: r.values,
+            expectedVersion: item.version,
           ),
         );
       }
@@ -830,7 +844,10 @@ class _BaselineItemDialogState extends ConsumerState<BaselineItemDialog> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _error = errorMessage(e);
+          _stale = _stale || isRecordChangedError(e);
+          _error = isRecordChangedError(e)
+              ? context.l10n.baselineItemChangedElsewhere
+              : errorMessage(e);
           _busy = false;
         });
       }
@@ -941,7 +958,9 @@ class _BaselineItemDialogState extends ConsumerState<BaselineItemDialog> {
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
                     _error!,
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
                   ),
                 ),
             ],
@@ -950,7 +969,7 @@ class _BaselineItemDialogState extends ConsumerState<BaselineItemDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: _busy ? null : () => Navigator.pop(context, false),
+          onPressed: _busy ? null : () => Navigator.pop(context, _stale),
           child: Text(l.cancel),
         ),
         FilledButton(
