@@ -19,6 +19,9 @@ pub const DEV_USER_HEADER: &str = "X-Dev-User";
 /// Header used to select the active legal entity (company) for the request.
 pub const COMPANY_HEADER: &str = "X-Company-Id";
 
+/// What `Debug` prints in place of a credential.
+pub(crate) const REDACTED: &str = "[redacted]";
+
 /// Authentication credentials sent on API requests.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
@@ -284,7 +287,19 @@ impl Client {
     /// Verifies `auth` by calling `GET /api/v1/me` and, on success, activates the session.
     ///
     /// Mirrors the Flutter app's login verification flow (`LoginPage._signIn`).
+    ///
+    /// A blank credential is refused: without one the probe would be sent anonymously, which a
+    /// development server answers as its default user.
     pub async fn sign_in(&mut self, auth: Auth) -> Result<Me, ApiError> {
+        if !auth.is_non_empty() {
+            return Err(ApiError::InvalidConfig(
+                match auth {
+                    Auth::DevUser(_) => "Enter an e-mail address to sign in.",
+                    Auth::BearerToken(_) => "Enter a token to sign in.",
+                }
+                .into(),
+            ));
+        }
         let candidate = Session {
             base_url: self.session().base_url.clone(),
             auth: Some(auth),
