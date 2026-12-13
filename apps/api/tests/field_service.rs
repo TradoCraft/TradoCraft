@@ -1304,7 +1304,7 @@ async fn start_tick_and_complete_can_be_replayed(db: PgPool) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Review fixes: sign-offs and locking
+// Review fixes: sign-offs, locking and the contract worker
 // ---------------------------------------------------------------------------------------------
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
@@ -1481,4 +1481,111 @@ async fn a_completion_waiting_for_another_one_is_a_conflict(db: PgPool) {
             .await
             .unwrap();
     assert_eq!(notes, "First");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_template_deleted_while_the_worker_runs_generates_nothing(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let c = new_contract(&app, json!({})).await;
+    let id = c["id"].as_str().unwrap().to_string();
+    post(
+        &app,
+        DISPATCHER,
+        &format!("/api/v1/field/contracts/{id}/activate"),
+        json!({}),
+    )
+    .await;
+    // A planner saves the contract without its visit template; the worker listed it already.
+    let mut tx = db.begin().await.unwrap();
+    sqlx::query("SELECT 1 FROM field.contracts WHERE id = $1::uuid FOR UPDATE")
+        .bind(&id)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM field.contract_visit_templates WHERE contract_id = $1::uuid")
+        .bind(&id)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let worker = {
+        let db = db.clone();
+        tokio::spawn(async move { generate_due_visits(&db, date(2027, 3, 17)).await })
+    };
+    common::wait_for_blocked(&db, 1).await;
+    tx.commit().await.unwrap();
+    let g = worker.await.unwrap().expect("the worker pass goes on");
+    assert_eq!(g.jobs, 0);
+    let jobs: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM field.jobs WHERE contract_id = $1::uuid")
+            .bind(&id)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert_eq!(jobs, 0);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_template_disabled_or_moved_while_the_worker_runs_is_respected(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let c = new_contract(&app, json!({})).await;
+    let id = c["id"].as_str().unwrap().to_string();
+    post(
+        &app,
+        DISPATCHER,
+        &format!("/api/v1/field/contracts/{id}/activate"),
+        json!({}),
+    )
+    .await;
+    // The contract now ends before the visit of 31 March.
+    let mut tx = db.begin().await.unwrap();
+    sqlx::query("UPDATE field.contracts SET end_date = '2027-03-20' WHERE id = $1::uuid")
+        .bind(&id)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let worker = {
+        let db = db.clone();
+        tokio::spawn(async move { generate_due_visits(&db, date(2027, 3, 17)).await })
+    };
+    common::wait_for_blocked(&db, 1).await;
+    tx.commit().await.unwrap();
+    assert_eq!(worker.await.unwrap().unwrap().jobs, 0);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn switching_off_renewal_while_the_worker_runs_stops_it(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let c = new_contract(
+        &app,
+        json!({ "auto_renew": true, "end_date": "2027-03-01", "visit_templates": [] }),
+    )
+    .await;
+    let id = c["id"].as_str().unwrap().to_string();
+    post(
+        &app,
+        DISPATCHER,
+        &format!("/api/v1/field/contracts/{id}/activate"),
+        json!({}),
+    )
+    .await;
+    let mut tx = db.begin().await.unwrap();
+    sqlx::query("UPDATE field.contracts SET auto_renew = false WHERE id = $1::uuid")
+        .bind(&id)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let worker = {
+        let db = db.clone();
+        tokio::spawn(async move { generate_due_visits(&db, date(2027, 2, 15)).await })
+    };
+    common::wait_for_blocked(&db, 1).await;
+    tx.commit().await.unwrap();
+    assert_eq!(worker.await.unwrap().unwrap().renewed, 0);
+    let end: NaiveDate =
+        sqlx::query_scalar("SELECT end_date FROM field.contracts WHERE id = $1::uuid")
+            .bind(&id)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert_eq!(end, date(2027, 3, 1));
 }

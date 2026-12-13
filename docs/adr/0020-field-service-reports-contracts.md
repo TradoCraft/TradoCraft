@@ -70,7 +70,10 @@ warranty), a document for the customer, and recurring maintenance that plans its
   (no appointment; the planner schedules it), the template's instructions and tasks, the
   technicians who still work for the company, and the contract's equipment, plus an audit
   event `generated` with no user. Suspended, ended and draft contracts generate nothing; a visit
-  that is more than a week overdue is not generated retroactively.
+  that is more than a week overdue is not generated retroactively. Each visit re-reads its
+  template and the contract's dates under the contract lock that contract edits take, so a visit
+  whose template was deleted, disabled or changed meanwhile, or that now falls past the end date,
+  is skipped; a renewal only applies while `auto_renew` is still set.
 
 **Consequences.**
 * A planner finds generated jobs by `due_date`, `contract_id` (also `GET /field/contracts/{id}/jobs`)
