@@ -1,7 +1,8 @@
 name: android-release
 
 # Signed Android AAB and APK. Needs the signing secrets described in app/android/SIGNING.md;
-# without them the build fails (there is no debug-key fallback).
+# without them the build fails (there is no debug-key fallback). Only version tags (vX.Y.Z) may use
+# the production key: a manual run must be started on such a tag, not on a branch.
 on:
   push:
     tags: ['v*']
@@ -13,11 +14,25 @@ permissions:
 jobs:
   android:
     runs-on: ubuntu-latest
+    # Keep the signing secrets in this environment, limited to v* tags (app/android/SIGNING.md), so that
+    # a workflow changed on an unreviewed branch cannot read them.
+    environment: android-release
     defaults:
       run:
         working-directory: app
+        # bash -eo pipefail: a failing command in a pipeline (apksigner | tee) fails the step.
+        shell: bash
     steps:
-      - uses: actions/checkout@v7
+      - name: Require a version tag
+        working-directory: .
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          if [[ ! "$REF" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The signed Android build runs only on a version tag (vX.Y.Z), not on $REF. Start it from the tag."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Check signing secrets
         working-directory: .
         env:
@@ -34,11 +49,11 @@ jobs:
             fi
           done
           exit $missing
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           # Same pin as the flutter job in ci.yml; raise them together.
           flutter-version: 3.50.0
@@ -62,7 +77,7 @@ jobs:
           flutter build apk --release
       - name: Verify the APK is not debug-signed
         run: |
-          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          apksigner=$(printf '%s\n' "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           "$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | tee certs.txt
           if grep -q "CN=Android Debug" certs.txt; then
             echo "::error::The APK is signed with the debug key."
@@ -71,7 +86,7 @@ jobs:
       - name: Remove the keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-release
           if-no-files-found: error

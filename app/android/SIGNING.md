@@ -43,7 +43,11 @@ Instead of the file you can set `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASSW
 ## 3. CI: `.github/workflows/android-release.yml`
 
 Runs on a `v*` tag and on manual dispatch, builds a signed AAB and APK and uploads them as workflow
-artifacts. Create these repository (or environment) secrets:
+artifacts. It refuses to run on anything but a version tag (`vX.Y.Z`); start a manual run from the
+tag. The job uses the GitHub environment `android-release`. Create the environment under Settings >
+Environments, set "Deployment branches and tags" to "Selected branches and tags" with the tag rule
+`v*` (optionally add yourself as a required reviewer), and create these secrets in that environment,
+not as repository secrets:
 
 | Secret | Value |
 | --- | --- |
@@ -52,7 +56,11 @@ artifacts. Create these repository (or environment) secrets:
 | `ANDROID_KEY_ALIAS` | `tradocraft` (the alias used above) |
 | `ANDROID_KEY_PASSWORD` | the key password |
 
-The workflow fails with a clear message when any of them is missing.
+The workflow fails with a clear message when any of them is missing. Repository secrets are readable
+by a workflow run on any branch, so a person with write access could otherwise run a changed build
+with the production key; environment secrets limited to `v*` tags are not. Delete the repository
+secrets of the same names once the environment secrets exist. Protect the tags as well: a tag ruleset
+for `refs/tags/v*` that restricts creation, update and deletion to the maintainers.
 
 ## 4. Verify that a build is not debug-signed
 

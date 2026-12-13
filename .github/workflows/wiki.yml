@@ -17,7 +17,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: scripts/check-wiki-links.sh
 
   publish:
@@ -30,7 +30,13 @@ jobs:
       group: wiki-publish
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v7
+      # The tip of main, not the commit of this event: runs are serialized but not ordered, so an older
+      # run that publishes last would otherwise put back older pages. Checked again because the tip
+      # may be newer than the commit the check job saw.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - run: scripts/check-wiki-links.sh
       - name: Copy the pages to the wiki
         env:
           GH_TOKEN: ${{ github.token }}
@@ -38,11 +44,12 @@ jobs:
         run: |
           set -euo pipefail
           wiki="$RUNNER_TEMP/wiki"
-          if ! git clone --quiet "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.wiki.git" "$wiki" 2>/dev/null; then
-            echo "::error::The wiki repository does not exist yet. Create one page by hand in the repository's Wiki tab (any text), then run this workflow again."
+          if ! git clone --quiet "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.wiki.git" "$wiki"; then
+            echo "::error::Could not clone the wiki repository (git's message is above). If it says the repository was not found, the wiki may not exist yet: create one page by hand in the repository's Wiki tab (any text), then run this workflow again. Otherwise (authentication, network, GitHub outage) rerun the workflow later."
             exit 1
           fi
           rsync -a --delete --exclude '.git' docs/wiki/ "$wiki"/
+          source_sha=$(git rev-parse --short=7 HEAD)
           cd "$wiki"
           if [ -z "$(git status --porcelain)" ]; then
             echo "The wiki is already up to date."
@@ -51,5 +58,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit --quiet -m "Update the wiki from ${GITHUB_SHA::7}"
+          git commit --quiet -m "Update the wiki from ${source_sha}"
           git push --quiet origin HEAD
