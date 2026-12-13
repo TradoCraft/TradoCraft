@@ -8,9 +8,9 @@ TradoCraft uses semantic versioning: a release is the git tag `vX.Y.Z`. One vers
 
 - Before 1.0.0 a **minor** release (0.x.0) may contain breaking changes to the HTTP API, the database schema, configuration variables and the deployment files. They are marked **Breaking** in the changelog, with manual steps where needed.
 - A **patch** release (0.x.y) contains only backwards-compatible bug and security fixes. It adds no features, changes no configuration and needs no migration that cannot run unattended.
-- Images are tagged `X.Y.Z` and `X.Y`. Pin `0.7` (for example `tradocraft-backend:0.7`) to receive patch releases only; pin `0.7.0` to stay exactly there. There is no `latest` tag: always name a version.
-- Compose reads the tag from `TRADOCRAFT_VERSION` (default: the release the Compose file belongs to). Set it in `.env`.
-- For a deployment you can pin the image digest that verification printed (`image: ghcr.io/tradocraft/tradocraft-backend@sha256:...`).
+- Images are tagged `X.Y.Z` and `X.Y`. Pin `0.7` (for example `tradocraft-backend:0.7`) to receive patch releases only; pin `0.7.0` to stay exactly there. `X.Y` moves to a new patch release only after that release passed its smoke test. There is no `latest` tag: always name a version.
+- Compose reads the tag from `TRADOCRAFT_VERSION`. Without it, the release's `docker-compose.yml` runs exactly the images of that release, pinned by digest (`X.Y.Z@sha256:...`). Set it in `.env` to choose another tag (for example `0.7`); that replaces the digest pin.
+- For a deployment of your own you can pin the image digest that verification printed (`image: ghcr.io/tradocraft/tradocraft-backend@sha256:...`).
 
 Database migrations only move forward. **There is no supported downgrade.** Going back means restoring a backup ([[Backup-and-Restore]]).
 

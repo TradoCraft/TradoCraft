@@ -78,16 +78,20 @@ The API is described by `api/openapi.json` (served at `/api-docs/openapi.json`) 
 5. Tag the merge commit and push the tag:
    `git tag -s vX.Y.Z -m "TradoCraft X.Y.Z" && git push origin vX.Y.Z`
    (use `-a` instead of `-s` if you have no signing key for git).
-6. The `Release` workflow then builds and pushes `tradocraft-backend` and `tradocraft-web` to GHCR
-   tagged `X.Y.Z` and `X.Y` and signs each image by digest; builds the Windows app and the portable demo;
-   smoke-tests the packaged `docker-compose.yml`; writes `SHA256SUMS`, signs it and creates the GitHub
-   Release with all files.
+6. The `Release` workflow then builds all parts from the one commit the tag names: it pushes
+   `tradocraft-backend` and `tradocraft-web` to GHCR tagged `X.Y.Z` and signs each image by digest;
+   builds the Windows app and the portable demo; writes the packaged `docker-compose.yml` with both
+   images pinned by digest and smoke-tests it; writes `SHA256SUMS` and signs it; checks that the tag
+   still names the commit it built; moves the `X.Y` image tags to the new images if this is the newest
+   patch release of its minor; and creates the GitHub Release with all files. Only one run per tag
+   runs at a time.
 7. Check the release page, make sure both GHCR packages are public, and verify the signatures (below).
 8. Android builds are released by their own workflow; see
    [app/android/SIGNING.md](../app/android/SIGNING.md) for the signing keys and procedure.
 
-A failed release can be re-run from the Actions tab (`workflow_dispatch`, tag input). Never move or
-reuse a tag that was published; fix forward with the next patch version. The `latest` tag is not
+A failed release can be re-run from the Actions tab (`workflow_dispatch`, tag input). `X.Y` only
+moves once the smoke test has passed, and a rerun of an older patch release leaves it on the newer
+one. Never move or reuse a tag that was published; fix forward with the next patch version. The `latest` tag is not
 published: always name a version.
 
 ## Release signing and verification
@@ -110,8 +114,9 @@ cosign verify ghcr.io/OWNER/tradocraft-backend:X.Y.Z \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-The same command works for `tradocraft-web`. For a deployment, pin the digest that verification printed
-(`image: ghcr.io/OWNER/tradocraft-backend@sha256:...`) instead of the tag.
+The same command works for `tradocraft-web`. The release's `docker-compose.yml` already pins both
+images by digest (`${TRADOCRAFT_VERSION:-X.Y.Z@sha256:...}`); compare those digests with the ones
+verification printed. Setting `TRADOCRAFT_VERSION` replaces the pin with a plain tag.
 
 Verify the downloaded files:
 

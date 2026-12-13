@@ -11,7 +11,8 @@
 # Required: POSTGRES_PASSWORD (there is no default). Put POSTGRES_PASSWORD=<letters and digits, e.g.
 # the output of `openssl rand -hex 16`> in a .env file next to this one, or export it, before
 # `docker compose up -d`.
-# Images are pinned to the release version; set TRADOCRAFT_VERSION only to run another release.
+# Images are pinned to the release version (the release's copy of this file also pins their digest);
+# set TRADOCRAFT_VERSION only to run another release.
 #
 # For local evaluation only (AUTH_MODE=dev, loopback-bound ports).
 
