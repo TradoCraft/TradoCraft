@@ -370,9 +370,10 @@ class _FieldClient implements FieldClient {
   }
 
   @override
-  Future<JobDetail> createJob({required JobInput body}) async {
+  Future<JobDetail> createJob({required JobInput body, bool? force}) async {
     final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{r'force': force};
+    queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
     final _data = <String, dynamic>{};
     _data.addAll(body.toJson());
@@ -428,9 +429,11 @@ class _FieldClient implements FieldClient {
   Future<JobDetail> updateJob({
     required String id,
     required JobInput body,
+    bool? force,
   }) async {
     final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{r'force': force};
+    queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
     final _data = <String, dynamic>{};
     _data.addAll(body.toJson());

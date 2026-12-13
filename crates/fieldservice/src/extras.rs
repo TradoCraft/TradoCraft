@@ -419,8 +419,10 @@ pub struct SignatureParams {
     pub client_id: Option<Uuid>,
 }
 
-/// The job must be underway or done, and the report must not have been sent yet.
+/// The job must be underway or done, and the report must not have been sent yet. Locks the job
+/// row, so a report being sent at the same moment either goes first (then this is a 409) or waits.
 async fn ensure_signable(conn: &mut PgConnection, user: &CurrentUser, id: Uuid) -> AppResult<()> {
+    super::lock_job(conn, user.company_id, id).await?;
     ensure_can_work(conn, user, id).await?;
     let job = load_job(conn, user, id).await?;
     if !matches!(job.status.as_str(), "in_progress" | "completed") {
@@ -495,6 +497,21 @@ async fn sign_job(
                 "this id belongs to another signature".into(),
             ));
         }
+        // A replay of the stored signature changes nothing; with another signer name it is not
+        // the same signature.
+        let signer: String =
+            sqlx::query_scalar("SELECT signer_name FROM field.job_signatures WHERE job_id = $1")
+                .bind(id)
+                .fetch_one(&mut *tx)
+                .await?;
+        if signer != name {
+            return Err(AppError::Conflict(
+                "this id belongs to another signature".into(),
+            ));
+        }
+        let d = super::load_detail(&mut tx, &user, id).await?;
+        tx.commit().await?;
+        return Ok((StatusCode::CREATED, Json(d)));
     }
     sqlx::query(
         "INSERT INTO field.job_signatures (job_id, file_id, signer_name, declined, decline_reason, captured_by, signed_at)
@@ -518,18 +535,15 @@ async fn sign_job(
             .execute(&mut *tx)
             .await?;
     }
-    // A replay of the same upload (same file id) changes nothing, so it is not audited twice.
-    if old != Some(Some(file.id)) {
-        audit::record(
-            &mut tx,
-            &user,
-            "job",
-            id,
-            "signed",
-            serde_json::json!({ "signer": name }),
-        )
-        .await?;
-    }
+    audit::record(
+        &mut tx,
+        &user,
+        "job",
+        id,
+        "signed",
+        serde_json::json!({ "signer": name }),
+    )
+    .await?;
     let d = super::load_detail(&mut tx, &user, id).await?;
     tx.commit().await?;
     Ok((StatusCode::CREATED, Json(d)))

@@ -9,6 +9,7 @@ publish.workspace = true
 [dependencies]
 tradocraft-core.workspace = true
 tradocraft-crm.workspace = true
+tradocraft-planning.workspace = true
 axum.workspace = true
 chrono.workspace = true
 serde.workspace = true

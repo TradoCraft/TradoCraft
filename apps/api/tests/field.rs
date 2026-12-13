@@ -50,7 +50,8 @@ async fn plan(app: &axum::Router, extra: Value) -> Value {
     body.as_object_mut()
         .unwrap()
         .extend(extra.as_object().unwrap().clone());
-    let (status, j) = post(app, DISPATCHER, "/api/v1/field/jobs", body).await;
+    // Every job here takes the same appointment; the booking checks are covered in planning.rs.
+    let (status, j) = post(app, DISPATCHER, "/api/v1/field/jobs?force=true", body).await;
     assert_eq!(status, StatusCode::CREATED, "{j}");
     j
 }

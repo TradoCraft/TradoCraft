@@ -36,7 +36,8 @@ and every query filters on it (another company gets "not found" or empty lists).
   `admin` everything; `sales_manager` and `dispatcher` read and write; `viewer` read. A
   technician has none of them but may read their own absences, working hours and skills
   (`user_id` = themselves), and still sees only their own jobs elsewhere. Technicians on the board
-  are the active users of the company with the role `technician`.
+  are the active users of the company with the role `technician`, followed by anyone else assigned
+  to a job of the period (so such a job is never missing from both the lanes and the backlog).
 * **Endpoints.** `GET /planning/board?from&to` (period of at most 62 days; technicians with
   skills, effective working hours and absences; assigned jobs of the period; the backlog = open
   `planned` jobs with no schedule or no technician, most urgent first, at most 200; the skill
@@ -50,6 +51,11 @@ and every query filters on it (another company gets "not found" or empty lists).
   reusing the field module's `set_technicians`. Completed and cancelled jobs are refused with
   409 (also on a dry run). It writes an audit event (`job`/`scheduled`: times, technicians,
   conflict keys, whether it was forced). The result lists the conflicts either way.
+  Placing a job takes a transaction-scoped advisory lock per technician (`planning.technician:<id>`)
+  before the calendars are read, so two planners booking one technician at once are serialised and
+  the second sees the first one's job. The job form (`POST/PUT /field/jobs`, `?force`) runs the same
+  check when it sets or changes an appointment with technicians: double bookings and absences are a
+  409 unless forced; the warnings are left to the board.
 * **Conflicts** (`conflicts::detect`, pure, unit-tested), per technician unless noted:
   `double_booked` (error; overlap with another planned or in-progress job of the technician
   including the buffer, names the other job; a job without an end counts as the default

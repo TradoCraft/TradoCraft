@@ -9497,7 +9497,19 @@
         "tags": [
           "field"
         ],
+        "summary": "Creates a job. An appointment with technicians is checked like on the planning board: a\ndouble booking or an absence is a 409 unless `force=true`.",
         "operationId": "create_job",
+        "parameters": [
+          {
+            "name": "force",
+            "in": "query",
+            "description": "Save although the appointment conflicts with another job of a technician or an absence.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -9521,6 +9533,16 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -9586,6 +9608,7 @@
         "tags": [
           "field"
         ],
+        "summary": "Changes a job. A changed appointment or technicians of an open job are checked like on the\nplanning board: a double booking or an absence is a 409 unless `force=true`. The customer\ncannot change once they signed (or declined to sign) or the service report was sent (409).",
         "operationId": "update_job",
         "parameters": [
           {
@@ -9595,6 +9618,15 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "force",
+            "in": "query",
+            "description": "Save although the appointment conflicts with another job of a technician or an absence.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -9621,6 +9653,36 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/json": {
                 "schema": {
@@ -10123,7 +10185,7 @@
         "tags": [
           "field"
         ],
-        "summary": "Takes a completed or cancelled job back into work (planners only).",
+        "summary": "Takes a completed or cancelled job back into work (planners only). The customer's signature\n(or refusal) and the record of the sent report are dropped: they covered the work done until\nthen, and the customer signs again for the job as finished later. The audit log keeps both.",
         "operationId": "reopen_job",
         "parameters": [
           {
@@ -31180,6 +31242,26 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -31634,7 +31716,7 @@
         "tags": [
           "repairs"
         ],
-        "summary": "Links the repair to a serial unit (or unlinks it) and reruns the warranty lookup. Fills the\nproduct and serial number of the repair from the unit when they are empty.",
+        "summary": "Links the repair to a serial unit (or unlinks it) and reruns the warranty lookup. Fills the\nproduct and serial number of the repair from the unit when they are empty. The unit must be\nof the repair's customer or of nobody (422); a shipped or cancelled repair is a 409.",
         "operationId": "set_repair_serial_unit",
         "parameters": [
           {
@@ -31680,6 +31762,16 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -31952,7 +32044,7 @@
         "tags": [
           "repairs"
         ],
-        "summary": "Runs the warranty lookup again (after the serial unit's warranty date was filled in).",
+        "summary": "Runs the warranty lookup again (after the serial unit's warranty date was filled in). Not on a\nshipped or cancelled repair (409).",
         "operationId": "recheck_repair_warranty",
         "parameters": [
           {
@@ -31988,6 +32080,16 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -39332,7 +39434,8 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BoardTechnician"
-            }
+            },
+            "description": "Users with the technician role, then anyone else assigned to a job of the period."
           },
           "to": {
             "type": "string",

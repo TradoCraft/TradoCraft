@@ -965,7 +965,8 @@ pub async fn generate_due_visits(db: &PgPool, today: NaiveDate) -> AppResult<Gen
         }
         let mut tx = db.begin().await?;
         let changed = sqlx::query(
-            "UPDATE field.contracts SET end_date = $2, updated_at = now() WHERE id = $1 AND status = 'active' AND end_date = $3",
+            "UPDATE field.contracts SET end_date = $2, updated_at = now()
+             WHERE id = $1 AND status = 'active' AND auto_renew AND end_date = $3",
         )
         .bind(id)
         .bind(new_end)
@@ -999,14 +1000,9 @@ pub async fn generate_due_visits(db: &PgPool, today: NaiveDate) -> AppResult<Gen
     .fetch_all(db)
     .await?;
     for d in templates {
-        let mut to = today + Duration::days(i64::from(d.t.lead_days));
-        if let Some(e) = d.end_date {
-            to = to.min(e);
-        }
-        let from = (today - Duration::days(CATCH_UP_DAYS)).max(d.start_date);
-        for due in due_dates(&rule_of(&d.t), d.t.anchor_date, from, to) {
+        for due in visit_dates(&d.t, d.start_date, d.end_date, today) {
             let mut tx = db.begin().await?;
-            if generate_one(&mut tx, d.contract_id, &d.t, due).await? {
+            if generate_one(&mut tx, d.contract_id, d.t.id, due, today).await? {
                 tx.commit().await?;
                 out.jobs += 1;
             } else {
@@ -1021,6 +1017,8 @@ pub async fn generate_due_visits(db: &PgPool, today: NaiveDate) -> AppResult<Gen
 struct ContractForJob {
     company_id: Uuid,
     status: String,
+    start_date: NaiveDate,
+    end_date: Option<NaiveDate>,
     customer_id: Uuid,
     contact_id: Option<Uuid>,
     response_hours: Option<i32>,
@@ -1032,16 +1030,35 @@ struct ContractForJob {
     number: String,
 }
 
-/// Creates the job of one visit in the caller's transaction. False when it exists already or the
-/// contract is no longer active.
+/// The due dates a template generates on `today`: from a week back (catch-up) up to its lead
+/// days ahead, within the contract's dates.
+fn visit_dates(
+    t: &TemplateRow,
+    start_date: NaiveDate,
+    end_date: Option<NaiveDate>,
+    today: NaiveDate,
+) -> Vec<NaiveDate> {
+    let mut to = today + Duration::days(i64::from(t.lead_days));
+    if let Some(e) = end_date {
+        to = to.min(e);
+    }
+    let from = (today - Duration::days(CATCH_UP_DAYS)).max(start_date);
+    due_dates(&rule_of(t), t.anchor_date, from, to)
+}
+
+/// Creates the job of one visit in the caller's transaction. False when it exists already, or
+/// when the contract or template changed since the worker listed them (contract no longer active,
+/// template deleted or disabled, or the date no longer due under the saved recurrence and dates).
+/// Contract edits lock the contract row, so what is read after `FOR SHARE` here is committed.
 async fn generate_one(
     conn: &mut PgConnection,
     contract_id: Uuid,
-    t: &TemplateRow,
+    template_id: Uuid,
     due: NaiveDate,
+    today: NaiveDate,
 ) -> AppResult<bool> {
     let k: ContractForJob = sqlx::query_as(
-        "SELECT k.company_id, k.status, k.customer_id, k.contact_id, k.response_hours,
+        "SELECT k.company_id, k.status, k.customer_id, k.contact_id, k.response_hours, k.start_date, k.end_date,
                 k.site_name,
                 CASE WHEN k.street <> '' OR k.city <> '' THEN k.street ELSE c.street END AS street,
                 CASE WHEN k.street <> '' OR k.city <> '' THEN k.postal_code ELSE c.postal_code END AS postal_code,
@@ -1056,6 +1073,22 @@ async fn generate_one(
     if k.status != "active" {
         return Ok(false);
     }
+    let t: Option<TemplateRow> = sqlx::query_as(
+        "SELECT id, position, kind, title, instructions, tasks, recurrence, interval_n, months, anchor_date,
+                lead_days, technician_ids, estimated_minutes, active
+         FROM field.contract_visit_templates WHERE id = $1 AND contract_id = $2",
+    )
+    .bind(template_id)
+    .bind(contract_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some(t) = t.filter(|t| t.active) else {
+        return Ok(false);
+    };
+    if !visit_dates(&t, k.start_date, k.end_date, today).contains(&due) {
+        return Ok(false);
+    }
+    let t = &t;
     let visit_id = new_id();
     let claimed = sqlx::query(
         "INSERT INTO field.contract_visits (id, contract_id, template_id, due_date) VALUES ($1, $2, $3, $4)

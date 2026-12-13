@@ -10,7 +10,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-use crate::conflicts::{HoursSlot, ResourceCalendar};
+use crate::conflicts::{last_day, HoursSlot, ResourceCalendar};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Suggestion {
@@ -60,11 +60,18 @@ fn gaps_on(
         .map(|h| (day.and_time(h.start), day.and_time(h.end)))
         .collect();
     blocks.sort();
-    let pad = Duration::minutes(buffer);
+    // The travel buffer only applies to jobs that touch this calendar day, as in `detect`.
     let mut busy: Vec<(NaiveDateTime, NaiveDateTime)> = r
         .booked
         .iter()
-        .map(|b| (b.start - pad, b.end + pad))
+        .map(|b| {
+            let pad = if b.start.date() <= day && last_day(b.start, b.end) >= day {
+                Duration::minutes(buffer)
+            } else {
+                Duration::zero()
+            };
+            (b.start - pad, b.end + pad)
+        })
         .collect();
     busy.sort();
     let mut gaps = Vec::new();
@@ -273,6 +280,38 @@ mod tests {
         assert_eq!(a.len(), 3);
         // Ties between technicians are broken by id.
         assert_eq!(a[0].technician_id, id(1));
+    }
+
+    #[test]
+    fn a_job_of_the_evening_before_keeps_no_buffer_into_the_next_day() {
+        // Hours from midnight on Tuesday; a job on Monday ends at 23:50. Placing a job at 00:00
+        // raises no conflict (the buffer does not cross days), so it is suggested.
+        let mut r = ResourceCalendar {
+            id: id(6),
+            hours: vec![HoursSlot {
+                weekday: 2,
+                start: NaiveTime::MIN,
+                end: NaiveTime::from_hms_opt(4, 0, 0).unwrap(),
+            }],
+            ..Default::default()
+        };
+        r.booked.push(BookedJob {
+            id: id(9),
+            start: dt(9, 22, 0),
+            end: dt(9, 23, 50),
+        });
+        let s = suggest(60, 30, &[], day(10), day(10), &[r.clone()], 1);
+        assert_eq!(s[0].start, dt(10, 0, 0));
+        let job = crate::conflicts::Candidate {
+            start: s[0].start,
+            end: s[0].end,
+            required_skills: &[],
+        };
+        assert!(crate::conflicts::detect(&job, 30, &[r.clone()]).is_empty());
+        // A job running past midnight does touch the day: the buffer applies after it.
+        r.booked[0].end = dt(10, 0, 20);
+        let s = suggest(60, 30, &[], day(10), day(10), &[r], 1);
+        assert_eq!(s[0].start, dt(10, 1, 0));
     }
 
     #[test]

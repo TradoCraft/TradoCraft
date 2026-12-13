@@ -702,37 +702,73 @@ async fn next_job_number(conn: &mut PgConnection, company_id: Uuid) -> AppResult
     Ok(format!("J{year}-{n:05}"))
 }
 
-pub async fn set_technicians(conn: &mut PgConnection, job_id: Uuid, ids: &[Uuid]) -> AppResult<()> {
-    sqlx::query("DELETE FROM field.job_technicians WHERE job_id = $1")
-        .bind(job_id)
-        .execute(&mut *conn)
+/// Locks the job row until the transaction ends, so changes of its state (completion, reopening,
+/// signature, report) and edits of the job run one after the other.
+pub(crate) async fn lock_job(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<()> {
+    sqlx::query("SELECT 1 FROM field.jobs WHERE id = $1 AND company_id = $2 FOR UPDATE")
+        .bind(id)
+        .bind(company_id)
+        .execute(conn)
         .await?;
-    let mut unique = ids.to_vec();
-    unique.sort();
-    unique.dedup();
-    for u in unique {
-        sqlx::query("INSERT INTO field.job_technicians (job_id, user_id) VALUES ($1, $2)")
-            .bind(job_id)
-            .bind(u)
-            .execute(&mut *conn)
-            .await?;
+    Ok(())
+}
+
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct JobParams {
+    /// Save although the appointment conflicts with another job of a technician or an absence.
+    #[serde(default)]
+    pub force: bool,
+}
+
+/// Runs the double-booking and absence checks of the planning board (ADR 0024) on an appointment
+/// set on the job form. Errors refuse the change (409) unless `force`; warnings (hours, skills)
+/// are left to the board. The technicians' booking locks are held until the caller commits.
+async fn check_booking(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    job_id: Uuid,
+    input: &JobInput,
+    force: bool,
+) -> AppResult<()> {
+    let Some(start) = input.scheduled_start else {
+        return Ok(());
+    };
+    if input.technician_ids.is_empty() {
+        return Ok(());
+    }
+    let found = tradocraft_planning::booking_conflicts(
+        conn,
+        user.company_id,
+        job_id,
+        start,
+        input.scheduled_end,
+        &input.technician_ids,
+    )
+    .await?;
+    if tradocraft_planning::conflicts::has_errors(&found) && !force {
+        return Err(tradocraft_planning::refusal(&found));
     }
     Ok(())
 }
 
-#[utoipa::path(post, path = "/field/jobs", tag = "field", operation_id = "create_job", request_body = JobInput,
-    responses((status = 201, body = JobDetail), (status = 403, body = ErrorBody), (status = 422, body = ErrorBody)))]
+/// Creates a job. An appointment with technicians is checked like on the planning board: a
+/// double booking or an absence is a 409 unless `force=true`.
+#[utoipa::path(post, path = "/field/jobs", tag = "field", operation_id = "create_job", params(JobParams), request_body = JobInput,
+    responses((status = 201, body = JobDetail), (status = 403, body = ErrorBody), (status = 409, body = ErrorBody),
+        (status = 422, body = ErrorBody)))]
 async fn create_job(
     State(state): State<AppState>,
     user: CurrentUser,
+    Query(p): Query<JobParams>,
     Json(input): Json<JobInput>,
 ) -> AppResult<(StatusCode, Json<JobDetail>)> {
     user.require(Permission::FieldPlan)?;
     input.check()?;
     let mut tx = state.db.begin().await?;
     let site = prepare(&mut tx, &user, &input).await?;
-    let number = next_job_number(&mut tx, user.company_id).await?;
     let id = new_id();
+    check_booking(&mut tx, &user, id, &input, p.force).await?;
+    let number = next_job_number(&mut tx, user.company_id).await?;
     sqlx::query(
         "INSERT INTO field.jobs (id, company_id, number, kind, priority, title, instructions, customer_id, contact_id,
                                  ticket_id, repair_id, site_name, street, postal_code, city, country_code, latitude, longitude,
@@ -746,7 +782,7 @@ async fn create_job(
     .bind(input.scheduled_start).bind(input.scheduled_end).bind(user.user_id)
     .execute(&mut *tx)
     .await?;
-    set_technicians(&mut tx, id, &input.technician_ids).await?;
+    tradocraft_planning::set_technicians(&mut tx, id, &input.technician_ids).await?;
     for (i, t) in input
         .tasks
         .iter()
@@ -770,19 +806,50 @@ async fn create_job(
     Ok((StatusCode::CREATED, Json(d)))
 }
 
-#[utoipa::path(put, path = "/field/jobs/{id}", tag = "field", operation_id = "update_job", params(("id" = Uuid, Path)),
-    request_body = JobInput, responses((status = 200, body = JobDetail), (status = 403, body = ErrorBody)))]
+/// Changes a job. A changed appointment or technicians of an open job are checked like on the
+/// planning board: a double booking or an absence is a 409 unless `force=true`. The customer
+/// cannot change once they signed (or declined to sign) or the service report was sent (409).
+#[utoipa::path(put, path = "/field/jobs/{id}", tag = "field", operation_id = "update_job", params(("id" = Uuid, Path), JobParams),
+    request_body = JobInput, responses((status = 200, body = JobDetail), (status = 403, body = ErrorBody),
+        (status = 404, body = ErrorBody), (status = 409, body = ErrorBody), (status = 422, body = ErrorBody)))]
 async fn update_job(
     State(state): State<AppState>,
     user: CurrentUser,
     Path(id): Path<Uuid>,
+    Query(p): Query<JobParams>,
     Json(input): Json<JobInput>,
 ) -> AppResult<Json<JobDetail>> {
     user.require(Permission::FieldPlan)?;
     input.check()?;
     let mut tx = state.db.begin().await?;
-    load_job(&mut tx, &user, id).await?;
+    lock_job(&mut tx, user.company_id, id).await?;
+    let current = load_job(&mut tx, &user, id).await?;
+    if input.customer_id != current.customer_id {
+        let signed: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM field.job_signatures WHERE job_id = $1)",
+        )
+        .bind(id)
+        .fetch_one(&mut *tx)
+        .await?;
+        if signed || current.report_sent_at.is_some() {
+            return Err(AppError::Conflict(
+                "the customer has signed this job or received its report; the customer can no longer change"
+                    .into(),
+            ));
+        }
+    }
     let site = prepare(&mut tx, &user, &input).await?;
+    let mut before: Vec<Uuid> = current.technicians.iter().map(|t| t.user_id).collect();
+    let mut after = input.technician_ids.clone();
+    before.sort();
+    after.sort();
+    after.dedup();
+    let rebooked = current.scheduled_start != input.scheduled_start
+        || current.scheduled_end != input.scheduled_end
+        || before != after;
+    if rebooked && matches!(current.status.as_str(), "planned" | "in_progress") {
+        check_booking(&mut tx, &user, id, &input, p.force).await?;
+    }
     sqlx::query(
         "UPDATE field.jobs SET kind = $2, priority = $3, title = $4, instructions = $5, customer_id = $6, contact_id = $7,
                 ticket_id = $8, repair_id = $9, site_name = $10, street = $11, postal_code = $12, city = $13,
@@ -795,7 +862,7 @@ async fn update_job(
     .bind(input.latitude).bind(input.longitude).bind(input.scheduled_start).bind(input.scheduled_end)
     .execute(&mut *tx)
     .await?;
-    set_technicians(&mut tx, id, &input.technician_ids).await?;
+    tradocraft_planning::set_technicians(&mut tx, id, &input.technician_ids).await?;
     audit::record(&mut tx, &user, "job", id, "updated", serde_json::json!({})).await?;
     let d = load_detail(&mut tx, &user, id).await?;
     tx.commit().await?;
@@ -898,6 +965,7 @@ async fn start_job(
     Path(id): Path<Uuid>,
 ) -> AppResult<Json<JobDetail>> {
     let mut tx = state.db.begin().await?;
+    lock_job(&mut tx, user.company_id, id).await?;
     ensure_can_work(&mut tx, &user, id).await?;
     let job = load_job(&mut tx, &user, id).await?;
     if job.status == "planned" {
@@ -932,6 +1000,8 @@ async fn complete_job(
         return Err(AppError::Validation("say what was done".into()));
     }
     let mut tx = state.db.begin().await?;
+    // Locked first: a second completion waits and then sees the first (a retry or a 409).
+    lock_job(&mut tx, user.company_id, id).await?;
     ensure_can_work(&mut tx, &user, id).await?;
     let job = load_job(&mut tx, &user, id).await?;
     if job.status == "completed" && job.completion_notes == input.notes.trim() {
@@ -976,6 +1046,7 @@ async fn cancel_job(
 ) -> AppResult<Json<JobDetail>> {
     user.require(Permission::FieldPlan)?;
     let mut tx = state.db.begin().await?;
+    lock_job(&mut tx, user.company_id, id).await?;
     ensure_open(&load_job(&mut tx, &user, id).await?)?;
     sqlx::query("UPDATE field.jobs SET status = 'cancelled', completion_notes = $2, updated_at = now() WHERE id = $1")
         .bind(id).bind(input.reason.trim()).execute(&mut *tx).await?;
@@ -993,7 +1064,9 @@ async fn cancel_job(
     Ok(Json(d))
 }
 
-/// Takes a completed or cancelled job back into work (planners only).
+/// Takes a completed or cancelled job back into work (planners only). The customer's signature
+/// (or refusal) and the record of the sent report are dropped: they covered the work done until
+/// then, and the customer signs again for the job as finished later. The audit log keeps both.
 #[utoipa::path(post, path = "/field/jobs/{id}/reopen", tag = "field", operation_id = "reopen_job", params(("id" = Uuid, Path)),
     responses((status = 200, body = JobDetail), (status = 409, body = ErrorBody)))]
 async fn reopen_job(
@@ -1003,16 +1076,37 @@ async fn reopen_job(
 ) -> AppResult<Json<JobDetail>> {
     user.require(Permission::FieldPlan)?;
     let mut tx = state.db.begin().await?;
+    lock_job(&mut tx, user.company_id, id).await?;
     let job = load_job(&mut tx, &user, id).await?;
     if !matches!(job.status.as_str(), "completed" | "cancelled") {
         return Err(AppError::Conflict("the job is not finished".into()));
     }
     sqlx::query(
         "UPDATE field.jobs SET status = CASE WHEN started_at IS NULL THEN 'planned' ELSE 'in_progress' END,
-                completed_at = NULL, updated_at = now() WHERE id = $1",
+                completed_at = NULL, report_sent_at = NULL, report_sent_to = '', updated_at = now() WHERE id = $1",
     )
     .bind(id).execute(&mut *tx).await?;
-    audit::record(&mut tx, &user, "job", id, "reopened", serde_json::json!({})).await?;
+    let old_file: Option<Option<Uuid>> =
+        sqlx::query_scalar("DELETE FROM field.job_signatures WHERE job_id = $1 RETURNING file_id")
+            .bind(id)
+            .fetch_optional(&mut *tx)
+            .await?;
+    if let Some(Some(f)) = old_file {
+        sqlx::query("DELETE FROM core.files WHERE id = $1 AND company_id = $2")
+            .bind(f)
+            .bind(user.company_id)
+            .execute(&mut *tx)
+            .await?;
+    }
+    audit::record(
+        &mut tx,
+        &user,
+        "job",
+        id,
+        "reopened",
+        serde_json::json!({ "signature_removed": old_file.is_some(), "report_sent_at": job.report_sent_at }),
+    )
+    .await?;
     let d = load_detail(&mut tx, &user, id).await?;
     tx.commit().await?;
     Ok(Json(d))

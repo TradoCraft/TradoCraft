@@ -412,6 +412,8 @@ async fn send_report(
     Path(id): Path<Uuid>,
 ) -> AppResult<Json<JobDetail>> {
     let mut tx = state.db.begin().await?;
+    // Locked so a signature uploaded at the same moment is either in this report or refused.
+    crate::lock_job(&mut tx, user.company_id, id).await?;
     ensure_can_work(&mut tx, &user, id).await?;
     let status: String =
         sqlx::query_scalar("SELECT status FROM field.jobs WHERE id = $1 AND company_id = $2")
