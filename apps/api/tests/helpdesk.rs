@@ -608,6 +608,42 @@ async fn unknown_senders_become_leads_once_linked_to_a_customer(db: PgPool) {
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_reply_from_another_address_does_not_claim_the_ticket(db: PgPool) {
+    let app = setup(db).await;
+    let r = import(
+        &app,
+        mail(
+            "juan@gmail.com",
+            "Presupuesto",
+            "Hola, tres bombas por favor.",
+            "",
+        ),
+    )
+    .await;
+    let id = r["ticket_id"].as_str().unwrap().to_string();
+    let number = ticket(&app, &id).await["ticket"]["number"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    // A known contact of Alpha replies onto the ticket number.
+    let r = import(
+        &app,
+        mail(
+            "jan.peeters@alpha.example",
+            &format!("Re: [Ticket#{number}] Presupuesto"),
+            "Dit is mijn ticket.",
+            "",
+        ),
+    )
+    .await;
+    assert_eq!(r["new_ticket"], false);
+    assert_eq!(r["ticket_id"], id.as_str());
+    let t = ticket(&app, &id).await;
+    assert!(t["ticket"]["customer_id"].is_null(), "{t}");
+    assert!(t["ticket"]["contact_id"].is_null(), "{t}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn prepared_answers_fall_back_and_are_managed_with_permission(db: PgPool) {
     let app = setup(db).await;
     let body = json!({ "code": "hello", "name": "Hello", "texts": [{ "language": "en", "subject": "Hello", "body": "Hello {{contact.name}}" }] });

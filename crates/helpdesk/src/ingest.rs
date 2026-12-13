@@ -85,6 +85,8 @@ async fn match_customer(
 struct TicketRef {
     id: Uuid,
     number: String,
+    /// The address the ticket is with: only a reply from it may fill in the customer.
+    contact_email: String,
 }
 
 async fn find_ticket(
@@ -94,7 +96,7 @@ async fn find_ticket(
 ) -> anyhow::Result<Option<TicketRef>> {
     if !mail.references.is_empty() {
         let t: Option<TicketRef> = sqlx::query_as(
-            "SELECT t.id, t.number FROM helpdesk.articles a JOIN helpdesk.tickets t ON t.id = a.ticket_id
+            "SELECT t.id, t.number, t.contact_email FROM helpdesk.articles a JOIN helpdesk.tickets t ON t.id = a.ticket_id
              WHERE t.company_id = $1 AND a.message_id = ANY($2)
              ORDER BY a.created_at DESC LIMIT 1",
         )
@@ -109,7 +111,7 @@ async fn find_ticket(
     if let Some(number) = find_ticket_number(&mail.subject) {
         // A merged ticket's number leads to the ticket it was merged into.
         return Ok(sqlx::query_as(
-            "SELECT t2.id, t2.number FROM helpdesk.tickets t
+            "SELECT t2.id, t2.number, t2.contact_email FROM helpdesk.tickets t
              JOIN helpdesk.tickets t2 ON t2.id = coalesce(t.merged_into_id, t.id)
              WHERE t.company_id = $1 AND t.number = $2",
         )
@@ -236,6 +238,22 @@ pub async fn ingest_from(
     let (ticket_id, ticket_number) = match existing {
         Some(t) => {
             crate::checklists::lock_ticket(&mut tx, company_id, t.id).await?;
+            // Anyone who knows the ticket number can reply onto it (ADR 0013), so only a reply
+            // from the ticket's own address may fill in its customer, contact or quotation:
+            // another sender would otherwise claim the ticket and see its history in the portal.
+            let own_sender = t
+                .contact_email
+                .trim()
+                .eq_ignore_ascii_case(&mail.from_address);
+            let (quotation, customer, contact) = if own_sender {
+                (
+                    quotation.as_ref().map(|q| q.id),
+                    customer.as_ref().map(|c| c.id),
+                    contact.as_ref().map(|c| c.id),
+                )
+            } else {
+                (None, None, None)
+            };
             // A customer reply reopens the ticket; links found now are added if still empty.
             sqlx::query(
                 "UPDATE helpdesk.tickets SET
@@ -250,10 +268,10 @@ pub async fn ingest_from(
                  WHERE id = $1",
             )
             .bind(t.id)
-            .bind(quotation.as_ref().map(|q| q.id))
-            .bind(customer.as_ref().map(|c| c.id))
+            .bind(quotation)
+            .bind(customer)
             .bind(suggestion)
-            .bind(contact.as_ref().map(|c| c.id))
+            .bind(contact)
             .bind(source.map(|s| s.mailbox_id))
             .execute(&mut *tx)
             .await?;
