@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,6 +42,23 @@ class Session {
         ? Uri.base.origin
         : 'http://localhost:8080',
   );
+}
+
+/// The `sub` claim of a JWT access token (the stable user id), or null when [token] is not one.
+/// Sessions carry no user id of their own: the token's subject is what tells two people of one
+/// company apart (the tutorial progress and the offline storage are kept per subject).
+String? tokenSubject(String token) {
+  try {
+    final parts = token.split('.');
+    if (parts.length != 3) return null;
+    final json = jsonDecode(
+      utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+    );
+    final sub = json is Map ? json['sub'] : null;
+    return sub is String && sub.isNotEmpty ? sub : null;
+  } catch (_) {
+    return null;
+  }
 }
 
 class SessionStore {
