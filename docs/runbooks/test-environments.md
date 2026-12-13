@@ -27,7 +27,8 @@ scripts/tutorial-env down     # stop the instance, keep the data (`up` starts it
 
 Also `status` (address, kind, state, migration and app version) and `address` (only the URL, for
 scripts). `--name NAME` replaces the default name `tutorial`; `--config`, `--dir` and
-`--database-url` are passed to `envctl` unchanged. `reset` refuses any environment that is not
+`--database-url` are passed to `envctl` unchanged (`--database-url` refuses a URL with a password:
+use `~/.pgpass`, `PGPASSWORD` or `.env`). `reset` refuses any environment that is not
 registered as kind tutorial or test.
 
 - Demo data: the demo company with the development users (for example `admin@example.com`). It
@@ -70,8 +71,10 @@ scripts/envctl drop trial1          # asks you to type the name; --yes skips the
 ```
 
 It stops the instance, drops the database and removes `ENVCTL_DIR/envs/<name>`. It only drops
-environments it created, and only when `DATABASE_URL` points to the server it was created on
-(the registry stores host and port). The names `live`, `postgres`, `template0`, `template1`,
+environments it created, only when `DATABASE_URL` points to the server it was created on
+(the registry stores host and port), and never a database that another registry entry also names
+(for example a copy later registered as live). `clone` of a registered environment checks the
+server the same way, so the dump and the copied files come from one installation. The names `live`, `postgres`, `template0`, `template1`,
 `default` and `all` are reserved.
 
 ## What a clone changes
@@ -79,6 +82,8 @@ environments it created, and only when `DATABASE_URL` points to the server it wa
 - Always: portal login links and sessions and CSAT links deleted; OIDC bindings cleared; queued
   mail cancelled. Mail is written to `ENVCTL_DIR/envs/<name>/outbox/*.eml`; the worker does not
   poll the mailbox (override only with a dedicated mailbox: `ALLOW_INBOUND_MAIL_IN_NON_LIVE=1`).
+  `envctl` never passes the shell's `SMTP_*` and `IMAP_*` variables to a clone's API or worker, so
+  that override only reaches a helpdesk mailbox switched on in the clone itself.
   To-do reminders (ADR 0061) are ordinary system mail: in a clone's worker they too are only
   written as files, for items that were not yet reminded when the clone was taken.
 - `--anonymize` additionally: e-mail addresses and phone numbers of customers, suppliers, company,
