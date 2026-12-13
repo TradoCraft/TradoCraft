@@ -12,9 +12,11 @@
 
 - Level: remediation_recommended · Security
 - Location: `crates/portal/src/session.rs:77-78`
-- Status: open
+- Status: fixed (08ff539)
 
 The session extractor only filters out a session while the contact or customer is disabled; it does not revoke it. For the contact this is handled: switching off `active` or `portal_access` revokes the contact's sessions (`crates/crm/src/contacts.rs:648-656`). Deactivating the customer (`crates/crm/src/lib.rs:563-590`) revokes nothing, so if the customer is set active again within the 24-hour session lifetime, the old bearer tokens of its contacts work again without a new login.
+
+Resolution: Saving a customer as inactive (`update_customer_row`, used by the customer form and the import) now revokes the open portal sessions of all its contacts, as switching off a contact's access already did, so setting the customer active again does not bring them back. Test: `deactivating_a_customer_revokes_sessions_that_reactivation_does_not_restore`.
 
 ### Concurrent link clicks can fail sign-in
 
@@ -30,17 +32,21 @@ Resolution: `create_session` now takes the contact's login-link advisory lock (t
 
 - Level: remediation_recommended · Security
 - Location: `crates/portal/src/lib.rs:67-69`
-- Status: open
+- Status: fixed (dedc8dc)
 
 The endpoint promises the same 202 for every address, but unknown or ineligible addresses return after one or two queries while eligible ones also take an advisory lock, run the throttle check, a `DELETE`, an `INSERT`, load mail texts and enqueue the mail (`crates/portal/src/lib.rs:91-148`). The response time differs, and any error in those later steps (for example mail enqueue) is returned as an error instead of 202, which only happens for eligible addresses. Both let a caller tell portal users apart from other addresses.
+
+Resolution: `request_login_link` now always answers 202: the work for an eligible address runs in `send_login_link`, whose errors are logged instead of returned, and every answer waits until at least 250 ms after the request arrived, longer than sending a link takes. Test: `a_failed_login_mail_still_answers_202_after_the_same_delay`.
 
 ### Customers receive broken login links
 
 - Level: remediation_recommended · Correctness
 - Location: `crates/portal/src/lib.rs:132-133`
-- Status: open
+- Status: fixed (dedc8dc)
 
 The login link is built by text concatenation, `<portal_url>/login#token=...`, after only a non-blank check (`crates/portal/src/lib.rs:87`, `:133`). A `portal_url` with a query or fragment produces a broken link. This is operator configuration and the documented value is a bare origin (`docs/wiki/Customer-Portal-Setup.md:31`), so impact is low; note also that no API at this commit writes or validates `core.companies.portal_url` at all (the column is added in `migrations/20261106000001_contacts_portal.sql:93` and only read elsewhere).
+
+Resolution: The link is built on `core::cors::portal_base`, which accepts only an http(s) address with a host and no credentials, query or fragment (trailing `/` removed). Any other `portal_url` is treated like a missing one: no link is sent and a warning is logged. No API writes `portal_url`, so there is no write-time check to add. Tests: `no_login_link_is_built_on_a_portal_url_with_a_query_or_fragment`, `portal_base_refuses_addresses_links_cannot_be_appended_to`.
 
 ### Customers cannot reach the portal
 

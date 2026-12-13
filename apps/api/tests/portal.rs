@@ -236,6 +236,62 @@ async fn the_login_form_does_not_reveal_who_is_a_customer(db: PgPool) {
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_failed_login_mail_still_answers_202_after_the_same_delay(db: PgPool) {
+    let app = setup(db.clone()).await;
+    // Queuing the mail fails for a portal user ...
+    sqlx::query("ALTER TABLE core.mail_outbox RENAME TO mail_outbox_gone")
+        .execute(&db)
+        .await
+        .unwrap();
+    for email in [JAN, "nobody@nowhere.example"] {
+        let started = std::time::Instant::now();
+        // ... and the answer is still 202, no sooner than for anyone else.
+        assert_eq!(
+            request_link(&app, email).await,
+            StatusCode::ACCEPTED,
+            "{email}"
+        );
+        assert!(
+            started.elapsed() >= std::time::Duration::from_millis(250),
+            "{email} answered after {:?}",
+            started.elapsed()
+        );
+    }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn no_login_link_is_built_on_a_portal_url_with_a_query_or_fragment(db: PgPool) {
+    let app = setup(db.clone()).await;
+    for url in [
+        "https://portal.example.com/?lang=nl",
+        "https://portal.example.com/#/",
+    ] {
+        sqlx::query("UPDATE core.companies SET portal_url = $2 WHERE id = $1::uuid")
+            .bind(COMPANY)
+            .bind(url)
+            .execute(&db)
+            .await
+            .unwrap();
+        assert_eq!(request_link(&app, JAN).await, StatusCode::ACCEPTED);
+        assert!(login_mail(&db, JAN).await.is_none(), "{url}");
+    }
+    // A path is fine; the trailing slash is not doubled.
+    sqlx::query(
+        "UPDATE core.companies SET portal_url = 'https://example.com/portal/' WHERE id = $1::uuid",
+    )
+    .bind(COMPANY)
+    .execute(&db)
+    .await
+    .unwrap();
+    assert_eq!(request_link(&app, JAN).await, StatusCode::ACCEPTED);
+    let (_, body, _) = login_mail(&db, JAN).await.expect("login mail queued");
+    assert!(
+        body.contains("https://example.com/portal/login#token="),
+        "{body}"
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn expired_links_and_links_for_former_contacts_are_refused(db: PgPool) {
     let app = setup(db.clone()).await;
     assert_eq!(request_link(&app, JAN).await, StatusCode::ACCEPTED);
@@ -626,6 +682,33 @@ async fn customers_set_how_they_are_addressed_and_staff_can_cut_access(db: PgPoo
         .execute(&db)
         .await
         .unwrap();
+    assert_eq!(
+        portal(&app, &jan, Method::GET, "/me", None).await.0,
+        StatusCode::UNAUTHORIZED
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn deactivating_a_customer_revokes_sessions_that_reactivation_does_not_restore(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let jan = login(&app, &db, JAN).await;
+    let customer = |active: bool| {
+        json!({ "code": "C0001", "name": "Alpha NV", "price_zone_id": "00000000-0000-7000-8000-000000000202",
+                "active": active })
+    };
+    for active in [false, true] {
+        let (status, c) = call(
+            &app,
+            "sales@example.com",
+            Method::PUT,
+            &format!("/api/v1/customers/{ALPHA}"),
+            Some(customer(active)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{c}");
+        assert_eq!(c["active"], active);
+    }
+    // The customer is active again, but the session from before stays revoked.
     assert_eq!(
         portal(&app, &jan, Method::GET, "/me", None).await.0,
         StatusCode::UNAUTHORIZED

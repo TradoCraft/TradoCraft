@@ -6,8 +6,8 @@
 | 2026-12-09 | apps/api (deep) | 143f5ad1 | 9 | 0 | 8 | 1 | [report](2026-12-09/apps-api-deep.md) |
 | 2026-12-09 | crates/core (deep) | 143f5ad1 | 18 | 0 | 15 | 3 | [report](2026-12-09/crates-core.md) |
 | 2026-12-09 | migrations (deep) | 143f5ad1 | 18 | 0 | 17 | 1 | [report](2026-12-09/migrations.md) |
-| 2026-12-12 | crates/portal (deep) | adb4278c | 9 | 3 | 1 | 5 | [report](2026-12-12/crates-portal.md) |
-| 2026-12-12 | crates/helpdesk (deep) | adb4278c | 13 | 12 | 0 | 1 | [report](2026-12-12/crates-helpdesk.md) |
+| 2026-12-12 | crates/portal (deep) | adb4278c | 9 | 0 | 4 | 5 | [report](2026-12-12/crates-portal.md) |
+| 2026-12-12 | crates/helpdesk (deep) | adb4278c | 13 | 0 | 12 | 1 | [report](2026-12-12/crates-helpdesk.md) |
 | 2026-12-12 | crates/sales + finance + pricing (deep) | adb4278c | 13 | 9 | 0 | 4 | [report](2026-12-12/sales-finance-pricing.md) |
 | 2026-12-12 | crates/inventory + purchasing + production + mrp (deep) | adb4278c | 18 | 13 | 2 | 3 | [report](2026-12-12/inventory-purchasing-production-mrp.md) |
 | 2026-12-12 | apps/worker + apps/mcp + deploy + scripts (deep) | adb4278c | 23 | 16 | 3 | 4 | [report](2026-12-12/worker-mcp-deploy-scripts.md) |

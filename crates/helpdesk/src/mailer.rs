@@ -84,7 +84,21 @@ impl Mailer {
     async fn send(&self, message: Message, id: Uuid) -> anyhow::Result<Option<String>> {
         match self {
             Mailer::Smtp(t) => {
-                t.send(message).await?;
+                // A failure to reach the server is known not to have sent anything; check that
+                // first, so that a failure during the send itself can be told apart from it.
+                if !t.test_connection().await? {
+                    anyhow::bail!("the SMTP server did not answer");
+                }
+                if let Err(e) = t.send(message).await {
+                    // A reply code (4xx, 5xx) means the server did not take the message, and
+                    // client and TLS errors come before it is sent. Anything else (a lost
+                    // connection, a timeout, an unreadable reply) may come after the server
+                    // accepted it.
+                    if e.is_transient() || e.is_permanent() || e.is_client() || e.is_tls() {
+                        return Err(e.into());
+                    }
+                    return Err(SmtpSendUnknown(e.to_string()).into());
+                }
             }
             Mailer::Files(dir) => {
                 tokio::fs::create_dir_all(dir).await?;
@@ -96,6 +110,30 @@ impl Mailer {
         }
         Ok(None)
     }
+}
+
+/// An SMTP send that failed in a way that does not say whether the server accepted the message
+/// (the connection broke or timed out during the send). It is not tried again, as with Graph's
+/// [`crate::graph::SendUnknown`], because that could send it twice.
+#[derive(Debug)]
+pub struct SmtpSendUnknown(String);
+
+impl std::fmt::Display for SmtpSendUnknown {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "the SMTP server did not say whether it took the e-mail ({}); it is not tried again, so check with the recipient before sending it again",
+            self.0
+        )
+    }
+}
+
+impl std::error::Error for SmtpSendUnknown {}
+
+/// Whether a failed send may still have reached the recipient, so it must not be repeated.
+fn outcome_unknown(e: &anyhow::Error) -> bool {
+    e.downcast_ref::<crate::graph::SendUnknown>().is_some()
+        || e.downcast_ref::<SmtpSendUnknown>().is_some()
 }
 
 #[derive(FromRow)]
@@ -302,8 +340,7 @@ pub async fn process_outbox_with(
             }
             Err(e) => {
                 // A send whose outcome is unknown is never repeated: it could reach the customer twice.
-                let failed = q.attempts + 1 >= MAX_ATTEMPTS
-                    || e.downcast_ref::<crate::graph::SendUnknown>().is_some();
+                let failed = q.attempts + 1 >= MAX_ATTEMPTS || outcome_unknown(&e);
                 tracing::warn!(article = %q.id, error = %e, failed, "sending e-mail failed");
                 sqlx::query(
                     "UPDATE helpdesk.articles SET attempts = attempts + 1, delivery_error = $2,
@@ -454,8 +491,7 @@ pub async fn process_system_mail_with(
             }
             Err(e) => {
                 // A send whose outcome is unknown is never repeated: it could reach the customer twice.
-                let failed = q.attempts + 1 >= MAX_ATTEMPTS
-                    || e.downcast_ref::<crate::graph::SendUnknown>().is_some();
+                let failed = q.attempts + 1 >= MAX_ATTEMPTS || outcome_unknown(&e);
                 tracing::warn!(mail = %q.id, error = %e, failed, "sending system e-mail failed");
                 sqlx::query(
                     "UPDATE core.mail_outbox SET attempts = attempts + 1, delivery_error = $2,
@@ -474,4 +510,102 @@ pub async fn process_system_mail_with(
         tx.commit().await?;
     }
     Ok(sent)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+    use tokio::net::TcpListener;
+
+    #[derive(Clone, Copy)]
+    enum Server {
+        /// Takes the message data, then drops the connection without the final reply.
+        DropAfterData,
+        /// Answers `MAIL FROM` with a temporary refusal.
+        RefuseMail,
+    }
+
+    /// A minimal SMTP server on a local port, for every connection the given behaviour.
+    async fn fake_smtp(server: Server) -> u16 {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        tokio::spawn(async move {
+            loop {
+                let Ok((stream, _)) = listener.accept().await else {
+                    return;
+                };
+                tokio::spawn(async move {
+                    let (read, mut write) = stream.into_split();
+                    let mut lines = BufReader::new(read).lines();
+                    write.write_all(b"220 test ESMTP\r\n").await.unwrap();
+                    let mut in_data = false;
+                    while let Ok(Some(line)) = lines.next_line().await {
+                        if in_data {
+                            if line == "." {
+                                // DropAfterData: the reply to the data never comes.
+                                return;
+                            }
+                            continue;
+                        }
+                        let verb = line.split(' ').next().unwrap_or("").to_uppercase();
+                        let reply: &[u8] = match (verb.as_str(), server) {
+                            ("EHLO" | "HELO", _) => b"250 test\r\n",
+                            ("MAIL", Server::RefuseMail) => b"451 try again later\r\n",
+                            ("DATA", _) => {
+                                in_data = true;
+                                b"354 go ahead\r\n"
+                            }
+                            ("QUIT", _) => {
+                                let _ = write.write_all(b"221 bye\r\n").await;
+                                return;
+                            }
+                            _ => b"250 OK\r\n",
+                        };
+                        if write.write_all(reply).await.is_err() {
+                            return;
+                        }
+                    }
+                });
+            }
+        });
+        port
+    }
+
+    fn message() -> Message {
+        Message::builder()
+            .from("support@example.com".parse().unwrap())
+            .to("anna@alpha.example".parse().unwrap())
+            .subject("Test")
+            .body("Hello".to_string())
+            .unwrap()
+    }
+
+    async fn send_to(port: u16) -> anyhow::Error {
+        let mailer =
+            Mailer::smtp("127.0.0.1", port, None, None, SmtpSecurity::None).expect("transport");
+        mailer
+            .send(message(), Uuid::nil())
+            .await
+            .expect_err("the send fails")
+    }
+
+    #[tokio::test]
+    async fn a_connection_lost_after_the_data_is_not_tried_again() {
+        let e = send_to(fake_smtp(Server::DropAfterData).await).await;
+        assert!(outcome_unknown(&e), "{e:#}");
+    }
+
+    #[tokio::test]
+    async fn a_refusal_or_an_unreachable_server_is_tried_again() {
+        let e = send_to(fake_smtp(Server::RefuseMail).await).await;
+        assert!(!outcome_unknown(&e), "{e:#}");
+        // Nothing listens on a port that was just freed.
+        let port = {
+            let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            l.local_addr().unwrap().port()
+        };
+        let e = send_to(port).await;
+        assert!(!outcome_unknown(&e), "{e:#}");
+    }
 }
