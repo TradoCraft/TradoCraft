@@ -114,14 +114,24 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
   Future<void> _save() async {
     final l = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
+    int? whole(TextEditingController c, int empty) {
+      final t = c.text.trim();
+      return t.isEmpty ? empty : int.tryParse(t);
+    }
+
+    final buffer = whole(_buffer, 15), length = whole(_length, 120);
+    if (buffer == null || length == null) {
+      messenger.showSnackBar(SnackBar(content: Text(l.cfgInvalidNumber)));
+      return;
+    }
     try {
       await ref
           .read(apiProvider)
           .planning
           .updatePlanningSettings(
             body: Settings(
-              travelBufferMinutes: int.tryParse(_buffer.text) ?? 15,
-              defaultJobMinutes: int.tryParse(_length.text) ?? 120,
+              travelBufferMinutes: buffer,
+              defaultJobMinutes: length,
               timezone: _zone.text.trim(),
             ),
           );

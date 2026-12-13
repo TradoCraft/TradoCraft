@@ -108,6 +108,12 @@ class _NewCountDialogState extends ConsumerState<_NewCountDialog> {
   String? _error;
   bool _busy = false;
 
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
   Future<void> _create() async {
     if (_warehouse == null) {
       setState(() => _error = context.l10n.countWarehouseRequired);
@@ -128,6 +134,7 @@ class _NewCountDialogState extends ConsumerState<_NewCountDialog> {
           );
       if (mounted) Navigator.pop(context, d.count.id);
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = errorMessage(e);
         _busy = false;
@@ -601,6 +608,13 @@ class _AddLineDialogState extends ConsumerState<_AddLineDialog> {
   String? _location;
   final _qty = DecimalInputController();
   final _lot = TextEditingController();
+
+  @override
+  void dispose() {
+    _qty.dispose();
+    _lot.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

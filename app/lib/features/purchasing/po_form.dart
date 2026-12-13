@@ -10,9 +10,10 @@ import 'goods_picker.dart';
 import 'po_lines.dart';
 import '../tutorial/targets.dart';
 
-/// A date button with a clear action, used for the expected delivery date.
+/// A date button, used for the expected delivery date. There is no clear action: the server keeps
+/// the stored date when none is sent.
 class PoDateField extends StatelessWidget {
-  /// Shows [value] under [label]; [onChanged] gets the picked day or null when cleared.
+  /// Shows [value] under [label]; [onChanged] gets the picked day.
   const PoDateField({
     super.key,
     required this.label,
@@ -40,11 +41,15 @@ class PoDateField extends StatelessWidget {
           label: Text(value == null ? label : '$label: ${date(value)}'),
           onPressed: () async {
             final now = DateTime.now();
+            final first = DateTime(now.year - 1),
+                last = DateTime(now.year + 10);
+            final v = value;
             final d = await showDatePicker(
               context: context,
-              initialDate: value ?? now,
-              firstDate: DateTime(now.year - 1),
-              lastDate: DateTime(now.year + 10),
+              initialDate: v ?? now,
+              // A stored date outside the usual range stays pickable (an old draft).
+              firstDate: v != null && v.isBefore(first) ? v : first,
+              lastDate: v != null && v.isAfter(last) ? v : last,
             );
             if (d != null) onChanged(d);
           },

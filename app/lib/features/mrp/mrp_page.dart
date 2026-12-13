@@ -50,6 +50,8 @@ class _MrpPageState extends ConsumerState<MrpPage> {
       _error = null;
       _items = const [];
       _hasMore = false;
+      // A next page still on its way is dropped when it lands; it must not keep the footer busy.
+      _loadingMore = false;
     });
     try {
       final page = await ref
@@ -191,7 +193,9 @@ class _MrpPageState extends ConsumerState<MrpPage> {
       messenger?.showSnackBar(
         SnackBar(
           content: Text(
-            isReschedule ? l.mrpRescheduled(r.number) : l.mrpConverted(r.number),
+            isReschedule
+                ? l.mrpRescheduled(r.number)
+                : l.mrpConverted(r.number),
           ),
         ),
       );
@@ -386,8 +390,7 @@ class _MrpPageState extends ConsumerState<MrpPage> {
     final locale = Localizations.localeOf(context).toString();
     final fmt = DateFormat('EEE d MMM', locale);
     final scheme = Theme.of(context).colorScheme;
-    final isPurchase =
-        p.kind == 'purchase' || p.targetKind == 'purchase_order';
+    final isPurchase = p.kind == 'purchase' || p.targetKind == 'purchase_order';
     final isReschedule =
         p.kind == 'reschedule_in' || p.kind == 'reschedule_out';
     final canAct = perms.contains(
