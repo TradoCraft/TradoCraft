@@ -346,13 +346,18 @@ pub fn DeliveryDetailPage() -> impl IntoView {
         );
     });
 
-    // Serial unit search effect
+    // Serial unit search effect. Only the newest search is shown, so a late answer for another
+    // line or an older query cannot offer its serials in the picker that is open now.
+    let serial_guard = RequestGuard::new();
     Effect::new(move |_| {
+        let token = serial_guard.bump();
         let Some(draft) = serial_line.get() else {
             serial_choices.set(Vec::new());
+            serial_loading.set(false);
             return;
         };
         let Some(dn_id) = delivery_id.get() else {
+            serial_loading.set(false);
             return;
         };
         let line_id = draft.line.id;
@@ -366,6 +371,9 @@ pub fn DeliveryDetailPage() -> impl IntoView {
                     .await
             },
             move |res| {
+                if !serial_guard.is_current(token) {
+                    return;
+                }
                 set_alive(serial_loading, false);
                 match res {
                     Ok(list) => serial_choices.set(list),
@@ -703,6 +711,7 @@ pub fn DeliveryDetailPage() -> impl IntoView {
                                                                             data-target=format!("delivery-serial-pick-{lid}")
                                                                             on:click=move |_| {
                                                                                 serial_query.set(String::new());
+                                                                                serial_choices.set(Vec::new());
                                                                                 serial_line.set(Some(draft_sv.get_value()));
                                                                             }
                                                                         >
