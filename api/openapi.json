@@ -688,7 +688,7 @@
         "tags": [
           "core"
         ],
-        "summary": "The service accounts of the active company with their tokens.",
+        "summary": "The service accounts of the active company with their keys.",
         "operationId": "list_service_accounts",
         "responses": {
           "200": {
@@ -720,7 +720,7 @@
         "tags": [
           "core"
         ],
-        "summary": "Creates a service account: an identity for an external tool, with roles in this company and\nno way to sign in until it gets a token.",
+        "summary": "Creates a service account: an identity for an external tool, with roles in this company and\nno way to sign in until it gets a key.",
         "operationId": "create_service_account",
         "requestBody": {
           "content": {
@@ -771,7 +771,7 @@
         "tags": [
           "core"
         ],
-        "summary": "Changes the name, roles and state of a service account. New roles count from the next\nrequest of its tokens; a deactivated account no longer signs in.",
+        "summary": "Changes the name, roles and state of a service account. New roles count from the next\nrequest of its keys; a deactivated account no longer signs in.",
         "operationId": "update_service_account",
         "parameters": [
           {
@@ -838,13 +838,13 @@
         }
       }
     },
-    "/api/v1/admin/service-accounts/{id}/tokens": {
+    "/api/v1/admin/service-accounts/{id}/keys": {
       "post": {
         "tags": [
           "core"
         ],
-        "summary": "Creates a token for a service account. The answer is the only time the token is shown; store\nit in the secret store of the tool. An account can have several valid tokens, so a token is\nreplaced by creating the next one, switching the tool over and revoking the old one.",
-        "operationId": "create_api_token",
+        "summary": "Creates a key for a service account. The answer is the only time the key is shown; store\nit in the secret store of the tool. An account can have several valid keys, so a key is\nreplaced by creating the next one, switching the tool over and revoking the old one.",
+        "operationId": "create_access_key",
         "parameters": [
           {
             "name": "id",
@@ -860,7 +860,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ApiTokenInput"
+                "$ref": "#/components/schemas/AccessKeyInput"
               }
             }
           },
@@ -872,7 +872,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiTokenCreated"
+                  "$ref": "#/components/schemas/AccessKeyCreated"
                 }
               }
             }
@@ -920,13 +920,13 @@
         }
       }
     },
-    "/api/v1/admin/service-accounts/{id}/tokens/{token_id}": {
+    "/api/v1/admin/service-accounts/{id}/keys/{key_id}": {
       "delete": {
         "tags": [
           "core"
         ],
-        "summary": "Revokes a token: it stops signing in at once. Revoking twice is not an error.",
-        "operationId": "revoke_api_token",
+        "summary": "Revokes a key: it stops signing in at once. Revoking twice is not an error.",
+        "operationId": "revoke_access_key",
         "parameters": [
           {
             "name": "id",
@@ -938,7 +938,7 @@
             }
           },
           {
-            "name": "token_id",
+            "name": "key_id",
             "in": "path",
             "required": true,
             "schema": {
@@ -39078,6 +39078,85 @@
           }
         }
       },
+      "AccessKeyCreated": {
+        "type": "object",
+        "description": "A new key. `key` is shown this once and cannot be read again.",
+        "required": [
+          "key",
+          "info"
+        ],
+        "properties": {
+          "info": {
+            "$ref": "#/components/schemas/AccessKeyInfo"
+          },
+          "key": {
+            "type": "string"
+          }
+        }
+      },
+      "AccessKeyInfo": {
+        "type": "object",
+        "description": "A key of a service account, without the key itself.",
+        "required": [
+          "id",
+          "label",
+          "hint",
+          "created_at",
+          "expires_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "hint": {
+            "type": "string",
+            "description": "The last characters of the key."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "last_used_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the key last signed in (to the minute); null if never."
+          },
+          "revoked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Set when the key was revoked; it no longer signs in."
+          }
+        }
+      },
+      "AccessKeyInput": {
+        "type": "object",
+        "properties": {
+          "expires_in_days": {
+            "type": "integer",
+            "format": "int32",
+            "description": "1 to 366; 90 when absent.",
+            "minimum": 0
+          },
+          "label": {
+            "type": "string",
+            "description": "What the key is for, e.g. the name of the tool or the machine."
+          }
+        }
+      },
       "Activity": {
         "type": "object",
         "required": [
@@ -39514,85 +39593,6 @@
           },
           "subject": {
             "type": "string"
-          }
-        }
-      },
-      "ApiTokenCreated": {
-        "type": "object",
-        "description": "A new token. `token` is shown this once and cannot be read again.",
-        "required": [
-          "token",
-          "info"
-        ],
-        "properties": {
-          "info": {
-            "$ref": "#/components/schemas/ApiTokenInfo"
-          },
-          "token": {
-            "type": "string"
-          }
-        }
-      },
-      "ApiTokenInfo": {
-        "type": "object",
-        "description": "A token of a service account, without the token itself.",
-        "required": [
-          "id",
-          "label",
-          "hint",
-          "created_at",
-          "expires_at"
-        ],
-        "properties": {
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "expires_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "hint": {
-            "type": "string",
-            "description": "The last characters of the token."
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "label": {
-            "type": "string"
-          },
-          "last_used_at": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time",
-            "description": "When the token last signed in (to the minute); null if never."
-          },
-          "revoked_at": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time",
-            "description": "Set when the token was revoked; it no longer signs in."
-          }
-        }
-      },
-      "ApiTokenInput": {
-        "type": "object",
-        "properties": {
-          "expires_in_days": {
-            "type": "integer",
-            "format": "int32",
-            "description": "1 to 366; 90 when absent.",
-            "minimum": 0
-          },
-          "label": {
-            "type": "string",
-            "description": "What the token is for, e.g. the name of the tool or the machine."
           }
         }
       },
@@ -62884,12 +62884,12 @@
           "roles",
           "active",
           "created_at",
-          "tokens"
+          "keys"
         ],
         "properties": {
           "active": {
             "type": "boolean",
-            "description": "A deactivated account keeps its tokens, but none of them signs in."
+            "description": "A deactivated account keeps its keys, but none of them signs in."
           },
           "created_at": {
             "type": "string",
@@ -62899,6 +62899,13 @@
             "type": "string",
             "format": "uuid"
           },
+          "keys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccessKeyInfo"
+            },
+            "description": "Newest first, revoked and expired ones included."
+          },
           "name": {
             "type": "string"
           },
@@ -62907,13 +62914,6 @@
             "items": {
               "type": "string"
             }
-          },
-          "tokens": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ApiTokenInfo"
-            },
-            "description": "Newest first, revoked and expired ones included."
           }
         }
       },

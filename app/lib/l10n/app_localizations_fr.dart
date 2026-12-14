@@ -12782,7 +12782,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get saHelp =>
-      'Un compte de service est un accès pour un outil externe, pas pour une personne. Donnez-lui des rôles et un jeton ; l\'outil envoie le jeton avec chaque requête. Quels que soient ses rôles, un compte de service ne peut pas gérer les utilisateurs, les jetons ou la connexion.';
+      'Un compte de service est un accès pour un outil externe, pas pour une personne. Donnez-lui des rôles et une clé d\'accès ; l\'outil envoie la clé avec chaque requête. Quels que soient ses rôles, un compte de service ne peut pas gérer les utilisateurs, les clés d\'accès ou la connexion.';
 
   @override
   String get saNew => 'Nouveau compte de service';
@@ -12798,23 +12798,23 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get saActiveHelp =>
-      'Un compte désactivé ne peut pas se connecter ; ses jetons sont conservés.';
+      'Un compte désactivé ne peut pas se connecter ; ses clés d\'accès sont conservées.';
 
   @override
-  String get saNewToken => 'Nouveau jeton';
+  String get saNewKey => 'Nouvelle clé d\'accès';
 
   @override
-  String get saTokenLabel => 'À quoi sert-il ?';
+  String get saKeyLabel => 'À quoi sert-elle ?';
 
   @override
-  String get saTokenDays => 'Valable pendant (jours, 1 à 366)';
+  String get saKeyDays => 'Valable pendant (jours, 1 à 366)';
 
   @override
-  String get saTokenCreate => 'Créer le jeton';
+  String get saKeyCreate => 'Créer la clé d\'accès';
 
   @override
-  String get saTokenShownOnce =>
-      'Copiez le jeton maintenant et conservez-le dans le coffre de secrets de l\'outil. Il n\'est affiché que cette fois.';
+  String get saKeyShownOnce =>
+      'Copiez la clé d\'accès maintenant et conservez-la dans le coffre de secrets de l\'outil. Elle n\'est affichée que cette fois.';
 
   @override
   String get saCopy => 'Copier';
@@ -12827,32 +12827,32 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get saRevokeConfirm =>
-      'Révoquer ce jeton ? L\'outil qui l\'utilise ne pourra plus se connecter.';
+      'Révoquer cette clé d\'accès ? L\'outil qui l\'utilise ne pourra plus se connecter.';
 
   @override
-  String get saNoTokens =>
-      'Aucun jeton : ce compte ne peut pas encore se connecter.';
+  String get saNoKeys =>
+      'Aucune clé d\'accès : ce compte ne peut pas encore se connecter.';
 
   @override
-  String saTokenExpires(String date) {
+  String saKeyExpires(String date) {
     return 'expire le $date';
   }
 
   @override
-  String saTokenExpired(String date) {
-    return 'expiré le $date';
+  String saKeyExpired(String date) {
+    return 'expirée le $date';
   }
 
   @override
-  String saTokenRevoked(String date) {
-    return 'révoqué le $date';
+  String saKeyRevoked(String date) {
+    return 'révoquée le $date';
   }
 
   @override
-  String saTokenLastUsed(String date) {
+  String saKeyLastUsed(String date) {
     return 'dernière utilisation le $date';
   }
 
   @override
-  String get saTokenNeverUsed => 'jamais utilisé';
+  String get saKeyNeverUsed => 'jamais utilisée';
 }

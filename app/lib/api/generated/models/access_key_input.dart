@@ -4,24 +4,24 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
-part 'api_token_input.g.dart';
+part 'access_key_input.g.dart';
 
 @JsonSerializable()
-class ApiTokenInput {
-  const ApiTokenInput({
+class AccessKeyInput {
+  const AccessKeyInput({
     this.expiresInDays,
     this.label,
   });
   
-  factory ApiTokenInput.fromJson(Map<String, Object?> json) => _$ApiTokenInputFromJson(json);
+  factory AccessKeyInput.fromJson(Map<String, Object?> json) => _$AccessKeyInputFromJson(json);
   
   /// 1 to 366; 90 when absent.
   @JsonKey(includeIfNull: false,name: 'expires_in_days')
   final int? expiresInDays;
 
-  /// What the token is for, e.g. the name of the tool or the machine.
+  /// What the key is for, e.g. the name of the tool or the machine.
   @JsonKey(includeIfNull: false)
   final String? label;
 
-  Map<String, Object?> toJson() => _$ApiTokenInputToJson(this);
+  Map<String, Object?> toJson() => _$AccessKeyInputToJson(this);
 }

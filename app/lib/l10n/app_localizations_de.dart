@@ -12794,7 +12794,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get saHelp =>
-      'Ein Dienstkonto ist eine Anmeldung für ein externes Werkzeug, nicht für eine Person. Geben Sie ihm Rollen und ein Token; das Werkzeug sendet das Token mit jeder Anfrage. Unabhängig von seinen Rollen kann ein Dienstkonto keine Benutzer, Token oder Anmeldung verwalten.';
+      'Ein Dienstkonto ist eine Anmeldung für ein externes Werkzeug, nicht für eine Person. Geben Sie ihm Rollen und einen Zugangsschlüssel; das Werkzeug sendet den Schlüssel mit jeder Anfrage. Unabhängig von seinen Rollen kann ein Dienstkonto keine Benutzer, Zugangsschlüssel oder Anmeldung verwalten.';
 
   @override
   String get saNew => 'Neues Dienstkonto';
@@ -12811,23 +12811,23 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get saActiveHelp =>
-      'Ein deaktiviertes Konto kann sich nicht anmelden; seine Token bleiben erhalten.';
+      'Ein deaktiviertes Konto kann sich nicht anmelden; seine Zugangsschlüssel bleiben erhalten.';
 
   @override
-  String get saNewToken => 'Neues Token';
+  String get saNewKey => 'Neuer Zugangsschlüssel';
 
   @override
-  String get saTokenLabel => 'Wofür ist es?';
+  String get saKeyLabel => 'Wofür ist er?';
 
   @override
-  String get saTokenDays => 'Gültig für (Tage, 1 bis 366)';
+  String get saKeyDays => 'Gültig für (Tage, 1 bis 366)';
 
   @override
-  String get saTokenCreate => 'Token erstellen';
+  String get saKeyCreate => 'Zugangsschlüssel erstellen';
 
   @override
-  String get saTokenShownOnce =>
-      'Kopieren Sie das Token jetzt und legen Sie es im Geheimnisspeicher des Werkzeugs ab. Es wird nur dieses eine Mal angezeigt.';
+  String get saKeyShownOnce =>
+      'Kopieren Sie den Zugangsschlüssel jetzt und legen Sie ihn im Geheimnisspeicher des Werkzeugs ab. Er wird nur dieses eine Mal angezeigt.';
 
   @override
   String get saCopy => 'Kopieren';
@@ -12840,32 +12840,32 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get saRevokeConfirm =>
-      'Dieses Token widerrufen? Das Werkzeug, das es verwendet, kann sich nicht mehr anmelden.';
+      'Diesen Zugangsschlüssel widerrufen? Das Werkzeug, das ihn verwendet, kann sich nicht mehr anmelden.';
 
   @override
-  String get saNoTokens =>
-      'Keine Token: Dieses Konto kann sich noch nicht anmelden.';
+  String get saNoKeys =>
+      'Keine Zugangsschlüssel: Dieses Konto kann sich noch nicht anmelden.';
 
   @override
-  String saTokenExpires(String date) {
+  String saKeyExpires(String date) {
     return 'läuft ab am $date';
   }
 
   @override
-  String saTokenExpired(String date) {
+  String saKeyExpired(String date) {
     return 'abgelaufen am $date';
   }
 
   @override
-  String saTokenRevoked(String date) {
+  String saKeyRevoked(String date) {
     return 'widerrufen am $date';
   }
 
   @override
-  String saTokenLastUsed(String date) {
+  String saKeyLastUsed(String date) {
     return 'zuletzt verwendet am $date';
   }
 
   @override
-  String get saTokenNeverUsed => 'nie verwendet';
+  String get saKeyNeverUsed => 'nie verwendet';
 }

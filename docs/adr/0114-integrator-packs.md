@@ -2,7 +2,7 @@
 
 **Status:** Accepted and implemented (item 3 of what
 [ADR 0112](0112-supplier-catalogues.md) left open; machine sign-in is
-[ADR 0115](0113-service-accounts-and-api-tokens.md))
+[ADR 0115](0115-service-accounts-and-access-keys.md))
 
 **Context.** What makes an installation specific is data, not code: attribute definitions
 (ADR 0068), product families, saved import mappings (ADR 0067) and configurator definitions
@@ -98,7 +98,7 @@ integrator's configuration; it has to offer one way to load it.
 **Not decided here.**
 
 1. Machine sign-in for external tools. Decided in
-   [ADR 0115](0113-service-accounts-and-api-tokens.md): a pack is loaded with the API token of a
+   [ADR 0115](0115-service-accounts-and-access-keys.md): a pack is loaded with the access key of a
    service account that has the permissions above.
 2. More kinds of items in a pack. Candidates are price zones and their markups (ADR 0112,
    section 6), baseline item types and match rules (ADR 0068), and document templates. Each

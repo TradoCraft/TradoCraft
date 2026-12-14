@@ -12761,7 +12761,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get saHelp =>
-      'Een serviceaccount is een aanmelding voor een extern hulpmiddel, niet voor een persoon. Geef het rollen en een token; het hulpmiddel stuurt het token met elk verzoek mee. Welke rollen het ook heeft, een serviceaccount kan geen gebruikers, tokens of aanmelding beheren.';
+      'Een serviceaccount is een aanmelding voor een extern hulpmiddel, niet voor een persoon. Geef het rollen en een toegangssleutel; het hulpmiddel stuurt de sleutel met elk verzoek mee. Welke rollen het ook heeft, een serviceaccount kan geen gebruikers, toegangssleutels of aanmelding beheren.';
 
   @override
   String get saNew => 'Nieuw serviceaccount';
@@ -12778,23 +12778,23 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get saActiveHelp =>
-      'Een gedeactiveerd account kan zich niet aanmelden; de tokens blijven bewaard.';
+      'Een gedeactiveerd account kan zich niet aanmelden; de toegangssleutels blijven bewaard.';
 
   @override
-  String get saNewToken => 'Nieuw token';
+  String get saNewKey => 'Nieuwe toegangssleutel';
 
   @override
-  String get saTokenLabel => 'Waarvoor dient het?';
+  String get saKeyLabel => 'Waarvoor dient hij?';
 
   @override
-  String get saTokenDays => 'Geldig gedurende (dagen, 1 tot 366)';
+  String get saKeyDays => 'Geldig gedurende (dagen, 1 tot 366)';
 
   @override
-  String get saTokenCreate => 'Token aanmaken';
+  String get saKeyCreate => 'Toegangssleutel aanmaken';
 
   @override
-  String get saTokenShownOnce =>
-      'Kopieer het token nu en bewaar het in de geheimenopslag van het hulpmiddel. Het wordt alleen deze ene keer getoond.';
+  String get saKeyShownOnce =>
+      'Kopieer de toegangssleutel nu en bewaar hem in de geheimenopslag van het hulpmiddel. Hij wordt alleen deze ene keer getoond.';
 
   @override
   String get saCopy => 'Kopiëren';
@@ -12807,32 +12807,32 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get saRevokeConfirm =>
-      'Dit token intrekken? Het hulpmiddel dat het gebruikt kan zich niet meer aanmelden.';
+      'Deze toegangssleutel intrekken? Het hulpmiddel dat hem gebruikt kan zich niet meer aanmelden.';
 
   @override
-  String get saNoTokens =>
-      'Geen tokens: dit account kan zich nog niet aanmelden.';
+  String get saNoKeys =>
+      'Geen toegangssleutels: dit account kan zich nog niet aanmelden.';
 
   @override
-  String saTokenExpires(String date) {
+  String saKeyExpires(String date) {
     return 'verloopt op $date';
   }
 
   @override
-  String saTokenExpired(String date) {
+  String saKeyExpired(String date) {
     return 'verlopen op $date';
   }
 
   @override
-  String saTokenRevoked(String date) {
+  String saKeyRevoked(String date) {
     return 'ingetrokken op $date';
   }
 
   @override
-  String saTokenLastUsed(String date) {
+  String saKeyLastUsed(String date) {
     return 'laatst gebruikt op $date';
   }
 
   @override
-  String get saTokenNeverUsed => 'nooit gebruikt';
+  String get saKeyNeverUsed => 'nooit gebruikt';
 }
