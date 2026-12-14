@@ -342,9 +342,11 @@ async fn end_session(State(state): State<AppState>, user: PortalUser) -> AppResu
     let mut tx = state.db.begin().await?;
     // Only a session that was still open is recorded, so a repeated logout adds nothing.
     let ended = sqlx::query(
-        "UPDATE portal.sessions SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL",
+        "UPDATE portal.sessions SET revoked_at = now()
+         WHERE id = $1 AND company_id = $2 AND revoked_at IS NULL",
     )
     .bind(user.session_id)
+    .bind(user.company_id)
     .execute(&mut *tx)
     .await?
     .rows_affected();
