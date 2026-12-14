@@ -187,7 +187,8 @@ async fn list_users(
         sqlx::query_as(
             "SELECT u.id, u.display_name, 'technician' = ANY(uc.roles) AS technician FROM core.users u
              JOIN core.user_companies uc ON uc.user_id = u.id
-             WHERE uc.company_id = $1 AND u.active AND uc.active ORDER BY u.display_name",
+             WHERE uc.company_id = $1 AND u.active AND uc.active AND NOT u.is_service
+             ORDER BY u.display_name",
         )
         .bind(user.company_id)
         .fetch_all(&state.db)

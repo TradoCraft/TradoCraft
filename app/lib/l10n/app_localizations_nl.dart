@@ -3423,11 +3423,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get kbNoArticles => 'Geen artikels gevonden.';
 
   @override
-  String kbAppLanguage(String language) {
-    return '$language (taal van de app)';
-  }
-
-  @override
   String get kbNoCategory => 'Geen categorie';
 
   @override
@@ -7130,17 +7125,8 @@ class AppLocalizationsNl extends AppLocalizations {
   String get purchReceiveLocationNeeded => 'Kies een bestemmingslocatie.';
 
   @override
-  String get purchReceiveUnsettled =>
-      'De ontvangst is mogelijk al geboekt. Boek opnieuw om dezelfde ontvangst te versturen; ze wordt niet twee keer geboekt.';
-
-  @override
   String purchReceiptBooked(String number) {
     return 'Goederenontvangst $number geboekt.';
-  }
-
-  @override
-  String purchReceiptBookedAsFirstSent(String number) {
-    return 'Goederenontvangst $number is geboekt zoals eerst verstuurd; de wijzigingen daarna zijn niet geboekt.';
   }
 
   @override
@@ -12771,41 +12757,82 @@ class AppLocalizationsNl extends AppLocalizations {
   String get translationsMissingOnly => 'Alleen ontbrekende';
 
   @override
-  String get loginErrInsecure =>
-      'Een toegangstoken wordt niet via een onversleutelde verbinding naar een andere computer gestuurd. Gebruik een https://-adres (gewone http mag alleen voor localhost).';
+  String get adminServiceAccounts => 'Serviceaccounts';
 
   @override
-  String get portalSignOutNotForgotten =>
-      'U bent afgemeld, maar dit apparaat kon de aanmelding niet vergeten. Die kan na een herstart terugkomen; wis de sitegegevens van deze browser om zeker te zijn.';
+  String get saHelp =>
+      'Een serviceaccount is een aanmelding voor een extern hulpmiddel, niet voor een persoon. Geef het rollen en een token; het hulpmiddel stuurt het token met elk verzoek mee. Welke rollen het ook heeft, een serviceaccount kan geen gebruikers, tokens of aanmelding beheren.';
 
   @override
-  String get portalSessionEnded =>
-      'Uw sessie is beëindigd: u wordt afgemeld na een uur zonder activiteit, en hoogstens na een dag. Vraag een nieuwe aanmeldlink aan om verder te gaan.';
+  String get saNew => 'Nieuw serviceaccount';
 
   @override
-  String get portalSignOutEverywhere => 'Overal afmelden';
+  String get saEdit => 'Serviceaccount bewerken';
 
   @override
-  String get portalSignOutEverywhereHelp =>
-      'Aangemeld op een toestel dat u niet meer gebruikt? Hiermee wordt u afgemeld op elk toestel en in elke browser, ook deze.';
+  String get saNone => 'Nog geen serviceaccounts.';
 
   @override
-  String get signOutNotForgotten =>
-      'U bent afgemeld, maar dit apparaat kon de aanmelding niet vergeten. Die kan terugkomen wanneer de app opnieuw start.';
+  String get saRolesHelp =>
+      'Geef alleen de rollen die het hulpmiddel nodig heeft.';
 
   @override
-  String get baselineItemChangedElsewhere =>
-      'Iemand anders heeft dit item intussen gewijzigd. Sluit dit venster om die wijziging te zien en breng de uwe daarna opnieuw aan.';
+  String get saActiveHelp =>
+      'Een gedeactiveerd account kan zich niet aanmelden; de tokens blijven bewaard.';
 
   @override
-  String get plGenCancelled => 'niet opgeslagen (geannuleerd)';
+  String get saNewToken => 'Nieuw token';
 
   @override
-  String cbSavedNotRefreshed(String error) {
-    return 'Opgeslagen. De lijst kon niet worden vernieuwd: $error';
+  String get saTokenLabel => 'Waarvoor dient het?';
+
+  @override
+  String get saTokenDays => 'Geldig gedurende (dagen, 1 tot 366)';
+
+  @override
+  String get saTokenCreate => 'Token aanmaken';
+
+  @override
+  String get saTokenShownOnce =>
+      'Kopieer het token nu en bewaar het in de geheimenopslag van het hulpmiddel. Het wordt alleen deze ene keer getoond.';
+
+  @override
+  String get saCopy => 'Kopiëren';
+
+  @override
+  String get saCopied => 'Gekopieerd';
+
+  @override
+  String get saRevoke => 'Intrekken';
+
+  @override
+  String get saRevokeConfirm =>
+      'Dit token intrekken? Het hulpmiddel dat het gebruikt kan zich niet meer aanmelden.';
+
+  @override
+  String get saNoTokens =>
+      'Geen tokens: dit account kan zich nog niet aanmelden.';
+
+  @override
+  String saTokenExpires(String date) {
+    return 'verloopt op $date';
   }
 
   @override
-  String get rsDayOfMonthInvalid =>
-      'Voer een dag van de maand van 1 tot 28 in.';
+  String saTokenExpired(String date) {
+    return 'verlopen op $date';
+  }
+
+  @override
+  String saTokenRevoked(String date) {
+    return 'ingetrokken op $date';
+  }
+
+  @override
+  String saTokenLastUsed(String date) {
+    return 'laatst gebruikt op $date';
+  }
+
+  @override
+  String get saTokenNeverUsed => 'nooit gebruikt';
 }

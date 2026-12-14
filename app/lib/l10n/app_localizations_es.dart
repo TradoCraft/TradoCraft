@@ -3426,11 +3426,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get kbNoArticles => 'No se encontraron artículos.';
 
   @override
-  String kbAppLanguage(String language) {
-    return '$language (idioma de la aplicación)';
-  }
-
-  @override
   String get kbNoCategory => 'Sin categoría';
 
   @override
@@ -7128,17 +7123,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get purchReceiveLocationNeeded => 'Elija una ubicación de destino.';
 
   @override
-  String get purchReceiveUnsettled =>
-      'Es posible que la recepción ya se haya registrado. Vuelva a registrar para enviar la misma recepción; no se registra dos veces.';
-
-  @override
   String purchReceiptBooked(String number) {
     return 'Recepción $number registrada.';
-  }
-
-  @override
-  String purchReceiptBookedAsFirstSent(String number) {
-    return 'La recepción $number se registró tal como se envió primero; los cambios posteriores no se registraron.';
   }
 
   @override
@@ -12768,40 +12754,82 @@ class AppLocalizationsEs extends AppLocalizations {
   String get translationsMissingOnly => 'Solo faltantes';
 
   @override
-  String get loginErrInsecure =>
-      'Un token de acceso no se envía por una conexión sin cifrar a otro equipo. Use una dirección https:// (http simple solo se permite para localhost).';
+  String get adminServiceAccounts => 'Cuentas de servicio';
 
   @override
-  String get portalSignOutNotForgotten =>
-      'Ha cerrado la sesión, pero este dispositivo no pudo olvidar el inicio de sesión. Puede volver tras un reinicio; borre los datos del sitio en este navegador para estar seguro.';
+  String get saHelp =>
+      'Una cuenta de servicio es un acceso para una herramienta externa, no para una persona. Asígnele roles y un token; la herramienta envía el token con cada solicitud. Sean cuales sean sus roles, una cuenta de servicio no puede gestionar usuarios, tokens ni el inicio de sesión.';
 
   @override
-  String get portalSessionEnded =>
-      'Su sesión ha terminado: se cierra tras una hora sin actividad, y como máximo tras un día. Solicite un nuevo enlace de inicio de sesión para continuar.';
+  String get saNew => 'Nueva cuenta de servicio';
 
   @override
-  String get portalSignOutEverywhere => 'Cerrar sesión en todas partes';
+  String get saEdit => 'Editar cuenta de servicio';
 
   @override
-  String get portalSignOutEverywhereHelp =>
-      '¿Ha iniciado sesión en un dispositivo que ya no utiliza? Esto cierra su sesión en todos los dispositivos y navegadores, incluido este.';
+  String get saNone => 'Aún no hay cuentas de servicio.';
 
   @override
-  String get signOutNotForgotten =>
-      'Ha cerrado la sesión, pero este dispositivo no pudo olvidar el inicio de sesión. Puede volver la próxima vez que se inicie la aplicación.';
+  String get saRolesHelp =>
+      'Asigne solo los roles que la herramienta necesita.';
 
   @override
-  String get baselineItemChangedElsewhere =>
-      'Otra persona ha cambiado este elemento mientras tanto. Cierre esta ventana para ver su cambio y vuelva a hacer el suyo.';
+  String get saActiveHelp =>
+      'Una cuenta desactivada no puede iniciar sesión; sus tokens se conservan.';
 
   @override
-  String get plGenCancelled => 'no guardado (cancelado)';
+  String get saNewToken => 'Nuevo token';
 
   @override
-  String cbSavedNotRefreshed(String error) {
-    return 'Guardado. No se pudo actualizar la lista: $error';
+  String get saTokenLabel => '¿Para qué es?';
+
+  @override
+  String get saTokenDays => 'Válido durante (días, de 1 a 366)';
+
+  @override
+  String get saTokenCreate => 'Crear token';
+
+  @override
+  String get saTokenShownOnce =>
+      'Copie el token ahora y guárdelo en el almacén de secretos de la herramienta. Solo se muestra esta vez.';
+
+  @override
+  String get saCopy => 'Copiar';
+
+  @override
+  String get saCopied => 'Copiado';
+
+  @override
+  String get saRevoke => 'Revocar';
+
+  @override
+  String get saRevokeConfirm =>
+      '¿Revocar este token? La herramienta que lo usa ya no podrá iniciar sesión.';
+
+  @override
+  String get saNoTokens =>
+      'Sin tokens: esta cuenta aún no puede iniciar sesión.';
+
+  @override
+  String saTokenExpires(String date) {
+    return 'caduca el $date';
   }
 
   @override
-  String get rsDayOfMonthInvalid => 'Introduzca un día del mes del 1 al 28.';
+  String saTokenExpired(String date) {
+    return 'caducó el $date';
+  }
+
+  @override
+  String saTokenRevoked(String date) {
+    return 'revocado el $date';
+  }
+
+  @override
+  String saTokenLastUsed(String date) {
+    return 'último uso el $date';
+  }
+
+  @override
+  String get saTokenNeverUsed => 'nunca usado';
 }

@@ -6374,12 +6374,6 @@ abstract class AppLocalizations {
   /// **'No articles found.'**
   String get kbNoArticles;
 
-  /// The default language choice of the article list, when the same language is also chosen explicitly.
-  ///
-  /// In en, this message translates to:
-  /// **'{language} (app language)'**
-  String kbAppLanguage(String language);
-
   /// No description provided for @kbNoCategory.
   ///
   /// In en, this message translates to:
@@ -12756,23 +12750,11 @@ abstract class AppLocalizations {
   /// **'Choose a destination location.'**
   String get purchReceiveLocationNeeded;
 
-  /// No description provided for @purchReceiveUnsettled.
-  ///
-  /// In en, this message translates to:
-  /// **'The receipt may have been booked. Book again to send the same receipt; it is not booked twice.'**
-  String get purchReceiveUnsettled;
-
   /// No description provided for @purchReceiptBooked.
   ///
   /// In en, this message translates to:
   /// **'Goods receipt {number} booked.'**
   String purchReceiptBooked(String number);
-
-  /// No description provided for @purchReceiptBookedAsFirstSent.
-  ///
-  /// In en, this message translates to:
-  /// **'Goods receipt {number} was booked as first sent; the changes made since were not booked.'**
-  String purchReceiptBookedAsFirstSent(String number);
 
   /// No description provided for @purchOpenReceipt.
   ///
@@ -22380,65 +22362,137 @@ abstract class AppLocalizations {
   /// **'Missing only'**
   String get translationsMissingOnly;
 
-  /// No description provided for @loginErrInsecure.
+  /// No description provided for @adminServiceAccounts.
   ///
   /// In en, this message translates to:
-  /// **'An access token is not sent over an unencrypted connection to another computer. Use an https:// address (plain http is only allowed for localhost).'**
-  String get loginErrInsecure;
+  /// **'Service accounts'**
+  String get adminServiceAccounts;
 
-  /// No description provided for @portalSignOutNotForgotten.
+  /// No description provided for @saHelp.
   ///
   /// In en, this message translates to:
-  /// **'You are signed out, but this device could not forget the sign-in. It may come back after a restart; clear the site data of this browser to be sure.'**
-  String get portalSignOutNotForgotten;
+  /// **'A service account is a sign-in for an external tool, not for a person. Give it roles and a token; the tool sends the token with every request. Whatever its roles, a service account cannot manage users, tokens or sign-in.'**
+  String get saHelp;
 
-  /// No description provided for @portalSessionEnded.
+  /// No description provided for @saNew.
   ///
   /// In en, this message translates to:
-  /// **'Your session has ended: you are signed out after an hour without activity, and after a day at most. Request a new login link to continue.'**
-  String get portalSessionEnded;
+  /// **'New service account'**
+  String get saNew;
 
-  /// No description provided for @portalSignOutEverywhere.
+  /// No description provided for @saEdit.
   ///
   /// In en, this message translates to:
-  /// **'Sign out everywhere'**
-  String get portalSignOutEverywhere;
+  /// **'Edit service account'**
+  String get saEdit;
 
-  /// No description provided for @portalSignOutEverywhereHelp.
+  /// No description provided for @saNone.
   ///
   /// In en, this message translates to:
-  /// **'Signed in on a device you no longer use? This signs you out on every device and browser, this one included.'**
-  String get portalSignOutEverywhereHelp;
+  /// **'No service accounts yet.'**
+  String get saNone;
 
-  /// No description provided for @signOutNotForgotten.
+  /// No description provided for @saRolesHelp.
   ///
   /// In en, this message translates to:
-  /// **'You are signed out, but this device could not forget the sign-in. It may come back the next time the app starts.'**
-  String get signOutNotForgotten;
+  /// **'Give only the roles the tool needs.'**
+  String get saRolesHelp;
 
-  /// No description provided for @baselineItemChangedElsewhere.
+  /// No description provided for @saActiveHelp.
   ///
   /// In en, this message translates to:
-  /// **'Someone else changed this item meanwhile. Close this window to see their change, then make yours again.'**
-  String get baselineItemChangedElsewhere;
+  /// **'A deactivated account cannot sign in; its tokens are kept.'**
+  String get saActiveHelp;
 
-  /// No description provided for @plGenCancelled.
+  /// No description provided for @saNewToken.
   ///
   /// In en, this message translates to:
-  /// **'not saved (cancelled)'**
-  String get plGenCancelled;
+  /// **'New token'**
+  String get saNewToken;
 
-  /// No description provided for @cbSavedNotRefreshed.
+  /// No description provided for @saTokenLabel.
   ///
   /// In en, this message translates to:
-  /// **'Saved. The list could not be refreshed: {error}'**
-  String cbSavedNotRefreshed(String error);
+  /// **'What is it for?'**
+  String get saTokenLabel;
 
-  /// No description provided for @rsDayOfMonthInvalid.
+  /// No description provided for @saTokenDays.
   ///
   /// In en, this message translates to:
-  /// **'Enter a day of the month from 1 to 28.'**
-  String get rsDayOfMonthInvalid;
+  /// **'Valid for (days, 1 to 366)'**
+  String get saTokenDays;
+
+  /// No description provided for @saTokenCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create token'**
+  String get saTokenCreate;
+
+  /// No description provided for @saTokenShownOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the token now and store it in the tool\'s secret store. It is shown only this once.'**
+  String get saTokenShownOnce;
+
+  /// No description provided for @saCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get saCopy;
+
+  /// No description provided for @saCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get saCopied;
+
+  /// No description provided for @saRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke'**
+  String get saRevoke;
+
+  /// No description provided for @saRevokeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke this token? The tool that uses it can no longer sign in.'**
+  String get saRevokeConfirm;
+
+  /// No description provided for @saNoTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'No tokens: this account cannot sign in yet.'**
+  String get saNoTokens;
+
+  /// No description provided for @saTokenExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'expires {date}'**
+  String saTokenExpires(String date);
+
+  /// No description provided for @saTokenExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'expired {date}'**
+  String saTokenExpired(String date);
+
+  /// No description provided for @saTokenRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'revoked {date}'**
+  String saTokenRevoked(String date);
+
+  /// No description provided for @saTokenLastUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'last used {date}'**
+  String saTokenLastUsed(String date);
+
+  /// No description provided for @saTokenNeverUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'never used'**
+  String get saTokenNeverUsed;
 }
 
 class _AppLocalizationsDelegate

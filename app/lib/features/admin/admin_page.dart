@@ -15,6 +15,7 @@ import 'imports/imports_page.dart';
 import 'modules_page.dart';
 import 'price_zones_page.dart';
 import 'translations_page.dart';
+import 'service_accounts_page.dart';
 import 'users_page.dart';
 import 'vat_rates_page.dart';
 
@@ -43,6 +44,7 @@ class _AdminPageState extends ConsumerState<AdminPage> {
     final isAdmin = can(ref, 'users.admin');
     final tabs = [
       if (isAdmin) 'users',
+      if (isAdmin) 'service',
       if (isAdmin) 'modules',
       if (isAdmin) 'company',
       if (isAdmin) 'translations',
@@ -75,6 +77,7 @@ class _AdminPageState extends ConsumerState<AdminPage> {
                           value: t,
                           label: Text(switch (t) {
                             'users' => l.adminUsers,
+                            'service' => l.adminServiceAccounts,
                             'modules' => l.adminModules,
                             'company' => l.adminCompany,
                             'translations' => l.adminTranslations,
@@ -116,6 +119,7 @@ class _AdminPageState extends ConsumerState<AdminPage> {
             'audit' => const AuditTrailPage(),
             'import' => ImportsPage(initialEntity: widget.importEntity),
             'users' => const UsersPage(),
+            'service' => const ServiceAccountsPage(),
             _ => const SizedBox.shrink(),
           },
         ),
