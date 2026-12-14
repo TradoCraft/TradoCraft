@@ -308,3 +308,97 @@ async fn a_pack_brings_a_template_and_documents_are_made_with_it(db: PgPool) {
     assert_eq!(status, StatusCode::OK);
     assert!(!contains(&pdf, "ACME-LAYOUT-ONE"));
 }
+
+async fn preview(app: &axum::Router, user: &str, uri: &str, source: &str) -> (StatusCode, Vec<u8>) {
+    let req = Request::builder()
+        .method(Method::POST)
+        .uri(format!("/api/v1/document-templates/{uri}"))
+        .header("x-dev-user", user)
+        .header("content-type", "application/json")
+        .body(Body::from(json!({ "source": source }).to_string()))
+        .unwrap();
+    let res = app.clone().oneshot(req).await.unwrap();
+    let status = res.status();
+    (
+        status,
+        res.into_body().collect().await.unwrap().to_bytes().to_vec(),
+    )
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_template_is_previewed_with_sample_data_and_nothing_is_stored(db: PgPool) {
+    let app = setup(db).await;
+    let source = "#set document(title: \"PREVIEW-MARK\")\n#let d = json(\"data.json\")\n\
+                  #let l = json(\"labels.json\")\n= #l.title #d.number #d.customer.name #d.language";
+
+    // Refused before Typst is asked.
+    let (status, _) = preview(&app, SALES, "quotation/preview", source).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    let (status, _) = preview(&app, ADMIN, "wiring_diagram/preview", source).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let (status, _) = preview(&app, ADMIN, "quotation/preview", "  ").await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    let (status, body) = preview(&app, ADMIN, "quotation/preview?language=Dutch", source).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(String::from_utf8(body)
+        .unwrap()
+        .contains("two lowercase letters"));
+
+    if !common::typst_available() {
+        eprintln!("typst not installed; skipping the PDF part");
+        return;
+    }
+    for uri in ["quotation/preview", "quotation/preview?language=nl"] {
+        let (status, pdf) = preview(&app, ADMIN, uri, source).await;
+        assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&pdf));
+        assert!(pdf.starts_with(b"%PDF"));
+        assert!(contains(&pdf, "PREVIEW-MARK"));
+    }
+
+    // Every shipped template can be previewed as it is.
+    let (_, list) = api(&app, ADMIN, Method::GET, "/document-templates", None).await;
+    for t in list.as_array().unwrap() {
+        let name = t["name"].as_str().unwrap();
+        let (_, shipped) = api(
+            &app,
+            ADMIN,
+            Method::GET,
+            &format!("/document-templates/{name}"),
+            None,
+        )
+        .await;
+        let (status, pdf) = preview(
+            &app,
+            ADMIN,
+            &format!("{name}/preview"),
+            shipped["source"].as_str().unwrap(),
+        )
+        .await;
+        assert_eq!(
+            status,
+            StatusCode::OK,
+            "{name}: {}",
+            String::from_utf8_lossy(&pdf)
+        );
+        assert!(pdf.starts_with(b"%PDF"), "{name}");
+    }
+
+    // A mistake is told with the line, and in words that fit a preview.
+    let (status, body) = preview(&app, ADMIN, "quotation/preview", "#let d = 1\n#nonsense(").await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    let body = String::from_utf8(body).unwrap();
+    assert!(
+        body.contains("The template has a mistake. Typst says: error"),
+        "{body}"
+    );
+    assert!(body.contains(" main.typ:2"), "{body}");
+    assert!(!body.contains("could not be made"), "{body}");
+
+    // Nothing was stored: the company still has no template of its own.
+    let (_, list) = api(&app, ADMIN, Method::GET, "/document-templates", None).await;
+    assert!(list
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|t| t["custom"] == false));
+}

@@ -12980,7 +12980,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tplHelp =>
-      'Documenten worden opgemaakt door sjablonen in de taal Typst. Dit bedrijf kan voor elk document een eigen sjabloon hebben; de andere worden gemaakt met het sjabloon dat met TradoCraft wordt meegeleverd. Een sjabloon wordt niet gecontroleerd bij het opslaan: maak daarna een document van die soort en bekijk de pdf. Mislukt dat, verbeter dan het sjabloon of keer terug naar het meegeleverde.';
+      'Documenten worden opgemaakt door sjablonen in de taal Typst. Dit bedrijf kan voor elk document een eigen sjabloon hebben; de andere worden gemaakt met het sjabloon dat met TradoCraft wordt meegeleverd. Een sjabloon wordt niet gecontroleerd bij het opslaan. Het voorbeeld maakt een pdf van wat in de editor staat met voorbeeldgegevens, voordat er iets wordt opgeslagen. Een echt document kan gegevens bevatten die het voorbeeld niet heeft; maak er dus ook een na het opslaan. Mislukt dat, verbeter dan het sjabloon of keer terug naar het meegeleverde.';
 
   @override
   String get tplShipped => 'Meegeleverd sjabloon';
@@ -13091,4 +13091,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tplDocServiceReport => 'Servicerapport';
+
+  @override
+  String tplPreviewSaved(String file) {
+    return 'Opgeslagen als $file: een voorbeeld met voorbeeldgegevens. Er is niets opgeslagen.';
+  }
 }

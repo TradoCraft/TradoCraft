@@ -61,15 +61,32 @@ configuration like its attributes and configurators, and should travel the same 
    (`imports.admin`): the list of the eight documents with whose template is in use, and an
    editor for the source of one. It saves the text as the company's own template, takes the
    text from a `.typ` file, downloads it, and returns to the shipped template after a
-   confirmation. It is a plain text field: no highlighting and no preview.
+   confirmation. It is a plain text field without highlighting.
+
+7. **Preview with sample data.** `POST /document-templates/{name}/preview` takes
+   `{"source": "..."}` and answers a PDF of a sample document made with that source
+   (`imports.admin`; `?language=nl` chooses the labels, English when left out). Nothing is
+   stored and nothing of the company's documents is read: the data is an invented document
+   per template, the same for every company, kept as `crates/documents/samples/<name>.json`
+   and built into the program. Only the labels are the company's. Wherever a document shows a
+   picture (product picture, logo, photo, signature) the sample names one grey placeholder. A
+   mistake in the source is answered with 422 and what Typst said. The screens have a
+   **Preview** button that saves this PDF.
+
+   Sample data was chosen over the data of a real document because it needs no record to
+   exist, asks for no permission on customers or orders, and shows every part of a layout
+   (remarks, pictures, discounts, a second VAT line) that one real document may lack. A test
+   renders every shipped template with its sample in two languages, so a sample cannot fall
+   behind the fields the shipped template reads.
 
 **Consequences.**
 
-- A source is not compiled when it is stored. A mistake in it shows when the first document of
-  that kind is made: the request is refused (422) with what Typst said about the template,
+- A source is not compiled when it is stored; the preview is the check, and it is a choice.
+  A mistake that is stored anyway shows when the first document of that kind is made: the request is refused (422) with what Typst said about the template,
   until the template is corrected or given up. A failing shipped template stays an internal
-  error. Compiling at storage time would need sample data for each of the eight documents;
-  an integrator tries a template on a test environment (ADR 0114 already asks for that).
+  error. Storing does not refuse a source the preview fails on, because the sample
+  is not every document: a pack must be loadable where Typst is not installed, and the load
+  stays a matter of the database alone.
 - A company's template is bound to the data of the release it was written for, like a copied
   folder was. After an upgrade, compare it with the shipped file of the new release.
 - A template runs with Typst's rights inside the temporary folder: it reads the files put
@@ -81,4 +98,4 @@ configuration like its attributes and configurators, and should travel the same 
 **Not decided here.**
 
 1. Files next to a template (logo, fonts).
-2. Checking a template against sample data before it is stored.
+2. Previewing with the data of a real document, or in the browser without a download.

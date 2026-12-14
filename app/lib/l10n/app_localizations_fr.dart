@@ -13000,7 +13000,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tplHelp =>
-      'Les documents sont mis en page par des modèles écrits en Typst. Cette société peut avoir son propre modèle pour chaque document ; les autres sont créés avec le modèle fourni avec TradoCraft. Un modèle n\'est pas vérifié à l\'enregistrement : créez ensuite un document de ce type et regardez le PDF. En cas d\'échec, corrigez le modèle ou revenez au modèle fourni.';
+      'Les documents sont mis en page par des modèles écrits en Typst. Cette société peut avoir son propre modèle pour chaque document ; les autres sont créés avec le modèle fourni avec TradoCraft. Un modèle n\'est pas vérifié à l\'enregistrement. L\'aperçu crée un PDF du contenu de l\'éditeur avec des données d\'exemple, avant tout enregistrement. Un vrai document peut contenir des données absentes de l\'exemple : créez-en un aussi après l\'enregistrement. En cas d\'échec, corrigez le modèle ou revenez au modèle fourni.';
 
   @override
   String get tplShipped => 'Modèle fourni';
@@ -13111,4 +13111,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tplDocServiceReport => 'Rapport d\'intervention';
+
+  @override
+  String tplPreviewSaved(String file) {
+    return 'Enregistré sous $file : un aperçu avec des données d\'exemple. Rien n\'a été enregistré.';
+  }
 }

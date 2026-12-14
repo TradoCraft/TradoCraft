@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +10,7 @@ import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/csv_transfer.dart';
 import '../../shared/format.dart';
+import 'packs_page.dart' show exportErrorMessage;
 
 /// The largest source the server takes.
 const maxTemplateBytes = 256 * 1024;
@@ -37,6 +39,22 @@ String? templateSourceProblem(AppLocalizations l, String source) {
   if (source.trim().isEmpty) return l.tplEmpty;
   if (utf8.encode(source).length > maxTemplateBytes) return l.tplTooLarge;
   return null;
+}
+
+/// A PDF of a sample document made with [source] as the template [name]: nothing is stored.
+Future<Uint8List> previewTemplate(
+  Dio dio, {
+  required String name,
+  required String source,
+  required String language,
+}) async {
+  final res = await dio.post<List<int>>(
+    '/api/v1/document-templates/$name/preview',
+    data: {'source': source},
+    queryParameters: {'language': language},
+    options: Options(responseType: ResponseType.bytes),
+  );
+  return Uint8List.fromList(res.data ?? const []);
 }
 
 /// Administration, tab "Document templates" (ADR 0116, `imports.admin`): see which templates the
@@ -184,6 +202,42 @@ class _DocumentTemplatesPageState extends ConsumerState<DocumentTemplatesPage> {
     });
   }
 
+  /// A PDF of the sample document with the text as it stands; nothing is stored.
+  Future<void> _preview() async {
+    final l = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final language = Localizations.localeOf(context).languageCode;
+    final problem = templateSourceProblem(l, _source.text);
+    if (problem != null) {
+      setState(() => _error = problem);
+      return;
+    }
+    final name = _open!.name;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final bytes = await previewTemplate(
+        ref.read(dioProvider),
+        name: name,
+        source: _source.text,
+        language: language,
+      );
+      final file = '$name-preview.pdf';
+      if (await ref.read(csvSaverProvider)(file, bytes)) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(l.tplPreviewSaved(file))),
+        );
+      }
+    } catch (e) {
+      // The file is asked for as bytes, so the server's sentence arrives as bytes too.
+      if (mounted) setState(() => _error = exportErrorMessage(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _chooseFile() async {
     final l = context.l10n;
     final picked = await ref.read(typstPickerProvider)();
@@ -315,6 +369,11 @@ class _DocumentTemplatesPageState extends ConsumerState<DocumentTemplatesPage> {
                     key: const ValueKey('template-save'),
                     onPressed: _busy || !_dirty ? null : _save,
                     child: Text(l.tplSave),
+                  ),
+                  OutlinedButton(
+                    key: const ValueKey('template-preview'),
+                    onPressed: _busy ? null : _preview,
+                    child: Text(l.preview),
                   ),
                   OutlinedButton.icon(
                     key: const ValueKey('template-file'),

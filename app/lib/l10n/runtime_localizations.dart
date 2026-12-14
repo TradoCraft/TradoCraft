@@ -11891,6 +11891,10 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get tplDocServiceReport => _m('tplDocServiceReport', const {}) ?? this.base.tplDocServiceReport;
+
+  @override
+  String tplPreviewSaved(String file) =>
+      _m('tplPreviewSaved', {'file': file}) ?? this.base.tplPreviewSaved(file);
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -15700,4 +15704,5 @@ const runtimeMessageKeys = <String>[
   'tplDocQuotation',
   'tplDocReport',
   'tplDocServiceReport',
+  'tplPreviewSaved',
 ];

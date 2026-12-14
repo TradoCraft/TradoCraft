@@ -7,6 +7,7 @@ use tradocraft_api_client::{DocumentTemplate, DocumentTemplateInfo, DocumentTemp
 
 use super::packs::day;
 use super::{begin_file_read, bump, is_current, save_file, spawn_api, Feedback, FeedbackView};
+use crate::components::files::save_pdf;
 use crate::pages::set_alive;
 use crate::state::AppContext;
 
@@ -207,6 +208,45 @@ pub fn DocumentTemplatesSection() -> impl IntoView {
         );
     };
 
+    // A PDF of the sample document with the text as it stands; nothing is stored.
+    let on_preview = move |_| {
+        let Some(name) = open.with_untracked(|o| o.as_ref().map(|o| o.name.clone())) else {
+            return;
+        };
+        let source = text.get_untracked();
+        if let Err(msg) = check_source(&source) {
+            error.set(Some(msg));
+            return;
+        }
+        fb.clear();
+        error.set(None);
+        busy.set(true);
+        let filename = format!("{name}-preview.pdf");
+        spawn_api(
+            ctx,
+            move |c| async move {
+                c.preview_document_template(&name, &DocumentTemplateInput { source }, None)
+                    .await
+            },
+            move |res| {
+                if !set_alive(busy, false) {
+                    return;
+                }
+                match res
+                    .map_err(|e| e.user_message())
+                    .and_then(|bytes| save_pdf(&filename, &bytes))
+                {
+                    Ok(()) => {
+                        fb.ok(format!(
+                            "Saved as {filename}: a preview with sample data. Nothing was stored."
+                        ));
+                    }
+                    Err(msg) => error.set(Some(msg)),
+                }
+            },
+        );
+    };
+
     let on_file = move |ev: leptos::ev::Event| {
         begin_file_read(
             ev,
@@ -251,8 +291,9 @@ pub fn DocumentTemplatesSection() -> impl IntoView {
             <p class="tc-label tc-mb-md">
                 "Documents are laid out by templates in the Typst language. This company can have its own template \
                  for each document; the others are made with the template that comes with TradoCraft. A template \
-                 is not checked when you save it: make a document of that kind afterwards and look at the PDF. If \
-                 it fails, correct the template or return to the shipped one."
+                 is not checked when you save it. Preview makes a PDF of what is in the editor with sample data, \
+                 before anything is saved. A real document can hold data the sample lacks, so make one after \
+                 saving too. If it fails, correct the template or return to the shipped one."
             </p>
             <FeedbackView fb prefix="admin-templates" />
 
@@ -332,7 +373,8 @@ pub fn DocumentTemplatesSection() -> impl IntoView {
                 <p role="status" data-target="admin-templates-busy">"Working..."</p>
             </Show>
             {move || error.get().map(|msg| view! {
-                <div class="tc-alert-error tc-mb-md" role="alert" data-target="admin-templates-error">{msg}</div>
+                <div class="tc-alert-error tc-mb-md" role="alert" data-target="admin-templates-error"
+                    style="white-space: pre-wrap;">{msg}</div>
             })}
 
             <Show when=move || open.with(Option::is_some)>
@@ -372,6 +414,11 @@ pub fn DocumentTemplatesSection() -> impl IntoView {
                             disabled=move || busy.get() || !dirty()
                             on:click=on_save>
                             "Save as the company's template"
+                        </button>
+                        <button type="button" class="tc-btn" data-target="admin-templates-preview"
+                            disabled=move || busy.get()
+                            on:click=on_preview>
+                            "Preview"
                         </button>
                         <button type="button" class="tc-btn" data-target="admin-templates-download"
                             disabled=move || busy.get()

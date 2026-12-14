@@ -1,0 +1,50 @@
+{
+  "language": "en",
+  "title": "Open orders by customer",
+  "description": "Sample data: this is a preview.",
+  "company": "Sample Company BV",
+  "generated": "15/03/2027",
+  "filters": [
+    "Order date from 01/01/2027",
+    "Status is confirmed"
+  ],
+  "logic": "and",
+  "columns": [
+    {
+      "label": "Customer",
+      "align": "left"
+    },
+    {
+      "label": "Orders",
+      "align": "right"
+    },
+    {
+      "label": "Total",
+      "align": "right"
+    }
+  ],
+  "rows": [
+    [
+      "Sample Customer NV",
+      "3",
+      "12.480,00"
+    ],
+    [
+      "Second Customer BV",
+      "1",
+      "4.365,00"
+    ],
+    [
+      "Third Customer SA",
+      "2",
+      "1.152,00"
+    ]
+  ],
+  "totals": [
+    "",
+    "6",
+    "17.997,00"
+  ],
+  "row_count": 3,
+  "chart": null
+}

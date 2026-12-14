@@ -1,0 +1,67 @@
+{
+  "language": "en",
+  "number": "MO2026-00001",
+  "status": "released",
+  "product_code": "FRAME-A",
+  "product_name": "Frame assembly",
+  "quantity": "2",
+  "unit": "pcs",
+  "product_tracking": "none",
+  "bom_revision": 2,
+  "division": "Assembly",
+  "planned_ready_date": "05/03/2027",
+  "order_number": "SO2026-00001",
+  "customer": "Sample Customer NV",
+  "priority": "normal",
+  "parent_number": "",
+  "notes": "Sample data: this is a preview.",
+  "production_remark": "Paint RAL 5010",
+  "printed": "15/03/2027",
+  "company": {
+    "name": "Sample Company BV",
+    "street": "Factory Road 1",
+    "city_line": "1000 Sampletown",
+    "vat_number": "BE0123456749"
+  },
+  "components": [
+    {
+      "position": 1,
+      "code": "PROFILE-40",
+      "name": "Steel profile 40x40",
+      "quantity": "14,3",
+      "unit": "m",
+      "tracking": "none"
+    },
+    {
+      "position": 2,
+      "code": "BOLT-M8",
+      "name": "Bolt M8x30",
+      "quantity": "48,96",
+      "unit": "pcs",
+      "tracking": "none"
+    }
+  ],
+  "operations": [
+    {
+      "position": 1,
+      "name": "Cut",
+      "work_centre": "SAW · Work centre SAW",
+      "setup_minutes": "30",
+      "planned_minutes": "50",
+      "planned_start": "01/03/2027",
+      "planned_end": "01/03/2027",
+      "notes": "Deburr after cutting"
+    },
+    {
+      "position": 2,
+      "name": "Weld",
+      "work_centre": "WELD · Work centre WELD",
+      "setup_minutes": "0",
+      "planned_minutes": "120",
+      "planned_start": "01/03/2027",
+      "planned_end": "01/03/2027",
+      "notes": ""
+    }
+  ],
+  "sub_orders": []
+}

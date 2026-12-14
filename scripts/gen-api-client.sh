@@ -531,6 +531,7 @@ endpoints = [
     ("/api/v1/document-templates/{name}", "get", None, None, "DocumentTemplate"),
     ("/api/v1/document-templates/{name}", "put", None, "DocumentTemplateInput", "DocumentTemplate"),
     ("/api/v1/document-templates/{name}", "delete", None, None, ""),
+    ("/api/v1/document-templates/{name}/preview", "post", ["language"], "DocumentTemplateInput", None),
     ("/api/v1/packs", "get", None, None, "[LoadedPack]"),
     ("/api/v1/packs/export", "get", ["code", "name", "version"], None, "Pack"),
     ("/api/v1/packs/load", "post", ["dry_run"], "Pack", "PackReport"),
