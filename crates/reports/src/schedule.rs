@@ -557,10 +557,16 @@ pub async fn record_outcome(
     Ok(())
 }
 
+/// Stored as the reason of a run that failed for a reason other than a refusal; the details are
+/// in the worker's log, not shown to the schedule's manager.
+pub const UNEXPECTED_ERROR: &str =
+    "the report could not be built because of a server error; see the server log";
+
 /// Worker pass: runs the schedules that are due. Each one is claimed with `FOR UPDATE SKIP LOCKED`
 /// in its own transaction, so several workers never run the same schedule, and the next run is set
 /// in the same transaction as the queued mails. A refused run is recorded (`last_status = failed`,
-/// with the reason) and the schedule moves on to its next time. Returns the number of runs.
+/// with the reason) and the schedule moves on to its next time; so does a run that failed with an
+/// unexpected error, which is logged. Returns the number of runs.
 pub async fn run_due(
     db: &PgPool,
     blobs: &tradocraft_core::BlobStore,
@@ -582,7 +588,27 @@ pub async fn run_due(
             Err(e @ (AppError::Validation(_) | AppError::NotFound(_) | AppError::Forbidden(_))) => {
                 Err(e.to_string())
             }
-            Err(e) => return Err(anyhow::anyhow!("running schedule {}: {e}", s.id)),
+            Err(e) => {
+                // Not the schedule's fault as far as we can tell (database, blob store), but it
+                // may keep failing for this one schedule. Record it in a new transaction and move
+                // on to its next time, so it cannot hold back the schedules due after it. If the
+                // cause is global, recording fails too and ends the pass.
+                tracing::error!(schedule = %s.id, error = %e, "scheduled report failed");
+                tx.rollback().await?;
+                tx = db.begin().await?;
+                let still_due: Option<Uuid> = sqlx::query_scalar(
+                    "SELECT id FROM reports.schedules
+                     WHERE id = $1 AND active AND next_run_at <= now()
+                     FOR UPDATE SKIP LOCKED",
+                )
+                .bind(s.id)
+                .fetch_optional(&mut *tx)
+                .await?;
+                if still_due.is_none() {
+                    continue;
+                }
+                Err(UNEXPECTED_ERROR.to_string())
+            }
         };
         if let Err(reason) = &outcome {
             tracing::warn!(schedule = %s.id, reason, "scheduled report not sent");

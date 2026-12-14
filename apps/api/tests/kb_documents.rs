@@ -371,6 +371,26 @@ async fn mailing_preview_resolves_languages_and_flags_exclusions(db: PgPool) {
             .0,
         StatusCode::NO_CONTENT
     );
+    // Published is not enough: the library administrator must approve the revision for
+    // customers, as for helpdesk replies.
+    assert_eq!(
+        call(&app, ADMIN, Method::PUT, PREVIEW, Some(draft.clone()))
+            .await
+            .0,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        call(
+            &app,
+            ADMIN,
+            Method::PUT,
+            &format!("{path}/revisions/1/customer-sharing"),
+            Some(json!({"customer_shareable": true}))
+        )
+        .await
+        .0,
+        StatusCode::NO_CONTENT
+    );
     sqlx::raw_sql(
         "INSERT INTO crm.customers (id,code,name,email,language,active) VALUES
             ('00000000-0000-7000-8000-000000000a01','MERGE-1','Merge French',null,'nl',true),

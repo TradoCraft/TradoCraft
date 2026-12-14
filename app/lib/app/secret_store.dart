@@ -10,6 +10,10 @@ abstract class SecretStore {
   Future<String?> read(String key);
   Future<void> write(String key, String value);
   Future<void> delete(String key);
+
+  /// Deletes [key] and reports whether it is known to be gone. False when the store failed to
+  /// delete it and could not confirm that nothing is left: a read error is not a missing secret.
+  Future<bool> deleteConfirmed(String key);
 }
 
 /// In memory only: tests, and the last-resort fallback of [PlatformSecretStore].
@@ -24,6 +28,12 @@ class MemorySecretStore implements SecretStore {
 
   @override
   Future<void> delete(String key) async => data.remove(key);
+
+  @override
+  Future<bool> deleteConfirmed(String key) async {
+    await delete(key);
+    return await read(key) == null;
+  }
 }
 
 /// The platform's secure store through `flutter_secure_storage`:
@@ -45,7 +55,8 @@ class PlatformSecretStore implements SecretStore {
   @override
   Future<String?> read(String key) async {
     try {
-      return await _storage.read(key: key) ?? await _memory.read(key);
+      final value = await _storage.read(key: key);
+      return value ?? await _memory.read(key);
     } catch (_) {
       return _memory.read(key);
     }
@@ -58,6 +69,24 @@ class PlatformSecretStore implements SecretStore {
       await _memory.delete(key);
     } catch (_) {
       await _memory.write(key, value);
+    }
+  }
+
+  @override
+  Future<bool> deleteConfirmed(String key) async {
+    await _memory.delete(key);
+    try {
+      await _storage.delete(key: key);
+      return true;
+    } catch (_) {
+      // The delete failed: only a successful read can show that nothing is left.
+    }
+    try {
+      return await _storage.read(key: key) == null;
+    } catch (_) {
+      // Neither answered. A token an earlier run stored may still be there, even when the store
+      // has not answered once in this run: not confirmed.
+      return false;
     }
   }
 
@@ -115,6 +144,32 @@ class SecureKvStore implements KvStore {
     return _plain.remove(key);
   }
 
+  /// Deletes the session token, and the copy the active environment keeps of it, and reports
+  /// whether both are known to be gone ([SecretStore.deleteConfirmed]): a failed platform delete
+  /// would sign the user in again on the next start. Other environments keep their sign-ins.
+  Future<bool> forgetSessionToken() async {
+    await _plain.remove(sessionTokenKey);
+    final session = await _secrets.deleteConfirmed(_sk(sessionTokenKey));
+    // The environment list saves the signed-out active environment too; let that save finish
+    // first, so it cannot write the token back after the check.
+    await _envSaves;
+    final active = await _activeEnvironmentId();
+    final environment =
+        active == null || await _secrets.deleteConfirmed(_envKey(active));
+    return session && environment;
+  }
+
+  /// The id of the active environment in the stored list, or null without one.
+  Future<String?> _activeEnvironmentId() async {
+    try {
+      final json = jsonDecode(await _plain.get(environmentsKey) ?? 'null');
+      final id = json is Map ? json['active'] : null;
+      return id == null ? null : '$id';
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<String?> _getToken(String plainKey, String secretKey) async {
     final secret = await _secrets.read(secretKey);
     final old = await _plain.get(plainKey);
@@ -154,7 +209,20 @@ class SecureKvStore implements KvStore {
     return jsonEncode(json);
   }
 
-  Future<void> _setEnvironments(String value) async {
+  /// The environment-list save in progress. Saves run one after another, so the clean-up of one
+  /// cannot delete a token a later save wrote for a reused id.
+  Future<void> _envSaves = Future.value();
+
+  /// Ids of removed environments whose token could not be confirmed deleted: retried on each save.
+  static const _pendingTokenDeletesKey = 'environments_pending_token_deletes';
+
+  Future<void> _setEnvironments(String value) {
+    final run = _envSaves.then((_) => _writeEnvironments(value));
+    _envSaves = run.then((_) {}, onError: (_) {});
+    return run;
+  }
+
+  Future<void> _writeEnvironments(String value) async {
     final Object? json;
     try {
       json = jsonDecode(value);
@@ -164,6 +232,10 @@ class SecureKvStore implements KvStore {
     if (json is! Map || json['items'] is! List) {
       return _plain.set(environmentsKey, value);
     }
+    final before = {
+      ...await _storedEnvironmentIds(),
+      ...await _pendingTokenDeletes(),
+    };
     final stripped = <Object?>[];
     for (final item in json['items'] as List) {
       if (item is! Map) {
@@ -179,7 +251,45 @@ class SecureKvStore implements KvStore {
         await _secrets.delete(key);
       }
       stripped.add(copy);
+      before.remove('${copy['id']}');
     }
+    // Remember what still has to go before the ids leave the list, so a failure is retried.
+    await _setPendingTokenDeletes(before);
     await _plain.set(environmentsKey, jsonEncode({...json, 'items': stripped}));
+    // Environments that left the list take their sign-in with them.
+    final left = <String>{};
+    for (final id in before) {
+      if (!await _secrets.deleteConfirmed(_envKey(id))) left.add(id);
+    }
+    await _setPendingTokenDeletes(left);
+  }
+
+  Future<Set<String>> _pendingTokenDeletes() async {
+    try {
+      final json = jsonDecode(
+        await _plain.get(_pendingTokenDeletesKey) ?? '[]',
+      );
+      return json is List ? {for (final id in json) '$id'} : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> _setPendingTokenDeletes(Set<String> ids) => ids.isEmpty
+      ? _plain.remove(_pendingTokenDeletesKey)
+      : _plain.set(_pendingTokenDeletesKey, jsonEncode(ids.toList()));
+
+  /// The ids in the list as stored now (empty when there is none or it cannot be read).
+  Future<Set<String>> _storedEnvironmentIds() async {
+    try {
+      final json = jsonDecode(await _plain.get(environmentsKey) ?? '');
+      if (json is! Map || json['items'] is! List) return {};
+      return {
+        for (final item in json['items'] as List)
+          if (item is Map && item['id'] != null) '${item['id']}',
+      };
+    } catch (_) {
+      return {};
+    }
   }
 }

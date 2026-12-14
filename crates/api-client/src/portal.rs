@@ -179,11 +179,19 @@ pub struct LoginLinkInput {
 }
 
 /// Request payload for `POST /api/v1/portal/sessions`
-/// (OpenAPI schema `SessionInput`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// (OpenAPI schema `SessionInput`). `Debug` leaves the token out.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SessionInput {
     /// The token from the login link.
     pub token: String,
+}
+
+impl std::fmt::Debug for SessionInput {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SessionInput")
+            .field("token", &crate::auth::REDACTED)
+            .finish()
+    }
 }
 
 /// Logged-in portal contact profile returned by `GET /api/v1/portal/me`
@@ -219,13 +227,23 @@ pub struct PortalProfile {
 }
 
 /// Session response returned by `POST /api/v1/portal/sessions`
-/// (OpenAPI schema `PortalSession`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// (OpenAPI schema `PortalSession`). `Debug` leaves the token out.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PortalSession {
     /// Send as `Authorization: Bearer <token>` on every portal request.
     pub token: String,
     pub expires_at: DateTime<Utc>,
     pub profile: PortalProfile,
+}
+
+impl std::fmt::Debug for PortalSession {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PortalSession")
+            .field("token", &crate::auth::REDACTED)
+            .field("expires_at", &self.expires_at)
+            .field("profile", &self.profile)
+            .finish()
+    }
 }
 
 /// Portal ticket summary returned by `GET /api/v1/portal/tickets`

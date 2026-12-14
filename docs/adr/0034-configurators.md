@@ -107,7 +107,8 @@ Saved configurations become quotations through `tradocraft_sales::configured::im
 * Each value reports `source`: `input`, `default`, `empty`, `hidden`, `calculated`, `pinned`
   (pinned and the calculation still gives what it gave when pinned), `stale` (the calculation
   changed since, or the pin is no longer an allowed option; also a `pin_stale` warning) or
-  `error`; plus `visible`, `enabled`, `options` and, when pinned, `calculated`.
+  `error`; a pin without `calculated` that is not among the options was never allowed and is an
+  `invalid_value` error instead (source `stale`), so it cannot be quoted; plus `visible`, `enabled`, `options` and, when pinned, `calculated`.
 * Built-in issues: `required`, `out_of_range`, `invalid_value`, `rows`, `evaluation_error`,
   `pin_stale`, `pin_ignored`, `no_code`, `unknown_product`; then the definition's validations.
   A failing formula never aborts the evaluation: its value is null and an issue explains why.

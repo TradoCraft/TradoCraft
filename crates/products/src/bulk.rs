@@ -93,6 +93,11 @@ struct Row {
     planned_price: Option<Decimal>,
 }
 
+/// Largest percentage increase (10 000 %).
+const MAX_PERCENT: Decimal = Decimal::from_parts(10_000, 0, 0, false, 0);
+/// Prices are numeric(18,4): below 10^14.
+const MAX_PRICE: Decimal = Decimal::from_parts(0x107A_4000, 0x5AF3, 0, false, 0);
+
 async fn compute(
     conn: &mut PgConnection,
     user: &CurrentUser,
@@ -113,6 +118,22 @@ async fn compute(
     }
     if input.value.is_zero() {
         return Err(AppError::Validation("the change is zero".into()));
+    }
+    // Bounded so that `change_price` cannot overflow; prices are numeric(18,4).
+    match input.kind {
+        ChangeKind::Percent
+            if input.value <= -Decimal::ONE_HUNDRED || input.value > MAX_PERCENT =>
+        {
+            return Err(AppError::Validation(format!(
+                "a percentage change must be above -100 and at most {MAX_PERCENT}"
+            )));
+        }
+        ChangeKind::Amount if input.value.abs() >= MAX_PRICE => {
+            return Err(AppError::Validation(
+                "an amount change must be below 100000000000000 either way".into(),
+            ));
+        }
+        _ => {}
     }
     if input.replace_planned && input.valid_from <= tradocraft_core::today() {
         return Err(AppError::Validation(
@@ -167,6 +188,14 @@ async fn compute(
             continue;
         };
         let new_price = change_price(current, change, step);
+        if new_price < Decimal::ZERO || new_price >= MAX_PRICE {
+            return Err(AppError::Validation(format!(
+                "the change gives {} a price of {} in zone {}, which is not a valid price",
+                r.product_code,
+                new_price.normalize(),
+                r.zone_code
+            )));
+        }
         lines.push(BulkPriceLine {
             product_id: r.product_id,
             product_code: r.product_code,

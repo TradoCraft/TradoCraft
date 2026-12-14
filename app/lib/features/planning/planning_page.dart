@@ -130,7 +130,11 @@ class _PlanningPageState extends ConsumerState<PlanningPage> {
     });
   }
 
-  Future<void> _onDrop(Board b, BoardDrop drop, bool week) async {
+  /// Whether the board shows a week now. Read when a reload starts, not when the action that
+  /// causes it started: the planner may have switched between day and week in the meantime.
+  bool get _weekNow => _week && MediaQuery.sizeOf(context).width >= _phoneWidth;
+
+  Future<void> _onDrop(Board b, BoardDrop drop) async {
     final job = drop.data.payload as BoardJob;
     _clearPreview();
     final ok = await _actions(b).save(
@@ -140,22 +144,22 @@ class _PlanningPageState extends ConsumerState<PlanningPage> {
       drop.start,
       drop.end,
     );
-    if (ok && mounted) _reload(week);
+    if (ok && mounted) _reload(_weekNow);
   }
 
-  Future<void> _plan(Board b, BoardJob job, bool week) async {
+  Future<void> _plan(Board b, BoardJob job) async {
     final ok = await showScheduleDialog(
       context,
       board: b,
       job: job,
       actions: _actions(b),
     );
-    if (ok && mounted) _reload(week);
+    if (ok && mounted) _reload(_weekNow);
   }
 
-  Future<void> _open(BoardJob job, bool week) async {
+  Future<void> _open(BoardJob job) async {
     await context.push('/jobs/${job.id}');
-    if (mounted) _reload(week);
+    if (mounted) _reload(_weekNow);
   }
 
   @override
@@ -341,8 +345,8 @@ class _PlanningPageState extends ConsumerState<PlanningPage> {
     board: b,
     day: _anchor,
     skillId: _skill,
-    onOpen: (j) => _open(j, week),
-    onPlan: (j) => _plan(b, j, week),
+    onOpen: _open,
+    onPlan: (j) => _plan(b, j),
   );
 
   Widget _wide(Board b, bool week) {
@@ -380,8 +384,8 @@ class _PlanningPageState extends ConsumerState<PlanningPage> {
                       preview: _preview,
                       onPreview: (d) => _onPreview(b, d),
                       onPreviewEnd: _clearPreview,
-                      onDrop: (d) => _onDrop(b, d, week),
-                      onTapItem: (i) => _open(i.data as BoardJob, week),
+                      onDrop: (d) => _onDrop(b, d),
+                      onTapItem: (i) => _open(i.data as BoardJob),
                     ),
             ),
             const VerticalDivider(width: 1),
@@ -391,8 +395,8 @@ class _PlanningPageState extends ConsumerState<PlanningPage> {
                 board: b,
                 jobs: _backlog(b),
                 pxPerMinute: axis.pxPerMinute,
-                onPlan: (j) => _plan(b, j, week),
-                onOpen: (j) => _open(j, week),
+                onPlan: (j) => _plan(b, j),
+                onOpen: _open,
               ),
             ),
           ],

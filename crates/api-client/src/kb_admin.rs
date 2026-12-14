@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::client::Client;
+use crate::customer_details::encode_segment;
 use crate::error::ApiError;
 use crate::kb::{KbCategory, KbCategoryName, KbEntry, KbEntryText};
 use crate::portal::FileInfo;
@@ -126,7 +127,10 @@ impl Client {
         bytes: Vec<u8>,
     ) -> Result<(), ApiError> {
         self.put_bytes_with_query_empty(
-            &format!("/api/v1/kb/documents/{id}/draft/{language}"),
+            &format!(
+                "/api/v1/kb/documents/{id}/draft/{language}",
+                language = encode_segment(language)
+            ),
             &[("filename", filename)],
             "application/pdf",
             bytes,
@@ -159,7 +163,8 @@ impl Client {
         language: &str,
     ) -> Result<Vec<u8>, ApiError> {
         self.get_bytes(&format!(
-            "/api/v1/kb/documents/{id}/revisions/{revision}/{language}"
+            "/api/v1/kb/documents/{id}/revisions/{revision}/{language}",
+            language = encode_segment(language)
         ))
         .await
     }

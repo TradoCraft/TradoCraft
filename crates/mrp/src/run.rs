@@ -576,18 +576,21 @@ async fn calculate(
     .await?;
     let on_hand: HashMap<Uuid, Decimal> = stock.into_iter().collect();
 
-    // The preferred supplier of everything that is bought, in one query.
+    // The preferred supplier of everything that is bought, in one query. A deactivated supplier
+    // is skipped: nothing can be ordered from it (`orders::create` refuses it), so the product is
+    // planned as if it had no preferred supplier and the buyer picks one when converting.
     let bought: Vec<Uuid> = infos
         .iter()
         .filter(|(_, uses)| uses.is_none())
         .map(|(i, _)| i.id)
         .collect();
     let preferred: HashMap<Uuid, Preferred> = sqlx::query_as::<_, Preferred>(
-        "SELECT DISTINCT ON (product_id) product_id, supplier_id, moq, lead_time_days,
-                order_multiple
-         FROM purchasing.supplier_products
-         WHERE company_id = $1 AND product_id = ANY($2) AND is_preferred
-         ORDER BY product_id, created_at, id",
+        "SELECT DISTINCT ON (sp.product_id) sp.product_id, sp.supplier_id, sp.moq, sp.lead_time_days,
+                sp.order_multiple
+         FROM purchasing.supplier_products sp
+         JOIN purchasing.suppliers s ON s.id = sp.supplier_id AND s.company_id = sp.company_id AND s.active
+         WHERE sp.company_id = $1 AND sp.product_id = ANY($2) AND sp.is_preferred
+         ORDER BY sp.product_id, sp.created_at, sp.id",
     )
     .bind(company)
     .bind(&bought)

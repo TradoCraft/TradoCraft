@@ -98,10 +98,18 @@ class _AbsencesTabState extends ConsumerState<AbsencesTab> {
                         tooltip: l.remove,
                         icon: const Icon(AppIcons.delete),
                         onPressed: () async {
-                          await ref
-                              .read(apiProvider)
-                              .planning
-                              .deleteAbsence(id: a.id);
+                          final messenger = ScaffoldMessenger.of(context);
+                          try {
+                            await ref
+                                .read(apiProvider)
+                                .planning
+                                .deleteAbsence(id: a.id);
+                          } catch (e) {
+                            messenger.showSnackBar(
+                              SnackBar(content: Text(errorMessage(e))),
+                            );
+                            return;
+                          }
                           if (mounted) setState(_load);
                         },
                       ),

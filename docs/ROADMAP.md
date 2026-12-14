@@ -48,8 +48,19 @@ v0.7.0 is dated 2026-12-07. Its contents and upgrade notes are in the
 - Verify the signed Android AAB as described in [SIGNING.md](../app/android/SIGNING.md#4-verify-that-a-build-is-not-debug-signed).
 
 **Candidates for v0.8.0**
-- Security hardening, the rest: authorization and tenant isolation, session and client hygiene, and a
-  least-privilege database role for the portal.
+- Security hardening, the rest. Rechecked against the code on 2026-12-14; done since: product media
+  can only be renamed or removed by the company that uploaded it, the division delete, ticket merge
+  and serial-unit lock have cross-company database tests, a portal logout is audited, the app
+  warns when signing out could not delete the stored token, and the portal server can sign in as
+  its own database role with rights on only the portal's tables, which every portal test now runs
+  under ([ADR 0110](adr/0110-portal-database-role.md)). Already in place: staff tokens are
+  refused per request once the user or the membership is inactive; portal session and login-link
+  tokens are stored hashed, links are single use and expire after 15 minutes; portal sessions end
+  after an hour without activity (24 hours at most) and a customer can sign out everywhere. Open:
+  - staff tokens are not revoked on sign-out (they live until they expire); the web UI keeps the
+    staff token in `localStorage` and its CSP allows scripts from `cdn.jsdelivr.net`;
+  - permission checks are per handler and nothing catches a handler that forgets one; no row-level
+    security (ADR 0003 keeps it as defence in depth for later).
 - The MRP supplier and delivery-date fields in the Flutter app.
 - MRP: scheduled worker runs ([ADR 0108](adr/0108-mrp-net-change-and-worker-schedule.md)),
   demand forecasts ([ADR 0109](adr/0109-mrp-demand-forecasts.md)).
@@ -185,12 +196,13 @@ roadmap, against the current code.
   - #7 tokens in SharedPreferences and `allowBackup`: tokens moved to `flutter_secure_storage` with a one-time migration;
     `allowBackup` is off with backup exclusion rules. Tested with an in-memory fake only, not on Android, Windows, Linux or web.
   - Tenant isolation: the `company_id` query-scan test (`crates/core/tests/tenant_query_scan.rs`) flagged 381
-    statements; 4 were fixed (division delete, ticket merge lock, serial-unit lock) and 377 are allowlisted with a
-    reason in `tenant_scan_allowlist.txt`. None was a direct cross-tenant read or write. The 4 fixes have no database
-    tests of their own. Review the allowlist: many entries were judged by pattern ("the row was loaded with
-    `company_id` earlier"). Shared by design and worth confirming: product media and the "often bought together"
-    counts are not scoped by company. Three portal items (global login-link rate limit, session creation marking the
-    contact's links used in every company) are allowlisted, not changed.
+    statements; 4 were fixed (division delete, ticket merge lock, serial-unit lock), now covered by
+    `apps/api/tests/tenant_isolation.rs`. As of 2026-12-14, 359 statements are allowlisted with a reason in
+    `tenant_scan_allowlist.txt`; about 14 were confirmed by reading the code, the rest were judged by pattern ("the row
+    was loaded with `company_id` earlier"). None was a direct cross-tenant read or write. Shared by design: products,
+    customers and contacts, and the "often bought together" counts; media items belong to the uploading company (ADR
+    0096). Portal session creation now marks only the contact's links in that company used, and the login-link
+    throttle is per company and contact.
 - Release mechanics. Done in the repository: a release workflow, the tag convention, a non-root Docker user,
   `.env*` in `.dockerignore`, a Docker `HEALTHCHECK` on `/health`, pinned base image tags (they exist on Docker Hub; not
   digests), no default database password (`POSTGRES_PASSWORD` is required, a breaking deployment change), a

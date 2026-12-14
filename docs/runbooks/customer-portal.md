@@ -31,10 +31,21 @@ have to be.
    ```
 
    Copy `build/web` to the proxy's document root.
-3. Start the portal server next to the API (same version, same database):
+3. Give the portal server its own database role ([ADR 0110](../adr/0110-portal-database-role.md)).
+   Create it once, as the database owner or a superuser:
+
+   ```sql
+   CREATE ROLE tradocraft_portal LOGIN PASSWORD '<a long random password>';
+   ```
+
+   Then restart the staff API (or run `tradocraft-api migrate`): after its migrations it grants
+   the role exactly what the portal needs, and it does so again on every start, so new tables are
+   covered after an upgrade. Its log says `portal database role granted its rights`. Use another
+   name with `PORTAL_DB_ROLE` on the API.
+4. Start the portal server next to the API (same version, same database), signed in as that role:
 
    ```bash
-   DATABASE_URL=postgresql://... \
+   PORTAL_DATABASE_URL=postgresql://tradocraft_portal:<password>@db-host/tradocraft \
    PORTAL_BIND_ADDR=127.0.0.1:8090 \
    PORTAL_TRUSTED_PROXIES=127.0.0.1 \
    tradocraft-portal-api
@@ -43,7 +54,10 @@ have to be.
    `PORTAL_TRUSTED_PROXIES` is the address (or network, `172.16.0.0/12`) the proxy connects from.
    Leave it out and every customer counts as one client, so one busy customer locks out the rest.
    Set it to something a stranger can connect from and they can dodge the limits with a header.
-4. Reverse proxy. Caddy, as an example:
+
+   The portal server refuses to start when its role has no rights yet ("has no rights on the
+   portal tables": start the API first), and warns when it connects as the owner of the tables.
+5. Reverse proxy. Caddy, as an example:
 
    ```
    portal.example.com {
@@ -71,7 +85,7 @@ have to be.
    `$proxy_add_x_forwarded_for` do) and must be the only way to reach port 8090. Try the policy in
    the browser's console before relying on it: a Flutter renderer that loads fonts or CanvasKit
    from a CDN needs those hosts added, or build with `--no-web-resources-cdn`.
-5. The worker needs `MAIL_TRANSPORT=smtp` in the live environment, or no login link arrives.
+6. The worker needs `MAIL_TRANSPORT=smtp` in the live environment, or no login link arrives.
 
 ## Check
 
@@ -91,7 +105,7 @@ From outside the office network, the staff API's host name must not answer at al
 | Variable | Default | Meaning |
 |---|---|---|
 | `PORTAL_BIND_ADDR` | `127.0.0.1:8090` | where it listens |
-| `PORTAL_DATABASE_URL` | `DATABASE_URL` | its own connection string |
+| `PORTAL_DATABASE_URL` | `DATABASE_URL` | its own connection string; use the portal role |
 | `PORTAL_DB_MAX_CONNECTIONS` | `5` | database connections it may hold |
 | `PORTAL_ALLOWED_ORIGINS` | the companies' `portal_url` | browser origins that are answered |
 | `PORTAL_RATE_PER_MINUTE` | `300` | requests a minute per client address; `0` = off |

@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -75,7 +78,12 @@ Future<ProviderContainer> _pump(
   PortalTokenStore.secrets = MemorySecretStore();
   final container = ProviderContainer(
     overrides: [
-      portalDioProvider.overrideWithValue(fakeDio(http)),
+      portalDioProvider.overrideWith(
+        (ref) => fakeDio(http)
+          ..interceptors.add(
+            portalSessionInterceptor(ref, ref.watch(portalTokenProvider)),
+          ),
+      ),
       initialPortalTokenProvider.overrideWithValue(token),
     ],
   );
@@ -87,7 +95,10 @@ Future<ProviderContainer> _pump(
       child: Consumer(
         builder: (context, ref, _) => MaterialApp(
           locale: ref.watch(portalLocaleProvider),
-          localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(body: home),
         ),
@@ -181,6 +192,18 @@ void main() {
     },
   );
 
+  test('a token the device cannot forget is reported', () async {
+    final stuck = _StuckSecretStore()
+      ..data['tradocraft:portal:portal_session_token'] = 'tcs_old';
+    PortalTokenStore.secrets = stuck;
+    addTearDown(() => PortalTokenStore.secrets = MemorySecretStore());
+    await expectLater(PortalTokenStore.save(null), throwsStateError);
+    PortalTokenStore.secrets = MemorySecretStore();
+    await PortalTokenStore.save('tcs_new');
+    await PortalTokenStore.save(null);
+    expect(await PortalTokenStore.load(), isNull);
+  });
+
   testWidgets('an expired link explains itself and offers a new one', (
     tester,
   ) async {
@@ -197,6 +220,71 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Anmeldelink senden'), findsOneWidget);
+  });
+
+  testWidgets('an ended session signs out and the login page says why', (
+    tester,
+  ) async {
+    const ended = FakeStatus(401, {
+      'error': 'unauthorized',
+      'message': 'unauthorized',
+    });
+    final http = FakeHttp({'GET /api/v1/portal/tickets': (_) => ended});
+    final c = await _pump(
+      tester,
+      http,
+      const PortalTicketsPage(),
+      token: 'tcs_idle',
+    );
+    expect(c.read(portalTokenProvider), isNull);
+    expect(c.read(portalSessionEndedProvider), isTrue);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(body: PortalLoginPage()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Your session has ended'), findsOneWidget);
+
+    // The next sign-in clears the notice.
+    await c.read(portalTokenProvider.notifier).set('tcs_new');
+    expect(c.read(portalSessionEndedProvider), isFalse);
+  });
+
+  testWidgets('a late refusal of an older session leaves a new sign-in alone', (
+    tester,
+  ) async {
+    final http = FakeHttp({
+      'GET /api/v1/portal/tickets': (_) =>
+          const FakeStatus(401, {'error': 'unauthorized', 'message': 'x'}),
+    });
+    final c = await _pump(tester, http, const SizedBox(), token: 'tcs_old');
+    // The client of the previous session, whose provider is rebuilt below.
+    final oldClient = c.read(portalDioProvider);
+    await tester.runAsync(
+      () => c.read(portalTokenProvider.notifier).set('tcs_new'),
+    );
+    expect(identical(c.read(portalDioProvider), oldClient), isFalse);
+    final refused = await tester.runAsync(() async {
+      try {
+        await oldClient.get<Object?>('/api/v1/portal/tickets');
+        return false;
+      } on DioException catch (e) {
+        return e.response?.statusCode == 401;
+      }
+    });
+    expect(refused, isTrue);
+    expect(c.read(portalTokenProvider), 'tcs_new');
+    expect(c.read(portalSessionEndedProvider), isFalse);
   });
 
   testWidgets(
@@ -303,6 +391,103 @@ void main() {
     );
   });
 
+  testWidgets('signing out everywhere asks first, then ends this sign-in too', (
+    tester,
+  ) async {
+    final http = FakeHttp({
+      'GET /api/v1/portal/me': (_) => _profile(),
+      'DELETE /api/v1/portal/sessions': (_) => null,
+    });
+    final c = await _pump(
+      tester,
+      http,
+      const PortalProfilePage(),
+      token: 'tcs_x',
+    );
+    final button = find.widgetWithText(OutlinedButton, 'Sign out everywhere');
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(http.requests, isNot(contains('DELETE /api/v1/portal/sessions')));
+    expect(c.read(portalTokenProvider), 'tcs_x');
+
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign out everywhere'));
+    await tester.pumpAndSettle();
+    expect(http.requests, contains('DELETE /api/v1/portal/sessions'));
+    expect(c.read(portalTokenProvider), isNull);
+  });
+
+  testWidgets(
+    'leaving the profile while signing out everywhere still signs out',
+    (tester) async {
+      final answer = Completer<Object?>();
+      final http = FakeHttp({
+        'GET /api/v1/portal/me': (_) => _profile(),
+        'DELETE /api/v1/portal/sessions': (_) => answer.future,
+      });
+      final c = await _pump(
+        tester,
+        http,
+        const PortalProfilePage(),
+        token: 'tcs_x',
+      );
+      final button = find.widgetWithText(OutlinedButton, 'Sign out everywhere');
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Sign out everywhere'),
+      );
+      await tester.pumpAndSettle();
+      expect(http.requests, contains('DELETE /api/v1/portal/sessions'));
+
+      // The customer goes elsewhere before the server answers.
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: c,
+          child: const MaterialApp(home: SizedBox()),
+        ),
+      );
+      expect(find.byType(PortalProfilePage), findsNothing);
+      answer.complete(null);
+      await tester.pumpAndSettle();
+      expect(c.read(portalTokenProvider), isNull);
+    },
+  );
+
+  testWidgets(
+    'when signing out everywhere fails, this device stays signed in',
+    (tester) async {
+      final http = FakeHttp({
+        'GET /api/v1/portal/me': (_) => _profile(),
+        'DELETE /api/v1/portal/sessions': (_) => const FakeStatus(503, {
+          'error': 'unavailable',
+          'message': 'Try again later',
+        }),
+      });
+      final c = await _pump(
+        tester,
+        http,
+        const PortalProfilePage(),
+        token: 'tcs_x',
+      );
+      final button = find.widgetWithText(OutlinedButton, 'Sign out everywhere');
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Sign out everywhere'),
+      );
+      await tester.pumpAndSettle();
+      expect(c.read(portalTokenProvider), 'tcs_x');
+      expect(find.textContaining('Try again later'), findsOneWidget);
+    },
+  );
+
   testWidgets('a new ticket needs a subject and a message', (tester) async {
     final http = FakeHttp({
       'POST /api/v1/portal/tickets': (_) => _detail('open'),
@@ -319,4 +504,10 @@ void main() {
     expect(find.text('Obligatoire'), findsOneWidget);
     expect(http.requests, isNot(contains('POST /api/v1/portal/tickets')));
   });
+}
+
+/// A secret store whose deletes silently do nothing (a platform delete that failed).
+class _StuckSecretStore extends MemorySecretStore {
+  @override
+  Future<void> delete(String key) async {}
 }

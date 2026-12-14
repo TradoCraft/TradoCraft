@@ -44,8 +44,8 @@ crates/core/src/import/engine.rs | import job reached by id plus the claim token
 
 # crates/crm/src/baseline.rs
 crates/crm/src/baseline.rs | placements: helper; every caller passes ids it loaded or locked with company_id first | SELECT id, parent_id, type_code FROM crm.opportunity_baseline_items WHERE opportunity_id = $1
-crates/crm/src/baseline.rs | load_item: helper; every caller passes ids it loaded or locked with company_id first | SELECT id, parent_id, type_code, name, quantity, "values", sort_order, import_source, created_at, updated_at FROM crm.opportunity_baseline_items WHERE id = $1 AND opportunity_id = $2
-crates/crm/src/baseline.rs | load_tree: helper; every caller passes ids it loaded or locked with company_id first | SELECT id, parent_id, type_code, name, quantity, "values", sort_order, import_source, created_at, updated_at FROM crm.opportunity_baseline_items WHERE opportunity_id = $1 ORDER BY sort_order, created_at, id
+crates/crm/src/baseline.rs | load_item: helper; every caller passes ids it loaded or locked with company_id first | SELECT id, parent_id, type_code, name, quantity, "values", sort_order, import_source, created_at, updated_at, version FROM crm.opportunity_baseline_items WHERE id = $1 AND opportunity_id = $2
+crates/crm/src/baseline.rs | load_tree: helper; every caller passes ids it loaded or locked with company_id first | SELECT id, parent_id, type_code, name, quantity, "values", sort_order, import_source, created_at, updated_at, version FROM crm.opportunity_baseline_items WHERE opportunity_id = $1 ORDER BY sort_order, created_at, id
 crates/crm/src/baseline.rs | update_item: the row (or its parent) was loaded or locked with company_id earlier in this function | UPDATE crm.opportunity_baseline_items SET parent_id = $2, name = $3, quantity = $4, "values" = $5, sort_order = $6, updated_at = now() WHERE id = $1
 crates/crm/src/baseline.rs | delete_item: the row (or its parent) was loaded or locked with company_id earlier in this function | SELECT count(*) FROM crm.opportunity_baseline_items WHERE parent_id = $1
 crates/crm/src/baseline.rs | delete_item: the row (or its parent) was loaded or locked with company_id earlier in this function | DELETE FROM crm.opportunity_baseline_items WHERE id = $1
@@ -110,7 +110,7 @@ crates/fieldservice/src/contracts.rs | load_contract: the row (or its parent) wa
 crates/fieldservice/src/contracts.rs | update_contract: the row (or its parent) was loaded or locked with company_id earlier in this function | UPDATE field.contracts SET customer_id = $2, contact_id = $3, title = $4, start_date = $5, end_date = $6, auto_renew = $7, response_hours = $8, resolution_hours = $9, site_name = $10, street = $11, postal_code = $12, city = $13, country_code = $14, notes = $15, updated_at = now() WHERE id = $1
 crates/fieldservice/src/contracts.rs | change_status: the row (or its parent) was loaded or locked with company_id earlier in this function | UPDATE field.contracts SET status = $2, updated_at = now(), end_date = CASE WHEN $2 = 'ended' THEN greatest(start_date, least(coalesce(end_date, current_date), current_date)) ELSE end_date END WHERE id = $1
 crates/fieldservice/src/contracts.rs | upcoming: the row (or its parent) was loaded or locked with company_id earlier in this function | SELECT v.template_id, v.due_date, v.job_id, j.number FROM field.contract_visits v LEFT JOIN field.jobs j ON j.id = v.job_id WHERE v.contract_id = $1 AND v.due_date >= $2
-crates/fieldservice/src/contracts.rs | contract worker over all companies; ids come from its own due query | UPDATE field.contracts SET end_date = $2, updated_at = now() WHERE id = $1 AND status = 'active' AND end_date = $3
+crates/fieldservice/src/contracts.rs | contract worker over all companies; ids come from its own due query | UPDATE field.contracts SET end_date = $2, updated_at = now() WHERE id = $1 AND status = 'active' AND auto_renew AND end_date = $3
 crates/fieldservice/src/contracts.rs | contract worker over all companies; ids come from its own due query | SELECT t.contract_id, k.start_date, k.end_date, t.id, t.position, t.kind, t.title, t.instructions, t.tasks, t.recurrence, t.interval_n, t.months, t.anchor_date, t.lead_days, t.technician_ids, t.estimated_minutes, t.active FROM field.contract_visit_templates t JOIN field.contracts k ON k.id = t.contract_id WHERE k.status = 'active' AND t.active AND k.start_date <= $1::date + 180 ORDER BY k.number, t.position
 
 # crates/fieldservice/src/extras.rs
@@ -123,7 +123,7 @@ crates/fieldservice/src/lib.rs | update_job: the row (or its parent) was loaded 
 crates/fieldservice/src/lib.rs | start_job: the row (or its parent) was loaded or locked with company_id earlier in this function | UPDATE field.jobs SET status = 'in_progress', started_at = coalesce(started_at, now()), updated_at = now() WHERE id = $1
 crates/fieldservice/src/lib.rs | complete_job: the row (or its parent) was loaded or locked with company_id earlier in this function | UPDATE field.jobs SET status = 'completed', completed_at = now(), started_at = coalesce(started_at, now()), completion_notes = $2, updated_at = now() WHERE id = $1
 crates/fieldservice/src/lib.rs | cancel_job: the row (or its parent) was loaded or locked with company_id earlier in this function | UPDATE field.jobs SET status = 'cancelled', completion_notes = $2, updated_at = now() WHERE id = $1
-crates/fieldservice/src/lib.rs | reopen_job: the row (or its parent) was loaded or locked with company_id earlier in this function | UPDATE field.jobs SET status = CASE WHEN started_at IS NULL THEN 'planned' ELSE 'in_progress' END, completed_at = NULL, updated_at = now() WHERE id = $1
+crates/fieldservice/src/lib.rs | reopen_job: the row (or its parent) was loaded or locked with company_id earlier in this function | UPDATE field.jobs SET status = CASE WHEN started_at IS NULL THEN 'planned' ELSE 'in_progress' END, completed_at = NULL, report_sent_at = NULL, report_sent_to = '', updated_at = now() WHERE id = $1
 
 # crates/fieldservice/src/report.rs
 crates/fieldservice/src/report.rs | send_report: the row (or its parent) was loaded or locked with company_id earlier in this function | UPDATE field.jobs SET report_sent_at = now(), report_sent_to = $2, updated_at = now() WHERE id = $1
@@ -308,9 +308,6 @@ crates/planning/src/lib.rs | schedule_job: the row (or its parent) was loaded or
 # crates/planning/src/skills.rs
 crates/planning/src/skills.rs | set_job_skills: the row (or its parent) was loaded or locked with company_id earlier in this function | DELETE FROM field.job_required_skills WHERE job_id = $1
 
-# crates/portal/src/lib.rs
-crates/portal/src/lib.rs | portal (not changed here): revokes the caller's own session id | UPDATE portal.sessions SET revoked_at = now() WHERE id = $1
-
 # crates/production/src/complete.rs
 crates/production/src/complete.rs | complete_order: the row (or its parent) was loaded or locked with company_id earlier in this function | UPDATE production.production_orders SET status = 'completed', completed_at = now(), completed_quantity = $2, started_at = COALESCE(started_at, now()), updated_at = now(), notes = CASE WHEN $3 = '' THEN notes ELSE concat_ws(E'\n', NULLIF(notes, ''), $3) END WHERE id = $1
 
@@ -370,7 +367,6 @@ crates/products/src/media.rs | product media belong to the product (products are
 crates/products/src/media.rs | product media belong to the product (products are shared master data); company_id only records which company owns the file | UPDATE products.media SET caption = $1 WHERE product_id = $2 AND file_id = $3
 crates/products/src/media.rs | product media belong to the product (products are shared master data); company_id only records which company owns the file | UPDATE products.media SET is_default = false WHERE product_id = $1 AND is_default
 crates/products/src/media.rs | product media belong to the product (products are shared master data); company_id only records which company owns the file | UPDATE products.media SET is_default = true WHERE product_id = $1 AND file_id = $2
-crates/products/src/media.rs | product media belong to the product (products are shared master data); company_id only records which company owns the file | DELETE FROM products.media WHERE product_id = $1 AND file_id = $2
 crates/products/src/media.rs | product media belong to the product (products are shared master data); company_id only records which company owns the file | UPDATE products.media SET is_default = true WHERE file_id = ( SELECT file_id FROM products.media WHERE product_id = $1 ORDER BY created_at, file_id LIMIT 1)
 
 # crates/products/src/price_lists.rs
@@ -450,6 +446,9 @@ crates/repairs/src/warranty.rs | set_serial_unit: the row (or its parent) was lo
 
 # crates/reports/src/schedule.rs
 crates/reports/src/schedule.rs | schedule row was loaded by the worker (or a company-scoped handler) before | UPDATE reports.schedules SET last_run_at = $2, last_status = $3, last_error = $4, next_run_at = coalesce($5, next_run_at) WHERE id = $1
+crates/reports/src/schedule.rs | the worker re-claims by id the schedule it just loaded, after an unexpected failure rolled back | SELECT id FROM reports.schedules WHERE id = $1 AND active AND next_run_at <= now() FOR UPDATE SKIP LOCKED
+# crates/reports/src/schedule_routes.rs
+crates/reports/src/schedule_routes.rs | select() is a fragment; both callers append WHERE s.company_id = $n | SELECT s.id, s.name, s.source, s.report_id, CASE WHEN r.shared OR r.owner_id = {viewer} THEN r.name END AS report_name, s.helpdesk, s.frequency, s.weekday, s.day_of_month, s.send_time, s.time_zone, s.format, s.user_ids, s.addresses, s.active, s.owner_id, u.display_name AS owner_name, s.next_run_at, s.last_run_at, s.last_status, s.last_error, s.created_at, s.updated_at FROM reports.schedules s JOIN core.users u ON u.id = s.owner_id LEFT JOIN reports.reports r ON r.id = s.report_id
 
 # crates/sales/src/configured.rs
 crates/sales/src/configured.rs | import: the row (or its parent) was loaded or locked with company_id earlier in this function | UPDATE sales.quotations SET import_source = $2, import_external_ref = $3, configuration = $4 WHERE id = $1

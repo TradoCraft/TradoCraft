@@ -121,6 +121,14 @@ pub fn normalize_currency(raw: &str) -> AppResult<String> {
     Ok(c)
 }
 
+/// A supplier country: two letters, upper-cased, as everywhere else a country code is stored. Its
+/// comparison with the company's country decides domestic VAT on purchase orders, so anything else
+/// (digits, a blank) is refused rather than silently treated as a foreign country.
+pub fn normalize_country(raw: &str) -> AppResult<String> {
+    tradocraft_core::filter::country_code(raw.trim())
+        .ok_or_else(|| AppError::Validation("country must be a 2-letter ISO code".into()))
+}
+
 /// Loads a supplier of the company.
 pub async fn load(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<Supplier> {
     sqlx::query_as::<_, Supplier>(
@@ -137,12 +145,14 @@ pub async fn load(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppRes
 }
 
 /// Lists suppliers of the company, optionally only active ones and only those whose name, code,
-/// e-mail address or contact person contains `q`, ignoring case and accents (ADR 0057).
+/// e-mail address or contact person contains `q`, ignoring case and accents (ADR 0057). `limit`
+/// caps the number of rows (all of them when `None`).
 pub async fn list(
     conn: &mut PgConnection,
     company_id: Uuid,
     active_only: bool,
     q: Option<&str>,
+    limit: Option<i64>,
 ) -> AppResult<Vec<Supplier>> {
     let filter = format!(
         "($3::text IS NULL OR {} OR {} OR {} OR {})",
@@ -156,11 +166,13 @@ pub async fn list(
                 payment_terms_days, tax_id, active, notes, discount_percent, order_weekdays, created_at, updated_at, version
          FROM purchasing.suppliers
          WHERE company_id = $1 AND ($2 = false OR active = true) AND {filter}
-         ORDER BY name ASC"
+         ORDER BY name ASC
+         LIMIT $4"
     )))
     .bind(company_id)
     .bind(active_only)
     .bind(search::pattern(q))
+    .bind(limit)
     .fetch_all(conn)
     .await
     .map_err(Into::into)
@@ -176,12 +188,7 @@ pub async fn create(
     if name.is_empty() {
         return Err(AppError::Validation("supplier name cannot be empty".into()));
     }
-    let country = input.country.trim().to_uppercase();
-    if country.len() != 2 {
-        return Err(AppError::Validation(
-            "country must be a 2-letter ISO code".into(),
-        ));
-    }
+    let country = normalize_country(&input.country)?;
     let code = input.code.unwrap_or_default().trim().to_uppercase();
     let currency = normalize_currency(input.currency.as_deref().unwrap_or("EUR"))?;
     let tax_id = input.tax_id.unwrap_or_default().trim().to_string();
@@ -272,15 +279,10 @@ pub async fn update(
     if name.is_empty() {
         return Err(AppError::Validation("supplier name cannot be empty".into()));
     }
-    let country = input
-        .country
-        .map(|c| c.trim().to_uppercase())
-        .unwrap_or(current.country);
-    if country.len() != 2 {
-        return Err(AppError::Validation(
-            "country must be a 2-letter ISO code".into(),
-        ));
-    }
+    let country = match input.country {
+        Some(c) => normalize_country(&c)?,
+        None => current.country,
+    };
     let code = input
         .code
         .map(|c| c.trim().to_uppercase())

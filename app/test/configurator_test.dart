@@ -701,6 +701,28 @@ void main() {
       });
     });
 
+    test('an old pricing error goes when no line can be priced', () async {
+      Map<String, Object?> line(String code, String? id) => {
+        'code': code,
+        'product_id': ?id,
+        'quantity': '1',
+        'rule': 'r',
+        'children': <Object?>[],
+        'trace': {'rule': 'r', 'rule_path': r'$.outputs[0]', 'sources': []},
+      };
+      http.routes['POST /api/v1/configurator/revisions/rev1/evaluate'] = (_) =>
+          _evaluation(lines: [line('MOT-110', 'p-mot')]).toJson();
+      http.routes['POST /api/v1/pricing/preview'] = (_) =>
+          const FakeStatus(422, {'message': 'no price'});
+      final n = await loaded();
+      expect(container.read(runnerProvider('cfg1')).pricingError, isNotNull);
+      http.routes['POST /api/v1/configurator/revisions/rev1/evaluate'] = (_) =>
+          _evaluation(lines: [line('UNKNOWN', null)]).toJson();
+      n.setValue(const FieldRef.project('voltage'), '230');
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      expect(container.read(runnerProvider('cfg1')).pricingError, isNull);
+    });
+
     test('saves the inputs', () async {
       final n = await loaded();
       n.setName('Line A');

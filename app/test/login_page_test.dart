@@ -37,7 +37,10 @@ void main() {
         ],
         child: const MaterialApp(
           locale: Locale('en'),
-          localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
           supportedLocales: AppLocalizations.supportedLocales,
           home: LoginPage(),
         ),
@@ -70,5 +73,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('sales@example.com'), findsOneWidget);
     expect(find.text('admin@x.y'), findsNothing);
+  });
+
+  testWidgets('a token is never sent in clear text to another computer', (
+    tester,
+  ) async {
+    final store = await pump(tester);
+    store.release();
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Server'),
+      'http://erp.example.com',
+    );
+    await tester.tap(find.text('Access token'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'secret-token');
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('not sent over an unencrypted'), findsOneWidget);
   });
 }

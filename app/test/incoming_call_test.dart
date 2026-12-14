@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tradocraft_app/app/api.dart';
+import 'package:tradocraft_app/features/helpdesk/call_dialogs.dart';
 import 'package:tradocraft_app/features/helpdesk/incoming_call_page.dart';
 import 'package:tradocraft_app/l10n/app_localizations.dart';
 
@@ -25,6 +26,14 @@ Map<String, Object?> _ticket() => {
   'created_at': '2026-11-06T10:00:00Z',
   'updated_at': '2026-11-06T10:00:00Z',
   ...ticketExtras(),
+};
+
+const _match = {
+  'id': 'c2',
+  'code': 'C0002',
+  'name': 'Bêta Industrie SA',
+  'language': 'fr',
+  'matched_on': 'phone',
 };
 
 Future<FakeHttp> _pump(
@@ -135,5 +144,72 @@ void main() {
 
     expect(find.text('Nobody found with this number.'), findsOneWidget);
     expect(find.text('New ticket'), findsOneWidget);
+  });
+
+  testWidgets('a customer matched on its main number is offered for the call', (
+    tester,
+  ) async {
+    await _pump(tester, {
+      'GET /api/v1/contacts/lookup': (_) => {
+        'contacts': <Object?>[],
+        'customers': [_match],
+      },
+    });
+    await tester.tap(find.byKey(const ValueKey('incoming-customer-c2')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('call-matched-customer')), findsOneWidget);
+  });
+
+  testWidgets('the caller lookup keeps the matched customer for the call', (
+    tester,
+  ) async {
+    final http = FakeHttp({
+      'GET /api/v1/me': (_) => meJson(['helpdesk.read', 'helpdesk.write']),
+      'GET /api/v1/contacts/lookup': (_) => {
+        'contacts': <Object?>[],
+        'customers': [_match],
+      },
+      'POST /api/v1/helpdesk/calls': (_) => {
+        'ticket': _ticket(),
+        'articles': <Object?>[],
+        ...detailExtras(),
+      },
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [dioProvider.overrideWithValue(fakeDio(http))],
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(body: CallerLookupDialog()),
+        ),
+      ),
+    );
+    final phone = find.widgetWithText(TextField, 'Phone number');
+    await tester.enterText(phone, '+3242000000');
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bêta Industrie SA'), findsOneWidget);
+    // An edited number drops the matches of the old one.
+    await tester.enterText(phone, '+3242000001');
+    await tester.pump();
+    expect(find.text('Bêta Industrie SA'), findsNothing);
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Log call'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'What was discussed'),
+      'Pump is noisy',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+    final body = http.bodies['POST /api/v1/helpdesk/calls']! as Map;
+    expect(body['customer_id'], 'c2');
+    expect(body['phone_number'], '+3242000001');
   });
 }

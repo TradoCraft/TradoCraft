@@ -1249,3 +1249,40 @@ async fn permissions(db: PgPool) {
     .await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
 }
+
+/// A staff edit that makes a public entry internal and rewrites its text can commit between the
+/// public read's audience check and its text query. The text query checks the audience again, so
+/// the reader gets a 404 rather than the new, internal text.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_public_read_never_returns_text_of_an_entry_made_internal_meanwhile(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let entry = live(&app, "public", "Public pump guide", "Everyone pumps").await;
+
+    // Hold the texts table, so the read passes its audience check and then waits for the texts.
+    let mut holder = db.begin().await.unwrap();
+    sqlx::query("LOCK TABLE kb.entry_texts IN ACCESS EXCLUSIVE MODE")
+        .execute(&mut *holder)
+        .await
+        .unwrap();
+    let read = tokio::spawn({
+        let app = app.clone();
+        let uri = format!("/api/v1/public/kb/{COMPANY}/entries/{entry}?language=en");
+        async move { public_get(&app, &uri).await }
+    });
+    common::wait_for_blocked(&db, 1).await;
+    // The edit a staff user would make: internal now, with an internal text.
+    sqlx::query("UPDATE kb.entries SET visibility = 'internal' WHERE id = $1::uuid")
+        .bind(&entry)
+        .execute(&mut *holder)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE kb.entry_texts SET title = 'Internal only', body = 'Secret' WHERE entry_id = $1::uuid")
+        .bind(&entry)
+        .execute(&mut *holder)
+        .await
+        .unwrap();
+    holder.commit().await.unwrap();
+
+    let (status, _, body) = read.await.unwrap();
+    assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
+}

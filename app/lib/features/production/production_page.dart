@@ -22,17 +22,15 @@ const productionStatuses = [
 ];
 
 /// The divisions of the company (for the filter and for choosing one).
-final divisionsProvider = FutureProvider.autoDispose<List<Division>>(
-  (ref) {
-    ref.listen(tutorialAssistCompletedProvider, (_, completed) {
-      if (completed?.missionId == 'manufacturing' &&
-          completed?.stepId == 'division') {
-        ref.invalidateSelf();
-      }
-    });
-    return ref.watch(apiProvider).production.listDivisions();
-  },
-);
+final divisionsProvider = FutureProvider.autoDispose<List<Division>>((ref) {
+  ref.listen(tutorialAssistCompletedProvider, (_, completed) {
+    if (completed?.missionId == 'manufacturing' &&
+        completed?.stepId == 'division') {
+      ref.invalidateSelf();
+    }
+  });
+  return ref.watch(apiProvider).production.listDivisions();
+});
 
 /// Storage key (per user) of the remembered queue scope: `mine` or `all`.
 const productionScopeKey = 'production.queue_scope';
@@ -143,16 +141,25 @@ class _ProductionQueuePageState extends ConsumerState<ProductionQueuePage> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (mine.isNotEmpty) ...[
-            TutorialTarget(id: 'production-scope', child: SegmentedButton<bool>(
-              key: const ValueKey('queue-scope'),
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(value: true, label: Text(l.productionScopeMine)),
-                ButtonSegment(value: false, label: Text(l.productionScopeAll)),
-              ],
-              selected: {scopeMine},
-              onSelectionChanged: (s) => _setScope(s.first),
-            )),
+            TutorialTarget(
+              id: 'production-scope',
+              child: SegmentedButton<bool>(
+                key: const ValueKey('queue-scope'),
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(
+                    value: true,
+                    label: Text(l.productionScopeMine),
+                  ),
+                  ButtonSegment(
+                    value: false,
+                    label: Text(l.productionScopeAll),
+                  ),
+                ],
+                selected: {scopeMine},
+                onSelectionChanged: (s) => _setScope(s.first),
+              ),
+            ),
             const SizedBox(width: 12),
             Tooltip(
               message: l.productionYourDivisions,
@@ -228,12 +235,15 @@ class _ProductionQueuePageState extends ConsumerState<ProductionQueuePage> {
           onPressed: () => context.push('/production/work-centres'),
         ),
         if (perms.contains('production.admin'))
-          TutorialTarget(id: 'production-divisions', child: IconButton(
-            key: const ValueKey('divisions'),
-            tooltip: l.productionDivisions,
-            icon: const Icon(AppIcons.settings),
-            onPressed: () => context.push('/production/divisions'),
-          )),
+          TutorialTarget(
+            id: 'production-divisions',
+            child: IconButton(
+              key: const ValueKey('divisions'),
+              tooltip: l.productionDivisions,
+              icon: const Icon(AppIcons.settings),
+              onPressed: () => context.push('/production/divisions'),
+            ),
+          ),
       ],
       onCreate: perms.contains('production.write') ? _buildForStock : null,
       createTargetId: 'production-build',
@@ -401,7 +411,12 @@ class _StockOrderDialogState extends ConsumerState<_StockOrderDialog> {
                   (await ref
                           .read(apiProvider)
                           .products
-                          .listProducts(q: q, limit: 20))
+                          .listProducts(
+                            q: q,
+                            limit: 20,
+                            // Asked of the server, so purchased items cannot fill the 20.
+                            productType: 'manufactured,configurable',
+                          ))
                       .items
                       .where(
                         (p) =>
@@ -439,11 +454,14 @@ class _StockOrderDialogState extends ConsumerState<_StockOrderDialog> {
           onPressed: () => Navigator.pop(context),
           child: Text(l.cancel),
         ),
-        TutorialTarget(id: 'production-build-save', child: FilledButton(
-          key: const ValueKey('stock-save'),
-          onPressed: _saving ? null : _save,
-          child: Text(l.productionRelease),
-        )),
+        TutorialTarget(
+          id: 'production-build-save',
+          child: FilledButton(
+            key: const ValueKey('stock-save'),
+            onPressed: _saving ? null : _save,
+            child: Text(l.productionRelease),
+          ),
+        ),
       ],
     );
   }

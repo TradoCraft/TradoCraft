@@ -6,7 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tradocraft_app/app/api.dart';
+import 'package:tradocraft_app/app/workspace.dart' show OpenInTab;
 import 'package:tradocraft_app/features/helpdesk/ticket_screen.dart';
+import 'package:tradocraft_app/features/kb/kb_common.dart'
+    show KbLanguageRequest, kbOpenLanguageProvider;
 import 'package:tradocraft_app/features/kb/kb_entry_screen.dart';
 import 'package:tradocraft_app/features/kb/kb_page.dart';
 import 'package:tradocraft_app/l10n/app_localizations.dart';
@@ -315,6 +318,8 @@ void main() {
       await _pumpStaff(tester, http, const KbPage());
       expect(find.text('Reset the pump'), findsOneWidget);
       expect(find.text('Internal (staff only)'), findsOneWidget);
+      // The first choice is named after the user's language, and that is what is asked for.
+      expect(http.queries.last['language'], 'en');
 
       await tester.enterText(find.byType(TextField).first, 'pump');
       await tester.pump(const Duration(milliseconds: 400));
@@ -332,6 +337,68 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Nederlands').last);
       await tester.pumpAndSettle();
+      expect(http.queries.last['language'], 'nl');
+    });
+
+    testWidgets('a language switch of the app reloads the default choice only', (
+      tester,
+    ) async {
+      final http = FakeHttp({
+        'GET /api/v1/me': (_) => meJson(_kbPerms),
+        'GET /api/v1/kb/categories': (_) => [],
+        'GET /api/v1/kb/entries': (_) => [_summary('e1', 'Reset the pump')],
+      });
+      tester.view.physicalSize = const Size(1700, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final dio = fakeDio(http);
+      Future<void> pump(String locale) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [dioProvider.overrideWithValue(dio)],
+            child: MaterialApp(
+              locale: Locale(locale),
+              localizationsDelegates: [
+                AppLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
+              ],
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const Scaffold(body: KbPage()),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await pump('en');
+      expect(http.queries.last['language'], 'en');
+      // The default choice follows the app's language.
+      await pump('de');
+      expect(http.queries.last['language'], 'de');
+      await pump('en');
+      expect(http.queries.last['language'], 'en');
+
+      // An explicit choice stays, also when the app switches to that language.
+      await tester.tap(find.byKey(const ValueKey('filter-language')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Nederlands').last);
+      await tester.pumpAndSettle();
+      expect(http.queries.last['language'], 'nl');
+      final asked = http.queries.length;
+      await pump('nl');
+      expect(tester.takeException(), isNull);
+      // The two Dutch choices are told apart.
+      expect(find.text('Nederlands (taal van de app)'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('filter-language')));
+      await tester.pumpAndSettle();
+      expect(find.text('Nederlands (taal van de app)'), findsWidgets);
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+      expect(
+        http.queries.length,
+        asked,
+        reason: 'the explicit choice did not change',
+      );
       expect(http.queries.last['language'], 'nl');
     });
 
@@ -414,6 +481,98 @@ void main() {
       await tester.pumpAndSettle();
       expect(http.requests, contains('POST /api/v1/kb/entries/e1/unpublish'));
       expect(find.text('Publish'), findsOneWidget);
+    });
+
+    testWidgets(
+      'an article opens in the language the list asked for, also when already open',
+      (tester) async {
+        final http = FakeHttp({
+          'GET /api/v1/me': (_) => meJson(_kbPerms),
+          'GET /api/v1/kb/categories': (_) => [],
+          'GET /api/v1/kb/entries/e1': (_) => _entry(
+            texts: [
+              _text('nl', 'Reset de pomp', 'Houd de knop vijf seconden in.'),
+              _text('fr', 'Réinitialiser la pompe', 'Maintenez le bouton.'),
+            ],
+          ),
+          'GET /api/v1/kb/entries/e1/versions': (_) => [],
+        });
+        var open = false;
+        await _pumpStaff(
+          tester,
+          http,
+          StatefulBuilder(
+            builder: (context, setState) => open
+                ? const KbEntryScreen(id: 'e1')
+                : TextButton(
+                    onPressed: () => setState(() => open = true),
+                    child: const Text('open'),
+                  ),
+          ),
+        );
+        final asks = ProviderScope.containerOf(
+          tester.element(find.text('open')),
+        ).read(kbOpenLanguageProvider.notifier);
+        asks.request('e1', 'fr');
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('title-fr')), findsOneWidget);
+        expect(find.byKey(const ValueKey('title-nl')), findsNothing);
+
+        // An unsaved edit, then the list asks again for another language (the tab is reused).
+        await tester.enterText(
+          find.byKey(const ValueKey('title-fr')),
+          'Pompe modifiée',
+        );
+        asks.request('e1', 'nl');
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('title-nl')), findsOneWidget);
+        expect(find.byKey(const ValueKey('title-fr')), findsNothing);
+
+        // Asking again for the same language as before is a new request; the edit is kept.
+        asks.request('e1', 'fr');
+        await tester.pumpAndSettle();
+        expect(find.text('Pompe modifiée'), findsOneWidget);
+      },
+    );
+
+    testWidgets('every row of one article opens the same tab', (tester) async {
+      final http = FakeHttp({
+        'GET /api/v1/me': (_) => meJson(_kbPerms),
+        'GET /api/v1/kb/categories': (_) => [],
+        'GET /api/v1/kb/entries': (_) => [
+          {
+            ..._summary('e1', 'Réinitialiser la pompe'),
+            'language': 'fr',
+            'fallback': true,
+          },
+        ],
+      });
+      await _pumpStaff(tester, http, const KbPage());
+      // The address names the article only: a French and a Dutch row share one tab.
+      expect(
+        tester.widget<OpenInTab>(find.byType(OpenInTab)).location,
+        '/kb/e1',
+      );
+      KbLanguageRequest? asked() =>
+          ProviderScope.containerOf(tester.element(find.byType(KbPage)))
+              .read(kbOpenLanguageProvider)['e1'];
+      final row = find.text('Réinitialiser la pompe');
+
+      // A right-click whose menu is dismissed opens nothing, so it asks for no language.
+      await tester.tap(row, buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+      expect(find.text('Open in new tab'), findsOneWidget);
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+      expect(asked(), isNull);
+
+      // Opening it from the menu asks for the row's language.
+      await tester.tap(row, buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open in new tab'));
+      await tester.pumpAndSettle();
+      expect(asked()?.language, 'fr');
     });
 
     testWidgets('without kb.admin there are no publishing buttons', (

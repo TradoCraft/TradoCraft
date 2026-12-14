@@ -90,23 +90,41 @@ class ScopedKvStore implements KvStore {
 /// The device storage; tests override it with a [MemoryKvStore].
 final kvStoreProvider = Provider<KvStore>((ref) => PrefsKvStore());
 
-/// The storage of the signed-in user: the dev user's e-mail, or the company when signed in with a
-/// token (the token itself changes and is never used as a key).
+/// The storage of the signed-in user: the dev user's e-mail, or for a token sign-in the company
+/// and the token's subject (the token itself changes and is never used as a key). Two people of
+/// one company on one device therefore never see or send each other's waiting changes and cached
+/// jobs (and their tabs and list settings, which use this storage too). A token whose subject
+/// cannot be read gets storage in memory only, so nothing is kept on the device under a name
+/// another person could share.
 final userKvStoreProvider = Provider<KvStore>((ref) {
   final s = ref.watch(sessionProvider);
-  final who = (s.devUser?.isNotEmpty ?? false)
-      ? 'dev:${s.devUser}'
-      : 'token:${s.companyId ?? ''}';
-  return ScopedKvStore(ref.watch(kvStoreProvider), '${s.serverUrl}|$who');
+  final device = ref.watch(kvStoreProvider);
+  if (s.devUser?.isNotEmpty ?? false) {
+    return ScopedKvStore(device, '${s.serverUrl}|dev:${s.devUser}');
+  }
+  final token = s.accessToken ?? '';
+  if (token.isEmpty) {
+    // Signed out: nobody to tell apart (the screens behind the login keep their old name).
+    return ScopedKvStore(device, '${s.serverUrl}|token:${s.companyId ?? ''}');
+  }
+  final sub = tokenSubject(token);
+  if (sub == null) return MemoryKvStore();
+  return ScopedKvStore(
+    device,
+    '${s.serverUrl}|token:${s.companyId ?? ''}:$sub',
+  );
 });
 
-/// For a token sign-in pinned to a company, the storage it used before the company was pinned
-/// (the same server, no company); null otherwise. Before the app pinned the company `/me`
-/// reports, a token sign-in kept its offline writes there, so the queue moves them over.
-/// That storage never recorded which token wrote them; it is the one any token sign-in on this
-/// server read before, so moving them changes nothing about who sends them.
+/// For a token sign-in pinned to a company, the storage the same person (the same token subject)
+/// used before the company was pinned; null otherwise. A session restored without a company
+/// keeps its offline writes there until `/me` pins one, so the queue moves them over.
 final unpinnedKvStoreProvider = Provider<KvStore?>((ref) {
   final s = ref.watch(sessionProvider);
   if ((s.devUser?.isNotEmpty ?? false) || s.companyId == null) return null;
-  return ScopedKvStore(ref.watch(kvStoreProvider), '${s.serverUrl}|token:');
+  final sub = tokenSubject(s.accessToken ?? '');
+  if (sub == null) return null;
+  return ScopedKvStore(
+    ref.watch(kvStoreProvider),
+    '${s.serverUrl}|token::$sub',
+  );
 });

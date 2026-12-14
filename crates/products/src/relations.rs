@@ -227,8 +227,10 @@ fn specificity(r: &ProductRelation) -> u8 {
     u8::from(r.a_product_id.is_some()) + u8::from(r.b_product_id.is_some())
 }
 
-fn matches_pair(r: &ProductRelation, x: &SetProduct, y: &SetProduct) -> bool {
-    forward(r, x, y) || (r.bidirectional && forward(r, y, x))
+/// The rule links `x` and `y` in either direction, whatever `bidirectional` says: used for
+/// `incompatible` rules, where both products end up in the set.
+fn either_way(r: &ProductRelation, x: &SetProduct, y: &SetProduct) -> bool {
+    forward(r, x, y) || forward(r, y, x)
 }
 
 /// Finds the explicit incompatibilities between the products of the set. Both products are present,
@@ -246,10 +248,7 @@ fn conflicts_of(set: &[SetProduct], relations: &[ProductRelation]) -> Vec<Confli
             if x.id == y.id {
                 continue;
             }
-            let hit = rules
-                .iter()
-                .find(|r| forward(r, x, y) || forward(r, y, x))
-                .copied();
+            let hit = rules.iter().find(|r| either_way(r, x, y)).copied();
             if let Some(r) = hit {
                 out.push(Conflict {
                     relation_id: r.id,
@@ -286,7 +285,8 @@ pub fn evaluate(
     let in_set: HashSet<Uuid> = set.iter().map(|p| p.id).collect();
     let conflicts = conflicts_of(set, relations);
 
-    // Candidates that clash with a member of the set are not suggested.
+    // Candidates that clash with a member of the set are not suggested. Like conflicts, this
+    // ignores the direction of the rule: once added, the candidate would be reported as a conflict.
     let clashes = |c: &CatalogProduct| -> bool {
         let cp = SetProduct {
             id: c.id,
@@ -297,7 +297,7 @@ pub fn evaluate(
         set.iter().any(|m| {
             relations
                 .iter()
-                .any(|r| r.active && r.kind == "incompatible" && matches_pair(r, m, &cp))
+                .any(|r| r.active && r.kind == "incompatible" && either_way(r, m, &cp))
         })
     };
     let by_id: HashMap<Uuid, &CatalogProduct> = catalogue.iter().map(|c| (c.id, c)).collect();
@@ -1074,6 +1074,21 @@ mod tests {
         let cat = [cp(2, None, true), cp(3, None, false), cp(4, None, true)];
         let e = eval(&[sp(1, None), sp(2, None), sp(5, None)], &r, &[], &cat);
         assert!(e.suggestions.is_empty(), "{:?}", e.suggestions);
+    }
+
+    #[test]
+    fn one_way_incompatible_rule_blocks_suggestions_both_ways() {
+        // A (4) is incompatible with B (5) one way only; B is in the set, so suggesting A would
+        // produce a conflict as soon as it is added.
+        let r = [
+            rule("suggested", S::P(1), S::P(4), true, 50),
+            rule("incompatible", S::P(4), S::P(5), false, 50),
+        ];
+        let cat = [cp(4, None, true)];
+        let e = eval(&[sp(1, None), sp(5, None)], &r, &[], &cat);
+        assert!(e.suggestions.is_empty(), "{:?}", e.suggestions);
+        let e = eval(&[sp(1, None), sp(4, None), sp(5, None)], &r, &[], &cat);
+        assert_eq!(e.conflicts.len(), 1);
     }
 
     #[test]

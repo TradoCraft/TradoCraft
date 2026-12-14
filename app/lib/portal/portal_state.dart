@@ -45,10 +45,17 @@ class PortalTokenStore {
     return secret ?? old;
   }
 
+  /// Stores [token]; null forgets it. Throws [StateError] when the platform store could not
+  /// delete the token, so the next start would sign the user in again.
   static Future<void> save(String? token) async {
-    token == null
-        ? await secrets.delete(_secretKey)
-        : await secrets.write(_secretKey, token);
+    if (token != null) return secrets.write(_secretKey, token);
+    // [SecretStore.delete] swallows a failed platform delete, and a failed read looks like a
+    // missing token: only a confirmed delete counts.
+    if (!await secrets.deleteConfirmed(_secretKey)) {
+      throw StateError(
+        'the portal sign-in could not be removed from this device',
+      );
+    }
   }
 }
 
@@ -141,6 +148,50 @@ final portalTokenProvider = NotifierProvider<PortalTokenNotifier, String?>(
   PortalTokenNotifier.new,
 );
 
+/// Whether the server ended the session (idle for an hour, a day old, or access withdrawn), so
+/// the login page can say why the person is there. Cleared by the next sign-in.
+class PortalSessionEndedNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    ref.listen(portalTokenProvider, (_, token) {
+      if (token != null) state = false;
+    });
+    return false;
+  }
+
+  void ended() => state = true;
+}
+
+final portalSessionEndedProvider =
+    NotifierProvider<PortalSessionEndedNotifier, bool>(
+      PortalSessionEndedNotifier.new,
+    );
+
+/// Signs the person out when the server no longer accepts the session `token` the client sends.
+/// A late answer for an older session leaves a newer sign-in alone.
+Interceptor portalSessionInterceptor(Ref ref, String? token) =>
+    InterceptorsWrapper(
+      onError: (e, handler) async {
+        // A client from a replaced session outlives its provider: pass the
+        // error on without touching the disposed ref.
+        if (!ref.mounted) {
+          handler.next(e);
+          return;
+        }
+        if (e.response?.statusCode == 401 &&
+            token != null &&
+            ref.read(portalTokenProvider) == token) {
+          ref.read(portalSessionEndedProvider.notifier).ended();
+          try {
+            await ref.read(portalTokenProvider.notifier).set(null);
+          } catch (_) {
+            // Signed out for now; the stored copy is refused again at the next start.
+          }
+        }
+        handler.next(e);
+      },
+    );
+
 final portalDioProvider = Provider<Dio>((ref) {
   final token = ref.watch(portalTokenProvider);
   return Dio(
@@ -149,27 +200,22 @@ final portalDioProvider = Provider<Dio>((ref) {
       headers: {'Authorization': ?(token == null ? null : 'Bearer $token')},
       connectTimeout: const Duration(seconds: 10),
       receiveTimeout: const Duration(seconds: 60),
+      // Never let a redirect carry the bearer token elsewhere; the API does not redirect.
+      followRedirects: false,
+      maxRedirects: 0,
     ),
-  );
+  )..interceptors.add(portalSessionInterceptor(ref, token));
 });
 
 final portalApiProvider = Provider<PortalClient>(
   (ref) => TradocraftApi(ref.watch(portalDioProvider)).portal,
 );
 
-/// Who is signed in. An expired or revoked session ends here: the token is dropped and the router
-/// sends the person to the login page.
-final portalProfileProvider = FutureProvider<PortalProfile>((ref) async {
-  final api = ref.watch(portalApiProvider);
-  try {
-    return await api.getMe();
-  } on DioException catch (e) {
-    if (e.response?.statusCode == 401) {
-      await ref.read(portalTokenProvider.notifier).set(null);
-    }
-    rethrow;
-  }
-});
+/// Who is signed in. An ended session is handled by [portalSessionInterceptor]: the token is
+/// dropped and the router sends the person to the login page.
+final portalProfileProvider = FutureProvider<PortalProfile>(
+  (ref) => ref.watch(portalApiProvider).getMe(),
+);
 
 final portalTicketsProvider = FutureProvider.autoDispose<List<PortalTicket>>(
   (ref) => ref.watch(portalApiProvider).listPortalTickets(),

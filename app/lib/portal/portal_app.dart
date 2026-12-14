@@ -117,7 +117,9 @@ class PortalApp extends ConsumerWidget {
         ref.watch(portalInstalledLanguagesProvider).value ?? const [],
       ),
       localizationsDelegates: [
-        RuntimeLocalizationsDelegate(ref.watch(portalRuntimeCataloguesProvider)),
+        RuntimeLocalizationsDelegate(
+          ref.watch(portalRuntimeCataloguesProvider),
+        ),
         ...fallbackFlutterDelegates,
       ],
       onGenerateTitle: (context) => context.l10n.portalTitle,
@@ -189,12 +191,19 @@ class PortalShell extends ConsumerWidget {
             tooltip: l.signOut,
             icon: const Icon(AppIcons.logout),
             onPressed: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              final notForgotten = l.portalSignOutNotForgotten;
               try {
                 await ref.read(portalApiProvider).endSession();
               } catch (_) {
                 // The session may already be gone; signing out locally is what matters.
               }
-              await ref.read(portalTokenProvider.notifier).set(null);
+              try {
+                await ref.read(portalTokenProvider.notifier).set(null);
+              } catch (_) {
+                // Signed out for now, but a restart could bring the old sign-in back.
+                messenger.showSnackBar(SnackBar(content: Text(notForgotten)));
+              }
               ref.invalidate(portalProfileProvider);
             },
           ),

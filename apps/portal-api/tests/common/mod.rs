@@ -21,8 +21,10 @@ use tradocraft_portal_api::PortalConfig;
 const DEV_SEED_SQL: &str = include_str!("../../../../seed/dev_seed.sql");
 pub const PORTAL_ORIGIN: &str = "http://localhost:8081";
 
+/// The portal server under test, signed in as the restricted portal role like in production.
 pub async fn setup(db: PgPool, config: PortalConfig) -> axum::Router {
     sqlx::raw_sql(DEV_SEED_SQL).execute(&db).await.unwrap();
+    let db = as_portal_role(&db).await;
     tradocraft_portal_api::app(
         AppState {
             db,
@@ -36,6 +38,37 @@ pub async fn setup(db: PgPool, config: PortalConfig) -> axum::Router {
         },
         config,
     )
+}
+
+pub const PORTAL_ROLE: &str = tradocraft_core::portal_role::DEFAULT_ROLE;
+const PORTAL_ROLE_PASSWORD: &str = "portal-role-for-tests";
+
+/// A pool on the same database that signs in as the portal role, which gets the rights the staff
+/// API grants it. The role belongs to the whole cluster, so tests running at once may race to
+/// create it.
+pub async fn as_portal_role(db: &PgPool) -> PgPool {
+    sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
+        "DO $$ BEGIN
+             CREATE ROLE {PORTAL_ROLE} LOGIN PASSWORD '{PORTAL_ROLE_PASSWORD}';
+         EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL;
+         END $$"
+    )))
+    .execute(db)
+    .await
+    .unwrap();
+    let outcome = tradocraft_core::portal_role::apply_if_present(db, PORTAL_ROLE)
+        .await
+        .unwrap();
+    assert_eq!(outcome, tradocraft_core::portal_role::Outcome::Granted);
+    let options = (*db.connect_options())
+        .clone()
+        .username(PORTAL_ROLE)
+        .password(PORTAL_ROLE_PASSWORD);
+    sqlx::postgres::PgPoolOptions::new()
+        .max_connections(5)
+        .connect_with(options)
+        .await
+        .unwrap()
 }
 
 pub fn config() -> PortalConfig {

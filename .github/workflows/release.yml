@@ -11,10 +11,15 @@ on:
         required: true
         default: 'v0.7.0'
 
+# Read-only by default; each publishing job asks for what it needs below.
 permissions:
-  contents: write
-  packages: write
-  id-token: write   # keyless cosign signing (GitHub OIDC), docs/RELEASING.md
+  contents: read
+
+# One run per tag at a time: a second run (tag push and manual dispatch, or a rerun) must not push new
+# images under the same tag while this one smoke-tests and signs them.
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
   release-info:
@@ -24,6 +29,7 @@ jobs:
       version: ${{ steps.release.outputs.version }}
       minor: ${{ steps.release.outputs.minor }}
       owner: ${{ steps.release.outputs.owner }}
+      sha: ${{ steps.commit.outputs.sha }}
     steps:
       - id: release
         env:
@@ -35,35 +41,53 @@ jobs:
           VERSION="${RELEASE_TAG#v}"
           echo "minor=${VERSION%.*}" >> "$GITHUB_OUTPUT"
           echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ steps.release.outputs.tag }}
+      # Every later job builds this commit, so the release cannot mix sources if the tag moves meanwhile.
+      - id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  # Known vulnerabilities, committed secrets and licences of the tagged commit, and its SBOM. The image
+  # jobs and the release wait for it, so nothing is published from a commit that fails these checks.
+  security:
+    needs: release-info
+    uses: ./.github/workflows/security.yml
+    with:
+      ref: ${{ needs.release-info.outputs.sha }}
+      version: ${{ needs.release-info.outputs.tag }}
 
   docker-backend:
-    needs: release-info
+    needs: [release-info, security]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write   # keyless cosign signing (GitHub OIDC), docs/RELEASING.md
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: refs/tags/${{ needs.release-info.outputs.tag }}
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
+          ref: ${{ needs.release-info.outputs.sha }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: sigstore/cosign-installer@v3
+      - uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3.9.1
       - id: build
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: Dockerfile
           push: true
-          # Pin by X.Y.Z; X.Y follows the newest patch release. No `latest`: pre-1.0 every
-          # minor release may break compatibility (docs/RELEASING.md).
+          # Only X.Y.Z here. X.Y follows the newest patch release; the release job moves it after the
+          # smoke test. No `latest`: pre-1.0 every minor release may break compatibility
+          # (docs/RELEASING.md).
           tags: |
             ghcr.io/${{ needs.release-info.outputs.owner }}/tradocraft-backend:${{ needs.release-info.outputs.version }}
-            ghcr.io/${{ needs.release-info.outputs.owner }}/tradocraft-backend:${{ needs.release-info.outputs.minor }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Sign the image (cosign, keyless)
@@ -73,28 +97,33 @@ jobs:
         run: cosign sign --yes "${IMAGE}@${DIGEST}"
 
   docker-web:
-    needs: release-info
+    needs: [release-info, security]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write   # keyless cosign signing (GitHub OIDC), docs/RELEASING.md
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: refs/tags/${{ needs.release-info.outputs.tag }}
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
+          ref: ${{ needs.release-info.outputs.sha }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: sigstore/cosign-installer@v3
+      - uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3.9.1
       - id: build
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: deploy/Dockerfile.web
           push: true
           tags: |
             ghcr.io/${{ needs.release-info.outputs.owner }}/tradocraft-web:${{ needs.release-info.outputs.version }}
-            ghcr.io/${{ needs.release-info.outputs.owner }}/tradocraft-web:${{ needs.release-info.outputs.minor }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Sign the image (cosign, keyless)
@@ -110,10 +139,10 @@ jobs:
       run:
         working-directory: app
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: refs/tags/${{ needs.release-info.outputs.tag }}
-      - uses: subosito/flutter-action@v2
+          ref: ${{ needs.release-info.outputs.sha }}
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version: 3.50.0
           channel: stable
@@ -125,7 +154,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path ../dist | Out-Null
           Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath ../dist/tradocraft-windows-x64.zip -Force
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tradocraft-windows-x64
           path: dist/tradocraft-windows-x64.zip
@@ -134,33 +163,54 @@ jobs:
     needs: release-info
     uses: ./.github/workflows/windows-demo.yml
     with:
-      ref: refs/tags/${{ needs.release-info.outputs.tag }}
+      ref: ${{ needs.release-info.outputs.sha }}
       version: ${{ needs.release-info.outputs.version }}
 
   release:
-    needs: [release-info, docker-backend, docker-web, windows-app, windows-demo]
+    needs: [release-info, security, docker-backend, docker-web, windows-app, windows-demo]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # create the GitHub Release
+      packages: write   # move the X.Y image tags
+      id-token: write   # keyless cosign signing of SHA256SUMS
     env:
       POSTGRES_PASSWORD: smoke${{ github.run_id }}   # throwaway: the smoke-test stack is removed below
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: refs/tags/${{ needs.release-info.outputs.tag }}
-      - uses: actions/download-artifact@v8
+          ref: ${{ needs.release-info.outputs.sha }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: tradocraft-windows-x64
           path: dist
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: tradocraft-demo-windows-x64
           path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sbom
+          path: dist
       - name: Prepare docker-compose.yml
+        # The default of TRADOCRAFT_VERSION becomes X.Y.Z@sha256:...: without the variable, Compose runs
+        # exactly the images this run built, signed and smoke-tests below, whatever the tag points at.
         env:
           IMAGE_OWNER: ${{ needs.release-info.outputs.owner }}
           IMAGE_VERSION: ${{ needs.release-info.outputs.version }}
+          BACKEND_DIGEST: ${{ needs.docker-backend.outputs.digest }}
+          WEB_DIGEST: ${{ needs.docker-web.outputs.digest }}
         run: |
-          sed -E -e "s@ghcr.io/tradocraft/@ghcr.io/${IMAGE_OWNER}/@g" \
-              -e "s/(TRADOCRAFT_VERSION:-)[0-9]+\.[0-9]+\.[0-9]+\}/\1${IMAGE_VERSION}}/g" deploy/docker-compose.release.yml > dist/docker-compose.yml
+          for digest in "$BACKEND_DIGEST" "$WEB_DIGEST"; do
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::Unexpected image digest '$digest'"; exit 1; }
+          done
+          sed -E -e "s|ghcr.io/tradocraft/|ghcr.io/${IMAGE_OWNER}/|g" \
+              -e 's|(tradocraft-backend:[$][{]TRADOCRAFT_VERSION:-)[0-9]+[.][0-9]+[.][0-9]+[}]|\1'"${IMAGE_VERSION}@${BACKEND_DIGEST}"'}|g' \
+              -e 's|(tradocraft-web:[$][{]TRADOCRAFT_VERSION:-)[0-9]+[.][0-9]+[.][0-9]+[}]|\1'"${IMAGE_VERSION}@${WEB_DIGEST}"'}|g' \
+              deploy/docker-compose.release.yml > dist/docker-compose.yml
+          if grep -E "ghcr\.io/${IMAGE_OWNER}/tradocraft-" dist/docker-compose.yml | grep -v "@sha256:"; then
+            echo "::error::An image of the packaged docker-compose.yml (listed above) is not pinned by digest."
+            exit 1
+          fi
           docker compose -f dist/docker-compose.yml config -q
       - name: Smoke-test the packaged release
         run: |
@@ -183,21 +233,69 @@ jobs:
           if [ -f dist/docker-compose.yml ]; then
             docker compose -f dist/docker-compose.yml down --volumes
           fi
-      - uses: sigstore/cosign-installer@v3
+      - uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3.9.1
       - name: Checksums and signature
         working-directory: dist
         run: |
-          sha256sum tradocraft-windows-x64.zip docker-compose.yml tradocraft-demo-windows-x64* > SHA256SUMS
+          sha256sum tradocraft-windows-x64.zip docker-compose.yml tradocraft-demo-windows-x64* tradocraft.cdx.json > SHA256SUMS
           cat SHA256SUMS
           # Keyless: the signature is bound to this workflow's GitHub OIDC identity and logged in
           # the public Rekor transparency log. SHA256SUMS.sigstore.json holds signature, certificate
           # and log proof (verification: docs/RELEASING.md).
           cosign sign-blob --yes --bundle SHA256SUMS.sigstore.json SHA256SUMS
+      - name: Check that the tag still names the built commit
+        env:
+          RELEASE_TAG: ${{ needs.release-info.outputs.tag }}
+          RELEASE_SHA: ${{ needs.release-info.outputs.sha }}
+        run: |
+          # The peeled line (^{}) of an annotated tag comes last and names the commit.
+          tagged=$(git ls-remote origin "refs/tags/${RELEASE_TAG}" "refs/tags/${RELEASE_TAG}^{}" | tail -1 | cut -f1)
+          if [ "$tagged" != "$RELEASE_SHA" ]; then
+            echo "::error::${RELEASE_TAG} now names ${tagged:-nothing}, but this run built ${RELEASE_SHA}. Published tags must not move (docs/RELEASING.md)."
+            exit 1
+          fi
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Move the X.Y image tags to this release
+        # Only now that the packaged release passed its smoke test, and only when this is the newest
+        # patch release of its minor: a rerun of an older patch must not move X.Y back.
+        env:
+          IMAGE_OWNER: ${{ needs.release-info.outputs.owner }}
+          VERSION: ${{ needs.release-info.outputs.version }}
+          MINOR: ${{ needs.release-info.outputs.minor }}
+          BACKEND_DIGEST: ${{ needs.docker-backend.outputs.digest }}
+          WEB_DIGEST: ${{ needs.docker-web.outputs.digest }}
+        # pipefail: a failed tag lookup must stop the release, not read as "a newer patch exists".
+        shell: bash
+        run: |
+          newest=$(git ls-remote --tags --refs origin "refs/tags/v${MINOR}.*" | cut -f2 | sed 's|^refs/tags/||' |
+            grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          if [ -z "$newest" ]; then
+            echo "::error::No v${MINOR}.* tag found on origin, not even v${VERSION}."
+            exit 1
+          fi
+          if [ "$newest" != "v${VERSION}" ]; then
+            echo "::notice::${newest} is newer than v${VERSION}; the ${MINOR} image tags stay where they are."
+            exit 0
+          fi
+          for image_digest in "tradocraft-backend@${BACKEND_DIGEST}" "tradocraft-web@${WEB_DIGEST}"; do
+            image="ghcr.io/${IMAGE_OWNER}/${image_digest%@*}"
+            digest="${image_digest#*@}"
+            docker buildx imagetools create --tag "${image}:${MINOR}" "${image}@${digest}"
+            moved=$(docker buildx imagetools inspect "${image}:${MINOR}" --format '{{json .Manifest}}' | jq -r .digest)
+            if [ "$moved" != "$digest" ]; then
+              echo "::error::${image}:${MINOR} points at ${moved}, expected ${digest}."
+              exit 1
+            fi
+          done
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ needs.release-info.outputs.tag }}
         run: |
-          gh release create "$RELEASE_TAG" --verify-tag dist/tradocraft-windows-x64.zip dist/docker-compose.yml dist/tradocraft-demo-windows-x64* dist/SHA256SUMS dist/SHA256SUMS.sigstore.json \
+          gh release create "$RELEASE_TAG" --verify-tag dist/tradocraft-windows-x64.zip dist/docker-compose.yml dist/tradocraft-demo-windows-x64* dist/tradocraft.cdx.json dist/SHA256SUMS dist/SHA256SUMS.sigstore.json \
             --title "TradoCraft $RELEASE_TAG" \
-            --notes "For the offline Windows demo, extract the demo ZIP or run the per-user setup EXE. For Docker, set POSTGRES_PASSWORD in a .env file next to docker-compose.yml, then run docker compose up -d. Verify downloads with SHA256SUMS and cosign (docs/RELEASING.md). Open http://localhost:8088 for the Web UI, or extract the Windows x64 zip and connect to http://localhost:8080. Docker Desktop runs PostgreSQL and the prebuilt backend with Typst."
+            --notes "For the offline Windows demo, extract the demo ZIP or run the per-user setup EXE. For Docker, set POSTGRES_PASSWORD in a .env file next to docker-compose.yml, then run docker compose up -d. Verify downloads with SHA256SUMS and cosign (docs/RELEASING.md); tradocraft.cdx.json is the software bill of materials. Open http://localhost:8088 for the Web UI, or extract the Windows x64 zip and connect to http://localhost:8080. Docker Desktop runs PostgreSQL and the prebuilt backend with Typst."

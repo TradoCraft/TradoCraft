@@ -3427,6 +3427,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get kbNoArticles => 'Aucun article trouvé.';
 
   @override
+  String kbAppLanguage(String language) {
+    return '$language (langue de l’application)';
+  }
+
+  @override
   String get kbNoCategory => 'Aucune catégorie';
 
   @override
@@ -7137,8 +7142,17 @@ class AppLocalizationsFr extends AppLocalizations {
       'Choisissez un emplacement de destination.';
 
   @override
+  String get purchReceiveUnsettled =>
+      'La réception a peut-être déjà été enregistrée. Enregistrez à nouveau pour envoyer la même réception ; elle n’est pas enregistrée deux fois.';
+
+  @override
   String purchReceiptBooked(String number) {
     return 'Réception $number enregistrée.';
+  }
+
+  @override
+  String purchReceiptBookedAsFirstSent(String number) {
+    return 'La réception $number a été enregistrée telle qu\'envoyée la première fois ; les modifications faites depuis ne l\'ont pas été.';
   }
 
   @override
@@ -13116,4 +13130,42 @@ class AppLocalizationsFr extends AppLocalizations {
   String tplPreviewSaved(String file) {
     return 'Enregistré sous $file : un aperçu avec des données d\'exemple. Rien n\'a été enregistré.';
   }
+
+  @override
+  String get loginErrInsecure =>
+      'Un jeton d\'accès n\'est pas envoyé par une connexion non chiffrée vers un autre ordinateur. Utilisez une adresse https:// (http simple n\'est autorisé que pour localhost).';
+
+  @override
+  String get portalSignOutNotForgotten =>
+      'Vous êtes déconnecté, mais cet appareil n\'a pas pu oublier la connexion. Elle peut revenir après un redémarrage ; effacez les données du site dans ce navigateur pour en être sûr.';
+
+  @override
+  String get portalSessionEnded =>
+      'Votre session a pris fin : vous êtes déconnecté après une heure sans activité, et au plus tard après un jour. Demandez un nouveau lien de connexion pour continuer.';
+
+  @override
+  String get portalSignOutEverywhere => 'Se déconnecter partout';
+
+  @override
+  String get portalSignOutEverywhereHelp =>
+      'Connecté sur un appareil que vous n\'utilisez plus ? Cela vous déconnecte sur chaque appareil et navigateur, y compris celui-ci.';
+
+  @override
+  String get signOutNotForgotten =>
+      'Vous êtes déconnecté, mais cet appareil n\'a pas pu oublier la connexion. Elle peut revenir au prochain démarrage de l\'application.';
+
+  @override
+  String get baselineItemChangedElsewhere =>
+      'Quelqu\'un d\'autre a modifié cet élément entre-temps. Fermez cette fenêtre pour voir sa modification, puis refaites la vôtre.';
+
+  @override
+  String get plGenCancelled => 'non enregistré (annulé)';
+
+  @override
+  String cbSavedNotRefreshed(String error) {
+    return 'Enregistré. La liste n\'a pas pu être actualisée : $error';
+  }
+
+  @override
+  String get rsDayOfMonthInvalid => 'Saisissez un jour du mois de 1 à 28.';
 }

@@ -52,7 +52,7 @@ class _ResourceBoardState extends State<ResourceBoard> {
     final out = <String, List<_Segment>>{};
     for (final it in widget.items) {
       for (final day in widget.days) {
-        final from = day, to = day.add(const Duration(days: 1));
+        final from = day, to = nextDay(day);
         final s = it.start.isAfter(from) ? it.start : from;
         final e = it.end.isBefore(to) ? it.end : to;
         if (!e.isAfter(s) &&
@@ -250,12 +250,12 @@ class _Cell extends StatelessWidget {
     return BoardDrop(
       data: d.data,
       rowId: row.id,
-      start: day.add(Duration(minutes: minute)),
+      start: DateTime(day.year, day.month, day.day, 0, minute),
     );
   }
 
   double _x(DateTime t) {
-    final minutes = t.difference(day).inMinutes;
+    final minutes = clockMinutes(day, t);
     return axis.xOf(minutes);
   }
 
@@ -342,7 +342,7 @@ class _Cell extends StatelessWidget {
 
   List<Widget> _ghost(ThemeData theme) {
     final p = preview!;
-    final from = day, to = day.add(const Duration(days: 1));
+    final from = day, to = nextDay(day);
     final s = p.start.isAfter(from) ? p.start : from;
     final e = p.end.isBefore(to) ? p.end : to;
     if (!e.isAfter(s)) return const [];

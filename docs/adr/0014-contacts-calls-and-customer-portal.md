@@ -36,7 +36,11 @@ calling. Customers want to follow and raise tickets themselves.
   ticket that waited for the customer; calling back counts as a response. Nothing is sent.
 * **Portal** (`crates/portal`, schema `portal`, Flutter entry point `lib/portal/portal_main.dart`).
   Login is **passwordless**: the contact asks for a link at their address, receives a single-use
-  link valid 15 minutes (token in the URL fragment), and exchanges it for a 24-hour session. Only
+  link valid 15 minutes (token in the URL fragment), and exchanges it for a session that lasts 24
+  hours at most and ends after an hour without requests (a portal left open on a shared or lost
+  device); the app then returns to the login page and says the session ended. "Sign out
+  everywhere" on the profile page (`DELETE /portal/sessions`) ends every open session of that
+  contact, the current one included, and is recorded in the audit trail. Only
   SHA-256 hashes of both tokens are stored. The request endpoint answers `202` for everyone (no
   customer enumeration) and sends at most one link a minute per person. Access is granted per
   contact (`portal_access`) and re-checked on every request, so switching it off, deactivating the

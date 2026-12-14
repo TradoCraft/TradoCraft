@@ -205,9 +205,8 @@ final List<SearchEntity> globalSearchEntities = [
     permission: 'purchasing.read',
     label: (l) => l.globalSearchSuppliers,
     icon: AppIcons.shoppingCart,
-    // This endpoint has no `limit`: the list is cut here.
     fetch: (api, q, n) async => [
-      for (final s in (await api.purchasing.listSuppliers(q: q)).take(n))
+      for (final s in await api.purchasing.listSuppliers(q: q, limit: n))
         SearchHit(title: s.name, subtitle: s.code, path: '/suppliers/${s.id}'),
     ],
   ),

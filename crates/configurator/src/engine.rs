@@ -389,6 +389,9 @@ impl Host for EngineHost<'_> {
             .ok_or_else(|| format!("unknown table {table}"))?
             .rows_value())
     }
+    fn table_len(&self, table: &str) -> usize {
+        self.c.tables.get(table).map_or(0, |t| t.row_count())
+    }
     fn product(&self, code: &str) -> Value {
         self.catalog.record(code)
     }
@@ -920,7 +923,19 @@ impl<'a> Engine<'a> {
                 self.gen_rule(rule, inst, &[], &mut generated);
             }
             if rule.merge_identical {
-                generated = merge(generated);
+                let mut overflow = false;
+                generated = merge(generated, &mut overflow);
+                if overflow {
+                    let msg = format!("rule {}: the merged quantity is too large", rule.id);
+                    self.issue(
+                        Severity::Error,
+                        "evaluation_error",
+                        msg,
+                        Inst::Project,
+                        None,
+                        Some(&rule.id),
+                    );
+                }
             }
             lines.extend(generated.into_iter().map(|g| g.line));
         }
@@ -1351,7 +1366,23 @@ impl<'a> Engine<'a> {
                     .as_ref()
                     .is_some_and(|o| !o.iter().any(|x| x.loose_eq(&pv)));
                 let w = self.where_(inst);
-                source = if changed || not_allowed {
+                // A pin that records no calculated value was never checked against the options
+                // when it was set: outside them it is invalid, not stale, and blocks quoting.
+                let never_allowed = not_allowed && pin.calculated.is_none();
+                source = if never_allowed {
+                    self.issue(
+                        Severity::Error,
+                        "invalid_value",
+                        format!(
+                            "{w}{label} is set to {} by hand, which is not an allowed value",
+                            pv.to_text()
+                        ),
+                        inst,
+                        Some(&node.name),
+                        None,
+                    );
+                    ValueSource::Stale
+                } else if changed || not_allowed {
                     let why = if not_allowed {
                         format!("{} is no longer an allowed value", pv.to_text())
                     } else {
@@ -1722,22 +1753,30 @@ fn line_key(l: &Line, with_qty: bool) -> String {
     )
 }
 
-fn add_quantities(into: &mut Line, from: &Line) {
-    into.quantity += from.quantity;
-    for (a, b) in into.children.iter_mut().zip(&from.children) {
-        add_quantities(a, b);
-    }
+/// Adds the quantities of `from` to `into`; `false` when a sum does not fit a decimal.
+fn add_quantities(into: &mut Line, from: &Line) -> bool {
+    let Some(q) = into.quantity.checked_add(from.quantity) else {
+        return false;
+    };
+    into.quantity = q;
+    into.children
+        .iter_mut()
+        .zip(&from.children)
+        .all(|(a, b)| add_quantities(a, b))
 }
 
 /// Collapses lines of one rule with the same code, texts and children; the quantities add up
-/// and the comment lists the items (or groups) covered.
-fn merge(lines: Vec<Generated>) -> Vec<Generated> {
+/// and the comment lists the items (or groups) covered. A sum that does not fit a decimal sets
+/// `overflow`.
+fn merge(lines: Vec<Generated>, overflow: &mut bool) -> Vec<Generated> {
     let mut out: Vec<(String, Generated, Vec<String>)> = Vec::new();
     for g in lines {
         let key = line_key(&g.line, false);
         match out.iter_mut().find(|(k, _, _)| *k == key) {
             Some((_, m, labels)) => {
-                add_quantities(&mut m.line, &g.line);
+                if !add_quantities(&mut m.line, &g.line) {
+                    *overflow = true;
+                }
                 m.line.trace.sources.extend(g.line.trace.sources);
                 if let Some(l) = g.label
                     && !labels.contains(&l)

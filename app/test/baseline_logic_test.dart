@@ -35,6 +35,7 @@ BaselineItem _item(
   children: children,
   createdAt: DateTime(2027),
   updatedAt: DateTime(2027),
+  version: 1,
 );
 
 BaselineItemType _type(

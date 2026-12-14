@@ -8,15 +8,15 @@ TradoCraft uses semantic versioning: a release is the git tag `vX.Y.Z`. One vers
 
 - Before 1.0.0 a **minor** release (0.x.0) may contain breaking changes to the HTTP API, the database schema, configuration variables and the deployment files. They are marked **Breaking** in the changelog, with manual steps where needed.
 - A **patch** release (0.x.y) contains only backwards-compatible bug and security fixes. It adds no features, changes no configuration and needs no migration that cannot run unattended.
-- Images are tagged `X.Y.Z` and `X.Y`. Pin `0.7` (for example `tradocraft-backend:0.7`) to receive patch releases only; pin `0.7.0` to stay exactly there. There is no `latest` tag: always name a version.
-- Compose reads the tag from `TRADOCRAFT_VERSION` (default: the release the Compose file belongs to). Set it in `.env`.
-- For a deployment you can pin the image digest that verification printed (`image: ghcr.io/tradocraft/tradocraft-backend@sha256:...`).
+- Images are tagged `X.Y.Z` and `X.Y`. Pin `0.7` (for example `tradocraft-backend:0.7`) to receive patch releases only; pin `0.7.0` to stay exactly there. `X.Y` moves to a new patch release only after that release passed its smoke test. There is no `latest` tag: always name a version.
+- Compose reads the tag from `TRADOCRAFT_VERSION`. Without it, the release's `docker-compose.yml` runs exactly the images of that release, pinned by digest (`X.Y.Z@sha256:...`). Set it in `.env` to choose another tag (for example `0.7`); that replaces the digest pin.
+- For a deployment of your own you can pin the image digest that verification printed (`image: ghcr.io/tradocraft/tradocraft-backend@sha256:...`).
 
 Database migrations only move forward. **There is no supported downgrade.** Going back means restoring a backup ([[Backup-and-Restore]]).
 
 ## Verify a download
 
-Releases are signed with [cosign](https://docs.sigstore.dev/cosign/overview/) in keyless mode: the release workflow proves its identity to Sigstore and the signatures are logged in the public Rekor log. There is no key to manage. Images are signed by digest; `SHA256SUMS` is signed as a file and its bundle `SHA256SUMS.sigstore.json` is attached to the release. The release files are `docker-compose.yml`, `tradocraft-windows-x64.zip`, the Windows demo files, `SHA256SUMS` and `SHA256SUMS.sigstore.json`.
+Releases are signed with [cosign](https://docs.sigstore.dev/cosign/overview/) in keyless mode: the release workflow proves its identity to Sigstore and the signatures are logged in the public Rekor log. There is no key to manage. Images are signed by digest; `SHA256SUMS` is signed as a file and its bundle `SHA256SUMS.sigstore.json` is attached to the release. The release files are `docker-compose.yml`, `tradocraft-windows-x64.zip`, the Windows demo files, the software bill of materials `tradocraft.cdx.json` (CycloneDX), `SHA256SUMS` and `SHA256SUMS.sigstore.json`.
 
 **Prerequisite:** `cosign` installed.
 
@@ -82,6 +82,37 @@ Notes from the release document: Windows binaries are not Authenticode-signed, s
 
 If it goes wrong, stop the programs, restore the backup you took in step 2 together with the old version tag, and report the problem. Do not try to run an older program against a migrated database.
 
+## Before you upgrade: supplier countries
+
+From migration `20270321000001` (after 0.7.0) a supplier's country must be a two-letter code such as `DE`,
+because it decides whether purchase-order lines get domestic VAT. The migration corrects codes written in
+lower case or with spaces. Any other value (`Germany`, `D`, an empty text) stops it with a check
+constraint error naming `suppliers_country_check`, and the API does not start. Run this on the live
+database before step 4 of the upgrade procedure:
+
+```sql
+SELECT c.name AS company, s.code, s.name, s.country
+FROM purchasing.suppliers s
+JOIN core.companies c ON c.id = s.company_id
+WHERE upper(btrim(s.country)) !~ '^[A-Z]{2}$'
+ORDER BY c.name, s.name;
+```
+
+With Docker: `docker compose exec db psql -U tradocraft tradocraft -c "..."`. If it returns rows, open each
+supplier in the app and choose its country, then run the query again until it returns nothing. The
+migration does not guess a code.
+
+The old version still accepts any two characters (such as `12`), so a supplier saved after that check
+can stop the migration all the same. Run the query once more after the old programs are stopped
+(`docker compose stop api portal-api worker`, which leaves the database running) and right before
+step 5: that final check is the one that counts. If it returns rows, start the stopped containers
+again with `docker compose start api portal-api worker`, correct those suppliers, then stop them and
+run the final check again. Do not use `docker compose up` here: after step 4 it would start the new
+version, which runs the migration.
+
+If the upgrade already stopped at this migration, restore the backup with the old version, correct the
+suppliers and upgrade again.
+
 ## A failed migration
 
 The API migrates at start and stops with the error `running migrations` when a migration fails. Its log shows the cause; the database keeps the migrations that completed. The one failure that the project documents is a checksum mismatch:
@@ -106,6 +137,7 @@ Any other migration error: do not edit the database by hand. Keep the log, resto
 | Compose refuses to start: `set POSTGRES_PASSWORD` | The password has no default. Put `POSTGRES_PASSWORD=...` in `.env`. An existing `pgdata` volume keeps the password it was created with. |
 | The API stops at start naming `CORS_ALLOWED_ORIGINS` | A wildcard `*` is refused with `AUTH_MODE=dev` or in a live environment. List the origins explicitly. |
 | The API fails with `was previously applied but has been modified` | See "A failed migration". |
+| The API fails at migration `20270321000001` with `suppliers_country_check` | A supplier's country is not a two-letter code. See "Before you upgrade: supplier countries". |
 | The portal server stops with an error about a missing table or `portal_url` | It started before the API migrated, or runs an older version. Start the API first and keep the versions equal. |
 | `cosign verify` fails | Check the version in the identity, the issuer and the image path. Do not run an image that does not verify. |
 | `sha256sum` reports `FAILED` | The download is damaged or changed. Download it again. |

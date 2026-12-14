@@ -13,6 +13,7 @@ use uuid::Uuid;
 use super::{
     bump, is_current, module_name, module_names, role_name, spawn_api, Feedback, FeedbackView,
 };
+use crate::components::modal::ConfirmDialog;
 use crate::pages::set_alive;
 use crate::state::AppContext;
 
@@ -199,6 +200,8 @@ pub fn UsersSection() -> impl IntoView {
     let link_subject = RwSignal::new(String::new());
     let link_error = RwSignal::new(Option::<String>::None);
     let linking = RwSignal::new(false);
+    // Removing the link can lock the user out of single sign-on: ask first.
+    let unlink_confirm = RwSignal::new(false);
     // Counts link-editor openings (and closings): a provider list or a save answer belongs to
     // the opening that asked for it.
     let link_gen = StoredValue::new(0_u64);
@@ -400,6 +403,7 @@ pub fn UsersSection() -> impl IntoView {
     };
     let close_link = move || {
         bump(link_gen);
+        unlink_confirm.set(false);
         link_user.set(None);
     };
 
@@ -754,7 +758,7 @@ pub fn UsersSection() -> impl IntoView {
                                 data-target="admin-link-remove"
                                 class="tc-btn"
                                 disabled=move || linking.get()
-                                on:click=move |_| submit_link(OidcSubjectInput::default())
+                                on:click=move |_| unlink_confirm.set(true)
                             >
                                 "Remove link"
                             </button>
@@ -765,6 +769,26 @@ pub fn UsersSection() -> impl IntoView {
                     </form>
                 }
             })}
+
+            <ConfirmDialog
+                open=Signal::derive(move || unlink_confirm.get() && link_user.with(Option::is_some))
+                title=Signal::derive(|| "Remove identity link".to_string())
+                message=Signal::derive(move || {
+                    let name = link_user
+                        .with(|u| u.as_ref().map(|u| u.display_name.clone()))
+                        .unwrap_or_default();
+                    format!("{name} can no longer sign in with single sign-on until the link is set again.")
+                })
+                confirm_label="Remove link"
+                destructive=true
+                busy=Signal::derive(move || linking.get())
+                target="admin-link-remove-confirm"
+                on_confirm=Callback::new(move |()| {
+                    unlink_confirm.set(false);
+                    submit_link(OidcSubjectInput::default());
+                })
+                on_cancel=Callback::new(move |()| unlink_confirm.set(false))
+            />
 
             <Show
                 when=move || !visible.with(Vec::is_empty)

@@ -71,16 +71,8 @@ FakeHttp _http(List<Object?> schedules, {List<String> perms = _manager}) =>
       'GET /api/v1/report-schedules': (_) => schedules,
       'GET /api/v1/custom-reports': (_) => [_savedReport()],
       'GET /api/v1/users': (_) => [
-        {
-          'id': 'u1',
-          'display_name': 'Manager',
-          'technician': false,
-        },
-        {
-          'id': 'u2',
-          'display_name': 'Support Agent',
-          'technician': false,
-        },
+        {'id': 'u1', 'display_name': 'Manager', 'technician': false},
+        {'id': 'u2', 'display_name': 'Support Agent', 'technician': false},
       ],
       'POST /api/v1/report-schedules': (_) => _schedule(),
       'PUT /api/v1/report-schedules/s1': (_) => _schedule(),
@@ -200,6 +192,26 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('save-schedule')));
     await tester.pumpAndSettle();
     expect(find.text('Choose at least one recipient.'), findsOneWidget);
+    expect(http.requests, isNot(contains('POST /api/v1/report-schedules')));
+  });
+
+  testWidgets('an empty day of the month is refused, not sent as the 1st', (
+    tester,
+  ) async {
+    final http = _http([]);
+    await _pump(tester, http, const ReportSchedulesPage());
+    await tester.tap(find.byKey(const ValueKey('new-schedule')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('schedule-name')), 'X');
+    await tester.tap(find.byKey(const ValueKey('schedule-frequency')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Monthly').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('schedule-day')), '');
+    await tester.tap(find.byKey(const ValueKey('schedule-user-u2')));
+    await tester.tap(find.byKey(const ValueKey('save-schedule')));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a day of the month from 1 to 28.'), findsOneWidget);
     expect(http.requests, isNot(contains('POST /api/v1/report-schedules')));
   });
 

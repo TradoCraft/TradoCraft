@@ -1632,6 +1632,11 @@ async fn log_call(
         None if !phone.is_empty() => {
             let mut found =
                 tradocraft_crm::contacts::find_by_phone(&mut tx, phone, &country).await?;
+            // A chosen customer limits the match to its people: the same number can belong to a
+            // person at another customer (a shared main number), who is not this caller.
+            if let Some(customer) = input.customer_id {
+                found.retain(|c| c.customer_id == customer);
+            }
             // Several people share this number (a switchboard): the agent has to choose.
             if found.len() == 1 {
                 found.pop()

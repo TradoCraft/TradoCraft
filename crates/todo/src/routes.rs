@@ -430,8 +430,10 @@ async fn next_position(
     owner_id: Uuid,
     parent_id: Option<Uuid>,
 ) -> AppResult<i32> {
-    let next: Option<i32> = sqlx::query_scalar(
-        "SELECT max(position) + 1 FROM todo.items
+    // Clients may store any `i32`; saturate rather than overflow, so a sibling at `i32::MAX` does
+    // not block new items. Equal positions are fine: the list breaks ties by creation.
+    let next: Option<i64> = sqlx::query_scalar(
+        "SELECT max(position)::bigint + 1 FROM todo.items
          WHERE company_id = $1 AND owner_id = $2 AND parent_id IS NOT DISTINCT FROM $3",
     )
     .bind(user.company_id)
@@ -439,7 +441,7 @@ async fn next_position(
     .bind(parent_id)
     .fetch_one(&mut *conn)
     .await?;
-    Ok(next.unwrap_or(0))
+    Ok(next.map_or(0, |n| n.min(i64::from(i32::MAX)) as i32))
 }
 
 /// An open sub-item cannot sit under a finished parent: reopen the parent.

@@ -1298,7 +1298,8 @@ async fn inbox(State(state): State<AppState>, user: CurrentUser) -> AppResult<Js
         .filter(|k| user.can(k.read_permission()))
         .map(|k| k.as_str().to_string())
         .collect();
-    let unread: Vec<InboxRecord> = sqlx::query_as(
+    // Rows of deleted records stay until the orphan cleanup; they must not fill the places either.
+    let unread: Vec<InboxRecord> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "SELECT f.record_kind, f.record_id, NULL::text AS label,
                 count(*) AS unread, max(m.created_at) AS last_at
          FROM chatter.followers f
@@ -1307,10 +1308,11 @@ async fn inbox(State(state): State<AppState>, user: CurrentUser) -> AppResult<Js
           AND m.record_id = f.record_id AND m.created_at > f.last_read_at
           AND m.author_user_id IS DISTINCT FROM f.user_id
          WHERE f.company_id = $1 AND f.user_id = $2 AND f.muted_at IS NULL
-           AND f.record_kind = ANY($3)
+           AND f.record_kind = ANY($3) AND {}
          GROUP BY f.record_kind, f.record_id
          ORDER BY max(m.created_at) DESC LIMIT 50",
-    )
+        RecordKind::exists_condition("f.record_kind", "f.record_id", "f.company_id")
+    )))
     .bind(user.company_id)
     .bind(user.user_id)
     .bind(&readable)
@@ -1331,18 +1333,21 @@ async fn inbox(State(state): State<AppState>, user: CurrentUser) -> AppResult<Js
         r.label = Some(label);
         out_unread.push(r);
     }
-    let rows: Vec<(Uuid, String, Uuid, String, String, NaiveDate, bool)> = sqlx::query_as(
-        "SELECT id, record_kind, record_id, kind, summary, due_date, due_date < current_date
-         FROM chatter.activities
-         WHERE company_id = $1 AND assignee_id = $2 AND done_at IS NULL
-           AND due_date <= current_date AND record_kind = ANY($3)
-         ORDER BY due_date, id LIMIT 50",
-    )
-    .bind(user.company_id)
-    .bind(user.user_id)
-    .bind(&readable)
-    .fetch_all(&mut *conn)
-    .await?;
+    let rows: Vec<(Uuid, String, Uuid, String, String, NaiveDate, bool)> =
+        sqlx::query_as(sqlx::AssertSqlSafe(format!(
+            "SELECT a.id, a.record_kind, a.record_id, a.kind, a.summary, a.due_date,
+                    a.due_date < current_date
+             FROM chatter.activities a
+             WHERE a.company_id = $1 AND a.assignee_id = $2 AND a.done_at IS NULL
+               AND a.due_date <= current_date AND a.record_kind = ANY($3) AND {}
+             ORDER BY a.due_date, a.id LIMIT 50",
+            RecordKind::exists_condition("a.record_kind", "a.record_id", "a.company_id")
+        )))
+        .bind(user.company_id)
+        .bind(user.user_id)
+        .bind(&readable)
+        .fetch_all(&mut *conn)
+        .await?;
     let mut activities = Vec::new();
     for (id, rk, rid, kind, summary, due_date, overdue) in rows {
         let Some(k) = RecordKind::parse(&rk) else {

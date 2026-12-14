@@ -255,7 +255,7 @@ class _Column<T> extends StatelessWidget {
             alignment: Alignment.center,
             child: TextButton(
               key: ValueKey('kanban-more-${def.id}'),
-              onPressed: state.loadingMore
+              onPressed: state.loading || state.loadingMore
                   ? null
                   : () => controller.loadMore(def.id),
               child: Text(l.kanbanMore(state.remaining)),

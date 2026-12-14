@@ -72,7 +72,11 @@ Map<String, Object?> _routingOp(
   'notes': '',
 };
 
-Map<String, Object?> _workCentre(String id, String code, {bool active = true}) => {
+Map<String, Object?> _workCentre(
+  String id,
+  String code, {
+  bool active = true,
+}) => {
   'id': id,
   'code': code,
   'name': code,
@@ -167,27 +171,35 @@ void main() {
       status: 'draft',
       ops: [
         _routingOp('r1', 1, 'Cut'),
-        _routingOp('r2', 2, 'Weld', centre: 'wc2', code: 'WELD', setup: 0, run: '6.25'),
+        _routingOp(
+          'r2',
+          2,
+          'Weld',
+          centre: 'wc2',
+          code: 'WELD',
+          setup: 0,
+          run: '6.25',
+        ),
       ],
     );
     await _pump(tester, http);
     expect(find.text('Routing'), findsOneWidget);
     expect(
-      (tester.widget(find.byKey(const ValueKey('op-name-0'))) as TextField)
-          .controller!
-          .text,
+      (tester.widget(
+        find.byKey(const ValueKey('op-name-0')),
+      ) as TextField).controller!.text,
       'Cut',
     );
     expect(
-      (tester.widget(find.byKey(const ValueKey('op-setup-0'))) as TextField)
-          .controller!
-          .text,
+      (tester.widget(
+        find.byKey(const ValueKey('op-setup-0')),
+      ) as TextField).controller!.text,
       '30',
     );
     expect(
-      (tester.widget(find.byKey(const ValueKey('op-run-1'))) as TextField)
-          .controller!
-          .text,
+      (tester.widget(
+        find.byKey(const ValueKey('op-run-1')),
+      ) as TextField).controller!.text,
       '6,25',
     );
     expect(find.byKey(const ValueKey('add-operation')), findsOneWidget);
@@ -211,7 +223,9 @@ void main() {
     expect(find.textContaining('No routing'), findsOneWidget);
   });
 
-  testWidgets('someone who does not see production has no routing', (tester) async {
+  testWidgets('someone who does not see production has no routing', (
+    tester,
+  ) async {
     final http = _http(
       perms: ['bom.read', 'bom.write'],
       status: 'draft',
@@ -222,7 +236,9 @@ void main() {
     expect(http.requests, isNot(contains('GET /api/v1/boms/b2/routing')));
   });
 
-  testWidgets('saving the draft saves the changed routing first', (tester) async {
+  testWidgets('saving the draft saves the changed routing first', (
+    tester,
+  ) async {
     final http = _http(
       perms: _editor,
       status: 'draft',
@@ -259,6 +275,32 @@ void main() {
     });
   });
 
+  testWidgets('the editor is locked while the draft is being saved', (
+    tester,
+  ) async {
+    final gate = Completer<void>();
+    final http = _http(
+      perms: _editor,
+      status: 'draft',
+      extra: {
+        'PUT /api/v1/boms/b2': (_) async {
+          await gate.future;
+          return _bom('draft');
+        },
+      },
+    );
+    await _pump(tester, http);
+    await tester.tap(find.text('Save draft'));
+    await tester.pump();
+    final lock = find.byWidgetPredicate(
+      (w) => w is AbsorbPointer && w.absorbing,
+    );
+    expect(lock, findsWidgets);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(lock, findsNothing);
+  });
+
   testWidgets('an unchanged routing is not sent again', (tester) async {
     final http = _http(
       perms: _editor,
@@ -282,9 +324,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('op-down-0')));
     await tester.pumpAndSettle();
     expect(
-      (tester.widget(find.byKey(const ValueKey('op-name-0'))) as TextField)
-          .controller!
-          .text,
+      (tester.widget(
+        find.byKey(const ValueKey('op-name-0')),
+      ) as TextField).controller!.text,
       'Weld',
     );
     await tester.tap(find.byKey(const ValueKey('op-remove-0')));
@@ -296,7 +338,9 @@ void main() {
     expect((sent['operations'] as List).map((o) => o['name']), ['Cut']);
   });
 
-  testWidgets('an operation needs a name before the routing is saved', (tester) async {
+  testWidgets('an operation needs a name before the routing is saved', (
+    tester,
+  ) async {
     final http = _http(perms: _editor, status: 'draft');
     await _pump(tester, http);
     await tester.tap(find.byKey(const ValueKey('add-operation')));
@@ -320,7 +364,9 @@ void main() {
     expect(find.text('OLD · OLD'), findsNothing);
   });
 
-  testWidgets('without work centres the routing cannot grow yet', (tester) async {
+  testWidgets('without work centres the routing cannot grow yet', (
+    tester,
+  ) async {
     final http = _http(
       perms: _editor,
       status: 'draft',
@@ -328,7 +374,9 @@ void main() {
     );
     await _pump(tester, http);
     expect(
-      tester.widget<OutlinedButton>(find.byKey(const ValueKey('add-operation'))).onPressed,
+      tester
+          .widget<OutlinedButton>(find.byKey(const ValueKey('add-operation')))
+          .onPressed,
       isNull,
     );
     expect(find.textContaining('Add work centres first'), findsOneWidget);
@@ -389,7 +437,10 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.byKey(const ValueKey('gap-standard_cost-CTRL-01')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('gap-standard_cost-CTRL-01')),
+      findsOneWidget,
+    );
     expect(find.text('No cost per hour: ASM'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('rollup-quantity')), '5');
     await tester.tap(find.byKey(const ValueKey('rollup-calculate')));
@@ -402,119 +453,194 @@ void main() {
     expect(find.byKey(const ValueKey('cost-rollup')), findsNothing);
   });
 
-  testWidgets('a routing that could not be loaded cannot be edited, saved over or mistaken for empty', (
-    tester,
-  ) async {
-    var tries = 0;
-    final http = _http(
-      perms: _editor,
-      status: 'draft',
-      ops: [_routingOp('r1', 1, 'Cut')],
-      extra: {
-        'GET /api/v1/boms/b2/routing': (_) {
-          tries++;
-          if (tries == 1) {
-            return const FakeStatus(500, {'error': 'internal', 'message': 'boom'});
-          }
-          return {
-            'bom_id': 'b2',
-            'product_id': 'p-unit',
-            'bom_revision': 2,
-            'bom_status': 'draft',
-            'operations': [_routingOp('r1', 1, 'Cut')],
-          };
+  testWidgets(
+    'a routing that could not be loaded cannot be edited, saved over or mistaken for empty',
+    (tester) async {
+      var tries = 0;
+      final http = _http(
+        perms: _editor,
+        status: 'draft',
+        ops: [_routingOp('r1', 1, 'Cut')],
+        extra: {
+          'GET /api/v1/boms/b2/routing': (_) {
+            tries++;
+            if (tries == 1) {
+              return const FakeStatus(500, {
+                'error': 'internal',
+                'message': 'boom',
+              });
+            }
+            return {
+              'bom_id': 'b2',
+              'product_id': 'p-unit',
+              'bom_revision': 2,
+              'bom_status': 'draft',
+              'operations': [_routingOp('r1', 1, 'Cut')],
+            };
+          },
         },
-      },
-    );
-    await _pump(tester, http);
-    // Not editable, not shown as "no routing", and saving the draft leaves the routing alone.
-    expect(find.textContaining('could not be loaded'), findsOneWidget);
-    expect(find.byKey(const ValueKey('add-operation')), findsNothing);
-    expect(find.textContaining('No routing'), findsNothing);
-    await tester.tap(find.text('Save draft'));
-    await tester.pumpAndSettle();
-    expect(http.requests, contains('PUT /api/v1/boms/b2'));
-    expect(http.requests, isNot(contains('PUT /api/v1/boms/b2/routing')));
-    // Retrying loads it, and then it can be edited.
-    await tester.tap(find.byKey(const ValueKey('retry-routing')));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('could not be loaded'), findsNothing);
-    expect(
-      (tester.widget(find.byKey(const ValueKey('op-name-0'))) as TextField)
-          .controller!
-          .text,
-      'Cut',
-    );
-    expect(find.byKey(const ValueKey('add-operation')), findsOneWidget);
-  });
+      );
+      await _pump(tester, http);
+      // Not editable, not shown as "no routing", and saving the draft leaves the routing alone.
+      expect(find.textContaining('could not be loaded'), findsOneWidget);
+      expect(find.byKey(const ValueKey('add-operation')), findsNothing);
+      expect(find.textContaining('No routing'), findsNothing);
+      await tester.tap(find.text('Save draft'));
+      await tester.pumpAndSettle();
+      expect(http.requests, contains('PUT /api/v1/boms/b2'));
+      expect(http.requests, isNot(contains('PUT /api/v1/boms/b2/routing')));
+      // Retrying loads it, and then it can be edited.
+      await tester.tap(find.byKey(const ValueKey('retry-routing')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('could not be loaded'), findsNothing);
+      expect(
+        (tester.widget(
+          find.byKey(const ValueKey('op-name-0')),
+        ) as TextField).controller!.text,
+        'Cut',
+      );
+      expect(find.byKey(const ValueKey('add-operation')), findsOneWidget);
+    },
+  );
 
-  testWidgets('a routing edited while it is being saved is not activated as it was', (
-    tester,
-  ) async {
-    // The routing PUT stays under way until the test lets it answer.
-    final puts = <Completer<Object?>>[];
-    final http = _http(
-      perms: _editor,
-      status: 'draft',
-      ops: [_routingOp('r1', 1, 'Cut')],
-      extra: {
-        'PUT /api/v1/boms/b2/routing': (_) {
-          final c = Completer<Object?>();
-          puts.add(c);
-          return c.future;
+  testWidgets(
+    'a revision picked while the activation reloads still gets the new list',
+    (tester) async {
+      Map<String, Object?> rev(String id, int n, String status) => {
+        'id': id,
+        'product_id': 'p-unit',
+        'revision': n,
+        'status': status,
+        'line_count': 1,
+        'notes': '',
+        'created_at': '2099-01-01T10:00:00Z',
+        'activated_at': status == 'draft' ? null : '2099-01-02T10:00:00Z',
+      };
+      var activated = false;
+      final list = Completer<Object?>();
+      final http = _http(
+        perms: _editor,
+        status: 'draft',
+        extra: {
+          'GET /api/v1/products/p-unit/boms': (_) => activated
+              ? list.future
+              : [rev('b1', 1, 'active'), rev('b2', 2, 'draft')],
+          'GET /api/v1/boms/b1': (_) => _bom('active', revision: 1),
+          'GET /api/v1/boms/b1/routing': (_) => {
+            'bom_id': 'b1',
+            'product_id': 'p-unit',
+            'bom_revision': 1,
+            'bom_status': 'active',
+            'operations': <Object?>[],
+          },
+          'GET /api/v1/boms/b2': (_) => _bom(activated ? 'active' : 'draft'),
+          'POST /api/v1/boms/b2/activate': (_) {
+            activated = true;
+            return _bom('active');
+          },
         },
-        'POST /api/v1/boms/b2/activate': (_) => _bom('active'),
-      },
-    );
-    final answer = {
-      'bom_id': 'b2',
-      'product_id': 'p-unit',
-      'bom_revision': 2,
-      'bom_status': 'draft',
-      'operations': [_routingOp('r1', 1, 'Cut')],
-    };
-    Future<void> until(int n) async {
-      for (var i = 0; i < 50 && puts.length < n; i++) {
+      );
+      await _pump(tester, http);
+      // The active revision 1 is shown first: pick the draft and activate it.
+      await tester.tap(find.byType(DropdownButton<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Revision 2').last);
+      await tester.pumpAndSettle();
+      expect(find.text('New revision'), findsNothing, reason: 'a draft exists');
+      await tester.tap(find.text('Activate'));
+      for (var i = 0; i < 20; i++) {
         await tester.pump(const Duration(milliseconds: 10));
       }
-      expect(puts, hasLength(n));
-    }
+      expect(activated, isTrue);
+      // While the list is on its way, revision 1 is picked.
+      await tester.tap(find.byType(DropdownButton<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Revision 1').last);
+      await tester.pumpAndSettle();
+      list.complete([rev('b1', 1, 'obsolete'), rev('b2', 2, 'active')]);
+      await tester.pumpAndSettle();
+      // The list knows revision 2 is no draft any more, so a new one can be started.
+      expect(find.text('New revision'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      // The reload kept the revision the user picked.
+      expect(
+        tester
+            .widget<DropdownButton<String>>(find.byType(DropdownButton<String>))
+            .value,
+        'b1',
+      );
+    },
+  );
 
-    await _pump(tester, http);
-    await tester.enterText(find.byKey(const ValueKey('op-name-0')), 'Cut 1');
-    await tester.tap(find.text('Activate'));
-    await until(1);
-    // The planner keeps typing while the first save is under way.
-    await tester.enterText(find.byKey(const ValueKey('op-name-0')), 'Cut 2');
-    puts[0].complete(answer);
-    await tester.pumpAndSettle();
-    expect(
-      http.requests,
-      isNot(contains('PUT /api/v1/boms/b2')),
-      reason: 'the draft is not saved on top of a routing that is out of date',
-    );
-    expect(
-      http.requests,
-      isNot(contains('POST /api/v1/boms/b2/activate')),
-      reason: 'the older routing must not be the one that is frozen',
-    );
-    expect(
-      find.text(
-        'The routing changed while it was being saved. Save again to include the latest changes.',
-      ),
-      findsOneWidget,
-    );
-    // Activating again saves the latest routing, then the lines, then activates.
-    await tester.tap(find.text('Activate'));
-    await until(2);
-    puts[1].complete(answer);
-    await tester.pumpAndSettle();
-    final sent = http.bodies['PUT /api/v1/boms/b2/routing']! as Map;
-    expect((sent['operations'] as List).single['name'], 'Cut 2');
-    final routing = http.requests.lastIndexOf('PUT /api/v1/boms/b2/routing');
-    final lines = http.requests.indexOf('PUT /api/v1/boms/b2');
-    final activate = http.requests.indexOf('POST /api/v1/boms/b2/activate');
-    expect(routing, lessThan(lines));
-    expect(lines, lessThan(activate));
-  });
+  testWidgets(
+    'a routing edited while it is being saved is not activated as it was',
+    (tester) async {
+      // The routing PUT stays under way until the test lets it answer.
+      final puts = <Completer<Object?>>[];
+      final http = _http(
+        perms: _editor,
+        status: 'draft',
+        ops: [_routingOp('r1', 1, 'Cut')],
+        extra: {
+          'PUT /api/v1/boms/b2/routing': (_) {
+            final c = Completer<Object?>();
+            puts.add(c);
+            return c.future;
+          },
+          'POST /api/v1/boms/b2/activate': (_) => _bom('active'),
+        },
+      );
+      final answer = {
+        'bom_id': 'b2',
+        'product_id': 'p-unit',
+        'bom_revision': 2,
+        'bom_status': 'draft',
+        'operations': [_routingOp('r1', 1, 'Cut')],
+      };
+      Future<void> until(int n) async {
+        for (var i = 0; i < 50 && puts.length < n; i++) {
+          await tester.pump(const Duration(milliseconds: 10));
+        }
+        expect(puts, hasLength(n));
+      }
+
+      await _pump(tester, http);
+      await tester.enterText(find.byKey(const ValueKey('op-name-0')), 'Cut 1');
+      await tester.tap(find.text('Activate'));
+      await until(1);
+      // The planner keeps typing while the first save is under way.
+      await tester.enterText(find.byKey(const ValueKey('op-name-0')), 'Cut 2');
+      puts[0].complete(answer);
+      await tester.pumpAndSettle();
+      expect(
+        http.requests,
+        isNot(contains('PUT /api/v1/boms/b2')),
+        reason:
+            'the draft is not saved on top of a routing that is out of date',
+      );
+      expect(
+        http.requests,
+        isNot(contains('POST /api/v1/boms/b2/activate')),
+        reason: 'the older routing must not be the one that is frozen',
+      );
+      expect(
+        find.text(
+          'The routing changed while it was being saved. Save again to include the latest changes.',
+        ),
+        findsOneWidget,
+      );
+      // Activating again saves the latest routing, then the lines, then activates.
+      await tester.tap(find.text('Activate'));
+      await until(2);
+      puts[1].complete(answer);
+      await tester.pumpAndSettle();
+      final sent = http.bodies['PUT /api/v1/boms/b2/routing']! as Map;
+      expect((sent['operations'] as List).single['name'], 'Cut 2');
+      final routing = http.requests.lastIndexOf('PUT /api/v1/boms/b2/routing');
+      final lines = http.requests.indexOf('PUT /api/v1/boms/b2');
+      final activate = http.requests.indexOf('POST /api/v1/boms/b2/activate');
+      expect(routing, lessThan(lines));
+      expect(lines, lessThan(activate));
+    },
+  );
 }

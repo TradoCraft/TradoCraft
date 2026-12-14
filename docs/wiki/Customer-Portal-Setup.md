@@ -4,7 +4,7 @@
 
 ## What the portal does for the customer
 
-Customers sign in without a password: they ask for a link at their e-mail address, receive a single-use link that is valid 15 minutes, and exchange it for a session of 24 hours. The portal shows their own tickets (or all tickets of their customer, depending on the contact's scope), lets them open and answer tickets, follow their orders and repairs, and read the public knowledge base. They never see internal tickets, internal notes or internal states. Access is switched on per contact and checked on every request, so switching it off or deactivating the contact or customer ends the session at once. Details: [ADR 0014](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0014-contacts-calls-and-customer-portal.md) and [ADR 0050](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0050-portal-surface.md).
+Customers sign in without a password: they ask for a link at their e-mail address, receive a single-use link that is valid 15 minutes, and exchange it for a session of at most 24 hours, which ends sooner after an hour without activity. On their profile page they can sign out everywhere, which ends their sessions on every device. The portal shows their own tickets (or all tickets of their customer, depending on the contact's scope), lets them open and answer tickets, follow their orders and repairs, and read the public knowledge base. They never see internal tickets, internal notes or internal states. Access is switched on per contact and checked on every request, so switching it off or deactivating the contact or customer ends the session at once. Details: [ADR 0014](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0014-contacts-calls-and-customer-portal.md) and [ADR 0050](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0050-portal-surface.md).
 
 ## What runs where
 
@@ -80,7 +80,7 @@ Do not publish the staff API "for the portal": the portal server exists so that 
 | Variable | Default | Meaning |
 |---|---|---|
 | `PORTAL_BIND_ADDR` | `127.0.0.1:8090` | where it listens |
-| `PORTAL_DATABASE_URL` | `DATABASE_URL` | its own connection string |
+| `PORTAL_DATABASE_URL` | `DATABASE_URL` | its own connection string; sign in as the portal role (below) |
 | `PORTAL_DB_MAX_CONNECTIONS` | `5` | database connections it may hold |
 | `PORTAL_ALLOWED_ORIGINS` | the companies' `portal_url` | browser origins that are answered (CORS) |
 | `PORTAL_RATE_PER_MINUTE` | `300` | requests a minute per client address; `0` = off |
@@ -110,7 +110,7 @@ Then request a real login link for a contact with portal access. The mail arrive
 - The session token is kept in the browser's local storage, so the portal's host name must serve nothing but the portal.
 - The request for a login link answers `202` for everybody, so nobody can find out which addresses are customers. At most one link a minute is sent per person.
 - Limits are per process and held in memory. Several portal servers behind a balancer each count on their own, and a restart forgets the counts.
-- The portal server has its own small database pool. Not documented yet: a restricted PostgreSQL role for `PORTAL_DATABASE_URL` (the ADR lists it as a later step).
+- The portal server has its own small database pool and should sign in as its own PostgreSQL role, which may touch only the tables the portal uses. Create it once with `CREATE ROLE tradocraft_portal LOGIN PASSWORD '...'`, restart the API (it grants the role its rights after every migration), and point `PORTAL_DATABASE_URL` at it. With Docker Compose, set `PORTAL_DATABASE_URL` in `.env` and recreate the container with `docker compose up -d portal-api`: `docker compose restart` keeps the old environment. Without it the portal server connects as the owner and warns at start. See the [runbook](https://github.com/TradoCraft/TradoCraft/blob/main/docs/runbooks/customer-portal.md) and [ADR 0110](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0110-portal-database-role.md).
 
 ## Common problems
 
@@ -118,6 +118,8 @@ Then request a real login link for a contact with portal access. The mail arrive
 |---|---|
 | The portal server stops at start with "no portal origin is known" | No company has a `portal_url` and `PORTAL_ALLOWED_ORIGINS` is empty. Set one of them. |
 | It stops with an error about `portal_url` or a missing table | The database was not migrated. Start the API (same version) first. |
+| It stops with "has no rights on the portal tables" | The portal role exists but the API has not granted it anything. Restart the API (or run `tradocraft-api migrate`); set `PORTAL_DB_ROLE` on the API if the role has another name. |
+| A portal page fails and the log says "permission denied for table ..." | The API and the portal server run different versions, or the API has not restarted since the upgrade. Restart the API, then the portal server. |
 | The portal shows a network error and the browser console mentions CORS | The page is served from an origin that is not the company's `portal_url`. Fix the address or set `PORTAL_ALLOWED_ORIGINS`, then restart the portal server. |
 | Customers get "too many requests" together | `PORTAL_TRUSTED_PROXIES` does not match the address the proxy connects from. The log line `rate limit reached client=...` then shows the proxy's address instead of a customer's. |
 | No login link arrives | The company has no `portal_url`, the contact has no portal access, or the worker does not send real mail (`MAIL_TRANSPORT=smtp`). See [[Troubleshooting]]. |

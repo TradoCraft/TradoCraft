@@ -959,3 +959,68 @@ async fn a_second_seed_repairs_a_missing_configurator_and_parallel_starts_seed_o
         .unwrap();
     assert!(n > 0, "the next start loads the configurators again");
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_quote_waits_for_an_edit_and_uses_its_inputs(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let (model, _) = import_and_activate(&app).await;
+    let (status, cfg) = post(
+        &app,
+        SALES,
+        "/api/v1/configurator/configurations",
+        json!({ "model_id": model, "customer_id": ALPHA, "name": "Line A", "inputs": sample() }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{cfg}");
+    let id = cfg["id"].as_str().unwrap().to_string();
+
+    // An edit holds the configuration while the quote is asked for, then commits new inputs.
+    let mut edited = sample();
+    edited["items"]["segments"][2]["length_m"] = json!(20);
+    let mut edit = db.begin().await.unwrap();
+    sqlx::query("SELECT 1 FROM configurator.configurations WHERE id = $1::uuid FOR UPDATE")
+        .bind(&id)
+        .execute(&mut *edit)
+        .await
+        .unwrap();
+    let quote = {
+        let app = app.clone();
+        let uri = format!("/api/v1/configurator/configurations/{id}/quote");
+        tokio::spawn(async move { post(&app, SALES, &uri, json!({})).await })
+    };
+    common::wait_for_blocked(&db, 1).await;
+    sqlx::query("UPDATE configurator.configurations SET inputs = $2 WHERE id = $1::uuid")
+        .bind(&id)
+        .bind(&edited)
+        .execute(&mut *edit)
+        .await
+        .unwrap();
+    edit.commit().await.unwrap();
+    let (status, r) = quote.await.unwrap();
+    assert_eq!(status, StatusCode::CREATED, "{r}");
+
+    // The quotation, the saved inputs and the saved result all come from the edit.
+    let q = &r["quotation"];
+    assert_eq!(dec(&qline(q, "BELT-M", "Hall 2")["quantity"]), dec!(41));
+    let conf: Value =
+        sqlx::query_scalar("SELECT configuration FROM sales.quotations WHERE id = $1::uuid")
+            .bind(q["id"].as_str().unwrap())
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert_eq!(conf["inputs"]["items"], edited["items"]);
+    let (_, cfg) = get(
+        &app,
+        SALES,
+        &format!("/api/v1/configurator/configurations/{id}"),
+    )
+    .await;
+    assert_eq!(cfg["inputs"]["items"], edited["items"]);
+    let belt = cfg["result"]["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|l| l["code"] == "BELT-M" && l["section"] == "Hall 2")
+        .unwrap_or_else(|| panic!("{cfg}"));
+    assert_eq!(dec(&belt["quantity"]), dec!(41));
+}

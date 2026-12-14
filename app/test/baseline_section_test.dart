@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show FileSystemException;
-import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tradocraft_app/app/api.dart';
 import 'package:tradocraft_app/features/opportunities/baseline_section.dart';
@@ -67,6 +67,7 @@ Map<String, Object?> _item(
   'sort_order': 0,
   'created_at': '2027-01-01T00:00:00Z',
   'updated_at': '2027-01-01T00:00:00Z',
+  'version': 1,
   'children': children,
 };
 
@@ -152,7 +153,8 @@ Future<void> _pump(
     ProviderScope(
       overrides: [
         dioProvider.overrideWithValue(fakeDio(h)),
-        if (jsonPicker != null) jsonPickerProvider.overrideWithValue(jsonPicker),
+        if (jsonPicker != null)
+          jsonPickerProvider.overrideWithValue(jsonPicker),
       ],
       child: MaterialApp(
         locale: const Locale('en'),
@@ -167,7 +169,8 @@ Future<void> _pump(
               ref.watch(meProvider);
               if (inDialog) {
                 return TextButton(
-                  onPressed: () => showSiteBaseline(context, opportunityId: 'o1'),
+                  onPressed: () =>
+                      showSiteBaseline(context, opportunityId: 'o1'),
                   child: const Text('Open baseline'),
                 );
               }
@@ -404,6 +407,7 @@ void main() {
     expect(body['parent_id'], 'g1');
     expect(body['quantity'], 2);
     expect(body['name'], 'Big bell');
+    expect(body['expected_version'], 1);
     final after = h.requests
         .where((r) => r == 'GET /api/v1/opportunities/o1/baseline')
         .length;
@@ -464,25 +468,29 @@ void main() {
       tester,
       _http(
         tree: [
-          _item(
-            'b1',
-            'bell',
-            values: {'weight': 120.0, 'legacy_code': 'X-9'},
-          ),
+          _item('b1', 'bell', values: {'weight': 120.0, 'legacy_code': 'X-9'}),
         ],
       ),
     );
-    expect(find.byKey(const ValueKey('baseline-chip-b1-weight')), findsOneWidget);
-    final undefined = find.byKey(const ValueKey('baseline-undefined-b1-legacy_code'));
+    expect(
+      find.byKey(const ValueKey('baseline-chip-b1-weight')),
+      findsOneWidget,
+    );
+    final undefined = find.byKey(
+      const ValueKey('baseline-undefined-b1-legacy_code'),
+    );
     expect(undefined, findsOneWidget);
     expect(
       find.descendant(of: undefined, matching: find.text('legacy_code: X-9')),
       findsOneWidget,
     );
-    expect(find.byType(ActionChip).evaluate().any((e) {
-      final k = (e.widget.key as ValueKey?)?.value;
-      return k == 'baseline-chip-b1-legacy_code';
-    }), isFalse);
+    expect(
+      find.byType(ActionChip).evaluate().any((e) {
+        final k = (e.widget.key as ValueKey?)?.value;
+        return k == 'baseline-chip-b1-legacy_code';
+      }),
+      isFalse,
+    );
   });
 
   testWidgets('the quick-edit dialog cannot be popped while saving', (
@@ -515,6 +523,35 @@ void main() {
     expect(find.byKey(const ValueKey('baseline-quick-save')), findsNothing);
   });
 
+  testWidgets('the full item dialog cannot be closed while saving', (
+    tester,
+  ) async {
+    final gate = Completer<void>();
+    final h = FakeHttp({
+      ..._http().routes,
+      'PUT /api/v1/opportunities/o1/baseline/items/b1': (_) async {
+        await gate.future;
+        return _item('b1', 'bell');
+      },
+    });
+    await _pump(tester, h);
+    await tester.tap(find.byKey(const ValueKey('baseline-edit-b1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('baseline-save')));
+    await tester.pump();
+    await tester.pump();
+    // Escape: the dialog stays while the save is under way.
+    final route = ModalRoute.of(
+      tester.element(find.byKey(const ValueKey('baseline-save'))),
+    )!;
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump(const Duration(seconds: 1));
+    expect(route.isActive, isTrue, reason: 'still open while the save runs');
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(route.isActive, isFalse);
+  });
+
   testWidgets('a refused value stays in the dialog with the message', (
     tester,
   ) async {
@@ -531,6 +568,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('bl-attr-note')), findsOneWidget);
     expect(find.textContaining('nope'), findsOneWidget);
+  });
+
+  testWidgets('an item a colleague changed meanwhile is not overwritten', (
+    tester,
+  ) async {
+    final h = FakeHttp({
+      ..._http().routes,
+      'PUT /api/v1/opportunities/o1/baseline/items/b1': (_) => const FakeStatus(
+        409,
+        {'code': 'record_changed', 'message': 'changed'},
+      ),
+    });
+    await _pump(tester, h);
+    await tester.tap(find.byKey(const ValueKey('baseline-chip-b1-note')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('bl-attr-note')), 'x');
+    await tester.tap(find.byKey(const ValueKey('baseline-quick-save')));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Someone else changed this item'),
+      findsOneWidget,
+    );
+    final before = h.requests
+        .where((r) => r == 'GET /api/v1/opportunities/o1/baseline')
+        .length;
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    final after = h.requests
+        .where((r) => r == 'GET /api/v1/opportunities/o1/baseline')
+        .length;
+    expect(after, before + 1, reason: 'closing reads the changed item');
   });
 
   testWidgets('deleting asks first and surfaces a refusal', (tester) async {
@@ -579,7 +647,10 @@ void main() {
     );
     addTearDown(subscription.close);
     await tester.pumpAndSettle();
-    expect(h.requests.where((request) => request == matchRequest), hasLength(1));
+    expect(
+      h.requests.where((request) => request == matchRequest),
+      hasLength(1),
+    );
 
     await tester.tap(find.byKey(const ValueKey('baseline-delete-b1')));
     await tester.pumpAndSettle();
@@ -592,7 +663,10 @@ void main() {
 
     gate.complete();
     await tester.pumpAndSettle();
-    expect(h.requests.where((request) => request == matchRequest), hasLength(2));
+    expect(
+      h.requests.where((request) => request == matchRequest),
+      hasLength(2),
+    );
   });
 
   testWidgets('works with opportunities.read only and asks per type scope', (
@@ -633,8 +707,9 @@ void main() {
       ],
     };
 
-    CsvPicker picks(String text) => () async =>
-        (name: 'tower.json', bytes: Uint8List.fromList(utf8.encode(text)));
+    CsvPicker picks(String text) =>
+        () async =>
+            (name: 'tower.json', bytes: Uint8List.fromList(utf8.encode(text)));
 
     List<Object?> importCalls(FakeHttp h) => [
       for (final (i, r) in h.requests.indexed)
@@ -648,8 +723,9 @@ void main() {
     testWidgets('marks the items that came from an import', (tester) async {
       final tree = _tree();
       ((tree[0]! as Map<String, Object?>)['children']! as List)
-          .cast<Map<String, Object?>>()
-          .first['import_source'] = 'tower_configurator';
+              .cast<Map<String, Object?>>()
+              .first['import_source'] =
+          'tower_configurator';
       await _pump(tester, _http(tree: tree));
       expect(find.text('Bell · Big bell · imported'), findsOneWidget);
       expect(find.text('Bell group · Tower bells'), findsOneWidget);
@@ -755,9 +831,8 @@ void main() {
       expect(cancel.onPressed, isNull);
       await tester.tapAt(const Offset(5, 5)); // the barrier
       await tester.pump();
-      await Navigator.of(
-        tester.element(find.text('Import preview')),
-      ).maybePop(); // what the system back does
+      await Navigator.of(tester.element(find.text('Import preview')))
+          .maybePop(); // what the system back does
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('Import preview'), findsOneWidget);
@@ -842,4 +917,3 @@ void main() {
     });
   });
 }
-

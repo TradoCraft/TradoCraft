@@ -339,10 +339,75 @@ async fn create_session(
 #[utoipa::path(delete, path = "/portal/session", tag = "portal",
     responses((status = 204), (status = 401, body = ErrorBody)))]
 async fn end_session(State(state): State<AppState>, user: PortalUser) -> AppResult<StatusCode> {
-    sqlx::query("UPDATE portal.sessions SET revoked_at = now() WHERE id = $1")
-        .bind(user.session_id)
-        .execute(&state.db)
+    let mut tx = state.db.begin().await?;
+    // Only a session that was still open is recorded, so a repeated logout adds nothing.
+    let ended = sqlx::query(
+        "UPDATE portal.sessions SET revoked_at = now()
+         WHERE id = $1 AND company_id = $2 AND revoked_at IS NULL",
+    )
+    .bind(user.session_id)
+    .bind(user.company_id)
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    if ended > 0 {
+        audit::record_system(
+            &mut tx,
+            user.company_id,
+            "contact",
+            user.contact_id,
+            "portal_logout",
+            serde_json::json!({ "session_id": user.session_id }),
+        )
         .await?;
+    }
+    tx.commit().await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Signs out everywhere: every open session of this contact stops working, this one included.
+#[utoipa::path(delete, path = "/portal/sessions", tag = "portal",
+    responses((status = 204), (status = 401, body = ErrorBody)))]
+async fn end_all_sessions(
+    State(state): State<AppState>,
+    user: PortalUser,
+) -> AppResult<StatusCode> {
+    let mut tx = state.db.begin().await?;
+    // The same lock as signing in, so a sign-in that is under way now is either seen here or
+    // waits until this is done.
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+        .bind(format!(
+            "portal.login_links:{}:{}",
+            user.company_id, user.contact_id
+        ))
+        .execute(&mut *tx)
+        .await?;
+    // Every open session is revoked, even one that looks idle: a request that read it just
+    // before could still move its last-seen time on. Only those that still worked are counted.
+    let ended: i64 = sqlx::query_scalar(
+        "WITH ended AS (
+             UPDATE portal.sessions SET revoked_at = now()
+              WHERE contact_id = $1 AND company_id = $2 AND revoked_at IS NULL
+          RETURNING expires_at, last_seen_at)
+         SELECT count(*) FILTER (
+                  WHERE expires_at > now() AND last_seen_at > now() - make_interval(mins => $3))
+           FROM ended",
+    )
+    .bind(user.contact_id)
+    .bind(user.company_id)
+    .bind(session::IDLE_MINUTES)
+    .fetch_one(&mut *tx)
+    .await?;
+    audit::record_system(
+        &mut tx,
+        user.company_id,
+        "contact",
+        user.contact_id,
+        "portal_logout_everywhere",
+        serde_json::json!({ "session_id": user.session_id, "sessions_ended": ended }),
+    )
+    .await?;
+    tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -932,7 +997,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(request_login_link))
         .routes(routes!(portal_interface_languages))
         .routes(routes!(portal_interface_catalogue))
-        .routes(routes!(create_session))
+        .routes(routes!(create_session, end_all_sessions))
         .routes(routes!(end_session))
         .routes(routes!(get_me, update_me))
         .routes(routes!(list_tickets, create_ticket))

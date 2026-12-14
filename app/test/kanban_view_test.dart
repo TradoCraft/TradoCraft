@@ -372,6 +372,81 @@ void main() {
       'doing': [const Card1('d1', 'Doing 1')],
     };
 
+    test('a reload drops a next page under way and an older reload', () async {
+      final data = five();
+      final loads = <(String, int)>[];
+      final gates = <Completer<void>>[];
+      var holding = false;
+      final c = KanbanController<Card1>(
+        gated(
+          data,
+          loads,
+          hold: (col, offset) async {
+            if (!holding || col != 'todo') return;
+            final g = Completer<void>();
+            gates.add(g);
+            await g.future;
+          },
+        ),
+      );
+      addTearDown(c.dispose);
+      await c.load();
+      holding = true;
+      final more = c.loadMore('todo'); // gates[0]
+      final older = c.reloadColumn('todo'); // gates[1]
+      final newer = c.reloadColumn('todo'); // gates[2]
+      await Future<void>.delayed(Duration.zero);
+      // The server now has fewer cards; the newer reload answers first.
+      data['todo'] = [data['todo']!.first];
+      gates[2].complete();
+      await newer;
+      data['todo'] = five()['todo']!;
+      gates[1].complete();
+      gates[0].complete();
+      await older;
+      await more;
+      final todo = c.columns['todo']!;
+      expect(todo.items.map((i) => i.id), ['t1']);
+      expect(todo.total, 1);
+      expect(todo.serverOffset, 1);
+      expect(todo.loadingMore, isFalse);
+    });
+
+    test(
+      'no next page is asked for while the column is being reloaded',
+      () async {
+        final data = five();
+        final loads = <(String, int)>[];
+        final gate = Completer<void>();
+        var holding = false;
+        final c = KanbanController<Card1>(
+          gated(
+            data,
+            loads,
+            hold: (col, offset) async {
+              if (holding && col == 'todo') await gate.future;
+            },
+          ),
+        );
+        addTearDown(c.dispose);
+        await c.load();
+        holding = true;
+        final reload = c.reloadColumn('todo');
+        await Future<void>.delayed(Duration.zero);
+        expect(c.columns['todo']!.loading, isTrue);
+        loads.clear();
+        await c.loadMore('todo');
+        expect(
+          loads,
+          isEmpty,
+          reason: 'the page would be counted from the old offset',
+        );
+        gate.complete();
+        await reload;
+        expect(c.columns['todo']!.loading, isFalse);
+      },
+    );
+
     test('with reloadAfterMove a worked move reads both columns again, a refused one does not', () async {
       final f = Fixture();
       final c = KanbanController<Card1>(f.config(reload: true));

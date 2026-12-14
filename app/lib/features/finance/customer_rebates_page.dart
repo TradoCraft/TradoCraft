@@ -87,6 +87,8 @@ class _CustomerRebatesPageState extends ConsumerState<CustomerRebatesPage> {
       builder: (_) => _ScheduleDialog(schedule: schedule),
     );
     if (!mounted || edited == null) return;
+    final l = context.l10n;
+    var saved = false;
     await _run(() async {
       final dio = ref.read(dioProvider);
       if (schedule == null) {
@@ -94,9 +96,15 @@ class _CustomerRebatesPageState extends ConsumerState<CustomerRebatesPage> {
       } else {
         await dio.put('$_base/schedules/${schedule['id']}', data: edited);
       }
+      saved = true;
       _schedules = (await dio.get<List<dynamic>>('$_base/schedules')).data!
           .cast<BillingJson>();
     });
+    // Only the reload failed: say the schedule is stored, so nobody creates it a second time.
+    final error = _error;
+    if (saved && error != null && mounted) {
+      setState(() => _error = l.cbSavedNotRefreshed(error));
+    }
   }
 
   Future<void> _settingsDialog() async {

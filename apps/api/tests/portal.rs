@@ -173,7 +173,7 @@ async fn a_contact_logs_in_with_a_link_that_works_once(db: PgPool) {
         StatusCode::UNAUTHORIZED
     );
 
-    // Logging out ends the session.
+    // Logging out ends the session, and the audit trail records it next to the login.
     assert_eq!(
         portal(&app, session, Method::DELETE, "/session", None)
             .await
@@ -184,6 +184,15 @@ async fn a_contact_logs_in_with_a_link_that_works_once(db: PgPool) {
         portal(&app, session, Method::GET, "/me", None).await.0,
         StatusCode::UNAUTHORIZED
     );
+    let logged: Vec<String> = sqlx::query_scalar(
+        "SELECT action FROM audit.events WHERE entity = 'contact' AND entity_id = $1::uuid
+           AND action IN ('portal_login', 'portal_logout') ORDER BY id",
+    )
+    .bind(JAN_ID)
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    assert_eq!(logged, ["portal_login", "portal_logout"]);
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
@@ -844,4 +853,236 @@ async fn two_valid_links_redeemed_at_once_sign_in_once_without_an_error(db: PgPo
             "round {round}: one link signs in, the other is void"
         );
     }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_session_left_unused_for_an_hour_ends(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let jan = login(&app, &db, JAN).await;
+    let idle = |minutes: i32| {
+        let db = db.clone();
+        async move {
+            sqlx::query(
+                "UPDATE portal.sessions SET last_seen_at = now() - make_interval(mins => $1)",
+            )
+            .bind(minutes)
+            .execute(&db)
+            .await
+            .unwrap();
+        }
+    };
+
+    // Used within the hour: it goes on, and the request counts as activity.
+    idle(59).await;
+    assert_eq!(
+        portal(&app, &jan, Method::GET, "/me", None).await.0,
+        StatusCode::OK
+    );
+    let recent: bool = sqlx::query_scalar(
+        "SELECT last_seen_at > now() - interval '1 minute' FROM portal.sessions",
+    )
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert!(recent, "a request moves the last-seen time on");
+
+    // A minute later nothing is written again, so most requests only read.
+    idle(0).await;
+    let before: chrono::DateTime<chrono::Utc> =
+        sqlx::query_scalar("SELECT last_seen_at FROM portal.sessions")
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    portal(&app, &jan, Method::GET, "/me", None).await;
+    let after: chrono::DateTime<chrono::Utc> =
+        sqlx::query_scalar("SELECT last_seen_at FROM portal.sessions")
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert_eq!(before, after);
+
+    // Left for longer than an hour: the session is over, although it had hours left.
+    idle(61).await;
+    assert_eq!(
+        portal(&app, &jan, Method::GET, "/me", None).await.0,
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(
+        portal(&app, &jan, Method::GET, "/tickets", None).await.0,
+        StatusCode::UNAUTHORIZED
+    );
+    let expires_later: bool =
+        sqlx::query_scalar("SELECT expires_at > now() + interval '20 hours' FROM portal.sessions")
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert!(expires_later);
+}
+
+/// A portal ticket sets off the same mail as one by e-mail: the SLA acknowledgement to the
+/// customer and an automation rule's mail. Both run as the portal's database role, and a failing
+/// automation mail is only logged, so the mail itself is what shows the role may send it.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_portal_ticket_is_acknowledged_and_runs_mail_rules(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let (status, r) = call(
+        &app,
+        "admin@example.com",
+        Method::PUT,
+        "/api/v1/helpdesk/sla-notices",
+        Some(json!({ "rules": [{ "team_id": null, "priority": null, "ack_enabled": true, "breach_enabled": false }] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    let (status, r) = call(
+        &app,
+        "admin@example.com",
+        Method::POST,
+        "/api/v1/helpdesk/automation/rules",
+        Some(
+            json!({ "name": "Mail ops", "trigger": "created", "actions": [{
+            "kind": "send_email", "recipient": "address", "address": "ops@example.com",
+            "subject": "New {ticket_number}", "body": "A customer wrote."
+        }] }),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{r}");
+
+    let sofie = login(&app, &db, SOFIE).await;
+    sqlx::query("DELETE FROM core.mail_outbox") // the login link
+        .execute(&db)
+        .await
+        .unwrap();
+    let (status, t) = portal(
+        &app,
+        &sofie,
+        Method::POST,
+        "/tickets",
+        Some(json!({ "subject": "Pomp lekt", "category": "service", "body": "Sinds gisteren." })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{t}");
+    let id = t["ticket"]["id"].as_str().unwrap();
+
+    let mut to: Vec<String> = sqlx::query_scalar(
+        "SELECT to_address FROM core.mail_outbox
+         WHERE delivery = 'queued' AND to_address IN ($1, 'ops@example.com')",
+    )
+    .bind(SOFIE)
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    to.sort();
+    assert_eq!(to, ["ops@example.com", SOFIE]);
+    let logged: (i64, i64) = sqlx::query_as(
+        "SELECT (SELECT count(*) FROM helpdesk.sla_notice_log WHERE ticket_id = $1::uuid),
+                (SELECT count(*) FROM helpdesk.automation_mail_log WHERE ticket_id = $1::uuid)",
+    )
+    .bind(id)
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!(logged, (1, 1));
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn signing_out_everywhere_ends_every_session_of_that_contact_only(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let laptop = login(&app, &db, JAN).await;
+    // Past the 60-second throttle, so the second request sends a new link.
+    sqlx::query("UPDATE portal.login_links SET created_at = created_at - interval '2 minutes'")
+        .execute(&db)
+        .await
+        .unwrap();
+    let phone = login(&app, &db, JAN).await;
+    let colleague = login(&app, &db, SOFIE).await;
+    assert_ne!(laptop, phone);
+    // Two older sessions that had already stopped working: one past its day (though used
+    // recently), one left idle (though its day is not over).
+    sqlx::query(
+        "INSERT INTO portal.sessions (id, contact_id, company_id, token_hash, expires_at, last_seen_at)
+         SELECT gen_random_uuid(), contact_id, company_id, sha256(token_hash || old.tag), old.expires, old.seen
+           FROM (SELECT * FROM portal.sessions WHERE contact_id = $1::uuid LIMIT 1) s,
+                (VALUES (decode('01', 'hex'), now() - interval '1 hour', now()),
+                        (decode('02', 'hex'), now() + interval '20 hours', now() - interval '2 hours')) old(tag, expires, seen)",
+    )
+    .bind(JAN_ID)
+    .execute(&db)
+    .await
+    .unwrap();
+
+    assert_eq!(
+        portal(&app, &phone, Method::DELETE, "/sessions", None)
+            .await
+            .0,
+        StatusCode::NO_CONTENT
+    );
+    for token in [&laptop, &phone] {
+        assert_eq!(
+            portal(&app, token, Method::GET, "/me", None).await.0,
+            StatusCode::UNAUTHORIZED
+        );
+    }
+    assert_eq!(
+        portal(&app, &colleague, Method::GET, "/me", None).await.0,
+        StatusCode::OK,
+        "another contact of the same customer stays signed in"
+    );
+    // Once signed out, the call is refused like any other.
+    assert_eq!(
+        portal(&app, &phone, Method::DELETE, "/sessions", None)
+            .await
+            .0,
+        StatusCode::UNAUTHORIZED
+    );
+
+    let logged: Vec<Value> = sqlx::query_scalar(
+        "SELECT data FROM audit.events WHERE entity = 'contact' AND entity_id = $1::uuid
+           AND action = 'portal_logout_everywhere'",
+    )
+    .bind(JAN_ID)
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    assert_eq!(logged.len(), 1);
+    assert_eq!(
+        logged[0]["sessions_ended"], 2,
+        "only the sessions that still worked are counted"
+    );
+    // All four are revoked, so a request that read the idle one just before cannot revive it.
+    let open: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM portal.sessions WHERE contact_id = $1::uuid AND revoked_at IS NULL",
+    )
+    .bind(JAN_ID)
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!(open, 0);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn signing_out_everywhere_waits_for_a_sign_in_under_way(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let jan = login(&app, &db, JAN).await;
+    // A sign-in of the same contact that has not committed yet holds this lock.
+    let mut sign_in = db.begin().await.unwrap();
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+        .bind(format!("portal.login_links:{COMPANY}:{JAN_ID}"))
+        .execute(&mut *sign_in)
+        .await
+        .unwrap();
+
+    let sign_out = tokio::spawn({
+        let app = app.clone();
+        async move {
+            portal(&app, &jan, Method::DELETE, "/sessions", None)
+                .await
+                .0
+        }
+    });
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    assert!(!sign_out.is_finished(), "it waits for the sign-in");
+    sign_in.commit().await.unwrap();
+    assert_eq!(sign_out.await.unwrap(), StatusCode::NO_CONTENT);
 }

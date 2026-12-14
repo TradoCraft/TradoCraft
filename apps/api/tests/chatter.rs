@@ -1309,3 +1309,91 @@ where
 {
     tokio::join!(a, b)
 }
+
+/// A pass that fails after deleting the links of a deleted record must not lose their files: the
+/// links and the files go in one transaction, so the next pass finds them again.
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_failed_cleanup_pass_leaves_the_files_for_the_next_one(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let c = customer(&app, "CH-19").await;
+    let (s, file) = upload(&app, SALES, &format!("/chatter/customer/{c}"), "gone.png").await;
+    assert_eq!(s, StatusCode::CREATED, "{file}");
+    let file = file["id"].as_str().unwrap().to_string();
+    for sql in [
+        "DELETE FROM crm.customer_terms WHERE customer_id = $1::uuid",
+        "DELETE FROM crm.customers WHERE id = $1::uuid",
+    ] {
+        sqlx::query(sql).bind(&c).execute(&db).await.unwrap();
+    }
+
+    // Hold the file row, so the pass deletes the link and then waits to release the file; then
+    // cancel it there, as a failing statement or a stopped worker would end it.
+    let mut holder = db.begin().await.unwrap();
+    sqlx::query("SELECT 1 FROM core.files WHERE id = $1::uuid FOR UPDATE")
+        .bind(&file)
+        .execute(&mut *holder)
+        .await
+        .unwrap();
+    let pass = tokio::spawn({
+        let db = db.clone();
+        async move { tradocraft_chatter::remove_orphans(&db).await }
+    });
+    common::wait_for_blocked(&db, 1).await;
+    sqlx::query(
+        "SELECT pg_cancel_backend(pid) FROM pg_stat_activity
+         WHERE datname = current_database() AND wait_event_type = 'Lock'",
+    )
+    .execute(&db)
+    .await
+    .unwrap();
+    assert!(pass.await.unwrap().is_err(), "the cancelled pass fails");
+    holder.rollback().await.unwrap();
+
+    assert_eq!(tradocraft_chatter::remove_orphans(&db).await.unwrap(), 1);
+    let stored: i64 = sqlx::query_scalar("SELECT count(*) FROM core.files WHERE id = $1::uuid")
+        .bind(&file)
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert_eq!(stored, 0, "the next pass releases the file");
+}
+
+/// Rows of deleted records wait for the orphan cleanup. Until then they must not take the inbox's
+/// 50 places: the live thread and activity behind them are still listed.
+#[sqlx::test(migrations = "../../migrations")]
+async fn rows_of_deleted_records_do_not_crowd_out_the_inbox(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let c = customer(&app, "CH-20").await;
+    sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
+        "INSERT INTO chatter.followers (company_id, record_kind, record_id, user_id, last_read_at)
+         SELECT '00000000-0000-7000-8000-000000000001', 'customer', r, '{SALES_ID}',
+                now() - interval '1 hour'
+         FROM (SELECT '{c}'::uuid AS r UNION ALL
+               SELECT gen_random_uuid() FROM generate_series(1, 50)) gone;
+         INSERT INTO chatter.messages (id, company_id, record_kind, record_id, kind, body, created_at)
+         SELECT gen_random_uuid(), company_id, record_kind, record_id, 'system', 'x',
+                CASE WHEN record_id = '{c}' THEN now() - interval '30 minutes' ELSE now() END
+         FROM chatter.followers WHERE user_id = '{SALES_ID}';
+         INSERT INTO chatter.activities
+             (id, company_id, record_kind, record_id, kind, summary, assignee_id, due_date, created_by)
+         SELECT gen_random_uuid(), company_id, record_kind, record_id, 'todo', 'call',
+                user_id, CASE WHEN record_id = '{c}' THEN current_date ELSE current_date - 10 END,
+                user_id
+         FROM chatter.followers WHERE user_id = '{SALES_ID}';"
+    )))
+    .execute(&db)
+    .await
+    .unwrap();
+    let (s, inbox) = send(&app, SALES, Method::GET, "/chatter/inbox", None).await;
+    assert_eq!(s, StatusCode::OK, "{inbox}");
+    let records = |key: &str| -> Vec<String> {
+        inbox[key]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["record_id"].as_str().unwrap().to_string())
+            .collect()
+    };
+    assert_eq!(records("unread"), std::slice::from_ref(&c));
+    assert_eq!(records("activities"), [c]);
+}

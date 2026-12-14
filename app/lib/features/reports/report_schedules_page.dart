@@ -367,6 +367,12 @@ class _ScheduleEditorState extends ConsumerState<ScheduleEditor> {
       setState(() => _error = l.rsNeedsRecipient);
       return;
     }
+    // An empty or mistyped day is refused here rather than silently becoming the 1st.
+    final day = int.tryParse(_day.text.trim());
+    if (_frequency == 'monthly' && (day == null || day < 1 || day > 28)) {
+      setState(() => _error = l.rsDayOfMonthInvalid);
+      return;
+    }
     final body = ReportScheduleInput(
       name: _name.text.trim(),
       source: _source,
@@ -383,9 +389,7 @@ class _ScheduleEditorState extends ConsumerState<ScheduleEditor> {
           : null,
       frequency: _frequency,
       weekday: _frequency == 'weekly' ? _weekday : null,
-      dayOfMonth: _frequency == 'monthly'
-          ? int.tryParse(_day.text.trim()) ?? 1
-          : null,
+      dayOfMonth: _frequency == 'monthly' ? day : null,
       sendTime: _time.text.trim(),
       timeZone: widget.schedule?.timeZone,
       format: _format,

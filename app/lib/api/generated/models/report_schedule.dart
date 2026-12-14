@@ -74,6 +74,8 @@ class ReportSchedule {
   final String ownerName;
   @JsonKey(includeIfNull: false,name: 'report_id')
   final String? reportId;
+
+  /// Empty when the caller may not see the report (another user's private report).
   @JsonKey(includeIfNull: false,name: 'report_name')
   final String? reportName;
 

@@ -6,6 +6,9 @@ use utoipa::ToSchema;
 
 pub type AppResult<T> = Result<T, AppError>;
 
+/// Code of a conflict that passes: sending the same request again can succeed.
+pub const RETRY: &str = "retry";
+
 #[derive(Debug, thiserror::Error)]
 pub enum AppError {
     #[error("not authenticated")]
@@ -42,8 +45,8 @@ fn repairable(e: &anyhow::Error) -> Option<&Repairable> {
 pub struct ErrorBody {
     /// Machine-readable code: unauthorized, forbidden, not_found, validation, conflict, internal.
     pub error: &'static str,
-    /// Stable identifier for errors a client must tell apart (for example `repair_status_changed`);
-    /// absent for the rest.
+    /// Stable identifier for errors a client must tell apart; absent for the rest.
+    /// For example `repair_status_changed`, or `retry` for a passing conflict worth sending again.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub code: Option<&'static str>,
     pub message: String,
@@ -93,6 +96,16 @@ impl From<sqlx::Error> for AppError {
                     // carries no constraint name and provides user-facing business-rule guidance.
                     return AppError::Validation(db.message().to_string());
                 }
+                // 40P01 deadlock_detected, 40001 serialization_failure: PostgreSQL rolled the
+                // transaction back and nothing was written, so the same request can simply be sent
+                // again (imports retry it on their own). The code tells a client this conflict is
+                // passing, unlike one that the same request would meet again.
+                Some("40P01" | "40001") => {
+                    return AppError::ConflictCode(
+                        RETRY,
+                        "the request ran into a concurrent change; please try again".into(),
+                    )
+                }
                 _ => {}
             }
         }
@@ -139,7 +152,7 @@ mod tests {
     use std::borrow::Cow;
 
     #[derive(Debug)]
-    struct Fake(Option<&'static str>);
+    struct Fake(Option<&'static str>, &'static str);
 
     impl std::fmt::Display for Fake {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -152,7 +165,7 @@ mod tests {
             "new row for relation \"stock.moves\" violates check constraint \"moves_qty_check\""
         }
         fn code(&self) -> Option<Cow<'_, str>> {
-            Some("23514".into())
+            Some(self.1.into())
         }
         fn constraint(&self) -> Option<&str> {
             self.0
@@ -173,9 +186,10 @@ mod tests {
 
     #[test]
     fn check_constraint_errors_do_not_name_the_schema() {
-        let e = AppError::from(sqlx::Error::Database(Box::new(Fake(Some(
-            "moves_qty_check",
-        )))));
+        let e = AppError::from(sqlx::Error::Database(Box::new(Fake(
+            Some("moves_qty_check"),
+            "23514",
+        ))));
         let AppError::Validation(m) = e else {
             panic!("not a validation error")
         };
@@ -183,5 +197,16 @@ mod tests {
             !m.contains("stock.moves") && !m.contains("moves_qty_check"),
             "{m}"
         );
+    }
+
+    #[test]
+    fn a_deadlock_is_a_conflict_to_retry() {
+        for code in ["40P01", "40001"] {
+            let e = AppError::from(sqlx::Error::Database(Box::new(Fake(None, code))));
+            assert!(
+                matches!(e, AppError::ConflictCode(RETRY, _)),
+                "{code}: {e:?}"
+            );
+        }
     }
 }

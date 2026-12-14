@@ -648,3 +648,80 @@ async fn the_customer_portal_does_not_see_findings_or_the_warranty_override(db: 
     assert!(!text.contains("warranty"), "{text}");
     assert!(!text.contains("findings"), "{text}");
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_unit_of_another_customer_cannot_be_linked(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let beta = "00000000-0000-7000-8000-000000000402";
+    let theirs = unit(&db, PUMP, "THEIRS-1", Some(&days(30))).await;
+    let ours = unit(&db, PUMP, "OURS-1", Some(&days(30))).await;
+    sqlx::query("UPDATE engineering.serial_units SET customer_id = $2::uuid WHERE id = $1::uuid")
+        .bind(&theirs)
+        .bind(beta)
+        .execute(&db)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE engineering.serial_units SET customer_id = $2::uuid WHERE id = $1::uuid")
+        .bind(&ours)
+        .bind(ALPHA)
+        .execute(&db)
+        .await
+        .unwrap();
+    let r = repair(&app, json!({ "serial_number": "NONE" })).await;
+    let uri = format!("/api/v1/repairs/{}/serial-unit", id(&r));
+    let (status, e) = put(&app, INTAKE, &uri, json!({ "serial_unit_id": theirs })).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{e}");
+    let (status, d) = put(&app, INTAKE, &uri, json!({ "serial_unit_id": ours })).await;
+    assert_eq!(status, StatusCode::OK, "{d}");
+    assert_eq!(d["repair"]["warranty"], "in_warranty");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_warranty_of_a_closed_repair_no_longer_changes(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let r = repair(
+        &app,
+        json!({ "product_id": PUMP, "serial_number": "LATE-1" }),
+    )
+    .await;
+    let rid = id(&r).to_string();
+    assert_eq!(r["repair"]["warranty"], "unknown");
+    let (status, _) = post(
+        &app,
+        ADMIN,
+        &format!("/api/v1/repairs/{rid}/status"),
+        json!({ "status": "cancelled" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    // The unit turns up afterwards, in warranty.
+    let late = unit(&db, PUMP, "LATE-1", Some(&days(30))).await;
+    let (status, e) = post(
+        &app,
+        ADMIN,
+        &format!("/api/v1/repairs/{rid}/warranty/recheck"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{e}");
+    let (status, e) = put(
+        &app,
+        ADMIN,
+        &format!("/api/v1/repairs/{rid}/serial-unit"),
+        json!({ "serial_unit_id": late }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{e}");
+    // Editing the descriptive fields does not run the lookup again either.
+    let (status, d) = put(
+        &app,
+        ADMIN,
+        &format!("/api/v1/repairs/{rid}"),
+        json!({ "product_id": PUMP, "serial_number": "LATE-1 ", "fault_description": "Does not start",
+                "warranty": "unknown", "priority": "normal" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{d}");
+    assert_eq!(d["repair"]["warranty"], "unknown");
+    assert_eq!(d["repair"]["serial_unit_id"], Value::Null);
+}

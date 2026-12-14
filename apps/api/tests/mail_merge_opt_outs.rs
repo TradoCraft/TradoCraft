@@ -55,6 +55,15 @@ async fn prepare(app: &axum::Router, db: &PgPool) -> Value {
     )
     .await;
     assert_eq!(status, StatusCode::NO_CONTENT);
+    let (status, _) = call(
+        app,
+        ADMIN,
+        Method::PUT,
+        &format!("/api/v1/kb/documents/{id}/revisions/1/customer-sharing"),
+        Some(json!({"customer_shareable": true})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
     sqlx::raw_sql(
         "INSERT INTO crm.customers (id,code,name,email,language,active) VALUES
             ('00000000-0000-7000-8000-000000000c01','OPT-1','Opt One','opt-one@example.test','nl',true),

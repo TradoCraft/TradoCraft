@@ -56,11 +56,24 @@ class InvoiceDateField extends StatelessWidget {
           onPressed: enabled
               ? () async {
                   final now = DateTime.now();
+                  final v = value;
+                  var first = firstDate ?? DateTime(now.year - 5);
+                  var last = lastDate ?? DateTime(now.year + 5);
+                  // A stored date outside the range stays pickable (an old draft); the picker
+                  // asserts that its initial date lies within the range.
+                  if (v != null && v.isBefore(first)) first = v;
+                  if (v != null && v.isAfter(last)) last = v;
                   final d = await showDatePicker(
                     context: context,
-                    initialDate: value ?? now,
-                    firstDate: firstDate ?? DateTime(now.year - 5),
-                    lastDate: lastDate ?? DateTime(now.year + 5),
+                    initialDate:
+                        v ??
+                        (now.isBefore(first)
+                            ? first
+                            : now.isAfter(last)
+                            ? last
+                            : now),
+                    firstDate: first,
+                    lastDate: last,
                   );
                   if (d != null) onChanged(d);
                 }
@@ -357,11 +370,14 @@ class _NewInvoiceDialogState extends ConsumerState<_NewInvoiceDialog> {
           onPressed: _busy ? null : () => Navigator.pop(context),
           child: Text(l.cancel),
         ),
-        TutorialTarget(id: 'inv-form-save', child: FilledButton(
-          key: const ValueKey('inv-save'),
-          onPressed: _busy ? null : _save,
-          child: Text(l.save),
-        )),
+        TutorialTarget(
+          id: 'inv-form-save',
+          child: FilledButton(
+            key: const ValueKey('inv-save'),
+            onPressed: _busy ? null : _save,
+            child: Text(l.save),
+          ),
+        ),
       ],
     );
   }

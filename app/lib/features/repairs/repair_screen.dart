@@ -58,7 +58,8 @@ class _RepairScreenState extends ConsumerState<RepairScreen> {
     }
   }
 
-  Future<void> _run(
+  /// Runs [action] with the busy state; true when it succeeded.
+  Future<bool> _run(
     Future<RepairDetail> Function() action, {
     String? success,
   }) async {
@@ -71,6 +72,7 @@ class _RepairScreenState extends ConsumerState<RepairScreen> {
     );
     if (mounted) setState(() => _busy = false);
     if (ok && d != null && mounted) setState(() => _d = d);
+    return ok;
   }
 
   Future<void> _status(String status, {bool askNote = false}) async {
@@ -108,13 +110,14 @@ class _RepairScreenState extends ConsumerState<RepairScreen> {
 
   Future<void> _addNote() async {
     if (_note.text.trim().isEmpty) return;
-    await _run(
+    final ok = await _run(
       () => _repairs.addRepairNote(
         id: widget.id,
         body: RepairNoteInput(note: _note.text.trim()),
       ),
     );
-    _note.clear();
+    // A failed save keeps the text, so it can be sent again.
+    if (ok && mounted) _note.clear();
   }
 
   Future<void> _addPhotos(List<PickedPhoto> photos) async {

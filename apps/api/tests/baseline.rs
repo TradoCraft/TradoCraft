@@ -848,6 +848,46 @@ async fn values_are_validated_against_the_type_definitions(db: PgPool) {
     assert_eq!(u["values"], json!({ "motion": "volteo" }));
     assert_eq!(u["name"], "Big");
     assert_eq!(u["quantity"], 3);
+
+    // An edit made from an older version is refused instead of overwriting the newer one.
+    let version = u["version"].as_i64().unwrap();
+    let (status, u) = api(&app, SALES, Method::PUT, &item_url(OPP, &id),
+        Some(json!({ "quantity": 4, "name": "Big", "values": { "motion": "volteo" }, "expected_version": version }))).await;
+    assert_eq!(status, StatusCode::OK, "{u}");
+    assert_eq!(u["version"].as_i64().unwrap(), version + 1);
+    let (status, r) = api(
+        &app,
+        SALES,
+        Method::PUT,
+        &item_url(OPP, &id),
+        Some(json!({ "quantity": 5, "values": {}, "expected_version": version })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+    assert_eq!(r["code"], "record_changed");
+    assert_eq!(tree(&app, OPP).await[0]["quantity"], 4);
+    // An item that is gone (a re-import gives the imported items new ids) is a stale edit too
+    // when the editor names the version it saw; without one it stays a plain 404.
+    let gone = "00000000-0000-4000-8000-0000000000ab";
+    let (status, r) = api(
+        &app,
+        SALES,
+        Method::PUT,
+        &item_url(OPP, gone),
+        Some(json!({ "quantity": 5, "values": {}, "expected_version": 1 })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+    assert_eq!(r["code"], "record_changed");
+    let (status, r) = api(
+        &app,
+        SALES,
+        Method::PUT,
+        &item_url(OPP, gone),
+        Some(json!({ "quantity": 5, "values": {} })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{r}");
     let (status, r) = api(
         &app,
         SALES,

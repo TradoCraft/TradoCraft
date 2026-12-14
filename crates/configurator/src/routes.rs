@@ -1299,16 +1299,19 @@ async fn quote_configuration(
 ) -> AppResult<(StatusCode, Json<ConfiguredImportResult>)> {
     user.require(Permission::ConfiguratorUse)?;
     user.require(Permission::QuotationsWrite)?;
-    let mut conn = state.db.acquire().await?;
-    let c = load_configuration(&mut conn, user.company_id, id, false).await?;
-    let r = store::load_revision(&mut conn, user.company_id, c.revision_id, false).await?;
+    // The configuration stays locked until the result and the quotation link are saved: an edit
+    // committing in between would leave the row with new inputs next to the result (and the
+    // quotation) of the old ones. Edits and other quotes of it wait; the import itself runs in
+    // its own transaction and does not touch this row.
+    let mut tx = state.db.begin().await?;
+    let c = load_configuration(&mut tx, user.company_id, id, true).await?;
+    let r = store::load_revision(&mut tx, user.company_id, c.revision_id, false).await?;
     let Some(customer_id) = c.customer_id else {
         return Err(AppError::Validation(
             "choose a customer before making a quotation".into(),
         ));
     };
-    let result = evaluate_row(&mut conn, user.company_id, &r, &c.inputs).await?;
-    drop(conn);
+    let result = evaluate_row(&mut tx, user.company_id, &r, &c.inputs).await?;
     let errors: Vec<&str> = result
         .issues
         .iter()
@@ -1369,7 +1372,6 @@ async fn quote_configuration(
         "updated",
         None,
     );
-    let mut tx = state.db.begin().await?;
     sqlx::query("UPDATE configurator.configurations SET quotation_id = $2, result = $3, updated_at = now() WHERE id = $1")
         .bind(id)
         .bind(imported.quotation.id)

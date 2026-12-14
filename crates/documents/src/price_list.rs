@@ -105,7 +105,10 @@ fn sheet_name(title: &str) -> String {
         .filter(|c| !"[]:*?/\\".contains(*c))
         .take(31)
         .collect();
-    cleaned.trim().trim_matches('\'').trim().to_string()
+    // Spaces and apostrophes together: stripping one can expose the other (`' 'Q1' '`).
+    cleaned
+        .trim_matches(|c: char| c == '\'' || c.is_whitespace())
+        .to_string()
 }
 
 /// Renders the price list as an Excel workbook: one sheet, group titles as rows.
@@ -113,8 +116,10 @@ pub fn render_xlsx(doc: &PriceListDoc) -> Result<Vec<u8>, XlsxError> {
     let mut wb = Workbook::new();
     let ws = wb.add_worksheet();
     let sheet = sheet_name(&doc.title);
-    if !sheet.is_empty() {
-        ws.set_name(&sheet)?;
+    // A title the library still refuses (a reserved name such as "History") keeps the default
+    // sheet name rather than failing the export.
+    if !sheet.is_empty() && ws.set_name(&sheet).is_err() {
+        ws.set_name("Sheet1")?;
     }
     let bold = Format::new().set_bold();
     let right = Format::new().set_align(rust_xlsxwriter::FormatAlign::Right);
@@ -251,6 +256,12 @@ mod tests {
         d.title = "'Prijslijst 2027'".into();
         assert!(render_xlsx(&d).is_ok());
         d.title = "''".into();
+        assert!(render_xlsx(&d).is_ok());
+        assert_eq!(sheet_name("' 'Q1' '"), "Q1");
+        assert_eq!(sheet_name(" ' ' "), "");
+        d.title = "' 'Q1' '".into();
+        assert!(render_xlsx(&d).is_ok());
+        d.title = "History".into();
         assert!(render_xlsx(&d).is_ok());
     }
 }

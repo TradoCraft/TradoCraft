@@ -20,6 +20,7 @@ class BaselineItem {
     required this.typeCode,
     required this.updatedAt,
     required this.values,
+    required this.version,
     this.importSource,
     this.name,
     this.parentId,
@@ -50,6 +51,9 @@ class BaselineItem {
 
   /// Attribute values keyed by attribute definition key.
   final dynamic values;
+
+  /// Raised by every update of the item; send it back as `expected_version` (ADR 0073).
+  final int version;
 
   Map<String, Object?> toJson() => _$BaselineItemToJson(this);
 }

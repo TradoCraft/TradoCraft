@@ -168,6 +168,10 @@ abstract class PortalClient {
     @Body() required SessionInput body,
   });
 
+  /// Signs out everywhere: every open session of this contact stops working, this one included.
+  @DELETE('/api/v1/portal/sessions')
+  Future<void> endAllSessions();
+
   @GET('/api/v1/portal/tickets')
   Future<List<PortalTicket>> listPortalTickets();
 

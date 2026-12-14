@@ -1799,6 +1799,15 @@
     }
   },
   "kbNoArticles": "No articles found.",
+  "kbAppLanguage": "{language} (app language)",
+  "@kbAppLanguage": {
+    "description": "The default language choice of the article list, when the same language is also chosen explicitly.",
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
   "kbNoCategory": "No category",
   "kbMainCategory": "Main category",
   "kbSortOrder": "Sort order",
@@ -4027,8 +4036,17 @@
   },
   "purchReceiveNothing": "Enter a quantity for at least one line.",
   "purchReceiveLocationNeeded": "Choose a destination location.",
+  "purchReceiveUnsettled": "The receipt may have been booked. Book again to send the same receipt; it is not booked twice.",
   "purchReceiptBooked": "Goods receipt {number} booked.",
   "@purchReceiptBooked": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "purchReceiptBookedAsFirstSent": "Goods receipt {number} was booked as first sent; the changes made since were not booked.",
+  "@purchReceiptBookedAsFirstSent": {
     "placeholders": {
       "number": {
         "type": "String"
@@ -7081,5 +7099,16 @@
   "tplDocReport": "Report",
   "tplDocServiceReport": "Field service report",
   "tplPreviewSaved": "Saved as {file}: a preview with sample data. Nothing was stored.",
-  "@tplPreviewSaved": {"placeholders": {"file": {"type": "String"}}}
+  "@tplPreviewSaved": {"placeholders": {"file": {"type": "String"}}},
+  "loginErrInsecure": "An access token is not sent over an unencrypted connection to another computer. Use an https:// address (plain http is only allowed for localhost).",
+  "portalSignOutNotForgotten": "You are signed out, but this device could not forget the sign-in. It may come back after a restart; clear the site data of this browser to be sure.",
+  "portalSessionEnded": "Your session has ended: you are signed out after an hour without activity, and after a day at most. Request a new login link to continue.",
+  "portalSignOutEverywhere": "Sign out everywhere",
+  "portalSignOutEverywhereHelp": "Signed in on a device you no longer use? This signs you out on every device and browser, this one included.",
+  "signOutNotForgotten": "You are signed out, but this device could not forget the sign-in. It may come back the next time the app starts.",
+  "baselineItemChangedElsewhere": "Someone else changed this item meanwhile. Close this window to see their change, then make yours again.",
+  "plGenCancelled": "not saved (cancelled)",
+  "cbSavedNotRefreshed": "Saved. The list could not be refreshed: {error}",
+  "@cbSavedNotRefreshed": {"placeholders": {"error": {"type": "String"}}},
+  "rsDayOfMonthInvalid": "Enter a day of the month from 1 to 28."
 }

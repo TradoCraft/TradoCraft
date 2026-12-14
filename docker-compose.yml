@@ -39,6 +39,8 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://tradocraft:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db/tradocraft
+      # The role the API grants the portal server its rights to (ADR 0110).
+      PORTAL_DB_ROLE: ${PORTAL_DB_ROLE:-tradocraft_portal}
       AUTH_MODE: dev            # never on a reachable server; use oidc in production
       # Inside the container the API binds 0.0.0.0, which dev auth only accepts when
       # acknowledged. This is safe solely because the port above is published on loopback.
@@ -81,6 +83,10 @@ services:
     restart: on-failure         # until the API has migrated and seeded an empty database
     environment:
       DATABASE_URL: postgresql://tradocraft:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db/tradocraft
+      # Its own database role, so a flaw here cannot reach staff data (ADR 0110). Create it once
+      # (CREATE ROLE tradocraft_portal LOGIN PASSWORD '...') and restart the API, which grants it
+      # its rights; then set this in .env. Left empty, the server uses DATABASE_URL and warns.
+      PORTAL_DATABASE_URL: ${PORTAL_DATABASE_URL:-}
       PORTAL_BIND_ADDR: 0.0.0.0:8090
       # Browser origins that are answered. Left out: the companies' portal_url (the demo
       # company's is http://localhost:8081).

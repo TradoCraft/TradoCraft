@@ -12,7 +12,8 @@ Services: **API** = `tradocraft-api`, **portal** = `tradocraft-portal-api`, **wo
 |---|---|---|---|---|
 | `POSTGRES_PASSWORD` | Password of the `tradocraft` role. Read by Docker Compose only (it also builds `DATABASE_URL`). Letters and digits: it is part of a URL. Takes effect only when the `pgdata` volume is first created. | none | Compose, `db` | yes, Compose refuses to start without it |
 | `DATABASE_URL` | `postgresql://tradocraft:<password>@host/tradocraft` | none | API, worker, portal (fallback) | yes |
-| `PORTAL_DATABASE_URL` | Own connection string of the portal server, for example a role with fewer rights | `DATABASE_URL` | portal | no |
+| `PORTAL_DATABASE_URL` | Own connection string of the portal server; point it at the portal role (`PORTAL_DB_ROLE`) | `DATABASE_URL` | portal | no, but recommended |
+| `PORTAL_DB_ROLE` | Database role the API grants the portal's rights to after its migrations, if the role exists. Create it yourself (`CREATE ROLE ... LOGIN PASSWORD ...`). At most 63 characters: lowercase letters, digits and `_`, starting with a letter or `_`; any other name stops the API at start. | `tradocraft_portal` | API | no |
 | `PORTAL_DB_MAX_CONNECTIONS` | Connection pool size of the portal server | 5 | portal | no |
 
 ## Sign-in and security

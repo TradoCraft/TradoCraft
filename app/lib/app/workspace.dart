@@ -101,22 +101,26 @@ class WorkspaceNotifier extends Notifier<WorkspaceState> {
         return;
       }
       final json = jsonDecode(raw) as Map<String, dynamic>;
-      final tabs = <WorkTab>[
-        for (final t in (json['tabs'] as List? ?? const []))
-          if (t is Map &&
-              t['l'] is String &&
-              isDetailLocation(t['l'] as String))
-            WorkTab(
-              id: _next++,
-              location: t['l'] as String,
-              title: t['t'] as String?,
-            ),
-      ];
+      final saved = json['tabs'] as List? ?? const [];
       final a = json['active'];
-      state = WorkspaceState(
-        tabs: tabs,
-        active: a is int && a >= 0 && a < tabs.length ? tabs[a].id : null,
-      );
+      // The saved index counts the unfiltered list: resolve it before dropping invalid entries.
+      int? active;
+      final tabs = <WorkTab>[];
+      for (var i = 0; i < saved.length; i++) {
+        final t = saved[i];
+        if (t is Map &&
+            t['l'] is String &&
+            isDetailLocation(t['l'] as String)) {
+          final tab = WorkTab(
+            id: _next++,
+            location: t['l'] as String,
+            title: t['t'] as String?,
+          );
+          tabs.add(tab);
+          if (i == a) active = tab.id;
+        }
+      }
+      state = WorkspaceState(tabs: tabs, active: active);
     } catch (_) {
       // An unreadable list of tabs is not worth an error: start without tabs.
     }
@@ -339,6 +343,8 @@ class TabScope extends InheritedWidget {
 /// Detail prefixes whose section list lives under another path (`/suppliers/..` is in Purchasing).
 const _sectionOfPrefix = {
   'suppliers': 'purchasing',
+  'purchase-orders': 'purchasing',
+  'goods-receipts': 'purchasing',
   'supplier-invoices': 'finance',
 };
 
@@ -919,10 +925,19 @@ class WorkspaceMenuButton extends ConsumerWidget {
 /// background), and offers "open in new tab" on right-click or long press. A plain click is left
 /// to the row.
 class OpenInTab extends ConsumerWidget {
-  const OpenInTab({super.key, required this.location, required this.child});
+  const OpenInTab({
+    super.key,
+    required this.location,
+    required this.child,
+    this.onOpen,
+  });
 
   final String? location;
   final Widget child;
+
+  /// Called just before this widget opens [location] in a tab (a middle-click or the menu's
+  /// "open in new tab"); not for a dismissed menu, nor for the row's own plain click.
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -943,7 +958,10 @@ class OpenInTab extends ConsumerWidget {
           PopupMenuItem(value: true, child: Text(context.l10n.openInNewTab)),
         ],
       );
-      if (v == true) n.open(loc, focus: false);
+      if (v == true) {
+        onOpen?.call();
+        n.open(loc, focus: false);
+      }
     }
 
     return Listener(
@@ -951,6 +969,7 @@ class OpenInTab extends ConsumerWidget {
       onPointerDown: (e) {
         if (e.kind == PointerDeviceKind.mouse &&
             e.buttons == kMiddleMouseButton) {
+          onOpen?.call();
           n.open(loc, focus: false);
         } else if (e.buttons == kPrimaryButton &&
             (HardwareKeyboard.instance.isControlPressed ||

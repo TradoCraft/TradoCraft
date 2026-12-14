@@ -107,7 +107,10 @@ Future<void> _app(
       child: MaterialApp.router(
         routerConfig: router,
         locale: const Locale('en'),
-        localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
       ),
     ),
@@ -151,9 +154,7 @@ void main() {
     expect(find.text('MOT-1 · Stale price item'), findsNothing);
   });
 
-  testWidgets('lists suppliers (first segment), filters', (
-    tester,
-  ) async {
+  testWidgets('lists suppliers (first segment), filters', (tester) async {
     // The search is the server's (ignoring case and accents, ADR 0057): the stand-in filters by
     // the `q` it was sent, like the API does.
     late final FakeHttp http;
@@ -162,9 +163,11 @@ void main() {
       'GET /api/v1/suppliers': (_) {
         final q = (http.queries.last['q'] as String?)?.toLowerCase();
         return [
-          _supplier(),
-          _supplier(id: 's2', name: 'Bolt Works', code: 'SUP-002'),
-        ].where((s) => q == null || '${s['name']}'.toLowerCase().contains(q)).toList();
+              _supplier(),
+              _supplier(id: 's2', name: 'Bolt Works', code: 'SUP-002'),
+            ]
+            .where((s) => q == null || '${s['name']}'.toLowerCase().contains(q))
+            .toList();
       },
     });
     await _app(tester, http, initial: '/purchasing');
@@ -181,7 +184,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Acme Motors'), findsNothing);
     expect(find.text('Bolt Works'), findsOneWidget);
-    expect(http.queries.last['q'], 'bolt', reason: 'the search goes to the server');
+    expect(
+      http.queries.last['q'],
+      'bolt',
+      reason: 'the search goes to the server',
+    );
     expect(http.queries.first['q'], isNull, reason: 'no search, no parameter');
 
     await tester.tap(find.byKey(const ValueKey('suppliers-active-only')));
@@ -650,7 +657,10 @@ void main() {
           child: MaterialApp.router(
             routerConfig: router,
             locale: const Locale('en'),
-            localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+            localizationsDelegates: [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
             supportedLocales: AppLocalizations.supportedLocales,
           ),
         ),
@@ -785,5 +795,7 @@ void main() {
   test('a supplier detail falls back to the purchasing section', () {
     expect(sectionOfDetail('/suppliers/s1'), '/purchasing');
     expect(sectionOfDetail('/orders/o1'), '/orders');
+    expect(sectionOfDetail('/purchase-orders/p1'), '/purchasing');
+    expect(sectionOfDetail('/goods-receipts/g1'), '/purchasing');
   });
 }

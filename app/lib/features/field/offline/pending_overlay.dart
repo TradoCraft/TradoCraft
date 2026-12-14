@@ -94,3 +94,32 @@ JobDetail applyPending(
   job['tasks_done'] = tasks.where((t) => t['done'] == true).length;
   return JobDetail.fromJson(m);
 }
+
+/// A job of the list as the technician has left it: the status and task counts of [server] with
+/// the queued changes of that job applied, so the list agrees with the job screen
+/// ([applyPending]). The list has no tasks of its own, so a queued tick counts as one more task
+/// done and a queued untick as one fewer.
+Job applyPendingToJob(Job server, Iterable<QueuedOp> ops) {
+  final list = ops.where((o) => o.jobId == server.id).toList();
+  if (list.isEmpty) return server;
+  final job = jsonDecode(jsonEncode(server)) as Map<String, dynamic>;
+  var total = (job['tasks_total'] as num).toInt();
+  var done = (job['tasks_done'] as num).toInt();
+  for (final o in list) {
+    switch (o.type) {
+      case OpType.start:
+        if (job['status'] == 'planned') job['status'] = 'in_progress';
+      case OpType.complete:
+        job['status'] = 'completed';
+      case OpType.taskAdd:
+        total++;
+      case OpType.taskDone:
+        done += o.payload['done'] == true ? 1 : -1;
+      default:
+        break;
+    }
+  }
+  job['tasks_total'] = total;
+  job['tasks_done'] = done.clamp(0, total);
+  return Job.fromJson(job);
+}

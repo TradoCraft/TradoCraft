@@ -159,7 +159,10 @@ Future<void> _app(
       child: MaterialApp.router(
         routerConfig: router,
         locale: const Locale('en'),
-        localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
       ),
     ),
@@ -401,6 +404,67 @@ void main() {
     expect(line['quantity'], '12');
     expect(find.text('Urgent'), findsOneWidget);
     expect(find.byKey(const ValueKey('po-save')), findsNothing);
+    expect(body.containsKey('clear_expected_delivery_date'), isFalse);
+  });
+
+  testWidgets('a cleared date stays cleared when the quantity changes', (
+    tester,
+  ) async {
+    final http = FakeHttp({
+      'GET /api/v1/me': (_) => meJson(['purchasing.read', 'purchasing.write']),
+      'GET /api/v1/suppliers': (_) => [_supplier()],
+      'GET /api/v1/purchase-orders': (_) => <Object?>[],
+      'GET /api/v1/suppliers/s1/products': (_) => [_price()],
+      'GET /api/v1/products': (_) => _productList(),
+      'POST /api/v1/purchase-orders': (_) => _po(id: 'po9'),
+      'GET /api/v1/purchase-orders/po9': (_) => _po(id: 'po9'),
+    });
+    await _app(tester, http, initial: '/purchasing');
+    await _openOrdersSegment(tester);
+    await tester.tap(find.text('New purchase order'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey('po-supplier')),
+        matching: find.byType(TextField),
+      ),
+      'acme',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('SUP-001 · Acme Motors').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('po-goods-check-p1')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Expected delivery:'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('po-expected-date-clear')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('po-goods-qty-p1')), '10');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('po-expected-date-clear')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('po-save')));
+    await tester.pumpAndSettle();
+    final body = http.bodies['POST /api/v1/purchase-orders']! as Map;
+    expect(body['expected_delivery_date'], isNull);
+  });
+
+  testWidgets('clearing the expected date removes it on save', (tester) async {
+    final http = FakeHttp({
+      ..._detailRoutes(['purchasing.read', 'purchasing.write'], _po),
+      'PUT /api/v1/purchase-orders/po1': (b) => _po(),
+    });
+    await _app(tester, http, initial: '/purchase-orders/po1');
+    await tester.tap(find.byKey(const ValueKey('po-edit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('po-expected-date-clear')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('po-expected-date-clear')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('po-save')));
+    await tester.pumpAndSettle();
+    final body = http.bodies['PUT /api/v1/purchase-orders/po1']! as Map;
+    expect(body['clear_expected_delivery_date'], isTrue);
+    expect(body.containsKey('expected_delivery_date'), isFalse);
   });
 
   testWidgets('approve is hidden without the approve right', (tester) async {
@@ -516,7 +580,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('en'),
-        localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
           builder: (context) {

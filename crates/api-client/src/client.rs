@@ -24,6 +24,10 @@ use crate::error::{ApiError, ErrorBody};
 #[derive(Debug, Clone)]
 pub struct Client {
     http: reqwest::Client,
+    /// Sends the requests that carry a credential in their body; see
+    /// [`Client::with_no_redirect_http_client`].
+    #[cfg(not(target_arch = "wasm32"))]
+    no_redirect_http: Option<reqwest::Client>,
     session: Session,
 }
 
@@ -35,15 +39,31 @@ impl Client {
 
     /// Creates a client configured from an existing [`Session`].
     pub fn from_session(session: Session) -> Self {
+        Self::with_http_client(reqwest::Client::new(), session)
+    }
+
+    /// Creates a client using a caller-provided `reqwest::Client`.
+    ///
+    /// On native targets the requests that carry a credential in their body (portal session
+    /// exchange, setup token, identity-provider test) never follow redirects, so they cannot use
+    /// `http` unless it was built that way: pass a matching client without redirects through
+    /// [`Client::with_no_redirect_http_client`] when they need the same proxy, roots or timeouts.
+    pub fn with_http_client(http: reqwest::Client, session: Session) -> Self {
         Self {
-            http: reqwest::Client::new(),
+            http,
+            #[cfg(not(target_arch = "wasm32"))]
+            no_redirect_http: None,
             session,
         }
     }
 
-    /// Creates a client using a caller-provided `reqwest::Client`.
-    pub fn with_http_client(http: reqwest::Client, session: Session) -> Self {
-        Self { http, session }
+    /// Uses `http` for the requests that carry a credential in their body. It must be built with
+    /// `reqwest::redirect::Policy::none()`, so such a request is never replayed at a redirect
+    /// target. Without one those requests use a default client without redirects.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn with_no_redirect_http_client(mut self, http: reqwest::Client) -> Self {
+        self.no_redirect_http = Some(http);
+        self
     }
 
     /// Returns a clone of this client bound to a different [`Session`], reusing the underlying
@@ -51,6 +71,8 @@ impl Client {
     pub fn with_session(&self, session: Session) -> Self {
         Self {
             http: self.http.clone(),
+            #[cfg(not(target_arch = "wasm32"))]
+            no_redirect_http: self.no_redirect_http.clone(),
             session,
         }
     }
@@ -69,7 +91,9 @@ impl Client {
     ///
     /// Rejects empty or malformed `base_url` values with [`ApiError::InvalidConfig`] so callers
     /// never construct relative URLs that `reqwest` cannot parse on native or `wasm32`.
-    /// A base path is retained for deployments behind a reverse proxy.
+    /// A base path is retained for deployments behind a reverse proxy. A `.` or `..` path segment
+    /// (also percent-encoded) is rejected: URL parsing would resolve it and send the request to
+    /// another endpoint than the one named.
     pub fn url(&self, path: &str) -> Result<String, ApiError> {
         let base = self.session.base_url.trim();
         if base.is_empty() {
@@ -90,6 +114,12 @@ impl Client {
             ));
         }
         let trimmed = path.trim_start_matches('/');
+        let path_only = trimmed.split(['?', '#']).next().unwrap_or_default();
+        if path_only.split('/').any(is_dot_segment) {
+            return Err(ApiError::InvalidConfig(
+                "a path value cannot be '.' or '..'".into(),
+            ));
+        }
         Ok(format!(
             "{}/{trimmed}",
             parsed.as_str().trim_end_matches('/')
@@ -462,7 +492,6 @@ impl Client {
     }
 
     /// A request containing a credential in the body must never be replayed at a redirect.
-    #[cfg(not(target_arch = "wasm32"))]
     pub(crate) async fn post_json_without_redirect<B, T>(
         &self,
         path: &str,
@@ -472,18 +501,53 @@ impl Client {
         B: Serialize + ?Sized,
         T: DeserializeOwned,
     {
-        let client = reqwest::Client::builder()
-            .redirect(reqwest::redirect::Policy::none())
-            .build()?;
-        self.send_json(client.post(self.url(path)?).json(body))
-            .await
+        self.post_json_no_redirect(path, body, false).await
     }
 
-    #[cfg(target_arch = "wasm32")]
-    pub(crate) async fn post_json_without_redirect<B, T>(
+    /// [`Client::post_json_without_redirect`] with the session's credentials, for an
+    /// authenticated request that also carries a secret in its body.
+    pub(crate) async fn post_json_authenticated_without_redirect<B, T>(
         &self,
         path: &str,
         body: &B,
+    ) -> Result<T, ApiError>
+    where
+        B: Serialize + ?Sized,
+        T: DeserializeOwned,
+    {
+        self.post_json_no_redirect(path, body, true).await
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    async fn post_json_no_redirect<B, T>(
+        &self,
+        path: &str,
+        body: &B,
+        authenticated: bool,
+    ) -> Result<T, ApiError>
+    where
+        B: Serialize + ?Sized,
+        T: DeserializeOwned,
+    {
+        let client = match &self.no_redirect_http {
+            Some(client) => client.clone(),
+            None => reqwest::Client::builder()
+                .redirect(reqwest::redirect::Policy::none())
+                .build()?,
+        };
+        let mut req = client.post(self.url(path)?).json(body);
+        if authenticated {
+            req = self.apply_headers(req)?;
+        }
+        self.send_json(req).await
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    async fn post_json_no_redirect<B, T>(
+        &self,
+        path: &str,
+        body: &B,
+        authenticated: bool,
     ) -> Result<T, ApiError>
     where
         B: Serialize + ?Sized,
@@ -509,6 +573,11 @@ impl Client {
             .headers()
             .set("content-type", "application/json")
             .map_err(fail)?;
+        if authenticated {
+            for (name, value) in self.session_headers()? {
+                request.headers().set(name, &value).map_err(fail)?;
+            }
+        }
         let window = web_sys::window().ok_or_else(|| fail(JsValue::UNDEFINED))?;
         let response = JsFuture::from(window.fetch_with_request(&request))
             .await
@@ -567,6 +636,29 @@ impl Client {
         Ok(req)
     }
 
+    /// The headers [`Client::apply_headers`] adds, for a request built without `reqwest`.
+    #[cfg(target_arch = "wasm32")]
+    fn session_headers(&self) -> Result<Vec<(&'static str, String)>, ApiError> {
+        let mut headers = Vec::new();
+        if let Some(auth) = &self.session.auth {
+            match auth {
+                Auth::DevUser(email) if !email.trim().is_empty() => {
+                    self.validate_secret_base_url("development identity")?;
+                    headers.push((DEV_USER_HEADER, email.trim().to_string()));
+                }
+                Auth::BearerToken(token) if !token.trim().is_empty() => {
+                    validate_secret_transport(&self.session.base_url, "bearer credentials")?;
+                    headers.push(("authorization", format!("Bearer {}", token.trim())));
+                }
+                _ => {}
+            }
+        }
+        if let Some(company_id) = self.session.company_id {
+            headers.push((COMPANY_HEADER, company_id.to_string()));
+        }
+        Ok(headers)
+    }
+
     async fn send_checked(&self, req: reqwest::RequestBuilder) -> Result<String, ApiError> {
         let resp = req.send().await?;
         let status = resp.status().as_u16();
@@ -618,6 +710,14 @@ fn validate_secret_transport(base_url: &str, secret_label: &str) -> Result<(), A
              are permitted for local development)"
         ))),
     }
+}
+
+/// True for a path segment that URL parsing resolves (`.`, `..`, also percent-encoded).
+fn is_dot_segment(segment: &str) -> bool {
+    matches!(
+        segment.to_ascii_lowercase().as_str(),
+        "." | ".." | "%2e" | ".%2e" | "%2e." | "%2e%2e"
+    )
 }
 
 fn is_loopback_host(host: &str) -> bool {
@@ -675,6 +775,37 @@ mod tests {
         let empty_base = Client::new("");
         let err = empty_base.url("/api/v1/me").unwrap_err();
         assert!(matches!(err, ApiError::InvalidConfig(_)));
+    }
+
+    #[test]
+    fn dot_segments_in_a_path_are_rejected() {
+        let client = Client::new("https://example.test/erp/");
+        for path in [
+            "/api/v1/csat/..",
+            "/api/v1/csat/../admin",
+            "/api/v1/csat/.",
+            "/api/v1/csat/%2E%2e/x",
+            "/api/v1/csat/.%2e",
+            "/api/v1/csat/%2e",
+        ] {
+            assert!(
+                matches!(client.url(path), Err(ApiError::InvalidConfig(_))),
+                "{path}"
+            );
+        }
+        assert_eq!(
+            client.url("/api/v1/csat/a..b?next=../x").unwrap(),
+            "https://example.test/erp/api/v1/csat/a..b?next=../x"
+        );
+        assert_eq!(
+            client
+                .url(&format!(
+                    "/api/v1/csat/{}",
+                    crate::customer_details::encode_segment("...")
+                ))
+                .unwrap(),
+            "https://example.test/erp/api/v1/csat/..."
+        );
     }
 
     #[test]
@@ -785,6 +916,59 @@ mod tests {
                 matches!(sign_in_err, ApiError::InvalidConfig(_)),
                 "expected InvalidConfig on sign_in for base '{bad_base}', got {sign_in_err:?}"
             );
+        }
+    }
+
+    #[test]
+    fn identity_sample_token_is_not_sent_over_remote_http() {
+        let anonymous = Client::new("http://example.test");
+        let req = crate::identity::IdentityProviderTest {
+            sample_token: Some("eyJ.sample".into()),
+            ..Default::default()
+        };
+        assert!(matches!(
+            block_on_ready(anonymous.test_identity_provider(&req)),
+            Err(ApiError::InvalidConfig(_))
+        ));
+    }
+
+    #[test]
+    fn blank_credentials_do_not_sign_in() {
+        for auth in [Auth::DevUser("  ".into()), Auth::BearerToken(String::new())] {
+            let mut client = Client::new("http://localhost:8080");
+            let err = block_on_ready(client.sign_in(auth)).unwrap_err();
+            assert!(matches!(err, ApiError::InvalidConfig(_)), "{err:?}");
+            assert!(client.session().auth.is_none());
+        }
+    }
+
+    #[test]
+    fn debug_output_redacts_credentials() {
+        let printed = [
+            format!(
+                "{:?}",
+                crate::portal::SessionInput {
+                    token: "link-secret".into()
+                }
+            ),
+            format!(
+                "{:?}",
+                crate::setup::BootstrapRequest {
+                    token: Some("setup-secret".into()),
+                    ..Default::default()
+                }
+            ),
+            format!(
+                "{:?}",
+                crate::identity::IdentityProviderTest {
+                    sample_token: Some("sample-secret".into()),
+                    ..Default::default()
+                }
+            ),
+        ];
+        for text in printed {
+            assert!(!text.contains("secret"), "{text}");
+            assert!(text.contains("[redacted]"), "{text}");
         }
     }
 }

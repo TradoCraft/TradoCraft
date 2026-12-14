@@ -10072,7 +10072,19 @@
         "tags": [
           "field"
         ],
+        "summary": "Creates a job. An appointment with technicians is checked like on the planning board: a\ndouble booking or an absence is a 409 unless `force=true`.",
         "operationId": "create_job",
+        "parameters": [
+          {
+            "name": "force",
+            "in": "query",
+            "description": "Save although the appointment conflicts with another job of a technician or an absence.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -10096,6 +10108,16 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -10161,6 +10183,7 @@
         "tags": [
           "field"
         ],
+        "summary": "Changes a job. A changed appointment or technicians of an open job are checked like on the\nplanning board: a double booking or an absence is a 409 unless `force=true`. The customer\ncannot change once they signed (or declined to sign) or the service report was sent (409).",
         "operationId": "update_job",
         "parameters": [
           {
@@ -10170,6 +10193,15 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "force",
+            "in": "query",
+            "description": "Save although the appointment conflicts with another job of a technician or an absence.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -10196,6 +10228,36 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/json": {
                 "schema": {
@@ -10698,7 +10760,7 @@
         "tags": [
           "field"
         ],
-        "summary": "Takes a completed or cancelled job back into work (planners only).",
+        "summary": "Takes a completed or cancelled job back into work (planners only). The customer's signature\n(or refusal) and the record of the sent report are dropped: they covered the work done until\nthen, and the customer signs again for the job as finished later. The audit log keeps both.",
         "operationId": "reopen_job",
         "parameters": [
           {
@@ -18767,6 +18829,16 @@
               }
             }
           },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Unprocessable Entity",
             "content": {
@@ -23076,6 +23148,28 @@
         "security": [
           {}
         ]
+      },
+      "delete": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Signs out everywhere: every open session of this contact stops working, this one included.",
+        "operationId": "end_all_sessions",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/portal/tickets": {
@@ -31084,6 +31178,16 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "description": "Retry of a receipt that was already booked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoodsReceiptDetail"
+                }
+              }
+            }
+          },
           "201": {
             "description": "Created",
             "content": {
@@ -32227,6 +32331,26 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -32681,7 +32805,7 @@
         "tags": [
           "repairs"
         ],
-        "summary": "Links the repair to a serial unit (or unlinks it) and reruns the warranty lookup. Fills the\nproduct and serial number of the repair from the unit when they are empty.",
+        "summary": "Links the repair to a serial unit (or unlinks it) and reruns the warranty lookup. Fills the\nproduct and serial number of the repair from the unit when they are empty. The unit must be\nof the repair's customer or of nobody (422); a shipped or cancelled repair is a 409.",
         "operationId": "set_repair_serial_unit",
         "parameters": [
           {
@@ -32727,6 +32851,16 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -32999,7 +33133,7 @@
         "tags": [
           "repairs"
         ],
-        "summary": "Runs the warranty lookup again (after the serial unit's warranty date was filled in).",
+        "summary": "Runs the warranty lookup again (after the serial unit's warranty date was filled in). Not on a\nshipped or cancelled repair (409).",
         "operationId": "recheck_repair_warranty",
         "parameters": [
           {
@@ -33035,6 +33169,16 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -34875,6 +35019,19 @@
                 "string",
                 "null"
               ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "At most this many suppliers (1 to 500); all of them when omitted.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
             }
           }
         ],
@@ -40303,6 +40460,7 @@
           "sort_order",
           "created_at",
           "updated_at",
+          "version",
           "children"
         ],
         "properties": {
@@ -40358,6 +40516,11 @@
           "values": {
             "type": "object",
             "description": "Attribute values keyed by attribute definition key."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Raised by every update of the item; send it back as `expected_version` (ADR 0073)."
           }
         }
       },
@@ -40508,6 +40671,14 @@
         "type": "object",
         "description": "Replaces an item: what is not sent falls back to its default (no parent, no name, quantity 1,\nno values); only `sort_order` keeps its stored value when omitted. The type cannot change.",
         "properties": {
+          "expected_version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The `version` the edit was based on; a stale value is refused with 409 `record_changed`\n(ADR 0073). Omit to overwrite unchecked."
+          },
           "name": {
             "type": [
               "string",
@@ -40883,7 +41054,8 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BoardTechnician"
-            }
+            },
+            "description": "Users with the technician role, then anyone else assigned to a job of the period."
           },
           "to": {
             "type": "string",
@@ -45970,7 +46142,7 @@
               "string",
               "null"
             ],
-            "description": "Stable identifier for errors a client must tell apart (for example `repair_status_changed`);\nabsent for the rest."
+            "description": "Stable identifier for errors a client must tell apart; absent for the rest.\nFor example `repair_status_changed`, or `retry` for a passing conflict worth sending again."
           },
           "error": {
             "type": "string",
@@ -60081,6 +60253,14 @@
               "null"
             ]
           },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Chosen by the client so that a retry is safe.\nA retry with the id and content of a receipt already booked on this order returns that receipt (200).\nA retry with that id and other content is a 409 with the code `receipt_already_booked`.\nWithout an id every call books a new receipt."
+          },
           "lines": {
             "type": "array",
             "items": {
@@ -61539,7 +61719,8 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "Empty when the caller may not see the report (another user's private report)."
           },
           "send_time": {
             "type": "string",
@@ -66884,6 +67065,10 @@
         "type": "object",
         "description": "Payload to change a draft purchase order.",
         "properties": {
+          "clear_expected_delivery_date": {
+            "type": "boolean",
+            "description": "`true` removes the expected delivery date."
+          },
           "currency": {
             "type": [
               "string",
@@ -66895,7 +67080,8 @@
               "string",
               "null"
             ],
-            "format": "date"
+            "format": "date",
+            "description": "Sets the expected delivery date; omitted or null keeps the current one.\n`clear_expected_delivery_date` removes it."
           },
           "lines": {
             "type": [

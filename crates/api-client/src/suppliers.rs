@@ -534,6 +534,9 @@ pub struct NewPurchaseOrderInput {
 pub struct UpdatePurchaseOrderInput {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expected_delivery_date: Option<NaiveDate>,
+    /// `true` removes the expected delivery date.
+    #[serde(default)]
+    pub clear_expected_delivery_date: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub currency: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -674,6 +677,9 @@ pub struct ReceiveGoodsLineInput {
 /// (OpenAPI schema `ReceiveGoodsInput`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReceiveGoodsInput {
+    /// Client-chosen receipt id: a retry with the same id returns the booked receipt.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<Uuid>,
     pub warehouse_id: Uuid,
     pub location_id: Uuid,
     #[serde(default, skip_serializing_if = "Option::is_none")]

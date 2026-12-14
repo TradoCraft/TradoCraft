@@ -303,7 +303,9 @@ class _MultiZonePriceDialogState extends ConsumerState<_MultiZonePriceDialog> {
     try {
       final products = ref.read(apiProvider).products;
       if (_lastAttemptedZoneId != null) {
-        final existing = await products.listProductPrices(id: widget.product.id);
+        final existing = await products.listProductPrices(
+          id: widget.product.id,
+        );
         final match = entries
             .where((e) => e.$1.id == _lastAttemptedZoneId)
             .firstOrNull;
@@ -592,6 +594,12 @@ class _PriceDialogState extends ConsumerState<_PriceDialog> {
   );
   late DateTime _from = widget.existing.validFrom;
   String? _error;
+
+  @override
+  void dispose() {
+    _price.dispose();
+    super.dispose();
+  }
 
   Future<void> _delete() async {
     try {

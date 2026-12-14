@@ -42,8 +42,9 @@ pub struct ProvisionSpec {
     pub admin_display_name: String,
 }
 
-/// Body of `POST /api/v1/setup/bootstrap` (OpenAPI schema `BootstrapRequest`).
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+/// Body of `POST /api/v1/setup/bootstrap` (OpenAPI schema `BootstrapRequest`). `Debug` leaves
+/// the setup token out.
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BootstrapRequest {
     pub name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -59,6 +60,23 @@ pub struct BootstrapRequest {
     pub admin_display_name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub token: Option<String>,
+}
+
+impl std::fmt::Debug for BootstrapRequest {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("BootstrapRequest")
+            .field("name", &self.name)
+            .field("legal_name", &self.legal_name)
+            .field("vat_number", &self.vat_number)
+            .field("country_code", &self.country_code)
+            .field("currency", &self.currency)
+            .field("default_language", &self.default_language)
+            .field("languages", &self.languages)
+            .field("admin_email", &self.admin_email)
+            .field("admin_display_name", &self.admin_display_name)
+            .field("token", &self.token.as_ref().map(|_| crate::auth::REDACTED))
+            .finish()
+    }
 }
 
 /// The first administrator, as created (OpenAPI schema `AdminSummary`).

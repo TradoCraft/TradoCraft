@@ -313,7 +313,8 @@ class _TeamEditorState extends ConsumerState<TeamEditor> {
       }
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
-      setState(() => _error = errorMessage(e));
+      // The dialog may have been closed while the request ran.
+      if (mounted) setState(() => _error = errorMessage(e));
     }
   }
 

@@ -2049,7 +2049,15 @@ async fn render_price_list(
 ) -> AppResult<Response> {
     user.require(Permission::PriceListsRead)?;
     let mut conn = state.db.acquire().await?;
-    let list = load_list(&mut conn, user.company_id, id).await?;
+    // One snapshot for everything the document is made of (the list and its settings, zones,
+    // export profile, company, logo, groups, items and prices), so a concurrent edit cannot give
+    // a document whose date or chapters disagree with its items. Committed before rendering: no
+    // connection is held while Typst or Excel work.
+    let mut tx = sqlx::Connection::begin(&mut *conn).await?;
+    sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        .execute(&mut *tx)
+        .await?;
+    let list = load_list(&mut tx, user.company_id, id).await?;
     let zone = pick_zone(&list, params.zone_id)?.clone();
     let lang = params
         .lang
@@ -2070,13 +2078,13 @@ async fn render_price_list(
             )))
             .bind(export_id)
             .bind(id)
-            .fetch_optional(&mut *conn)
+            .fetch_optional(&mut *tx)
             .await?
             .ok_or(AppError::NotFound("price list export"))?,
         ),
         None => None,
     };
-    let company = get_company(&mut *conn, user.company_id)
+    let company = get_company(&mut *tx, user.company_id)
         .await
         .map_err(AppError::from)?;
     let chain = language_chain(&lang, &company.default_language, &zone.languages);
@@ -2084,7 +2092,7 @@ async fn render_price_list(
     // The logo is only for the PDF header; a company without one prints without.
     let logo: Option<(String, Vec<u8>)> =
         if matches!(format, RenderFormat::Pdf) && list.settings.0.show_logo {
-            logo::load(&mut conn, user.company_id).await?.map(|l| {
+            logo::load(&mut tx, user.company_id).await?.map(|l| {
                 (
                     format!("logo.{}", logo::extension(&l.content_type)),
                     l.bytes,
@@ -2094,13 +2102,6 @@ async fn render_price_list(
             None
         };
 
-    // One snapshot for everything the document is made of, so a concurrent edit cannot give a
-    // list whose items and chapters disagree. Committed before rendering: no connection is held
-    // while Typst or Excel work.
-    let mut tx = sqlx::Connection::begin(&mut *conn).await?;
-    sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
-        .execute(&mut *tx)
-        .await?;
     let all_groups: Vec<AssembleGroup> = sqlx::query_as::<_, PriceListGroup>(sqlx::AssertSqlSafe(
         format!("{SELECT_GROUP} WHERE g.price_list_id = $1"),
     ))

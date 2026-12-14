@@ -32,6 +32,8 @@ pub struct ListSuppliersParams {
     pub active_only: Option<bool>,
     /// Searches name, code, e-mail address and contact person, ignoring case and accents.
     pub q: Option<String>,
+    /// At most this many suppliers (1 to 500); all of them when omitted.
+    pub limit: Option<i64>,
 }
 
 /// Query filters for listing purchase orders.
@@ -66,6 +68,7 @@ async fn list_suppliers(
         user.company_id,
         params.active_only.unwrap_or(false),
         params.q.as_deref(),
+        params.limit.map(|l| l.clamp(1, 500)),
     )
     .await?;
     Ok(Json(list))
@@ -835,6 +838,7 @@ async fn cancel_order(
     request_body = ReceiveGoodsInput,
     responses(
         (status = 201, body = GoodsReceiptDetail),
+        (status = 200, body = GoodsReceiptDetail, description = "Retry of a receipt that was already booked"),
         (status = 400, body = ErrorBody),
         (status = 422, body = ErrorBody),
         (status = 401, body = ErrorBody),
@@ -851,9 +855,14 @@ async fn receive_goods(
 ) -> AppResult<(StatusCode, Json<GoodsReceiptDetail>)> {
     user.require(Permission::GoodsReceipt)?;
     let mut tx = state.db.begin().await?;
-    let gr = receipts::receive(&mut tx, &user, id, input).await?;
+    let (gr, booked) = receipts::receive(&mut tx, &user, id, input).await?;
     tx.commit().await?;
-    Ok((StatusCode::CREATED, Json(gr)))
+    let status = if booked {
+        StatusCode::CREATED
+    } else {
+        StatusCode::OK
+    };
+    Ok((status, Json(gr)))
 }
 
 #[utoipa::path(

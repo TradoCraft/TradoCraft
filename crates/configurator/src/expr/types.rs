@@ -491,6 +491,19 @@ impl Checker<'_> {
                                 );
                             }
                         }
+                        // The interpreter refuses a lookup that leaves a key out.
+                        let missing: Vec<&str> = i
+                            .keys
+                            .iter()
+                            .filter(|k| !fields.iter().any(|(f, _)| f == *k))
+                            .map(String::as_str)
+                            .collect();
+                        if !missing.is_empty() {
+                            self.error(
+                                format!("this lookup needs key(s) {}", missing.join(", ")),
+                                &args[1],
+                            );
+                        }
                     }
                     _ => {
                         if !matches!(tk, Type::Record(_) | Type::Any) {
@@ -581,6 +594,7 @@ impl Checker<'_> {
                 need_num(self, 0);
                 if args.len() == 2 {
                     need_num(self, 1);
+                    self.check_whole(name, &args[1]);
                     let zero = matches!(args[1].kind, ExprKind::Lit(Value::Int(0)));
                     if !zero {
                         return Type::Dec;
@@ -599,6 +613,7 @@ impl Checker<'_> {
             "pow" => {
                 need_num(self, 0);
                 need_num(self, 1);
+                self.check_whole(name, &args[1]);
                 Type::Dec
             }
             "pi" => Type::Dec,
@@ -614,6 +629,7 @@ impl Checker<'_> {
             }
             "pad" => {
                 need_num(self, 1);
+                self.check_whole(name, &args[1]);
                 Type::Str
             }
             "number" => Type::Dec,
@@ -633,6 +649,8 @@ impl Checker<'_> {
             "range" | "chunks" => {
                 need_num(self, 0);
                 need_num(self, 1);
+                self.check_whole(name, &args[0]);
+                self.check_whole(name, &args[1]);
                 Type::List(Box::new(Type::Int))
             }
             "bins" => {
@@ -644,6 +662,21 @@ impl Checker<'_> {
             }
             "product" => product_type(self.env.purchase_prices()),
             _ => Type::Any,
+        }
+    }
+
+    /// A literal fraction where the interpreter needs a whole number would fail at every
+    /// evaluation, so it is reported while editing. Computed values are left to run time, since a
+    /// decimal like `4.0` counts as whole there.
+    fn check_whole(&mut self, name: &str, a: &Expr) {
+        let lit = match &a.kind {
+            ExprKind::Unary(UnOp::Neg, inner) => &inner.kind,
+            k => k,
+        };
+        if let ExprKind::Lit(Value::Dec(d)) = lit
+            && !d.fract().is_zero()
+        {
+            self.error(format!("{name}() needs a whole number here, found {d}"), a);
         }
     }
 

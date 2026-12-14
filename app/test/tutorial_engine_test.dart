@@ -327,6 +327,13 @@ void main() {
           'h.${base64Url.encode(utf8.encode(jsonEncode({'sub': sub})))}.s';
       expect(tokenSubject(jwt('user-1')), 'user-1');
       expect(tokenSubject('not-a-jwt'), isNull);
+      // Requests of another token user do not count as this session's.
+      String id(String token) => tutorialSessionId(
+        Session(serverUrl: 'http://x', accessToken: token, companyId: 'c'),
+      );
+      expect(id(jwt('u1')), isNot(id(jwt('u2'))));
+      expect(id(jwt('u1')), id(jwt('u1')));
+      expect(id('tok-a'), isNot(id('tok-b')));
       final c = ProviderContainer(
         overrides: [
           initialSessionProvider.overrideWithValue(
@@ -579,28 +586,31 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('Show control leaves the target tappable and restores instructions', (
-      tester,
-    ) async {
-      final c = boot(missions: [spot]);
-      await tester.pumpWidget(_host(c, targets: true));
-      final t = c.read(tutorialProvider.notifier);
-      await tester.runAsync(() => t.ready);
-      await tester.runAsync(() => t.start('spot'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+    testWidgets(
+      'Show control leaves the target tappable and restores instructions',
+      (tester) async {
+        final c = boot(missions: [spot]);
+        await tester.pumpWidget(_host(c, targets: true));
+        final t = c.read(tutorialProvider.notifier);
+        await tester.runAsync(() => t.ready);
+        await tester.runAsync(() => t.start('spot'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
 
-      await tester.tap(find.byKey(const ValueKey('tutorial-show-control')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('tutorial-card')), findsNothing);
-      expect(find.byKey(const ValueKey('tutorial-scrim')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('the-button')));
-      expect(_tapped, 1);
-      await tester.tap(find.byKey(const ValueKey('tutorial-show-instructions')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('tutorial-card')), findsOneWidget);
-      await tester.pumpWidget(const SizedBox());
-    });
+        await tester.tap(find.byKey(const ValueKey('tutorial-show-control')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('tutorial-card')), findsNothing);
+        expect(find.byKey(const ValueKey('tutorial-scrim')), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('the-button')));
+        expect(_tapped, 1);
+        await tester.tap(
+          find.byKey(const ValueKey('tutorial-show-instructions')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('tutorial-card')), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
 
     testWidgets(
       'a missing target falls back to a text-only card with "Take me there"',
@@ -849,7 +859,10 @@ Widget _host(ProviderContainer c, {required bool targets}) {
     child: MaterialApp.router(
       routerConfig: router,
       locale: const Locale('en'),
-      localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+      localizationsDelegates: [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
       supportedLocales: AppLocalizations.supportedLocales,
       builder: (context, child) =>
           TutorialHost(router: router, child: child ?? const SizedBox()),
@@ -905,7 +918,10 @@ Widget _mapApp(ProviderContainer c) {
     child: MaterialApp.router(
       routerConfig: router,
       locale: const Locale('en'),
-      localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+      localizationsDelegates: [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
       supportedLocales: AppLocalizations.supportedLocales,
     ),
   );
@@ -925,7 +941,10 @@ Widget _hostApp(ProviderContainer c) {
     child: MaterialApp.router(
       routerConfig: router,
       locale: const Locale('en'),
-      localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+      localizationsDelegates: [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
       supportedLocales: AppLocalizations.supportedLocales,
       builder: (context, child) =>
           TutorialHost(router: router, child: child ?? const SizedBox()),

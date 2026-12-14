@@ -84,7 +84,7 @@ class _ReceivingPageState extends ConsumerState<ReceivingPage> {
     senderName: _sender.text.trim(),
     carrier: _carrier.text.trim(),
     trackingNumber: _tracking.text.trim(),
-    parcelCount: int.tryParse(_count.text.trim()) ?? 1,
+    parcelCount: _parcelCount ?? 1,
     condition: _condition,
     conditionNote: _conditionNote.text.trim(),
     customerReference: _reference.text.trim(),
@@ -138,9 +138,20 @@ class _ReceivingPageState extends ConsumerState<ReceivingPage> {
     if (mounted) setState(_reload);
   }
 
+  /// The number of parcels typed; 1 when left empty, null when it is not a whole number.
+  int? get _parcelCount {
+    final t = _count.text.trim();
+    return t.isEmpty ? 1 : int.tryParse(t);
+  }
+
   Future<void> _save() async {
-    setState(() => _busy = true);
     final l = context.l10n;
+    if (_parcelCount == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.cfgInvalidNumber)));
+      return;
+    }
+    setState(() => _busy = true);
     final dio = ref.read(dioProvider);
     final api = ref.read(apiProvider);
     PackageDetail? saved;

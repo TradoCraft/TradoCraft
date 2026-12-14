@@ -16,7 +16,10 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
 
-use crate::ledger::{get_or_create_lot, lock_balance, post_move, virtual_location, NewMove};
+use crate::ledger::{
+    get_or_create_lot, lock_balance, lock_balances, post_move, virtual_location, BalanceKey,
+    NewMove,
+};
 
 type ErrorBody = tradocraft_core::error::ErrorBody;
 
@@ -490,9 +493,24 @@ async fn post_count(
     .fetch_all(&mut *tx)
     .await?;
     let adj = virtual_location(&mut tx, user.company_id, "adjustment").await?;
+    // Lock every place and its adjustment balance up front, in the order moves take them, before
+    // reading any: locking line by line and then the shared adjustment balance in `post_move`
+    // could deadlock with a move or another count holding them the other way round.
+    let keys = lines
+        .iter()
+        .flat_map(|&(_, product_id, location_id, lot_id, _)| {
+            [(location_id, true), (adj, false)].map(|(location_id, internal)| BalanceKey {
+                product_id,
+                location_id,
+                lot_id,
+                internal,
+            })
+        })
+        .collect();
+    lock_balances(&mut tx, user.company_id, keys).await?;
     let mut posted = 0;
     for (line_id, product_id, location_id, lot_id, counted) in lines {
-        // Lock the place (creating its balance row when there is none) before reading it.
+        // Already locked above; this reads the quantity.
         let have = lock_balance(&mut tx, user.company_id, product_id, location_id, lot_id).await?;
         sqlx::query("UPDATE inventory.count_lines SET quantity_at_post = $2 WHERE id = $1")
             .bind(line_id)

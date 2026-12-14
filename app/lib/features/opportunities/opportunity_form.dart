@@ -56,7 +56,21 @@ class _OpportunityFormState extends ConsumerState<OpportunityForm> {
   String? _pickedCountry;
   String? _error;
 
+  /// A save is under way: a second click must not create a second opportunity.
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _value.dispose();
+    _probability.dispose();
+    _notes.dispose();
+    _buildingYear.dispose();
+    super.dispose();
+  }
+
   Future<void> _save() async {
+    if (_saving) return;
     final value = _value.text.trim().isEmpty ? '0' : _value.decimal;
     final probability = _probability.text.trim().isEmpty
         ? null
@@ -91,6 +105,7 @@ class _OpportunityFormState extends ConsumerState<OpportunityForm> {
       clearPowerGrid: grid.clear,
       expectedVersion: o?.version,
     );
+    setState(() => _saving = true);
     try {
       final crm = ref.read(apiProvider).crm;
       final saved = o == null
@@ -98,7 +113,13 @@ class _OpportunityFormState extends ConsumerState<OpportunityForm> {
           : await crm.updateOpportunity(id: o!.id, body: body);
       if (mounted) Navigator.pop(context, saved);
     } catch (e) {
-      setState(() => _error = errorMessage(e));
+      // The dialog may have been closed while the request was under way.
+      if (mounted) {
+        setState(() {
+          _error = errorMessage(e);
+          _saving = false;
+        });
+      }
     }
   }
 
@@ -229,7 +250,10 @@ class _OpportunityFormState extends ConsumerState<OpportunityForm> {
           onPressed: () => Navigator.pop(context),
           child: Text(context.l10n.cancel),
         ),
-        FilledButton(onPressed: _save, child: Text(context.l10n.save)),
+        FilledButton(
+          onPressed: _saving ? null : _save,
+          child: Text(context.l10n.save),
+        ),
       ],
     );
   }

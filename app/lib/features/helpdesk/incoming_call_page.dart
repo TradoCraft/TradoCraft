@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/api.dart';
-import '../../app/session.dart';
+import '../../app/sign_out.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/format.dart' as fmt;
@@ -53,7 +53,7 @@ class _IncomingCallPageState extends ConsumerState<IncomingCallPage> {
   /// agent to sign in and back to this page.
   bool _signedOutBy(Object e) {
     if (e is DioException && e.response?.statusCode == 401) {
-      ref.read(sessionProvider.notifier).signOut();
+      signOutAndWarn(context, ref);
       return true;
     }
     return false;
@@ -120,10 +120,11 @@ class _IncomingCallPageState extends ConsumerState<IncomingCallPage> {
     }
   }
 
-  Future<void> _startTicket() async {
+  Future<void> _startTicket({CustomerMatch? customer}) async {
     final created = await showCallDialog(
       context,
       contact: _contact,
+      customer: _contact == null ? customer : null,
       phone: _phone,
     );
     if (created != null && mounted) {
@@ -153,7 +154,7 @@ class _IncomingCallPageState extends ConsumerState<IncomingCallPage> {
               if (me != null) Text(l.signedInAs(me.displayName)),
               TextButton(
                 // Signing out sends the router to sign-in, which returns to this page.
-                onPressed: () => ref.read(sessionProvider.notifier).signOut(),
+                onPressed: () => signOutAndWarn(context, ref),
                 child: Text(l.incomingCallSwitchAccount),
               ),
             ],
@@ -258,6 +259,12 @@ class _IncomingCallPageState extends ConsumerState<IncomingCallPage> {
             leading: const Icon(AppIcons.business),
             title: Text(c.name),
             subtitle: Text(l.customerMainNumber(c.name)),
+            // The main number matched: a call logged from here belongs to this customer.
+            trailing: OutlinedButton(
+              key: ValueKey('incoming-customer-${c.id}'),
+              onPressed: () => _startTicket(customer: c),
+              child: Text(l.logCall),
+            ),
           ),
       ];
     }

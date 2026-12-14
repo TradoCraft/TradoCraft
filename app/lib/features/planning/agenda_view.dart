@@ -35,7 +35,7 @@ class AgendaView extends StatelessWidget {
       for (final t in board.technicians)
         if (skillId == null || t.skills.any((s) => s.skillId == skillId)) t,
     ];
-    final next = day.add(const Duration(days: 1));
+    final next = nextDay(day);
     return ListView(
       key: const ValueKey('planning-agenda'),
       padding: const EdgeInsets.all(12),

@@ -40,12 +40,15 @@ sorting uses expressions from the catalog, never text from the request. Rows are
 `to_jsonb(...)`, so the response is JSON whatever the column type. Customers are shared master
 data and have no `company_id`; their per-company terms (`discount_percent`, `payment_terms_days`)
 are joined on the caller's company. Quotations and orders are always filtered on the caller's
-company, also when they are joined in.
+company, also when they are joined in. Amounts of quotations and orders (subtotal, VAT, total) are
+in the record's currency and stock quantities in the stock unit: a sum, average, minimum or maximum
+over records with more than one currency or unit is empty (null), in groups and in the totals line,
+with or without joins. Group by currency to see one figure per currency.
 
 | Endpoint | Permission | Result |
 |---|---|---|
 | `GET /custom-reports/catalog` | `reports.read` | The objects the caller may read, their fields, and the possible joins |
-| `GET /custom-reports`, `GET /custom-reports/{id}` | `reports.read` | Own reports and the ones shared in the company |
+| `GET /custom-reports`, `GET /custom-reports/{id}` | `reports.read` | Own reports, and the ones shared in the company that the caller may run (so a saved filter on a field they may not read is not shown) |
 | `POST /custom-reports`, `PUT /custom-reports/{id}` | `reports.write` | Saves; the definition is validated and the author must be able to run it |
 | `DELETE /custom-reports/{id}` | `reports.write` | Owner or admin only |
 | `POST /custom-reports/run` | `reports.read` | Runs a definition without saving it (the builder's preview) |

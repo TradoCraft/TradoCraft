@@ -44,7 +44,7 @@ Host ports (all `127.0.0.1`): 8080 API, 8090 portal server, 8088 web. The Leptos
 
 ## Pin the version
 
-The image tag is `${TRADOCRAFT_VERSION:-<release>}`: the Compose file of a release has that release as its default. To run another release, download that release's matching `docker-compose.yml` (container settings such as the unprivileged `web` listener port `8080` vs. older releases' port `80` must match the image) or set the variable in `.env` when switching between compatible patch releases:
+The image tag is `${TRADOCRAFT_VERSION:-<release>@sha256:...}`: the Compose file of a release has that release, pinned by digest, as its default. To run another release, download that release's matching `docker-compose.yml` (container settings such as the unprivileged `web` listener port `8080` vs. older releases' port `80` must match the image) or set the variable in `.env` when switching between compatible patch releases:
 
 ```bash
 echo "TRADOCRAFT_VERSION=0.7.0" >> .env
