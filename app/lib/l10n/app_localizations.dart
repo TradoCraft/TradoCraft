@@ -22509,7 +22509,7 @@ abstract class AppLocalizations {
   /// No description provided for @packHelp.
   ///
   /// In en, this message translates to:
-  /// **'A pack is one file from your integrator with product families, attributes, import mappings and configurators. Choose the file to see what loading it would do; nothing is stored until you load it. A load creates what is missing and updates what differs. It removes nothing, and loading the same pack again changes nothing.'**
+  /// **'A pack is one file from your integrator with product families, price zones and their markups, baseline types, attributes, match rules, import mappings and configurators. Choose the file to see what loading it would do; nothing is stored until you load it. A load creates what is missing and updates what differs. It removes nothing, and loading the same pack again changes nothing.'**
   String get packHelp;
 
   /// No description provided for @packChoose.
@@ -22671,7 +22671,7 @@ abstract class AppLocalizations {
   /// No description provided for @packExportHelp.
   ///
   /// In en, this message translates to:
-  /// **'Writes the configuration of this company to a pack file: every product family, attribute and saved import mapping, and the active revision of every configurator in use. Keep the file in a repository or load it into another installation. Loading it back here changes nothing.'**
+  /// **'Writes the configuration of this company to a pack file: every product family, price zone with its markups, baseline type, attribute, match rule and saved import mapping, and the active revision of every configurator in use. Keep the file in a repository or load it into another installation. Loading it back here changes nothing.'**
   String get packExportHelp;
 
   /// No description provided for @packExportCode.
@@ -22703,6 +22703,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved as {file}'**
   String packExportSaved(String file);
+
+  /// No description provided for @packKindZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Price zone'**
+  String get packKindZone;
+
+  /// No description provided for @packKindBaselineType.
+  ///
+  /// In en, this message translates to:
+  /// **'Baseline type'**
+  String get packKindBaselineType;
+
+  /// No description provided for @packKindMatchRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Match rule'**
+  String get packKindMatchRule;
+
+  /// No description provided for @packKindZoneMarkups.
+  ///
+  /// In en, this message translates to:
+  /// **'Markups of price zone'**
+  String get packKindZoneMarkups;
 }
 
 class _AppLocalizationsDelegate

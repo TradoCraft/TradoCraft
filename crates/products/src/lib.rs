@@ -1124,7 +1124,7 @@ async fn list_price_zones(
 }
 
 /// Create/update body of a price zone.
-#[derive(Debug, Clone, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow, ToSchema)]
 pub struct PriceZoneInput {
     pub code: String,
     pub name: String,
@@ -1177,6 +1177,101 @@ impl PriceZoneInput {
         }
         Ok(())
     }
+}
+
+/// Every price zone of the company as a pack states it, by code, for exporting an installation
+/// (ADR 0114).
+pub async fn export_price_zones(
+    conn: &mut sqlx::PgConnection,
+    user: &CurrentUser,
+) -> AppResult<Vec<PriceZoneInput>> {
+    user.require(Permission::ProductsRead)?;
+    let mut zones: Vec<PriceZoneInput> = sqlx::query_as(
+        "SELECT code, name, sort_order, default_multiplier, default_rounding
+         FROM pricing.price_zones WHERE company_id = $1 ORDER BY code",
+    )
+    .bind(user.company_id)
+    .fetch_all(conn)
+    .await?;
+    for z in &mut zones {
+        z.default_multiplier = z.default_multiplier.map(|m| m.normalize());
+    }
+    Ok(zones)
+}
+
+/// Creates the price zone with this code or brings it to the input, for the pack loader
+/// (ADR 0114); nothing is written when it is already so.
+pub async fn upsert_price_zone(
+    conn: &mut sqlx::PgConnection,
+    user: &CurrentUser,
+    input: &PriceZoneInput,
+) -> AppResult<tradocraft_core::import::Upsert> {
+    use tradocraft_core::import::Upsert;
+    user.require(Permission::PricesWrite)?;
+    let mut input = input.clone();
+    input.validate()?;
+    let stored: Option<PriceZone> = sqlx::query_as(
+        "SELECT id, code, name, sort_order, default_multiplier, default_rounding
+         FROM pricing.price_zones WHERE company_id = $1 AND code = $2 FOR UPDATE",
+    )
+    .bind(user.company_id)
+    .bind(&input.code)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let (id, action, outcome) = match stored {
+        Some(z)
+            if z.name == input.name
+                && z.sort_order == input.sort_order
+                && z.default_multiplier == input.default_multiplier
+                && z.default_rounding == input.default_rounding =>
+        {
+            return Ok(Upsert::Unchanged)
+        }
+        Some(z) => {
+            sqlx::query(
+                "UPDATE pricing.price_zones
+                 SET name = $3, sort_order = $4, default_multiplier = $5, default_rounding = $6
+                 WHERE id = $1 AND company_id = $2",
+            )
+            .bind(z.id)
+            .bind(user.company_id)
+            .bind(&input.name)
+            .bind(input.sort_order)
+            .bind(input.default_multiplier)
+            .bind(&input.default_rounding)
+            .execute(&mut *conn)
+            .await?;
+            (z.id, "updated", Upsert::Updated)
+        }
+        None => {
+            let id = new_id();
+            sqlx::query(
+                "INSERT INTO pricing.price_zones
+                    (id, company_id, code, name, sort_order, default_multiplier, default_rounding)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7)",
+            )
+            .bind(id)
+            .bind(user.company_id)
+            .bind(&input.code)
+            .bind(&input.name)
+            .bind(input.sort_order)
+            .bind(input.default_multiplier)
+            .bind(&input.default_rounding)
+            .execute(&mut *conn)
+            .await?;
+            (id, "created", Upsert::Created)
+        }
+    };
+    audit::record(
+        conn,
+        user,
+        "price_zone",
+        id,
+        action,
+        serde_json::json!({ "code": input.code }),
+    )
+    .await?;
+    Ok(outcome)
 }
 
 /// The 409 answered when a zone code is already used in the company.

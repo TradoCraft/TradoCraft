@@ -27,7 +27,7 @@ When something does not work, start at [[Troubleshooting]].
 
 ## Packs: your configuration as a file
 
-Attribute definitions, product families, saved import mappings and configurators can be kept in one JSON file, a pack, and loaded into any environment as often as you like ([ADR 0114](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0114-integrator-packs.md) has the format and an example). Keep the pack in your own repository; TradoCraft ships none.
+Product families, price zones and their markups on supplier prices, site baseline types, attribute definitions, match rules, saved import mappings and configurators can be kept in one JSON file, a pack, and loaded into any environment as often as you like ([ADR 0114](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0114-integrator-packs.md) has the format and an example). Keep the pack in your own repository; TradoCraft ships none.
 
 By hand, an administrator loads a pack under **Administration → Packs**, in the app or the web interface: choose the file, read what loading it would do (problems are listed first), then press **Load pack**. The packs the company holds are listed below with their version.
 
@@ -47,7 +47,7 @@ From a script, for example your deployment pipeline:
 
 3. See what is loaded, with the version: `GET /api/v1/packs`.
 
-`$ACCESS_KEY` is the access key of a service account ([[Users-Roles-and-Modules]], section *Service accounts*) with the role **Deployer**, which is made for this: it may load packs and nothing of customers, sales or administration. Rehearse on a test environment first ([[Environments-and-Testing]]).
+`$ACCESS_KEY` is the access key of a service account ([[Users-Roles-and-Modules]], section *Service accounts*) with the role **Deployer**, which is made for this: it may load packs and nothing of customers, sales documents or administration. Rehearse on a test environment first ([[Environments-and-Testing]]).
 
 To start a pack from an installation you configured by hand, or to move a configuration from a test environment to the live one, export it: **Administration → Packs → Export as a pack**, or
 
@@ -55,10 +55,11 @@ To start a pack from an installation you configured by hand, or to move a config
 curl -sS --fail-with-body "$API/api/v1/packs/export?code=acme-drives&name=Acme%20drives&version=2027.03" -H "Authorization: Bearer $ACCESS_KEY" -o acme-pack.json
 ```
 
-The file holds every product family, attribute definition and saved import mapping of the company and the active revision of every configurator in use. It is indented and always in the same order, so a second export shows up in your repository as a readable difference. Remove what does not belong to your pack before you commit it: the export takes everything, also what another pack or a colleague added. A configurator that is switched off or has no active revision is not exported.
+The file holds every product family, price zone with its markups, site baseline type, attribute definition, match rule and saved import mapping of the company and the active revision of every configurator in use. It is indented and always in the same order, so a second export shows up in your repository as a readable difference. Remove what does not belong to your pack before you commit it: the export takes everything, also what another pack or a colleague added. A configurator that is switched off or has no active revision is not exported.
 
 - Loading the same pack again changes nothing. A new version changes only what differs.
 - A configurator in a pack becomes the active revision. If somebody has a draft of that configurator open, the load is refused: activate or discard the draft first.
+- Markups name suppliers and product families by their codes. Suppliers are not part of a pack: import them first and give each one a code, or the markups are refused. A zone's entry lists all its markups; one you leave out is removed. Loading markups changes no price until somebody applies the proposal on the zone.
 - An item you remove from the pack stays in the installation. Set `"active": false` to retire a family or an attribute definition.
 
 ## Go-live checks

@@ -390,7 +390,11 @@ pub struct PackInfo {
 #[serde(rename_all = "snake_case")]
 pub enum PackItemKind {
     ProductFamily,
+    PriceZone,
+    BaselineItemType,
     AttributeDefinition,
+    MatchRule,
+    ZoneMarkups,
     ImportMapping,
     Configurator,
 }

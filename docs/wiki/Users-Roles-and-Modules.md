@@ -45,7 +45,7 @@ Reports in the module lists: the web app shows their codes (`purchasing`, `confi
 | Goods in (`goods_in`) * | The receiving dock: registers and photographs incoming parcels. |
 | Repair intake (`repair_intake`) * | Opens parcels, matches announced repairs, routes repairs to departments. |
 | Integration (`integration`) * | A service account for another system that pushes in configured quotations. It cannot edit quotations by hand. |
-| Deployer (`deployer`) | A service account that brings configuration in: loads packs, imports the product catalogue, installs configurators. No customers, sales, stock or administration. |
+| Deployer (`deployer`) | A service account that brings configuration in: loads packs, imports the product catalogue, installs configurators, sets up price zones and price lists. No customers, sales documents, stock or administration. |
 
 Permissions are checked in code; the exact mapping is `role_grants` in
 [`crates/core/src/auth.rs`](https://github.com/TradoCraft/TradoCraft/blob/main/crates/core/src/auth.rs)

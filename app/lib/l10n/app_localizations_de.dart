@@ -12877,7 +12877,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get packHelp =>
-      'Ein Paket ist eine Datei Ihres Integrators mit Produktfamilien, Attributen, Importzuordnungen und Konfiguratoren. Wählen Sie die Datei, um zu sehen, was das Laden bewirken würde; gespeichert wird erst beim Laden. Das Laden legt Fehlendes an und aktualisiert Abweichendes. Es entfernt nichts, und ein erneutes Laden desselben Pakets ändert nichts.';
+      'Ein Paket ist eine Datei Ihres Integrators mit Produktfamilien, Preiszonen und ihren Aufschlägen, Typen des Ist-Zustands, Attributen, Abgleichregeln, Importzuordnungen und Konfiguratoren. Wählen Sie die Datei, um zu sehen, was das Laden bewirken würde; gespeichert wird erst beim Laden. Das Laden legt Fehlendes an und aktualisiert Abweichendes. Es entfernt nichts, und ein erneutes Laden desselben Pakets ändert nichts.';
 
   @override
   String get packChoose => 'Paketdatei wählen';
@@ -12974,7 +12974,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get packExportHelp =>
-      'Schreibt die Konfiguration dieses Unternehmens in eine Paketdatei: alle Produktfamilien, Attribute und gespeicherten Importzuordnungen sowie die aktive Revision jedes verwendeten Konfigurators. Bewahren Sie die Datei in einem Repository auf oder laden Sie sie in eine andere Installation. Ein erneutes Laden hier ändert nichts.';
+      'Schreibt die Konfiguration dieses Unternehmens in eine Paketdatei: alle Produktfamilien, Preiszonen mit ihren Aufschlägen, Typen des Ist-Zustands, Attribute, Abgleichregeln und gespeicherten Importzuordnungen sowie die aktive Revision jedes verwendeten Konfigurators. Bewahren Sie die Datei in einem Repository auf oder laden Sie sie in eine andere Installation. Ein erneutes Laden hier ändert nichts.';
 
   @override
   String get packExportCode => 'Code (Kleinbuchstaben, Ziffern, . _ -)';
@@ -12992,4 +12992,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String packExportSaved(String file) {
     return 'Gespeichert als $file';
   }
+
+  @override
+  String get packKindZone => 'Preiszone';
+
+  @override
+  String get packKindBaselineType => 'Typ des Ist-Zustands';
+
+  @override
+  String get packKindMatchRule => 'Abgleichregel';
+
+  @override
+  String get packKindZoneMarkups => 'Aufschläge der Preiszone';
 }
