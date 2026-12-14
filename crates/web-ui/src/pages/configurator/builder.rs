@@ -211,6 +211,7 @@ fn RevisionEditor(revision: Revision) -> impl IntoView {
         </Show>
         {editor.json("Translations", "translations", json!({}))}
         {editor.json("Layout sections", "sections", json!([]))}
+        {editor.json("Alternative solutions", "solutions", json!([]))}
     };
     view! {
         {ui::link("Model", &model_link(model_id))}

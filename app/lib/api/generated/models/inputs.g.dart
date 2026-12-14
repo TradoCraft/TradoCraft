@@ -13,6 +13,7 @@ Inputs _$InputsFromJson(Map<String, dynamic> json) => Inputs(
       ?.map((e) => Pin.fromJson(e as Map<String, dynamic>))
       .toList(),
   project: json['project'],
+  solution: json['solution'] as String?,
 );
 
 Map<String, dynamic> _$InputsToJson(Inputs instance) => <String, dynamic>{
@@ -20,4 +21,5 @@ Map<String, dynamic> _$InputsToJson(Inputs instance) => <String, dynamic>{
   'items': ?instance.items,
   'pins': ?instance.pins,
   'project': ?instance.project,
+  'solution': ?instance.solution,
 };

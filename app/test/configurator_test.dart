@@ -1048,6 +1048,84 @@ void main() {
   // -------------------------------------------------------------------------------------------
   // Panels
   // -------------------------------------------------------------------------------------------
+  test('the chosen solution is part of the inputs', () {
+    const none = RunnerInputs();
+    expect(none.toJson().containsKey('solution'), isFalse);
+    final chosen = none.withSolution('strong');
+    expect(chosen.isEmpty, isFalse);
+    expect(chosen.toJson()['solution'], 'strong');
+    expect(chosen.toApi().solution, 'strong');
+    // Other changes keep the choice; reading it back from the API too.
+    final edited = chosen.set(const FieldRef.project('load'), 5);
+    expect(edited.solution, 'strong');
+    expect(RunnerInputs.fromApi(edited.toApi()).solution, 'strong');
+    expect(edited.withSolution(null).solution, isNull);
+  });
+
+  testWidgets('solutions are offered with score and recommendation', (
+    tester,
+  ) async {
+    Map<String, Object?> solution(
+      String id,
+      String label, {
+      bool applicable = true,
+      String? score,
+      bool recommended = false,
+      bool selected = false,
+      int errors = 0,
+    }) => {
+      'id': id,
+      'label': label,
+      'applicable': applicable,
+      'score': ?score,
+      'recommended': recommended,
+      'selected': selected,
+      'errors': errors,
+      'lines': <Object?>[],
+      'issues': <Object?>[],
+    };
+    final chosen = <String>[];
+    await _pump(
+      tester,
+      SolutionsBar(
+        solutions: [
+          for (final j in [
+            solution('light', 'Light', score: '600', recommended: true),
+            solution('strong', 'Strong', score: '300.5', selected: true),
+            solution('plain', 'Plain', applicable: false),
+          ])
+            SolutionResult.fromJson(j),
+        ],
+        definition: CfgDefinition({
+          'name': 'x',
+          'solutions': [
+            {'id': 'light', 'label': 'Light'},
+            {
+              'id': 'strong',
+              'label': 'Strong',
+              'translations': {
+                'en': {'label': 'Heavy duty'},
+              },
+            },
+            {'id': 'plain'},
+          ],
+        }),
+        onChoose: chosen.add,
+      ),
+    );
+    expect(find.text('Light (600) · recommended · 0 line(s)'), findsOneWidget);
+    // The label of the user's language comes from the definition.
+    expect(find.text('Heavy duty (300,5) · 0 line(s)'), findsOneWidget);
+    ChoiceChip chip(String id) =>
+        tester.widget(find.byKey(ValueKey('cfg-solution-$id')));
+    expect(chip('strong').selected, isTrue);
+    expect(chip('light').selected, isFalse);
+    // A solution that does not fit cannot be chosen.
+    expect(chip('plain').onSelected, isNull);
+    await tester.tap(find.byKey(const ValueKey('cfg-solution-light')));
+    expect(chosen, ['light']);
+  });
+
   testWidgets('issues are grouped by severity and focus their field', (
     tester,
   ) async {

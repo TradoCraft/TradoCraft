@@ -9408,6 +9408,36 @@ abstract class AppLocalizations {
   /// **'Issues'**
   String get cfgIssues;
 
+  /// No description provided for @cfgSolutions.
+  ///
+  /// In en, this message translates to:
+  /// **'Solutions'**
+  String get cfgSolutions;
+
+  /// No description provided for @cfgRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'recommended'**
+  String get cfgRecommended;
+
+  /// No description provided for @cfgSolutionNotApplicable.
+  ///
+  /// In en, this message translates to:
+  /// **'Does not fit these inputs.'**
+  String get cfgSolutionNotApplicable;
+
+  /// No description provided for @cfgSolutionErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} error(s) in this solution.'**
+  String cfgSolutionErrors(int count);
+
+  /// No description provided for @cfgSolutionLines.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} line(s)'**
+  String cfgSolutionLines(int count);
+
   /// No description provided for @cfgLines.
   ///
   /// In en, this message translates to:
@@ -9671,6 +9701,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add output rule'**
   String get cfgbAddRule;
+
+  /// No description provided for @cfgbSolutions.
+  ///
+  /// In en, this message translates to:
+  /// **'Alternative solutions'**
+  String get cfgbSolutions;
+
+  /// No description provided for @cfgbSolutionsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Each solution is a full evaluation of the same inputs. Formulas tell them apart by the name solution, for example solution == \'premium\' in the condition of an output rule. The applicable solution with the highest score is recommended; the user may choose another.'**
+  String get cfgbSolutionsHelp;
+
+  /// No description provided for @cfgbSolutionId.
+  ///
+  /// In en, this message translates to:
+  /// **'Id'**
+  String get cfgbSolutionId;
+
+  /// No description provided for @cfgbSolutionWhenHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Whether the solution can be offered with these inputs. Empty: always.'**
+  String get cfgbSolutionWhenHelp;
+
+  /// No description provided for @cfgbSolutionScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Score'**
+  String get cfgbSolutionScore;
+
+  /// No description provided for @cfgbSolutionScoreHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A number; higher is better. Empty: the first applicable solution is recommended.'**
+  String get cfgbSolutionScoreHelp;
+
+  /// No description provided for @cfgbAddSolution.
+  ///
+  /// In en, this message translates to:
+  /// **'Add solution'**
+  String get cfgbAddSolution;
 
   /// No description provided for @cfgbAddSection.
   ///

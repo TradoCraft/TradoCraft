@@ -609,6 +609,11 @@ fn check_env(
             }
         }
     }
+    if !def.solutions.is_empty() {
+        names
+            .entry(crate::compile::SOLUTION.into())
+            .or_insert(Type::Str);
+    }
     // Locals of output rules (`each`, `each_index`, `parent`) come in `locals`, only for rules.
     Ok(CheckEnv {
         names,

@@ -64,6 +64,9 @@ pub struct Inputs {
     pub pins: Vec<Pin>,
     #[serde(default)]
     pub project: FieldValues,
+    /// The solution chosen among the definition's alternatives; none: the recommended one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub solution: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -318,6 +321,26 @@ pub struct Evaluation {
     pub lines: Vec<Line>,
     pub project: Vec<ValueResult>,
     pub steps: i64,
+    /// The solution the values, lines and issues are of, in a definition with alternatives.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub solution: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub solutions: Vec<SolutionResult>,
+}
+
+/// One alternative solution of an evaluation (OpenAPI schema `SolutionResult`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SolutionResult {
+    pub id: String,
+    pub label: String,
+    pub applicable: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub score: Option<String>,
+    pub recommended: bool,
+    pub selected: bool,
+    pub errors: i64,
+    pub lines: Vec<Line>,
+    pub issues: Vec<Issue>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

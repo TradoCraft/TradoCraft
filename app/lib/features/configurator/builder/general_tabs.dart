@@ -18,6 +18,7 @@ import '../widgets/panels.dart';
 import 'common.dart';
 import 'draft.dart';
 import 'editor_state.dart';
+import 'formula_editor.dart';
 
 // ---------------------------------------------------------------------------------------------
 // JSON files
@@ -102,6 +103,117 @@ class GeneralTab extends ConsumerWidget {
           value: d.purchasePrices,
           onChanged: (v) => n.edit((d) => d.purchasePrices = v),
         ),
+        const Divider(height: 32),
+        SectionTitle(l10n.cfgbSolutions),
+        Text(
+          l10n.cfgbSolutionsHelp,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 8),
+        for (final (i, sol) in d.solutions().indexed)
+          Padding(
+            key: ValueKey('solution-$i'),
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    PropText(
+                      key: ValueKey('solution-$i-id'),
+                      label: l10n.cfgbSolutionId,
+                      value: str(sol['id']) ?? '',
+                      width: 180,
+                      monospace: true,
+                      onChanged: (v) => n.edit(
+                        (d) =>
+                            asJson(mutableList(d.json, 'solutions')[i])['id'] =
+                                v,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: PropText(
+                        label: l10n.cfgbLabel,
+                        value: str(sol['label']) ?? '',
+                        onChanged: (v) => n.edit(
+                          (d) => setProp(
+                            asJson(mutableList(d.json, 'solutions')[i]),
+                            'label',
+                            v,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (!readOnly) ...[
+                      IconButton(
+                        tooltip: l10n.cfgbMoveUp,
+                        icon: const Icon(AppIcons.arrowUpward, size: 18),
+                        onPressed: i == 0
+                            ? null
+                            : () => n.edit(
+                                (d) => moveInList(
+                                  mutableList(d.json, 'solutions'),
+                                  i,
+                                  i - 1,
+                                ),
+                              ),
+                      ),
+                      IconButton(
+                        key: ValueKey('solution-$i-remove'),
+                        tooltip: l10n.remove,
+                        icon: const Icon(AppIcons.delete, size: 18),
+                        onPressed: () => n.edit((d) {
+                          mutableList(d.json, 'solutions').removeAt(i);
+                          dropEmpty(d.json, 'solutions');
+                        }),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 8),
+                for (final (prop, label, helper) in [
+                  ('when', l10n.cfgbWhen, l10n.cfgbSolutionWhenHelp),
+                  ('score', l10n.cfgbSolutionScore, l10n.cfgbSolutionScoreHelp),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: FormulaField(
+                      key: ValueKey('\$.solutions[$i].$prop'),
+                      label: label,
+                      helper: helper,
+                      value: str(sol[prop]) ?? '',
+                      context: FormulaContext(d, const ScopeSel.project()),
+                      enabled: !readOnly,
+                      serverProblems: s.formulaProblems(
+                        '\$.solutions[$i].$prop',
+                      ),
+                      onChanged: (v) => n.edit(
+                        (d) => setProp(
+                          asJson(mutableList(d.json, 'solutions')[i]),
+                          prop,
+                          v,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        if (!readOnly)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const ValueKey('solution-add'),
+              onPressed: () => n.edit((d) {
+                final ids = [for (final x in d.solutions()) str(x['id']) ?? ''];
+                mutableList(d.json, 'solutions').add(<String, Object?>{
+                  'id': DefinitionDraft.freeName('solution', ids),
+                });
+              }),
+              icon: const Icon(AppIcons.add),
+              label: Text(l10n.cfgbAddSolution),
+            ),
+          ),
         const Divider(height: 32),
         SectionTitle(l10n.cfgbLayoutSections),
         Text(

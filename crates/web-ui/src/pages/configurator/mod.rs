@@ -319,6 +319,23 @@ fn Runner(revision: Revision, saved: Option<Configuration>) -> impl IntoView {
             <Show when=move || evaluating.get()><p role="status">"Evaluating…"</p></Show>
             {move || evaluation_error.get().map(|error| view! { <p role="alert" class="tc-alert-error">{error}</p> })}
             {move || editors.with_evaluation(|result| result.cloned()).map(|result| view! {
+                {(!result.solutions.is_empty()).then(|| view! {
+                    <div class="tc-toolbar" data-target="configurator-solutions" role="group" aria-label="Solutions">
+                        {result.solutions.iter().map(|solution| {
+                            let id = solution.id.clone();
+                            let text = solution_text(solution);
+                            view! {
+                                <button type="button"
+                                    class=if solution.selected { "tc-btn tc-btn-primary tc-btn-sm" } else { "tc-btn tc-btn-sm" }
+                                    aria-pressed=solution.selected.to_string()
+                                    disabled=!solution.applicable && !solution.selected
+                                    on:click=move |_| inputs.update(|input| input.solution = Some(id.clone()))>
+                                    {text}
+                                </button>
+                            }
+                        }).collect_view()}
+                    </div>
+                })}
                 <ul>{result.issues.into_iter().map(|issue| view! {
                     <li>{issue.scope}" — "{issue.message}</li>
                 }).collect_view()}</ul>
@@ -329,6 +346,23 @@ fn Runner(revision: Revision, saved: Option<Configuration>) -> impl IntoView {
 }
 
 use ui::Status;
+
+/// A solution as its button names it: label, score, whether it is recommended or does not fit.
+fn solution_text(solution: &SolutionResult) -> String {
+    let mut text = solution.label.clone();
+    if let Some(score) = &solution.score {
+        text.push_str(&format!(" ({score})"));
+    }
+    if solution.recommended {
+        text.push_str(" · recommended");
+    }
+    if !solution.applicable {
+        text.push_str(" · does not fit");
+    } else if solution.errors > 0 {
+        text.push_str(&format!(" · {} error(s)", solution.errors));
+    }
+    text
+}
 
 fn output_rows(lines: Vec<Line>, depth: usize) -> Vec<Vec<AnyView>> {
     let mut rows = Vec::new();
@@ -683,6 +717,8 @@ mod tests {
                     lines: vec![],
                     project: vec![],
                     steps: 0,
+                    solution: None,
+                    solutions: vec![],
                 },
             )));
             assert!(editors.with_evaluation(|evaluation| evaluation.is_some()));
@@ -697,5 +733,32 @@ mod tests {
             inputs.update(|input| input.items.clear());
             assert!(editors.group_names().is_empty());
         });
+    }
+
+    #[test]
+    fn a_solution_button_names_score_and_state() {
+        let solution = |applicable, recommended, errors, score: Option<&str>| SolutionResult {
+            id: "a".into(),
+            label: "Light".into(),
+            applicable,
+            score: score.map(str::to_string),
+            recommended,
+            selected: false,
+            errors,
+            lines: vec![],
+            issues: vec![],
+        };
+        assert_eq!(
+            solution_text(&solution(true, true, 0, Some("600"))),
+            "Light (600) · recommended"
+        );
+        assert_eq!(
+            solution_text(&solution(false, false, 2, None)),
+            "Light · does not fit"
+        );
+        assert_eq!(
+            solution_text(&solution(true, false, 2, None)),
+            "Light · 2 error(s)"
+        );
     }
 }

@@ -170,6 +170,9 @@ class DefinitionDraft {
   List<Json> validations() => jsonList(json, 'validations');
   List<Json> sections() => jsonList(json, 'sections');
 
+  /// The alternative solutions (ADR 0113).
+  List<Json> solutions() => jsonList(json, 'solutions');
+
   /// Whether the supply records of products carry purchase prices (`catalog.purchase_prices`).
   bool get purchasePrices => asJson(json['catalog'])['purchase_prices'] == true;
 
@@ -323,6 +326,8 @@ class DefinitionDraft {
       add('groups', 'local');
       add('group_name', 'local');
     }
+    // The id of the solution being evaluated, in a definition with alternatives.
+    if (solutions().isNotEmpty) add('solution', 'local');
     if (inRule) {
       add('each', 'local');
       add('each_index', 'local');

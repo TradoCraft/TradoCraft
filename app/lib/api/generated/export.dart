@@ -644,6 +644,7 @@ export 'models/sla_notice_settings.dart';
 export 'models/sla_policies_input.dart';
 export 'models/sla_policy.dart';
 export 'models/sla_stats.dart';
+export 'models/solution_result.dart';
 export 'models/split_input.dart';
 export 'models/stage_input.dart';
 export 'models/status_counts.dart';

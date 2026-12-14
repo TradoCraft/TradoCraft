@@ -4857,6 +4857,23 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get cfgIssues => _m('cfgIssues', const {}) ?? this.base.cfgIssues;
 
   @override
+  String get cfgSolutions => _m('cfgSolutions', const {}) ?? this.base.cfgSolutions;
+
+  @override
+  String get cfgRecommended => _m('cfgRecommended', const {}) ?? this.base.cfgRecommended;
+
+  @override
+  String get cfgSolutionNotApplicable => _m('cfgSolutionNotApplicable', const {}) ?? this.base.cfgSolutionNotApplicable;
+
+  @override
+  String cfgSolutionErrors(int count) =>
+      _m('cfgSolutionErrors', {'count': count}) ?? this.base.cfgSolutionErrors(count);
+
+  @override
+  String cfgSolutionLines(int count) =>
+      _m('cfgSolutionLines', {'count': count}) ?? this.base.cfgSolutionLines(count);
+
+  @override
   String get cfgLines => _m('cfgLines', const {}) ?? this.base.cfgLines;
 
   @override
@@ -4999,6 +5016,27 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get cfgbAddRule => _m('cfgbAddRule', const {}) ?? this.base.cfgbAddRule;
+
+  @override
+  String get cfgbSolutions => _m('cfgbSolutions', const {}) ?? this.base.cfgbSolutions;
+
+  @override
+  String get cfgbSolutionsHelp => _m('cfgbSolutionsHelp', const {}) ?? this.base.cfgbSolutionsHelp;
+
+  @override
+  String get cfgbSolutionId => _m('cfgbSolutionId', const {}) ?? this.base.cfgbSolutionId;
+
+  @override
+  String get cfgbSolutionWhenHelp => _m('cfgbSolutionWhenHelp', const {}) ?? this.base.cfgbSolutionWhenHelp;
+
+  @override
+  String get cfgbSolutionScore => _m('cfgbSolutionScore', const {}) ?? this.base.cfgbSolutionScore;
+
+  @override
+  String get cfgbSolutionScoreHelp => _m('cfgbSolutionScoreHelp', const {}) ?? this.base.cfgbSolutionScoreHelp;
+
+  @override
+  String get cfgbAddSolution => _m('cfgbAddSolution', const {}) ?? this.base.cfgbAddSolution;
 
   @override
   String get cfgbAddSection => _m('cfgbAddSection', const {}) ?? this.base.cfgbAddSection;
@@ -13146,6 +13184,11 @@ const runtimeMessageKeys = <String>[
   'cfgEvalFailed',
   'cfgInput',
   'cfgIssues',
+  'cfgSolutions',
+  'cfgRecommended',
+  'cfgSolutionNotApplicable',
+  'cfgSolutionErrors',
+  'cfgSolutionLines',
   'cfgLines',
   'cfgWhy',
   'cfgInvalidNumber',
@@ -13190,6 +13233,13 @@ const runtimeMessageKeys = <String>[
   'cfgbAddOption',
   'cfgbAddRow',
   'cfgbAddRule',
+  'cfgbSolutions',
+  'cfgbSolutionsHelp',
+  'cfgbSolutionId',
+  'cfgbSolutionWhenHelp',
+  'cfgbSolutionScore',
+  'cfgbSolutionScoreHelp',
+  'cfgbAddSolution',
   'cfgbAddSection',
   'cfgbAddTable',
   'cfgbAddValidation',
