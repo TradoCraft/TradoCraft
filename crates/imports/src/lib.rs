@@ -1,6 +1,7 @@
 //! Data import (ADR 0067): the registry of importable entities, the admin screen's endpoints and
 //! the job runner that the API (inline) and the worker (queued jobs) share.
 
+pub mod document_templates;
 mod external_refs;
 pub mod mapping;
 pub mod packs;
@@ -26,4 +27,5 @@ pub fn router() -> utoipa_axum::router::OpenApiRouter<tradocraft_core::AppState>
     routes::router()
         .merge(external_refs::router())
         .merge(packs::router())
+        .merge(document_templates::router())
 }

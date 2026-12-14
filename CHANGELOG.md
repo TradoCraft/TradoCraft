@@ -56,6 +56,11 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   Packs also carry price zones (`price_zones`), the markups of a zone on supplier prices (`zone_markups`,
   with suppliers and families by code), site baseline item types (`baseline_item_types`) and match rules
   (`match_rules`); the export writes them too.
+- Document templates of a company (ADR 0114): a company can have its own Typst source for each document
+  template, kept in the database and used for its documents by the API and the worker without a mounted
+  folder or a restart (`GET /document-templates`, `GET`/`PUT`/`DELETE /document-templates/{name}`, permission
+  `imports.admin`). A pack carries them in `document_templates`, each with its name and its source as
+  lines, and the export writes the company's own templates.
 - Machine sign-in (ADR 0113): an administrator creates service accounts with roles and gives them access
   keys (`/admin/service-accounts`, section *Service accounts* under Administration in the app and the web UI). A tool sends
   `Authorization: Bearer tcs_…` and acts as that account in its company; the audit trail names the account.

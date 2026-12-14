@@ -397,6 +397,7 @@ pub enum PackItemKind {
     ZoneMarkups,
     ImportMapping,
     Configurator,
+    DocumentTemplate,
 }
 
 /// What a load did, or would do, with one item (`PackOutcome`).

@@ -1105,8 +1105,11 @@ async fn quotation_pdf(
         tradocraft_core::translations::document_labels(&state.db, user.company_id, &doc.language)
             .await?;
     let files: Vec<(String, Vec<u8>)> = images.values().cloned().collect();
+    let templates =
+        tradocraft_documents::Templates::for_company(&state.db, &state.documents, user.company_id)
+            .await?;
     let bytes = match tradocraft_documents::render_pdf_with_files(
-        &state.documents,
+        &templates,
         "quotation",
         &doc,
         &labels,
@@ -1126,7 +1129,7 @@ async fn quotation_pdf(
             let raster_doc = pdf::document_with_images(&company, &q, &raster_images);
             let raster_files: Vec<(String, Vec<u8>)> = raster_images.into_values().collect();
             match tradocraft_documents::render_pdf_with_files(
-                &state.documents,
+                &templates,
                 "quotation",
                 &raster_doc,
                 &labels,
@@ -1138,7 +1141,7 @@ async fn quotation_pdf(
                 Err(e2) => {
                     tracing::warn!(error = ?e2, "quotation with raster pictures failed; rendering without");
                     tradocraft_documents::render_pdf(
-                        &state.documents,
+                        &templates,
                         "quotation",
                         &pdf::document(&company, &q),
                         &labels,
@@ -1150,7 +1153,7 @@ async fn quotation_pdf(
         Err(e) if !files.is_empty() => {
             tracing::warn!(error = ?e, "quotation with pictures failed; rendering without");
             tradocraft_documents::render_pdf(
-                &state.documents,
+                &templates,
                 "quotation",
                 &pdf::document(&company, &q),
                 &labels,

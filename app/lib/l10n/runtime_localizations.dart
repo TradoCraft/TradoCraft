@@ -11781,6 +11781,9 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get packKindZoneMarkups => _m('packKindZoneMarkups', const {}) ?? this.base.packKindZoneMarkups;
+
+  @override
+  String get packKindDocumentTemplate => _m('packKindDocumentTemplate', const {}) ?? this.base.packKindDocumentTemplate;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -15554,4 +15557,5 @@ const runtimeMessageKeys = <String>[
   'packKindBaselineType',
   'packKindMatchRule',
   'packKindZoneMarkups',
+  'packKindDocumentTemplate',
 ];

@@ -89,12 +89,12 @@ pub struct PriceListDoc {
 /// Renders the price list as PDF through `templates/price_list.typ`. `files` are the images
 /// next to `data.json`, i.e. the logo named by `doc.logo_file`.
 pub async fn render_pdf(
-    config: &tradocraft_core::DocumentConfig,
+    templates: &crate::Templates,
     doc: &PriceListDoc,
     labels: &Catalogue,
     files: &[(String, Vec<u8>)],
 ) -> anyhow::Result<Vec<u8>> {
-    crate::render_pdf_with_files(config, "price_list", doc, labels, files).await
+    crate::render_pdf_with_files(templates, "price_list", doc, labels, files).await
 }
 
 /// A valid Excel sheet name from a title: at most 31 characters, none of `[]:*?/\\`, and no

@@ -18,6 +18,7 @@ import 'clients/reports_client.dart';
 import 'clients/customer_billing_client.dart';
 import 'clients/delivery_client.dart';
 import 'clients/repairs_client.dart';
+import 'clients/documents_client.dart';
 import 'clients/imports_client.dart';
 import 'clients/favorites_client.dart';
 import 'clients/field_client.dart';
@@ -60,6 +61,7 @@ class TradocraftApi {
   CustomerBillingClient? _customerBilling;
   DeliveryClient? _delivery;
   RepairsClient? _repairs;
+  DocumentsClient? _documents;
   ImportsClient? _imports;
   FavoritesClient? _favorites;
   FieldClient? _field;
@@ -100,6 +102,8 @@ class TradocraftApi {
   DeliveryClient get delivery => _delivery ??= DeliveryClient(_dio, baseUrl: _baseUrl);
 
   RepairsClient get repairs => _repairs ??= RepairsClient(_dio, baseUrl: _baseUrl);
+
+  DocumentsClient get documents => _documents ??= DocumentsClient(_dio, baseUrl: _baseUrl);
 
   ImportsClient get imports => _imports ??= ImportsClient(_dio, baseUrl: _baseUrl);
 

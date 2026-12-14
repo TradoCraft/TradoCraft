@@ -12774,7 +12774,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get packHelp =>
-      'A pack is one file from your integrator with product families, price zones and their markups, baseline types, attributes, match rules, import mappings and configurators. Choose the file to see what loading it would do; nothing is stored until you load it. A load creates what is missing and updates what differs. It removes nothing, and loading the same pack again changes nothing.';
+      'A pack is one file from your integrator with product families, price zones and their markups, baseline types, attributes, match rules, import mappings, configurators and document templates. Choose the file to see what loading it would do; nothing is stored until you load it. A load creates what is missing and updates what differs. It removes nothing, and loading the same pack again changes nothing.';
 
   @override
   String get packChoose => 'Choose pack file';
@@ -12870,7 +12870,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get packExportHelp =>
-      'Writes the configuration of this company to a pack file: every product family, price zone with its markups, baseline type, attribute, match rule and saved import mapping, and the active revision of every configurator in use. Keep the file in a repository or load it into another installation. Loading it back here changes nothing.';
+      'Writes the configuration of this company to a pack file: every product family, price zone with its markups, baseline type, attribute, match rule and saved import mapping, the active revision of every configurator in use, and the company\'s own document templates. Keep the file in a repository or load it into another installation. Loading it back here changes nothing.';
 
   @override
   String get packExportCode => 'Code (lowercase letters, digits, . _ -)';
@@ -12900,4 +12900,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get packKindZoneMarkups => 'Markups of price zone';
+
+  @override
+  String get packKindDocumentTemplate => 'Document template';
 }

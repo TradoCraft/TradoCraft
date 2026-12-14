@@ -340,14 +340,11 @@ async fn render(
         photos,
         signature_file,
     );
-    let pdf = match render_pdf_with_files(
-        &state.documents,
-        "service_report",
-        &doc,
-        &labels,
-        &images,
-    )
-    .await
+    let templates =
+        tradocraft_documents::Templates::for_company(&state.db, &state.documents, user.company_id)
+            .await?;
+    let pdf = match render_pdf_with_files(&templates, "service_report", &doc, &labels, &images)
+        .await
     {
         Ok(pdf) => pdf,
         Err(e) if !images.is_empty() => {
@@ -355,7 +352,7 @@ async fn render(
             tracing::warn!(error = ?e, "service report with pictures failed; rendering without");
             let mut bare = document(&company, &customer, &detail, &language, vec![], None);
             bare.photos_not_shown = detail.photos.len();
-            render_pdf_with_files(&state.documents, "service_report", &bare, &labels, &[]).await?
+            render_pdf_with_files(&templates, "service_report", &bare, &labels, &[]).await?
         }
         Err(e) => return Err(e.into()),
     };

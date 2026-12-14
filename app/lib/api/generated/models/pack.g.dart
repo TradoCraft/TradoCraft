@@ -19,6 +19,9 @@ Pack _$PackFromJson(Map<String, dynamic> json) => Pack(
   configurators: (json['configurators'] as List<dynamic>?)
       ?.map((e) => ModelExport.fromJson(e as Map<String, dynamic>))
       .toList(),
+  documentTemplates: (json['document_templates'] as List<dynamic>?)
+      ?.map((e) => PackDocumentTemplate.fromJson(e as Map<String, dynamic>))
+      .toList(),
   importMappings: (json['import_mappings'] as List<dynamic>?)
       ?.map((e) => PackMapping.fromJson(e as Map<String, dynamic>))
       .toList(),
@@ -40,6 +43,7 @@ Map<String, dynamic> _$PackToJson(Pack instance) => <String, dynamic>{
   'attribute_definitions': ?instance.attributeDefinitions,
   'baseline_item_types': ?instance.baselineItemTypes,
   'configurators': ?instance.configurators,
+  'document_templates': ?instance.documentTemplates,
   'format': instance.format,
   'format_version': instance.formatVersion,
   'import_mappings': ?instance.importMappings,

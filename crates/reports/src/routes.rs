@@ -650,10 +650,15 @@ async fn export_report(
                 &company.default_language,
             )
             .await?;
-            let bytes =
-                tradocraft_documents::render_pdf(&state.documents, "report", &data, &labels)
-                    .await
-                    .map_err(AppError::Internal)?;
+            let templates = tradocraft_documents::Templates::for_company(
+                &mut *conn,
+                &state.documents,
+                user.company_id,
+            )
+            .await?;
+            let bytes = tradocraft_documents::render_pdf(&templates, "report", &data, &labels)
+                .await
+                .map_err(AppError::Internal)?;
             let file = format!("report-{}-{}.pdf", slug(&report.name), today);
             let mut headers = HeaderMap::new();
             headers.insert(

@@ -1270,8 +1270,11 @@ async fn render_confirmation(
     drop(conn);
     let doc = order_doc::document_with_images(&company, order, snapshot, language, &images);
     let files: Vec<(String, Vec<u8>)> = images.values().cloned().collect();
+    let templates =
+        tradocraft_documents::Templates::for_company(&state.db, &state.documents, company_id)
+            .await?;
     match tradocraft_documents::render_pdf_with_files(
-        &state.documents,
+        &templates,
         "order_confirmation",
         &doc,
         &labels,
@@ -1297,7 +1300,7 @@ async fn render_confirmation(
             );
             let raster_files: Vec<(String, Vec<u8>)> = raster_images.into_values().collect();
             match tradocraft_documents::render_pdf_with_files(
-                &state.documents,
+                &templates,
                 "order_confirmation",
                 &raster_doc,
                 &labels,
@@ -1310,7 +1313,7 @@ async fn render_confirmation(
                     tracing::warn!(error = ?e2, "order confirmation with raster pictures failed; rendering without");
                     let bare = order_doc::document(&company, order, snapshot, language);
                     Ok(tradocraft_documents::render_pdf(
-                        &state.documents,
+                        &templates,
                         "order_confirmation",
                         &bare,
                         &labels,
@@ -1323,13 +1326,10 @@ async fn render_confirmation(
         Err(e) if !files.is_empty() => {
             tracing::warn!(error = ?e, "order confirmation with pictures failed; rendering without");
             let bare = order_doc::document(&company, order, snapshot, language);
-            Ok(tradocraft_documents::render_pdf(
-                &state.documents,
-                "order_confirmation",
-                &bare,
-                &labels,
+            Ok(
+                tradocraft_documents::render_pdf(&templates, "order_confirmation", &bare, &labels)
+                    .await?,
             )
-            .await?)
         }
         Err(e) => Err(e.into()),
     }

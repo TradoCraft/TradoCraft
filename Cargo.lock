@@ -4519,10 +4519,12 @@ dependencies = [
  "rust_xlsxwriter",
  "serde",
  "serde_json",
+ "sqlx",
  "tempfile",
  "tokio",
  "tracing",
  "tradocraft-core",
+ "uuid",
 ]
 
 [[package]]
@@ -4634,6 +4636,7 @@ dependencies = [
  "tradocraft-configurator",
  "tradocraft-core",
  "tradocraft-crm",
+ "tradocraft-documents",
  "tradocraft-helpdesk",
  "tradocraft-inventory",
  "tradocraft-products",

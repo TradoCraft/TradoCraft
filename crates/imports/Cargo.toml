@@ -10,6 +10,7 @@ publish.workspace = true
 tradocraft-core.workspace = true
 tradocraft-configurator.workspace = true
 tradocraft-crm.workspace = true
+tradocraft-documents.workspace = true
 tradocraft-helpdesk.workspace = true
 tradocraft-inventory.workspace = true
 tradocraft-products.workspace = true

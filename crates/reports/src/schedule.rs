@@ -319,6 +319,9 @@ async fn build_file(
     let labels =
         tradocraft_core::translations::document_labels(&mut *conn, company.id, lang).await?;
     let labels = &labels;
+    let templates =
+        tradocraft_documents::Templates::for_company(&mut *conn, docs, s.company_id).await?;
+    let docs = &templates;
     let pdf_file = |name: &str| format!("{}-{today}.pdf", crate::routes::slug(name));
     let csv_file = |name: &str| format!("{}-{today}.csv", crate::routes::slug(name));
     let schedule_id = s.id;

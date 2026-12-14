@@ -4319,7 +4319,7 @@
   "saKeyLastUsed": "dernière utilisation le {date}",
   "saKeyNeverUsed": "jamais utilisée",
   "adminPacks": "Packs",
-  "packHelp": "Un pack est un fichier de votre intégrateur contenant des familles de produits, des zones de prix et leurs majorations, des types d'existant, des attributs, des règles de correspondance, des correspondances d'import et des configurateurs. Choisissez le fichier pour voir ce que ferait le chargement ; rien n'est enregistré avant le chargement. Le chargement crée ce qui manque et met à jour ce qui diffère. Il ne supprime rien, et recharger le même pack ne change rien.",
+  "packHelp": "Un pack est un fichier de votre intégrateur contenant des familles de produits, des zones de prix et leurs majorations, des types d'existant, des attributs, des règles de correspondance, des correspondances d'import, des configurateurs et des modèles de documents. Choisissez le fichier pour voir ce que ferait le chargement ; rien n'est enregistré avant le chargement. Le chargement crée ce qui manque et met à jour ce qui diffère. Il ne supprime rien, et recharger le même pack ne change rien.",
   "packChoose": "Choisir le fichier du pack",
   "packChooseOther": "Choisir un autre fichier de pack",
   "packNotJson": "Ce fichier n'est pas un document JSON.",
@@ -4346,7 +4346,7 @@
   "packLoadedLine": "{code} · version {version} · chargé le {date}",
   "packLastLoad": "Dernier chargement : {created} nouveaux, {updated} modifiés, {unchanged} inchangés",
   "packExportTitle": "Exporter comme pack",
-  "packExportHelp": "Écrit la configuration de cette société dans un fichier de pack : toutes les familles de produits, les zones de prix avec leurs majorations, les types d'existant, les attributs, les règles de correspondance et les correspondances d'import enregistrées, ainsi que la révision active de chaque configurateur utilisé. Conservez le fichier dans un dépôt ou chargez-le dans une autre installation. Le recharger ici ne change rien.",
+  "packExportHelp": "Écrit la configuration de cette société dans un fichier de pack : toutes les familles de produits, les zones de prix avec leurs majorations, les types d'existant, les attributs, les règles de correspondance et les correspondances d'import enregistrées, la révision active de chaque configurateur utilisé, ainsi que les modèles de documents propres à la société. Conservez le fichier dans un dépôt ou chargez-le dans une autre installation. Le recharger ici ne change rien.",
   "packExportCode": "Code (minuscules, chiffres, . _ -)",
   "packExportName": "Nom (vide : le code)",
   "packExportVersion": "Version (vide : la date du jour)",
@@ -4355,5 +4355,6 @@
   "packKindZone": "Zone de prix",
   "packKindBaselineType": "Type d'existant",
   "packKindMatchRule": "Règle de correspondance",
-  "packKindZoneMarkups": "Majorations de la zone de prix"
+  "packKindZoneMarkups": "Majorations de la zone de prix",
+  "packKindDocumentTemplate": "Modèle de document"
 }

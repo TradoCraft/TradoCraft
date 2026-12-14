@@ -12841,7 +12841,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get packHelp =>
-      'Un paquete es un archivo de su integrador con familias de productos, zonas de precios y sus márgenes, tipos de situación existente, atributos, reglas de coincidencia, asignaciones de importación y configuradores. Elija el archivo para ver qué haría la carga; no se guarda nada hasta que lo cargue. La carga crea lo que falta y actualiza lo que difiere. No elimina nada, y cargar el mismo paquete de nuevo no cambia nada.';
+      'Un paquete es un archivo de su integrador con familias de productos, zonas de precios y sus márgenes, tipos de situación existente, atributos, reglas de coincidencia, asignaciones de importación, configuradores y plantillas de documentos. Elija el archivo para ver qué haría la carga; no se guarda nada hasta que lo cargue. La carga crea lo que falta y actualiza lo que difiere. No elimina nada, y cargar el mismo paquete de nuevo no cambia nada.';
 
   @override
   String get packChoose => 'Elegir archivo de paquete';
@@ -12938,7 +12938,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get packExportHelp =>
-      'Escribe la configuración de esta empresa en un archivo de paquete: todas las familias de productos, zonas de precios con sus márgenes, tipos de situación existente, atributos, reglas de coincidencia y asignaciones de importación guardadas, y la revisión activa de cada configurador en uso. Guarde el archivo en un repositorio o cárguelo en otra instalación. Cargarlo aquí de nuevo no cambia nada.';
+      'Escribe la configuración de esta empresa en un archivo de paquete: todas las familias de productos, zonas de precios con sus márgenes, tipos de situación existente, atributos, reglas de coincidencia y asignaciones de importación guardadas, la revisión activa de cada configurador en uso y las plantillas de documentos propias de la empresa. Guarde el archivo en un repositorio o cárguelo en otra instalación. Cargarlo aquí de nuevo no cambia nada.';
 
   @override
   String get packExportCode => 'Código (minúsculas, dígitos, . _ -)';
@@ -12968,4 +12968,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get packKindZoneMarkups => 'Márgenes de la zona de precios';
+
+  @override
+  String get packKindDocumentTemplate => 'Plantilla de documento';
 }

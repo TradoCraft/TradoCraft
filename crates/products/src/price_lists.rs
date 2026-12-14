@@ -2268,7 +2268,13 @@ async fn render_price_list(
     let (content_type, extension, bytes) = match format {
         RenderFormat::Pdf => {
             let files: Vec<(String, Vec<u8>)> = logo.into_iter().collect();
-            let pdf = match doc::render_pdf(&state.documents, &document, &labels, &files).await {
+            let templates = tradocraft_documents::Templates::for_company(
+                &state.db,
+                &state.documents,
+                user.company_id,
+            )
+            .await?;
+            let pdf = match doc::render_pdf(&templates, &document, &labels, &files).await {
                 Ok(pdf) => pdf,
                 // A logo typst cannot read must not stop the price list from printing.
                 Err(e) if !files.is_empty() => {
@@ -2277,7 +2283,7 @@ async fn render_price_list(
                         logo_file: None,
                         ..document
                     };
-                    doc::render_pdf(&state.documents, &bare, &labels, &[]).await?
+                    doc::render_pdf(&templates, &bare, &labels, &[]).await?
                 }
                 Err(e) => return Err(e.into()),
             };
