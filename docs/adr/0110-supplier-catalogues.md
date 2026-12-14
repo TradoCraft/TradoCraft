@@ -179,6 +179,10 @@ effect or past is shown without actions; a planned one can be edited or deleted.
 left empty. Dates in a path or query are described as plain `YYYY-MM-DD` text in the OpenAPI
 document, since generated clients write a date-time otherwise.
 
+The markups of a zone (section 6) are edited from the price zone list of the administration, in
+the web app and the Flutter app, for a user with `prices.write` and `purchasing.read`: the
+percentages, the start date, the proposal as a table and a button that stores it.
+
 ### 6. Zone prices from supplier prices
 
 An administrator can set, per price zone, the percentage added to supplier prices

@@ -6718,6 +6718,108 @@ class AppLocalizationsNl extends AppLocalizations {
   String get purchNoPriceSets => 'Nog geen lijstprijzen.';
 
   @override
+  String get zmOpen => 'Leveranciersopslagen';
+
+  @override
+  String zmTitle(String zone) {
+    return 'Prijzen uit leverancierscatalogi: $zone';
+  }
+
+  @override
+  String get zmHelp =>
+      'Het percentage dat bij de nettoprijs van de voorkeursleverancier van elk product wordt opgeteld. Prijzen veranderen pas wanneer een voorstel wordt opgeslagen.';
+
+  @override
+  String get zmDefault => 'Opslag voor alle leveranciers (%)';
+
+  @override
+  String get zmDefaultHelp =>
+      'Leeg: alleen de leveranciers hieronder worden gebruikt.';
+
+  @override
+  String get zmMarkup => 'Opslag (%)';
+
+  @override
+  String get zmAddSupplier => 'Leverancier toevoegen';
+
+  @override
+  String get zmSave => 'Opslagen opslaan';
+
+  @override
+  String get zmSaved =>
+      'Opslagen opgeslagen. Prijzen veranderen pas wanneer een voorstel wordt opgeslagen.';
+
+  @override
+  String get zmPickSupplier => 'Kies een leverancier voor elke opslag.';
+
+  @override
+  String get zmPercentInvalid =>
+      'Een opslag is een percentage boven -100 en ten hoogste 10000.';
+
+  @override
+  String get zmDuplicateSupplier =>
+      'Een leverancier kan maar één opslag hebben.';
+
+  @override
+  String get zmShowProposal => 'Voorstel tonen';
+
+  @override
+  String zmProposalHeader(String date, String step) {
+    return 'Vanaf $date, afgerond op $step';
+  }
+
+  @override
+  String get zmNoLines =>
+      'Geen enkel product heeft een voorkeursleverancier met een opslag in deze zone.';
+
+  @override
+  String get zmNetPrice => 'Nettoprijs';
+
+  @override
+  String get zmCurrent => 'Huidig';
+
+  @override
+  String get zmProposed => 'Voorgesteld';
+
+  @override
+  String get zmIndicative => 'indicatief';
+
+  @override
+  String get zmIncludeIndicative =>
+      'Ook indicatieve leveranciersprijzen gebruiken';
+
+  @override
+  String zmStore(int count) {
+    return '$count zoneprijzen opslaan';
+  }
+
+  @override
+  String zmStored(int written, String date, int skipped) {
+    return '$written zoneprijzen opgeslagen vanaf $date; $skipped ongewijzigd gelaten.';
+  }
+
+  @override
+  String get zmStatusNew => 'Nieuw';
+
+  @override
+  String get zmStatusChange => 'Wijziging';
+
+  @override
+  String get zmStatusUnchanged => 'Ongewijzigd';
+
+  @override
+  String get zmStatusFixed => 'Op deze datum is al een prijs ingegaan';
+
+  @override
+  String get zmStatusPriceOnRequest => 'Prijs op aanvraag';
+
+  @override
+  String get zmStatusNoPrice => 'Geen leveranciersprijs';
+
+  @override
+  String get zmStatusCurrency => 'Andere valuta';
+
+  @override
   String purchPriceSetFrom(String date) {
     return 'Vanaf $date';
   }
