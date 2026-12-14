@@ -6698,6 +6698,105 @@ class AppLocalizationsEn extends AppLocalizations {
   String get purchNoPriceSets => 'No list prices yet.';
 
   @override
+  String get zmOpen => 'Supplier markups';
+
+  @override
+  String zmTitle(String zone) {
+    return 'Prices from supplier catalogues: $zone';
+  }
+
+  @override
+  String get zmHelp =>
+      'The percentage added to the net price of each product\'s preferred supplier. Prices change only when a proposal is stored.';
+
+  @override
+  String get zmDefault => 'Markup for every supplier (%)';
+
+  @override
+  String get zmDefaultHelp => 'Empty: only the suppliers below are used.';
+
+  @override
+  String get zmMarkup => 'Markup (%)';
+
+  @override
+  String get zmAddSupplier => 'Add a supplier';
+
+  @override
+  String get zmSave => 'Save markups';
+
+  @override
+  String get zmSaved =>
+      'Markups saved. No price changes until a proposal is stored.';
+
+  @override
+  String get zmPickSupplier => 'Choose a supplier for every markup.';
+
+  @override
+  String get zmPercentInvalid =>
+      'A markup is a percentage above -100 and at most 10000.';
+
+  @override
+  String get zmDuplicateSupplier => 'A supplier can have only one markup.';
+
+  @override
+  String get zmShowProposal => 'Show proposal';
+
+  @override
+  String zmProposalHeader(String date, String step) {
+    return 'From $date, rounded to $step';
+  }
+
+  @override
+  String get zmNoLines =>
+      'No product has a preferred supplier with a markup in this zone.';
+
+  @override
+  String get zmNetPrice => 'Net price';
+
+  @override
+  String get zmCurrent => 'Current';
+
+  @override
+  String get zmProposed => 'Proposed';
+
+  @override
+  String get zmIndicative => 'indicative';
+
+  @override
+  String get zmIncludeIndicative => 'Also use indicative supplier prices';
+
+  @override
+  String zmStore(int count) {
+    return 'Store $count zone prices';
+  }
+
+  @override
+  String zmStored(int written, String date, int skipped) {
+    return '$written zone prices stored from $date; $skipped left as they are.';
+  }
+
+  @override
+  String get zmStatusNew => 'New';
+
+  @override
+  String get zmStatusChange => 'Change';
+
+  @override
+  String get zmStatusUnchanged => 'Unchanged';
+
+  @override
+  String get zmStatusFixed => 'A price already started on this date';
+
+  @override
+  String get zmStatusPriceOnRequest => 'Price on request';
+
+  @override
+  String get zmStatusNoPrice => 'No supplier price';
+
+  @override
+  String get zmStatusCurrency => 'Other currency';
+
+  @override
   String purchPriceSetFrom(String date) {
     return 'From $date';
   }

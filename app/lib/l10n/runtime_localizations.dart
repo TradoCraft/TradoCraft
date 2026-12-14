@@ -6237,6 +6237,97 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get purchNoPriceSets => _m('purchNoPriceSets', const {}) ?? this.base.purchNoPriceSets;
 
   @override
+  String get zmOpen => _m('zmOpen', const {}) ?? this.base.zmOpen;
+
+  @override
+  String zmTitle(String zone) =>
+      _m('zmTitle', {'zone': zone}) ?? this.base.zmTitle(zone);
+
+  @override
+  String get zmHelp => _m('zmHelp', const {}) ?? this.base.zmHelp;
+
+  @override
+  String get zmDefault => _m('zmDefault', const {}) ?? this.base.zmDefault;
+
+  @override
+  String get zmDefaultHelp => _m('zmDefaultHelp', const {}) ?? this.base.zmDefaultHelp;
+
+  @override
+  String get zmMarkup => _m('zmMarkup', const {}) ?? this.base.zmMarkup;
+
+  @override
+  String get zmAddSupplier => _m('zmAddSupplier', const {}) ?? this.base.zmAddSupplier;
+
+  @override
+  String get zmSave => _m('zmSave', const {}) ?? this.base.zmSave;
+
+  @override
+  String get zmSaved => _m('zmSaved', const {}) ?? this.base.zmSaved;
+
+  @override
+  String get zmPickSupplier => _m('zmPickSupplier', const {}) ?? this.base.zmPickSupplier;
+
+  @override
+  String get zmPercentInvalid => _m('zmPercentInvalid', const {}) ?? this.base.zmPercentInvalid;
+
+  @override
+  String get zmDuplicateSupplier => _m('zmDuplicateSupplier', const {}) ?? this.base.zmDuplicateSupplier;
+
+  @override
+  String get zmShowProposal => _m('zmShowProposal', const {}) ?? this.base.zmShowProposal;
+
+  @override
+  String zmProposalHeader(String date, String step) =>
+      _m('zmProposalHeader', {'date': date, 'step': step}) ?? this.base.zmProposalHeader(date, step);
+
+  @override
+  String get zmNoLines => _m('zmNoLines', const {}) ?? this.base.zmNoLines;
+
+  @override
+  String get zmNetPrice => _m('zmNetPrice', const {}) ?? this.base.zmNetPrice;
+
+  @override
+  String get zmCurrent => _m('zmCurrent', const {}) ?? this.base.zmCurrent;
+
+  @override
+  String get zmProposed => _m('zmProposed', const {}) ?? this.base.zmProposed;
+
+  @override
+  String get zmIndicative => _m('zmIndicative', const {}) ?? this.base.zmIndicative;
+
+  @override
+  String get zmIncludeIndicative => _m('zmIncludeIndicative', const {}) ?? this.base.zmIncludeIndicative;
+
+  @override
+  String zmStore(int count) =>
+      _m('zmStore', {'count': count}) ?? this.base.zmStore(count);
+
+  @override
+  String zmStored(int written, String date, int skipped) =>
+      _m('zmStored', {'written': written, 'date': date, 'skipped': skipped}) ?? this.base.zmStored(written, date, skipped);
+
+  @override
+  String get zmStatusNew => _m('zmStatusNew', const {}) ?? this.base.zmStatusNew;
+
+  @override
+  String get zmStatusChange => _m('zmStatusChange', const {}) ?? this.base.zmStatusChange;
+
+  @override
+  String get zmStatusUnchanged => _m('zmStatusUnchanged', const {}) ?? this.base.zmStatusUnchanged;
+
+  @override
+  String get zmStatusFixed => _m('zmStatusFixed', const {}) ?? this.base.zmStatusFixed;
+
+  @override
+  String get zmStatusPriceOnRequest => _m('zmStatusPriceOnRequest', const {}) ?? this.base.zmStatusPriceOnRequest;
+
+  @override
+  String get zmStatusNoPrice => _m('zmStatusNoPrice', const {}) ?? this.base.zmStatusNoPrice;
+
+  @override
+  String get zmStatusCurrency => _m('zmStatusCurrency', const {}) ?? this.base.zmStatusCurrency;
+
+  @override
   String purchPriceSetFrom(String date) =>
       _m('purchPriceSetFrom', {'date': date}) ?? this.base.purchPriceSetFrom(date);
 
@@ -13483,6 +13574,35 @@ const runtimeMessageKeys = <String>[
   'purchPriceSetsTitle',
   'purchPriceSetsHelp',
   'purchNoPriceSets',
+  'zmOpen',
+  'zmTitle',
+  'zmHelp',
+  'zmDefault',
+  'zmDefaultHelp',
+  'zmMarkup',
+  'zmAddSupplier',
+  'zmSave',
+  'zmSaved',
+  'zmPickSupplier',
+  'zmPercentInvalid',
+  'zmDuplicateSupplier',
+  'zmShowProposal',
+  'zmProposalHeader',
+  'zmNoLines',
+  'zmNetPrice',
+  'zmCurrent',
+  'zmProposed',
+  'zmIndicative',
+  'zmIncludeIndicative',
+  'zmStore',
+  'zmStored',
+  'zmStatusNew',
+  'zmStatusChange',
+  'zmStatusUnchanged',
+  'zmStatusFixed',
+  'zmStatusPriceOnRequest',
+  'zmStatusNoPrice',
+  'zmStatusCurrency',
   'purchPriceSetFrom',
   'purchPriceInEffect',
   'purchPricePlanned',

@@ -41,8 +41,8 @@ Notes:
 A zone can derive its prices from what the products cost at their suppliers. You set a percentage; TradoCraft
 proposes the prices; nothing changes until you store them.
 
-**Where:** web app, **Admin**, **Price zones**, then **Supplier markups** on a zone. Needs `prices.write` and
-`purchasing.read`. Not in the Flutter app yet.
+**Where:** **Admin**, **Price zones**, then **Supplier markups** on a zone (the percent button in the
+Flutter app). Needs `prices.write` and `purchasing.read`.
 
 1. Fill in **Markup for every supplier (%)**, or leave it empty and press **Add a supplier** to set a
    markup for single suppliers only. A supplier's own markup replaces the general one.

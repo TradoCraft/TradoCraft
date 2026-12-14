@@ -6733,6 +6733,108 @@ class AppLocalizationsFr extends AppLocalizations {
   String get purchNoPriceSets => 'Pas encore de prix de liste.';
 
   @override
+  String get zmOpen => 'Marges fournisseurs';
+
+  @override
+  String zmTitle(String zone) {
+    return 'Prix issus des catalogues fournisseurs : $zone';
+  }
+
+  @override
+  String get zmHelp =>
+      'Le pourcentage ajouté au prix net du fournisseur préféré de chaque produit. Les prix ne changent que lorsqu\'une proposition est enregistrée.';
+
+  @override
+  String get zmDefault => 'Marge pour tous les fournisseurs (%)';
+
+  @override
+  String get zmDefaultHelp =>
+      'Vide : seuls les fournisseurs ci-dessous sont utilisés.';
+
+  @override
+  String get zmMarkup => 'Marge (%)';
+
+  @override
+  String get zmAddSupplier => 'Ajouter un fournisseur';
+
+  @override
+  String get zmSave => 'Enregistrer les marges';
+
+  @override
+  String get zmSaved =>
+      'Marges enregistrées. Les prix ne changent pas tant qu\'une proposition n\'est pas enregistrée.';
+
+  @override
+  String get zmPickSupplier => 'Choisissez un fournisseur pour chaque marge.';
+
+  @override
+  String get zmPercentInvalid =>
+      'Une marge est un pourcentage supérieur à -100 et d\'au plus 10000.';
+
+  @override
+  String get zmDuplicateSupplier =>
+      'Un fournisseur ne peut avoir qu\'une marge.';
+
+  @override
+  String get zmShowProposal => 'Afficher la proposition';
+
+  @override
+  String zmProposalHeader(String date, String step) {
+    return 'À partir du $date, arrondi à $step';
+  }
+
+  @override
+  String get zmNoLines =>
+      'Aucun produit n\'a de fournisseur préféré avec une marge dans cette zone.';
+
+  @override
+  String get zmNetPrice => 'Prix net';
+
+  @override
+  String get zmCurrent => 'Actuel';
+
+  @override
+  String get zmProposed => 'Proposé';
+
+  @override
+  String get zmIndicative => 'indicatif';
+
+  @override
+  String get zmIncludeIndicative =>
+      'Utiliser aussi les prix indicatifs des fournisseurs';
+
+  @override
+  String zmStore(int count) {
+    return 'Enregistrer $count prix de zone';
+  }
+
+  @override
+  String zmStored(int written, String date, int skipped) {
+    return '$written prix de zone enregistrés à partir du $date ; $skipped laissés tels quels.';
+  }
+
+  @override
+  String get zmStatusNew => 'Nouveau';
+
+  @override
+  String get zmStatusChange => 'Modification';
+
+  @override
+  String get zmStatusUnchanged => 'Inchangé';
+
+  @override
+  String get zmStatusFixed => 'Un prix commence déjà à cette date';
+
+  @override
+  String get zmStatusPriceOnRequest => 'Prix sur demande';
+
+  @override
+  String get zmStatusNoPrice => 'Pas de prix fournisseur';
+
+  @override
+  String get zmStatusCurrency => 'Autre devise';
+
+  @override
   String purchPriceSetFrom(String date) {
     return 'À partir du $date';
   }

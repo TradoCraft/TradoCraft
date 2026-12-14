@@ -6720,6 +6720,106 @@ class AppLocalizationsEs extends AppLocalizations {
   String get purchNoPriceSets => 'Aún no hay precios de lista.';
 
   @override
+  String get zmOpen => 'Márgenes de proveedores';
+
+  @override
+  String zmTitle(String zone) {
+    return 'Precios de catálogos de proveedores: $zone';
+  }
+
+  @override
+  String get zmHelp =>
+      'El porcentaje que se añade al precio neto del proveedor preferido de cada producto. Los precios solo cambian cuando se guarda una propuesta.';
+
+  @override
+  String get zmDefault => 'Margen para todos los proveedores (%)';
+
+  @override
+  String get zmDefaultHelp => 'Vacío: solo se usan los proveedores de abajo.';
+
+  @override
+  String get zmMarkup => 'Margen (%)';
+
+  @override
+  String get zmAddSupplier => 'Añadir un proveedor';
+
+  @override
+  String get zmSave => 'Guardar márgenes';
+
+  @override
+  String get zmSaved =>
+      'Márgenes guardados. Los precios no cambian hasta que se guarde una propuesta.';
+
+  @override
+  String get zmPickSupplier => 'Elija un proveedor para cada margen.';
+
+  @override
+  String get zmPercentInvalid =>
+      'Un margen es un porcentaje superior a -100 y de 10000 como máximo.';
+
+  @override
+  String get zmDuplicateSupplier => 'Un proveedor solo puede tener un margen.';
+
+  @override
+  String get zmShowProposal => 'Mostrar propuesta';
+
+  @override
+  String zmProposalHeader(String date, String step) {
+    return 'Desde $date, redondeado a $step';
+  }
+
+  @override
+  String get zmNoLines =>
+      'Ningún producto tiene un proveedor preferido con margen en esta zona.';
+
+  @override
+  String get zmNetPrice => 'Precio neto';
+
+  @override
+  String get zmCurrent => 'Actual';
+
+  @override
+  String get zmProposed => 'Propuesto';
+
+  @override
+  String get zmIndicative => 'orientativo';
+
+  @override
+  String get zmIncludeIndicative =>
+      'Usar también precios orientativos de proveedores';
+
+  @override
+  String zmStore(int count) {
+    return 'Guardar $count precios de zona';
+  }
+
+  @override
+  String zmStored(int written, String date, int skipped) {
+    return '$written precios de zona guardados desde $date; $skipped sin cambios.';
+  }
+
+  @override
+  String get zmStatusNew => 'Nuevo';
+
+  @override
+  String get zmStatusChange => 'Cambio';
+
+  @override
+  String get zmStatusUnchanged => 'Sin cambios';
+
+  @override
+  String get zmStatusFixed => 'Ya hay un precio que empieza en esta fecha';
+
+  @override
+  String get zmStatusPriceOnRequest => 'Precio a consultar';
+
+  @override
+  String get zmStatusNoPrice => 'Sin precio de proveedor';
+
+  @override
+  String get zmStatusCurrency => 'Otra moneda';
+
+  @override
   String purchPriceSetFrom(String date) {
     return 'Desde $date';
   }

@@ -12066,6 +12066,180 @@ abstract class AppLocalizations {
   /// **'No list prices yet.'**
   String get purchNoPriceSets;
 
+  /// No description provided for @zmOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier markups'**
+  String get zmOpen;
+
+  /// No description provided for @zmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices from supplier catalogues: {zone}'**
+  String zmTitle(String zone);
+
+  /// No description provided for @zmHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The percentage added to the net price of each product\'s preferred supplier. Prices change only when a proposal is stored.'**
+  String get zmHelp;
+
+  /// No description provided for @zmDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Markup for every supplier (%)'**
+  String get zmDefault;
+
+  /// No description provided for @zmDefaultHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty: only the suppliers below are used.'**
+  String get zmDefaultHelp;
+
+  /// No description provided for @zmMarkup.
+  ///
+  /// In en, this message translates to:
+  /// **'Markup (%)'**
+  String get zmMarkup;
+
+  /// No description provided for @zmAddSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a supplier'**
+  String get zmAddSupplier;
+
+  /// No description provided for @zmSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save markups'**
+  String get zmSave;
+
+  /// No description provided for @zmSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Markups saved. No price changes until a proposal is stored.'**
+  String get zmSaved;
+
+  /// No description provided for @zmPickSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a supplier for every markup.'**
+  String get zmPickSupplier;
+
+  /// No description provided for @zmPercentInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'A markup is a percentage above -100 and at most 10000.'**
+  String get zmPercentInvalid;
+
+  /// No description provided for @zmDuplicateSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'A supplier can have only one markup.'**
+  String get zmDuplicateSupplier;
+
+  /// No description provided for @zmShowProposal.
+  ///
+  /// In en, this message translates to:
+  /// **'Show proposal'**
+  String get zmShowProposal;
+
+  /// No description provided for @zmProposalHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'From {date}, rounded to {step}'**
+  String zmProposalHeader(String date, String step);
+
+  /// No description provided for @zmNoLines.
+  ///
+  /// In en, this message translates to:
+  /// **'No product has a preferred supplier with a markup in this zone.'**
+  String get zmNoLines;
+
+  /// No description provided for @zmNetPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Net price'**
+  String get zmNetPrice;
+
+  /// No description provided for @zmCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get zmCurrent;
+
+  /// No description provided for @zmProposed.
+  ///
+  /// In en, this message translates to:
+  /// **'Proposed'**
+  String get zmProposed;
+
+  /// No description provided for @zmIndicative.
+  ///
+  /// In en, this message translates to:
+  /// **'indicative'**
+  String get zmIndicative;
+
+  /// No description provided for @zmIncludeIndicative.
+  ///
+  /// In en, this message translates to:
+  /// **'Also use indicative supplier prices'**
+  String get zmIncludeIndicative;
+
+  /// No description provided for @zmStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Store {count} zone prices'**
+  String zmStore(int count);
+
+  /// No description provided for @zmStored.
+  ///
+  /// In en, this message translates to:
+  /// **'{written} zone prices stored from {date}; {skipped} left as they are.'**
+  String zmStored(int written, String date, int skipped);
+
+  /// No description provided for @zmStatusNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get zmStatusNew;
+
+  /// No description provided for @zmStatusChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get zmStatusChange;
+
+  /// No description provided for @zmStatusUnchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Unchanged'**
+  String get zmStatusUnchanged;
+
+  /// No description provided for @zmStatusFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'A price already started on this date'**
+  String get zmStatusFixed;
+
+  /// No description provided for @zmStatusPriceOnRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Price on request'**
+  String get zmStatusPriceOnRequest;
+
+  /// No description provided for @zmStatusNoPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'No supplier price'**
+  String get zmStatusNoPrice;
+
+  /// No description provided for @zmStatusCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Other currency'**
+  String get zmStatusCurrency;
+
   /// No description provided for @purchPriceSetFrom.
   ///
   /// In en, this message translates to:
