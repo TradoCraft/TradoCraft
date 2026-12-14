@@ -18,9 +18,63 @@ use tower::ServiceExt;
 use tradocraft_core::auth::AuthConfig;
 use tradocraft_core::{AppState, DocumentConfig};
 
+/// The staff API under test. Customer-facing routes are served by a second copy of the app that
+/// signs in as the restricted portal database role, like `apps/portal-api` in production, so
+/// every portal test here also proves the role's grants are enough (ADR 0050).
 pub async fn setup(db: PgPool) -> axum::Router {
     let state = seeded_state(db).await;
-    tradocraft_api::app(state)
+    let portal_db = as_portal_role(&state.db).await;
+    let staff = tradocraft_api::app(state.clone());
+    let portal = tradocraft_api::app(AppState {
+        db: portal_db,
+        ..state
+    });
+    axum::Router::new().fallback_service(tower::service_fn(move |req: Request<Body>| {
+        let path = req.uri().path();
+        let app = if CUSTOMER_ROUTES.iter().any(|p| path.starts_with(p)) {
+            &portal
+        } else {
+            &staff
+        };
+        app.clone().oneshot(req)
+    }))
+}
+
+/// What `apps/portal-api` serves.
+const CUSTOMER_ROUTES: [&str; 4] = [
+    "/api/v1/portal",
+    "/api/v1/public/",
+    "/api/v1/csat/",
+    "/api/v1/mailing-unsubscribe/",
+];
+
+const PORTAL_ROLE: &str = tradocraft_core::portal_role::DEFAULT_ROLE;
+const PORTAL_ROLE_PASSWORD: &str = "portal-role-for-tests";
+
+/// A pool on the same database that signs in as the portal role, with the rights the staff API
+/// grants it. The role belongs to the whole cluster, so tests running at once may race to create
+/// it. The pool connects only when a customer route is called.
+pub async fn as_portal_role(db: &PgPool) -> PgPool {
+    sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
+        "DO $$ BEGIN
+             CREATE ROLE {PORTAL_ROLE} LOGIN PASSWORD '{PORTAL_ROLE_PASSWORD}';
+         EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL;
+         END $$"
+    )))
+    .execute(db)
+    .await
+    .unwrap();
+    let outcome = tradocraft_core::portal_role::apply_if_present(db, PORTAL_ROLE)
+        .await
+        .unwrap();
+    assert_eq!(outcome, tradocraft_core::portal_role::Outcome::Granted);
+    let options = (*db.connect_options())
+        .clone()
+        .username(PORTAL_ROLE)
+        .password(PORTAL_ROLE_PASSWORD);
+    sqlx::postgres::PgPoolOptions::new()
+        .max_connections(5)
+        .connect_lazy_with(options)
 }
 
 pub async fn setup_test_environment(db: PgPool) -> axum::Router {

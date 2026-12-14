@@ -17,6 +17,17 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   or with spaces are corrected; any other value stops the migration and the API does not start. Before
   upgrading, list the suppliers it cannot correct and fix their country in the app (see
   [Upgrading and verifying releases](docs/wiki/Upgrading-and-Verifying-Releases.md#before-you-upgrade-supplier-countries)).
+- The customer portal server can sign in as its own database role. Create it once with
+  `CREATE ROLE tradocraft_portal LOGIN PASSWORD '...'`, restart the API, which grants it the portal's
+  rights after every migration, and set `PORTAL_DATABASE_URL` to it (see the
+  [customer portal runbook](docs/runbooks/customer-portal.md)). Nothing changes until you do; the
+  portal server then warns at start that it connects with full rights.
+
+### Security
+- The portal database role may use only the tables the customer portal, public knowledge base,
+  surveys and unsubscribe links touch: no finance, purchasing, pricing, quotations or staff
+  sign-in settings (ADR 0110). The portal server refuses to start with the role before the API has
+  granted it.
 
 ## [0.7.0] - 2026-12-07
 
