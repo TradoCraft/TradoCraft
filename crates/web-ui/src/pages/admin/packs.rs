@@ -27,7 +27,11 @@ pub(crate) fn parse_pack(bytes: &[u8]) -> Result<serde_json::Value, String> {
 pub(crate) fn kind_name(kind: PackItemKind) -> &'static str {
     match kind {
         PackItemKind::ProductFamily => "Product family",
+        PackItemKind::PriceZone => "Price zone",
+        PackItemKind::BaselineItemType => "Site baseline type",
         PackItemKind::AttributeDefinition => "Attribute",
+        PackItemKind::MatchRule => "Match rule",
+        PackItemKind::ZoneMarkups => "Markups of price zone",
         PackItemKind::ImportMapping => "Import mapping",
         PackItemKind::Configurator => "Configurator",
     }
@@ -266,10 +270,10 @@ pub fn PacksSection() -> impl IntoView {
                 <h2 id="admin-packs-title" class="tc-page-title tc-fs-18">"Packs"</h2>
             </div>
             <p class="tc-label tc-mb-md">
-                "A pack is one file from your integrator with product families, attributes, import mappings and \
-                 configurators. Choose the file to see what loading it would do; nothing is stored until you load it. \
-                 A load creates what is missing and updates what differs. It removes nothing, and loading the same \
-                 pack again changes nothing."
+                "A pack is one file from your integrator with product families, price zones and their markups, site baseline \
+                 types, attributes, match rules, import mappings and configurators. Choose the file to see what loading \
+                 it would do; nothing is stored until you load it. A load creates what is missing and updates what \
+                 differs. It removes nothing, and loading the same pack again changes nothing."
             </p>
             <FeedbackView fb prefix="admin-packs" />
 
@@ -382,7 +386,10 @@ pub fn PacksSection() -> impl IntoView {
             <h3 id="admin-packs-export-title">"Export as a pack"</h3>
             <form class="tc-card" data-target="admin-packs-export" on:submit=on_export aria-labelledby="admin-packs-export-title">
                 <p class="tc-label tc-mt-0">
-                    "Writes the configuration of this company to a pack file: every product family, attribute and saved                      import mapping, and the active revision of every configurator in use. Keep the file in a repository                      or load it into another installation. Loading it back here changes nothing."
+                    "Writes the configuration of this company to a pack file: every product family, price zone with its \
+                     markups, site baseline type, attribute, match rule and saved import mapping, and the active \
+                     revision of every configurator in use. Keep the file in a repository or load it into another \
+                     installation. Loading it back here changes nothing."
                 </p>
                 <fieldset style="border: none; padding: 0; margin: 0; min-width: 0;" disabled=move || exporting.get()>
                     <div class="tc-form-grid">

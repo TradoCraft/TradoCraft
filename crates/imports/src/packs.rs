@@ -10,13 +10,18 @@ use axum::http::header;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use chrono::{DateTime, Utc};
+use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use sqlx::{Acquire, FromRow, PgConnection};
 use tradocraft_configurator::store::ModelExport;
 use tradocraft_core::import::{MatchOn, OnDuplicate, RowFilter, Upsert};
 use tradocraft_core::{audit, new_id, AppError, AppResult, AppState, CurrentUser, Permission};
+use tradocraft_crm::baseline_types::{self, BaselineItemTypeInput};
+use tradocraft_crm::match_rules::{self, MatchRuleInput};
 use tradocraft_products::attribute_definitions::{self, AttributeDefinitionInput};
 use tradocraft_products::families::{self, ProductFamilyInput};
+use tradocraft_products::PriceZoneInput;
+use tradocraft_purchasing::zone_markups::{self, FamilyMarkup, SupplierMarkup, ZoneMarkupsInput};
 use utoipa::{IntoParams, ToSchema};
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
@@ -68,8 +73,49 @@ pub struct PackMapping {
     pub match_on: MatchOn,
 }
 
-/// An integrator's pack. Sections are loaded in this order: product families, attribute
-/// definitions, import mappings, configurators.
+/// The markup of one supplier in a zone, as a pack states it.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PackSupplierMarkup {
+    /// The code of the supplier. Suppliers are data, not configuration: the supplier must
+    /// exist in the company and have a code.
+    pub supplier: String,
+    #[schema(value_type = String, example = "35")]
+    pub markup_percent: Decimal,
+}
+
+/// The markup of one product family in a zone, as a pack states it.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PackFamilyMarkup {
+    /// The code of the product family.
+    pub family: String,
+    /// The code of a supplier, when the markup is only for the family's products from it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supplier: Option<String>,
+    #[schema(value_type = String, example = "60")]
+    pub markup_percent: Decimal,
+}
+
+/// The percentages one price zone adds to supplier prices (ADR 0110, section 6). The pack
+/// states all of them: a markup of the zone that is not listed is removed.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PackZoneMarkups {
+    /// The code of the price zone, from the pack or already in the company.
+    pub zone: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(value_type = Option<String>, example = "40")]
+    pub default_percent: Option<Decimal>,
+    #[serde(default)]
+    pub suppliers: Vec<PackSupplierMarkup>,
+    #[serde(default)]
+    pub families: Vec<PackFamilyMarkup>,
+}
+
+/// An integrator's pack. Sections are loaded in this order: product families, price zones,
+/// baseline item types, attribute definitions, match rules, zone markups, import mappings,
+/// configurators.
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Pack {
@@ -80,9 +126,22 @@ pub struct Pack {
     /// Found again by `code`.
     #[serde(default)]
     pub product_families: Vec<ProductFamilyInput>,
+    /// Found again by `code`.
+    #[serde(default)]
+    pub price_zones: Vec<PriceZoneInput>,
+    /// Site baseline item types (ADR 0068), found again by `code`. A type may name another type
+    /// of the same pack as a parent, whatever their order.
+    #[serde(default)]
+    pub baseline_item_types: Vec<BaselineItemTypeInput>,
     /// Found again by `key`.
     #[serde(default)]
     pub attribute_definitions: Vec<AttributeDefinitionInput>,
+    /// Match rules (ADR 0068), found again by `name`.
+    #[serde(default)]
+    pub match_rules: Vec<MatchRuleInput>,
+    /// Found again by `zone`.
+    #[serde(default)]
+    pub zone_markups: Vec<PackZoneMarkups>,
     /// Found again by `entity` and `name`.
     #[serde(default)]
     pub import_mappings: Vec<PackMapping>,
@@ -96,7 +155,11 @@ pub struct Pack {
 #[serde(rename_all = "snake_case")]
 pub enum PackItemKind {
     ProductFamily,
+    PriceZone,
+    BaselineItemType,
     AttributeDefinition,
+    MatchRule,
+    ZoneMarkups,
     ImportMapping,
     Configurator,
 }
@@ -114,7 +177,8 @@ pub enum PackOutcome {
 #[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct PackItem {
     pub kind: PackItemKind,
-    /// The natural key: family code, attribute key, `entity/name` of a mapping, model code.
+    /// The natural key: the code of a family, zone, baseline type or model, the key of an
+    /// attribute, the name of a match rule, the zone of its markups, `entity/name` of a mapping.
     pub key: String,
     pub outcome: PackOutcome,
     /// Why the item was refused; only with the outcome `error`.
@@ -199,7 +263,11 @@ pub fn check_header(pack: &Pack) -> AppResult<PackInfo> {
     }
     for (section, len) in [
         ("product_families", pack.product_families.len()),
+        ("price_zones", pack.price_zones.len()),
+        ("baseline_item_types", pack.baseline_item_types.len()),
         ("attribute_definitions", pack.attribute_definitions.len()),
+        ("match_rules", pack.match_rules.len()),
+        ("zone_markups", pack.zone_markups.len()),
         ("import_mappings", pack.import_mappings.len()),
         ("configurators", pack.configurators.len()),
     ] {
@@ -219,8 +287,19 @@ pub fn check_header(pack: &Pack) -> AppResult<PackInfo> {
 /// The permissions a pack needs beyond `imports.admin`, by what it contains. A configurator
 /// that reads purchase prices also needs `purchasing.read`; that is checked with the item.
 fn require_parts(user: &CurrentUser, pack: &Pack) -> AppResult<()> {
-    if !pack.product_families.is_empty() || !pack.attribute_definitions.is_empty() {
+    if !pack.product_families.is_empty()
+        || !pack.attribute_definitions.is_empty()
+        || !pack.baseline_item_types.is_empty()
+        || !pack.match_rules.is_empty()
+    {
         user.require(Permission::ProductsWrite)?;
+    }
+    if !pack.price_zones.is_empty() || !pack.zone_markups.is_empty() {
+        user.require(Permission::PricesWrite)?;
+    }
+    // Markups are set on purchase prices, so both sides are involved, as on their own screen.
+    if !pack.zone_markups.is_empty() {
+        user.require(Permission::PurchasingRead)?;
     }
     if !pack.configurators.is_empty() {
         user.require(Permission::ConfiguratorDesign)?;
@@ -263,6 +342,154 @@ async fn upsert_mapping(
     } else {
         Upsert::Updated
     })
+}
+
+async fn supplier_by_code(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    code: &str,
+) -> AppResult<Uuid> {
+    let code = code.trim();
+    let id: Option<Uuid> = if code.is_empty() {
+        None
+    } else {
+        sqlx::query_scalar(
+            "SELECT id FROM purchasing.suppliers WHERE company_id = $1 AND code = $2",
+        )
+        .bind(company_id)
+        .bind(code)
+        .fetch_optional(conn)
+        .await?
+    };
+    id.ok_or_else(|| invalid(format!("there is no supplier with the code '{code}'")))
+}
+
+/// Brings the markups of a zone to what the pack states, with the zone, the suppliers and the
+/// families found by their codes.
+async fn upsert_zone_markups(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    m: &PackZoneMarkups,
+) -> AppResult<Upsert> {
+    user.require(Permission::PurchasingRead)?;
+    user.require(Permission::PricesWrite)?;
+    let zone = m.zone.trim();
+    let zone_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM pricing.price_zones WHERE company_id = $1 AND code = $2 FOR UPDATE",
+    )
+    .bind(user.company_id)
+    .bind(zone)
+    .fetch_optional(&mut *conn)
+    .await?
+    .ok_or_else(|| invalid(format!("there is no price zone with the code '{zone}'")))?;
+    let mut input = ZoneMarkupsInput {
+        default_percent: m.default_percent,
+        suppliers: Vec::with_capacity(m.suppliers.len()),
+        families: Vec::with_capacity(m.families.len()),
+    };
+    for s in &m.suppliers {
+        input.suppliers.push(SupplierMarkup {
+            supplier_id: supplier_by_code(conn, user.company_id, &s.supplier).await?,
+            markup_percent: s.markup_percent,
+        });
+    }
+    for f in &m.families {
+        let code = f.family.trim();
+        let family_id: Uuid =
+            sqlx::query_scalar("SELECT id FROM products.product_families WHERE code = $1")
+                .bind(code)
+                .fetch_optional(&mut *conn)
+                .await?
+                .ok_or_else(|| {
+                    invalid(format!("there is no product family with the code '{code}'"))
+                })?;
+        let supplier_id = match &f.supplier {
+            Some(code) => Some(supplier_by_code(conn, user.company_id, code).await?),
+            None => None,
+        };
+        input.families.push(FamilyMarkup {
+            family_id,
+            supplier_id,
+            markup_percent: f.markup_percent,
+        });
+    }
+    zone_markups::upsert(conn, user, zone_id, input).await
+}
+
+#[derive(FromRow)]
+struct MarkupRow {
+    zone: String,
+    supplier: Option<String>,
+    supplier_name: Option<String>,
+    family: Option<String>,
+    percent: Decimal,
+}
+
+/// The markups of every zone that has any, with suppliers and families by their codes. A
+/// markup of a supplier without a code cannot be written down: the export says which.
+async fn export_zone_markups(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+) -> AppResult<Vec<PackZoneMarkups>> {
+    let rows: Vec<MarkupRow> = sqlx::query_as(
+        "SELECT z.code AS zone, s.code AS supplier, s.name AS supplier_name, f.code AS family,
+                m.markup_percent AS percent
+         FROM pricing.zone_supplier_markups m
+         JOIN pricing.price_zones z ON z.id = m.zone_id
+         LEFT JOIN purchasing.suppliers s ON s.id = m.supplier_id
+         LEFT JOIN products.product_families f ON f.id = m.family_id
+         WHERE m.company_id = $1
+         ORDER BY z.code, f.code NULLS FIRST, s.code NULLS FIRST",
+    )
+    .bind(user.company_id)
+    .fetch_all(conn)
+    .await?;
+    if !rows.is_empty() {
+        user.require(Permission::PurchasingRead)?;
+        user.require(Permission::PricesWrite)?;
+    }
+    let mut out: Vec<PackZoneMarkups> = Vec::new();
+    for MarkupRow {
+        zone,
+        supplier,
+        supplier_name,
+        family,
+        percent,
+    } in rows
+    {
+        if supplier.as_deref() == Some("") {
+            return Err(invalid(format!(
+                "price zone {zone} has a markup for the supplier '{}', which has no code; give \
+                 the supplier a code to export the markups",
+                supplier_name.unwrap_or_default()
+            )));
+        }
+        if out.last().is_none_or(|z| z.zone != zone) {
+            out.push(PackZoneMarkups {
+                zone,
+                default_percent: None,
+                suppliers: Vec::new(),
+                families: Vec::new(),
+            });
+        }
+        let Some(entry) = out.last_mut() else {
+            continue;
+        };
+        let markup_percent = percent.normalize();
+        match (family, supplier) {
+            (Some(family), supplier) => entry.families.push(PackFamilyMarkup {
+                family,
+                supplier,
+                markup_percent,
+            }),
+            (None, Some(supplier)) => entry.suppliers.push(PackSupplierMarkup {
+                supplier,
+                markup_percent,
+            }),
+            (None, None) => entry.default_percent = Some(markup_percent),
+        }
+    }
+    Ok(out)
 }
 
 struct Loader<'a> {
@@ -363,6 +590,29 @@ pub async fn load(
             |sp| families::upsert(sp, user, f)
         );
     }
+    for z in &pack.price_zones {
+        item!(
+            loader,
+            conn,
+            PackItemKind::PriceZone,
+            z.code.trim().to_string(),
+            |sp| tradocraft_products::upsert_price_zone(sp, user, z)
+        );
+    }
+    let type_codes: Vec<String> = pack
+        .baseline_item_types
+        .iter()
+        .map(|t| t.code.trim().to_string())
+        .collect();
+    for t in &pack.baseline_item_types {
+        item!(
+            loader,
+            conn,
+            PackItemKind::BaselineItemType,
+            t.code.trim().to_string(),
+            |sp| baseline_types::upsert(sp, user, t, &type_codes)
+        );
+    }
     for d in &pack.attribute_definitions {
         item!(
             loader,
@@ -370,6 +620,24 @@ pub async fn load(
             PackItemKind::AttributeDefinition,
             d.key.clone(),
             |sp| attribute_definitions::upsert(sp, user, d)
+        );
+    }
+    for r in &pack.match_rules {
+        item!(
+            loader,
+            conn,
+            PackItemKind::MatchRule,
+            r.name.trim().to_string(),
+            |sp| match_rules::upsert(sp, user, r)
+        );
+    }
+    for m in &pack.zone_markups {
+        item!(
+            loader,
+            conn,
+            PackItemKind::ZoneMarkups,
+            m.zone.trim().to_string(),
+            |sp| upsert_zone_markups(sp, user, m)
         );
     }
     for m in &pack.import_mappings {
@@ -474,9 +742,11 @@ fn problems(report: &PackReport) -> AppError {
 /// alone, so loading the same pack again changes nothing. A load is all or nothing: with one
 /// refused item nothing is stored and the answer is 422 naming the problems. `dry_run=true`
 /// stores nothing and always answers with the full report, problems included. Items that are no
-/// longer in a pack are not removed. Needs `imports.admin`, plus `products.write` for families
-/// and attribute definitions and `configurator.design` for configurators. A document that is not
-/// a pack (a part with an unknown name, a value of the wrong kind) is refused with 422 too.
+/// longer in a pack are not removed. Needs `imports.admin`, plus `products.write` for families,
+/// attribute definitions, baseline item types and match rules, `prices.write` for price zones
+/// (with `purchasing.read` for their markups) and `configurator.design` for configurators. A
+/// document that is not a pack (a part with an unknown name, a value of the wrong kind) is
+/// refused with 422 too.
 #[utoipa::path(post, path = "/packs/load", tag = "imports", operation_id = "load_pack",
     params(LoadParams), request_body = Pack,
     responses((status = 200, body = PackReport), (status = 403, body = ErrorBody),
@@ -540,13 +810,21 @@ pub async fn export(
             },
         },
         product_families: Vec::new(),
+        price_zones: Vec::new(),
+        baseline_item_types: Vec::new(),
         attribute_definitions: Vec::new(),
+        match_rules: Vec::new(),
+        zone_markups: Vec::new(),
         import_mappings: Vec::new(),
         configurators: Vec::new(),
     };
     pack.pack = check_header(&pack)?;
     pack.product_families = families::export_all(conn, user).await?;
+    pack.price_zones = tradocraft_products::export_price_zones(conn, user).await?;
+    pack.baseline_item_types = baseline_types::export_all(conn, user).await?;
     pack.attribute_definitions = attribute_definitions::export_all(conn, user).await?;
+    pack.match_rules = match_rules::export_all(conn, user).await?;
+    pack.zone_markups = export_zone_markups(conn, user).await?;
     pack.import_mappings = sqlx::query_as(
         "SELECT entity, name, columns, filters, on_duplicate, match_on
          FROM core.import_mappings WHERE company_id = $1 ORDER BY entity, name",
@@ -561,11 +839,13 @@ pub async fn export(
 }
 
 /// The configuration of the company as a pack file, to keep in a repository or to load into
-/// another installation: every product family, attribute definition and saved import mapping,
-/// and the active revision of every configurator in use. Loading the file back into the same
+/// another installation: every product family, price zone with its markups on supplier prices,
+/// baseline item type, attribute definition, match rule and saved import mapping, and the
+/// active revision of every configurator in use. Loading the file back into the same
 /// company changes nothing. The answer is indented JSON with the keys in a fixed order, so two
 /// exports can be compared line by line. Needs `imports.admin`, `products.read` and
-/// `configurator.design`, and `purchasing.read` when a configurator reads purchase prices.
+/// `configurator.design`, `purchasing.read` when a configurator reads purchase prices, and
+/// `purchasing.read` with `prices.write` when a zone has markups.
 #[utoipa::path(get, path = "/packs/export", tag = "imports", operation_id = "export_pack",
     params(ExportParams),
     responses((status = 200, body = Pack), (status = 403, body = ErrorBody),

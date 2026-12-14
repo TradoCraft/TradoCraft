@@ -798,6 +798,7 @@ pub fn role_grants(role: &str, p: Permission) -> bool {
             ImportsAdmin
                 | ProductsRead
                 | ProductsWrite
+                | PricesWrite
                 | ConfiguratorDesign
                 | ConfiguratorUse
                 | PurchasingRead
@@ -1799,6 +1800,7 @@ mod tests {
             [
                 "products.read",
                 "products.write",
+                "prices.write",
                 "purchasing.read",
                 "configurator.design",
                 "configurator.use",

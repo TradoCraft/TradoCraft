@@ -11769,6 +11769,18 @@ class RuntimeAppLocalizations extends AppLocalizations {
   @override
   String packExportSaved(String file) =>
       _m('packExportSaved', {'file': file}) ?? this.base.packExportSaved(file);
+
+  @override
+  String get packKindZone => _m('packKindZone', const {}) ?? this.base.packKindZone;
+
+  @override
+  String get packKindBaselineType => _m('packKindBaselineType', const {}) ?? this.base.packKindBaselineType;
+
+  @override
+  String get packKindMatchRule => _m('packKindMatchRule', const {}) ?? this.base.packKindMatchRule;
+
+  @override
+  String get packKindZoneMarkups => _m('packKindZoneMarkups', const {}) ?? this.base.packKindZoneMarkups;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -15538,4 +15550,8 @@ const runtimeMessageKeys = <String>[
   'packExportVersion',
   'packExport',
   'packExportSaved',
+  'packKindZone',
+  'packKindBaselineType',
+  'packKindMatchRule',
+  'packKindZoneMarkups',
 ];

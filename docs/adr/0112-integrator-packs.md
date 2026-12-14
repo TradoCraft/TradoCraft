@@ -16,10 +16,10 @@ integrator's configuration; it has to offer one way to load it.
 
 1. **A pack is one JSON document.** `format` is `tradocraft.pack`, `format_version` is 1, and
    `pack` names it with a `code` (stable across versions), a `name` and a free-text `version`.
-   Four optional sections follow, each a list of the bodies the existing endpoints take:
-   `product_families`, `attribute_definitions`, `import_mappings` and `configurators` (exports
-   in the format `tradocraft.configurator`, so a file exported from the builder goes in
-   unchanged). Unknown sections are refused, so a misspelt name is not silently skipped. A
+   Optional sections follow, each a list of the bodies the existing endpoints take. The first
+   four were `product_families`, `attribute_definitions`, `import_mappings` and `configurators`
+   (exports in the format `tradocraft.configurator`, so a file exported from the builder goes in
+   unchanged); point 9 adds four more. Unknown sections are refused, so a misspelt name is not silently skipped. A
    section takes at most 500 items.
 
    ```json
@@ -42,8 +42,8 @@ integrator's configuration; it has to offer one way to load it.
    }
    ```
 
-2. **Loading is an upsert by natural key.** `POST /packs/load` goes through the sections in the
-   order above and finds each item again by its key: the code of a family, the key of an
+2. **Loading is an upsert by natural key.** `POST /packs/load` goes through the sections in a
+   fixed order (point 9) and finds each item again by its key: the code of a family, the key of an
    attribute definition, entity and name of a mapping, the code of a configurator. A missing
    item is created, a different one is updated, an equal one is left alone. Loading the same
    pack twice therefore changes nothing the second time, and a new version of a pack changes
@@ -79,11 +79,45 @@ integrator's configuration; it has to offer one way to load it.
 7. **Permissions.** Loading needs `imports.admin`, plus what the parts need: `products.write`
    for families and attribute definitions, `configurator.design` for configurators, and
    `purchasing.read` for a definition that reads purchase prices (ADR 0110, section 4). The role
-   `deployer` ([ADR 0113](0113-service-accounts-and-access-keys.md)) has exactly these.
+   `deployer` ([ADR 0113](0113-service-accounts-and-access-keys.md)) has these, and what
+   point 9 adds.
 
 8. **What was loaded.** `core.loaded_packs` keeps one row per company and pack code: name,
    version, the counts of the last load, who and when. `GET /packs` lists them. Every load that
    stored something or found everything in place is an audit event (`pack`, `loaded`).
+
+9. **Four more kinds: price zones, their markups, baseline item types and match rules.** They
+   are configuration in the same sense as the first four, and each has a natural key.
+
+   - `price_zones`: the body of `POST /price-zones`, found again by `code` (`prices.write`).
+   - `baseline_item_types` (ADR 0068): the body of `POST /baseline-item-types`, found again by
+     `code` (`products.write`). A type may name another type of the same pack as an allowed
+     parent whatever their order, because the load is all or nothing.
+   - `match_rules` (ADR 0068): the body of `POST /match-rules`, found again by `name`
+     (`products.write`).
+   - `zone_markups` (ADR 0110, section 6): per zone the percentages added to supplier prices,
+     found again by `zone`, the code of the price zone (`prices.write` and `purchasing.read`,
+     as on their screen). Suppliers and families are named by their codes:
+
+     ```json
+     { "zone": "EU", "default_percent": "40",
+       "suppliers": [ { "supplier": "NORDIC", "markup_percent": "35" } ],
+       "families": [ { "family": "ACME-DRIVES", "markup_percent": "60" },
+                     { "family": "ACME-DRIVES", "supplier": "NORDIC", "markup_percent": "55" } ] }
+     ```
+
+     An entry states all the markups of its zone, like the screen that saves them: one that is
+     not listed is removed. A zone the pack has no entry for keeps its markups. Suppliers are
+     data, not configuration, and stay out of packs: a supplier a markup names must exist in the
+     company and have a code, or the item is refused. Loading markups changes no price; prices
+     change when somebody applies the proposal (ADR 0110).
+
+   The sections are loaded so that what an item refers to is there before it: product
+   families, price zones, baseline item types, attribute definitions, match rules, zone markups,
+   import mappings, configurators. The export writes all eight; it refuses (422) when a zone has
+   a markup for a supplier without a code, naming the supplier, rather than leaving it out.
+
+   The role `deployer` gets `prices.write` so that it can load these (ADR 0113, point 5).
 
 **Consequences.**
 
@@ -104,8 +138,9 @@ integrator's configuration; it has to offer one way to load it.
   sentence, like a pack with a problem.
 
 - An installation can be written out as a pack: `GET /packs/export?code=&name=&version=`
-  answers with every product family, attribute definition and saved import mapping of the
-  company and the active revision of every configurator in use (`name` defaults to the code,
+  answers with every item of the kinds above that the company has (product families, price
+  zones and their markups, baseline item types, attribute definitions, match rules, saved import
+  mappings) and the active revision of every configurator in use (`name` defaults to the code,
   `version` to the day). Loading that file into the company it came from changes nothing; that
   is the test of the export. The answer is indented JSON, each kind ordered by its natural
   key, so two exports compare line by line in a repository. What a pack cannot say is left
@@ -121,6 +156,4 @@ integrator's configuration; it has to offer one way to load it.
 1. Machine sign-in for external tools. Decided in
    [ADR 0113](0113-service-accounts-and-access-keys.md): a pack is loaded with the access key of a
    service account that has the permissions above.
-2. More kinds of items in a pack. Candidates are price zones and their markups (ADR 0110,
-   section 6), baseline item types and match rules (ADR 0068), and document templates. Each
-   needs a natural key and an upsert in its own module; the format has room for more sections.
+2. Still more kinds of items in a pack. Document templates are the next candidate.

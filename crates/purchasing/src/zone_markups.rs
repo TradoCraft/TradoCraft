@@ -363,6 +363,49 @@ pub async fn put(
     Ok(after)
 }
 
+/// Brings the markups of a zone to the input, for the pack loader (ADR 0112): nothing is
+/// written when they are already so, whatever the order they are listed in.
+pub async fn upsert(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    zone_id: Uuid,
+    input: ZoneMarkupsInput,
+) -> AppResult<tradocraft_core::import::Upsert> {
+    use tradocraft_core::import::Upsert;
+    let before = get(conn, user.company_id, zone_id).await?;
+    let suppliers = |list: &[SupplierMarkup]| {
+        let mut v: Vec<(Uuid, Decimal)> = list
+            .iter()
+            .map(|m| (m.supplier_id, m.markup_percent.normalize()))
+            .collect();
+        v.sort();
+        v
+    };
+    let families = |list: &[FamilyMarkup]| {
+        let mut v: Vec<(Uuid, Option<Uuid>, Decimal)> = list
+            .iter()
+            .map(|m| (m.family_id, m.supplier_id, m.markup_percent.normalize()))
+            .collect();
+        v.sort();
+        v
+    };
+    if before.default_percent == input.default_percent
+        && suppliers(&before.suppliers) == suppliers(&input.suppliers)
+        && families(&before.families) == families(&input.families)
+    {
+        return Ok(Upsert::Unchanged);
+    }
+    let empty = before.default_percent.is_none()
+        && before.suppliers.is_empty()
+        && before.families.is_empty();
+    put(conn, user, zone_id, input).await?;
+    Ok(if empty {
+        Upsert::Created
+    } else {
+        Upsert::Updated
+    })
+}
+
 #[derive(FromRow)]
 struct Candidate {
     supplier_product_id: Uuid,

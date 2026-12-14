@@ -163,11 +163,13 @@ abstract class ImportsClient {
   Future<List<LoadedPack>> listPacks();
 
   /// The configuration of the company as a pack file, to keep in a repository or to load into.
-  /// another installation: every product family, attribute definition and saved import mapping,.
-  /// and the active revision of every configurator in use. Loading the file back into the same.
+  /// another installation: every product family, price zone with its markups on supplier prices,.
+  /// baseline item type, attribute definition, match rule and saved import mapping, and the.
+  /// active revision of every configurator in use. Loading the file back into the same.
   /// company changes nothing. The answer is indented JSON with the keys in a fixed order, so two.
   /// exports can be compared line by line. Needs `imports.admin`, `products.read` and.
-  /// `configurator.design`, and `purchasing.read` when a configurator reads purchase prices.
+  /// `configurator.design`, `purchasing.read` when a configurator reads purchase prices, and.
+  /// `purchasing.read` with `prices.write` when a zone has markups.
   ///
   /// [code] - The code of the pack: lowercase letters, digits, `.`, `_` and `-`.
   ///
@@ -185,9 +187,11 @@ abstract class ImportsClient {
   /// alone, so loading the same pack again changes nothing. A load is all or nothing: with one.
   /// refused item nothing is stored and the answer is 422 naming the problems. `dry_run=true`.
   /// stores nothing and always answers with the full report, problems included. Items that are no.
-  /// longer in a pack are not removed. Needs `imports.admin`, plus `products.write` for families.
-  /// and attribute definitions and `configurator.design` for configurators. A document that is not.
-  /// a pack (a part with an unknown name, a value of the wrong kind) is refused with 422 too.
+  /// longer in a pack are not removed. Needs `imports.admin`, plus `products.write` for families,.
+  /// attribute definitions, baseline item types and match rules, `prices.write` for price zones.
+  /// (with `purchasing.read` for their markups) and `configurator.design` for configurators. A.
+  /// document that is not a pack (a part with an unknown name, a value of the wrong kind) is.
+  /// refused with 422 too.
   ///
   /// [dryRun] - Check the pack and report what a load would do, without storing anything.
   @POST('/api/v1/packs/load')

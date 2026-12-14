@@ -387,7 +387,11 @@ class _Report extends StatelessWidget {
         : l.packCanLoad;
     String kind(PackItemKind k) => switch (k) {
       PackItemKind.productFamily => l.packKindFamily,
+      PackItemKind.priceZone => l.packKindZone,
+      PackItemKind.baselineItemType => l.packKindBaselineType,
       PackItemKind.attributeDefinition => l.packKindAttribute,
+      PackItemKind.matchRule => l.packKindMatchRule,
+      PackItemKind.zoneMarkups => l.packKindZoneMarkups,
       PackItemKind.importMapping => l.packKindMapping,
       PackItemKind.configurator => l.packKindConfigurator,
       PackItemKind.$unknown => '',

@@ -4319,7 +4319,7 @@
   "saKeyLastUsed": "zuletzt verwendet am {date}",
   "saKeyNeverUsed": "nie verwendet",
   "adminPacks": "Pakete",
-  "packHelp": "Ein Paket ist eine Datei Ihres Integrators mit Produktfamilien, Attributen, Importzuordnungen und Konfiguratoren. Wählen Sie die Datei, um zu sehen, was das Laden bewirken würde; gespeichert wird erst beim Laden. Das Laden legt Fehlendes an und aktualisiert Abweichendes. Es entfernt nichts, und ein erneutes Laden desselben Pakets ändert nichts.",
+  "packHelp": "Ein Paket ist eine Datei Ihres Integrators mit Produktfamilien, Preiszonen und ihren Aufschlägen, Typen des Ist-Zustands, Attributen, Abgleichregeln, Importzuordnungen und Konfiguratoren. Wählen Sie die Datei, um zu sehen, was das Laden bewirken würde; gespeichert wird erst beim Laden. Das Laden legt Fehlendes an und aktualisiert Abweichendes. Es entfernt nichts, und ein erneutes Laden desselben Pakets ändert nichts.",
   "packChoose": "Paketdatei wählen",
   "packChooseOther": "Andere Paketdatei wählen",
   "packNotJson": "Diese Datei ist kein JSON-Dokument.",
@@ -4346,10 +4346,14 @@
   "packLoadedLine": "{code} · Version {version} · geladen am {date}",
   "packLastLoad": "Letztes Laden: {created} neu, {updated} geändert, {unchanged} unverändert",
   "packExportTitle": "Als Paket exportieren",
-  "packExportHelp": "Schreibt die Konfiguration dieses Unternehmens in eine Paketdatei: alle Produktfamilien, Attribute und gespeicherten Importzuordnungen sowie die aktive Revision jedes verwendeten Konfigurators. Bewahren Sie die Datei in einem Repository auf oder laden Sie sie in eine andere Installation. Ein erneutes Laden hier ändert nichts.",
+  "packExportHelp": "Schreibt die Konfiguration dieses Unternehmens in eine Paketdatei: alle Produktfamilien, Preiszonen mit ihren Aufschlägen, Typen des Ist-Zustands, Attribute, Abgleichregeln und gespeicherten Importzuordnungen sowie die aktive Revision jedes verwendeten Konfigurators. Bewahren Sie die Datei in einem Repository auf oder laden Sie sie in eine andere Installation. Ein erneutes Laden hier ändert nichts.",
   "packExportCode": "Code (Kleinbuchstaben, Ziffern, . _ -)",
   "packExportName": "Name (leer: der Code)",
   "packExportVersion": "Version (leer: das heutige Datum)",
   "packExport": "Exportieren",
-  "packExportSaved": "Gespeichert als {file}"
+  "packExportSaved": "Gespeichert als {file}",
+  "packKindZone": "Preiszone",
+  "packKindBaselineType": "Typ des Ist-Zustands",
+  "packKindMatchRule": "Abgleichregel",
+  "packKindZoneMarkups": "Aufschläge der Preiszone"
 }

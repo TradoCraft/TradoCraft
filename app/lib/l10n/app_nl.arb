@@ -4319,7 +4319,7 @@
   "saKeyLastUsed": "laatst gebruikt op {date}",
   "saKeyNeverUsed": "nooit gebruikt",
   "adminPacks": "Pakketten",
-  "packHelp": "Een pakket is één bestand van uw integrator met productfamilies, attributen, importkoppelingen en configurators. Kies het bestand om te zien wat laden zou doen; er wordt niets opgeslagen tot u het laadt. Laden maakt aan wat ontbreekt en werkt bij wat afwijkt. Het verwijdert niets, en hetzelfde pakket opnieuw laden verandert niets.",
+  "packHelp": "Een pakket is één bestand van uw integrator met productfamilies, prijszones en hun opslagen, types uitgangssituatie, attributen, matchregels, importkoppelingen en configurators. Kies het bestand om te zien wat laden zou doen; er wordt niets opgeslagen tot u het laadt. Laden maakt aan wat ontbreekt en werkt bij wat afwijkt. Het verwijdert niets, en hetzelfde pakket opnieuw laden verandert niets.",
   "packChoose": "Pakketbestand kiezen",
   "packChooseOther": "Ander pakketbestand kiezen",
   "packNotJson": "Dit bestand is geen JSON-document.",
@@ -4346,10 +4346,14 @@
   "packLoadedLine": "{code} · versie {version} · geladen op {date}",
   "packLastLoad": "Laatste keer: {created} nieuw, {updated} gewijzigd, {unchanged} ongewijzigd",
   "packExportTitle": "Als pakket exporteren",
-  "packExportHelp": "Schrijft de configuratie van dit bedrijf naar een pakketbestand: elke productfamilie, elk attribuut en elke opgeslagen importkoppeling, en de actieve revisie van elke configurator in gebruik. Bewaar het bestand in een repository of laad het in een andere installatie. Het hier opnieuw laden verandert niets.",
+  "packExportHelp": "Schrijft de configuratie van dit bedrijf naar een pakketbestand: elke productfamilie, elke prijszone met haar opslagen, elk type uitgangssituatie, elk attribuut, elke matchregel en elke opgeslagen importkoppeling, en de actieve revisie van elke configurator in gebruik. Bewaar het bestand in een repository of laad het in een andere installatie. Het hier opnieuw laden verandert niets.",
   "packExportCode": "Code (kleine letters, cijfers, . _ -)",
   "packExportName": "Naam (leeg: de code)",
   "packExportVersion": "Versie (leeg: de datum van vandaag)",
   "packExport": "Exporteren",
-  "packExportSaved": "Opgeslagen als {file}"
+  "packExportSaved": "Opgeslagen als {file}",
+  "packKindZone": "Prijszone",
+  "packKindBaselineType": "Type uitgangssituatie",
+  "packKindMatchRule": "Matchregel",
+  "packKindZoneMarkups": "Opslagen van prijszone"
 }
