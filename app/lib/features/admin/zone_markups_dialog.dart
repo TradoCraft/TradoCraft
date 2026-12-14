@@ -16,7 +16,7 @@ Future<void> showZoneMarkupsDialog(BuildContext context, PriceZone zone) =>
       builder: (_) => ZoneMarkupsDialog(zone: zone),
     );
 
-enum MarkupProblem { supplier, percent, duplicate }
+enum MarkupProblem { supplier, family, percent, duplicate, duplicateFamily }
 
 final _minPercent = Decimal.fromInt(-100);
 final _maxPercent = Decimal.fromInt(10000);
@@ -29,11 +29,13 @@ String? _percent(String text) {
 }
 
 /// The markups typed in the form, checked: null with [problem] set when they cannot be stored.
-/// [rows] are `(supplier id or null, percent)`; rows left entirely empty are ignored.
+/// [rows] are `(supplier id or null, percent)`, [families] `(family id or null, supplier id or
+/// null for every supplier, percent)`; rows left entirely empty are ignored.
 ({ZoneMarkupsInput? input, MarkupProblem? problem}) readMarkups(
   String defaultText,
-  List<(String?, String)> rows,
-) {
+  List<(String?, String)> rows, [
+  List<(String?, String?, String)> families = const [],
+]) {
   String? defaultPercent;
   if (defaultText.trim().isNotEmpty) {
     defaultPercent = _percent(defaultText);
@@ -53,10 +55,29 @@ String? _percent(String text) {
     }
     suppliers.add(SupplierMarkup(supplierId: supplier, markupPercent: percent));
   }
+  final ofFamilies = <FamilyMarkup>[];
+  final seenFamilies = <(String, String?)>{};
+  for (final (family, supplier, text) in families) {
+    if (family == null && supplier == null && text.trim().isEmpty) continue;
+    if (family == null) return (input: null, problem: MarkupProblem.family);
+    final percent = _percent(text);
+    if (percent == null) return (input: null, problem: MarkupProblem.percent);
+    if (!seenFamilies.add((family, supplier))) {
+      return (input: null, problem: MarkupProblem.duplicateFamily);
+    }
+    ofFamilies.add(
+      FamilyMarkup(
+        familyId: family,
+        supplierId: supplier,
+        markupPercent: percent,
+      ),
+    );
+  }
   return (
     input: ZoneMarkupsInput(
       defaultPercent: defaultPercent,
       suppliers: suppliers,
+      families: ofFamilies,
     ),
     problem: null,
   );
@@ -69,9 +90,12 @@ bool proposalWrites(PriceProposal line, {required bool includeIndicative}) =>
     (includeIndicative || !line.priceIsIndicative);
 
 class _Row {
-  _Row([this.supplierId, String percent = ''])
+  _Row({this.supplierId, this.familyId, String percent = ''})
     : percent = TextEditingController(text: percent);
   String? supplierId;
+
+  /// Only in a row of a product family.
+  String? familyId;
   final TextEditingController percent;
 }
 
@@ -86,7 +110,9 @@ class ZoneMarkupsDialog extends ConsumerStatefulWidget {
 class _ZoneMarkupsDialogState extends ConsumerState<ZoneMarkupsDialog> {
   final _default = TextEditingController();
   List<_Row>? _rows;
+  List<_Row> _families = [];
   List<Supplier> _suppliers = const [];
+  List<ProductFamily> _productFamilies = const [];
   ZonePriceProposal? _proposal;
   DateTime? _from;
   bool _includeIndicative = false;
@@ -103,20 +129,31 @@ class _ZoneMarkupsDialogState extends ConsumerState<ZoneMarkupsDialog> {
   @override
   void dispose() {
     _default.dispose();
-    for (final r in _rows ?? const <_Row>[]) {
+    for (final r in [...?_rows, ..._families]) {
       r.percent.dispose();
     }
     super.dispose();
   }
 
   void _show(ZoneMarkups m) {
-    for (final r in _rows ?? const <_Row>[]) {
+    for (final r in [...?_rows, ..._families]) {
       r.percent.dispose();
     }
     _default.text = editableDecimal(m.defaultPercent);
     _rows = [
       for (final s in m.suppliers)
-        _Row(s.supplierId, editableDecimal(s.markupPercent)),
+        _Row(
+          supplierId: s.supplierId,
+          percent: editableDecimal(s.markupPercent),
+        ),
+    ];
+    _families = [
+      for (final f in m.families)
+        _Row(
+          familyId: f.familyId,
+          supplierId: f.supplierId,
+          percent: editableDecimal(f.markupPercent),
+        ),
     ];
   }
 
@@ -140,23 +177,29 @@ class _ZoneMarkupsDialogState extends ConsumerState<ZoneMarkupsDialog> {
     final api = ref.read(apiProvider).purchasing;
     final markups = await api.getZoneMarkups(id: widget.zone.id);
     final suppliers = await api.listSuppliers();
+    final families = await ref.read(apiProvider).products.listFamilies();
     if (!mounted) return;
     setState(() {
       _suppliers = suppliers;
+      _productFamilies = families;
       _show(markups);
     });
   });
 
   Future<void> _save() async {
     final l = context.l10n;
-    final read = readMarkups(_default.text, [
-      for (final r in _rows!) (r.supplierId, r.percent.text),
-    ]);
+    final read = readMarkups(
+      _default.text,
+      [for (final r in _rows!) (r.supplierId, r.percent.text)],
+      [for (final r in _families) (r.familyId, r.supplierId, r.percent.text)],
+    );
     if (read.input == null) {
       setState(() {
         _message = null;
         _error = switch (read.problem!) {
           MarkupProblem.supplier => l.zmPickSupplier,
+          MarkupProblem.family => l.zmPickFamily,
+          MarkupProblem.duplicateFamily => l.zmDuplicateFamily,
           MarkupProblem.percent => l.zmPercentInvalid,
           MarkupProblem.duplicate => l.zmDuplicateSupplier,
         };
@@ -315,6 +358,83 @@ class _ZoneMarkupsDialogState extends ConsumerState<ZoneMarkupsDialog> {
               ],
             ),
           ),
+        for (final (i, r) in _families.indexed)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: DropdownButtonFormField<String>(
+                    key: ValueKey('zm-family-$i'),
+                    initialValue:
+                        _productFamilies.any((f) => f.id == r.familyId)
+                        ? r.familyId
+                        : null,
+                    isExpanded: true,
+                    decoration: InputDecoration(labelText: l.zmFamily),
+                    items: [
+                      for (final f in _productFamilies)
+                        DropdownMenuItem(
+                          value: f.id,
+                          child: Text('${f.code}  ${f.name}'),
+                        ),
+                    ],
+                    onChanged: _busy
+                        ? null
+                        : (v) => setState(() => r.familyId = v),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 3,
+                  child: DropdownButtonFormField<String?>(
+                    key: ValueKey('zm-family-supplier-$i'),
+                    initialValue: _suppliers.any((s) => s.id == r.supplierId)
+                        ? r.supplierId
+                        : null,
+                    isExpanded: true,
+                    decoration: InputDecoration(labelText: l.purchSupplier),
+                    items: [
+                      DropdownMenuItem(
+                        value: null,
+                        child: Text(l.zmEverySupplier),
+                      ),
+                      for (final s in _suppliers)
+                        DropdownMenuItem(value: s.id, child: Text(s.name)),
+                    ],
+                    onChanged: _busy
+                        ? null
+                        : (v) => setState(() => r.supplierId = v),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 2,
+                  child: TextField(
+                    key: ValueKey('zm-family-percent-$i'),
+                    controller: r.percent,
+                    enabled: !_busy,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                      signed: true,
+                    ),
+                    decoration: InputDecoration(labelText: l.zmMarkup),
+                  ),
+                ),
+                IconButton(
+                  key: ValueKey('zm-family-remove-$i'),
+                  tooltip: l.remove,
+                  icon: const Icon(AppIcons.delete),
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() {
+                          _families.removeAt(i).percent.dispose();
+                        }),
+                ),
+              ],
+            ),
+          ),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
@@ -325,6 +445,14 @@ class _ZoneMarkupsDialogState extends ConsumerState<ZoneMarkupsDialog> {
               onPressed: _busy ? null : () => setState(() => rows.add(_Row())),
               icon: const Icon(Icons.add),
               label: Text(l.zmAddSupplier),
+            ),
+            OutlinedButton.icon(
+              key: const ValueKey('zm-add-family'),
+              onPressed: _busy
+                  ? null
+                  : () => setState(() => _families.add(_Row())),
+              icon: const Icon(Icons.add),
+              label: Text(l.zmAddFamily),
             ),
             FilledButton(
               key: const ValueKey('zm-save'),

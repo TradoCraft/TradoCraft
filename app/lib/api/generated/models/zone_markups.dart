@@ -4,14 +4,17 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
+import 'family_markup.dart';
 import 'supplier_markup.dart';
 
 part 'zone_markups.g.dart';
 
-/// The markups of a price zone on supplier prices.
+/// The markups of a price zone on supplier prices. For a product the most specific one counts:.
+/// its family at its supplier, its family, its supplier, then `default_percent`.
 @JsonSerializable()
 class ZoneMarkups {
   const ZoneMarkups({
+    required this.families,
     required this.suppliers,
     this.defaultPercent,
   });
@@ -22,6 +25,9 @@ class ZoneMarkups {
   /// None: only the suppliers listed are used.
   @JsonKey(includeIfNull: false,name: 'default_percent')
   final String? defaultPercent;
+
+  /// Markups of product families, which come before those of suppliers.
+  final List<FamilyMarkup> families;
   final List<SupplierMarkup> suppliers;
 
   Map<String, Object?> toJson() => _$ZoneMarkupsToJson(this);

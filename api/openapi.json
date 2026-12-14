@@ -45456,6 +45456,33 @@
           }
         }
       },
+      "FamilyMarkup": {
+        "type": "object",
+        "description": "The markup of the products of one family in a zone.",
+        "required": [
+          "family_id",
+          "markup_percent"
+        ],
+        "properties": {
+          "family_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "markup_percent": {
+            "type": "string",
+            "description": "The percentage added to the supplier's net price.",
+            "example": "60"
+          },
+          "supplier_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Only for products of the family whose preferred supplier this is; none: whoever\nsupplies them."
+          }
+        }
+      },
       "FamilyMember": {
         "type": "object",
         "description": "One key of a keyed column family, as a mapping screen offers it.",
@@ -66594,9 +66621,10 @@
       },
       "ZoneMarkups": {
         "type": "object",
-        "description": "The markups of a price zone on supplier prices.",
+        "description": "The markups of a price zone on supplier prices. For a product the most specific one counts:\nits family at its supplier, its family, its supplier, then `default_percent`.",
         "required": [
-          "suppliers"
+          "suppliers",
+          "families"
         ],
         "properties": {
           "default_percent": {
@@ -66606,6 +66634,13 @@
             ],
             "description": "The percentage added to the net price of every supplier without a markup of its own.\nNone: only the suppliers listed are used.",
             "example": "40"
+          },
+          "families": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FamilyMarkup"
+            },
+            "description": "Markups of product families, which come before those of suppliers."
           },
           "suppliers": {
             "type": "array",
@@ -66625,6 +66660,12 @@
               "null"
             ],
             "example": "40"
+          },
+          "families": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FamilyMarkup"
+            }
           },
           "suppliers": {
             "type": "array",

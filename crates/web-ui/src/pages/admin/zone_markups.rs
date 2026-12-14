@@ -7,9 +7,10 @@ use chrono::NaiveDate;
 use leptos::prelude::*;
 use rust_decimal::Decimal;
 use tradocraft_api_client::price_zones::{
-    ApplyProposalInput, ProposalStatus, SupplierMarkup, ZoneMarkups, ZoneMarkupsInput,
-    ZonePriceProposal,
+    ApplyProposalInput, FamilyMarkup, ProposalStatus, SupplierMarkup, ZoneMarkups,
+    ZoneMarkupsInput, ZonePriceProposal,
 };
+use tradocraft_api_client::products::ProductFamily;
 use tradocraft_api_client::suppliers::{ListSuppliersParams, Supplier};
 use uuid::Uuid;
 
@@ -17,11 +18,13 @@ use super::{spawn_api, Feedback, FeedbackView};
 use crate::pages::set_alive;
 use crate::state::AppContext;
 
-/// The form: the markup for every supplier and `(supplier id, percent)` rows, as typed.
+/// The form: the markup for every supplier, `(supplier id, percent)` rows and
+/// `(family id, supplier id or empty for every supplier, percent)` rows, as typed.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct MarkupDraft {
     pub default_percent: String,
     pub rows: Vec<(String, String)>,
+    pub families: Vec<(String, String, String)>,
 }
 
 fn percent(s: &str) -> Result<Decimal, String> {
@@ -46,6 +49,17 @@ impl MarkupDraft {
                     )
                 })
                 .collect(),
+            families: m
+                .families
+                .iter()
+                .map(|f| {
+                    (
+                        f.family_id.to_string(),
+                        f.supplier_id.map(|s| s.to_string()).unwrap_or_default(),
+                        f.markup_percent.normalize().to_string(),
+                    )
+                })
+                .collect(),
         }
     }
 
@@ -67,9 +81,27 @@ impl MarkupDraft {
                 markup_percent: percent(value)?,
             });
         }
+        let mut families = Vec::new();
+        for (family, supplier, value) in &self.families {
+            if family.is_empty() && supplier.is_empty() && value.trim().is_empty() {
+                continue;
+            }
+            let family_id =
+                Uuid::parse_str(family).map_err(|_| "Choose a product family".to_string())?;
+            let supplier_id = match supplier.as_str() {
+                "" => None,
+                s => Some(Uuid::parse_str(s).map_err(|_| "Choose a supplier".to_string())?),
+            };
+            families.push(FamilyMarkup {
+                family_id,
+                supplier_id,
+                markup_percent: percent(value)?,
+            });
+        }
         Ok(ZoneMarkupsInput {
             default_percent,
             suppliers,
+            families,
         })
     }
 }
@@ -96,6 +128,7 @@ pub fn ZoneMarkupsPanel(zone_id: Uuid, code: String) -> impl IntoView {
     let ctx = expect_context::<AppContext>();
     let fb = Feedback::new();
     let suppliers = RwSignal::new(Vec::<Supplier>::new());
+    let families = RwSignal::new(Vec::<ProductFamily>::new());
     let draft = RwSignal::new(Option::<MarkupDraft>::None);
     let busy = RwSignal::new(false);
     let valid_from = RwSignal::new(String::new());
@@ -107,11 +140,13 @@ pub fn ZoneMarkupsPanel(zone_id: Uuid, code: String) -> impl IntoView {
         move |c| async move {
             let markups = c.get_zone_markups(zone_id).await?;
             let suppliers = c.list_suppliers(&ListSuppliersParams::default()).await?;
-            Ok((markups, suppliers))
+            let families = c.list_families().await?;
+            Ok((markups, suppliers, families))
         },
         move |res| match res {
-            Ok((m, s)) => {
+            Ok((m, s, f)) => {
                 set_alive(suppliers, s);
+                set_alive(families, f);
                 set_alive(draft, Some(MarkupDraft::from_markups(&m)));
             }
             Err(err) => {
@@ -240,6 +275,8 @@ pub fn ZoneMarkupsPanel(zone_id: Uuid, code: String) -> impl IntoView {
             <h4 class="tc-mt-0">"Prices from supplier catalogues"</h4>
             <p class="tc-label">
                 "The percentage added to the net price of each product's preferred supplier. \
+                 The most specific markup counts: a product family at a supplier, a product \
+                 family, a supplier, then the markup for every supplier. \
                  Prices change only when a proposal is applied."
             </p>
             <FeedbackView fb prefix="admin-zone-markups" />
@@ -276,9 +313,46 @@ pub fn ZoneMarkupsPanel(zone_id: Uuid, code: String) -> impl IntoView {
                             </div>
                         }
                     />
+                    <For
+                        each=move || 0..draft.with(|d| d.as_ref().map_or(0, |d| d.families.len()))
+                        key=|i| *i
+                        children=move |i| view! {
+                            <div class="tc-row tc-mt-sm" data-target="admin-zone-markup-family-row">
+                                <select class="tc-select" aria-label="Product family"
+                                    on:change=move |ev| draft.update(|d| if let Some(r) = d.as_mut().and_then(|d| d.families.get_mut(i)) { r.0 = event_target_value(&ev) })>
+                                    <option value="" selected=move || draft.with(|d| d.as_ref().and_then(|d| d.families.get(i)).is_none_or(|r| r.0.is_empty()))>"Product family..."</option>
+                                    {move || families.get().into_iter().map(|f| {
+                                        let id = f.id.to_string();
+                                        let chosen = id.clone();
+                                        view! {
+                                            <option value=id selected=move || draft.with(|d| d.as_ref().and_then(|d| d.families.get(i)).is_some_and(|r| r.0 == chosen))>{format!("{}  {}", f.code, f.name)}</option>
+                                        }
+                                    }).collect_view()}
+                                </select>
+                                <select class="tc-select" aria-label="Supplier of the family's products"
+                                    on:change=move |ev| draft.update(|d| if let Some(r) = d.as_mut().and_then(|d| d.families.get_mut(i)) { r.1 = event_target_value(&ev) })>
+                                    <option value="" selected=move || draft.with(|d| d.as_ref().and_then(|d| d.families.get(i)).is_none_or(|r| r.1.is_empty()))>"Every supplier"</option>
+                                    {move || suppliers.get().into_iter().map(|s| {
+                                        let id = s.id.to_string();
+                                        let chosen = id.clone();
+                                        view! {
+                                            <option value=id selected=move || draft.with(|d| d.as_ref().and_then(|d| d.families.get(i)).is_some_and(|r| r.1 == chosen))>{s.name}</option>
+                                        }
+                                    }).collect_view()}
+                                </select>
+                                <input class="tc-input" type="text" inputmode="decimal" aria-label="Markup (%)" placeholder="%"
+                                    prop:value=move || draft.with(|d| d.as_ref().and_then(|d| d.families.get(i)).map(|r| r.2.clone()).unwrap_or_default())
+                                    on:input=move |ev| draft.update(|d| if let Some(r) = d.as_mut().and_then(|d| d.families.get_mut(i)) { r.2 = event_target_value(&ev) }) />
+                                <button type="button" class="tc-btn tc-btn-sm" aria-label="Remove this product family's markup"
+                                    on:click=move |_| draft.update(|d| if let Some(d) = d && i < d.families.len() { d.families.remove(i); })>"Remove"</button>
+                            </div>
+                        }
+                    />
                     <div class="tc-toolbar tc-mt-md">
                         <button type="button" class="tc-btn tc-btn-sm" data-target="admin-zone-markup-add"
                             on:click=move |_| draft.update(|d| if let Some(d) = d { d.rows.push(Default::default()) })>"Add a supplier"</button>
+                        <button type="button" class="tc-btn tc-btn-sm" data-target="admin-zone-markup-add-family"
+                            on:click=move |_| draft.update(|d| if let Some(d) = d { d.families.push(Default::default()) })>"Add a product family"</button>
                         <button type="button" class="tc-btn tc-btn-primary tc-btn-sm" data-target="admin-zone-markup-save" on:click=on_save>"Save markups"</button>
                     </div>
                     <div class="tc-toolbar tc-mt-md">
@@ -295,7 +369,7 @@ pub fn ZoneMarkupsPanel(zone_id: Uuid, code: String) -> impl IntoView {
                 <div class="tc-mt-md" data-target="admin-zone-markup-proposal">
                     <p class="tc-label">{format!("From {}, rounded to {}", p.valid_from, p.rounding.normalize())}</p>
                     {if p.lines.is_empty() {
-                        view! { <p>"No product has a preferred supplier with a markup in this zone."</p> }.into_any()
+                        view! { <p>"No product with a preferred supplier has a markup in this zone."</p> }.into_any()
                     } else {
                         view! {
                             <div class="tc-table-wrap">
@@ -354,22 +428,36 @@ mod tests {
     #[test]
     fn the_form_becomes_the_request_and_back() {
         let supplier = Uuid::from_u128(7);
+        let family = Uuid::from_u128(8);
         let draft = MarkupDraft {
             default_percent: " 40 ".into(),
             rows: vec![
                 (supplier.to_string(), "12,5".into()),
                 (String::new(), " ".into()),
             ],
+            families: vec![
+                (family.to_string(), String::new(), "60".into()),
+                (family.to_string(), supplier.to_string(), "80".into()),
+                (String::new(), String::new(), String::new()),
+            ],
         };
         let input = draft.to_input().unwrap();
         assert_eq!(input.default_percent.unwrap().to_string(), "40");
         assert_eq!(input.suppliers.len(), 1);
         assert_eq!(input.suppliers[0].markup_percent.to_string(), "12.5");
+        assert_eq!(input.families.len(), 2);
+        assert_eq!(input.families[0].supplier_id, None);
+        assert_eq!(input.families[1].supplier_id, Some(supplier));
 
         let back = MarkupDraft::from_markups(&ZoneMarkups {
             default_percent: None,
             suppliers: input.suppliers,
+            families: input.families,
         });
+        assert_eq!(
+            back.families[1],
+            (family.to_string(), supplier.to_string(), "80".to_string())
+        );
         assert_eq!(back.default_percent, "");
         assert_eq!(back.rows, vec![(supplier.to_string(), "12.5".to_string())]);
     }
@@ -379,12 +467,19 @@ mod tests {
         let no_supplier = MarkupDraft {
             default_percent: String::new(),
             rows: vec![(String::new(), "5".into())],
+            ..Default::default()
         };
         assert_eq!(no_supplier.to_input().unwrap_err(), "Choose a supplier");
         let no_percent = MarkupDraft {
             default_percent: String::new(),
             rows: vec![(Uuid::from_u128(1).to_string(), "x".into())],
+            ..Default::default()
         };
+        let no_family = MarkupDraft {
+            families: vec![(String::new(), String::new(), "5".into())],
+            ..Default::default()
+        };
+        assert_eq!(no_family.to_input().unwrap_err(), "Choose a product family");
         assert!(no_percent.to_input().is_err());
         assert!(MarkupDraft::default()
             .to_input()

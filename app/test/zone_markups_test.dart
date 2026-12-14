@@ -96,6 +96,24 @@ void main() {
       readMarkups('', [('acme', '1'), ('acme', '2')]).problem,
       MarkupProblem.duplicate,
     );
+    final families = readMarkups('', const [], [
+      ('metal', null, '60'),
+      ('metal', 'acme', '80'),
+      (null, null, ''),
+    ]);
+    expect(families.problem, isNull);
+    expect(families.input!.families!.map((f) => f.supplierId), [null, 'acme']);
+    expect(
+      readMarkups('', const [], [(null, 'acme', '5')]).problem,
+      MarkupProblem.family,
+    );
+    expect(
+      readMarkups('', const [], [
+        ('metal', null, '1'),
+        ('metal', null, '2'),
+      ]).problem,
+      MarkupProblem.duplicateFamily,
+    );
   });
 
   testWidgets('markups are saved, proposed and stored as zone prices', (
@@ -112,7 +130,26 @@ void main() {
       'GET /api/v1/price-zones/id-Z1/supplier-markups': (_) => {
         'default_percent': '40.00',
         'suppliers': <Object?>[],
+        'families': [
+          {'family_id': 'metal', 'markup_percent': '60.00'},
+        ],
       },
+      'GET /api/v1/product-families': (_) => [
+        {
+          'id': 'metal',
+          'code': 'METAL',
+          'name': 'Metal parts',
+          'active': true,
+          'product_count': 2,
+        },
+        {
+          'id': 'small',
+          'code': 'SMALL',
+          'name': 'Small parts',
+          'active': true,
+          'product_count': 1,
+        },
+      ],
       'PUT /api/v1/price-zones/id-Z1/supplier-markups': (b) => b,
       'GET /api/v1/price-zones/id-Z1/supplier-price-proposal': (_) => {
         'valid_from': '2027-06-01',
@@ -166,12 +203,38 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Beta').last);
     await tester.pumpAndSettle();
+    // The stored family markup is shown; a second one is for one supplier only.
+    expect(find.text('METAL  Metal parts'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('zm-add-family')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('zm-family-percent-1')),
+      '80',
+    );
+    await tester.tap(find.byKey(const ValueKey('zm-save')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Choose a product family for every family markup.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('zm-family-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('SMALL  Small parts').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('zm-family-supplier-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Acme').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('zm-save')));
     await tester.pumpAndSettle();
     expect(http.bodies['PUT /api/v1/price-zones/id-Z1/supplier-markups'], {
       'default_percent': '40',
       'suppliers': [
         {'supplier_id': 'beta', 'markup_percent': '12.5'},
+      ],
+      'families': [
+        {'family_id': 'metal', 'markup_percent': '60'},
+        {'family_id': 'small', 'supplier_id': 'acme', 'markup_percent': '80'},
       ],
     });
     expect(find.byKey(const ValueKey('zm-message')), findsOneWidget);
@@ -216,8 +279,10 @@ void main() {
       'GET /api/v1/me': (_) => meJson(['prices.write', 'purchasing.read']),
       'GET /api/v1/price-zones': (_) => _zones,
       'GET /api/v1/suppliers': (_) => <Object?>[],
+      'GET /api/v1/product-families': (_) => <Object?>[],
       'GET /api/v1/price-zones/id-Z1/supplier-markups': (_) => {
         'suppliers': <Object?>[],
+        'families': <Object?>[],
       },
       'GET /api/v1/price-zones/id-Z1/supplier-price-proposal': (_) =>
           const FakeStatus(422, {

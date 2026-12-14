@@ -4,6 +4,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
+import 'family_markup.dart';
 import 'supplier_markup.dart';
 
 part 'zone_markups_input.g.dart';
@@ -13,6 +14,7 @@ part 'zone_markups_input.g.dart';
 class ZoneMarkupsInput {
   const ZoneMarkupsInput({
     this.defaultPercent,
+    this.families,
     this.suppliers,
   });
   
@@ -20,6 +22,8 @@ class ZoneMarkupsInput {
   
   @JsonKey(includeIfNull: false,name: 'default_percent')
   final String? defaultPercent;
+  @JsonKey(includeIfNull: false)
+  final List<FamilyMarkup>? families;
   @JsonKey(includeIfNull: false)
   final List<SupplierMarkup>? suppliers;
 

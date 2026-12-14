@@ -6724,7 +6724,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get zmHelp =>
-      'El porcentaje que se añade al precio neto del proveedor preferido de cada producto. Los precios solo cambian cuando se guarda una propuesta.';
+      'El porcentaje que se añade al precio neto del proveedor preferido de cada producto. Cuenta el margen más específico: familia de productos en un proveedor, familia de productos, proveedor y, por último, el margen para todos los proveedores. Los precios solo cambian cuando se guarda una propuesta.';
 
   @override
   String get zmDefault => 'Margen para todos los proveedores (%)';
@@ -6765,7 +6765,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get zmNoLines =>
-      'Ningún producto tiene un proveedor preferido con margen en esta zona.';
+      'Ningún producto con proveedor preferido tiene margen en esta zona.';
 
   @override
   String get zmNetPrice => 'Precio neto';
@@ -6813,6 +6813,23 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get zmStatusCurrency => 'Otra moneda';
+
+  @override
+  String get zmFamily => 'Familia de productos';
+
+  @override
+  String get zmEverySupplier => 'Todos los proveedores';
+
+  @override
+  String get zmAddFamily => 'Añadir una familia de productos';
+
+  @override
+  String get zmPickFamily =>
+      'Elija una familia de productos para cada margen de familia.';
+
+  @override
+  String get zmDuplicateFamily =>
+      'Una familia de productos solo puede tener un margen por proveedor.';
 
   @override
   String purchPriceSetFrom(String date) {

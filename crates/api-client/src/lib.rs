@@ -168,8 +168,8 @@ pub use price_lists::{
     PriceListZone, PriceListZoneInput, RenderFormat, RenderPriceListParams,
 };
 pub use price_zones::{
-    AppliedProposal, ApplyProposalInput, PriceProposal, PriceZone, PriceZoneInput, ProposalStatus,
-    SupplierMarkup, ZoneMarkups, ZoneMarkupsInput, ZonePriceProposal,
+    AppliedProposal, ApplyProposalInput, FamilyMarkup, PriceProposal, PriceZone, PriceZoneInput,
+    ProposalStatus, SupplierMarkup, ZoneMarkups, ZoneMarkupsInput, ZonePriceProposal,
 };
 pub use products::{
     CreateProductRequest, ListProductsParams, Product, ProductInput, ProductPage,

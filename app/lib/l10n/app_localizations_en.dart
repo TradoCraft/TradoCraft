@@ -6702,7 +6702,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get zmHelp =>
-      'The percentage added to the net price of each product\'s preferred supplier. Prices change only when a proposal is stored.';
+      'The percentage added to the net price of each product\'s preferred supplier. The most specific markup counts: a product family at a supplier, a product family, a supplier, then the markup for every supplier. Prices change only when a proposal is stored.';
 
   @override
   String get zmDefault => 'Markup for every supplier (%)';
@@ -6743,7 +6743,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get zmNoLines =>
-      'No product has a preferred supplier with a markup in this zone.';
+      'No product with a preferred supplier has a markup in this zone.';
 
   @override
   String get zmNetPrice => 'Net price';
@@ -6790,6 +6790,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get zmStatusCurrency => 'Other currency';
+
+  @override
+  String get zmFamily => 'Product family';
+
+  @override
+  String get zmEverySupplier => 'Every supplier';
+
+  @override
+  String get zmAddFamily => 'Add a product family';
+
+  @override
+  String get zmPickFamily => 'Choose a product family for every family markup.';
+
+  @override
+  String get zmDuplicateFamily =>
+      'A product family can have only one markup per supplier.';
 
   @override
   String purchPriceSetFrom(String date) {

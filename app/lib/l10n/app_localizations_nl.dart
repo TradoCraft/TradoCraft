@@ -6727,7 +6727,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get zmHelp =>
-      'Het percentage dat bij de nettoprijs van de voorkeursleverancier van elk product wordt opgeteld. Prijzen veranderen pas wanneer een voorstel wordt opgeslagen.';
+      'Het percentage dat bij de nettoprijs van de voorkeursleverancier van elk product wordt opgeteld. De meest specifieke opslag telt: productfamilie bij een leverancier, productfamilie, leverancier, dan de opslag voor alle leveranciers. Prijzen veranderen pas wanneer een voorstel wordt opgeslagen.';
 
   @override
   String get zmDefault => 'Opslag voor alle leveranciers (%)';
@@ -6770,7 +6770,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get zmNoLines =>
-      'Geen enkel product heeft een voorkeursleverancier met een opslag in deze zone.';
+      'Geen enkel product met een voorkeursleverancier heeft een opslag in deze zone.';
 
   @override
   String get zmNetPrice => 'Nettoprijs';
@@ -6818,6 +6818,22 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get zmStatusCurrency => 'Andere valuta';
+
+  @override
+  String get zmFamily => 'Productfamilie';
+
+  @override
+  String get zmEverySupplier => 'Alle leveranciers';
+
+  @override
+  String get zmAddFamily => 'Productfamilie toevoegen';
+
+  @override
+  String get zmPickFamily => 'Kies een productfamilie voor elke familieopslag.';
+
+  @override
+  String get zmDuplicateFamily =>
+      'Een productfamilie kan per leverancier maar één opslag hebben.';
 
   @override
   String purchPriceSetFrom(String date) {
