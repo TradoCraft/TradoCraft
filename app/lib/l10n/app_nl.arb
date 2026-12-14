@@ -4229,6 +4229,7 @@
   "translationsMissingOnly": "Alleen ontbrekende",
   "loginErrInsecure": "Een toegangstoken wordt niet via een onversleutelde verbinding naar een andere computer gestuurd. Gebruik een https://-adres (gewone http mag alleen voor localhost).",
   "portalSignOutNotForgotten": "U bent afgemeld, maar dit apparaat kon de aanmelding niet vergeten. Die kan na een herstart terugkomen; wis de sitegegevens van deze browser om zeker te zijn.",
+  "signOutNotForgotten": "U bent afgemeld, maar dit apparaat kon de aanmelding niet vergeten. Die kan terugkomen wanneer de app opnieuw start.",
   "baselineItemChangedElsewhere": "Iemand anders heeft dit item intussen gewijzigd. Sluit dit venster om die wijziging te zien en breng de uwe daarna opnieuw aan.",
   "plGenCancelled": "niet opgeslagen (geannuleerd)",
   "cbSavedNotRefreshed": "Opgeslagen. De lijst kon niet worden vernieuwd: {error}",

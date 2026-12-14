@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/field/offline/kv_store.dart';
 import '../features/products/product_thumb.dart' show clearProductThumbCache;
+import 'secret_store.dart' show SecureKvStore;
 import 'shortcuts/actions.dart' show ShortcutBindings;
 
 /// Connection and identity of the signed-in user.
@@ -120,11 +121,18 @@ class SessionNotifier extends Notifier<Session> {
     await SessionStore.save(state, ref.read(kvStoreProvider));
   }
 
+  /// Signs out on this device. Throws [StateError] when the token could not be removed from the
+  /// platform's secure store: the user is signed out for now, but the next start would sign them
+  /// in again, so the caller should say so.
   Future<void> signOut() async {
     clearProductThumbCache();
     ShortcutBindings.setOverrides(const {});
     state = Session(serverUrl: state.serverUrl);
-    await SessionStore.save(state, ref.read(kvStoreProvider));
+    final store = ref.read(kvStoreProvider);
+    await SessionStore.save(state, store);
+    if (store is SecureKvStore && !await store.forgetSessionToken()) {
+      throw StateError('the sign-in could not be removed from this device');
+    }
   }
 }
 

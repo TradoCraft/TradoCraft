@@ -4229,6 +4229,7 @@
   "translationsMissingOnly": "Solo faltantes",
   "loginErrInsecure": "Un token de acceso no se envía por una conexión sin cifrar a otro equipo. Use una dirección https:// (http simple solo se permite para localhost).",
   "portalSignOutNotForgotten": "Ha cerrado la sesión, pero este dispositivo no pudo olvidar el inicio de sesión. Puede volver tras un reinicio; borre los datos del sitio en este navegador para estar seguro.",
+  "signOutNotForgotten": "Ha cerrado la sesión, pero este dispositivo no pudo olvidar el inicio de sesión. Puede volver la próxima vez que se inicie la aplicación.",
   "baselineItemChangedElsewhere": "Otra persona ha cambiado este elemento mientras tanto. Cierre esta ventana para ver su cambio y vuelva a hacer el suyo.",
   "plGenCancelled": "no guardado (cancelado)",
   "cbSavedNotRefreshed": "Guardado. No se pudo actualizar la lista: {error}",

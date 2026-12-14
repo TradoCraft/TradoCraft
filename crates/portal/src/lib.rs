@@ -339,10 +339,29 @@ async fn create_session(
 #[utoipa::path(delete, path = "/portal/session", tag = "portal",
     responses((status = 204), (status = 401, body = ErrorBody)))]
 async fn end_session(State(state): State<AppState>, user: PortalUser) -> AppResult<StatusCode> {
-    sqlx::query("UPDATE portal.sessions SET revoked_at = now() WHERE id = $1")
-        .bind(user.session_id)
-        .execute(&state.db)
+    let mut tx = state.db.begin().await?;
+    // Only a session that was still open is recorded, so a repeated logout adds nothing.
+    let ended = sqlx::query(
+        "UPDATE portal.sessions SET revoked_at = now()
+         WHERE id = $1 AND company_id = $2 AND revoked_at IS NULL",
+    )
+    .bind(user.session_id)
+    .bind(user.company_id)
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    if ended > 0 {
+        audit::record_system(
+            &mut tx,
+            user.company_id,
+            "contact",
+            user.contact_id,
+            "portal_logout",
+            serde_json::json!({ "session_id": user.session_id }),
+        )
         .await?;
+    }
+    tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

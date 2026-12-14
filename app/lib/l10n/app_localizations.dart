@@ -21966,6 +21966,12 @@ abstract class AppLocalizations {
   /// **'You are signed out, but this device could not forget the sign-in. It may come back after a restart; clear the site data of this browser to be sure.'**
   String get portalSignOutNotForgotten;
 
+  /// No description provided for @signOutNotForgotten.
+  ///
+  /// In en, this message translates to:
+  /// **'You are signed out, but this device could not forget the sign-in. It may come back the next time the app starts.'**
+  String get signOutNotForgotten;
+
   /// No description provided for @baselineItemChangedElsewhere.
   ///
   /// In en, this message translates to:

@@ -483,3 +483,139 @@ async fn svg_pictures_are_accepted_when_safe_and_rejected_when_unsafe(db: PgPool
     .await;
     assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
 }
+
+const COMPANY_B: &str = "00000000-0000-7000-8000-000000000002";
+
+/// `admin@example.com` also works for a second company, which shares the products.
+async fn add_company_b(db: &PgPool) {
+    sqlx::query(
+        "INSERT INTO core.companies (id, name, legal_name, country_code, currency, default_language)
+         VALUES ($1::uuid, 'Company B', 'Company B NV', 'BE', 'EUR', 'en')",
+    )
+    .bind(COMPANY_B)
+    .execute(db)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO core.user_companies (user_id, company_id, roles)
+         SELECT id, $1::uuid, ARRAY['admin'] FROM core.users WHERE email = $2",
+    )
+    .bind(COMPANY_B)
+    .bind(SALES)
+    .execute(db)
+    .await
+    .unwrap();
+}
+
+/// A request as `admin@example.com` working for company B.
+async fn as_b(
+    app: &axum::Router,
+    method: Method,
+    uri: &str,
+    body: Option<(&str, Vec<u8>)>,
+) -> (StatusCode, Value) {
+    use http_body_util::BodyExt;
+    let mut req = axum::http::Request::builder()
+        .method(method)
+        .uri(uri)
+        .header("x-dev-user", SALES)
+        .header("x-company-id", COMPANY_B);
+    let body = match body {
+        Some((ct, b)) => {
+            req = req.header("content-type", ct);
+            axum::body::Body::from(b)
+        }
+        None => axum::body::Body::empty(),
+    };
+    let res = tower::ServiceExt::oneshot(app.clone(), req.body(body).unwrap())
+        .await
+        .unwrap();
+    let status = res.status();
+    let bytes = res.into_body().collect().await.unwrap().to_bytes();
+    (
+        status,
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    )
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn only_the_uploading_company_renames_or_removes_an_item(db: PgPool) {
+    let app = setup(db.clone()).await;
+    add_company_b(&db).await;
+    let (s, a) = upload(&app, SALES, UNIT_100, PNG.to_vec(), "").await;
+    assert_eq!(s, StatusCode::CREATED, "{a}");
+    let a_id = a["id"].as_str().unwrap().to_string();
+    let item = format!("/api/v1/products/{UNIT_100}/media/{a_id}");
+
+    // Company B sees the item of the shared product, but may not rename or remove it.
+    let (s, v) = as_b(
+        &app,
+        Method::PATCH,
+        &item,
+        Some((
+            "application/json",
+            json!({ "caption": "B's name" }).to_string().into_bytes(),
+        )),
+    )
+    .await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "{v}");
+    let (s, v) = as_b(&app, Method::DELETE, &item, None).await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "{v}");
+    // The web form sends the unchanged caption with the default: that is no caption change.
+    let (s, v) = as_b(
+        &app,
+        Method::PATCH,
+        &item,
+        Some((
+            "application/json",
+            json!({ "caption": "", "is_default": true })
+                .to_string()
+                .into_bytes(),
+        )),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let (s, _, _) = raw(&app, Who::Staff(SALES), Method::GET, &item, None).await;
+    assert_eq!(s, StatusCode::OK, "the file of company A is still there");
+    assert_eq!(list(&app, UNIT_100).await[0]["caption"], "");
+
+    // Company B adds its own item and picks it as the default: the default is the product's.
+    let (s, b) = as_b(
+        &app,
+        Method::POST,
+        &format!("/api/v1/products/{UNIT_100}/media"),
+        Some(("application/octet-stream", PNG.to_vec())),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{b}");
+    let b_item = format!(
+        "/api/v1/products/{UNIT_100}/media/{}",
+        b["id"].as_str().unwrap()
+    );
+    let (s, v) = as_b(
+        &app,
+        Method::PATCH,
+        &b_item,
+        Some((
+            "application/json",
+            json!({ "is_default": true }).to_string().into_bytes(),
+        )),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    // Company A may set its own item back as the default, and company B removes its own.
+    let (s, v) = call(
+        &app,
+        SALES,
+        Method::PATCH,
+        &item,
+        Some(json!({ "is_default": true })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let (s, v) = as_b(&app, Method::DELETE, &b_item, None).await;
+    assert_eq!(s, StatusCode::NO_CONTENT, "{v}");
+    let left = list(&app, UNIT_100).await;
+    assert_eq!(left.len(), 1);
+    assert_eq!(left[0]["id"], a_id.as_str());
+}

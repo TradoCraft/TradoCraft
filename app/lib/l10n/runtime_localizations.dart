@@ -11385,6 +11385,9 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get portalSignOutNotForgotten => _m('portalSignOutNotForgotten', const {}) ?? this.base.portalSignOutNotForgotten;
 
   @override
+  String get signOutNotForgotten => _m('signOutNotForgotten', const {}) ?? this.base.signOutNotForgotten;
+
+  @override
   String get baselineItemChangedElsewhere => _m('baselineItemChangedElsewhere', const {}) ?? this.base.baselineItemChangedElsewhere;
 
   @override
@@ -15042,6 +15045,7 @@ const runtimeMessageKeys = <String>[
   'translationsMissingOnly',
   'loginErrInsecure',
   'portalSignOutNotForgotten',
+  'signOutNotForgotten',
   'baselineItemChangedElsewhere',
   'plGenCancelled',
   'cbSavedNotRefreshed',

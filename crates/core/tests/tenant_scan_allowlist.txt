@@ -310,9 +310,6 @@ crates/planning/src/lib.rs | schedule_job: the row (or its parent) was loaded or
 # crates/planning/src/skills.rs
 crates/planning/src/skills.rs | set_job_skills: the row (or its parent) was loaded or locked with company_id earlier in this function | DELETE FROM field.job_required_skills WHERE job_id = $1
 
-# crates/portal/src/lib.rs
-crates/portal/src/lib.rs | portal (not changed here): revokes the caller's own session id | UPDATE portal.sessions SET revoked_at = now() WHERE id = $1
-
 # crates/production/src/complete.rs
 crates/production/src/complete.rs | complete_order: the row (or its parent) was loaded or locked with company_id earlier in this function | UPDATE production.production_orders SET status = 'completed', completed_at = now(), completed_quantity = $2, started_at = COALESCE(started_at, now()), updated_at = now(), notes = CASE WHEN $3 = '' THEN notes ELSE concat_ws(E'\n', NULLIF(notes, ''), $3) END WHERE id = $1
 

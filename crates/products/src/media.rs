@@ -103,6 +103,33 @@ async fn ensure_product(conn: &mut PgConnection, id: Uuid) -> AppResult<()> {
     }
 }
 
+/// Refuses a change to a media item another company uploaded. Products are shared, but a media
+/// item and its file belong to the company that uploaded it (ADR 0096): others may see it and
+/// pick it as the product's default, not rename or remove it.
+async fn ensure_own(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    product_id: Uuid,
+    file_id: Uuid,
+) -> AppResult<()> {
+    let owner: Uuid = sqlx::query_scalar(
+        "SELECT company_id FROM products.media WHERE product_id = $1 AND file_id = $2",
+    )
+    .bind(product_id)
+    .bind(file_id)
+    .fetch_optional(conn)
+    .await?
+    .ok_or(AppError::NotFound("media"))?;
+    if owner == user.company_id {
+        Ok(())
+    } else {
+        Err(AppError::Forbidden(
+            "this item was added by another company: only that company can change or remove it"
+                .into(),
+        ))
+    }
+}
+
 async fn load_one(
     conn: &mut PgConnection,
     product_id: Uuid,
@@ -366,16 +393,26 @@ async fn update_media(
         .execute(&mut *tx)
         .await?;
     let current = load_one(&mut tx, id, media_id).await?;
+    // Only a real change of the caption needs the owner: a form that sends the unchanged caption
+    // with a new default (the web UI does) only changes the shared product's default.
+    let caption = input
+        .caption
+        .as_deref()
+        .map(str::trim)
+        .filter(|c| *c != current.caption);
+    if caption.is_some() {
+        ensure_own(&mut tx, &user, id, media_id).await?;
+    }
     if input.is_default == Some(false) && current.is_default {
         return Err(AppError::Validation(
             "choose another item as the default instead".into(),
         ));
     }
-    if let Some(caption) = &input.caption {
+    if let Some(caption) = caption {
         sqlx::query(
             "UPDATE products.media SET caption = $1 WHERE product_id = $2 AND file_id = $3",
         )
-        .bind(caption.trim())
+        .bind(caption)
         .bind(id)
         .bind(media_id)
         .execute(&mut *tx)
@@ -428,6 +465,7 @@ async fn delete_media(
         .execute(&mut *tx)
         .await?;
     let current = load_one(&mut tx, id, media_id).await?;
+    ensure_own(&mut tx, &user, id, media_id).await?;
     let owner: Uuid = sqlx::query_scalar(
         "DELETE FROM products.media WHERE product_id = $1 AND file_id = $2 RETURNING company_id",
     )

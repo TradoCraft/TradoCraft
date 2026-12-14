@@ -12468,6 +12468,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'You are signed out, but this device could not forget the sign-in. It may come back after a restart; clear the site data of this browser to be sure.';
 
   @override
+  String get signOutNotForgotten =>
+      'You are signed out, but this device could not forget the sign-in. It may come back the next time the app starts.';
+
+  @override
   String get baselineItemChangedElsewhere =>
       'Someone else changed this item meanwhile. Close this window to see their change, then make yours again.';
 

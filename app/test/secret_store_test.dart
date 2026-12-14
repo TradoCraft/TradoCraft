@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tradocraft_app/app/secret_store.dart';
@@ -180,6 +181,72 @@ void main() {
     },
   );
 
+  group('signing out', () {
+    const signedIn = Session(serverUrl: 'u', accessToken: 'tok');
+
+    Future<ProviderContainer> signedInWith(SecureKvStore kv) async {
+      await SessionStore.save(signedIn, kv);
+      final c = ProviderContainer(
+        overrides: [
+          initialSessionProvider.overrideWithValue(signedIn),
+          kvStoreProvider.overrideWithValue(kv),
+        ],
+      );
+      addTearDown(c.dispose);
+      return c;
+    }
+
+    test('forgets the token on this device', () async {
+      final platform = _FlakyStorage();
+      final c = await signedInWith(
+        SecureKvStore(plain, PlatformSecretStore(platform)),
+      );
+      await c.read(sessionProvider.notifier).signOut();
+      expect(c.read(sessionProvider).isSignedIn, isFalse);
+      expect(platform.data, isEmpty);
+    });
+
+    test('says so when the secure store cannot delete the token, so the app can warn', () async {
+      final platform = _FlakyStorage();
+      final c = await signedInWith(
+        SecureKvStore(plain, PlatformSecretStore(platform)),
+      );
+      platform.failing = true;
+      await expectLater(
+        c.read(sessionProvider.notifier).signOut(),
+        throwsStateError,
+      );
+      // Signed out for now; the token the next start would find is still there.
+      expect(c.read(sessionProvider).isSignedIn, isFalse);
+      expect(platform.data.values, contains('tok'));
+    });
+  });
+
+  test("says so when the active environment's copy of the sign-in cannot be deleted", () async {
+    final platform = _FlakyStorage();
+    final kv = SecureKvStore(plain, PlatformSecretStore(platform));
+    await SessionStore.save(
+      const Session(serverUrl: 'u', accessToken: 'tok'),
+      kv,
+    );
+    await kv.set(
+      'environments',
+      jsonEncode({
+        'active': 'env-1',
+        'items': [
+          {'id': 'env-1', 'url': 'u', 'token': 'tok'},
+          {'id': 'env-2', 'url': 'v', 'token': 'other'},
+        ],
+      }),
+    );
+    platform.undeletable.add('tradocraft::env_token:env-1');
+    expect(await kv.forgetSessionToken(), isFalse);
+    platform.undeletable.clear();
+    expect(await kv.forgetSessionToken(), isTrue);
+    // Only the active environment's sign-in goes; the other one stays.
+    expect(platform.data.values, ['other']);
+  });
+
   group('PlatformSecretStore.deleteConfirmed', () {
     test(
       'a failed delete and a failed read are not taken for a deleted token',
@@ -260,6 +327,9 @@ class _FlakyStorage implements FlutterSecureStorage {
   final data = <String, String>{};
   bool failing = false;
 
+  /// Keys whose delete fails while the rest of the store works.
+  final undeletable = <String>{};
+
   void _check() {
     if (failing) throw StateError('no secure store');
   }
@@ -308,6 +378,7 @@ class _FlakyStorage implements FlutterSecureStorage {
     WindowsOptions? wOptions,
   }) async {
     _check();
+    if (undeletable.contains(key)) throw StateError('cannot delete $key');
     data.remove(key);
   }
 

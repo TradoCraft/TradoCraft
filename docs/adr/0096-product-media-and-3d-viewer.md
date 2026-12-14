@@ -62,7 +62,10 @@ repairs, tickets and chatter.
    max-age=86400`.
 8. **Shared products, company-owned files.** Products are shared by all companies; a media item
    belongs to the company that uploaded it (it owns the `core.files` row) but is visible wherever
-   the product is. Reads load the file with the owner's `company_id` from `products.media`.
+   the product is. Reads load the file with the owner's `company_id` from `products.media`. Only
+   the owning company may change an item's caption or remove it (another company gets 403); any
+   company that may change products may pick a visible item as the product's default, because the
+   default belongs to the shared product.
 9. **Pictures on documents.** `media::default_images` returns the default picture of each product
    on a quotation or order confirmation when it is JPEG, PNG or SVG (SVG re-checked with
    `svg_problem`); WebP, videos and models are left out. `quotation.typ` and
