@@ -112,3 +112,4 @@ accepted one; mark superseded records as such.
 | [0108](0108-mrp-net-change-and-worker-schedule.md) | MRP net-change runs and worker schedule: dirty-product tracking for incremental subgraph replanning and periodic background runs in `apps/worker` | Proposed |
 | [0109](0109-mrp-demand-forecasts.md) | MRP demand forecasts: company-scoped product forecasts consumed by confirmed sales orders in the period, pegged as `Forecast` | Proposed |
 | [0110](0110-portal-database-role.md) | A database role for the portal server: grants in one file, applied by the staff API after migrations; the portal refuses to start without them; tests run as the role | Accepted |
+| [0111](0111-staff-token-revocation.md) | Revoking a staff token on sign-out: a hash of the token is kept until it expires and every request checks it | Accepted |

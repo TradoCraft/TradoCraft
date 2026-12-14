@@ -199,6 +199,12 @@ abstract class CoreClient {
     @Body() required UserPreferences body,
   });
 
+  /// Signs out: this bearer token stops working at once, also where a copy of it is still kept.
+  /// Other tokens of the same person, on other devices, are not affected.
+  /// With development sign-in there is no token, so there is nothing to revoke.
+  @DELETE('/api/v1/me/session')
+  Future<void> signOut();
+
   /// Describes this instance: the configured name and kind, plus the database it is connected to.
   @GET('/api/v1/meta/environment')
   Future<EnvironmentInfo> getEnvironment();

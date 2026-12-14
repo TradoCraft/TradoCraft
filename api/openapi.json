@@ -17394,6 +17394,30 @@
         }
       }
     },
+    "/api/v1/me/session": {
+      "delete": {
+        "tags": [
+          "core"
+        ],
+        "summary": "Signs out: this bearer token stops working at once, also where a copy of it is still kept.\nOther tokens of the same person, on other devices, are not affected.\nWith development sign-in there is no token, so there is nothing to revoke.",
+        "operationId": "sign_out",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/meta/environment": {
       "get": {
         "tags": [

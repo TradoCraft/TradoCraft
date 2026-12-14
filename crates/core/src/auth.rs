@@ -961,6 +961,9 @@ impl FromRequestParts<AppState> for CurrentUser {
                     .and_then(|h| h.strip_prefix("Bearer "))
                     .ok_or(AppError::Unauthorized)?;
                 let verified = verifier.verify(token).await?;
+                if crate::staff_session::is_revoked(&state.db, token).await? {
+                    return Err(AppError::Unauthorized);
+                }
                 let decision = decide(state, &verified.provider, &verified.claims).await?;
                 let user = decision.user.ok_or(AppError::Unauthorized)?;
                 let binding = decision.bind.then_some(decision.subject);

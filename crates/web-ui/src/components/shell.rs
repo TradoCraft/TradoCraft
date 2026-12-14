@@ -1,9 +1,12 @@
 use leptos::prelude::*;
+use leptos::task::spawn_local;
 use leptos_router::components::A;
 use leptos_router::hooks::{use_location, use_navigate};
 use leptos_router::NavigateOptions;
+use tradocraft_api_client::Auth;
 
 use crate::api::ConnectionMode;
+use crate::components::async_ops::live_client_for;
 use crate::components::banners::{EnvironmentBanner, WorkerBanner};
 use crate::components::chatter::{ChatterInboxButton, ChatterInboxDrawer};
 use crate::components::global_search::GlobalSearchModal;
@@ -594,6 +597,19 @@ pub fn AppShell(children: Children) -> impl IntoView {
     let on_sign_out = {
         let navigate = navigate.clone();
         move |_| {
+            // A token is revoked on the server first, so a copy of it stops working too (ADR 0111).
+            // This browser is signed out whether or not the server answers.
+            if let Some(ActiveSession { connection, .. }) = ctx.session.get_untracked() {
+                let bearer = matches!(
+                    &connection,
+                    ConnectionMode::Live(session) if matches!(session.auth, Some(Auth::BearerToken(_)))
+                );
+                if let (true, Ok(client)) = (bearer, live_client_for(&connection, "Sign out")) {
+                    spawn_local(async move {
+                        let _ = client.revoke_session().await;
+                    });
+                }
+            }
             ctx.draft_connection.update(|mode| {
                 if let ConnectionMode::Live(session) = mode {
                     *session = session.signed_out();

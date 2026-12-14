@@ -1532,3 +1532,97 @@ async fn an_oidc_subject_waits_for_a_provider_change_in_flight(db: PgPool) {
     assert_eq!(st, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(subject_of(&db, "sales@example.com").await, None);
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn signing_out_revokes_that_token_until_it_expires(db: PgPool) {
+    let provider = MockIdp::start("out", "key", 0).await;
+    let (app, _) = oidc_app(
+        db.clone(),
+        settings(),
+        Some(ProviderConfig::from_env(&provider.issuer, "staff")),
+    )
+    .await;
+    let claims = user_claims(&provider, "staff", "viewer-sub", "viewer@example.com");
+    let mut laptop = claims.clone();
+    laptop["jti"] = json!("laptop");
+    let mut phone = claims.clone();
+    phone["jti"] = json!("phone");
+    let (laptop, phone) = (
+        provider.token("key", 0, &laptop),
+        provider.token("key", 0, &phone),
+    );
+    assert_eq!(me(&app, &laptop).await.0, StatusCode::OK);
+    assert_eq!(me(&app, &phone).await.0, StatusCode::OK);
+    // An entry long past its token's expiry, which the next sign-out clears away.
+    sqlx::query(
+        "INSERT INTO core.revoked_tokens (token_hash, user_id, expires_at)
+         SELECT sha256('old'), id, now() - interval '2 days' FROM core.users
+          WHERE email = 'viewer@example.com'",
+    )
+    .execute(&db)
+    .await
+    .unwrap();
+
+    let sign_out = |token: String| {
+        let app = app.clone();
+        async move {
+            bcall(
+                &app,
+                Some(&token),
+                Method::DELETE,
+                "/api/v1/me/session",
+                None,
+            )
+            .await
+            .0
+        }
+    };
+    assert_eq!(sign_out(laptop.clone()).await, StatusCode::NO_CONTENT);
+    assert_eq!(me(&app, &laptop).await.0, StatusCode::UNAUTHORIZED);
+    assert_eq!(
+        me(&app, &phone).await.0,
+        StatusCode::OK,
+        "another device keeps its own sign-in"
+    );
+    assert_eq!(sign_out(laptop).await, StatusCode::UNAUTHORIZED);
+
+    let kept: Vec<(i64, bool)> = sqlx::query_as(
+        "SELECT extract(epoch FROM expires_at)::bigint, token_hash = sha256('old')
+           FROM core.revoked_tokens",
+    )
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    assert_eq!(
+        kept,
+        [(claims["exp"].as_i64().unwrap(), false)],
+        "kept until the token expires; the old entry is gone"
+    );
+    let logged: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM audit.events e JOIN core.users u ON u.id = e.user_id
+          WHERE e.action = 'sign_out' AND e.entity_id = u.id AND u.email = 'viewer@example.com'",
+    )
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!(logged, 1);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn signing_out_with_development_sign_in_has_nothing_to_revoke(db: PgPool) {
+    let app = common::setup(db.clone()).await;
+    let (status, _) = call(
+        &app,
+        "admin@example.com",
+        Method::DELETE,
+        "/api/v1/me/session",
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let stored: i64 = sqlx::query_scalar("SELECT count(*) FROM core.revoked_tokens")
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert_eq!(stored, 0);
+}
