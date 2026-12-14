@@ -50,11 +50,12 @@ v0.7.0 is dated 2026-12-07. Its contents and upgrade notes are in the
 **Candidates for v0.8.0**
 - Security hardening, the rest. Rechecked against the code on 2026-12-14; done since: product media
   can only be renamed or removed by the company that uploaded it, the division delete, ticket merge
-  and serial-unit lock have cross-company database tests, a portal logout is audited, and the app
-  warns when signing out could not delete the stored token. Already in place: staff tokens are
+  and serial-unit lock have cross-company database tests, a portal logout is audited, the app
+  warns when signing out could not delete the stored token, and the portal server can sign in as
+  its own database role with rights on only the portal's tables, which every portal test now runs
+  under ([ADR 0110](adr/0110-portal-database-role.md)). Already in place: staff tokens are
   refused per request once the user or the membership is inactive; portal session and login-link
   tokens are stored hashed, links are single use and expire after 15 minutes. Open:
-  - a least-privilege database role for the portal: every service still connects as the owner;
   - staff tokens are not revoked on sign-out (they live until they expire); the web UI keeps the
     staff token in `localStorage` and its CSP allows scripts from `cdn.jsdelivr.net`;
   - portal sessions end after an hour without activity (and after 24 hours at most), but there is

@@ -63,8 +63,7 @@ Options considered:
   must serve nothing but the portal.
 
 **Later.**
-* A PostgreSQL role for `PORTAL_DATABASE_URL` with rights on only the tables the portal layers
-  touch (nothing on purchasing, finance, pricing or users), with a test that runs the portal suite
-  under it.
+* Done in [ADR 0110](0110-portal-database-role.md): a PostgreSQL role for `PORTAL_DATABASE_URL`
+  with rights on only the tables the portal layers touch, and the portal tests run under it.
 * Row-level security for tenant isolation (roadmap checklist).
 * Limits shared between instances, if more than one portal server is ever needed.

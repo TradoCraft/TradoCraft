@@ -918,3 +918,70 @@ async fn a_session_left_unused_for_an_hour_ends(db: PgPool) {
             .unwrap();
     assert!(expires_later);
 }
+
+/// A portal ticket sets off the same mail as one by e-mail: the SLA acknowledgement to the
+/// customer and an automation rule's mail. Both run as the portal's database role, and a failing
+/// automation mail is only logged, so the mail itself is what shows the role may send it.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_portal_ticket_is_acknowledged_and_runs_mail_rules(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let (status, r) = call(
+        &app,
+        "admin@example.com",
+        Method::PUT,
+        "/api/v1/helpdesk/sla-notices",
+        Some(json!({ "rules": [{ "team_id": null, "priority": null, "ack_enabled": true, "breach_enabled": false }] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    let (status, r) = call(
+        &app,
+        "admin@example.com",
+        Method::POST,
+        "/api/v1/helpdesk/automation/rules",
+        Some(
+            json!({ "name": "Mail ops", "trigger": "created", "actions": [{
+            "kind": "send_email", "recipient": "address", "address": "ops@example.com",
+            "subject": "New {ticket_number}", "body": "A customer wrote."
+        }] }),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{r}");
+
+    let sofie = login(&app, &db, SOFIE).await;
+    sqlx::query("DELETE FROM core.mail_outbox") // the login link
+        .execute(&db)
+        .await
+        .unwrap();
+    let (status, t) = portal(
+        &app,
+        &sofie,
+        Method::POST,
+        "/tickets",
+        Some(json!({ "subject": "Pomp lekt", "category": "service", "body": "Sinds gisteren." })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{t}");
+    let id = t["ticket"]["id"].as_str().unwrap();
+
+    let mut to: Vec<String> = sqlx::query_scalar(
+        "SELECT to_address FROM core.mail_outbox
+         WHERE delivery = 'queued' AND to_address IN ($1, 'ops@example.com')",
+    )
+    .bind(SOFIE)
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    to.sort();
+    assert_eq!(to, ["ops@example.com", SOFIE]);
+    let logged: (i64, i64) = sqlx::query_as(
+        "SELECT (SELECT count(*) FROM helpdesk.sla_notice_log WHERE ticket_id = $1::uuid),
+                (SELECT count(*) FROM helpdesk.automation_mail_log WHERE ticket_id = $1::uuid)",
+    )
+    .bind(id)
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!(logged, (1, 1));
+}
