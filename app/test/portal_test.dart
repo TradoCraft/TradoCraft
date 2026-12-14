@@ -265,16 +265,16 @@ void main() {
       'GET /api/v1/portal/tickets': (_) =>
           const FakeStatus(401, {'error': 'unauthorized', 'message': 'x'}),
     });
-    // A client still holding the previous session's token.
-    final oldClient = Provider(
-      (ref) =>
-          fakeDio(http)
-            ..interceptors.add(portalSessionInterceptor(ref, 'tcs_old')),
+    final c = await _pump(tester, http, const SizedBox(), token: 'tcs_old');
+    // The client of the previous session, whose provider is rebuilt below.
+    final oldClient = c.read(portalDioProvider);
+    await tester.runAsync(
+      () => c.read(portalTokenProvider.notifier).set('tcs_new'),
     );
-    final c = await _pump(tester, http, const SizedBox(), token: 'tcs_new');
+    expect(identical(c.read(portalDioProvider), oldClient), isFalse);
     final refused = await tester.runAsync(() async {
       try {
-        await c.read(oldClient).get<Object?>('/api/v1/portal/tickets');
+        await oldClient.get<Object?>('/api/v1/portal/tickets');
         return false;
       } on DioException catch (e) {
         return e.response?.statusCode == 401;

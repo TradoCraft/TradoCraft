@@ -172,6 +172,12 @@ final portalSessionEndedProvider =
 Interceptor portalSessionInterceptor(Ref ref, String? token) =>
     InterceptorsWrapper(
       onError: (e, handler) async {
+        // A client from a replaced session outlives its provider: pass the
+        // error on without touching the disposed ref.
+        if (!ref.mounted) {
+          handler.next(e);
+          return;
+        }
         if (e.response?.statusCode == 401 &&
             token != null &&
             ref.read(portalTokenProvider) == token) {
