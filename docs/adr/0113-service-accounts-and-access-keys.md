@@ -57,8 +57,8 @@ installation should be able to give a tool access by itself.
    `GET`/`POST /admin/service-accounts`, `PUT /admin/service-accounts/{id}` (name, roles,
    active), `POST /admin/service-accounts/{id}/keys` and
    `DELETE /admin/service-accounts/{id}/keys/{key_id}`. Creating, changing, issuing and
-   revoking are audit events on the account. The Flutter app has the tab *Service accounts*
-   under Administration.
+   revoking are audit events on the account. The Flutter app and the web UI both have the
+   section *Service accounts* under Administration.
 
 **Consequences.**
 
@@ -76,5 +76,4 @@ installation should be able to give a tool access by itself.
    for typical tools (a nightly supplier price import, for example, needs purchasing rights the
    deployer does not have).
 2. A reminder before a key expires, and a limit on the source address of a key.
-3. A screen in the web UI; the endpoints and the Flutter tab exist.
-4. Client-credential tokens of an identity provider as a second way for a machine to sign in.
+3. Client-credential tokens of an identity provider as a second way for a machine to sign in.

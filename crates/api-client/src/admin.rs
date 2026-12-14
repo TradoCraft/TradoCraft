@@ -50,6 +50,63 @@ pub struct RoleInfo {
     pub permissions: Vec<String>,
 }
 
+/// An access key of a service account, without the key itself (OpenAPI schema `AccessKeyInfo`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AccessKeyInfo {
+    pub id: Uuid,
+    pub label: String,
+    /// The last characters of the key.
+    pub hint: String,
+    pub created_at: DateTime<Utc>,
+    pub expires_at: DateTime<Utc>,
+    /// Set when the key was revoked; it no longer signs in.
+    #[serde(default)]
+    pub revoked_at: Option<DateTime<Utc>>,
+    /// When the key last signed in (to the minute); none if never.
+    #[serde(default)]
+    pub last_used_at: Option<DateTime<Utc>>,
+}
+
+/// A sign-in for an external tool, with its access keys (OpenAPI schema `ServiceAccount`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ServiceAccount {
+    pub id: Uuid,
+    pub name: String,
+    pub roles: Vec<String>,
+    /// A deactivated account keeps its keys, but none of them signs in.
+    pub active: bool,
+    pub created_at: DateTime<Utc>,
+    /// Newest first, revoked and expired ones included.
+    pub keys: Vec<AccessKeyInfo>,
+}
+
+/// Create/update body of a service account (OpenAPI schema `ServiceAccountInput`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ServiceAccountInput {
+    pub name: String,
+    pub roles: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub active: Option<bool>,
+}
+
+/// Request for a new access key (OpenAPI schema `AccessKeyInput`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AccessKeyInput {
+    /// What the key is for.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    /// 1 to 366; 90 when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires_in_days: Option<i32>,
+}
+
+/// A new access key; `key` is shown this once (OpenAPI schema `AccessKeyCreated`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AccessKeyCreated {
+    pub key: String,
+    pub info: AccessKeyInfo,
+}
+
 /// A module of the catalogue and whether the company has it on (OpenAPI schema `ModuleInfo`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ModuleInfo {
@@ -182,6 +239,50 @@ impl Client {
     pub async fn set_oidc_subject(&self, id: Uuid, req: &OidcSubjectInput) -> Result<(), ApiError> {
         self.put_json_empty(&format!("/api/v1/admin/users/{id}/oidc-subject"), req)
             .await
+    }
+
+    /// The service accounts of the company with their access keys
+    /// (`GET /api/v1/admin/service-accounts`).
+    pub async fn list_service_accounts(&self) -> Result<Vec<ServiceAccount>, ApiError> {
+        self.get_json("/api/v1/admin/service-accounts", &()).await
+    }
+
+    /// Creates a service account (`POST /api/v1/admin/service-accounts`).
+    pub async fn create_service_account(
+        &self,
+        req: &ServiceAccountInput,
+    ) -> Result<ServiceAccount, ApiError> {
+        self.post_json("/api/v1/admin/service-accounts", req).await
+    }
+
+    /// Changes the name, roles and state of a service account
+    /// (`PUT /api/v1/admin/service-accounts/{id}`).
+    pub async fn update_service_account(
+        &self,
+        id: Uuid,
+        req: &ServiceAccountInput,
+    ) -> Result<ServiceAccount, ApiError> {
+        self.put_json(&format!("/api/v1/admin/service-accounts/{id}"), req)
+            .await
+    }
+
+    /// Creates an access key; the answer is the only time it is shown
+    /// (`POST /api/v1/admin/service-accounts/{id}/keys`).
+    pub async fn create_access_key(
+        &self,
+        id: Uuid,
+        req: &AccessKeyInput,
+    ) -> Result<AccessKeyCreated, ApiError> {
+        self.post_json(&format!("/api/v1/admin/service-accounts/{id}/keys"), req)
+            .await
+    }
+
+    /// Revokes an access key (`DELETE /api/v1/admin/service-accounts/{id}/keys/{key_id}`).
+    pub async fn revoke_access_key(&self, id: Uuid, key_id: Uuid) -> Result<(), ApiError> {
+        self.delete_empty(&format!(
+            "/api/v1/admin/service-accounts/{id}/keys/{key_id}"
+        ))
+        .await
     }
 
     /// The role catalogue with the permissions of each role (`GET /api/v1/roles`).
