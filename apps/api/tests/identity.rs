@@ -1628,6 +1628,39 @@ async fn signing_out_with_development_sign_in_has_nothing_to_revoke(db: PgPool) 
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn signing_out_a_token_that_expires_in_the_far_future(db: PgPool) {
+    let provider = MockIdp::start("far", "key", 0).await;
+    let (app, _) = oidc_app(
+        db.clone(),
+        settings(),
+        Some(ProviderConfig::from_env(&provider.issuer, "staff")),
+    )
+    .await;
+    let mut claims = user_claims(&provider, "staff", "viewer-sub", "viewer@example.com");
+    // The verifier takes any `exp` in the future, also one past what a date can hold.
+    claims["exp"] = json!(1e15);
+    let token = provider.token("key", 0, &claims);
+    assert_eq!(me(&app, &token).await.0, StatusCode::OK);
+    let (status, _) = bcall(
+        &app,
+        Some(&token),
+        Method::DELETE,
+        "/api/v1/me/session",
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert_eq!(me(&app, &token).await.0, StatusCode::UNAUTHORIZED);
+    let kept: i64 = sqlx::query_scalar(
+        "SELECT extract(epoch FROM expires_at)::bigint FROM core.revoked_tokens",
+    )
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!(kept, 253_402_300_799, "kept until 9999-12-31");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn signing_out_works_whatever_the_memberships_and_a_fractional_expiry(db: PgPool) {
     let provider = MockIdp::start("out2", "key", 0).await;
     let (app, _) = oidc_app(

@@ -23,7 +23,8 @@ Options considered:
 **Decision.**
 1. `DELETE /api/v1/me/session` revokes the bearer token it is called with. The API stores a
    SHA-256 hash of the token's signed part, header and payload (`core.revoked_tokens`), with the
-   person and the token's `exp` (rounded up), and records `sign_out` in the audit trail. The
+   person and the token's `exp` (rounded up, and at most 9999-12-31, which a later `exp` is kept
+   until), and records `sign_out` in the audit trail. The
    token itself is never stored. The signature is left out of the hash because one token can be
    sent with more than one valid signature encoding (an ECDSA signature and its mirror image both
    verify); each of them is the same token and must be refused.

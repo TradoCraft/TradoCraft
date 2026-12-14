@@ -31,14 +31,23 @@ pub async fn is_revoked(db: impl PgExecutor<'_>, token: &str) -> Result<bool, sq
         .await
 }
 
+/// The latest expiry an entry is kept under: 9999-12-31T23:59:59Z, which the database can store.
+const LATEST_EXPIRY: i64 = 253_402_300_799;
+
 /// When the token expires, read as the verifier reads `exp`: a NumericDate may have a fraction.
-/// Rounded up, so the entry never ends before the token does.
+/// Rounded up, so the entry never ends before the token does. The verifier takes any `exp` in
+/// the future, however far, so one past [`LATEST_EXPIRY`] is kept until then.
 fn expiry(token: &str) -> Option<DateTime<Utc>> {
     let exp = crate::identity::peek_claim(token, "exp")?.as_f64()?;
     if !exp.is_finite() {
         return None;
     }
-    DateTime::<Utc>::from_timestamp(exp.ceil() as i64, 0)
+    let secs = if exp >= LATEST_EXPIRY as f64 {
+        LATEST_EXPIRY
+    } else {
+        exp.ceil() as i64
+    };
+    DateTime::<Utc>::from_timestamp(secs, 0)
 }
 
 /// Signs out: this bearer token stops working at once, also where a copy of it is still kept.
@@ -104,5 +113,23 @@ mod tests {
         assert_eq!(token_hash("h.p.sig"), token_hash("h.p.other-sig"));
         assert_ne!(token_hash("h.p.sig"), token_hash("h.q.sig"));
         assert_ne!(token_hash("h.p.sig"), token_hash("g.p.sig"));
+    }
+
+    fn with_exp(exp: &str) -> String {
+        use base64::Engine;
+        let payload =
+            base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(format!(r#"{{"exp":{exp}}}"#));
+        format!("h.{payload}.sig")
+    }
+
+    #[test]
+    fn every_expiry_the_verifier_takes_can_be_kept() {
+        let at = |exp: &str| expiry(&with_exp(exp)).map(|t| t.timestamp());
+        assert_eq!(at("2000000000"), Some(2_000_000_000));
+        assert_eq!(at("2000000000.25"), Some(2_000_000_001));
+        assert_eq!(at("1e15"), Some(LATEST_EXPIRY));
+        assert_eq!(at("1e300"), Some(LATEST_EXPIRY));
+        assert_eq!(at("253402300799.5"), Some(LATEST_EXPIRY));
+        assert_eq!(at("\"soon\""), None);
     }
 }
