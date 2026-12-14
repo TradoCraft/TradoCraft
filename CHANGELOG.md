@@ -51,7 +51,7 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   Configurators are installed as the active revision, and one with a draft is refused. `GET /packs` lists
   the loaded packs with their version. Needs `imports.admin` and the permissions of the parts.
 - Machine sign-in (ADR 0115): an administrator creates service accounts with roles and gives them access
-  keys (`/admin/service-accounts`, Flutter tab *Service accounts* under Administration). A tool sends
+  keys (`/admin/service-accounts`, section *Service accounts* under Administration in the app and the web UI). A tool sends
   `Authorization: Bearer tcs_…` and acts as that account in its company; the audit trail names the account.
   Access keys are stored as a hash, shown once, expire after 1 to 366 days and can be revoked. Whatever its
   roles, a service account cannot administer users, access keys or identity providers.
