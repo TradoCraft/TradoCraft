@@ -55,11 +55,10 @@ v0.7.0 is dated 2026-12-07. Its contents and upgrade notes are in the
   its own database role with rights on only the portal's tables, which every portal test now runs
   under ([ADR 0110](adr/0110-portal-database-role.md)). Already in place: staff tokens are
   refused per request once the user or the membership is inactive; portal session and login-link
-  tokens are stored hashed, links are single use and expire after 15 minutes. Open:
+  tokens are stored hashed, links are single use and expire after 15 minutes; portal sessions end
+  after an hour without activity (24 hours at most) and a customer can sign out everywhere. Open:
   - staff tokens are not revoked on sign-out (they live until they expire); the web UI keeps the
     staff token in `localStorage` and its CSP allows scripts from `cdn.jsdelivr.net`;
-  - portal sessions end after an hour without activity (and after 24 hours at most), but there is
-    no "sign out everywhere";
   - permission checks are per handler and nothing catches a handler that forgets one; no row-level
     security (ADR 0003 keeps it as defence in depth for later).
 - The MRP supplier and delivery-date fields in the Flutter app.

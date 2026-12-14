@@ -639,6 +639,56 @@ class _PortalProfilePageState extends ConsumerState<PortalProfilePage> {
     }
   }
 
+  Future<void> _signOutEverywhere() async {
+    final l = context.l10n;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.portalSignOutEverywhere),
+        content: Text(l.portalSignOutEverywhereHelp),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.portalSignOutEverywhere),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    // Read before the call: the customer may leave this page while it runs, and the sign-in
+    // here must still be forgotten once the server has ended it.
+    final api = ref.read(portalApiProvider);
+    final tokens = ref.read(portalTokenProvider.notifier);
+    final messenger = ScaffoldMessenger.of(context);
+    final notForgotten = l.portalSignOutNotForgotten;
+    try {
+      await api.endAllSessions();
+    } catch (e) {
+      // The other devices may still be signed in, so this one stays too.
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = portalError(e);
+        });
+      }
+      return;
+    }
+    // Clearing the token rebuilds the client and the profile with it.
+    try {
+      await tokens.set(null);
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(notForgotten)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -747,6 +797,17 @@ class _PortalProfilePageState extends ConsumerState<PortalProfilePage> {
               child: FilledButton(
                 onPressed: _busy ? null : () => _save(p),
                 child: Text(l.save),
+              ),
+            ),
+            const Divider(height: 32),
+            Text(l.portalSignOutEverywhereHelp),
+            gap,
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: _busy ? null : _signOutEverywhere,
+                icon: const Icon(AppIcons.logout),
+                label: Text(l.portalSignOutEverywhere),
               ),
             ),
           ],

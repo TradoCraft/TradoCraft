@@ -12567,6 +12567,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Ihre Sitzung ist beendet: Sie werden nach einer Stunde ohne Aktivität abgemeldet, spätestens nach einem Tag. Fordern Sie einen neuen Anmeldelink an, um fortzufahren.';
 
   @override
+  String get portalSignOutEverywhere => 'Überall abmelden';
+
+  @override
+  String get portalSignOutEverywhereHelp =>
+      'Auf einem Gerät angemeldet, das Sie nicht mehr verwenden? Damit werden Sie auf jedem Gerät und in jedem Browser abgemeldet, auch in diesem.';
+
+  @override
   String get signOutNotForgotten =>
       'Sie sind abgemeldet, aber dieses Gerät konnte die Anmeldung nicht vergessen. Sie kann beim nächsten Start der App zurückkehren.';
 

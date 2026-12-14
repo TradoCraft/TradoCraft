@@ -6894,6 +6894,8 @@
   "loginErrInsecure": "An access token is not sent over an unencrypted connection to another computer. Use an https:// address (plain http is only allowed for localhost).",
   "portalSignOutNotForgotten": "You are signed out, but this device could not forget the sign-in. It may come back after a restart; clear the site data of this browser to be sure.",
   "portalSessionEnded": "Your session has ended: you are signed out after an hour without activity, and after a day at most. Request a new login link to continue.",
+  "portalSignOutEverywhere": "Sign out everywhere",
+  "portalSignOutEverywhereHelp": "Signed in on a device you no longer use? This signs you out on every device and browser, this one included.",
   "signOutNotForgotten": "You are signed out, but this device could not forget the sign-in. It may come back the next time the app starts.",
   "baselineItemChangedElsewhere": "Someone else changed this item meanwhile. Close this window to see their change, then make yours again.",
   "plGenCancelled": "not saved (cancelled)",
