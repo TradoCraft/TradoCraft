@@ -3430,11 +3430,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get kbNoArticles => 'Keine Artikel gefunden.';
 
   @override
-  String kbAppLanguage(String language) {
-    return '$language (App-Sprache)';
-  }
-
-  @override
   String get kbNoCategory => 'Keine Kategorie';
 
   @override
@@ -7149,17 +7144,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get purchReceiveLocationNeeded => 'Ziellagerplatz wählen.';
 
   @override
-  String get purchReceiveUnsettled =>
-      'Der Wareneingang wurde möglicherweise schon gebucht. Erneut buchen sendet denselben Wareneingang; er wird nicht doppelt gebucht.';
-
-  @override
   String purchReceiptBooked(String number) {
     return 'Wareneingang $number gebucht.';
-  }
-
-  @override
-  String purchReceiptBookedAsFirstSent(String number) {
-    return 'Wareneingang $number wurde wie zuerst gesendet gebucht; die Änderungen danach wurden nicht gebucht.';
   }
 
   @override
@@ -12804,41 +12790,82 @@ class AppLocalizationsDe extends AppLocalizations {
   String get translationsMissingOnly => 'Nur fehlende';
 
   @override
-  String get loginErrInsecure =>
-      'Ein Zugriffstoken wird nicht über eine unverschlüsselte Verbindung an einen anderen Rechner gesendet. Verwenden Sie eine https://-Adresse (reines http ist nur für localhost erlaubt).';
+  String get adminServiceAccounts => 'Dienstkonten';
 
   @override
-  String get portalSignOutNotForgotten =>
-      'Sie sind abgemeldet, aber dieses Gerät konnte die Anmeldung nicht vergessen. Sie kann nach einem Neustart zurückkehren; löschen Sie die Websitedaten dieses Browsers, um sicherzugehen.';
+  String get saHelp =>
+      'Ein Dienstkonto ist eine Anmeldung für ein externes Werkzeug, nicht für eine Person. Geben Sie ihm Rollen und ein Token; das Werkzeug sendet das Token mit jeder Anfrage. Unabhängig von seinen Rollen kann ein Dienstkonto keine Benutzer, Token oder Anmeldung verwalten.';
 
   @override
-  String get portalSessionEnded =>
-      'Ihre Sitzung ist beendet: Sie werden nach einer Stunde ohne Aktivität abgemeldet, spätestens nach einem Tag. Fordern Sie einen neuen Anmeldelink an, um fortzufahren.';
+  String get saNew => 'Neues Dienstkonto';
 
   @override
-  String get portalSignOutEverywhere => 'Überall abmelden';
+  String get saEdit => 'Dienstkonto bearbeiten';
 
   @override
-  String get portalSignOutEverywhereHelp =>
-      'Auf einem Gerät angemeldet, das Sie nicht mehr verwenden? Damit werden Sie auf jedem Gerät und in jedem Browser abgemeldet, auch in diesem.';
+  String get saNone => 'Noch keine Dienstkonten.';
 
   @override
-  String get signOutNotForgotten =>
-      'Sie sind abgemeldet, aber dieses Gerät konnte die Anmeldung nicht vergessen. Sie kann beim nächsten Start der App zurückkehren.';
+  String get saRolesHelp =>
+      'Geben Sie nur die Rollen, die das Werkzeug braucht.';
 
   @override
-  String get baselineItemChangedElsewhere =>
-      'Jemand anderes hat dieses Element inzwischen geändert. Schließen Sie dieses Fenster, um die Änderung zu sehen, und nehmen Sie Ihre dann erneut vor.';
+  String get saActiveHelp =>
+      'Ein deaktiviertes Konto kann sich nicht anmelden; seine Token bleiben erhalten.';
 
   @override
-  String get plGenCancelled => 'nicht gespeichert (abgebrochen)';
+  String get saNewToken => 'Neues Token';
 
   @override
-  String cbSavedNotRefreshed(String error) {
-    return 'Gespeichert. Die Liste konnte nicht aktualisiert werden: $error';
+  String get saTokenLabel => 'Wofür ist es?';
+
+  @override
+  String get saTokenDays => 'Gültig für (Tage, 1 bis 366)';
+
+  @override
+  String get saTokenCreate => 'Token erstellen';
+
+  @override
+  String get saTokenShownOnce =>
+      'Kopieren Sie das Token jetzt und legen Sie es im Geheimnisspeicher des Werkzeugs ab. Es wird nur dieses eine Mal angezeigt.';
+
+  @override
+  String get saCopy => 'Kopieren';
+
+  @override
+  String get saCopied => 'Kopiert';
+
+  @override
+  String get saRevoke => 'Widerrufen';
+
+  @override
+  String get saRevokeConfirm =>
+      'Dieses Token widerrufen? Das Werkzeug, das es verwendet, kann sich nicht mehr anmelden.';
+
+  @override
+  String get saNoTokens =>
+      'Keine Token: Dieses Konto kann sich noch nicht anmelden.';
+
+  @override
+  String saTokenExpires(String date) {
+    return 'läuft ab am $date';
   }
 
   @override
-  String get rsDayOfMonthInvalid =>
-      'Geben Sie einen Tag des Monats von 1 bis 28 ein.';
+  String saTokenExpired(String date) {
+    return 'abgelaufen am $date';
+  }
+
+  @override
+  String saTokenRevoked(String date) {
+    return 'widerrufen am $date';
+  }
+
+  @override
+  String saTokenLastUsed(String date) {
+    return 'zuletzt verwendet am $date';
+  }
+
+  @override
+  String get saTokenNeverUsed => 'nie verwendet';
 }

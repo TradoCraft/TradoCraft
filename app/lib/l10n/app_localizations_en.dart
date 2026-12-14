@@ -3416,11 +3416,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kbNoArticles => 'No articles found.';
 
   @override
-  String kbAppLanguage(String language) {
-    return '$language (app language)';
-  }
-
-  @override
   String get kbNoCategory => 'No category';
 
   @override
@@ -7101,17 +7096,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get purchReceiveLocationNeeded => 'Choose a destination location.';
 
   @override
-  String get purchReceiveUnsettled =>
-      'The receipt may have been booked. Book again to send the same receipt; it is not booked twice.';
-
-  @override
   String purchReceiptBooked(String number) {
     return 'Goods receipt $number booked.';
-  }
-
-  @override
-  String purchReceiptBookedAsFirstSent(String number) {
-    return 'Goods receipt $number was booked as first sent; the changes made since were not booked.';
   }
 
   @override
@@ -12703,40 +12689,80 @@ class AppLocalizationsEn extends AppLocalizations {
   String get translationsMissingOnly => 'Missing only';
 
   @override
-  String get loginErrInsecure =>
-      'An access token is not sent over an unencrypted connection to another computer. Use an https:// address (plain http is only allowed for localhost).';
+  String get adminServiceAccounts => 'Service accounts';
 
   @override
-  String get portalSignOutNotForgotten =>
-      'You are signed out, but this device could not forget the sign-in. It may come back after a restart; clear the site data of this browser to be sure.';
+  String get saHelp =>
+      'A service account is a sign-in for an external tool, not for a person. Give it roles and a token; the tool sends the token with every request. Whatever its roles, a service account cannot manage users, tokens or sign-in.';
 
   @override
-  String get portalSessionEnded =>
-      'Your session has ended: you are signed out after an hour without activity, and after a day at most. Request a new login link to continue.';
+  String get saNew => 'New service account';
 
   @override
-  String get portalSignOutEverywhere => 'Sign out everywhere';
+  String get saEdit => 'Edit service account';
 
   @override
-  String get portalSignOutEverywhereHelp =>
-      'Signed in on a device you no longer use? This signs you out on every device and browser, this one included.';
+  String get saNone => 'No service accounts yet.';
 
   @override
-  String get signOutNotForgotten =>
-      'You are signed out, but this device could not forget the sign-in. It may come back the next time the app starts.';
+  String get saRolesHelp => 'Give only the roles the tool needs.';
 
   @override
-  String get baselineItemChangedElsewhere =>
-      'Someone else changed this item meanwhile. Close this window to see their change, then make yours again.';
+  String get saActiveHelp =>
+      'A deactivated account cannot sign in; its tokens are kept.';
 
   @override
-  String get plGenCancelled => 'not saved (cancelled)';
+  String get saNewToken => 'New token';
 
   @override
-  String cbSavedNotRefreshed(String error) {
-    return 'Saved. The list could not be refreshed: $error';
+  String get saTokenLabel => 'What is it for?';
+
+  @override
+  String get saTokenDays => 'Valid for (days, 1 to 366)';
+
+  @override
+  String get saTokenCreate => 'Create token';
+
+  @override
+  String get saTokenShownOnce =>
+      'Copy the token now and store it in the tool\'s secret store. It is shown only this once.';
+
+  @override
+  String get saCopy => 'Copy';
+
+  @override
+  String get saCopied => 'Copied';
+
+  @override
+  String get saRevoke => 'Revoke';
+
+  @override
+  String get saRevokeConfirm =>
+      'Revoke this token? The tool that uses it can no longer sign in.';
+
+  @override
+  String get saNoTokens => 'No tokens: this account cannot sign in yet.';
+
+  @override
+  String saTokenExpires(String date) {
+    return 'expires $date';
   }
 
   @override
-  String get rsDayOfMonthInvalid => 'Enter a day of the month from 1 to 28.';
+  String saTokenExpired(String date) {
+    return 'expired $date';
+  }
+
+  @override
+  String saTokenRevoked(String date) {
+    return 'revoked $date';
+  }
+
+  @override
+  String saTokenLastUsed(String date) {
+    return 'last used $date';
+  }
+
+  @override
+  String get saTokenNeverUsed => 'never used';
 }

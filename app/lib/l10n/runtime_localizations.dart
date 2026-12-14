@@ -3255,10 +3255,6 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get kbNoArticles => _m('kbNoArticles', const {}) ?? this.base.kbNoArticles;
 
   @override
-  String kbAppLanguage(String language) =>
-      _m('kbAppLanguage', {'language': language}) ?? this.base.kbAppLanguage(language);
-
-  @override
   String get kbNoCategory => _m('kbNoCategory', const {}) ?? this.base.kbNoCategory;
 
   @override
@@ -6603,15 +6599,8 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get purchReceiveLocationNeeded => _m('purchReceiveLocationNeeded', const {}) ?? this.base.purchReceiveLocationNeeded;
 
   @override
-  String get purchReceiveUnsettled => _m('purchReceiveUnsettled', const {}) ?? this.base.purchReceiveUnsettled;
-
-  @override
   String purchReceiptBooked(String number) =>
       _m('purchReceiptBooked', {'number': number}) ?? this.base.purchReceiptBooked(number);
-
-  @override
-  String purchReceiptBookedAsFirstSent(String number) =>
-      _m('purchReceiptBookedAsFirstSent', {'number': number}) ?? this.base.purchReceiptBookedAsFirstSent(number);
 
   @override
   String get purchOpenReceipt => _m('purchOpenReceipt', const {}) ?? this.base.purchOpenReceipt;
@@ -11601,35 +11590,74 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get translationsMissingOnly => _m('translationsMissingOnly', const {}) ?? this.base.translationsMissingOnly;
 
   @override
-  String get loginErrInsecure => _m('loginErrInsecure', const {}) ?? this.base.loginErrInsecure;
+  String get adminServiceAccounts => _m('adminServiceAccounts', const {}) ?? this.base.adminServiceAccounts;
 
   @override
-  String get portalSignOutNotForgotten => _m('portalSignOutNotForgotten', const {}) ?? this.base.portalSignOutNotForgotten;
+  String get saHelp => _m('saHelp', const {}) ?? this.base.saHelp;
 
   @override
-  String get portalSessionEnded => _m('portalSessionEnded', const {}) ?? this.base.portalSessionEnded;
+  String get saNew => _m('saNew', const {}) ?? this.base.saNew;
 
   @override
-  String get portalSignOutEverywhere => _m('portalSignOutEverywhere', const {}) ?? this.base.portalSignOutEverywhere;
+  String get saEdit => _m('saEdit', const {}) ?? this.base.saEdit;
 
   @override
-  String get portalSignOutEverywhereHelp => _m('portalSignOutEverywhereHelp', const {}) ?? this.base.portalSignOutEverywhereHelp;
+  String get saNone => _m('saNone', const {}) ?? this.base.saNone;
 
   @override
-  String get signOutNotForgotten => _m('signOutNotForgotten', const {}) ?? this.base.signOutNotForgotten;
+  String get saRolesHelp => _m('saRolesHelp', const {}) ?? this.base.saRolesHelp;
 
   @override
-  String get baselineItemChangedElsewhere => _m('baselineItemChangedElsewhere', const {}) ?? this.base.baselineItemChangedElsewhere;
+  String get saActiveHelp => _m('saActiveHelp', const {}) ?? this.base.saActiveHelp;
 
   @override
-  String get plGenCancelled => _m('plGenCancelled', const {}) ?? this.base.plGenCancelled;
+  String get saNewToken => _m('saNewToken', const {}) ?? this.base.saNewToken;
 
   @override
-  String cbSavedNotRefreshed(String error) =>
-      _m('cbSavedNotRefreshed', {'error': error}) ?? this.base.cbSavedNotRefreshed(error);
+  String get saTokenLabel => _m('saTokenLabel', const {}) ?? this.base.saTokenLabel;
 
   @override
-  String get rsDayOfMonthInvalid => _m('rsDayOfMonthInvalid', const {}) ?? this.base.rsDayOfMonthInvalid;
+  String get saTokenDays => _m('saTokenDays', const {}) ?? this.base.saTokenDays;
+
+  @override
+  String get saTokenCreate => _m('saTokenCreate', const {}) ?? this.base.saTokenCreate;
+
+  @override
+  String get saTokenShownOnce => _m('saTokenShownOnce', const {}) ?? this.base.saTokenShownOnce;
+
+  @override
+  String get saCopy => _m('saCopy', const {}) ?? this.base.saCopy;
+
+  @override
+  String get saCopied => _m('saCopied', const {}) ?? this.base.saCopied;
+
+  @override
+  String get saRevoke => _m('saRevoke', const {}) ?? this.base.saRevoke;
+
+  @override
+  String get saRevokeConfirm => _m('saRevokeConfirm', const {}) ?? this.base.saRevokeConfirm;
+
+  @override
+  String get saNoTokens => _m('saNoTokens', const {}) ?? this.base.saNoTokens;
+
+  @override
+  String saTokenExpires(String date) =>
+      _m('saTokenExpires', {'date': date}) ?? this.base.saTokenExpires(date);
+
+  @override
+  String saTokenExpired(String date) =>
+      _m('saTokenExpired', {'date': date}) ?? this.base.saTokenExpired(date);
+
+  @override
+  String saTokenRevoked(String date) =>
+      _m('saTokenRevoked', {'date': date}) ?? this.base.saTokenRevoked(date);
+
+  @override
+  String saTokenLastUsed(String date) =>
+      _m('saTokenLastUsed', {'date': date}) ?? this.base.saTokenLastUsed(date);
+
+  @override
+  String get saTokenNeverUsed => _m('saTokenNeverUsed', const {}) ?? this.base.saTokenNeverUsed;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -12679,7 +12707,6 @@ const runtimeMessageKeys = <String>[
   'kbFeedback',
   'kbViews',
   'kbNoArticles',
-  'kbAppLanguage',
   'kbNoCategory',
   'kbMainCategory',
   'kbSortOrder',
@@ -13742,9 +13769,7 @@ const runtimeMessageKeys = <String>[
   'purchReceiveSerialCount',
   'purchReceiveNothing',
   'purchReceiveLocationNeeded',
-  'purchReceiveUnsettled',
   'purchReceiptBooked',
-  'purchReceiptBookedAsFirstSent',
   'purchOpenReceipt',
   'purchReceipts',
   'purchReceivedDate',
@@ -15345,14 +15370,26 @@ const runtimeMessageKeys = <String>[
   'translationsBadFile',
   'translationsBadKeys',
   'translationsMissingOnly',
-  'loginErrInsecure',
-  'portalSignOutNotForgotten',
-  'portalSessionEnded',
-  'portalSignOutEverywhere',
-  'portalSignOutEverywhereHelp',
-  'signOutNotForgotten',
-  'baselineItemChangedElsewhere',
-  'plGenCancelled',
-  'cbSavedNotRefreshed',
-  'rsDayOfMonthInvalid',
+  'adminServiceAccounts',
+  'saHelp',
+  'saNew',
+  'saEdit',
+  'saNone',
+  'saRolesHelp',
+  'saActiveHelp',
+  'saNewToken',
+  'saTokenLabel',
+  'saTokenDays',
+  'saTokenCreate',
+  'saTokenShownOnce',
+  'saCopy',
+  'saCopied',
+  'saRevoke',
+  'saRevokeConfirm',
+  'saNoTokens',
+  'saTokenExpires',
+  'saTokenExpired',
+  'saTokenRevoked',
+  'saTokenLastUsed',
+  'saTokenNeverUsed',
 ];

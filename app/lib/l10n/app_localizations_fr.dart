@@ -3427,11 +3427,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get kbNoArticles => 'Aucun article trouvé.';
 
   @override
-  String kbAppLanguage(String language) {
-    return '$language (langue de l’application)';
-  }
-
-  @override
   String get kbNoCategory => 'Aucune catégorie';
 
   @override
@@ -7142,17 +7137,8 @@ class AppLocalizationsFr extends AppLocalizations {
       'Choisissez un emplacement de destination.';
 
   @override
-  String get purchReceiveUnsettled =>
-      'La réception a peut-être déjà été enregistrée. Enregistrez à nouveau pour envoyer la même réception ; elle n’est pas enregistrée deux fois.';
-
-  @override
   String purchReceiptBooked(String number) {
     return 'Réception $number enregistrée.';
-  }
-
-  @override
-  String purchReceiptBookedAsFirstSent(String number) {
-    return 'La réception $number a été enregistrée telle qu\'envoyée la première fois ; les modifications faites depuis ne l\'ont pas été.';
   }
 
   @override
@@ -12792,40 +12778,81 @@ class AppLocalizationsFr extends AppLocalizations {
   String get translationsMissingOnly => 'Manquants seulement';
 
   @override
-  String get loginErrInsecure =>
-      'Un jeton d\'accès n\'est pas envoyé par une connexion non chiffrée vers un autre ordinateur. Utilisez une adresse https:// (http simple n\'est autorisé que pour localhost).';
+  String get adminServiceAccounts => 'Comptes de service';
 
   @override
-  String get portalSignOutNotForgotten =>
-      'Vous êtes déconnecté, mais cet appareil n\'a pas pu oublier la connexion. Elle peut revenir après un redémarrage ; effacez les données du site dans ce navigateur pour en être sûr.';
+  String get saHelp =>
+      'Un compte de service est un accès pour un outil externe, pas pour une personne. Donnez-lui des rôles et un jeton ; l\'outil envoie le jeton avec chaque requête. Quels que soient ses rôles, un compte de service ne peut pas gérer les utilisateurs, les jetons ou la connexion.';
 
   @override
-  String get portalSessionEnded =>
-      'Votre session a pris fin : vous êtes déconnecté après une heure sans activité, et au plus tard après un jour. Demandez un nouveau lien de connexion pour continuer.';
+  String get saNew => 'Nouveau compte de service';
 
   @override
-  String get portalSignOutEverywhere => 'Se déconnecter partout';
+  String get saEdit => 'Modifier le compte de service';
 
   @override
-  String get portalSignOutEverywhereHelp =>
-      'Connecté sur un appareil que vous n\'utilisez plus ? Cela vous déconnecte sur chaque appareil et navigateur, y compris celui-ci.';
+  String get saNone => 'Aucun compte de service pour l\'instant.';
 
   @override
-  String get signOutNotForgotten =>
-      'Vous êtes déconnecté, mais cet appareil n\'a pas pu oublier la connexion. Elle peut revenir au prochain démarrage de l\'application.';
+  String get saRolesHelp => 'Ne donnez que les rôles dont l\'outil a besoin.';
 
   @override
-  String get baselineItemChangedElsewhere =>
-      'Quelqu\'un d\'autre a modifié cet élément entre-temps. Fermez cette fenêtre pour voir sa modification, puis refaites la vôtre.';
+  String get saActiveHelp =>
+      'Un compte désactivé ne peut pas se connecter ; ses jetons sont conservés.';
 
   @override
-  String get plGenCancelled => 'non enregistré (annulé)';
+  String get saNewToken => 'Nouveau jeton';
 
   @override
-  String cbSavedNotRefreshed(String error) {
-    return 'Enregistré. La liste n\'a pas pu être actualisée : $error';
+  String get saTokenLabel => 'À quoi sert-il ?';
+
+  @override
+  String get saTokenDays => 'Valable pendant (jours, 1 à 366)';
+
+  @override
+  String get saTokenCreate => 'Créer le jeton';
+
+  @override
+  String get saTokenShownOnce =>
+      'Copiez le jeton maintenant et conservez-le dans le coffre de secrets de l\'outil. Il n\'est affiché que cette fois.';
+
+  @override
+  String get saCopy => 'Copier';
+
+  @override
+  String get saCopied => 'Copié';
+
+  @override
+  String get saRevoke => 'Révoquer';
+
+  @override
+  String get saRevokeConfirm =>
+      'Révoquer ce jeton ? L\'outil qui l\'utilise ne pourra plus se connecter.';
+
+  @override
+  String get saNoTokens =>
+      'Aucun jeton : ce compte ne peut pas encore se connecter.';
+
+  @override
+  String saTokenExpires(String date) {
+    return 'expire le $date';
   }
 
   @override
-  String get rsDayOfMonthInvalid => 'Saisissez un jour du mois de 1 à 28.';
+  String saTokenExpired(String date) {
+    return 'expiré le $date';
+  }
+
+  @override
+  String saTokenRevoked(String date) {
+    return 'révoqué le $date';
+  }
+
+  @override
+  String saTokenLastUsed(String date) {
+    return 'dernière utilisation le $date';
+  }
+
+  @override
+  String get saTokenNeverUsed => 'jamais utilisé';
 }
