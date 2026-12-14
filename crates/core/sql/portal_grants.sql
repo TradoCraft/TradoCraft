@@ -6,7 +6,9 @@
 -- be added here; `apps/portal-api/tests` run as this role and fail with "permission denied".
 --
 -- Rights follow what the portal handlers and the triggers they fire do: SELECT ... FOR UPDATE
--- needs UPDATE, and ON CONFLICT DO UPDATE needs SELECT, INSERT and UPDATE.
+-- needs UPDATE, and an UPDATE or ON CONFLICT DO UPDATE that reads a column (WHERE, RETURNING)
+-- needs SELECT as well. Automation mail failures are only logged, so a missing right there shows
+-- up as a missing mail in `a_portal_ticket_is_acknowledged_and_runs_mail_rules`.
 
 DO $$
 DECLARE
@@ -52,8 +54,8 @@ GRANT SELECT, INSERT ON helpdesk.articles, helpdesk.ticket_events, helpdesk.tick
     helpdesk.sla_policies
     TO {role};
 GRANT SELECT, UPDATE ON helpdesk.ticket_watchers, helpdesk.csat_surveys TO {role};
-GRANT INSERT, UPDATE ON helpdesk.automation_mail_log TO {role};
-GRANT INSERT ON helpdesk.sla_notice_log TO {role};
+GRANT SELECT, INSERT, UPDATE ON helpdesk.automation_mail_log TO {role};
+GRANT SELECT, INSERT ON helpdesk.sla_notice_log TO {role};
 GRANT SELECT ON helpdesk.automation_rules, helpdesk.sla_notice_settings,
     helpdesk.checklist_templates, helpdesk.checklist_template_items, helpdesk.teams,
     helpdesk.team_members, helpdesk.settings, helpdesk.business_calendars,
@@ -80,5 +82,4 @@ GRANT SELECT, INSERT ON repairs.photos, repairs.events TO {role};
 GRANT SELECT, UPDATE ON sales.orders, sales.order_revisions TO {role};
 GRANT SELECT ON sales.order_lines TO {role};
 GRANT SELECT, INSERT, UPDATE ON sales.order_priority_requests TO {role};
-GRANT SELECT, INSERT ON sales.order_priority_history TO {role};
 GRANT INSERT ON mrp.dirty_products TO {role};

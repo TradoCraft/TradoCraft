@@ -32,8 +32,10 @@ Options considered:
    reading and writing portal sessions, tickets, knowledge-base votes, announced repairs, order
    confirmations and priority requests, mailing opt-outs and survey answers; reading what those
    screens show; inserting audit events, chatter messages and the planning marks the order
-   trigger writes. Nothing on finance, purchasing, pricing, products, quotations, opportunities,
-   identity providers, or any DELETE apart from used login links. Functions keep PostgreSQL's
+   trigger writes. It reads staff names, e-mail addresses and memberships (`core.users`,
+   `core.user_companies`): ticket pages show who answered, and a customer's reply mails the staff
+   watching the ticket. Nothing on finance, purchasing, pricing, products, quotations,
+   opportunities, identity providers, or any DELETE apart from used login links. Functions keep PostgreSQL's
    default `EXECUTE` for everyone; none of ours is `SECURITY DEFINER`.
 4. The portal server checks its role at start: it refuses to start with a restricted role that has
    no rights yet (the staff API has not run with it), and warns when it connects as a superuser
@@ -43,7 +45,9 @@ Options considered:
    `/mailing-unsubscribe/`) are served by a copy of the app on a pool that signs in as the role.
    Every existing portal, knowledge-base, survey, repair and order test therefore fails with
    "permission denied" when a grant is missing. A separate test checks that staff tables, DDL and
-   deletes are refused and that granting again takes away a right added by hand.
+   deletes are refused and that granting again takes away a right added by hand. Removing any
+   statement from the grants file fails at least one test; an automation rule's mail, whose
+   failure is only logged, has a test that checks the mail itself.
 
 **Consequences.**
 * Existing installations keep working unchanged until the operator creates the role; the portal

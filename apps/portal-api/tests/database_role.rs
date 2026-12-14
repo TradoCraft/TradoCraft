@@ -36,7 +36,10 @@ async fn the_portal_role_reaches_portal_data_and_no_staff_data(db: PgPool) {
         "TRUNCATE portal.sessions",
         "CREATE TABLE portal.extra (id int)",
     ] {
-        assert!(!allowed(&portal, sql).await, "the portal role may not: {sql}");
+        assert!(
+            !allowed(&portal, sql).await,
+            "the portal role may not: {sql}"
+        );
     }
 }
 
@@ -87,7 +90,9 @@ async fn the_portal_server_knows_which_rights_it_signed_in_with(db: PgPool) {
 #[sqlx::test(migrations = "../../migrations")]
 async fn nothing_is_granted_to_a_role_that_does_not_exist(db: PgPool) {
     assert_eq!(
-        apply_if_present(&db, "tradocraft_portal_absent").await.unwrap(),
+        apply_if_present(&db, "tradocraft_portal_absent")
+            .await
+            .unwrap(),
         Outcome::NoSuchRole
     );
 }
