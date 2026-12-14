@@ -5,6 +5,7 @@ use axum::http::StatusCode;
 use axum::Json;
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
+use tradocraft_core::import::Upsert;
 use tradocraft_core::{audit, new_id, AppError, AppResult, AppState, CurrentUser, Permission};
 use utoipa::ToSchema;
 use utoipa_axum::router::OpenApiRouter;
@@ -49,6 +50,64 @@ fn validate(input: &ProductFamilyInput) -> AppResult<()> {
         return Err(AppError::Validation("code and name are required".into()));
     }
     Ok(())
+}
+
+/// Saves a family by its code: creates it, changes the name and state of the stored one, or
+/// leaves it alone when nothing differs. For the pack loader (ADR 0112); needs `products.write`.
+pub async fn upsert(
+    conn: &mut sqlx::PgConnection,
+    user: &CurrentUser,
+    input: &ProductFamilyInput,
+) -> AppResult<Upsert> {
+    user.require(Permission::ProductsWrite)?;
+    validate(input)?;
+    let (code, name) = (input.code.trim(), input.name.trim());
+    let stored: Option<(Uuid, String, bool)> = sqlx::query_as(
+        "SELECT id, name, active FROM products.product_families WHERE code = $1 FOR UPDATE",
+    )
+    .bind(code)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let (id, action, outcome) = match stored {
+        Some((_, old_name, old_active)) if old_name == name && old_active == input.active => {
+            return Ok(Upsert::Unchanged)
+        }
+        Some((id, ..)) => {
+            sqlx::query(
+                "UPDATE products.product_families SET name = $2, active = $3 WHERE id = $1",
+            )
+            .bind(id)
+            .bind(name)
+            .bind(input.active)
+            .execute(&mut *conn)
+            .await?;
+            (id, "updated", Upsert::Updated)
+        }
+        None => {
+            let id = new_id();
+            sqlx::query(
+                "INSERT INTO products.product_families (id, code, name, active)
+                 VALUES ($1, $2, $3, $4)",
+            )
+            .bind(id)
+            .bind(code)
+            .bind(name)
+            .bind(input.active)
+            .execute(&mut *conn)
+            .await?;
+            (id, "created", Upsert::Created)
+        }
+    };
+    audit::record(
+        conn,
+        user,
+        "product_family",
+        id,
+        action,
+        serde_json::json!({ "code": code }),
+    )
+    .await?;
+    Ok(outcome)
 }
 
 #[utoipa::path(get, path = "/product-families", tag = "products",

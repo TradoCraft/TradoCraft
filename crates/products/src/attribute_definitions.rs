@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::types::Json as SqlJson;
 use sqlx::FromRow;
 use std::collections::HashSet;
+use tradocraft_core::import::Upsert;
 use tradocraft_core::{audit, new_id, AppError, AppResult, AppState, CurrentUser, Permission};
 use utoipa::{IntoParams, ToSchema};
 use utoipa_axum::router::OpenApiRouter;
@@ -371,26 +372,21 @@ async fn get_definition(
     Ok(Json(def))
 }
 
-#[utoipa::path(post, path = "/attribute-definitions", tag = "products", request_body = AttributeDefinitionInput,
-    responses((status = 201, body = AttributeDefinition), (status = 409, body = ErrorBody),
-        (status = 422, body = ErrorBody)))]
-async fn create_definition(
-    State(state): State<AppState>,
-    user: CurrentUser,
-    Json(input): Json<AttributeDefinitionInput>,
-) -> AppResult<(StatusCode, Json<AttributeDefinition>)> {
-    user.require(Permission::ProductsWrite)?;
-    let input = checked(&input)?;
-    let id = new_id();
-    let mut tx = state.db.begin().await?;
+/// Stores a new definition (already validated) and returns its id.
+async fn insert(
+    conn: &mut sqlx::PgConnection,
+    user: &CurrentUser,
+    input: &AttributeDefinitionInput,
+) -> AppResult<Uuid> {
     // Values stored before the definition existed may have another shape than its kind.
-    let (used, what) = stored_uses(&mut tx, user.company_id, &input.scope, &input.key).await?;
+    let (used, what) = stored_uses(conn, user.company_id, &input.scope, &input.key).await?;
     if used > 0 {
         return Err(AppError::Conflict(format!(
             "attribute {} is already stored on {used} {what}; define it only once those values are cleared",
             input.key
         )));
     }
+    let id = new_id();
     sqlx::query(
         "INSERT INTO products.attribute_definitions
             (id, company_id, key, label, kind, unit, options, scope, sort_order, active)
@@ -406,17 +402,122 @@ async fn create_definition(
     .bind(&input.scope)
     .bind(input.sort_order)
     .bind(input.active)
-    .execute(&mut *tx)
+    .execute(&mut *conn)
     .await?;
     audit::record(
-        &mut tx,
-        &user,
+        conn,
+        user,
         "attribute_definition",
         id,
         "created",
         serde_json::json!({ "key": input.key, "scope": input.scope }),
     )
     .await?;
+    Ok(id)
+}
+
+/// Replaces a stored definition by `input` (already validated). The key, scope and kind of a
+/// definition that is in use cannot change (409).
+async fn replace(
+    conn: &mut sqlx::PgConnection,
+    user: &CurrentUser,
+    id: Uuid,
+    input: &AttributeDefinitionInput,
+) -> AppResult<()> {
+    let (old_key, old_scope, old_kind): (String, String, String) = sqlx::query_as(
+        "SELECT key, scope, kind FROM products.attribute_definitions
+         WHERE id = $1 AND company_id = $2 FOR UPDATE",
+    )
+    .bind(id)
+    .bind(user.company_id)
+    .fetch_optional(&mut *conn)
+    .await?
+    .ok_or(AppError::NotFound("attribute definition"))?;
+    if old_key != input.key || old_scope != input.scope || old_kind != input.kind.as_str() {
+        let (used, what) = stored_uses(conn, user.company_id, &old_scope, &old_key).await?;
+        if used > 0 {
+            return Err(AppError::Conflict(format!(
+                "attribute {old_key} is in use on {used} {what}; its key, scope and kind cannot change"
+            )));
+        }
+    }
+    sqlx::query(
+        "UPDATE products.attribute_definitions
+         SET key = $3, label = $4, kind = $5, unit = $6, options = $7, scope = $8,
+             sort_order = $9, active = $10, updated_at = now()
+         WHERE id = $1 AND company_id = $2",
+    )
+    .bind(id)
+    .bind(user.company_id)
+    .bind(&input.key)
+    .bind(&input.label)
+    .bind(input.kind.as_str())
+    .bind(&input.unit)
+    .bind(SqlJson(&input.options))
+    .bind(&input.scope)
+    .bind(input.sort_order)
+    .bind(input.active)
+    .execute(&mut *conn)
+    .await?;
+    audit::record(
+        conn,
+        user,
+        "attribute_definition",
+        id,
+        "updated",
+        serde_json::json!({ "key": input.key }),
+    )
+    .await?;
+    Ok(())
+}
+
+/// Saves a definition by its key (unique in a company), under the rules of the endpoints: creates
+/// it, replaces the stored one, or leaves it alone when nothing differs. For the pack loader
+/// (ADR 0112); needs `products.write`.
+pub async fn upsert(
+    conn: &mut sqlx::PgConnection,
+    user: &CurrentUser,
+    input: &AttributeDefinitionInput,
+) -> AppResult<Upsert> {
+    user.require(Permission::ProductsWrite)?;
+    let input = checked(input)?;
+    let stored: Option<Row> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "{SELECT} WHERE company_id = $1 AND key = $2 FOR UPDATE"
+    )))
+    .bind(user.company_id)
+    .bind(&input.key)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some(stored) = stored.map(Row::into_api) else {
+        insert(conn, user, &input).await?;
+        return Ok(Upsert::Created);
+    };
+    if stored.label == input.label
+        && stored.kind == input.kind
+        && stored.unit == input.unit
+        && stored.options == input.options
+        && stored.scope == input.scope
+        && stored.sort_order == input.sort_order
+        && stored.active == input.active
+    {
+        return Ok(Upsert::Unchanged);
+    }
+    replace(conn, user, stored.id, &input).await?;
+    Ok(Upsert::Updated)
+}
+
+#[utoipa::path(post, path = "/attribute-definitions", tag = "products", request_body = AttributeDefinitionInput,
+    responses((status = 201, body = AttributeDefinition), (status = 409, body = ErrorBody),
+        (status = 422, body = ErrorBody)))]
+async fn create_definition(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Json(input): Json<AttributeDefinitionInput>,
+) -> AppResult<(StatusCode, Json<AttributeDefinition>)> {
+    user.require(Permission::ProductsWrite)?;
+    let input = checked(&input)?;
+    let mut tx = state.db.begin().await?;
+    let id = insert(&mut tx, &user, &input).await?;
     tx.commit().await?;
     Ok((
         StatusCode::CREATED,
@@ -437,53 +538,7 @@ async fn update_definition(
     user.require(Permission::ProductsWrite)?;
     let input = checked(&input)?;
     let mut tx = state.db.begin().await?;
-    let (old_key, old_scope, old_kind): (String, String, String) = sqlx::query_as(
-        "SELECT key, scope, kind FROM products.attribute_definitions
-         WHERE id = $1 AND company_id = $2 FOR UPDATE",
-    )
-    .bind(id)
-    .bind(user.company_id)
-    .fetch_optional(&mut *tx)
-    .await?
-    .ok_or(AppError::NotFound("attribute definition"))?;
-    if old_key != input.key || old_scope != input.scope || old_kind != input.kind.as_str() {
-        let (used, what) = stored_uses(&mut tx, user.company_id, &old_scope, &old_key).await?;
-        if used > 0 {
-            return Err(AppError::Conflict(format!(
-                "attribute {old_key} is in use on {used} {what}; its key, scope and kind cannot change"
-            )));
-        }
-    }
-    let r = sqlx::query(
-        "UPDATE products.attribute_definitions
-         SET key = $3, label = $4, kind = $5, unit = $6, options = $7, scope = $8,
-             sort_order = $9, active = $10, updated_at = now()
-         WHERE id = $1 AND company_id = $2",
-    )
-    .bind(id)
-    .bind(user.company_id)
-    .bind(&input.key)
-    .bind(&input.label)
-    .bind(input.kind.as_str())
-    .bind(&input.unit)
-    .bind(SqlJson(&input.options))
-    .bind(&input.scope)
-    .bind(input.sort_order)
-    .bind(input.active)
-    .execute(&mut *tx)
-    .await?;
-    if r.rows_affected() == 0 {
-        return Err(AppError::NotFound("attribute definition"));
-    }
-    audit::record(
-        &mut tx,
-        &user,
-        "attribute_definition",
-        id,
-        "updated",
-        serde_json::json!({ "key": input.key }),
-    )
-    .await?;
+    replace(&mut tx, &user, id, &input).await?;
     tx.commit().await?;
     Ok(Json(load(&state.db, user.company_id, id).await?))
 }

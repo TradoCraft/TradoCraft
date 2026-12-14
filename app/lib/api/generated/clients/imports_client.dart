@@ -17,7 +17,10 @@ import '../models/import_job.dart';
 import '../models/import_job_page.dart';
 import '../models/import_mapping.dart';
 import '../models/import_preview.dart';
+import '../models/loaded_pack.dart';
 import '../models/mapping_input.dart';
+import '../models/pack.dart';
+import '../models/pack_report.dart';
 
 part 'imports_client.g.dart';
 
@@ -153,5 +156,23 @@ abstract class ImportsClient {
   @DELETE('/api/v1/imports/mappings/{id}')
   Future<void> deleteImportMapping({
     @Path('id') required String id,
+  });
+
+  /// The packs loaded into the company, each with its last version.
+  @GET('/api/v1/packs')
+  Future<List<LoadedPack>> listPacks();
+
+  /// Loads an integrator's pack: creates what is missing, updates what differs and leaves the rest.
+  /// alone, so loading the same pack again changes nothing. A load is all or nothing: with one.
+  /// refused item nothing is stored and the answer is 422 naming the problems. `dry_run=true`.
+  /// stores nothing and always answers with the full report, problems included. Items that are no.
+  /// longer in a pack are not removed. Needs `imports.admin`, plus `products.write` for families.
+  /// and attribute definitions and `configurator.design` for configurators.
+  ///
+  /// [dryRun] - Check the pack and report what a load would do, without storing anything.
+  @POST('/api/v1/packs/load')
+  Future<PackReport> loadPack({
+    @Body() required Pack body,
+    @Query('dry_run') bool? dryRun,
   });
 }

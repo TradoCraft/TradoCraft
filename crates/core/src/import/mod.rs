@@ -130,3 +130,12 @@ pub fn read_table(
 
 #[cfg(test)]
 mod tests;
+
+/// What saving a record by its natural key did (used by the pack loader, ADR 0112).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Upsert {
+    Created,
+    Updated,
+    /// The stored record already was what was asked for: nothing was written.
+    Unchanged,
+}

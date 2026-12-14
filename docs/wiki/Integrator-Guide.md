@@ -25,6 +25,30 @@ TradoCraft is pre-1.0. Interfaces, configuration and the database schema can sti
 
 When something does not work, start at [[Troubleshooting]].
 
+## Packs: your configuration as a file
+
+Attribute definitions, product families, saved import mappings and configurators can be kept in one JSON file, a pack, and loaded into any environment as often as you like ([ADR 0112](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0112-integrator-packs.md) has the format and an example). Keep the pack in your own repository; TradoCraft ships none.
+
+1. Check the pack. Nothing is stored, and the answer lists every item with `created`, `updated`, `unchanged` or `error`:
+
+   ```bash
+   curl -sS -X POST "$API/api/v1/packs/load?dry_run=true" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data @acme-pack.json
+   ```
+
+2. Load it. With one refused item nothing is stored and the answer is 422 with the problems:
+
+   ```bash
+   curl -sS --fail-with-body -X POST "$API/api/v1/packs/load" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data @acme-pack.json
+   ```
+
+3. See what is loaded, with the version: `GET /api/v1/packs`.
+
+`$TOKEN` is the access token of a user with `imports.admin`, `products.write` and `configurator.design`. Rehearse on a test environment first ([[Environments-and-Testing]]).
+
+- Loading the same pack again changes nothing. A new version changes only what differs.
+- A configurator in a pack becomes the active revision. If somebody has a draft of that configurator open, the load is refused: activate or discard the draft first.
+- An item you remove from the pack stays in the installation. Set `"active": false` to retire a family or an attribute definition.
+
 ## Go-live checks
 
 Tick each item before the customer starts working:
