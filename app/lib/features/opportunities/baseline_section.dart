@@ -907,89 +907,94 @@ class _BaselineItemDialogState extends ConsumerState<BaselineItemDialog> {
       for (final d in defsAsync?.value ?? const <AttributeDefinition>[])
         if (d.active) d,
     ];
-    return AlertDialog(
-      title: Text(_editing ? l.baselineEditItem : l.baselineNewItem),
-      content: SizedBox(
-        width: 520,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (active.isEmpty)
-                Text(l.baselineNoTypes)
-              else ...[
-                DropdownButtonFormField<String>(
-                  key: const ValueKey('baseline-type'),
-                  initialValue: _type,
-                  isExpanded: true,
-                  decoration: InputDecoration(labelText: l.type),
-                  items: [
-                    for (final t in active)
-                      DropdownMenuItem(value: t.code, child: Text(t.name)),
-                  ],
-                  onChanged: _editing
-                      ? null
-                      : (v) => setState(() {
-                          _type = v;
-                          _parent = null;
-                          _errors = {};
-                        }),
-                ),
-                if (type != null) _parentField(type),
-                TextField(
-                  key: const ValueKey('baseline-name'),
-                  controller: _name,
-                  decoration: InputDecoration(labelText: l.name),
-                ),
-                TextField(
-                  key: const ValueKey('baseline-quantity'),
-                  controller: _quantity,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(labelText: l.quantity),
-                ),
-                const SizedBox(height: 8),
-                if (type != null && defsAsync!.isLoading)
-                  const LinearProgressIndicator()
-                else if (defsAsync?.hasError ?? false)
-                  Text(errorMessage(defsAsync!.error!))
-                else if (type != null && activeDefs.isEmpty)
-                  Text(l.baselineNoFields)
-                else if (type != null)
-                  _Fields(
-                    key: ValueKey('fields-${type.code}'),
-                    defs: activeDefs,
-                    stored: widget.item?.values,
-                    handle: _handle,
-                    errors: _errors,
-                    message: _message,
+    // Not closed while saving (Escape, a tap outside): the answer, a conflict included, still
+    // has to reach this dialog.
+    return PopScope(
+      canPop: !_busy,
+      child: AlertDialog(
+        title: Text(_editing ? l.baselineEditItem : l.baselineNewItem),
+        content: SizedBox(
+          width: 520,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (active.isEmpty)
+                  Text(l.baselineNoTypes)
+                else ...[
+                  DropdownButtonFormField<String>(
+                    key: const ValueKey('baseline-type'),
+                    initialValue: _type,
+                    isExpanded: true,
+                    decoration: InputDecoration(labelText: l.type),
+                    items: [
+                      for (final t in active)
+                        DropdownMenuItem(value: t.code, child: Text(t.name)),
+                    ],
+                    onChanged: _editing
+                        ? null
+                        : (v) => setState(() {
+                            _type = v;
+                            _parent = null;
+                            _errors = {};
+                          }),
                   ),
-              ],
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    _error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+                  if (type != null) _parentField(type),
+                  TextField(
+                    key: const ValueKey('baseline-name'),
+                    controller: _name,
+                    decoration: InputDecoration(labelText: l.name),
+                  ),
+                  TextField(
+                    key: const ValueKey('baseline-quantity'),
+                    controller: _quantity,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(labelText: l.quantity),
+                  ),
+                  const SizedBox(height: 8),
+                  if (type != null && defsAsync!.isLoading)
+                    const LinearProgressIndicator()
+                  else if (defsAsync?.hasError ?? false)
+                    Text(errorMessage(defsAsync!.error!))
+                  else if (type != null && activeDefs.isEmpty)
+                    Text(l.baselineNoFields)
+                  else if (type != null)
+                    _Fields(
+                      key: ValueKey('fields-${type.code}'),
+                      defs: activeDefs,
+                      stored: widget.item?.values,
+                      handle: _handle,
+                      errors: _errors,
+                      message: _message,
+                    ),
+                ],
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      _error!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
+        actions: [
+          TextButton(
+            onPressed: _busy ? null : () => Navigator.pop(context, _stale),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            key: const ValueKey('baseline-save'),
+            onPressed: _busy || active.isEmpty ? null : () => _save(activeDefs),
+            child: Text(l.save),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.pop(context, _stale),
-          child: Text(l.cancel),
-        ),
-        FilledButton(
-          key: const ValueKey('baseline-save'),
-          onPressed: _busy || active.isEmpty ? null : () => _save(activeDefs),
-          child: Text(l.save),
-        ),
-      ],
     );
   }
 }

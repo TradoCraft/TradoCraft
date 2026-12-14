@@ -782,6 +782,64 @@ void main() {
       expect(last(), isEmpty);
     });
 
+    Future<void> loadMore(WidgetTester t) async {
+      final pos = t
+          .state<ScrollableState>(find.byType(Scrollable).last)
+          .position;
+      pos.jumpTo(pos.maxScrollExtent);
+      await t.pumpAndSettle();
+      t
+          .widget<TextButton>(find.widgetWithText(TextButton, 'Load more'))
+          .onPressed!();
+      await t.pumpAndSettle();
+    }
+
+    testWidgets(
+      'a kept row no page brought again is gone once every page is read',
+      (t) async {
+        final (l, key, last) = await pastTheRefresh(t);
+        l.all.remove('Item 549'); // the selected row is deleted on the server
+        await key.currentState!.reload();
+        await t.pumpAndSettle();
+        expect(last(), ['Item 549'], reason: 'kept while paging is incomplete');
+        await loadMore(t); // 500..550, without 549: it stays in the kept tail
+        expect(last(), ['Item 549']);
+        await loadMore(t); // the last page
+        expect(find.widgetWithText(TextButton, 'Load more'), findsNothing);
+        expect(last(), isEmpty);
+        expect(find.text('599 of 599'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'a shift-click range starts from the row clicked, after rows moved',
+      (t) async {
+        final (l, key, last) = await pastTheRefresh(
+          t,
+        ); // Item 549 is the anchor
+        l.all.insertAll(0, [for (var i = 0; i < 10; i++) 'New $i']);
+        await key.currentState!.reload();
+        await t.pumpAndSettle();
+        await loadMore(
+          t,
+        ); // Item 490..499 come in before the kept tail: Item 549 moves
+        await t.scrollUntilVisible(
+          find.text('Item 548'),
+          300,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await t.pumpAndSettle();
+        final row = find
+            .ancestor(of: find.text('Item 548'), matching: find.byType(Row))
+            .last;
+        await t.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await t.tap(find.descendant(of: row, matching: find.byType(Checkbox)));
+        await t.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        await t.pump();
+        expect(last(), unorderedEquals(['Item 548', 'Item 549']));
+      },
+    );
+
     testWidgets('bulk action asks, runs on the items, reloads, clears', (
       t,
     ) async {

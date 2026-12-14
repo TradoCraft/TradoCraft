@@ -8,6 +8,29 @@ final kbCategoriesProvider = FutureProvider.autoDispose<List<Category>>(
   (ref) => ref.watch(apiProvider).kb.listKbCategories(),
 );
 
+/// A list's request to show an article in one language: [seq] grows with every request, so
+/// asking again for the same language is a new request too.
+typedef KbLanguageRequest = ({String language, int seq});
+
+/// The language a list last asked each article to show, by article id. The article's address
+/// stays `/kb/<id>`, so one article keeps one workspace tab whatever row opened it; a tab that
+/// is already open switches to the language asked for, keeping its unsaved texts.
+final kbOpenLanguageProvider =
+    NotifierProvider<KbOpenLanguage, Map<String, KbLanguageRequest>>(
+      KbOpenLanguage.new,
+    );
+
+class KbOpenLanguage extends Notifier<Map<String, KbLanguageRequest>> {
+  var _seq = 0;
+
+  @override
+  Map<String, KbLanguageRequest> build() => const {};
+
+  /// Asks article [id] to show [language].
+  void request(String id, String language) =>
+      state = {...state, id: (language: language, seq: ++_seq)};
+}
+
 const kbStatuses = ['draft', 'published', 'archived'];
 const kbAudiences = ['internal', 'portal', 'public'];
 

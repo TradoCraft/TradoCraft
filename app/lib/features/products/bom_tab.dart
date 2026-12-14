@@ -106,6 +106,10 @@ class _BomTabState extends ConsumerState<BomTab> {
   bool _saving = false;
   int _loadGeneration = 0;
 
+  /// The revision list has a counter of its own: picking a revision while a reload runs makes the
+  /// reload's revision stale, not its list (an activation changes the status of two revisions).
+  int _listGeneration = 0;
+
   /// The explosion is of the product, not of the revision on screen: picking another revision
   /// must not drop it, so it has a counter of its own.
   int _explodeGeneration = 0;
@@ -130,16 +134,20 @@ class _BomTabState extends ConsumerState<BomTab> {
 
   Future<void> _load({String? select}) async {
     final generation = ++_loadGeneration;
+    final listGeneration = ++_listGeneration;
     setState(() => _loading = true);
     try {
       final revisions = await _api.engineering.listBoms(id: widget.product.id);
-      if (!mounted || generation != _loadGeneration) return;
+      if (!mounted) return;
+      if (listGeneration == _listGeneration) {
+        setState(() => _revisions = revisions);
+      }
+      if (generation != _loadGeneration) return;
       final active = revisions.where((b) => b.status == 'active').firstOrNull;
       final id = select ?? active?.id ?? revisions.firstOrNull?.id;
       final bom = id == null ? null : await _api.engineering.getBom(id: id);
       if (!mounted || generation != _loadGeneration) return;
       setState(() {
-        _revisions = revisions;
         _setBom(bom);
         _error = null;
       });
@@ -154,7 +162,8 @@ class _BomTabState extends ConsumerState<BomTab> {
         setState(() => _error = errorMessage(e));
       }
     } finally {
-      if (mounted && generation == _loadGeneration) {
+      // A revision picked meanwhile does not end loading on its own: the newest reload does.
+      if (mounted && listGeneration == _listGeneration) {
         setState(() => _loading = false);
       }
     }

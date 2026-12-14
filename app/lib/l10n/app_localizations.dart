@@ -6374,6 +6374,12 @@ abstract class AppLocalizations {
   /// **'No articles found.'**
   String get kbNoArticles;
 
+  /// The default language choice of the article list, when the same language is also chosen explicitly.
+  ///
+  /// In en, this message translates to:
+  /// **'{language} (app language)'**
+  String kbAppLanguage(String language);
+
   /// No description provided for @kbNoCategory.
   ///
   /// In en, this message translates to:

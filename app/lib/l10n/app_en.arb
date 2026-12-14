@@ -1799,6 +1799,15 @@
     }
   },
   "kbNoArticles": "No articles found.",
+  "kbAppLanguage": "{language} (app language)",
+  "@kbAppLanguage": {
+    "description": "The default language choice of the article list, when the same language is also chosen explicitly.",
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
   "kbNoCategory": "No category",
   "kbMainCategory": "Main category",
   "kbSortOrder": "Sort order",

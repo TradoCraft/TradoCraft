@@ -235,7 +235,10 @@ class EntityListState<T> extends State<EntityList<T>> {
   /// The widths of the last layout, so a drag starts from what is on the screen.
   final _live = <String, double>{};
   final _selected = <Object>{};
-  int? _anchor;
+
+  /// The row a shift-click range starts from, by id: a page merged in can move it to another
+  /// index (see [_appendNew]).
+  Object? _anchor;
   bool _bulkBusy = false;
   String? _lastQueryKey;
 
@@ -634,6 +637,7 @@ class EntityListState<T> extends State<EntityList<T>> {
         ),
       );
       if (!mounted || generation != _generation) return;
+      var dropped = false;
       setState(() {
         final old = st.items;
         if (more) {
@@ -656,8 +660,14 @@ class EntityListState<T> extends State<EntityList<T>> {
           st.tailLength = st.items.length - items.length;
         }
         st.total = total;
+        // Every page of the group has been read: kept rows no page brought again are gone.
+        if (more && st.tailLength > 0 && st.serverOffset >= total) {
+          st.items = st.items.sublist(0, st.items.length - st.tailLength);
+          st.tailLength = 0;
+          dropped = true;
+        }
       });
-      if (refresh) _pruneGroupSelection();
+      if (refresh || dropped) _pruneGroupSelection();
     } catch (e) {
       if (mounted && generation == _generation) {
         setState(() {
@@ -760,6 +770,7 @@ class EntityListState<T> extends State<EntityList<T>> {
           : await widget.load!(q.isEmpty ? null : q, offset, limit);
       if (!mounted || generation != _generation) return;
       var pruned = false;
+      var dropped = false;
       setState(() {
         final old = _items;
         if (reset) {
@@ -782,11 +793,19 @@ class EntityListState<T> extends State<EntityList<T>> {
           _tailLength = _items.length - items.length;
         }
         _total = total;
+        // Every page has been read: kept rows no page brought again are gone on the server.
+        if (!reset && _tailLength > 0 && _serverOffset >= total) {
+          _items = _items.sublist(0, _items.length - _tailLength);
+          _tailLength = 0;
+          dropped = true;
+        }
         if (reset) _loadedKey = queryKey;
         // Only prune when the reload covered the whole range that was loaded; a server that cut
         // the page short leaves the selection alone instead of dropping rows it did not return.
         final covered = items.length >= total || items.length >= limit;
-        if (reset && covered && widget.idOf != null && _selected.isNotEmpty) {
+        if ((reset && covered || dropped) &&
+            widget.idOf != null &&
+            _selected.isNotEmpty) {
           final present = {for (final i in _items) widget.idOf!(i)};
           final before = _selected.length;
           _selected.removeWhere((id) => !present.contains(id));
@@ -1028,15 +1047,17 @@ class EntityListState<T> extends State<EntityList<T>> {
     final shift = HardwareKeyboard.instance.isShiftPressed;
     final id = widget.idOf!;
     setState(() {
-      final anchor = _anchor;
-      if (shift && anchor != null && anchor < _items.length) {
+      final anchor = _anchor == null
+          ? -1
+          : _items.indexWhere((x) => id(x) == _anchor);
+      if (shift && anchor >= 0) {
         for (var j = math.min(anchor, i); j <= math.max(anchor, i); j++) {
           on ? _selected.add(id(_items[j])) : _selected.remove(id(_items[j]));
         }
       } else {
         on ? _selected.add(id(_items[i])) : _selected.remove(id(_items[i]));
       }
-      _anchor = i;
+      _anchor = id(_items[i]);
     });
     _emitSelection();
   }

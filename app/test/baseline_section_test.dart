@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show FileSystemException;
-import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tradocraft_app/app/api.dart';
 import 'package:tradocraft_app/features/opportunities/baseline_section.dart';
@@ -521,6 +521,35 @@ void main() {
     gate.complete();
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('baseline-quick-save')), findsNothing);
+  });
+
+  testWidgets('the full item dialog cannot be closed while saving', (
+    tester,
+  ) async {
+    final gate = Completer<void>();
+    final h = FakeHttp({
+      ..._http().routes,
+      'PUT /api/v1/opportunities/o1/baseline/items/b1': (_) async {
+        await gate.future;
+        return _item('b1', 'bell');
+      },
+    });
+    await _pump(tester, h);
+    await tester.tap(find.byKey(const ValueKey('baseline-edit-b1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('baseline-save')));
+    await tester.pump();
+    await tester.pump();
+    // Escape: the dialog stays while the save is under way.
+    final route = ModalRoute.of(
+      tester.element(find.byKey(const ValueKey('baseline-save'))),
+    )!;
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump(const Duration(seconds: 1));
+    expect(route.isActive, isTrue, reason: 'still open while the save runs');
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(route.isActive, isFalse);
   });
 
   testWidgets('a refused value stays in the dialog with the message', (
