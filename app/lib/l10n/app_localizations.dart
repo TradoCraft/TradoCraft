@@ -6374,12 +6374,6 @@ abstract class AppLocalizations {
   /// **'No articles found.'**
   String get kbNoArticles;
 
-  /// The default language choice of the article list, when the same language is also chosen explicitly.
-  ///
-  /// In en, this message translates to:
-  /// **'{language} (app language)'**
-  String kbAppLanguage(String language);
-
   /// No description provided for @kbNoCategory.
   ///
   /// In en, this message translates to:
@@ -12756,23 +12750,11 @@ abstract class AppLocalizations {
   /// **'Choose a destination location.'**
   String get purchReceiveLocationNeeded;
 
-  /// No description provided for @purchReceiveUnsettled.
-  ///
-  /// In en, this message translates to:
-  /// **'The receipt may have been booked. Book again to send the same receipt; it is not booked twice.'**
-  String get purchReceiveUnsettled;
-
   /// No description provided for @purchReceiptBooked.
   ///
   /// In en, this message translates to:
   /// **'Goods receipt {number} booked.'**
   String purchReceiptBooked(String number);
-
-  /// No description provided for @purchReceiptBookedAsFirstSent.
-  ///
-  /// In en, this message translates to:
-  /// **'Goods receipt {number} was booked as first sent; the changes made since were not booked.'**
-  String purchReceiptBookedAsFirstSent(String number);
 
   /// No description provided for @purchOpenReceipt.
   ///
@@ -22518,65 +22500,167 @@ abstract class AppLocalizations {
   /// **'never used'**
   String get saKeyNeverUsed;
 
-  /// No description provided for @loginErrInsecure.
+  /// No description provided for @adminPacks.
   ///
   /// In en, this message translates to:
-  /// **'An access token is not sent over an unencrypted connection to another computer. Use an https:// address (plain http is only allowed for localhost).'**
-  String get loginErrInsecure;
+  /// **'Packs'**
+  String get adminPacks;
 
-  /// No description provided for @portalSignOutNotForgotten.
+  /// No description provided for @packHelp.
   ///
   /// In en, this message translates to:
-  /// **'You are signed out, but this device could not forget the sign-in. It may come back after a restart; clear the site data of this browser to be sure.'**
-  String get portalSignOutNotForgotten;
+  /// **'A pack is one file from your integrator with product families, attributes, import mappings and configurators. Choose the file to see what loading it would do; nothing is stored until you load it. A load creates what is missing and updates what differs. It removes nothing, and loading the same pack again changes nothing.'**
+  String get packHelp;
 
-  /// No description provided for @portalSessionEnded.
+  /// No description provided for @packChoose.
   ///
   /// In en, this message translates to:
-  /// **'Your session has ended: you are signed out after an hour without activity, and after a day at most. Request a new login link to continue.'**
-  String get portalSessionEnded;
+  /// **'Choose pack file'**
+  String get packChoose;
 
-  /// No description provided for @portalSignOutEverywhere.
+  /// No description provided for @packChooseOther.
   ///
   /// In en, this message translates to:
-  /// **'Sign out everywhere'**
-  String get portalSignOutEverywhere;
+  /// **'Choose another pack file'**
+  String get packChooseOther;
 
-  /// No description provided for @portalSignOutEverywhereHelp.
+  /// No description provided for @packNotJson.
   ///
   /// In en, this message translates to:
-  /// **'Signed in on a device you no longer use? This signs you out on every device and browser, this one included.'**
-  String get portalSignOutEverywhereHelp;
+  /// **'This file is not a JSON document.'**
+  String get packNotJson;
 
-  /// No description provided for @signOutNotForgotten.
+  /// No description provided for @packNotObject.
   ///
   /// In en, this message translates to:
-  /// **'You are signed out, but this device could not forget the sign-in. It may come back the next time the app starts.'**
-  String get signOutNotForgotten;
+  /// **'This file is not a pack: it must hold one JSON object.'**
+  String get packNotObject;
 
-  /// No description provided for @baselineItemChangedElsewhere.
+  /// No description provided for @packTooLarge.
   ///
   /// In en, this message translates to:
-  /// **'Someone else changed this item meanwhile. Close this window to see their change, then make yours again.'**
-  String get baselineItemChangedElsewhere;
+  /// **'The file is too large: a pack can be up to 2 MiB.'**
+  String get packTooLarge;
 
-  /// No description provided for @plGenCancelled.
+  /// No description provided for @packSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'not saved (cancelled)'**
-  String get plGenCancelled;
+  /// **'{code} · version {version} · {file}'**
+  String packSubtitle(String code, String version, String file);
 
-  /// No description provided for @cbSavedNotRefreshed.
+  /// No description provided for @packCanLoad.
   ///
   /// In en, this message translates to:
-  /// **'Saved. The list could not be refreshed: {error}'**
-  String cbSavedNotRefreshed(String error);
+  /// **'The pack can be loaded. Nothing is stored yet.'**
+  String get packCanLoad;
 
-  /// No description provided for @rsDayOfMonthInvalid.
+  /// No description provided for @packInPlace.
   ///
   /// In en, this message translates to:
-  /// **'Enter a day of the month from 1 to 28.'**
-  String get rsDayOfMonthInvalid;
+  /// **'Everything in this pack is already in place. Loading it changes nothing.'**
+  String get packInPlace;
+
+  /// No description provided for @packHasProblems.
+  ///
+  /// In en, this message translates to:
+  /// **'The pack has problems and cannot be loaded. Nothing was stored.'**
+  String get packHasProblems;
+
+  /// No description provided for @packWasLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'The pack was loaded.'**
+  String get packWasLoaded;
+
+  /// No description provided for @packCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'New: {created} · Changed: {updated} · Unchanged: {unchanged} · Problems: {errors}'**
+  String packCounts(int created, int updated, int unchanged, int errors);
+
+  /// No description provided for @packUnchangedHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Unchanged items are not listed ({count}).'**
+  String packUnchangedHidden(int count);
+
+  /// No description provided for @packLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Load pack'**
+  String get packLoad;
+
+  /// No description provided for @packKindFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Product family'**
+  String get packKindFamily;
+
+  /// No description provided for @packKindAttribute.
+  ///
+  /// In en, this message translates to:
+  /// **'Attribute'**
+  String get packKindAttribute;
+
+  /// No description provided for @packKindMapping.
+  ///
+  /// In en, this message translates to:
+  /// **'Import mapping'**
+  String get packKindMapping;
+
+  /// No description provided for @packKindConfigurator.
+  ///
+  /// In en, this message translates to:
+  /// **'Configurator'**
+  String get packKindConfigurator;
+
+  /// No description provided for @packOutcomeCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get packOutcomeCreated;
+
+  /// No description provided for @packOutcomeUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed'**
+  String get packOutcomeUpdated;
+
+  /// No description provided for @packOutcomeUnchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Unchanged'**
+  String get packOutcomeUnchanged;
+
+  /// No description provided for @packOutcomeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Problem'**
+  String get packOutcomeError;
+
+  /// No description provided for @packLoadedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded packs'**
+  String get packLoadedTitle;
+
+  /// No description provided for @packNoneLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'No pack has been loaded yet.'**
+  String get packNoneLoaded;
+
+  /// No description provided for @packLoadedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{code} · version {version} · loaded {date}'**
+  String packLoadedLine(String code, String version, String date);
+
+  /// No description provided for @packLastLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Last load: {created} new, {updated} changed, {unchanged} unchanged'**
+  String packLastLoad(int created, int updated, int unchanged);
 }
 
 class _AppLocalizationsDelegate

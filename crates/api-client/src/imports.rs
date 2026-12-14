@@ -377,7 +377,95 @@ struct RecordQuery<'a> {
     record_id: Uuid,
 }
 
+/// What a pack is called (`PackInfo`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PackInfo {
+    pub code: String,
+    pub name: String,
+    pub version: String,
+}
+
+/// The part of a pack an item belongs to (`PackItemKind`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PackItemKind {
+    ProductFamily,
+    AttributeDefinition,
+    ImportMapping,
+    Configurator,
+}
+
+/// What a load did, or would do, with one item (`PackOutcome`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PackOutcome {
+    Created,
+    Updated,
+    Unchanged,
+    Error,
+}
+
+/// One item of a pack in the report of a load (`PackItem`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PackItem {
+    pub kind: PackItemKind,
+    pub key: String,
+    pub outcome: PackOutcome,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
+}
+
+/// The report of a load or of its dry run (`PackReport`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PackReport {
+    pub pack: PackInfo,
+    pub dry_run: bool,
+    pub applied: bool,
+    pub created: u32,
+    pub updated: u32,
+    pub unchanged: u32,
+    pub errors: u32,
+    pub items: Vec<PackItem>,
+}
+
+/// A pack that was loaded into the company, with its last version (`LoadedPack`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LoadedPack {
+    pub id: Uuid,
+    pub code: String,
+    pub name: String,
+    pub version: String,
+    pub created: i32,
+    pub updated: i32,
+    pub unchanged: i32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub loaded_by: Option<Uuid>,
+    pub loaded_at: DateTime<Utc>,
+}
+
+#[derive(Serialize)]
+struct DryRunQuery {
+    dry_run: bool,
+}
+
 impl Client {
+    /// The packs loaded into the company (`GET /api/v1/packs`).
+    pub async fn list_packs(&self) -> Result<Vec<LoadedPack>, ApiError> {
+        self.get_json("/api/v1/packs", &()).await
+    }
+
+    /// Loads a pack, or with `dry_run` only reports what a load would do
+    /// (`POST /api/v1/packs/load`). The pack goes as the document the integrator wrote: the
+    /// server decides what a pack may hold.
+    pub async fn load_pack(
+        &self,
+        pack: &serde_json::Value,
+        dry_run: bool,
+    ) -> Result<PackReport, ApiError> {
+        self.post_json_with_query("/api/v1/packs/load", &DryRunQuery { dry_run }, pack)
+            .await
+    }
+
     /// The entities the caller may import (`GET /api/v1/imports/entities`).
     pub async fn list_import_entities(&self) -> Result<Vec<ImportDescription>, ApiError> {
         self.get_json("/api/v1/imports/entities", &()).await

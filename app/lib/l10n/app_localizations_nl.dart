@@ -3423,11 +3423,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get kbNoArticles => 'Geen artikels gevonden.';
 
   @override
-  String kbAppLanguage(String language) {
-    return '$language (taal van de app)';
-  }
-
-  @override
   String get kbNoCategory => 'Geen categorie';
 
   @override
@@ -7130,17 +7125,8 @@ class AppLocalizationsNl extends AppLocalizations {
   String get purchReceiveLocationNeeded => 'Kies een bestemmingslocatie.';
 
   @override
-  String get purchReceiveUnsettled =>
-      'De ontvangst is mogelijk al geboekt. Boek opnieuw om dezelfde ontvangst te versturen; ze wordt niet twee keer geboekt.';
-
-  @override
   String purchReceiptBooked(String number) {
     return 'Goederenontvangst $number geboekt.';
-  }
-
-  @override
-  String purchReceiptBookedAsFirstSent(String number) {
-    return 'Goederenontvangst $number is geboekt zoals eerst verstuurd; de wijzigingen daarna zijn niet geboekt.';
   }
 
   @override
@@ -12854,41 +12840,99 @@ class AppLocalizationsNl extends AppLocalizations {
   String get saKeyNeverUsed => 'nooit gebruikt';
 
   @override
-  String get loginErrInsecure =>
-      'Een toegangstoken wordt niet via een onversleutelde verbinding naar een andere computer gestuurd. Gebruik een https://-adres (gewone http mag alleen voor localhost).';
+  String get adminPacks => 'Pakketten';
 
   @override
-  String get portalSignOutNotForgotten =>
-      'U bent afgemeld, maar dit apparaat kon de aanmelding niet vergeten. Die kan na een herstart terugkomen; wis de sitegegevens van deze browser om zeker te zijn.';
+  String get packHelp =>
+      'Een pakket is één bestand van uw integrator met productfamilies, attributen, importkoppelingen en configurators. Kies het bestand om te zien wat laden zou doen; er wordt niets opgeslagen tot u het laadt. Laden maakt aan wat ontbreekt en werkt bij wat afwijkt. Het verwijdert niets, en hetzelfde pakket opnieuw laden verandert niets.';
 
   @override
-  String get portalSessionEnded =>
-      'Uw sessie is beëindigd: u wordt afgemeld na een uur zonder activiteit, en hoogstens na een dag. Vraag een nieuwe aanmeldlink aan om verder te gaan.';
+  String get packChoose => 'Pakketbestand kiezen';
 
   @override
-  String get portalSignOutEverywhere => 'Overal afmelden';
+  String get packChooseOther => 'Ander pakketbestand kiezen';
 
   @override
-  String get portalSignOutEverywhereHelp =>
-      'Aangemeld op een toestel dat u niet meer gebruikt? Hiermee wordt u afgemeld op elk toestel en in elke browser, ook deze.';
+  String get packNotJson => 'Dit bestand is geen JSON-document.';
 
   @override
-  String get signOutNotForgotten =>
-      'U bent afgemeld, maar dit apparaat kon de aanmelding niet vergeten. Die kan terugkomen wanneer de app opnieuw start.';
+  String get packNotObject =>
+      'Dit bestand is geen pakket: het moet één JSON-object bevatten.';
 
   @override
-  String get baselineItemChangedElsewhere =>
-      'Iemand anders heeft dit item intussen gewijzigd. Sluit dit venster om die wijziging te zien en breng de uwe daarna opnieuw aan.';
+  String get packTooLarge =>
+      'Het bestand is te groot: een pakket mag hoogstens 2 MiB zijn.';
 
   @override
-  String get plGenCancelled => 'niet opgeslagen (geannuleerd)';
-
-  @override
-  String cbSavedNotRefreshed(String error) {
-    return 'Opgeslagen. De lijst kon niet worden vernieuwd: $error';
+  String packSubtitle(String code, String version, String file) {
+    return '$code · versie $version · $file';
   }
 
   @override
-  String get rsDayOfMonthInvalid =>
-      'Voer een dag van de maand van 1 tot 28 in.';
+  String get packCanLoad =>
+      'Het pakket kan worden geladen. Er is nog niets opgeslagen.';
+
+  @override
+  String get packInPlace =>
+      'Alles in dit pakket is al aanwezig. Laden verandert niets.';
+
+  @override
+  String get packHasProblems =>
+      'Het pakket heeft problemen en kan niet worden geladen. Er is niets opgeslagen.';
+
+  @override
+  String get packWasLoaded => 'Het pakket is geladen.';
+
+  @override
+  String packCounts(int created, int updated, int unchanged, int errors) {
+    return 'Nieuw: $created · Gewijzigd: $updated · Ongewijzigd: $unchanged · Problemen: $errors';
+  }
+
+  @override
+  String packUnchangedHidden(int count) {
+    return 'Ongewijzigde onderdelen worden niet getoond ($count).';
+  }
+
+  @override
+  String get packLoad => 'Pakket laden';
+
+  @override
+  String get packKindFamily => 'Productfamilie';
+
+  @override
+  String get packKindAttribute => 'Attribuut';
+
+  @override
+  String get packKindMapping => 'Importkoppeling';
+
+  @override
+  String get packKindConfigurator => 'Configurator';
+
+  @override
+  String get packOutcomeCreated => 'Nieuw';
+
+  @override
+  String get packOutcomeUpdated => 'Gewijzigd';
+
+  @override
+  String get packOutcomeUnchanged => 'Ongewijzigd';
+
+  @override
+  String get packOutcomeError => 'Probleem';
+
+  @override
+  String get packLoadedTitle => 'Geladen pakketten';
+
+  @override
+  String get packNoneLoaded => 'Er is nog geen pakket geladen.';
+
+  @override
+  String packLoadedLine(String code, String version, String date) {
+    return '$code · versie $version · geladen op $date';
+  }
+
+  @override
+  String packLastLoad(int created, int updated, int unchanged) {
+    return 'Laatste keer: $created nieuw, $updated gewijzigd, $unchanged ongewijzigd';
+  }
 }

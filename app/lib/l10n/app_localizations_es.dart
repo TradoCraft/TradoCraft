@@ -3426,11 +3426,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get kbNoArticles => 'No se encontraron artículos.';
 
   @override
-  String kbAppLanguage(String language) {
-    return '$language (idioma de la aplicación)';
-  }
-
-  @override
   String get kbNoCategory => 'Sin categoría';
 
   @override
@@ -7128,17 +7123,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get purchReceiveLocationNeeded => 'Elija una ubicación de destino.';
 
   @override
-  String get purchReceiveUnsettled =>
-      'Es posible que la recepción ya se haya registrado. Vuelva a registrar para enviar la misma recepción; no se registra dos veces.';
-
-  @override
   String purchReceiptBooked(String number) {
     return 'Recepción $number registrada.';
-  }
-
-  @override
-  String purchReceiptBookedAsFirstSent(String number) {
-    return 'La recepción $number se registró tal como se envió primero; los cambios posteriores no se registraron.';
   }
 
   @override
@@ -12851,40 +12837,99 @@ class AppLocalizationsEs extends AppLocalizations {
   String get saKeyNeverUsed => 'nunca usada';
 
   @override
-  String get loginErrInsecure =>
-      'Un token de acceso no se envía por una conexión sin cifrar a otro equipo. Use una dirección https:// (http simple solo se permite para localhost).';
+  String get adminPacks => 'Paquetes';
 
   @override
-  String get portalSignOutNotForgotten =>
-      'Ha cerrado la sesión, pero este dispositivo no pudo olvidar el inicio de sesión. Puede volver tras un reinicio; borre los datos del sitio en este navegador para estar seguro.';
+  String get packHelp =>
+      'Un paquete es un archivo de su integrador con familias de productos, atributos, asignaciones de importación y configuradores. Elija el archivo para ver qué haría la carga; no se guarda nada hasta que lo cargue. La carga crea lo que falta y actualiza lo que difiere. No elimina nada, y cargar el mismo paquete de nuevo no cambia nada.';
 
   @override
-  String get portalSessionEnded =>
-      'Su sesión ha terminado: se cierra tras una hora sin actividad, y como máximo tras un día. Solicite un nuevo enlace de inicio de sesión para continuar.';
+  String get packChoose => 'Elegir archivo de paquete';
 
   @override
-  String get portalSignOutEverywhere => 'Cerrar sesión en todas partes';
+  String get packChooseOther => 'Elegir otro archivo de paquete';
 
   @override
-  String get portalSignOutEverywhereHelp =>
-      '¿Ha iniciado sesión en un dispositivo que ya no utiliza? Esto cierra su sesión en todos los dispositivos y navegadores, incluido este.';
+  String get packNotJson => 'Este archivo no es un documento JSON.';
 
   @override
-  String get signOutNotForgotten =>
-      'Ha cerrado la sesión, pero este dispositivo no pudo olvidar el inicio de sesión. Puede volver la próxima vez que se inicie la aplicación.';
+  String get packNotObject =>
+      'Este archivo no es un paquete: debe contener un objeto JSON.';
 
   @override
-  String get baselineItemChangedElsewhere =>
-      'Otra persona ha cambiado este elemento mientras tanto. Cierre esta ventana para ver su cambio y vuelva a hacer el suyo.';
+  String get packTooLarge =>
+      'El archivo es demasiado grande: un paquete puede tener hasta 2 MiB.';
 
   @override
-  String get plGenCancelled => 'no guardado (cancelado)';
-
-  @override
-  String cbSavedNotRefreshed(String error) {
-    return 'Guardado. No se pudo actualizar la lista: $error';
+  String packSubtitle(String code, String version, String file) {
+    return '$code · versión $version · $file';
   }
 
   @override
-  String get rsDayOfMonthInvalid => 'Introduzca un día del mes del 1 al 28.';
+  String get packCanLoad =>
+      'El paquete se puede cargar. Aún no se ha guardado nada.';
+
+  @override
+  String get packInPlace =>
+      'Todo lo que contiene este paquete ya está en su sitio. Cargarlo no cambia nada.';
+
+  @override
+  String get packHasProblems =>
+      'El paquete tiene problemas y no se puede cargar. No se ha guardado nada.';
+
+  @override
+  String get packWasLoaded => 'El paquete se ha cargado.';
+
+  @override
+  String packCounts(int created, int updated, int unchanged, int errors) {
+    return 'Nuevos: $created · Modificados: $updated · Sin cambios: $unchanged · Problemas: $errors';
+  }
+
+  @override
+  String packUnchangedHidden(int count) {
+    return 'Los elementos sin cambios no se muestran ($count).';
+  }
+
+  @override
+  String get packLoad => 'Cargar paquete';
+
+  @override
+  String get packKindFamily => 'Familia de productos';
+
+  @override
+  String get packKindAttribute => 'Atributo';
+
+  @override
+  String get packKindMapping => 'Asignación de importación';
+
+  @override
+  String get packKindConfigurator => 'Configurador';
+
+  @override
+  String get packOutcomeCreated => 'Nuevo';
+
+  @override
+  String get packOutcomeUpdated => 'Modificado';
+
+  @override
+  String get packOutcomeUnchanged => 'Sin cambios';
+
+  @override
+  String get packOutcomeError => 'Problema';
+
+  @override
+  String get packLoadedTitle => 'Paquetes cargados';
+
+  @override
+  String get packNoneLoaded => 'Aún no se ha cargado ningún paquete.';
+
+  @override
+  String packLoadedLine(String code, String version, String date) {
+    return '$code · versión $version · cargado el $date';
+  }
+
+  @override
+  String packLastLoad(int created, int updated, int unchanged) {
+    return 'Última carga: $created nuevos, $updated modificados, $unchanged sin cambios';
+  }
 }

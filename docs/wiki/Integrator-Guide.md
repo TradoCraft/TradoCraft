@@ -29,6 +29,10 @@ When something does not work, start at [[Troubleshooting]].
 
 Attribute definitions, product families, saved import mappings and configurators can be kept in one JSON file, a pack, and loaded into any environment as often as you like ([ADR 0114](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0114-integrator-packs.md) has the format and an example). Keep the pack in your own repository; TradoCraft ships none.
 
+By hand, an administrator loads a pack under **Administration → Packs**, in the app or the web interface: choose the file, read what loading it would do (problems are listed first), then press **Load pack**. The packs the company holds are listed below with their version.
+
+From a script, for example your deployment pipeline:
+
 1. Check the pack. Nothing is stored, and the answer lists every item with `created`, `updated`, `unchanged` or `error`:
 
    ```bash

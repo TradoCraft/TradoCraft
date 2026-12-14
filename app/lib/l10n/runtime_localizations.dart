@@ -3255,10 +3255,6 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get kbNoArticles => _m('kbNoArticles', const {}) ?? this.base.kbNoArticles;
 
   @override
-  String kbAppLanguage(String language) =>
-      _m('kbAppLanguage', {'language': language}) ?? this.base.kbAppLanguage(language);
-
-  @override
   String get kbNoCategory => _m('kbNoCategory', const {}) ?? this.base.kbNoCategory;
 
   @override
@@ -6603,15 +6599,8 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get purchReceiveLocationNeeded => _m('purchReceiveLocationNeeded', const {}) ?? this.base.purchReceiveLocationNeeded;
 
   @override
-  String get purchReceiveUnsettled => _m('purchReceiveUnsettled', const {}) ?? this.base.purchReceiveUnsettled;
-
-  @override
   String purchReceiptBooked(String number) =>
       _m('purchReceiptBooked', {'number': number}) ?? this.base.purchReceiptBooked(number);
-
-  @override
-  String purchReceiptBookedAsFirstSent(String number) =>
-      _m('purchReceiptBookedAsFirstSent', {'number': number}) ?? this.base.purchReceiptBookedAsFirstSent(number);
 
   @override
   String get purchOpenReceipt => _m('purchOpenReceipt', const {}) ?? this.base.purchOpenReceipt;
@@ -11674,35 +11663,90 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get saKeyNeverUsed => _m('saKeyNeverUsed', const {}) ?? this.base.saKeyNeverUsed;
 
   @override
-  String get loginErrInsecure => _m('loginErrInsecure', const {}) ?? this.base.loginErrInsecure;
+  String get adminPacks => _m('adminPacks', const {}) ?? this.base.adminPacks;
 
   @override
-  String get portalSignOutNotForgotten => _m('portalSignOutNotForgotten', const {}) ?? this.base.portalSignOutNotForgotten;
+  String get packHelp => _m('packHelp', const {}) ?? this.base.packHelp;
 
   @override
-  String get portalSessionEnded => _m('portalSessionEnded', const {}) ?? this.base.portalSessionEnded;
+  String get packChoose => _m('packChoose', const {}) ?? this.base.packChoose;
 
   @override
-  String get portalSignOutEverywhere => _m('portalSignOutEverywhere', const {}) ?? this.base.portalSignOutEverywhere;
+  String get packChooseOther => _m('packChooseOther', const {}) ?? this.base.packChooseOther;
 
   @override
-  String get portalSignOutEverywhereHelp => _m('portalSignOutEverywhereHelp', const {}) ?? this.base.portalSignOutEverywhereHelp;
+  String get packNotJson => _m('packNotJson', const {}) ?? this.base.packNotJson;
 
   @override
-  String get signOutNotForgotten => _m('signOutNotForgotten', const {}) ?? this.base.signOutNotForgotten;
+  String get packNotObject => _m('packNotObject', const {}) ?? this.base.packNotObject;
 
   @override
-  String get baselineItemChangedElsewhere => _m('baselineItemChangedElsewhere', const {}) ?? this.base.baselineItemChangedElsewhere;
+  String get packTooLarge => _m('packTooLarge', const {}) ?? this.base.packTooLarge;
 
   @override
-  String get plGenCancelled => _m('plGenCancelled', const {}) ?? this.base.plGenCancelled;
+  String packSubtitle(String code, String version, String file) =>
+      _m('packSubtitle', {'code': code, 'version': version, 'file': file}) ?? this.base.packSubtitle(code, version, file);
 
   @override
-  String cbSavedNotRefreshed(String error) =>
-      _m('cbSavedNotRefreshed', {'error': error}) ?? this.base.cbSavedNotRefreshed(error);
+  String get packCanLoad => _m('packCanLoad', const {}) ?? this.base.packCanLoad;
 
   @override
-  String get rsDayOfMonthInvalid => _m('rsDayOfMonthInvalid', const {}) ?? this.base.rsDayOfMonthInvalid;
+  String get packInPlace => _m('packInPlace', const {}) ?? this.base.packInPlace;
+
+  @override
+  String get packHasProblems => _m('packHasProblems', const {}) ?? this.base.packHasProblems;
+
+  @override
+  String get packWasLoaded => _m('packWasLoaded', const {}) ?? this.base.packWasLoaded;
+
+  @override
+  String packCounts(int created, int updated, int unchanged, int errors) =>
+      _m('packCounts', {'created': created, 'updated': updated, 'unchanged': unchanged, 'errors': errors}) ?? this.base.packCounts(created, updated, unchanged, errors);
+
+  @override
+  String packUnchangedHidden(int count) =>
+      _m('packUnchangedHidden', {'count': count}) ?? this.base.packUnchangedHidden(count);
+
+  @override
+  String get packLoad => _m('packLoad', const {}) ?? this.base.packLoad;
+
+  @override
+  String get packKindFamily => _m('packKindFamily', const {}) ?? this.base.packKindFamily;
+
+  @override
+  String get packKindAttribute => _m('packKindAttribute', const {}) ?? this.base.packKindAttribute;
+
+  @override
+  String get packKindMapping => _m('packKindMapping', const {}) ?? this.base.packKindMapping;
+
+  @override
+  String get packKindConfigurator => _m('packKindConfigurator', const {}) ?? this.base.packKindConfigurator;
+
+  @override
+  String get packOutcomeCreated => _m('packOutcomeCreated', const {}) ?? this.base.packOutcomeCreated;
+
+  @override
+  String get packOutcomeUpdated => _m('packOutcomeUpdated', const {}) ?? this.base.packOutcomeUpdated;
+
+  @override
+  String get packOutcomeUnchanged => _m('packOutcomeUnchanged', const {}) ?? this.base.packOutcomeUnchanged;
+
+  @override
+  String get packOutcomeError => _m('packOutcomeError', const {}) ?? this.base.packOutcomeError;
+
+  @override
+  String get packLoadedTitle => _m('packLoadedTitle', const {}) ?? this.base.packLoadedTitle;
+
+  @override
+  String get packNoneLoaded => _m('packNoneLoaded', const {}) ?? this.base.packNoneLoaded;
+
+  @override
+  String packLoadedLine(String code, String version, String date) =>
+      _m('packLoadedLine', {'code': code, 'version': version, 'date': date}) ?? this.base.packLoadedLine(code, version, date);
+
+  @override
+  String packLastLoad(int created, int updated, int unchanged) =>
+      _m('packLastLoad', {'created': created, 'updated': updated, 'unchanged': unchanged}) ?? this.base.packLastLoad(created, updated, unchanged);
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -12752,7 +12796,6 @@ const runtimeMessageKeys = <String>[
   'kbFeedback',
   'kbViews',
   'kbNoArticles',
-  'kbAppLanguage',
   'kbNoCategory',
   'kbMainCategory',
   'kbSortOrder',
@@ -13815,9 +13858,7 @@ const runtimeMessageKeys = <String>[
   'purchReceiveSerialCount',
   'purchReceiveNothing',
   'purchReceiveLocationNeeded',
-  'purchReceiveUnsettled',
   'purchReceiptBooked',
-  'purchReceiptBookedAsFirstSent',
   'purchOpenReceipt',
   'purchReceipts',
   'purchReceivedDate',
@@ -15441,14 +15482,31 @@ const runtimeMessageKeys = <String>[
   'saKeyRevoked',
   'saKeyLastUsed',
   'saKeyNeverUsed',
-  'loginErrInsecure',
-  'portalSignOutNotForgotten',
-  'portalSessionEnded',
-  'portalSignOutEverywhere',
-  'portalSignOutEverywhereHelp',
-  'signOutNotForgotten',
-  'baselineItemChangedElsewhere',
-  'plGenCancelled',
-  'cbSavedNotRefreshed',
-  'rsDayOfMonthInvalid',
+  'adminPacks',
+  'packHelp',
+  'packChoose',
+  'packChooseOther',
+  'packNotJson',
+  'packNotObject',
+  'packTooLarge',
+  'packSubtitle',
+  'packCanLoad',
+  'packInPlace',
+  'packHasProblems',
+  'packWasLoaded',
+  'packCounts',
+  'packUnchangedHidden',
+  'packLoad',
+  'packKindFamily',
+  'packKindAttribute',
+  'packKindMapping',
+  'packKindConfigurator',
+  'packOutcomeCreated',
+  'packOutcomeUpdated',
+  'packOutcomeUnchanged',
+  'packOutcomeError',
+  'packLoadedTitle',
+  'packNoneLoaded',
+  'packLoadedLine',
+  'packLastLoad',
 ];

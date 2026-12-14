@@ -13,6 +13,7 @@ import 'company_logo_page.dart';
 import 'identity_providers_page.dart';
 import 'imports/imports_page.dart';
 import 'modules_page.dart';
+import 'packs_page.dart';
 import 'price_zones_page.dart';
 import 'translations_page.dart';
 import 'service_accounts_page.dart';
@@ -55,6 +56,7 @@ class _AdminPageState extends ConsumerState<AdminPage> {
       if (can(ref, 'identity.admin')) 'identity',
       if (can(ref, 'audit.view')) 'audit',
       if (can(ref, 'imports.admin')) 'import',
+      if (can(ref, 'imports.admin')) 'packs',
     ];
     final tab = tabs.contains(_tab) ? _tab! : (tabs.isEmpty ? '' : tabs.first);
     return Column(
@@ -87,6 +89,7 @@ class _AdminPageState extends ConsumerState<AdminPage> {
                             'identity' => l.adminIdentityProviders,
                             'audit' => l.adminAuditTrail,
                             'import' => l.adminImport,
+                            'packs' => l.adminPacks,
                             _ => l.adminPriceZones,
                           }),
                         ),
@@ -118,6 +121,7 @@ class _AdminPageState extends ConsumerState<AdminPage> {
             'identity' => const IdentityProvidersPage(),
             'audit' => const AuditTrailPage(),
             'import' => ImportsPage(initialEntity: widget.importEntity),
+            'packs' => const PacksPage(),
             'users' => const UsersPage(),
             'service' => const ServiceAccountsPage(),
             _ => const SizedBox.shrink(),

@@ -3416,11 +3416,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kbNoArticles => 'No articles found.';
 
   @override
-  String kbAppLanguage(String language) {
-    return '$language (app language)';
-  }
-
-  @override
   String get kbNoCategory => 'No category';
 
   @override
@@ -7101,17 +7096,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get purchReceiveLocationNeeded => 'Choose a destination location.';
 
   @override
-  String get purchReceiveUnsettled =>
-      'The receipt may have been booked. Book again to send the same receipt; it is not booked twice.';
-
-  @override
   String purchReceiptBooked(String number) {
     return 'Goods receipt $number booked.';
-  }
-
-  @override
-  String purchReceiptBookedAsFirstSent(String number) {
-    return 'Goods receipt $number was booked as first sent; the changes made since were not booked.';
   }
 
   @override
@@ -12784,40 +12770,98 @@ class AppLocalizationsEn extends AppLocalizations {
   String get saKeyNeverUsed => 'never used';
 
   @override
-  String get loginErrInsecure =>
-      'An access token is not sent over an unencrypted connection to another computer. Use an https:// address (plain http is only allowed for localhost).';
+  String get adminPacks => 'Packs';
 
   @override
-  String get portalSignOutNotForgotten =>
-      'You are signed out, but this device could not forget the sign-in. It may come back after a restart; clear the site data of this browser to be sure.';
+  String get packHelp =>
+      'A pack is one file from your integrator with product families, attributes, import mappings and configurators. Choose the file to see what loading it would do; nothing is stored until you load it. A load creates what is missing and updates what differs. It removes nothing, and loading the same pack again changes nothing.';
 
   @override
-  String get portalSessionEnded =>
-      'Your session has ended: you are signed out after an hour without activity, and after a day at most. Request a new login link to continue.';
+  String get packChoose => 'Choose pack file';
 
   @override
-  String get portalSignOutEverywhere => 'Sign out everywhere';
+  String get packChooseOther => 'Choose another pack file';
 
   @override
-  String get portalSignOutEverywhereHelp =>
-      'Signed in on a device you no longer use? This signs you out on every device and browser, this one included.';
+  String get packNotJson => 'This file is not a JSON document.';
 
   @override
-  String get signOutNotForgotten =>
-      'You are signed out, but this device could not forget the sign-in. It may come back the next time the app starts.';
+  String get packNotObject =>
+      'This file is not a pack: it must hold one JSON object.';
 
   @override
-  String get baselineItemChangedElsewhere =>
-      'Someone else changed this item meanwhile. Close this window to see their change, then make yours again.';
+  String get packTooLarge =>
+      'The file is too large: a pack can be up to 2 MiB.';
 
   @override
-  String get plGenCancelled => 'not saved (cancelled)';
-
-  @override
-  String cbSavedNotRefreshed(String error) {
-    return 'Saved. The list could not be refreshed: $error';
+  String packSubtitle(String code, String version, String file) {
+    return '$code · version $version · $file';
   }
 
   @override
-  String get rsDayOfMonthInvalid => 'Enter a day of the month from 1 to 28.';
+  String get packCanLoad => 'The pack can be loaded. Nothing is stored yet.';
+
+  @override
+  String get packInPlace =>
+      'Everything in this pack is already in place. Loading it changes nothing.';
+
+  @override
+  String get packHasProblems =>
+      'The pack has problems and cannot be loaded. Nothing was stored.';
+
+  @override
+  String get packWasLoaded => 'The pack was loaded.';
+
+  @override
+  String packCounts(int created, int updated, int unchanged, int errors) {
+    return 'New: $created · Changed: $updated · Unchanged: $unchanged · Problems: $errors';
+  }
+
+  @override
+  String packUnchangedHidden(int count) {
+    return 'Unchanged items are not listed ($count).';
+  }
+
+  @override
+  String get packLoad => 'Load pack';
+
+  @override
+  String get packKindFamily => 'Product family';
+
+  @override
+  String get packKindAttribute => 'Attribute';
+
+  @override
+  String get packKindMapping => 'Import mapping';
+
+  @override
+  String get packKindConfigurator => 'Configurator';
+
+  @override
+  String get packOutcomeCreated => 'New';
+
+  @override
+  String get packOutcomeUpdated => 'Changed';
+
+  @override
+  String get packOutcomeUnchanged => 'Unchanged';
+
+  @override
+  String get packOutcomeError => 'Problem';
+
+  @override
+  String get packLoadedTitle => 'Loaded packs';
+
+  @override
+  String get packNoneLoaded => 'No pack has been loaded yet.';
+
+  @override
+  String packLoadedLine(String code, String version, String date) {
+    return '$code · version $version · loaded $date';
+  }
+
+  @override
+  String packLastLoad(int created, int updated, int unchanged) {
+    return 'Last load: $created new, $updated changed, $unchanged unchanged';
+  }
 }
