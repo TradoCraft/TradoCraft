@@ -111,3 +111,4 @@ accepted one; mark superseded records as such.
 | [0107](0107-sales-order-line-delivery-dates.md) | Per-line delivery dates on sales orders: optional `delivery_date` on sales order lines, inheriting order `promised_date`/`order_date` when unset, read by MRP and delivery | Proposed |
 | [0108](0108-mrp-net-change-and-worker-schedule.md) | MRP net-change runs and worker schedule: dirty-product tracking for incremental subgraph replanning and periodic background runs in `apps/worker` | Proposed |
 | [0109](0109-mrp-demand-forecasts.md) | MRP demand forecasts: company-scoped product forecasts consumed by confirmed sales orders in the period, pegged as `Forecast` | Proposed |
+| [0110](0110-portal-database-role.md) | A database role for the portal server: grants in one file, applied by the staff API after migrations; the portal refuses to start without them; tests run as the role | Accepted |

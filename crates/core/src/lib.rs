@@ -28,6 +28,7 @@ pub mod logo;
 pub mod mail;
 pub mod modules;
 pub mod numbering;
+pub mod portal_role;
 pub mod preferences;
 pub mod rate_limit;
 pub mod search;

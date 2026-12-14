@@ -28,6 +28,24 @@ fn env_number<T: std::str::FromStr>(name: &str, default: T) -> anyhow::Result<T>
     }
 }
 
+/// Give the portal server's database role its rights, after the migrations made its tables.
+async fn grant_portal_role(db: &sqlx::PgPool) -> anyhow::Result<()> {
+    use tradocraft_core::portal_role::{apply_if_present, Outcome, DEFAULT_ROLE};
+    let configured = env("PORTAL_DB_ROLE");
+    let role = configured.as_deref().unwrap_or(DEFAULT_ROLE);
+    match apply_if_present(db, role)
+        .await
+        .with_context(|| format!("granting the portal database role {role}"))?
+    {
+        Outcome::Granted => tracing::info!(role, "portal database role granted its rights"),
+        Outcome::NoSuchRole if configured.is_some() => {
+            tracing::warn!(role, "PORTAL_DB_ROLE names a role that does not exist")
+        }
+        Outcome::NoSuchRole => {}
+    }
+    Ok(())
+}
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     // `tradocraft-api openapi` prints the OpenAPI document (used to generate the Dart client).
@@ -57,6 +75,7 @@ async fn main() -> anyhow::Result<()> {
         tradocraft_api::run_migrations(&db)
             .await
             .context("running migrations")?;
+        grant_portal_role(&db).await?;
         tracing::info!("migrations applied");
         return Ok(());
     }
@@ -80,6 +99,7 @@ async fn main() -> anyhow::Result<()> {
     tradocraft_api::run_migrations(&db)
         .await
         .context("running migrations")?;
+    grant_portal_role(&db).await?;
 
     let auth_mode = env("AUTH_MODE").unwrap_or_else(|| "oidc".into());
     let addr: SocketAddr = env("BIND_ADDR")

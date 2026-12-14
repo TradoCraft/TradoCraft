@@ -56,7 +56,20 @@ async fn main() -> anyhow::Result<()> {
         .acquire_timeout(Duration::from_secs(5))
         .connect(&database_url)
         .await?;
-    // No migrations here: the staff API owns the schema and must have started first.
+    // No migrations here: the staff API owns the schema and must have started first. It also
+    // grants the portal's own database role its rights.
+    use tradocraft_core::portal_role::{rights_of_current_role, Rights};
+    match rights_of_current_role(&db).await? {
+        Rights::Granted => {}
+        Rights::Full => tracing::warn!(
+            "the portal server's database role owns the tables: a flaw in a customer-facing route \
+             could reach staff data (create a portal role, ADR 0050)"
+        ),
+        Rights::Missing { role } => anyhow::bail!(
+            "database role {role} has no rights on the portal tables: start the staff API (or run \
+             `tradocraft-api migrate`) with PORTAL_DB_ROLE={role}, then start this server again"
+        ),
+    }
 
     let addr: SocketAddr = env("PORTAL_BIND_ADDR")
         .unwrap_or_else(|| "127.0.0.1:8090".into())
