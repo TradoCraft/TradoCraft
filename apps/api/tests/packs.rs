@@ -1,0 +1,274 @@
+//! Integrator packs (ADR 0114): one document with product families, attribute definitions, import
+//! mappings and configurators; loading it twice changes nothing, a changed pack updates only what
+//! differs, and one refused item stops the whole load.
+
+mod common;
+
+use axum::http::{Method, StatusCode};
+use common::{call, setup};
+use serde_json::{json, Value};
+use sqlx::PgPool;
+
+const ADMIN: &str = "admin@example.com";
+const SALES: &str = "sales@example.com";
+
+async fn post(app: &axum::Router, user: &str, uri: &str, body: Value) -> (StatusCode, Value) {
+    call(
+        app,
+        user,
+        Method::POST,
+        &format!("/api/v1{uri}"),
+        Some(body),
+    )
+    .await
+}
+
+async fn get(app: &axum::Router, uri: &str) -> Value {
+    let (status, body) = call(app, ADMIN, Method::GET, &format!("/api/v1{uri}"), None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    body
+}
+
+fn pack(version: &str, shaft_label: &str, bolts_per_frame: u32) -> Value {
+    json!({
+        "format": "tradocraft.pack",
+        "format_version": 1,
+        "pack": { "code": "acme-drives", "name": "Acme drives", "version": version },
+        "product_families": [ { "code": "ACME-DRIVES", "name": "Drives" } ],
+        "attribute_definitions": [
+            { "key": "acme_shaft_mm", "label": shaft_label, "kind": "number", "unit": "mm" },
+            { "key": "acme_mounting", "label": "Mounting", "kind": "select",
+              "options": [ { "value": "foot", "label": "Foot" },
+                           { "value": "flange", "label": "Flange" } ] }
+        ],
+        "import_mappings": [
+            { "entity": "products", "name": "Acme catalogue",
+              "columns": [ { "column": "Article", "field": "code" },
+                           { "column": "Description", "field": "name" } ],
+              "on_duplicate": "last" }
+        ],
+        "configurators": [ {
+            "format": "tradocraft.configurator",
+            "format_version": 1,
+            "model": { "code": "ACME-FRAME", "name": "Acme frame" },
+            "definition": {
+                "name": "Acme frame",
+                "project": { "fields": [ { "name": "count", "type": "integer", "default": 2 } ] },
+                "outputs": [
+                    { "id": "frame", "code": "'FRAME-A'", "quantity": "count" },
+                    { "id": "bolts", "code": "'BOLT-M8'",
+                      "quantity": format!("count * {bolts_per_frame}") }
+                ]
+            }
+        } ]
+    })
+}
+
+fn outcomes(report: &Value) -> Vec<String> {
+    report["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| {
+            format!(
+                "{} {}: {}",
+                i["kind"].as_str().unwrap(),
+                i["key"].as_str().unwrap(),
+                i["outcome"].as_str().unwrap()
+            )
+        })
+        .collect()
+}
+
+async fn revisions(app: &axum::Router) -> Vec<(i64, String)> {
+    let models = get(app, "/configurator/models").await;
+    let id = models
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["code"] == "ACME-FRAME")
+        .unwrap_or_else(|| panic!("no ACME-FRAME in {models}"))["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let model = get(app, &format!("/configurator/models/{id}")).await;
+    let mut revs: Vec<(i64, String)> = model["revisions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| {
+            (
+                r["revision"].as_i64().unwrap(),
+                r["status"].as_str().unwrap().to_string(),
+            )
+        })
+        .collect();
+    revs.sort();
+    revs
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_pack_loads_once_and_then_only_what_changed(db: PgPool) {
+    let app = setup(db.clone()).await;
+
+    // A dry run reports everything as new and stores nothing.
+    let (status, dry) = post(
+        &app,
+        ADMIN,
+        "/packs/load?dry_run=true",
+        pack("1", "Shaft", 8),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{dry}");
+    assert_eq!(dry["dry_run"], true);
+    assert_eq!(dry["applied"], false);
+    assert_eq!(dry["created"], 5, "{dry}");
+    assert_eq!(get(&app, "/packs").await, json!([]));
+    let defs = get(&app, "/attribute-definitions?scope=product").await;
+    assert!(!defs.to_string().contains("acme_shaft_mm"));
+
+    let (status, first) = post(&app, ADMIN, "/packs/load", pack("1", "Shaft", 8)).await;
+    assert_eq!(status, StatusCode::OK, "{first}");
+    assert_eq!(first["applied"], true);
+    assert_eq!(
+        outcomes(&first),
+        [
+            "product_family ACME-DRIVES: created",
+            "attribute_definition acme_shaft_mm: created",
+            "attribute_definition acme_mounting: created",
+            "import_mapping products/Acme catalogue: created",
+            "configurator ACME-FRAME: created",
+        ]
+    );
+    assert_eq!(revisions(&app).await, [(1, "active".to_string())]);
+    let mappings = get(&app, "/imports/mappings?entity=products").await;
+    assert_eq!(mappings[0]["name"], "Acme catalogue");
+    assert_eq!(mappings[0]["on_duplicate"], "last");
+
+    // The same pack again: nothing to do, and no new revision.
+    let (status, again) = post(&app, ADMIN, "/packs/load", pack("1", "Shaft", 8)).await;
+    assert_eq!(status, StatusCode::OK, "{again}");
+    assert_eq!(
+        (&again["created"], &again["updated"], &again["unchanged"]),
+        (&json!(0), &json!(0), &json!(5)),
+        "{again}"
+    );
+    assert_eq!(revisions(&app).await, [(1, "active".to_string())]);
+
+    // A new version changes one label and the definition of the configurator.
+    let (status, next) = post(&app, ADMIN, "/packs/load", pack("2", "Shaft diameter", 12)).await;
+    assert_eq!(status, StatusCode::OK, "{next}");
+    assert_eq!(
+        outcomes(&next),
+        [
+            "product_family ACME-DRIVES: unchanged",
+            "attribute_definition acme_shaft_mm: updated",
+            "attribute_definition acme_mounting: unchanged",
+            "import_mapping products/Acme catalogue: unchanged",
+            "configurator ACME-FRAME: updated",
+        ]
+    );
+    assert_eq!(
+        revisions(&app).await,
+        [(1, "obsolete".to_string()), (2, "active".to_string())]
+    );
+    let packs = get(&app, "/packs").await;
+    assert_eq!(packs.as_array().unwrap().len(), 1, "{packs}");
+    assert_eq!(packs[0]["code"], "acme-drives");
+    assert_eq!(packs[0]["version"], "2");
+    assert_eq!(packs[0]["updated"], 2);
+    assert_eq!(packs[0]["unchanged"], 3);
+    let loads: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM audit.events WHERE entity = 'pack' AND action = 'loaded'",
+    )
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!(loads, 3);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn one_refused_item_stops_the_load(db: PgPool) {
+    let app = setup(db).await;
+    let mut bad = pack("1", "Shaft", 8);
+    bad["import_mappings"][0]["columns"][1]["field"] = json!("no_such_field");
+    bad["configurators"][0]["definition"]["outputs"][0]["quantity"] = json!("cuont");
+    bad["attribute_definitions"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({ "key": "acme_shaft_mm", "label": "Again", "kind": "text" }));
+
+    let (status, dry) = post(&app, ADMIN, "/packs/load?dry_run=true", bad.clone()).await;
+    assert_eq!(status, StatusCode::OK, "{dry}");
+    assert_eq!(dry["errors"], 3, "{dry}");
+    assert_eq!(
+        outcomes(&dry),
+        [
+            "product_family ACME-DRIVES: created",
+            "attribute_definition acme_shaft_mm: created",
+            "attribute_definition acme_mounting: created",
+            "attribute_definition acme_shaft_mm: error",
+            "import_mapping products/Acme catalogue: error",
+            "configurator ACME-FRAME: error",
+        ]
+    );
+    assert!(
+        dry["items"][4]["message"]
+            .as_str()
+            .unwrap()
+            .contains("no_such_field"),
+        "{dry}"
+    );
+
+    let (status, body) = post(&app, ADMIN, "/packs/load", bad).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert!(body.to_string().contains("3 problem(s)"), "{body}");
+    // Nothing of the pack is there, also not the items that were fine.
+    let defs = get(&app, "/attribute-definitions?scope=product").await;
+    assert!(!defs.to_string().contains("acme_mounting"), "{defs}");
+    assert!(!get(&app, "/product-families")
+        .await
+        .to_string()
+        .contains("ACME-DRIVES"));
+    assert_eq!(get(&app, "/packs").await, json!([]));
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_pack_respects_drafts_headers_and_permissions(db: PgPool) {
+    let app = setup(db).await;
+    let (status, body) = post(&app, SALES, "/packs/load", pack("1", "Shaft", 8)).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+
+    let mut other = pack("1", "Shaft", 8);
+    other["format"] = json!("tradocraft.configurator");
+    let (status, body) = post(&app, ADMIN, "/packs/load", other).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+
+    // The smallest pack: a header and a configurator with nothing but a name.
+    let small = json!({
+        "format": "tradocraft.pack",
+        "format_version": 1,
+        "pack": { "code": "small", "name": "Small", "version": "1" },
+        "configurators": [ { "format": "tradocraft.configurator", "format_version": 1,
+                             "model": { "code": "SMALL", "name": "Small" },
+                             "definition": { "name": "Small" } } ]
+    });
+    let (status, body) = post(&app, ADMIN, "/packs/load?dry_run=true", small).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(
+        (&body["created"], &body["errors"]),
+        (&json!(1), &json!(0)),
+        "{body}"
+    );
+
+    let (status, body) = post(&app, ADMIN, "/packs/load", pack("1", "Shaft", 8)).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    // Someone is working on a draft of the configurator: a pack does not overwrite it.
+    let draft = pack("2", "Shaft", 12)["configurators"][0].clone();
+    let (status, body) = post(&app, ADMIN, "/configurator/models/import", draft).await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    let (status, body) = post(&app, ADMIN, "/packs/load", pack("2", "Shaft", 12)).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert!(body.to_string().contains("draft"), "{body}");
+    assert_eq!(get(&app, "/packs").await[0]["version"], "1");
+}

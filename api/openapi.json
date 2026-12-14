@@ -20295,6 +20295,102 @@
         }
       }
     },
+    "/api/v1/packs": {
+      "get": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "The packs loaded into the company, each with its last version.",
+        "operationId": "list_packs",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LoadedPack"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/packs/load": {
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Loads an integrator's pack: creates what is missing, updates what differs and leaves the rest\nalone, so loading the same pack again changes nothing. A load is all or nothing: with one\nrefused item nothing is stored and the answer is 422 naming the problems. `dry_run=true`\nstores nothing and always answers with the full report, problems included. Items that are no\nlonger in a pack are not removed. Needs `imports.admin`, plus `products.write` for families\nand attribute definitions and `configurator.design` for configurators.",
+        "operationId": "load_pack",
+        "parameters": [
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "Check the pack and report what a load would do, without storing anything.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Pack"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/planning/absences": {
       "get": {
         "tags": [
@@ -49148,6 +49244,59 @@
           }
         }
       },
+      "LoadedPack": {
+        "type": "object",
+        "description": "A pack as it was last loaded into the company.",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "version",
+          "created",
+          "updated",
+          "unchanged",
+          "loaded_at"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "created": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Items the last load created, updated and left unchanged."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "loaded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "loaded_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "unchanged": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "updated": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
       "Location": {
         "type": "object",
         "required": [
@@ -52250,6 +52399,216 @@
           "down_until": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "Pack": {
+        "type": "object",
+        "description": "An integrator's pack. Sections are loaded in this order: product families, attribute\ndefinitions, import mappings, configurators.",
+        "required": [
+          "format",
+          "format_version",
+          "pack"
+        ],
+        "properties": {
+          "attribute_definitions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttributeDefinitionInput"
+            },
+            "description": "Found again by `key`."
+          },
+          "configurators": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModelExport"
+            },
+            "description": "Configurator exports (`tradocraft.configurator`), found again by the code of the model.\nEach is installed as the active revision."
+          },
+          "format": {
+            "type": "string",
+            "description": "Always `tradocraft.pack`."
+          },
+          "format_version": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "import_mappings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PackMapping"
+            },
+            "description": "Found again by `entity` and `name`."
+          },
+          "pack": {
+            "$ref": "#/components/schemas/PackInfo"
+          },
+          "product_families": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductFamilyInput"
+            },
+            "description": "Found again by `code`."
+          }
+        },
+        "additionalProperties": false
+      },
+      "PackInfo": {
+        "type": "object",
+        "description": "What a pack is called. `code` identifies it across versions.",
+        "required": [
+          "code",
+          "name",
+          "version"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Lowercase letters, digits, `.`, `_` and `-`; starts with a letter or digit."
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string",
+            "description": "Free text, e.g. `2027.03` or a commit id."
+          }
+        },
+        "additionalProperties": false
+      },
+      "PackItem": {
+        "type": "object",
+        "description": "What the load did, or would do, with one item of the pack.",
+        "required": [
+          "kind",
+          "key",
+          "outcome"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The natural key: family code, attribute key, `entity/name` of a mapping, model code."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PackItemKind"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the item was refused; only with the outcome `error`."
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/PackOutcome"
+          }
+        }
+      },
+      "PackItemKind": {
+        "type": "string",
+        "enum": [
+          "product_family",
+          "attribute_definition",
+          "import_mapping",
+          "configurator"
+        ]
+      },
+      "PackMapping": {
+        "type": "object",
+        "description": "A saved column mapping in a pack. Unlike the endpoint that saves one mapping, a pack states\nthe whole mapping: what is left out gets its default, not the stored value.",
+        "required": [
+          "entity",
+          "name",
+          "columns"
+        ],
+        "properties": {
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ColumnPair"
+            }
+          },
+          "entity": {
+            "type": "string"
+          },
+          "filters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RowFilter"
+            }
+          },
+          "match_on": {
+            "$ref": "#/components/schemas/MatchOn",
+            "description": "`key` when absent."
+          },
+          "name": {
+            "type": "string"
+          },
+          "on_duplicate": {
+            "$ref": "#/components/schemas/OnDuplicate"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PackOutcome": {
+        "type": "string",
+        "enum": [
+          "created",
+          "updated",
+          "unchanged",
+          "error"
+        ]
+      },
+      "PackReport": {
+        "type": "object",
+        "description": "The result of a load or of a dry run.",
+        "required": [
+          "pack",
+          "dry_run",
+          "applied",
+          "created",
+          "updated",
+          "unchanged",
+          "errors",
+          "items"
+        ],
+        "properties": {
+          "applied": {
+            "type": "boolean",
+            "description": "Whether the changes were stored: false for a dry run."
+          },
+          "created": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "dry_run": {
+            "type": "boolean"
+          },
+          "errors": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PackItem"
+            }
+          },
+          "pack": {
+            "$ref": "#/components/schemas/PackInfo"
+          },
+          "unchanged": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "updated": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
           }
         }
       },

@@ -8,6 +8,7 @@ publish.workspace = true
 
 [dependencies]
 tradocraft-core.workspace = true
+tradocraft-configurator.workspace = true
 tradocraft-crm.workspace = true
 tradocraft-helpdesk.workspace = true
 tradocraft-inventory.workspace = true

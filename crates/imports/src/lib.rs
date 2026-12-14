@@ -3,6 +3,7 @@
 
 mod external_refs;
 pub mod mapping;
+pub mod packs;
 mod pending;
 mod registry;
 mod routes;
@@ -22,5 +23,7 @@ pub use run::{
 
 /// The endpoints of the import admin screen and of the external references of records.
 pub fn router() -> utoipa_axum::router::OpenApiRouter<tradocraft_core::AppState> {
-    routes::router().merge(external_refs::router())
+    routes::router()
+        .merge(external_refs::router())
+        .merge(packs::router())
 }

@@ -686,6 +686,38 @@ async fn save_mapping(
     Json(input): Json<MappingInput>,
 ) -> AppResult<Json<ImportMapping>> {
     admin(&user)?;
+    let mut tx = state.db.begin().await?;
+    let (saved, _) = store_mapping(&mut tx, &user, &input).await?;
+    tx.commit().await?;
+    Ok(Json(saved))
+}
+
+/// The stored mapping with this entity and name, if any.
+pub(crate) async fn find_mapping(
+    conn: &mut sqlx::PgConnection,
+    company_id: Uuid,
+    entity: &str,
+    name: &str,
+) -> AppResult<Option<ImportMapping>> {
+    Ok(sqlx::query_as(
+        "SELECT id, entity, name, columns, filters, on_duplicate, created_at, updated_at,
+                match_on
+         FROM core.import_mappings
+         WHERE company_id = $1 AND entity = $2 AND name = $3 FOR UPDATE",
+    )
+    .bind(company_id)
+    .bind(entity)
+    .bind(name)
+    .fetch_optional(conn)
+    .await?)
+}
+
+/// Validates and saves a mapping in the caller's transaction; the flag says whether it is new.
+pub(crate) async fn store_mapping(
+    conn: &mut sqlx::PgConnection,
+    user: &CurrentUser,
+    input: &MappingInput,
+) -> AppResult<(ImportMapping, bool)> {
     let entity = registry::entity(input.entity.trim()).ok_or_else(|| {
         AppError::Validation(format!("'{}' is not an importable entity", input.entity))
     })?;
@@ -703,7 +735,6 @@ async fn save_mapping(
         mapping::validate_match_on(&entity, Some(&columns), match_on)?;
     }
     let maps_external_id = columns.iter().any(|c| c.field == EXTERNAL_ID);
-    let mut tx = state.db.begin().await?;
     let (saved, inserted): (ImportMapping, bool) = {
         #[derive(FromRow)]
         struct Row {
@@ -738,13 +769,13 @@ async fn save_mapping(
         .bind(input.on_duplicate.map(OnDuplicate::as_str))
         .bind(input.match_on.map(MatchOn::as_str))
         .bind(maps_external_id)
-        .fetch_one(&mut *tx)
+        .fetch_one(&mut *conn)
         .await?;
         (row.mapping, row.inserted)
     };
     audit::record(
-        &mut tx,
-        &user,
+        conn,
+        user,
         "import_mapping",
         saved.id,
         if inserted { "created" } else { "updated" },
@@ -758,8 +789,7 @@ async fn save_mapping(
         }),
     )
     .await?;
-    tx.commit().await?;
-    Ok(Json(saved))
+    Ok((saved, inserted))
 }
 
 /// Deletes a saved mapping.

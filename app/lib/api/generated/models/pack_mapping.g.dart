@@ -1,0 +1,34 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'pack_mapping.dart';
+
+// **************************************************************************
+// JsonSerializableGenerator
+// **************************************************************************
+
+PackMapping _$PackMappingFromJson(Map<String, dynamic> json) => PackMapping(
+  columns: (json['columns'] as List<dynamic>)
+      .map((e) => ColumnPair.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  entity: json['entity'] as String,
+  name: json['name'] as String,
+  filters: (json['filters'] as List<dynamic>?)
+      ?.map((e) => RowFilter.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  matchOn: json['match_on'] == null
+      ? null
+      : MatchOn.fromJson(json['match_on'] as String),
+  onDuplicate: json['on_duplicate'] == null
+      ? null
+      : OnDuplicate.fromJson(json['on_duplicate'] as String),
+);
+
+Map<String, dynamic> _$PackMappingToJson(PackMapping instance) =>
+    <String, dynamic>{
+      'columns': instance.columns,
+      'entity': instance.entity,
+      'filters': ?instance.filters,
+      'match_on': ?instance.matchOn,
+      'name': instance.name,
+      'on_duplicate': ?instance.onDuplicate,
+    };

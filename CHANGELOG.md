@@ -44,6 +44,12 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `solution`), the best applicable one is recommended, and the user can choose another, which is saved
   with the configuration and decides the quotation lines. The evaluation lists every solution with its
   lines. The runners show the choice; the Flutter builder edits solutions on its General tab.
+- Integrator packs (ADR 0114): `POST /packs/load` takes one JSON document (`tradocraft.pack`) with product
+  families, attribute definitions, import mappings and configurator exports and brings the company to that
+  state: missing items are created, different ones updated, equal ones left alone, so the same pack can be
+  loaded again and again. A load is all or nothing; `dry_run=true` reports what it would do for every item.
+  Configurators are installed as the active revision, and one with a draft is refused. `GET /packs` lists
+  the loaded packs with their version. Needs `imports.admin` and the permissions of the parts.
 - An import entity can have optional key columns: part of a record's identity, but not required in a file.
 
 ### Changed
