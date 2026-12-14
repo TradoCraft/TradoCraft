@@ -102,6 +102,49 @@ impl Templates {
     }
 }
 
+/// The picture the sample data names wherever a document shows one (product picture, logo,
+/// photo, signature).
+pub const SAMPLE_IMAGE_NAME: &str = "sample.png";
+const SAMPLE_IMAGE: &[u8] = include_bytes!("../samples/sample.png");
+
+/// Sample data for a template: what its `data.json` looks like for a typical document, with
+/// invented names and amounts. `samples/<name>.json` in this crate; a test renders every
+/// shipped template with its sample, so the two stay in step.
+pub fn sample_data(name: &str) -> Option<serde_json::Value> {
+    let text = match name {
+        "customer_invoice" => include_str!("../samples/customer_invoice.json"),
+        "delivery_note" => include_str!("../samples/delivery_note.json"),
+        "order_confirmation" => include_str!("../samples/order_confirmation.json"),
+        "price_list" => include_str!("../samples/price_list.json"),
+        "production_order" => include_str!("../samples/production_order.json"),
+        "quotation" => include_str!("../samples/quotation.json"),
+        "report" => include_str!("../samples/report.json"),
+        "service_report" => include_str!("../samples/service_report.json"),
+        _ => return None,
+    };
+    Some(serde_json::from_str(text).expect("a shipped sample is JSON"))
+}
+
+/// A PDF of the sample document made with `source` as the template `name`, with the labels
+/// of `labels` (their language is written into the data). Nothing of a company is read: a
+/// source can be tried before it is stored. A mistake in the source is a [`Repairable`]
+/// failure with what Typst said.
+pub async fn render_preview(
+    config: &DocumentConfig,
+    name: &str,
+    source: &str,
+    labels: &Catalogue,
+    language: &str,
+) -> anyhow::Result<Vec<u8>> {
+    let Some(mut data) = sample_data(name) else {
+        bail!("no sample data for template {name}");
+    };
+    data["language"] = language.into();
+    let templates = Templates::shipped(config).with_source(name, source.to_string());
+    let files = [(SAMPLE_IMAGE_NAME.to_string(), SAMPLE_IMAGE.to_vec())];
+    render_pdf_with_files(&templates, name, &data, labels, &files).await
+}
+
 /// The source of a shipped template.
 pub async fn shipped_source(config: &DocumentConfig, name: &str) -> anyhow::Result<String> {
     let path = config.template_dir.join(format!("{name}.typ"));
@@ -229,6 +272,8 @@ pub async fn render_pdf_with_files<T: Serialize>(
         .arg(work.path())
         .arg(&main)
         .arg(&out)
+        // Typst names files relative to where it runs: `main.typ:12:4` in its messages.
+        .current_dir(work.path())
         .kill_on_drop(true)
         .output();
     let output = tokio::time::timeout(Duration::from_secs(30), child)
@@ -277,6 +322,74 @@ mod tests {
         assert_eq!(said, "error: unclosed delimiter\n  ┌─ main.typ:2:9");
         let long = typst_message(&"é".repeat(5000), Path::new("/tmp/x1"));
         assert_eq!(long.chars().count(), 1203);
+    }
+
+    fn typst_installed() -> bool {
+        let bin = std::env::var("TYPST_BIN").unwrap_or_else(|_| "typst".into());
+        let found = std::process::Command::new(bin)
+            .arg("--version")
+            .output()
+            .is_ok_and(|o| o.status.success());
+        assert!(
+            found || std::env::var_os("CI").is_none(),
+            "typst is not installed: set TYPST_BIN"
+        );
+        found
+    }
+
+    fn test_config() -> DocumentConfig {
+        DocumentConfig {
+            typst_bin: std::env::var("TYPST_BIN")
+                .unwrap_or_else(|_| "typst".into())
+                .into(),
+            template_dir: concat!(env!("CARGO_MANIFEST_DIR"), "/../../templates").into(),
+        }
+    }
+
+    #[test]
+    fn every_template_has_sample_data() {
+        for name in TEMPLATE_NAMES {
+            let data = sample_data(name).unwrap_or_else(|| panic!("no sample for {name}"));
+            assert!(data["language"].is_string(), "{name}");
+        }
+        assert!(sample_data("nothing").is_none());
+    }
+
+    #[tokio::test]
+    async fn every_shipped_template_makes_a_document_of_its_sample() {
+        if !typst_installed() {
+            eprintln!("typst not installed; skipping");
+            return;
+        }
+        let config = test_config();
+        for language in ["en", "nl"] {
+            let labels =
+                Catalogue::shipped(tradocraft_core::translations::Domain::Documents, language);
+            for name in TEMPLATE_NAMES {
+                let source = shipped_source(&config, name).await.unwrap();
+                let pdf = render_preview(&config, name, &source, &labels, language)
+                    .await
+                    .unwrap_or_else(|e| panic!("{name} in {language}: {e:#}"));
+                assert!(pdf.starts_with(b"%PDF"), "{name}");
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn a_mistake_in_a_previewed_source_is_told() {
+        if !typst_installed() {
+            eprintln!("typst not installed; skipping");
+            return;
+        }
+        let labels = Catalogue::shipped(tradocraft_core::translations::Domain::Documents, "en");
+        let err = render_preview(&test_config(), "quotation", "#nonsense(", &labels, "en")
+            .await
+            .unwrap_err();
+        let told = err.chain().find_map(|c| c.downcast_ref::<Repairable>());
+        assert!(
+            told.is_some_and(|r| r.0.contains("Typst says: error")),
+            "{err:#}"
+        );
     }
 
     #[test]

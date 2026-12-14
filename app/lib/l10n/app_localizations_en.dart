@@ -12909,7 +12909,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tplHelp =>
-      'Documents are laid out by templates in the Typst language. This company can have its own template for each document; the others are made with the template that comes with TradoCraft. A template is not checked when you save it: make a document of that kind afterwards and look at the PDF. If it fails, correct the template or return to the shipped one.';
+      'Documents are laid out by templates in the Typst language. This company can have its own template for each document; the others are made with the template that comes with TradoCraft. A template is not checked when you save it. Preview makes a PDF of what is in the editor with sample data, before anything is saved. A real document can hold data the sample lacks, so make one after saving too. If it fails, correct the template or return to the shipped one.';
 
   @override
   String get tplShipped => 'Shipped template';
@@ -13020,4 +13020,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tplDocServiceReport => 'Field service report';
+
+  @override
+  String tplPreviewSaved(String file) {
+    return 'Saved as $file: a preview with sample data. Nothing was stored.';
+  }
 }

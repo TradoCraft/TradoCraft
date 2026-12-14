@@ -167,6 +167,7 @@ String mimeTypeFor(String filename) {
     'ods' => 'application/vnd.oasis.opendocument.spreadsheet',
     'json' => 'application/json',
     'typ' => 'text/plain',
+    'pdf' => 'application/pdf',
     _ => 'application/octet-stream',
   };
 }

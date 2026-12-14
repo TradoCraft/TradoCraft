@@ -131,6 +131,22 @@ impl Client {
         self.send_json(req).await
     }
 
+    /// Sends an authenticated JSON `POST` with query parameters and returns the raw response
+    /// body (a file the server made from the request).
+    pub(crate) async fn post_json_bytes_with_query<Q, B>(
+        &self,
+        path: &str,
+        query: &Q,
+        body: &B,
+    ) -> Result<Vec<u8>, ApiError>
+    where
+        Q: Serialize + ?Sized,
+        B: Serialize + ?Sized,
+    {
+        let req = self.apply_headers(self.http.post(self.url(path)?).query(query).json(body))?;
+        self.send_bytes(req).await
+    }
+
     pub(crate) async fn post_without_body<T>(&self, path: &str) -> Result<T, ApiError>
     where
         T: DeserializeOwned,

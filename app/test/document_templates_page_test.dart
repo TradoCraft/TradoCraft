@@ -209,6 +209,44 @@ void main() {
     expect(find.text(_shipped), findsOneWidget);
   });
 
+  testWidgets('a preview is made of the text in the editor, not saved', (
+    tester,
+  ) async {
+    final server = _Server();
+    server.http.routes['POST /api/v1/document-templates/quotation/preview'] = (
+      _,
+    ) => Uint8List.fromList(utf8.encode('%PDF-sample'));
+    await _pump(tester, server);
+    await _tap(tester, 'template-open-quotation');
+    await tester.enterText(find.byKey(const ValueKey('template-source')), _own);
+    await tester.pumpAndSettle();
+    await _tap(tester, 'template-preview');
+
+    const key = 'POST /api/v1/document-templates/quotation/preview';
+    expect(server.http.bodies[key], {'source': _own});
+    expect(server.http.queries[server.http.requests.indexOf(key)], {
+      'language': 'en',
+    });
+    expect(_saved, {'quotation-preview.pdf': '%PDF-sample'});
+    expect(server.own, isNull);
+    expect(find.textContaining('Nothing was stored'), findsOneWidget);
+    expect(_enabled(tester, 'template-save'), isTrue);
+  });
+
+  testWidgets('a mistake found by the preview is shown', (tester) async {
+    final server = _Server();
+    server.http.routes['POST /api/v1/document-templates/quotation/preview'] =
+        (_) => const FakeStatus(422, {
+          'error': 'validation',
+          'message': 'The template has a mistake. Typst says: error: unclosed delimiter',
+        });
+    await _pump(tester, server);
+    await _tap(tester, 'template-open-quotation');
+    await _tap(tester, 'template-preview');
+    expect(_text(tester, 'template-error'), contains('unclosed delimiter'));
+    expect(_saved, isEmpty);
+  });
+
   testWidgets('a file that is not text is refused', (tester) async {
     final server = _Server();
     await _pump(tester, server, file: [0xff, 0xfe, 0x00]);

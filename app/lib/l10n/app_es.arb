@@ -4358,7 +4358,7 @@
   "packKindZoneMarkups": "Márgenes de la zona de precios",
   "packKindDocumentTemplate": "Plantilla de documento",
   "adminTemplates": "Plantillas de documentos",
-  "tplHelp": "Los documentos se componen con plantillas en el lenguaje Typst. Esta empresa puede tener su propia plantilla para cada documento; los demás se crean con la plantilla que viene con TradoCraft. Una plantilla no se comprueba al guardarla: cree después un documento de ese tipo y mire el PDF. Si falla, corrija la plantilla o vuelva a la suministrada.",
+  "tplHelp": "Los documentos se componen con plantillas en el lenguaje Typst. Esta empresa puede tener su propia plantilla para cada documento; los demás se crean con la plantilla que viene con TradoCraft. Una plantilla no se comprueba al guardarla. La vista previa crea un PDF de lo que hay en el editor con datos de ejemplo, antes de guardar nada. Un documento real puede contener datos que el ejemplo no tiene, así que cree uno también después de guardar. Si falla, corrija la plantilla o vuelva a la suministrada.",
   "tplShipped": "Plantilla suministrada",
   "tplOwn": "Plantilla propia",
   "tplOwnChanged": "Plantilla propia, modificada el {date}",
@@ -4391,5 +4391,6 @@
   "tplDocProductionOrder": "Orden de producción",
   "tplDocQuotation": "Presupuesto",
   "tplDocReport": "Informe",
-  "tplDocServiceReport": "Informe de servicio"
+  "tplDocServiceReport": "Informe de servicio",
+  "tplPreviewSaved": "Guardado como {file}: una vista previa con datos de ejemplo. No se ha guardado nada."
 }

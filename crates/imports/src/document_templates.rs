@@ -2,15 +2,17 @@
 //! template for this company. They are deployed configuration, like packs, which carry them:
 //! reading and changing them needs `imports.admin`.
 
-use axum::extract::{Path, State};
-use axum::http::StatusCode;
+use axum::extract::{Path, Query, State};
+use axum::http::{header, StatusCode};
+use axum::response::{IntoResponse, Response};
 use axum::Json;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
+use tradocraft_core::error::Repairable;
 use tradocraft_core::import::Upsert;
 use tradocraft_core::{audit, new_id, AppError, AppResult, AppState, CurrentUser, Permission};
-use tradocraft_documents::{check_template, shipped_source, TEMPLATE_NAMES};
+use tradocraft_documents::{check_template, render_preview, shipped_source, TEMPLATE_NAMES};
 use utoipa::ToSchema;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
@@ -248,8 +250,73 @@ async fn delete_template(
     Ok(StatusCode::NO_CONTENT)
 }
 
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+pub struct PreviewParams {
+    /// Language of the fixed words on the document, two letters. English when left out.
+    pub language: Option<String>,
+}
+
+/// A PDF of a sample document made with the source in the request, to look at a template
+/// before it is stored. The data is invented and the same for every company; the labels are
+/// the company's, in the language asked for. Nothing is stored. A mistake in the source is
+/// answered with what Typst said.
+#[utoipa::path(post, path = "/document-templates/{name}/preview", tag = "documents",
+    operation_id = "preview_document_template",
+    params(("name" = String, Path), PreviewParams),
+    request_body = DocumentTemplateInput,
+    responses((status = 200, content_type = "application/pdf", body = Vec<u8>),
+              (status = 403, body = ErrorBody), (status = 404, body = ErrorBody),
+              (status = 422, body = ErrorBody)))]
+async fn preview_template(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(name): Path<String>,
+    Query(params): Query<PreviewParams>,
+    Json(input): Json<DocumentTemplateInput>,
+) -> AppResult<Response> {
+    user.require(Permission::ImportsAdmin)?;
+    known(&name)?;
+    check_template(&name, &input.source).map_err(AppError::Validation)?;
+    let language = params.language.as_deref().unwrap_or("en").trim();
+    if language.len() != 2 || !language.bytes().all(|b| b.is_ascii_lowercase()) {
+        return Err(AppError::Validation(
+            "language is two lowercase letters, such as en or nl".into(),
+        ));
+    }
+    let labels =
+        tradocraft_core::translations::document_labels(&state.db, user.company_id, language)
+            .await?;
+    let pdf = render_preview(&state.documents, &name, &input.source, &labels, language)
+        .await
+        .map_err(|e| {
+            // The sentence of a stored template speaks of documents that could not be made;
+            // here only the template was tried.
+            match e.chain().find_map(|c| c.downcast_ref::<Repairable>()) {
+                Some(told) => AppError::Validation(format!(
+                    "The template has a mistake. {}",
+                    told.0
+                        .split_once("Typst says: ")
+                        .map_or(told.0.clone(), |(_, said)| format!("Typst says: {said}"))
+                )),
+                None => AppError::Internal(e),
+            }
+        })?;
+    Ok((
+        [
+            (header::CONTENT_TYPE, "application/pdf".to_string()),
+            (
+                header::CONTENT_DISPOSITION,
+                format!("inline; filename=\"{name}-preview.pdf\""),
+            ),
+        ],
+        pdf,
+    )
+        .into_response())
+}
+
 pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(list_templates))
         .routes(routes!(get_template, put_template, delete_template))
+        .routes(routes!(preview_template))
 }

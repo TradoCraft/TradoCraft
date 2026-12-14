@@ -29,9 +29,10 @@ A company can have its own source for any of the eight templates ([ADR 0114](htt
 
 1. Press **Edit** next to the document. The editor shows the source in use; for a document without an own template that is the shipped one, your starting point.
 2. Change the source, or take it from a `.typ` file you edited elsewhere (**Take from a file**). **Download** saves what is in the editor as a file, for your repository.
-3. Press **Save as the company's template**. The next document of that kind is made with it.
-4. Make a document of that kind and look at the PDF. The source is not checked when it is saved: a mistake shows when the document is made, as a message that names the template and repeats what Typst said, with the line (`main.typ:12:4` is line 12, column 4).
-5. **Use the shipped template again** removes the company's own template. It cannot be brought back from the screen, so download it first if you may need it.
+3. Press **Preview**. You get a PDF of a sample document made with what is in the editor; nothing is saved yet. A mistake in the source is shown instead, with what Typst said and the line (`main.typ:12:4` is line 12, column 4).
+4. Press **Save as the company's template**. The next document of that kind is made with it.
+5. Make a real document of that kind too and look at the PDF: it can hold data the sample lacks. The source is not checked when it is saved: a mistake shows when the document is made, as a message that names the template and repeats what Typst said.
+6. **Use the shipped template again** removes the company's own template. It cannot be brought back from the screen, so download it first if you may need it.
 
 **With the API**, for scripts and for a service account:
 
@@ -47,7 +48,13 @@ A company can have its own source for any of the eight templates ([ADR 0114](htt
    jq -Rs '{source: .}' quotation.typ | curl -sS --fail-with-body -X PUT "$API/api/v1/document-templates/quotation" -H "Authorization: Bearer $ACCESS_KEY" -H "Content-Type: application/json" --data @-
    ```
 
-3. Make a document of that kind and look at the PDF. The source is not checked when it is stored: a mistake shows as an error when the document is made. Do this on a test environment first ([[Environments-and-Testing]]).
+3. To try a source before storing it, ask for a preview with sample data (add `?language=nl` for another language of the labels):
+
+   ```bash
+   jq -Rs '{source: .}' quotation.typ | curl -sS --fail-with-body -X POST "$API/api/v1/document-templates/quotation/preview" -H "Authorization: Bearer $ACCESS_KEY" -H "Content-Type: application/json" --data @- -o preview.pdf
+   ```
+
+   Make a document of that kind after storing and look at the PDF. The source is not checked when it is stored: a mistake shows as an error when the document is made. Do this on a test environment first ([[Environments-and-Testing]]).
 4. To return to the shipped layout: `curl -X DELETE "$API/api/v1/document-templates/quotation" ...`. `GET /api/v1/document-templates` lists which templates the company has of its own.
 
 In a pack ([[Integrator-Guide]]) the same templates are the section `document_templates`, each with its `name` and its source as `lines`; an export of the installation writes them in that form:
@@ -64,7 +71,7 @@ A template of at most 256 KiB of text is accepted. Images cannot be stored with 
 
 - The `typst` program. The backend image contains it at `/usr/local/bin/typst`. Without Docker, install Typst and set `TYPST_BIN` if it is not on `PATH`.
 - A copy of the `templates/` folder (from the repository or from the release you run) that you may edit. Match the copy to the version you run: the data a template receives changes between releases, and a template that uses a field the API no longer sends fails to render.
-- Knowledge of the Typst language. Not documented yet: a list of the fields of each `data.json`. Read the Rust file named in the first lines of the template (for example `crates/sales/src/pdf.rs` for quotations), or the data the template already uses.
+- Knowledge of the Typst language. For the fields of each `data.json`, read the sample the preview uses: `crates/documents/samples/<name>.json` in the repository (for example `quotation.json`). It is a typical document with invented data; a field the shipped template does not read may be missing from it, so the Rust file named in the first lines of the template (for example `crates/sales/src/pdf.rs` for quotations) stays the full list.
 
 ## Steps for your own folder
 

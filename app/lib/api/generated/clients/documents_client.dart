@@ -39,4 +39,17 @@ abstract class DocumentsClient {
   Future<void> deleteDocumentTemplate({
     @Path('name') required String name,
   });
+
+  /// A PDF of a sample document made with the source in the request, to look at a template.
+  /// before it is stored. The data is invented and the same for every company; the labels are.
+  /// the company's, in the language asked for. Nothing is stored. A mistake in the source is.
+  /// answered with what Typst said.
+  ///
+  /// [language] - Language of the fixed words on the document, two letters. English when left out.
+  @POST('/api/v1/document-templates/{name}/preview')
+  Future<List<int>> previewDocumentTemplate({
+    @Path('name') required String name,
+    @Body() required DocumentTemplateInput body,
+    @Query('language') String? language,
+  });
 }

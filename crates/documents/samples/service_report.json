@@ -1,0 +1,79 @@
+{
+  "language": "en",
+  "draft": false,
+  "number": "J2026-00001",
+  "kind": "maintenance",
+  "title": "Service pump station",
+  "company": {
+    "name": "Sample Company BV",
+    "vat_number": "BE0123456749",
+    "street": "Factory Road 1",
+    "city_line": "1000 Sampletown",
+    "country_code": "BE",
+    "contact": "+32 000 00 00 00 · sales@example.com"
+  },
+  "customer": {
+    "name": "Sample Customer NV",
+    "vat_number": "BE0000000097",
+    "street": "Harbour Street 10",
+    "city_line": "2000 Exampleville",
+    "country_code": "BE",
+    "contact": ""
+  },
+  "site": "Harbour Street 10, 2000 Exampleville",
+  "contact_name": "Sam Sample",
+  "contract_number": "C2027-00001",
+  "scheduled_date": "15/03/2027",
+  "started_date": "15/03/2027",
+  "completed_date": "15/03/2027",
+  "technicians": "Terry Technician",
+  "tasks": [
+    {
+      "description": "Isolate the pump",
+      "done": true,
+      "done_by": "Terry Technician"
+    },
+    {
+      "description": "Replace seals",
+      "done": true,
+      "done_by": "Terry Technician"
+    }
+  ],
+  "work_time": "1:30",
+  "travel_time": "0:45",
+  "parts": [
+    {
+      "description": "Seal kit",
+      "quantity": "1",
+      "unit": "pcs",
+      "billable": true
+    }
+  ],
+  "equipment": [
+    {
+      "product": "PUMP-05 Pump 0.5 kW",
+      "serial_number": "P-7001",
+      "warranty_status": "in_warranty",
+      "warranty_until": "31/12/2027"
+    }
+  ],
+  "completion_notes": "Seals replaced",
+  "photos": [
+    {
+      "file": "sample.png",
+      "caption": "Before"
+    },
+    {
+      "file": "sample.png",
+      "caption": "After"
+    }
+  ],
+  "photos_not_shown": 0,
+  "signature": {
+    "signer": "Sam Sample",
+    "date": "15/03/2027",
+    "declined": false,
+    "reason": "",
+    "file": "sample.png"
+  }
+}

@@ -483,6 +483,12 @@ struct ExportPackQuery<'a> {
 }
 
 #[derive(Serialize)]
+struct PreviewQuery<'a> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    language: Option<&'a str>,
+}
+
+#[derive(Serialize)]
 struct DryRunQuery {
     dry_run: bool,
 }
@@ -545,6 +551,22 @@ impl Client {
     ) -> Result<DocumentTemplate, ApiError> {
         self.put_json(&format!("/api/v1/document-templates/{name}"), input)
             .await
+    }
+
+    /// A PDF of a sample document made with a source that is not stored
+    /// (`POST /api/v1/document-templates/{name}/preview`).
+    pub async fn preview_document_template(
+        &self,
+        name: &str,
+        input: &DocumentTemplateInput,
+        language: Option<&str>,
+    ) -> Result<Vec<u8>, ApiError> {
+        self.post_json_bytes_with_query(
+            &format!("/api/v1/document-templates/{name}/preview"),
+            &PreviewQuery { language },
+            input,
+        )
+        .await
     }
 
     /// Gives the company's own source up (`DELETE /api/v1/document-templates/{name}`).

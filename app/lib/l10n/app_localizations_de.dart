@@ -13013,7 +13013,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tplHelp =>
-      'Dokumente werden von Vorlagen in der Sprache Typst gestaltet. Dieses Unternehmen kann für jedes Dokument eine eigene Vorlage haben; die übrigen werden mit der Vorlage erstellt, die mit TradoCraft geliefert wird. Eine Vorlage wird beim Speichern nicht geprüft: Erstellen Sie danach ein Dokument dieser Art und sehen Sie sich das PDF an. Schlägt es fehl, korrigieren Sie die Vorlage oder kehren Sie zur mitgelieferten zurück.';
+      'Dokumente werden von Vorlagen in der Sprache Typst gestaltet. Dieses Unternehmen kann für jedes Dokument eine eigene Vorlage haben; die übrigen werden mit der Vorlage erstellt, die mit TradoCraft geliefert wird. Eine Vorlage wird beim Speichern nicht geprüft. Die Vorschau erstellt aus dem Text im Editor ein PDF mit Beispieldaten, bevor etwas gespeichert wird. Ein echtes Dokument kann Daten enthalten, die dem Beispiel fehlen; erstellen Sie deshalb nach dem Speichern auch eines. Schlägt es fehl, korrigieren Sie die Vorlage oder kehren Sie zur mitgelieferten zurück.';
 
   @override
   String get tplShipped => 'Mitgelieferte Vorlage';
@@ -13124,4 +13124,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tplDocServiceReport => 'Serviceeinsatzbericht';
+
+  @override
+  String tplPreviewSaved(String file) {
+    return 'Gespeichert als $file: eine Vorschau mit Beispieldaten. Es wurde nichts gespeichert.';
+  }
 }

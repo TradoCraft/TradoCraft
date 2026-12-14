@@ -1,0 +1,61 @@
+{
+  "number": "INV2027-00001",
+  "kind": "invoice",
+  "language": "en",
+  "date": "15/03/2027",
+  "due_date": "14/04/2027",
+  "currency": "EUR",
+  "vat_regime": "domestic",
+  "source_invoice_number": null,
+  "reason": "",
+  "seller": {
+    "name": "Sample Company BV",
+    "street": "Factory Road 1",
+    "postal_code": "1000",
+    "city": "Sampletown",
+    "country_code": "BE",
+    "vat_number": "BE0123456749"
+  },
+  "customer": {
+    "name": "Sample Customer NV",
+    "street": "Harbour Street 10",
+    "postal_code": "2000",
+    "city": "Exampleville",
+    "country_code": "BE",
+    "vat_number": "BE0000000097"
+  },
+  "lines": [
+    {
+      "code": "UNIT-100",
+      "description": "Process unit 100",
+      "unit": "pcs",
+      "quantity": "1",
+      "net_unit_price": "4.365,00",
+      "net_total": "4.365,00",
+      "vat_rate": "21",
+      "vat_total": "916,65"
+    },
+    {
+      "code": "PUMP-05",
+      "description": "Pump 0.5 kW",
+      "unit": "pcs",
+      "quantity": "1",
+      "net_unit_price": "576,00",
+      "net_total": "576,00",
+      "vat_rate": "21",
+      "vat_total": "120,96"
+    }
+  ],
+  "net_total": "4.941,00",
+  "vat_total": "1.037,61",
+  "gross_total": "5.978,61",
+  "rebate": {
+    "eligible_sales": "18.200,00",
+    "next_threshold": "25.000,00",
+    "amount_to_next_tier": "6.800,00",
+    "next_rate": "3",
+    "rate_year": 2027,
+    "currency": "EUR",
+    "message": "Your purchases this year: 18.200,00 EUR. Another 6.800,00 EUR brings you to a rebate of 3 %."
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "language": "en",
+  "title": "Price list 2027",
+  "company_name": "Sample Company BV",
+  "zone_name": "Europe",
+  "valid_from": "01/01/2027",
+  "currency": "€",
+  "footer_text": "All prices excluding VAT",
+  "accent_color": "#1f4e79",
+  "show_unit": true,
+  "has_indicative": true,
+  "logo_file": "sample.png",
+  "labels": {
+    "code": "Code",
+    "description": "Description",
+    "unit": "Unit",
+    "price": "Price",
+    "on_request": "ON REQUEST",
+    "net": "NET",
+    "indicative": "Indicative price, to be confirmed",
+    "valid_from": "Valid from",
+    "zone": "Price zone",
+    "page": "Page"
+  },
+  "sections": [
+    {
+      "level": 0,
+      "print_level": 0,
+      "title": "Units",
+      "show_title": true,
+      "gap_mm": 0.0,
+      "page_break": false,
+      "rows": [
+        {
+          "code": "UNIT-100",
+          "description": "Process unit 100",
+          "unit": "pcs",
+          "price": "3.395,00",
+          "on_request": false,
+          "net": false,
+          "indicative": false
+        },
+        {
+          "code": "HOSE-25",
+          "description": "Hose DN25",
+          "unit": "m",
+          "price": "",
+          "on_request": true,
+          "net": false,
+          "indicative": false
+        }
+      ]
+    },
+    {
+      "level": 1,
+      "print_level": 1,
+      "title": "Pumps",
+      "show_title": true,
+      "gap_mm": 0.0,
+      "page_break": false,
+      "rows": [
+        {
+          "code": "PUMP-05",
+          "description": "Pump 0.5 kW",
+          "unit": "pcs",
+          "price": "448,00",
+          "on_request": false,
+          "net": true,
+          "indicative": true
+        }
+      ]
+    },
+    {
+      "level": 0,
+      "print_level": 0,
+      "title": "Services",
+      "show_title": true,
+      "gap_mm": 0.0,
+      "page_break": false,
+      "rows": [
+        {
+          "code": "TRAVEL",
+          "description": "Travel",
+          "unit": "km",
+          "price": "0,46",
+          "on_request": false,
+          "net": false,
+          "indicative": false
+        }
+      ]
+    }
+  ]
+}

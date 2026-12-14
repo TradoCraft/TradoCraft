@@ -12977,7 +12977,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tplHelp =>
-      'Los documentos se componen con plantillas en el lenguaje Typst. Esta empresa puede tener su propia plantilla para cada documento; los demás se crean con la plantilla que viene con TradoCraft. Una plantilla no se comprueba al guardarla: cree después un documento de ese tipo y mire el PDF. Si falla, corrija la plantilla o vuelva a la suministrada.';
+      'Los documentos se componen con plantillas en el lenguaje Typst. Esta empresa puede tener su propia plantilla para cada documento; los demás se crean con la plantilla que viene con TradoCraft. Una plantilla no se comprueba al guardarla. La vista previa crea un PDF de lo que hay en el editor con datos de ejemplo, antes de guardar nada. Un documento real puede contener datos que el ejemplo no tiene, así que cree uno también después de guardar. Si falla, corrija la plantilla o vuelva a la suministrada.';
 
   @override
   String get tplShipped => 'Plantilla suministrada';
@@ -13088,4 +13088,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tplDocServiceReport => 'Informe de servicio';
+
+  @override
+  String tplPreviewSaved(String file) {
+    return 'Guardado como $file: una vista previa con datos de ejemplo. No se ha guardado nada.';
+  }
 }
