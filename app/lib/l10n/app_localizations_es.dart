@@ -12530,6 +12530,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Ha cerrado la sesión, pero este dispositivo no pudo olvidar el inicio de sesión. Puede volver tras un reinicio; borre los datos del sitio en este navegador para estar seguro.';
 
   @override
+  String get signOutNotForgotten =>
+      'Ha cerrado la sesión, pero este dispositivo no pudo olvidar el inicio de sesión. Puede volver la próxima vez que se inicie la aplicación.';
+
+  @override
   String get baselineItemChangedElsewhere =>
       'Otra persona ha cambiado este elemento mientras tanto. Cierre esta ventana para ver su cambio y vuelva a hacer el suyo.';
 

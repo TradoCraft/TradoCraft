@@ -11,6 +11,7 @@ import 'environments.dart';
 import 'profile.dart';
 import 'profile_badge.dart';
 import 'session.dart';
+import 'sign_out.dart';
 import 'shortcuts/actions.dart';
 import 'shortcuts/help_dialog.dart';
 import 'shortcuts/key_hint.dart';
@@ -423,7 +424,7 @@ class AppShell extends ConsumerWidget {
         PopupMenuItem(value: 'signout', child: Text(context.l10n.signOut)),
       ],
       onSelected: (v) {
-        if (v == 'signout') ref.read(sessionProvider.notifier).signOut();
+        if (v == 'signout') signOutAndWarn(context, ref);
         if (v == 'env') showEnvironmentSwitcher(context);
         if (v == 'tutorial') context.push('/tutorial');
         if (v == 'preferences') showUserPreferences(context);

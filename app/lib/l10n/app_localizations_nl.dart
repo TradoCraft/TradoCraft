@@ -12533,6 +12533,10 @@ class AppLocalizationsNl extends AppLocalizations {
       'U bent afgemeld, maar dit apparaat kon de aanmelding niet vergeten. Die kan na een herstart terugkomen; wis de sitegegevens van deze browser om zeker te zijn.';
 
   @override
+  String get signOutNotForgotten =>
+      'U bent afgemeld, maar dit apparaat kon de aanmelding niet vergeten. Die kan terugkomen wanneer de app opnieuw start.';
+
+  @override
   String get baselineItemChangedElsewhere =>
       'Iemand anders heeft dit item intussen gewijzigd. Sluit dit venster om die wijziging te zien en breng de uwe daarna opnieuw aan.';
 

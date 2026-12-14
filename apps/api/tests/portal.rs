@@ -173,7 +173,7 @@ async fn a_contact_logs_in_with_a_link_that_works_once(db: PgPool) {
         StatusCode::UNAUTHORIZED
     );
 
-    // Logging out ends the session.
+    // Logging out ends the session, and the audit trail records it next to the login.
     assert_eq!(
         portal(&app, session, Method::DELETE, "/session", None)
             .await
@@ -184,6 +184,15 @@ async fn a_contact_logs_in_with_a_link_that_works_once(db: PgPool) {
         portal(&app, session, Method::GET, "/me", None).await.0,
         StatusCode::UNAUTHORIZED
     );
+    let logged: Vec<String> = sqlx::query_scalar(
+        "SELECT action FROM audit.events WHERE entity = 'contact' AND entity_id = $1::uuid
+           AND action IN ('portal_login', 'portal_logout') ORDER BY id",
+    )
+    .bind(JAN_ID)
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    assert_eq!(logged, ["portal_login", "portal_logout"]);
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]

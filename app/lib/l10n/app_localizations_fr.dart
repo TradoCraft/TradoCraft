@@ -12552,6 +12552,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Vous êtes déconnecté, mais cet appareil n\'a pas pu oublier la connexion. Elle peut revenir après un redémarrage ; effacez les données du site dans ce navigateur pour en être sûr.';
 
   @override
+  String get signOutNotForgotten =>
+      'Vous êtes déconnecté, mais cet appareil n\'a pas pu oublier la connexion. Elle peut revenir au prochain démarrage de l\'application.';
+
+  @override
   String get baselineItemChangedElsewhere =>
       'Quelqu\'un d\'autre a modifié cet élément entre-temps. Fermez cette fenêtre pour voir sa modification, puis refaites la vôtre.';
 

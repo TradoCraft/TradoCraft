@@ -144,6 +144,13 @@ class SecureKvStore implements KvStore {
     return _plain.remove(key);
   }
 
+  /// Deletes the session token and reports whether it is known to be gone ([SecretStore.deleteConfirmed]):
+  /// a failed platform delete would sign the user in again on the next start.
+  Future<bool> forgetSessionToken() async {
+    await _plain.remove(sessionTokenKey);
+    return _secrets.deleteConfirmed(_sk(sessionTokenKey));
+  }
+
   Future<String?> _getToken(String plainKey, String secretKey) async {
     final secret = await _secrets.read(secretKey);
     final old = await _plain.get(plainKey);
