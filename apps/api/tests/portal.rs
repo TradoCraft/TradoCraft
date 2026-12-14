@@ -998,12 +998,14 @@ async fn signing_out_everywhere_ends_every_session_of_that_contact_only(db: PgPo
     let phone = login(&app, &db, JAN).await;
     let colleague = login(&app, &db, SOFIE).await;
     assert_ne!(laptop, phone);
-    // Two older sessions that had already stopped working: one past its day, one left idle.
+    // Two older sessions that had already stopped working: one past its day (though used
+    // recently), one left idle (though its day is not over).
     sqlx::query(
         "INSERT INTO portal.sessions (id, contact_id, company_id, token_hash, expires_at, last_seen_at)
-         SELECT gen_random_uuid(), contact_id, company_id, sha256(token_hash || old.tag), old.expires, now() - interval '2 hours'
+         SELECT gen_random_uuid(), contact_id, company_id, sha256(token_hash || old.tag), old.expires, old.seen
            FROM (SELECT * FROM portal.sessions WHERE contact_id = $1::uuid LIMIT 1) s,
-                (VALUES (decode('01', 'hex'), now() - interval '1 hour'), (decode('02', 'hex'), now() + interval '20 hours')) old(tag, expires)",
+                (VALUES (decode('01', 'hex'), now() - interval '1 hour', now()),
+                        (decode('02', 'hex'), now() + interval '20 hours', now() - interval '2 hours')) old(tag, expires, seen)",
     )
     .bind(JAN_ID)
     .execute(&db)
@@ -1044,5 +1046,43 @@ async fn signing_out_everywhere_ends_every_session_of_that_contact_only(db: PgPo
     .await
     .unwrap();
     assert_eq!(logged.len(), 1);
-    assert_eq!(logged[0]["sessions_ended"], 2);
+    assert_eq!(
+        logged[0]["sessions_ended"], 2,
+        "only the sessions that still worked are counted"
+    );
+    // All four are revoked, so a request that read the idle one just before cannot revive it.
+    let open: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM portal.sessions WHERE contact_id = $1::uuid AND revoked_at IS NULL",
+    )
+    .bind(JAN_ID)
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!(open, 0);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn signing_out_everywhere_waits_for_a_sign_in_under_way(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let jan = login(&app, &db, JAN).await;
+    // A sign-in of the same contact that has not committed yet holds this lock.
+    let mut sign_in = db.begin().await.unwrap();
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+        .bind(format!("portal.login_links:{COMPANY}:{JAN_ID}"))
+        .execute(&mut *sign_in)
+        .await
+        .unwrap();
+
+    let sign_out = tokio::spawn({
+        let app = app.clone();
+        async move {
+            portal(&app, &jan, Method::DELETE, "/sessions", None)
+                .await
+                .0
+        }
+    });
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    assert!(!sign_out.is_finished(), "it waits for the sign-in");
+    sign_in.commit().await.unwrap();
+    assert_eq!(sign_out.await.unwrap(), StatusCode::NO_CONTENT);
 }
