@@ -2530,6 +2530,7 @@
   "finSettingsHelp": "Größte akzeptierte Abweichung zwischen Bestellung und Rechnung, bevor eine Position als Abweichung gilt.",
   "finCreateInvoice": "Eingangsrechnung anlegen",
   "userRoleFinance": "Finanzen",
+  "userRoleDeployer": "Bereitstellung",
   "moduleFinance": "Finanzen",
   "productionDivisionMembers": "Mitglieder",
   "productionDivisionNoMembers": "Keine Mitglieder",

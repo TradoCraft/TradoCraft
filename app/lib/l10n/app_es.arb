@@ -2530,6 +2530,7 @@
   "finSettingsHelp": "Diferencia máxima aceptada entre el pedido y la factura antes de que una línea cuente como diferencia.",
   "finCreateInvoice": "Crear factura de proveedor",
   "userRoleFinance": "Finanzas",
+  "userRoleDeployer": "Despliegue",
   "moduleFinance": "Finanzas",
   "productionDivisionMembers": "Miembros",
   "productionDivisionNoMembers": "Sin miembros",

@@ -2530,6 +2530,7 @@
   "finSettingsHelp": "Écart maximal accepté entre la commande et la facture avant qu'une ligne soit comptée comme écart.",
   "finCreateInvoice": "Créer une facture fournisseur",
   "userRoleFinance": "Finance",
+  "userRoleDeployer": "Déploiement",
   "moduleFinance": "Finance",
   "productionDivisionMembers": "Membres",
   "productionDivisionNoMembers": "Aucun membre",

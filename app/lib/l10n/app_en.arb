@@ -4198,6 +4198,7 @@
   "finSettingsHelp": "Largest accepted difference between the order and the invoice before a line counts as a mismatch.",
   "finCreateInvoice": "Create supplier invoice",
   "userRoleFinance": "Finance",
+  "userRoleDeployer": "Deployer",
   "moduleFinance": "Finance",
   "productionDivisionMembers": "Members",
   "productionDivisionNoMembers": "No members",

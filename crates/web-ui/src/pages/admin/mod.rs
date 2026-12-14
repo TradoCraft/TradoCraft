@@ -146,6 +146,7 @@ pub(crate) fn role_name(code: &str) -> &str {
         "logistics" => "Logistics",
         "viewer" => "Viewer",
         "finance" => "Finance",
+        "deployer" => "Deployer",
         other => other,
     }
 }

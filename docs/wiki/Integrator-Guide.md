@@ -43,7 +43,7 @@ Attribute definitions, product families, saved import mappings and configurators
 
 3. See what is loaded, with the version: `GET /api/v1/packs`.
 
-`$ACCESS_KEY` is the access key of a service account ([[Users-Roles-and-Modules]], section *Service accounts*) whose roles give it `imports.admin`, `products.write` and `configurator.design`; today that is the role Administrator. Rehearse on a test environment first ([[Environments-and-Testing]]).
+`$ACCESS_KEY` is the access key of a service account ([[Users-Roles-and-Modules]], section *Service accounts*) with the role **Deployer**, which is made for this: it may load packs and nothing of customers, sales or administration. Rehearse on a test environment first ([[Environments-and-Testing]]).
 
 - Loading the same pack again changes nothing. A new version changes only what differs.
 - A configurator in a pack becomes the active revision. If somebody has a draft of that configurator open, the load is refused: activate or discard the draft first.

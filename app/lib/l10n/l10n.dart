@@ -422,6 +422,7 @@ extension CodeLabels on AppLocalizations {
     'logistics' => userRoleLogistics,
     'viewer' => userRoleViewer,
     'finance' => userRoleFinance,
+    'deployer' => userRoleDeployer,
     _ => code,
   };
 

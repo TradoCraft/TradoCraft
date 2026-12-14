@@ -327,3 +327,46 @@ async fn service_accounts_are_for_administrators_and_are_not_people(db: PgPool) 
 async fn sqlx_email(_app: &axum::Router, id: &str) -> String {
     format!("service-{}@service.invalid", id.replace('-', ""))
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_deployer_loads_a_pack_without_being_an_administrator(db: PgPool) {
+    let app = setup(db).await;
+    let (_, _, key) = account_with_key(&app, json!(["deployer"])).await;
+    let pack = json!({
+        "format": "tradocraft.pack",
+        "format_version": 1,
+        "pack": { "code": "acme", "name": "Acme", "version": "1" },
+        "product_families": [ { "code": "ACME", "name": "Acme" } ],
+        "attribute_definitions": [ { "key": "acme_size", "label": "Size", "kind": "number" } ],
+        "import_mappings": [ { "entity": "products", "name": "Acme",
+                               "columns": [ { "column": "Article", "field": "code" } ] } ],
+        "configurators": [ {
+            "format": "tradocraft.configurator",
+            "format_version": 1,
+            "model": { "code": "ACME", "name": "Acme" },
+            "definition": { "name": "Acme", "catalog": { "purchase_prices": true } }
+        } ]
+    });
+    let (status, report) = machine(&app, &key, Method::POST, "/packs/load", Some(pack)).await;
+    assert_eq!(status, StatusCode::OK, "{report}");
+    assert_eq!(
+        (&report["applied"], &report["created"]),
+        (&json!(true), &json!(4)),
+        "{report}"
+    );
+    let (status, packs) = machine(&app, &key, Method::GET, "/packs", None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(packs[0]["code"], "acme");
+
+    // It is not an administrator and has no business with customers, sales or the audit trail.
+    for uri in [
+        "/customers",
+        "/quotations",
+        "/admin/users",
+        "/admin/modules",
+        "/audit/events",
+    ] {
+        let (status, _) = machine(&app, &key, Method::GET, uri, None).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{uri}");
+    }
+}

@@ -2530,6 +2530,7 @@
   "finSettingsHelp": "Grootste toegestane verschil tussen order en factuur voordat een regel als afwijking telt.",
   "finCreateInvoice": "Inkoopfactuur aanmaken",
   "userRoleFinance": "Financiën",
+  "userRoleDeployer": "Uitrol",
   "moduleFinance": "Financiën",
   "productionDivisionMembers": "Leden",
   "productionDivisionNoMembers": "Geen leden",
