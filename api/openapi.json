@@ -45162,6 +45162,20 @@
               "$ref": "#/components/schemas/ValueResult"
             }
           },
+          "solution": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The solution the values, lines and issues above are of, when the definition has\nalternative solutions (ADR 0111)."
+          },
+          "solutions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SolutionResult"
+            },
+            "description": "Every alternative solution with its own lines, in the order of the definition."
+          },
           "steps": {
             "type": "integer",
             "format": "int64",
@@ -47259,6 +47273,13 @@
           "project": {
             "type": "object",
             "description": "Project field values by name."
+          },
+          "solution": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The solution chosen among the definition's alternatives (ADR 0111); none: the\nrecommended one."
           }
         }
       },
@@ -62504,6 +62525,63 @@
             "type": "integer",
             "format": "int64",
             "description": "Tickets with a service level that were created in the period."
+          }
+        }
+      },
+      "SolutionResult": {
+        "type": "object",
+        "description": "One alternative solution, evaluated with the same inputs (ADR 0111).",
+        "required": [
+          "id",
+          "label",
+          "applicable",
+          "recommended",
+          "selected",
+          "errors",
+          "lines",
+          "issues"
+        ],
+        "properties": {
+          "applicable": {
+            "type": "boolean",
+            "description": "Its `when` holds (or it has none)."
+          },
+          "errors": {
+            "type": "integer",
+            "description": "Issues of severity error in this solution.",
+            "minimum": 0
+          },
+          "id": {
+            "type": "string"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            }
+          },
+          "label": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            }
+          },
+          "recommended": {
+            "type": "boolean",
+            "description": "The best applicable solution: without errors before with, then by score, then by order."
+          },
+          "score": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "selected": {
+            "type": "boolean",
+            "description": "The one the evaluation's values, lines and issues are of."
           }
         }
       },

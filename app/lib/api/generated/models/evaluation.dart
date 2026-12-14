@@ -8,6 +8,7 @@ import 'group_result.dart';
 import 'issue.dart';
 import 'item_table_result.dart';
 import 'line.dart';
+import 'solution_result.dart';
 import 'value_result.dart';
 
 part 'evaluation.g.dart';
@@ -21,6 +22,8 @@ class Evaluation {
     required this.lines,
     required this.project,
     required this.steps,
+    this.solution,
+    this.solutions,
   });
   
   factory Evaluation.fromJson(Map<String, Object?> json) => _$EvaluationFromJson(json);
@@ -30,6 +33,15 @@ class Evaluation {
   final List<ItemTableResult> items;
   final List<Line> lines;
   final List<ValueResult> project;
+
+  /// The solution the values, lines and issues above are of, when the definition has.
+  /// alternative solutions (ADR 0111).
+  @JsonKey(includeIfNull: false)
+  final String? solution;
+
+  /// Every alternative solution with its own lines, in the order of the definition.
+  @JsonKey(includeIfNull: false)
+  final List<SolutionResult>? solutions;
 
   /// Formula steps used.
   final int steps;

@@ -5205,6 +5205,25 @@ class AppLocalizationsNl extends AppLocalizations {
   String get cfgIssues => 'Meldingen';
 
   @override
+  String get cfgSolutions => 'Oplossingen';
+
+  @override
+  String get cfgRecommended => 'aanbevolen';
+
+  @override
+  String get cfgSolutionNotApplicable => 'Past niet bij deze invoer.';
+
+  @override
+  String cfgSolutionErrors(int count) {
+    return '$count fout(en) in deze oplossing.';
+  }
+
+  @override
+  String cfgSolutionLines(int count) {
+    return '$count regel(s)';
+  }
+
+  @override
   String get cfgLines => 'Lijnen';
 
   @override
@@ -5368,6 +5387,30 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get cfgbAddRule => 'Uitvoerregel toevoegen';
+
+  @override
+  String get cfgbSolutions => 'Alternatieve oplossingen';
+
+  @override
+  String get cfgbSolutionsHelp =>
+      'Elke oplossing is een volledige evaluatie van dezelfde invoer. Formules onderscheiden ze met de naam solution, bijvoorbeeld solution == \'premium\' in de voorwaarde van een uitvoerregel. De toepasbare oplossing met de hoogste score wordt aanbevolen; de gebruiker kan een andere kiezen.';
+
+  @override
+  String get cfgbSolutionId => 'Id';
+
+  @override
+  String get cfgbSolutionWhenHelp =>
+      'Of de oplossing bij deze invoer kan worden aangeboden. Leeg: altijd.';
+
+  @override
+  String get cfgbSolutionScore => 'Score';
+
+  @override
+  String get cfgbSolutionScoreHelp =>
+      'Een getal; hoger is beter. Leeg: de eerste toepasbare oplossing wordt aanbevolen.';
+
+  @override
+  String get cfgbAddSolution => 'Oplossing toevoegen';
 
   @override
   String get cfgbAddSection => 'Sectie toevoegen';

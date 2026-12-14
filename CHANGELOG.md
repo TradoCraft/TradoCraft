@@ -39,6 +39,11 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   with `"catalog": {"purchase_prices": true}`; storing or activating one needs `purchasing.read` as well as
   `configurator.design`. The builders have a switch for it, and the Flutter formula editor suggests the
   fields of a product and its supply record.
+- Alternative solutions in configurators (ADR 0111): a definition can list `solutions`, each with a
+  condition and a score. Every solution is evaluated with the same inputs (formulas read its id as
+  `solution`), the best applicable one is recommended, and the user can choose another, which is saved
+  with the configuration and decides the quotation lines. The evaluation lists every solution with its
+  lines. The runners show the choice; the Flutter builder edits solutions on its General tab.
 - An import entity can have optional key columns: part of a record's identity, but not required in a file.
 
 ### Changed

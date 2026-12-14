@@ -16,6 +16,7 @@ class Inputs {
     this.items,
     this.pins,
     this.project,
+    this.solution,
   });
   
   factory Inputs.fromJson(Map<String, Object?> json) => _$InputsFromJson(json);
@@ -33,6 +34,11 @@ class Inputs {
   /// Project field values by name.
   @JsonKey(includeIfNull: false)
   final dynamic project;
+
+  /// The solution chosen among the definition's alternatives (ADR 0111); none: the.
+  /// recommended one.
+  @JsonKey(includeIfNull: false)
+  final String? solution;
 
   Map<String, Object?> toJson() => _$InputsToJson(this);
 }

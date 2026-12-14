@@ -220,7 +220,8 @@ class _RunnerScreenState extends ConsumerState<RunnerScreen>
       ),
     );
 
-    final body = wide
+    final solutions = s.evaluation?.solutions ?? const <SolutionResult>[];
+    final panels = wide
         ? Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -268,6 +269,20 @@ class _RunnerScreenState extends ConsumerState<RunnerScreen>
                   children: [form, issuesPanel, linesPanel, whyPanel],
                 ),
               ),
+            ],
+          );
+    final body = solutions.isEmpty
+        ? panels
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SolutionsBar(
+                solutions: solutions,
+                definition: def,
+                onChoose: _notifier.setSolution,
+              ),
+              const Divider(height: 1),
+              Expanded(child: panels),
             ],
           );
 

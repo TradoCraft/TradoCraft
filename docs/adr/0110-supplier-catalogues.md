@@ -243,7 +243,7 @@ hierarchy, so there is nothing to inherit. Deleting a family or a supplier delet
 1. More on sales prices from supplier prices (section 6 has the markup per zone, supplier and
    product family): a standard cost from a supplier price, and sales prices in formulas.
 2. Alternative solutions in a configurator: several candidate line trees with a score and a
-   recommended one.
+   recommended one. Decided in [ADR 0111](0111-configurator-alternative-solutions.md).
 3. A repeatable loader for an integrator's pack (definitions, attribute definitions, mappings),
    and machine sign-in for external tools.
 4. Replacing the bell motor derivation of ADR 0068 (`configurator::motor`, the seeding migration

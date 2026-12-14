@@ -893,3 +893,189 @@ fn purchase_prices_need_the_opt_in_of_the_definition() {
         .get("catalog")
         .is_none());
 }
+
+// ---------------------------------------------------------------------------------------------
+// Alternative solutions (ADR 0111)
+// ---------------------------------------------------------------------------------------------
+
+fn alternatives() -> J {
+    json!({
+        "name": "alternatives",
+        "project": {
+            "fields": [
+                { "name": "load", "type": "number", "default": 10 },
+                { "name": "budget", "type": "number", "default": 1000 }
+            ],
+            "computed": [
+                { "name": "motor", "expr": "solution == 'strong' ? 'BIG' : 'SMALL'" },
+                { "name": "cost", "expr": "solution == 'strong' ? 900 : 400" }
+            ]
+        },
+        "solutions": [
+            { "id": "light", "label": "Light", "when": "load <= 50", "score": "1000 - cost" },
+            { "id": "strong", "label": "Strong", "when": "cost <= budget", "score": "1000 - cost + load * 20" },
+            { "id": "plain" }
+        ],
+        "outputs": [
+            { "id": "motor", "code": "motor" },
+            { "id": "brace", "code": "'BRACE'", "when": "solution == 'strong'", "quantity": "2" }
+        ],
+        "validations": [
+            { "id": "heavy", "when": "solution == 'plain' and load > 80", "severity": "error",
+              "message": "too heavy for the plain build" }
+        ]
+    })
+}
+
+fn solve(inputs_: J) -> Evaluation {
+    let c = compile(&def(alternatives())).unwrap_or_else(|e| panic!("{e:#?}"));
+    evaluate(&c, &inputs(inputs_), &Catalog::default())
+}
+
+/// `id:applicable:score:recommended:selected:codes` per solution.
+fn solutions(e: &Evaluation) -> Vec<String> {
+    e.solutions
+        .iter()
+        .map(|s| {
+            format!(
+                "{}:{}:{}:{}:{}:{}",
+                s.id,
+                s.applicable,
+                s.score.map(|x| x.to_string()).unwrap_or_default(),
+                s.recommended,
+                s.selected,
+                s.lines
+                    .iter()
+                    .map(|l| l.code.as_str())
+                    .collect::<Vec<_>>()
+                    .join("+")
+            )
+        })
+        .collect()
+}
+
+fn has_issue(e: &Evaluation, code: &str) -> bool {
+    e.issues.iter().any(|i| i.code == code)
+}
+
+#[test]
+fn the_best_applicable_solution_is_recommended_and_used() {
+    // Light scores 600, strong 100 + 200; the solution without a score comes last.
+    let e = solve(json!({}));
+    assert_eq!(
+        solutions(&e),
+        [
+            "light:true:600:true:true:SMALL",
+            "strong:true:300:false:false:BIG+BRACE",
+            "plain:true::false:false:SMALL",
+        ]
+    );
+    assert_eq!(e.solution.as_deref(), Some("light"));
+    assert_eq!(summary(&e.lines), summary(&e.solutions[0].lines));
+    assert_eq!(project_value(&e, "motor"), json!("SMALL"));
+    assert!(!e.has_errors(), "{:#?}", e.issues);
+
+    // A heavier load: light no longer applies, and strong now scores best.
+    let e = solve(json!({ "project": { "load": 60 } }));
+    assert_eq!(
+        solutions(&e),
+        [
+            "light:false:600:false:false:SMALL",
+            "strong:true:1300:true:true:BIG+BRACE",
+            "plain:true::false:false:SMALL",
+        ]
+    );
+    assert_eq!(project_value(&e, "motor"), json!("BIG"));
+    assert_eq!(e.lines.len(), 2);
+
+    // A solution with errors is recommended only when no other applies.
+    let e = solve(json!({ "project": { "load": 90, "budget": 100 } }));
+    assert_eq!(e.solution.as_deref(), Some("plain"));
+    assert!(e.solutions[2].recommended);
+    assert_eq!(e.solutions[2].errors, 1);
+    assert!(has_issue(&e, "heavy"));
+}
+
+#[test]
+fn the_user_can_choose_another_solution() {
+    let e = solve(json!({ "solution": "strong" }));
+    assert_eq!(e.solution.as_deref(), Some("strong"));
+    assert_eq!(project_value(&e, "motor"), json!("BIG"));
+    assert_eq!(e.lines.len(), 2);
+    let flags: Vec<(bool, bool)> = e
+        .solutions
+        .iter()
+        .map(|s| (s.recommended, s.selected))
+        .collect();
+    assert_eq!(flags, [(true, false), (false, true), (false, false)]);
+    assert!(!e.has_errors(), "{:#?}", e.issues);
+
+    // A choice that no longer fits stays chosen, with an error: nothing is switched silently.
+    let e = solve(json!({ "solution": "light", "project": { "load": 60 } }));
+    assert_eq!(e.solution.as_deref(), Some("light"));
+    assert!(has_issue(&e, "solution_not_applicable"));
+    assert!(e.has_errors());
+
+    // An id that does not exist is ignored with a warning.
+    let e = solve(json!({ "solution": "nope" }));
+    assert_eq!(e.solution.as_deref(), Some("light"));
+    assert!(has_issue(&e, "solution_ignored"));
+    assert!(!e.has_errors());
+
+    // Nothing applies.
+    let mut d = alternatives();
+    d["solutions"] = json!([{ "id": "a", "when": "load > 100" }]);
+    let c = compile(&def(d)).unwrap();
+    let e = evaluate(&c, &inputs(json!({})), &Catalog::default());
+    assert!(has_issue(&e, "no_solution"));
+    assert!(e.solutions.iter().all(|s| !s.recommended));
+}
+
+#[test]
+fn solutions_are_checked_and_absent_without_them() {
+    // No solutions: nothing changes, and `solution` is not a name.
+    let e = run(sample());
+    assert!(e.solution.is_none() && e.solutions.is_empty());
+    let j = serde_json::to_value(&e).unwrap();
+    assert!(j.get("solutions").is_none() && j.get("solution").is_none());
+    let errs = errors(json!({
+        "name": "x",
+        "project": { "computed": [ { "name": "a", "expr": "solution" } ] }
+    }));
+    assert!(
+        has(&errs, "$.project.computed[0].expr", "solution"),
+        "{errs:#?}"
+    );
+
+    let mut d = alternatives();
+    d["solutions"] = json!([
+        { "id": "a", "when": "load", "score": "'high'" },
+        { "id": "a" },
+        { "id": "not valid" },
+        { "id": "b", "score": "nothing_here" }
+    ]);
+    d["project"]["fields"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({ "name": "solution", "type": "text" }));
+    let errs = errors(d);
+    assert!(has(&errs, "$.solutions[0].when", "yes/no"), "{errs:#?}");
+    assert!(has(&errs, "$.solutions[0].score", "a number"), "{errs:#?}");
+    assert!(has(&errs, "$.solutions[1].id", "already used"), "{errs:#?}");
+    assert!(
+        has(&errs, "$.solutions[2].id", "not a valid id"),
+        "{errs:#?}"
+    );
+    assert!(
+        has(&errs, "$.solutions[3].score", "nothing_here"),
+        "{errs:#?}"
+    );
+    assert!(
+        has(&errs, "$.project.fields[2].name", "reserved"),
+        "{errs:#?}"
+    );
+
+    let mut many = alternatives();
+    many["solutions"] = J::Array((0..9).map(|i| json!({ "id": format!("s{i}") })).collect());
+    assert!(has(&errors(many), "$.solutions", "at most 8"));
+}

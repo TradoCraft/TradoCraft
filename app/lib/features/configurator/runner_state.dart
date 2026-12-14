@@ -95,6 +95,7 @@ class RunnerInputs {
     this.groups = const {},
     this.items = const {},
     this.pins = const [],
+    this.solution,
   });
 
   factory RunnerInputs.fromApi(Inputs? i) {
@@ -118,6 +119,7 @@ class RunnerInputs {
       groups: groups,
       items: items,
       pins: [...?i.pins],
+      solution: i.solution,
     );
   }
 
@@ -126,20 +128,39 @@ class RunnerInputs {
   final Map<String, List<InputRow>> items;
   final List<Pin> pins;
 
+  /// The solution chosen among the definition's alternatives; null: the recommended one.
+  final String? solution;
+
   bool get isEmpty =>
       project.isEmpty &&
       groups.values.every((g) => g.isEmpty) &&
       items.values.every((rows) => rows.isEmpty) &&
-      pins.isEmpty;
+      pins.isEmpty &&
+      solution == null;
 
-  Inputs toApi() =>
-      Inputs(project: project, groups: groups, items: items, pins: pins);
+  Inputs toApi() => Inputs(
+    project: project,
+    groups: groups,
+    items: items,
+    pins: pins,
+    solution: solution,
+  );
+
+  /// Chooses a solution; null goes back to the recommended one.
+  RunnerInputs withSolution(String? id) => RunnerInputs(
+    project: project,
+    groups: groups,
+    items: items,
+    pins: pins,
+    solution: id,
+  );
 
   Map<String, Object?> toJson() => {
     'project': project,
     'groups': groups,
     'items': items,
     'pins': [for (final p in pins) p.toJson()],
+    if (solution != null) 'solution': solution,
   };
 
   List<InputRow> rows(String table) => items[table] ?? const [];
@@ -170,6 +191,7 @@ class RunnerInputs {
     groups: groups ?? this.groups,
     items: items ?? this.items,
     pins: pins ?? this.pins,
+    solution: solution,
   );
 
   static Map<String, Object?> _put(
@@ -598,6 +620,13 @@ class RunnerNotifier extends Notifier<RunnerState> implements RunnerActions {
   /// Back to the calculated value.
   @override
   void unpin(FieldRef ref) => _changed(state.inputs.unpin(ref));
+
+  /// Chooses one of the definition's alternative solutions; the recommended one (which is not
+  /// stored as a choice) when [id] is null.
+  void setSolution(String? id) {
+    if (id == state.inputs.solution) return;
+    _changed(state.inputs.withSolution(id));
+  }
 
   void setName(String name) {
     if (name == state.name) return;

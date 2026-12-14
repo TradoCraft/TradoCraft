@@ -5210,6 +5210,25 @@ class AppLocalizationsFr extends AppLocalizations {
   String get cfgIssues => 'Remarques';
 
   @override
+  String get cfgSolutions => 'Solutions';
+
+  @override
+  String get cfgRecommended => 'recommandée';
+
+  @override
+  String get cfgSolutionNotApplicable => 'Ne convient pas à ces données.';
+
+  @override
+  String cfgSolutionErrors(int count) {
+    return '$count erreur(s) dans cette solution.';
+  }
+
+  @override
+  String cfgSolutionLines(int count) {
+    return '$count ligne(s)';
+  }
+
+  @override
   String get cfgLines => 'Lignes';
 
   @override
@@ -5376,6 +5395,30 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get cfgbAddRule => 'Ajouter une règle de sortie';
+
+  @override
+  String get cfgbSolutions => 'Solutions alternatives';
+
+  @override
+  String get cfgbSolutionsHelp =>
+      'Chaque solution est une évaluation complète des mêmes données. Les formules les distinguent par le nom solution, par exemple solution == \'premium\' dans la condition d\'une règle de sortie. La solution applicable ayant le score le plus élevé est recommandée ; l\'utilisateur peut en choisir une autre.';
+
+  @override
+  String get cfgbSolutionId => 'Id';
+
+  @override
+  String get cfgbSolutionWhenHelp =>
+      'Si la solution peut être proposée avec ces données. Vide : toujours.';
+
+  @override
+  String get cfgbSolutionScore => 'Score';
+
+  @override
+  String get cfgbSolutionScoreHelp =>
+      'Un nombre ; plus il est élevé, mieux c\'est. Vide : la première solution applicable est recommandée.';
+
+  @override
+  String get cfgbAddSolution => 'Ajouter une solution';
 
   @override
   String get cfgbAddSection => 'Ajouter une section';

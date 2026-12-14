@@ -179,8 +179,29 @@ class CfgSection {
       _translated(translations, lang, label.isEmpty ? name : label);
 }
 
+/// One of the alternative solutions of a definition (ADR 0111).
+class CfgSolution {
+  const CfgSolution(this.id, this.label, this.help, this.translations);
+  final String id;
+  final String label;
+  final String help;
+  final Object? translations;
+  String labelIn(String lang) =>
+      _translated(translations, lang, label.isEmpty ? id : label);
+  String helpIn(String lang) => _help(translations, lang, help);
+}
+
 class CfgDefinition {
   CfgDefinition(Object? raw) : json = _map(raw) {
+    solutions = [
+      for (final s in _list(json['solutions']))
+        CfgSolution(
+          _str(s['id']) ?? '',
+          _str(s['label']) ?? '',
+          _str(s['help']) ?? '',
+          s['translations'],
+        ),
+    ];
     project = CfgScope(_map(json['project']));
     final g = _map(json['group']);
     group = CfgScope(g);
@@ -204,6 +225,14 @@ class CfgDefinition {
   late final Object? groupTranslations;
   late final List<CfgItemTable> itemTables;
   late final List<CfgSection> sections;
+  late final List<CfgSolution> solutions;
+
+  CfgSolution? solution(String id) {
+    for (final s in solutions) {
+      if (s.id == id) return s;
+    }
+    return null;
+  }
 
   String get name => _str(json['name']) ?? '';
   String get description => _str(json['description']) ?? '';

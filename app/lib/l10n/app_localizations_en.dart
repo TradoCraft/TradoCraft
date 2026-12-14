@@ -5188,6 +5188,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cfgIssues => 'Issues';
 
   @override
+  String get cfgSolutions => 'Solutions';
+
+  @override
+  String get cfgRecommended => 'recommended';
+
+  @override
+  String get cfgSolutionNotApplicable => 'Does not fit these inputs.';
+
+  @override
+  String cfgSolutionErrors(int count) {
+    return '$count error(s) in this solution.';
+  }
+
+  @override
+  String cfgSolutionLines(int count) {
+    return '$count line(s)';
+  }
+
+  @override
   String get cfgLines => 'Lines';
 
   @override
@@ -5351,6 +5370,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cfgbAddRule => 'Add output rule';
+
+  @override
+  String get cfgbSolutions => 'Alternative solutions';
+
+  @override
+  String get cfgbSolutionsHelp =>
+      'Each solution is a full evaluation of the same inputs. Formulas tell them apart by the name solution, for example solution == \'premium\' in the condition of an output rule. The applicable solution with the highest score is recommended; the user may choose another.';
+
+  @override
+  String get cfgbSolutionId => 'Id';
+
+  @override
+  String get cfgbSolutionWhenHelp =>
+      'Whether the solution can be offered with these inputs. Empty: always.';
+
+  @override
+  String get cfgbSolutionScore => 'Score';
+
+  @override
+  String get cfgbSolutionScoreHelp =>
+      'A number; higher is better. Empty: the first applicable solution is recommended.';
+
+  @override
+  String get cfgbAddSolution => 'Add solution';
 
   @override
   String get cfgbAddSection => 'Add section';

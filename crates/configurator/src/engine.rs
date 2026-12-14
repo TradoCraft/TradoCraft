@@ -54,6 +54,11 @@ pub struct Inputs {
     pub items: BTreeMap<String, Vec<BTreeMap<String, serde_json::Value>>>,
     #[serde(default)]
     pub pins: Vec<Pin>,
+    /// The solution chosen among the definition's alternatives (ADR 0111); none: the
+    /// recommended one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(required = false)]
+    pub solution: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -253,6 +258,35 @@ pub struct Evaluation {
     pub issues: Vec<Issue>,
     /// Formula steps used.
     pub steps: u64,
+    /// The solution the values, lines and issues above are of, when the definition has
+    /// alternative solutions (ADR 0111).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(required = false)]
+    pub solution: Option<String>,
+    /// Every alternative solution with its own lines, in the order of the definition.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schema(required = false)]
+    pub solutions: Vec<SolutionResult>,
+}
+
+/// One alternative solution, evaluated with the same inputs (ADR 0111).
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct SolutionResult {
+    pub id: String,
+    pub label: String,
+    /// Its `when` holds (or it has none).
+    pub applicable: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(value_type = Option<String>)]
+    pub score: Option<Decimal>,
+    /// The best applicable solution: without errors before with, then by score, then by order.
+    pub recommended: bool,
+    /// The one the evaluation's values, lines and issues are of.
+    pub selected: bool,
+    /// Issues of severity error in this solution.
+    pub errors: usize,
+    pub lines: Vec<Line>,
+    pub issues: Vec<Issue>,
 }
 
 impl Evaluation {
@@ -276,6 +310,9 @@ impl Evaluation {
         }
         let mut out = Vec::new();
         walk(&self.lines, &mut out);
+        for s in &self.solutions {
+            walk(&s.lines, &mut out);
+        }
         out
     }
 
@@ -290,6 +327,9 @@ impl Evaluation {
             }
         }
         walk(&mut self.lines, names);
+        for s in &mut self.solutions {
+            walk(&mut s.lines, names);
+        }
     }
 }
 
@@ -364,6 +404,8 @@ struct Engine<'a> {
     groups: Vec<GroupState>,
     items: Vec<Vec<ItemState>>,
     issues: Vec<Issue>,
+    /// The solution being evaluated, of a definition with alternatives.
+    solution: Option<&'a str>,
 }
 
 struct ScopeEnv<'a, 'b> {
@@ -406,6 +448,16 @@ impl ScopeEnv<'_, '_> {
 
 impl Env for ScopeEnv<'_, '_> {
     fn get(&self, n: &str) -> Option<Value> {
+        self.scoped(n).or_else(|| {
+            (n == crate::compile::SOLUTION)
+                .then(|| self.e.solution.map(|s| Value::Str(s.to_string())))
+                .flatten()
+        })
+    }
+}
+
+impl ScopeEnv<'_, '_> {
+    fn scoped(&self, n: &str) -> Option<Value> {
         let e = self.e;
         let single = (e.c.def.item_tables.len() == 1).then(|| e.c.def.item_tables[0].name.as_str());
         match self.inst {
@@ -519,7 +571,18 @@ fn trace_value(v: &Value) -> serde_json::Value {
     }
 }
 
-pub fn evaluate(c: &Compiled, inputs: &Inputs, catalog: &Catalog) -> Evaluation {
+/// What a run says about the solution it was of.
+struct Outcome {
+    applicable: bool,
+    score: Option<Decimal>,
+}
+
+fn evaluate_one(
+    c: &Compiled,
+    inputs: &Inputs,
+    catalog: &Catalog,
+    solution: Option<&crate::compile::CSolution>,
+) -> (Evaluation, Outcome) {
     let mut e = Engine {
         c,
         catalog,
@@ -530,8 +593,101 @@ pub fn evaluate(c: &Compiled, inputs: &Inputs, catalog: &Catalog) -> Evaluation 
         groups: Vec::new(),
         items: Vec::new(),
         issues: Vec::new(),
+        solution: solution.map(|s| s.id.as_str()),
     };
-    e.run()
+    e.run(solution)
+}
+
+/// Evaluates the inputs. A definition with alternative solutions (ADR 0111) is evaluated once
+/// per solution; the result is that of the chosen solution (`inputs.solution`) or else of the
+/// recommended one, and lists them all.
+pub fn evaluate(c: &Compiled, inputs: &Inputs, catalog: &Catalog) -> Evaluation {
+    if c.solutions.is_empty() {
+        return evaluate_one(c, inputs, catalog, None).0;
+    }
+    let runs: Vec<(Evaluation, Outcome)> = c
+        .solutions
+        .iter()
+        .map(|s| evaluate_one(c, inputs, catalog, Some(s)))
+        .collect();
+    // Without errors before with, then the highest score (none last), then the first.
+    let recommended = (0..runs.len())
+        .filter(|&i| runs[i].1.applicable)
+        .min_by_key(|&i| {
+            (
+                runs[i].0.has_errors(),
+                std::cmp::Reverse(runs[i].1.score.map(|s| (true, s)).unwrap_or_default()),
+                i,
+            )
+        });
+    let chosen = inputs
+        .solution
+        .as_deref()
+        .map(|id| c.solutions.iter().position(|s| s.id == id));
+    let selected = chosen.flatten().or(recommended).unwrap_or(0);
+    let solutions: Vec<SolutionResult> = runs
+        .iter()
+        .enumerate()
+        .map(|(i, (e, o))| SolutionResult {
+            id: c.solutions[i].id.clone(),
+            label: c.solutions[i].label.clone(),
+            applicable: o.applicable,
+            score: o.score.map(|s| s.normalize()),
+            recommended: recommended == Some(i),
+            selected: i == selected,
+            errors: e
+                .issues
+                .iter()
+                .filter(|x| x.severity == Severity::Error)
+                .count(),
+            lines: e.lines.clone(),
+            issues: e.issues.clone(),
+        })
+        .collect();
+    let steps = runs.iter().map(|(e, _)| e.steps).sum();
+    let applicable = runs[selected].1.applicable;
+    let mut out = runs.into_iter().nth(selected).map(|(e, _)| e).unwrap();
+    let mut note = |severity, code: &str, message: String| {
+        out.issues.push(Issue {
+            severity,
+            code: code.into(),
+            message,
+            scope: "project".into(),
+            field: None,
+            rule: None,
+        })
+    };
+    if chosen == Some(None) {
+        note(
+            Severity::Warning,
+            "solution_ignored",
+            format!(
+                "the chosen solution {} does not exist; {} is used",
+                inputs.solution.as_deref().unwrap_or_default(),
+                c.solutions[selected].label
+            ),
+        );
+    }
+    if recommended.is_none() {
+        note(
+            Severity::Error,
+            "no_solution",
+            "no solution fits these inputs".into(),
+        );
+    } else if !applicable {
+        note(
+            Severity::Error,
+            "solution_not_applicable",
+            format!(
+                "{} does not fit these inputs; choose another solution",
+                c.solutions[selected].label
+            ),
+        );
+    }
+    out.steps = steps;
+    out.solution = Some(c.solutions[selected].id.clone());
+    out.solutions = solutions;
+    out
 }
 
 impl<'a> Engine<'a> {
@@ -680,7 +836,25 @@ impl<'a> Engine<'a> {
         self.items = items;
     }
 
-    fn run(&mut self) -> Evaluation {
+    /// Whether the solution of this run can be offered, and its score.
+    fn outcome(&mut self, s: &crate::compile::CSolution) -> Outcome {
+        let applicable = match &s.when {
+            None => true,
+            Some(ex) => {
+                let what = format!("solution {} (when)", s.id);
+                let (v, ok) = self.eval_or_issue(ex, Inst::Project, &[], &what, None, None);
+                ok && truthy(&v)
+            }
+        };
+        let score = s.score.as_ref().and_then(|ex| {
+            let what = format!("solution {} (score)", s.id);
+            let (v, _) = self.eval_or_issue(ex, Inst::Project, &[], &what, None, None);
+            v.as_decimal()
+        });
+        Outcome { applicable, score }
+    }
+
+    fn run(&mut self, solution: Option<&crate::compile::CSolution>) -> (Evaluation, Outcome) {
         self.setup_groups();
         for (t, tab) in self.c.def.item_tables.iter().enumerate() {
             let n = self.items[t].len() as u32;
@@ -751,7 +925,14 @@ impl<'a> Engine<'a> {
             lines.extend(generated.into_iter().map(|g| g.line));
         }
         self.check_codes(&lines);
-        Evaluation {
+        let outcome = match solution {
+            Some(s) => self.outcome(s),
+            None => Outcome {
+                applicable: true,
+                score: None,
+            },
+        };
+        let evaluation = Evaluation {
             project: std::mem::take(&mut self.project_results)
                 .into_values()
                 .collect(),
@@ -785,7 +966,10 @@ impl<'a> Engine<'a> {
             lines,
             issues: std::mem::take(&mut self.issues),
             steps: self.budget.used(),
-        }
+            solution: None,
+            solutions: Vec::new(),
+        };
+        (evaluation, outcome)
     }
 
     fn instances(&self, scope: ScopeKey) -> Vec<Inst> {
