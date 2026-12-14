@@ -562,6 +562,13 @@ void main() {
       // The list knows revision 2 is no draft any more, so a new one can be started.
       expect(find.text('New revision'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsNothing);
+      // The reload kept the revision the user picked.
+      expect(
+        tester
+            .widget<DropdownButton<String>>(find.byType(DropdownButton<String>))
+            .value,
+        'b1',
+      );
     },
   );
 

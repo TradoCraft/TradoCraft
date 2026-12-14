@@ -38,16 +38,8 @@ class _LangText {
 /// tags, related articles, pictures, publishing and the version history. [id] is `new` for a
 /// new article.
 class KbEntryScreen extends ConsumerStatefulWidget {
-  const KbEntryScreen({
-    super.key,
-    required this.id,
-    this.language,
-    this.pickImages,
-  });
+  const KbEntryScreen({super.key, required this.id, this.pickImages});
   final String id;
-
-  /// The language to open, when it has a text: the one a list showed the article in.
-  final String? language;
   final ImagePicker? pickImages;
 
   @override
@@ -86,20 +78,23 @@ class _KbEntryScreenState extends ConsumerState<KbEntryScreen>
 
   bool _tabChosen = false;
 
-  /// Opens the tab of [KbEntryScreen.language] when it has a text, else that of the reader's own
-  /// language, else the first language that has a text.
+  /// The language a list asked for ([kbOpenLanguageProvider]), when it has a text.
+  String? _asked() {
+    final r = ref.read(kbOpenLanguageProvider)[widget.id];
+    if (r == null || !_langs.contains(r.language)) return null;
+    return _texts[r.language]!.isEmpty ? null : r.language;
+  }
+
+  /// Opens the tab of the language a list asked for when it has a text, else that of the
+  /// reader's own language, else the first language that has a text.
   void _chooseTab() {
     final ui = Localizations.localeOf(context).languageCode;
     final filled = [
       for (final c in _langs)
         if (!_texts[c]!.isEmpty) c,
     ];
-    final asked = widget.language;
-    final pick = asked != null && filled.contains(asked)
-        ? asked
-        : filled.isEmpty || filled.contains(ui)
-        ? ui
-        : filled.first;
+    final pick =
+        _asked() ?? (filled.isEmpty || filled.contains(ui) ? ui : filled.first);
     final i = _langs.indexOf(pick);
     if (i >= 0) _tabs.index = i;
   }
@@ -298,6 +293,13 @@ class _KbEntryScreenState extends ConsumerState<KbEntryScreen>
 
   @override
   Widget build(BuildContext context) {
+    // A list asks again while this article is open (its tab is reused): show that language.
+    // Only the shown tab changes; every language keeps its unsaved text.
+    ref.listen(kbOpenLanguageProvider.select((m) => m[widget.id]), (_, r) {
+      if (r == null || _loading) return;
+      final asked = _asked();
+      if (asked != null) _tabs.index = _langs.indexOf(asked);
+    });
     final l = context.l10n;
     final perms = ref.watch(meProvider).value?.permissions ?? const [];
     final canWrite = perms.contains('kb.write');

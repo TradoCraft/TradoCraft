@@ -6,7 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tradocraft_app/app/api.dart';
+import 'package:tradocraft_app/app/workspace.dart' show OpenInTab;
 import 'package:tradocraft_app/features/helpdesk/ticket_screen.dart';
+import 'package:tradocraft_app/features/kb/kb_common.dart'
+    show kbOpenLanguageProvider;
 import 'package:tradocraft_app/features/kb/kb_entry_screen.dart';
 import 'package:tradocraft_app/features/kb/kb_page.dart';
 import 'package:tradocraft_app/l10n/app_localizations.dart';
@@ -480,27 +483,85 @@ void main() {
       expect(find.text('Publish'), findsOneWidget);
     });
 
-    testWidgets('an article opens in the language the list showed it in', (
-      tester,
-    ) async {
+    testWidgets(
+      'an article opens in the language the list asked for, also when already open',
+      (tester) async {
+        final http = FakeHttp({
+          'GET /api/v1/me': (_) => meJson(_kbPerms),
+          'GET /api/v1/kb/categories': (_) => [],
+          'GET /api/v1/kb/entries/e1': (_) => _entry(
+            texts: [
+              _text('nl', 'Reset de pomp', 'Houd de knop vijf seconden in.'),
+              _text('fr', 'Réinitialiser la pompe', 'Maintenez le bouton.'),
+            ],
+          ),
+          'GET /api/v1/kb/entries/e1/versions': (_) => [],
+        });
+        var open = false;
+        await _pumpStaff(
+          tester,
+          http,
+          StatefulBuilder(
+            builder: (context, setState) => open
+                ? const KbEntryScreen(id: 'e1')
+                : TextButton(
+                    onPressed: () => setState(() => open = true),
+                    child: const Text('open'),
+                  ),
+          ),
+        );
+        final asks = ProviderScope.containerOf(
+          tester.element(find.text('open')),
+        ).read(kbOpenLanguageProvider.notifier);
+        asks.request('e1', 'fr');
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('title-fr')), findsOneWidget);
+        expect(find.byKey(const ValueKey('title-nl')), findsNothing);
+
+        // An unsaved edit, then the list asks again for another language (the tab is reused).
+        await tester.enterText(
+          find.byKey(const ValueKey('title-fr')),
+          'Pompe modifiée',
+        );
+        asks.request('e1', 'nl');
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('title-nl')), findsOneWidget);
+        expect(find.byKey(const ValueKey('title-fr')), findsNothing);
+
+        // Asking again for the same language as before is a new request; the edit is kept.
+        asks.request('e1', 'fr');
+        await tester.pumpAndSettle();
+        expect(find.text('Pompe modifiée'), findsOneWidget);
+      },
+    );
+
+    testWidgets('every row of one article opens the same tab', (tester) async {
       final http = FakeHttp({
         'GET /api/v1/me': (_) => meJson(_kbPerms),
         'GET /api/v1/kb/categories': (_) => [],
-        'GET /api/v1/kb/entries/e1': (_) => _entry(
-          texts: [
-            _text('nl', 'Reset de pomp', 'Houd de knop vijf seconden in.'),
-            _text('fr', 'Réinitialiser la pompe', 'Maintenez le bouton.'),
-          ],
-        ),
-        'GET /api/v1/kb/entries/e1/versions': (_) => [],
+        'GET /api/v1/kb/entries': (_) => [
+          {
+            ..._summary('e1', 'Réinitialiser la pompe'),
+            'language': 'fr',
+            'fallback': true,
+          },
+        ],
       });
-      await _pumpStaff(
-        tester,
-        http,
-        const KbEntryScreen(id: 'e1', language: 'fr'),
+      await _pumpStaff(tester, http, const KbPage());
+      // The address names the article only: a French and a Dutch row share one tab.
+      expect(
+        tester.widget<OpenInTab>(find.byType(OpenInTab)).location,
+        '/kb/e1',
       );
-      expect(find.byKey(const ValueKey('title-fr')), findsOneWidget);
-      expect(find.byKey(const ValueKey('title-nl')), findsNothing);
+      final press = await tester.startGesture(
+        tester.getCenter(find.text('Réinitialiser la pompe')),
+      );
+      await press.cancel();
+      final asked = ProviderScope.containerOf(
+        tester.element(find.byType(KbPage)),
+      ).read(kbOpenLanguageProvider)['e1'];
+      expect(asked?.language, 'fr');
     });
 
     testWidgets('without kb.admin there are no publishing buttons', (
