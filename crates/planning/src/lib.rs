@@ -90,7 +90,7 @@ async fn technicians(conn: &mut PgConnection, company_id: Uuid) -> AppResult<Vec
     Ok(sqlx::query_as(
         "SELECT u.id, u.display_name FROM core.users u
          JOIN core.user_companies uc ON uc.user_id = u.id AND uc.company_id = $1
-         WHERE u.active AND 'technician' = ANY(uc.roles) ORDER BY u.display_name, u.id",
+         WHERE u.active AND NOT u.is_service AND 'technician' = ANY(uc.roles) ORDER BY u.display_name, u.id",
     )
     .bind(company_id)
     .fetch_all(conn)

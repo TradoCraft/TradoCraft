@@ -12752,4 +12752,84 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get translationsMissingOnly => 'Solo faltantes';
+
+  @override
+  String get adminServiceAccounts => 'Cuentas de servicio';
+
+  @override
+  String get saHelp =>
+      'Una cuenta de servicio es un acceso para una herramienta externa, no para una persona. Asígnele roles y un token; la herramienta envía el token con cada solicitud. Sean cuales sean sus roles, una cuenta de servicio no puede gestionar usuarios, tokens ni el inicio de sesión.';
+
+  @override
+  String get saNew => 'Nueva cuenta de servicio';
+
+  @override
+  String get saEdit => 'Editar cuenta de servicio';
+
+  @override
+  String get saNone => 'Aún no hay cuentas de servicio.';
+
+  @override
+  String get saRolesHelp =>
+      'Asigne solo los roles que la herramienta necesita.';
+
+  @override
+  String get saActiveHelp =>
+      'Una cuenta desactivada no puede iniciar sesión; sus tokens se conservan.';
+
+  @override
+  String get saNewToken => 'Nuevo token';
+
+  @override
+  String get saTokenLabel => '¿Para qué es?';
+
+  @override
+  String get saTokenDays => 'Válido durante (días, de 1 a 366)';
+
+  @override
+  String get saTokenCreate => 'Crear token';
+
+  @override
+  String get saTokenShownOnce =>
+      'Copie el token ahora y guárdelo en el almacén de secretos de la herramienta. Solo se muestra esta vez.';
+
+  @override
+  String get saCopy => 'Copiar';
+
+  @override
+  String get saCopied => 'Copiado';
+
+  @override
+  String get saRevoke => 'Revocar';
+
+  @override
+  String get saRevokeConfirm =>
+      '¿Revocar este token? La herramienta que lo usa ya no podrá iniciar sesión.';
+
+  @override
+  String get saNoTokens =>
+      'Sin tokens: esta cuenta aún no puede iniciar sesión.';
+
+  @override
+  String saTokenExpires(String date) {
+    return 'caduca el $date';
+  }
+
+  @override
+  String saTokenExpired(String date) {
+    return 'caducó el $date';
+  }
+
+  @override
+  String saTokenRevoked(String date) {
+    return 'revocado el $date';
+  }
+
+  @override
+  String saTokenLastUsed(String date) {
+    return 'último uso el $date';
+  }
+
+  @override
+  String get saTokenNeverUsed => 'nunca usado';
 }

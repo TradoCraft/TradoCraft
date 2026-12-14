@@ -8,6 +8,8 @@ import 'package:retrofit/retrofit.dart';
 import '../models/admin_user.dart';
 import '../models/admin_user_create.dart';
 import '../models/admin_user_update.dart';
+import '../models/api_token_created.dart';
+import '../models/api_token_input.dart';
 import '../models/bootstrap_request.dart';
 import '../models/bootstrap_result.dart';
 import '../models/catalogue_detail.dart';
@@ -29,6 +31,8 @@ import '../models/modules_input.dart';
 import '../models/public_provider.dart';
 import '../models/role_info.dart';
 import '../models/save_editor_draft.dart';
+import '../models/service_account.dart';
+import '../models/service_account_input.dart';
 import '../models/setup_status.dart';
 import '../models/user_preferences.dart';
 import '../models/worker_status.dart';
@@ -75,6 +79,41 @@ abstract class CoreClient {
   @PUT('/api/v1/admin/modules')
   Future<List<ModuleInfo>> setModules({
     @Body() required ModulesInput body,
+  });
+
+  /// The service accounts of the active company with their tokens.
+  @GET('/api/v1/admin/service-accounts')
+  Future<List<ServiceAccount>> listServiceAccounts();
+
+  /// Creates a service account: an identity for an external tool, with roles in this company and.
+  /// no way to sign in until it gets a token.
+  @POST('/api/v1/admin/service-accounts')
+  Future<ServiceAccount> createServiceAccount({
+    @Body() required ServiceAccountInput body,
+  });
+
+  /// Changes the name, roles and state of a service account. New roles count from the next.
+  /// request of its tokens; a deactivated account no longer signs in.
+  @PUT('/api/v1/admin/service-accounts/{id}')
+  Future<ServiceAccount> updateServiceAccount({
+    @Path('id') required String id,
+    @Body() required ServiceAccountInput body,
+  });
+
+  /// Creates a token for a service account. The answer is the only time the token is shown; store.
+  /// it in the secret store of the tool. An account can have several valid tokens, so a token is.
+  /// replaced by creating the next one, switching the tool over and revoking the old one.
+  @POST('/api/v1/admin/service-accounts/{id}/tokens')
+  Future<ApiTokenCreated> createApiToken({
+    @Path('id') required String id,
+    @Body() required ApiTokenInput body,
+  });
+
+  /// Revokes a token: it stops signing in at once. Revoking twice is not an error.
+  @DELETE('/api/v1/admin/service-accounts/{id}/tokens/{token_id}')
+  Future<void> revokeApiToken({
+    @Path('id') required String id,
+    @Path('token_id') required String tokenId,
   });
 
   /// Replaces the company's texts of one domain and language (administrators).

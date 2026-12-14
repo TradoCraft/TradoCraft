@@ -383,6 +383,7 @@ pub async fn provision(conn: &mut PgConnection, spec: &ProvisionSpec) -> AppResu
             company_id,
             roles: vec!["admin".to_string()],
             disabled_modules: Vec::new(),
+            machine: false,
         },
         admin_existed,
     })

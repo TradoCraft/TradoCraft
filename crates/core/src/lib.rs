@@ -32,6 +32,7 @@ pub mod preferences;
 pub mod rate_limit;
 pub mod search;
 pub mod serde_util;
+pub mod service_accounts;
 pub mod sort;
 pub mod state;
 pub mod translations;

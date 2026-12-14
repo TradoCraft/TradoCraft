@@ -1,7 +1,8 @@
 # 0112 — Integrator packs
 
 **Status:** Accepted and implemented (item 3 of what
-[ADR 0110](0110-supplier-catalogues.md) left open; machine sign-in is still open)
+[ADR 0110](0110-supplier-catalogues.md) left open; machine sign-in is
+[ADR 0113](0113-service-accounts-and-api-tokens.md))
 
 **Context.** What makes an installation specific is data, not code: attribute definitions
 (ADR 0068), product families, saved import mappings (ADR 0067) and configurator definitions
@@ -96,8 +97,9 @@ integrator's configuration; it has to offer one way to load it.
 
 **Not decided here.**
 
-1. Machine sign-in for external tools: a pack is loaded with the token of a signed-in user who
-   has the permissions above.
+1. Machine sign-in for external tools. Decided in
+   [ADR 0113](0113-service-accounts-and-api-tokens.md): a pack is loaded with the API token of a
+   service account that has the permissions above.
 2. More kinds of items in a pack. Candidates are price zones and their markups (ADR 0110,
    section 6), baseline item types and match rules (ADR 0068), and document templates. Each
    needs a natural key and an upsert in its own module; the format has room for more sections.

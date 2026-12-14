@@ -799,6 +799,9 @@ pub struct CurrentUser {
     pub roles: Vec<String>,
     /// Modules switched off for this user in this company (the company's plus their own).
     pub disabled_modules: Vec<Module>,
+    /// A service account signed in with an API token (ADR 0113), not a person. Whatever its
+    /// roles, it never administers users or sign-in: see [`CurrentUser::can`].
+    pub machine: bool,
 }
 
 impl CurrentUser {
@@ -813,6 +816,10 @@ impl CurrentUser {
     }
 
     pub fn can(&self, p: Permission) -> bool {
+        // A machine must not be able to create accounts or tokens, or change who may sign in.
+        if self.machine && matches!(p, Permission::UsersAdmin | Permission::IdentityAdmin) {
+            return false;
+        }
         self.disabling_module(p).is_none() && self.roles.iter().any(|r| role_grants(r, p))
     }
 
@@ -857,6 +864,7 @@ struct UserRow {
     email: String,
     display_name: String,
     oidc_subject: Option<String>,
+    is_service: bool,
 }
 
 #[derive(sqlx::FromRow)]
@@ -896,6 +904,7 @@ impl CurrentUser {
         user_id: Uuid,
         email: String,
         display_name: String,
+        machine: bool,
         membership: MembershipRow,
     ) -> Result<CurrentUser, AppError> {
         if !membership.active {
@@ -913,6 +922,7 @@ impl CurrentUser {
                 &membership.disabled_modules,
                 &membership.user_disabled_modules,
             ),
+            machine,
         })
     }
 
@@ -926,7 +936,7 @@ impl CurrentUser {
         company_id: Uuid,
     ) -> Result<CurrentUser, AppError> {
         let user: UserRow = sqlx::query_as(
-            "SELECT id, email, display_name, oidc_subject FROM core.users
+            "SELECT id, email, display_name, oidc_subject, is_service FROM core.users
              WHERE id = $1 AND active",
         )
         .bind(user_id)
@@ -934,7 +944,13 @@ impl CurrentUser {
         .await?
         .ok_or_else(|| AppError::Forbidden("the user no longer exists or is deactivated".into()))?;
         let membership = find_membership(db, user_id, Some(company_id)).await?;
-        CurrentUser::assemble(user.id, user.email, user.display_name, membership)
+        CurrentUser::assemble(
+            user.id,
+            user.email,
+            user.display_name,
+            user.is_service,
+            membership,
+        )
     }
 }
 
@@ -945,6 +961,22 @@ impl FromRequestParts<AppState> for CurrentUser {
         parts: &mut Parts,
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
+        let requested_company = match header(parts, COMPANY_HEADER) {
+            Some(v) => Some(
+                Uuid::parse_str(v)
+                    .map_err(|_| AppError::Validation("invalid X-Company-Id".into()))?,
+            ),
+            None => None,
+        };
+        // An API token of a service account (ADR 0113) works in every mode that has staff
+        // sign-in at all; the prefix tells it apart from a token of the identity provider.
+        if !matches!(state.auth.as_ref(), AuthConfig::Disabled)
+            && let Some(token) = header(parts, "authorization")
+                .and_then(|h| h.strip_prefix("Bearer "))
+                .filter(|t| t.starts_with(API_TOKEN_PREFIX))
+        {
+            return service_account(state, token, requested_company).await;
+        }
         let (user, oidc) = match state.auth.as_ref() {
             AuthConfig::Dev { default_email } => {
                 let email = header(parts, DEV_USER_HEADER)
@@ -972,15 +1004,14 @@ impl FromRequestParts<AppState> for CurrentUser {
             AuthConfig::Disabled => return Err(AppError::Unauthorized),
         };
 
-        let requested_company = match header(parts, COMPANY_HEADER) {
-            Some(v) => Some(
-                Uuid::parse_str(v)
-                    .map_err(|_| AppError::Validation("invalid X-Company-Id".into()))?,
-            ),
-            None => None,
-        };
         let membership = find_membership(&state.db, user.id, requested_company).await?;
-        let current = CurrentUser::assemble(user.id, user.email, user.display_name, membership)?;
+        let current = CurrentUser::assemble(
+            user.id,
+            user.email,
+            user.display_name,
+            user.is_service,
+            membership,
+        )?;
         if let Some((policy, claims, binding)) = oidc {
             policy.require(&current.roles, &claims)?;
             if let Some(subject) = binding {
@@ -989,6 +1020,65 @@ impl FromRequestParts<AppState> for CurrentUser {
         }
         Ok(current)
     }
+}
+
+/// The first characters of every API token of a service account.
+pub const API_TOKEN_PREFIX: &str = "tcs_";
+
+/// What is stored of an API token.
+pub fn hash_api_token(token: &str) -> Vec<u8> {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(token.as_bytes()).to_vec()
+}
+
+/// The service account behind an API token (ADR 0113). The token decides the company; an
+/// `X-Company-Id` naming another one is refused. 401 for a token that is unknown, revoked or
+/// expired, or whose account is gone; 403 when the account is deactivated in the company.
+async fn service_account(
+    state: &AppState,
+    token: &str,
+    requested_company: Option<Uuid>,
+) -> Result<CurrentUser, AppError> {
+    let found: Option<(Uuid, Uuid, Uuid)> = sqlx::query_as(
+        "SELECT id, user_id, company_id FROM core.api_tokens
+         WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > now()",
+    )
+    .bind(hash_api_token(token))
+    .fetch_optional(&state.db)
+    .await?;
+    let (token_id, user_id, company_id) = found.ok_or(AppError::Unauthorized)?;
+    if requested_company.is_some_and(|c| c != company_id) {
+        return Err(AppError::Forbidden(
+            "this token belongs to another company".into(),
+        ));
+    }
+    let user: UserRow = sqlx::query_as(
+        "SELECT id, email, display_name, oidc_subject, is_service FROM core.users
+         WHERE id = $1 AND active AND is_service",
+    )
+    .bind(user_id)
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or(AppError::Unauthorized)?;
+    let membership = find_membership(&state.db, user.id, Some(company_id)).await?;
+    let current = CurrentUser::assemble(
+        user.id,
+        user.email,
+        user.display_name,
+        user.is_service,
+        membership,
+    )?;
+    // Good enough to see whether a token is still in use; not a write per request.
+    sqlx::query(
+        "UPDATE core.api_tokens SET last_used_at = now()
+         WHERE id = $1 AND company_id = $2
+           AND (last_used_at IS NULL OR last_used_at < now() - interval '1 minute')",
+    )
+    .bind(token_id)
+    .bind(company_id)
+    .execute(&state.db)
+    .await?;
+    Ok(current)
 }
 
 fn header<'a>(parts: &'a Parts, name: &str) -> Option<&'a str> {
@@ -1002,8 +1092,8 @@ fn header<'a>(parts: &'a Parts, name: &str) -> Option<&'a str> {
 
 async fn find_user_by_email(state: &AppState, email: &str) -> Result<Option<UserRow>, AppError> {
     Ok(sqlx::query_as(
-        "SELECT id, email, display_name, oidc_subject FROM core.users
-         WHERE lower(email) = lower($1) AND active",
+        "SELECT id, email, display_name, oidc_subject, is_service FROM core.users
+         WHERE lower(email) = lower($1) AND active AND NOT is_service",
     )
     .bind(email)
     .fetch_optional(&state.db)
@@ -1061,7 +1151,7 @@ async fn decide(
 ) -> Result<Decision, AppError> {
     let subject = stored_subject(cfg, &claims.sub);
     let by_subject: Option<UserRow> = sqlx::query_as(
-        "SELECT id, email, display_name, oidc_subject FROM core.users WHERE oidc_subject = $1 AND active",
+        "SELECT id, email, display_name, oidc_subject, is_service FROM core.users WHERE oidc_subject = $1 AND active AND NOT is_service",
     )
     .bind(&subject)
     .fetch_optional(&state.db)
@@ -1708,6 +1798,7 @@ mod tests {
             company_id: Uuid::nil(),
             roles: roles.iter().map(|r| r.to_string()).collect(),
             disabled_modules: disabled.to_vec(),
+            machine: false,
         }
     }
 

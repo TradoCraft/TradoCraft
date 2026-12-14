@@ -12788,4 +12788,84 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get translationsMissingOnly => 'Nur fehlende';
+
+  @override
+  String get adminServiceAccounts => 'Dienstkonten';
+
+  @override
+  String get saHelp =>
+      'Ein Dienstkonto ist eine Anmeldung für ein externes Werkzeug, nicht für eine Person. Geben Sie ihm Rollen und ein Token; das Werkzeug sendet das Token mit jeder Anfrage. Unabhängig von seinen Rollen kann ein Dienstkonto keine Benutzer, Token oder Anmeldung verwalten.';
+
+  @override
+  String get saNew => 'Neues Dienstkonto';
+
+  @override
+  String get saEdit => 'Dienstkonto bearbeiten';
+
+  @override
+  String get saNone => 'Noch keine Dienstkonten.';
+
+  @override
+  String get saRolesHelp =>
+      'Geben Sie nur die Rollen, die das Werkzeug braucht.';
+
+  @override
+  String get saActiveHelp =>
+      'Ein deaktiviertes Konto kann sich nicht anmelden; seine Token bleiben erhalten.';
+
+  @override
+  String get saNewToken => 'Neues Token';
+
+  @override
+  String get saTokenLabel => 'Wofür ist es?';
+
+  @override
+  String get saTokenDays => 'Gültig für (Tage, 1 bis 366)';
+
+  @override
+  String get saTokenCreate => 'Token erstellen';
+
+  @override
+  String get saTokenShownOnce =>
+      'Kopieren Sie das Token jetzt und legen Sie es im Geheimnisspeicher des Werkzeugs ab. Es wird nur dieses eine Mal angezeigt.';
+
+  @override
+  String get saCopy => 'Kopieren';
+
+  @override
+  String get saCopied => 'Kopiert';
+
+  @override
+  String get saRevoke => 'Widerrufen';
+
+  @override
+  String get saRevokeConfirm =>
+      'Dieses Token widerrufen? Das Werkzeug, das es verwendet, kann sich nicht mehr anmelden.';
+
+  @override
+  String get saNoTokens =>
+      'Keine Token: Dieses Konto kann sich noch nicht anmelden.';
+
+  @override
+  String saTokenExpires(String date) {
+    return 'läuft ab am $date';
+  }
+
+  @override
+  String saTokenExpired(String date) {
+    return 'abgelaufen am $date';
+  }
+
+  @override
+  String saTokenRevoked(String date) {
+    return 'widerrufen am $date';
+  }
+
+  @override
+  String saTokenLastUsed(String date) {
+    return 'zuletzt verwendet am $date';
+  }
+
+  @override
+  String get saTokenNeverUsed => 'nie verwendet';
 }

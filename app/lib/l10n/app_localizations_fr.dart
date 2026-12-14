@@ -12776,4 +12776,83 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get translationsMissingOnly => 'Manquants seulement';
+
+  @override
+  String get adminServiceAccounts => 'Comptes de service';
+
+  @override
+  String get saHelp =>
+      'Un compte de service est un accès pour un outil externe, pas pour une personne. Donnez-lui des rôles et un jeton ; l\'outil envoie le jeton avec chaque requête. Quels que soient ses rôles, un compte de service ne peut pas gérer les utilisateurs, les jetons ou la connexion.';
+
+  @override
+  String get saNew => 'Nouveau compte de service';
+
+  @override
+  String get saEdit => 'Modifier le compte de service';
+
+  @override
+  String get saNone => 'Aucun compte de service pour l\'instant.';
+
+  @override
+  String get saRolesHelp => 'Ne donnez que les rôles dont l\'outil a besoin.';
+
+  @override
+  String get saActiveHelp =>
+      'Un compte désactivé ne peut pas se connecter ; ses jetons sont conservés.';
+
+  @override
+  String get saNewToken => 'Nouveau jeton';
+
+  @override
+  String get saTokenLabel => 'À quoi sert-il ?';
+
+  @override
+  String get saTokenDays => 'Valable pendant (jours, 1 à 366)';
+
+  @override
+  String get saTokenCreate => 'Créer le jeton';
+
+  @override
+  String get saTokenShownOnce =>
+      'Copiez le jeton maintenant et conservez-le dans le coffre de secrets de l\'outil. Il n\'est affiché que cette fois.';
+
+  @override
+  String get saCopy => 'Copier';
+
+  @override
+  String get saCopied => 'Copié';
+
+  @override
+  String get saRevoke => 'Révoquer';
+
+  @override
+  String get saRevokeConfirm =>
+      'Révoquer ce jeton ? L\'outil qui l\'utilise ne pourra plus se connecter.';
+
+  @override
+  String get saNoTokens =>
+      'Aucun jeton : ce compte ne peut pas encore se connecter.';
+
+  @override
+  String saTokenExpires(String date) {
+    return 'expire le $date';
+  }
+
+  @override
+  String saTokenExpired(String date) {
+    return 'expiré le $date';
+  }
+
+  @override
+  String saTokenRevoked(String date) {
+    return 'révoqué le $date';
+  }
+
+  @override
+  String saTokenLastUsed(String date) {
+    return 'dernière utilisation le $date';
+  }
+
+  @override
+  String get saTokenNeverUsed => 'jamais utilisé';
 }

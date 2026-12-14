@@ -2398,6 +2398,7 @@ async fn other_modules_can_reserve_for_their_own_reference_types(db: PgPool) {
         company_id: Uuid::parse_str(COMPANY).unwrap(),
         roles: vec!["admin".into()],
         disabled_modules: Vec::new(),
+        machine: false,
     };
     let component = Uuid::now_v7();
     let product = Uuid::parse_str(FRAME).unwrap();

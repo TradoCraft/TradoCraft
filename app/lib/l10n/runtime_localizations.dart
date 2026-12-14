@@ -11588,6 +11588,76 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get translationsMissingOnly => _m('translationsMissingOnly', const {}) ?? this.base.translationsMissingOnly;
+
+  @override
+  String get adminServiceAccounts => _m('adminServiceAccounts', const {}) ?? this.base.adminServiceAccounts;
+
+  @override
+  String get saHelp => _m('saHelp', const {}) ?? this.base.saHelp;
+
+  @override
+  String get saNew => _m('saNew', const {}) ?? this.base.saNew;
+
+  @override
+  String get saEdit => _m('saEdit', const {}) ?? this.base.saEdit;
+
+  @override
+  String get saNone => _m('saNone', const {}) ?? this.base.saNone;
+
+  @override
+  String get saRolesHelp => _m('saRolesHelp', const {}) ?? this.base.saRolesHelp;
+
+  @override
+  String get saActiveHelp => _m('saActiveHelp', const {}) ?? this.base.saActiveHelp;
+
+  @override
+  String get saNewToken => _m('saNewToken', const {}) ?? this.base.saNewToken;
+
+  @override
+  String get saTokenLabel => _m('saTokenLabel', const {}) ?? this.base.saTokenLabel;
+
+  @override
+  String get saTokenDays => _m('saTokenDays', const {}) ?? this.base.saTokenDays;
+
+  @override
+  String get saTokenCreate => _m('saTokenCreate', const {}) ?? this.base.saTokenCreate;
+
+  @override
+  String get saTokenShownOnce => _m('saTokenShownOnce', const {}) ?? this.base.saTokenShownOnce;
+
+  @override
+  String get saCopy => _m('saCopy', const {}) ?? this.base.saCopy;
+
+  @override
+  String get saCopied => _m('saCopied', const {}) ?? this.base.saCopied;
+
+  @override
+  String get saRevoke => _m('saRevoke', const {}) ?? this.base.saRevoke;
+
+  @override
+  String get saRevokeConfirm => _m('saRevokeConfirm', const {}) ?? this.base.saRevokeConfirm;
+
+  @override
+  String get saNoTokens => _m('saNoTokens', const {}) ?? this.base.saNoTokens;
+
+  @override
+  String saTokenExpires(String date) =>
+      _m('saTokenExpires', {'date': date}) ?? this.base.saTokenExpires(date);
+
+  @override
+  String saTokenExpired(String date) =>
+      _m('saTokenExpired', {'date': date}) ?? this.base.saTokenExpired(date);
+
+  @override
+  String saTokenRevoked(String date) =>
+      _m('saTokenRevoked', {'date': date}) ?? this.base.saTokenRevoked(date);
+
+  @override
+  String saTokenLastUsed(String date) =>
+      _m('saTokenLastUsed', {'date': date}) ?? this.base.saTokenLastUsed(date);
+
+  @override
+  String get saTokenNeverUsed => _m('saTokenNeverUsed', const {}) ?? this.base.saTokenNeverUsed;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -15300,4 +15370,26 @@ const runtimeMessageKeys = <String>[
   'translationsBadFile',
   'translationsBadKeys',
   'translationsMissingOnly',
+  'adminServiceAccounts',
+  'saHelp',
+  'saNew',
+  'saEdit',
+  'saNone',
+  'saRolesHelp',
+  'saActiveHelp',
+  'saNewToken',
+  'saTokenLabel',
+  'saTokenDays',
+  'saTokenCreate',
+  'saTokenShownOnce',
+  'saCopy',
+  'saCopied',
+  'saRevoke',
+  'saRevokeConfirm',
+  'saNoTokens',
+  'saTokenExpires',
+  'saTokenExpired',
+  'saTokenRevoked',
+  'saTokenLastUsed',
+  'saTokenNeverUsed',
 ];

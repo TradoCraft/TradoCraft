@@ -12755,4 +12755,84 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get translationsMissingOnly => 'Alleen ontbrekende';
+
+  @override
+  String get adminServiceAccounts => 'Serviceaccounts';
+
+  @override
+  String get saHelp =>
+      'Een serviceaccount is een aanmelding voor een extern hulpmiddel, niet voor een persoon. Geef het rollen en een token; het hulpmiddel stuurt het token met elk verzoek mee. Welke rollen het ook heeft, een serviceaccount kan geen gebruikers, tokens of aanmelding beheren.';
+
+  @override
+  String get saNew => 'Nieuw serviceaccount';
+
+  @override
+  String get saEdit => 'Serviceaccount bewerken';
+
+  @override
+  String get saNone => 'Nog geen serviceaccounts.';
+
+  @override
+  String get saRolesHelp =>
+      'Geef alleen de rollen die het hulpmiddel nodig heeft.';
+
+  @override
+  String get saActiveHelp =>
+      'Een gedeactiveerd account kan zich niet aanmelden; de tokens blijven bewaard.';
+
+  @override
+  String get saNewToken => 'Nieuw token';
+
+  @override
+  String get saTokenLabel => 'Waarvoor dient het?';
+
+  @override
+  String get saTokenDays => 'Geldig gedurende (dagen, 1 tot 366)';
+
+  @override
+  String get saTokenCreate => 'Token aanmaken';
+
+  @override
+  String get saTokenShownOnce =>
+      'Kopieer het token nu en bewaar het in de geheimenopslag van het hulpmiddel. Het wordt alleen deze ene keer getoond.';
+
+  @override
+  String get saCopy => 'Kopiëren';
+
+  @override
+  String get saCopied => 'Gekopieerd';
+
+  @override
+  String get saRevoke => 'Intrekken';
+
+  @override
+  String get saRevokeConfirm =>
+      'Dit token intrekken? Het hulpmiddel dat het gebruikt kan zich niet meer aanmelden.';
+
+  @override
+  String get saNoTokens =>
+      'Geen tokens: dit account kan zich nog niet aanmelden.';
+
+  @override
+  String saTokenExpires(String date) {
+    return 'verloopt op $date';
+  }
+
+  @override
+  String saTokenExpired(String date) {
+    return 'verlopen op $date';
+  }
+
+  @override
+  String saTokenRevoked(String date) {
+    return 'ingetrokken op $date';
+  }
+
+  @override
+  String saTokenLastUsed(String date) {
+    return 'laatst gebruikt op $date';
+  }
+
+  @override
+  String get saTokenNeverUsed => 'nooit gebruikt';
 }

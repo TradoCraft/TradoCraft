@@ -701,6 +701,7 @@ async fn the_erased_handle_runs_a_job(db: PgPool) {
         company_id: "00000000-0000-7000-8000-000000000001".parse().unwrap(),
         roles: vec!["admin".into()],
         disabled_modules: vec![],
+        machine: false,
     };
     for entity in [
         tradocraft_crm::customers_import(),

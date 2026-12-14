@@ -359,7 +359,7 @@ async fn load_member(
     user_id: Uuid,
 ) -> AppResult<AdminUser> {
     sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "{MEMBER_SELECT} WHERE uc.company_id = $1 AND uc.user_id = $2"
+        "{MEMBER_SELECT} WHERE uc.company_id = $1 AND uc.user_id = $2 AND NOT u.is_service"
     )))
     .bind(company_id)
     .bind(user_id)
@@ -368,7 +368,7 @@ async fn load_member(
     .ok_or(AppError::NotFound("user"))
 }
 
-fn check_roles(roles: &[String]) -> AppResult<Vec<String>> {
+pub(crate) fn check_roles(roles: &[String]) -> AppResult<Vec<String>> {
     let mut out: Vec<String> = Vec::new();
     for r in roles {
         let r = r.trim();
@@ -386,7 +386,7 @@ fn check_roles(roles: &[String]) -> AppResult<Vec<String>> {
     Ok(out)
 }
 
-fn check_name(name: &str) -> AppResult<String> {
+pub(crate) fn check_name(name: &str) -> AppResult<String> {
     let name = name.trim();
     if name.is_empty() || name.chars().count() > 100 {
         return Err(AppError::Validation(
@@ -455,7 +455,7 @@ async fn list_admin_users(
     user.require(Permission::UsersAdmin)?;
     Ok(Json(
         sqlx::query_as(sqlx::AssertSqlSafe(format!(
-            "{MEMBER_SELECT} WHERE uc.company_id = $1 ORDER BY lower(u.display_name), u.email"
+            "{MEMBER_SELECT} WHERE uc.company_id = $1 AND NOT u.is_service ORDER BY lower(u.display_name), u.email"
         )))
         .bind(user.company_id)
         .fetch_all(&state.db)
@@ -717,6 +717,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(list_admin_users, create_admin_user))
         .routes(routes!(update_admin_user))
         .routes(routes!(invite_admin_user))
+        .merge(crate::service_accounts::router())
         .merge(crate::vat_rates::router())
 }
 

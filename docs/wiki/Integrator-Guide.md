@@ -43,7 +43,7 @@ Attribute definitions, product families, saved import mappings and configurators
 
 3. See what is loaded, with the version: `GET /api/v1/packs`.
 
-`$TOKEN` is the access token of a user with `imports.admin`, `products.write` and `configurator.design`. Rehearse on a test environment first ([[Environments-and-Testing]]).
+`$TOKEN` is the API token of a service account ([[Users-Roles-and-Modules]], section *Service accounts*) whose roles give it `imports.admin`, `products.write` and `configurator.design`; today that is the role Administrator. Rehearse on a test environment first ([[Environments-and-Testing]]).
 
 - Loading the same pack again changes nothing. A new version changes only what differs.
 - A configurator in a pack becomes the active revision. If somebody has a draft of that configurator open, the load is refused: activate or discard the draft first.

@@ -22361,6 +22361,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Missing only'**
   String get translationsMissingOnly;
+
+  /// No description provided for @adminServiceAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Service accounts'**
+  String get adminServiceAccounts;
+
+  /// No description provided for @saHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A service account is a sign-in for an external tool, not for a person. Give it roles and a token; the tool sends the token with every request. Whatever its roles, a service account cannot manage users, tokens or sign-in.'**
+  String get saHelp;
+
+  /// No description provided for @saNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New service account'**
+  String get saNew;
+
+  /// No description provided for @saEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit service account'**
+  String get saEdit;
+
+  /// No description provided for @saNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No service accounts yet.'**
+  String get saNone;
+
+  /// No description provided for @saRolesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Give only the roles the tool needs.'**
+  String get saRolesHelp;
+
+  /// No description provided for @saActiveHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A deactivated account cannot sign in; its tokens are kept.'**
+  String get saActiveHelp;
+
+  /// No description provided for @saNewToken.
+  ///
+  /// In en, this message translates to:
+  /// **'New token'**
+  String get saNewToken;
+
+  /// No description provided for @saTokenLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What is it for?'**
+  String get saTokenLabel;
+
+  /// No description provided for @saTokenDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid for (days, 1 to 366)'**
+  String get saTokenDays;
+
+  /// No description provided for @saTokenCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create token'**
+  String get saTokenCreate;
+
+  /// No description provided for @saTokenShownOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the token now and store it in the tool\'s secret store. It is shown only this once.'**
+  String get saTokenShownOnce;
+
+  /// No description provided for @saCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get saCopy;
+
+  /// No description provided for @saCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get saCopied;
+
+  /// No description provided for @saRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke'**
+  String get saRevoke;
+
+  /// No description provided for @saRevokeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke this token? The tool that uses it can no longer sign in.'**
+  String get saRevokeConfirm;
+
+  /// No description provided for @saNoTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'No tokens: this account cannot sign in yet.'**
+  String get saNoTokens;
+
+  /// No description provided for @saTokenExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'expires {date}'**
+  String saTokenExpires(String date);
+
+  /// No description provided for @saTokenExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'expired {date}'**
+  String saTokenExpired(String date);
+
+  /// No description provided for @saTokenRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'revoked {date}'**
+  String saTokenRevoked(String date);
+
+  /// No description provided for @saTokenLastUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'last used {date}'**
+  String saTokenLastUsed(String date);
+
+  /// No description provided for @saTokenNeverUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'never used'**
+  String get saTokenNeverUsed;
 }
 
 class _AppLocalizationsDelegate
