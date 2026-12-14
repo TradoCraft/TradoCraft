@@ -271,7 +271,7 @@ struct DocumentEditor {
     editable: Signal<bool>,
 }
 
-/// Whether the definition reads purchase prices (`catalog.purchase_prices`, ADR 0110).
+/// Whether the definition reads purchase prices (`catalog.purchase_prices`, ADR 0111).
 fn reads_purchase_prices(doc: &Value) -> bool {
     doc["catalog"]["purchase_prices"] == Value::Bool(true)
 }

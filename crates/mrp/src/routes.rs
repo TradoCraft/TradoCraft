@@ -365,7 +365,7 @@ async fn convert_proposal(
         .bind(p.product_id)
         .fetch_optional(&mut *tx)
         .await?;
-        // The supplier's price for this quantity today, after its discount (ADR 0110); without
+        // The supplier's price for this quantity today, after its discount (ADR 0111); without
         // one, the standard cost.
         let quote = tradocraft_purchasing::supplier_prices::quote(
             &mut tx,

@@ -53,8 +53,8 @@ fn validate(input: &ProductFamilyInput) -> AppResult<()> {
 }
 
 /// Saves a family by its code: creates it, changes the name and state of the stored one, or
-/// leaves it alone when nothing differs. For the pack loader (ADR 0112); needs `products.write`.
-/// Every family as a pack states it, by code, for exporting an installation (ADR 0112).
+/// leaves it alone when nothing differs. For the pack loader (ADR 0113); needs `products.write`.
+/// Every family as a pack states it, by code, for exporting an installation (ADR 0113).
 /// Retired families are included: `active: false` is how a pack retires one.
 pub async fn export_all(
     conn: &mut sqlx::PgConnection,

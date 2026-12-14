@@ -1,4 +1,4 @@
-# 0110 — Supplier catalogues: dated price breaks, price flags, specifications and their import
+# 0111 — Supplier catalogues: dated price breaks, price flags, specifications and their import
 
 **Status:** Accepted and implemented (extends [ADR 0031](0031-purchasing.md), [ADR 0034](0034-configurators.md),
 [ADR 0067](0067-data-import-framework.md) and [ADR 0100](0100-import-translations-zone-prices-price-list-items.md))
@@ -243,10 +243,10 @@ hierarchy, so there is nothing to inherit. Deleting a family or a supplier delet
 1. More on sales prices from supplier prices (section 6 has the markup per zone, supplier and
    product family): a standard cost from a supplier price, and sales prices in formulas.
 2. Alternative solutions in a configurator: several candidate line trees with a score and a
-   recommended one. Decided in [ADR 0111](0111-configurator-alternative-solutions.md).
+   recommended one. Decided in [ADR 0112](0112-configurator-alternative-solutions.md).
 3. A repeatable loader for an integrator's pack (definitions, attribute definitions, mappings):
-   decided in [ADR 0112](0112-integrator-packs.md). Machine sign-in for external tools:
-   decided in [ADR 0113](0113-service-accounts-and-access-keys.md).
+   decided in [ADR 0113](0113-integrator-packs.md). Machine sign-in for external tools:
+   decided in [ADR 0114](0114-service-accounts-and-access-keys.md).
 4. Replacing the bell motor derivation of ADR 0068 (`configurator::motor`, the seeding migration
    and the tower import) by a generic rule whose tables an integrator supplies.
 

@@ -57,7 +57,7 @@ fn definition_errors(errors: &[DefinitionError]) -> AppError {
 }
 
 /// A definition that reads purchase prices shows them to everyone who evaluates it, so only
-/// someone who may see them can save or activate it (ADR 0110).
+/// someone who may see them can save or activate it (ADR 0111).
 fn require_catalog_access(user: &CurrentUser, def: &Definition) -> AppResult<()> {
     if def.catalog.purchase_prices {
         user.require(Permission::PurchasingRead)?;
@@ -459,7 +459,7 @@ async fn import_model(
 }
 
 /// The active revision of every configurator in use as an export, by code, for exporting an
-/// installation as a pack (ADR 0112). A configurator without an active revision, or one that is
+/// installation as a pack (ADR 0113). A configurator without an active revision, or one that is
 /// switched off, is left out: a pack installs active revisions and cannot say "off". A
 /// definition that reads purchase prices needs `purchasing.read`, as it does when it is loaded.
 pub async fn active_exports(
@@ -498,7 +498,7 @@ pub async fn active_exports(
 }
 
 /// Installs an export as the active revision of its configurator, for the pack loader
-/// (ADR 0112): a new configurator is created and activated; an existing one gets the name,
+/// (ADR 0113): a new configurator is created and activated; an existing one gets the name,
 /// description and translations of the export and, when its active definition differs, a new
 /// active revision. Nothing is written when all of it is already in place. The definition must
 /// be valid, and a configurator with a draft revision is refused (409) rather than overwritten.

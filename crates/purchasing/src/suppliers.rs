@@ -28,7 +28,7 @@ pub struct Supplier {
     pub tax_id: String,
     pub active: bool,
     pub notes: String,
-    /// The discount the company receives on this supplier's list prices (ADR 0110).
+    /// The discount the company receives on this supplier's list prices (ADR 0111).
     #[schema(value_type = String)]
     pub discount_percent: Decimal,
     /// ISO weekdays (1 = Monday .. 7 = Sunday) on which orders can be placed.

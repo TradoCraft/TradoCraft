@@ -57,7 +57,7 @@ Future<Uint8List> previewTemplate(
   return Uint8List.fromList(res.data ?? const []);
 }
 
-/// Administration, tab "Document templates" (ADR 0114, `imports.admin`): see which templates the
+/// Administration, tab "Document templates" (ADR 0115, `imports.admin`): see which templates the
 /// company has of its own, edit the Typst source of one, store it, or return to the shipped
 /// template.
 class DocumentTemplatesPage extends ConsumerStatefulWidget {

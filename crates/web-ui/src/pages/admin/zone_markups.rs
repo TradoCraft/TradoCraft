@@ -1,5 +1,5 @@
 //! Administration, section "Price zones": the percentages a zone adds to supplier prices, the
-//! zone prices they give, and storing them (ADR 0110, section 6).
+//! zone prices they give, and storing them (ADR 0111, section 6).
 
 use std::str::FromStr;
 

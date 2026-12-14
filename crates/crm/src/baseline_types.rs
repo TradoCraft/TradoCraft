@@ -317,7 +317,7 @@ fn checked_code(code: &str) -> AppResult<String> {
 }
 
 /// Every type of the company as a pack states it, by code, for exporting an installation
-/// (ADR 0112). Retired types are included with `active: false`.
+/// (ADR 0113). Retired types are included with `active: false`.
 pub async fn export_all(
     conn: &mut PgConnection,
     user: &CurrentUser,
@@ -332,7 +332,7 @@ pub async fn export_all(
     .await?)
 }
 
-/// Creates the type with this code or brings it to the input, for the pack loader (ADR 0112);
+/// Creates the type with this code or brings it to the input, for the pack loader (ADR 0113);
 /// nothing is written when it is already so. `coming` are the codes of the other types of the
 /// pack, which may be named as parents before they exist.
 pub async fn upsert(

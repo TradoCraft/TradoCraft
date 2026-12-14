@@ -372,7 +372,7 @@ async fn list_product_suppliers(
     Ok(Json(list))
 }
 
-// ---------------- Supplier prices (ADR 0110) ----------------
+// ---------------- Supplier prices (ADR 0111) ----------------
 
 #[utoipa::path(
     get,

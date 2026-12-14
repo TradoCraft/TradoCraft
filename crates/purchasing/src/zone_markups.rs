@@ -1,4 +1,4 @@
-//! Sales prices from supplier catalogues (ADR 0110, section 6).
+//! Sales prices from supplier catalogues (ADR 0111, section 6).
 //!
 //! Per price zone an administrator sets the percentage added to a supplier's net price: one
 //! markup for every supplier and, where needed, others for a single supplier, for a product
@@ -363,7 +363,7 @@ pub async fn put(
     Ok(after)
 }
 
-/// Brings the markups of a zone to the input, for the pack loader (ADR 0112): nothing is
+/// Brings the markups of a zone to the input, for the pack loader (ADR 0113): nothing is
 /// written when they are already so, whatever the order they are listed in.
 pub async fn upsert(
     conn: &mut PgConnection,

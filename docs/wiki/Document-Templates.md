@@ -23,7 +23,7 @@ There are two ways to change a template. **Per company, through the API or a pac
 
 ## A company's own template
 
-A company can have its own source for any of the eight templates ([ADR 0114](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0114-company-document-templates.md)). It is kept in the database and used for that company's documents in place of the file, by the API and the worker alike, from the next document on. No mount, no restart. Changing it needs the permission `imports.admin` (roles Administrator and Deployer).
+A company can have its own source for any of the eight templates ([ADR 0115](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0115-company-document-templates.md)). It is kept in the database and used for that company's documents in place of the file, by the API and the worker alike, from the next document on. No mount, no restart. Changing it needs the permission `imports.admin` (roles Administrator and Deployer).
 
 **On screen.** Open **Administration → Document templates**, in the app or the web interface. The list shows for each document whether the shipped template or the company's own is in use.
 

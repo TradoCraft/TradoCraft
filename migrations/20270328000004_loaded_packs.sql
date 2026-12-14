@@ -1,4 +1,4 @@
--- Integrator packs (ADR 0112): which pack was loaded into a company last, in which version, by
+-- Integrator packs (ADR 0113): which pack was loaded into a company last, in which version, by
 -- whom, and what the load changed. One row per pack code; every load is also in the audit trail.
 CREATE TABLE core.loaded_packs (
     id         uuid PRIMARY KEY,

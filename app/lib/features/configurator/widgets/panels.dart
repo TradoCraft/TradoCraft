@@ -7,7 +7,7 @@ import '../../../shared/format.dart';
 import '../definition.dart';
 import '../runner_state.dart';
 
-/// The alternative solutions of an evaluation (ADR 0111): one chip each with its score, the
+/// The alternative solutions of an evaluation (ADR 0112): one chip each with its score, the
 /// recommended one marked, the one in use selected. A solution that does not fit the inputs can
 /// not be chosen.
 class SolutionsBar extends StatelessWidget {

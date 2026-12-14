@@ -1,4 +1,4 @@
--- Markups per product family (ADR 0110, section 6): a markup row can name a product family, with
+-- Markups per product family (ADR 0111, section 6): a markup row can name a product family, with
 -- or without a supplier. For a product the most specific row counts: its family at its supplier,
 -- its family, its supplier, then the zone's markup for every supplier.
 ALTER TABLE pricing.zone_supplier_markups

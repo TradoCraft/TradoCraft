@@ -1,4 +1,4 @@
-//! Machine sign-in (ADR 0113): an administrator creates a service account with roles and gives
+//! Machine sign-in (ADR 0114): an administrator creates a service account with roles and gives
 //! it an access key; a tool that sends the key acts with those roles in that company until the
 //! key expires, is revoked, or the account is deactivated.
 

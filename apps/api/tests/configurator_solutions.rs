@@ -1,4 +1,4 @@
-//! Alternative solutions in a configurator (ADR 0111): every solution is evaluated with the same
+//! Alternative solutions in a configurator (ADR 0112): every solution is evaluated with the same
 //! inputs, the best applicable one is recommended, the user may choose another, and the
 //! quotation gets the lines of the chosen one.
 

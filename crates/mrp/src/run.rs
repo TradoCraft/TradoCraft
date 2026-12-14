@@ -707,7 +707,7 @@ async fn calculate(
             floor,
             reorder_max: info.reorder_max,
             lead_days: i64::from(lead.max(0)),
-            // The supplier's order multiple wins when it has one (ADR 0110); else the product's.
+            // The supplier's order multiple wins when it has one (ADR 0111); else the product's.
             multiple: preferred
                 .get(&info.id)
                 .and_then(|p| p.order_multiple)

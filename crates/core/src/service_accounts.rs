@@ -1,4 +1,4 @@
-//! Machine sign-in (ADR 0113): service accounts and their access keys. A service account is a
+//! Machine sign-in (ADR 0114): service accounts and their access keys. A service account is a
 //! user of one company that no person signs in as; an external tool sends one of its keys as
 //! `Authorization: Bearer tcs_...` and then acts with the roles of the account. Everything here
 //! needs `users.admin`, which a service account never has, whatever its roles.

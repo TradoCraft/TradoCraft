@@ -110,7 +110,7 @@ pub trait TypeEnv {
     fn closed(&self) -> bool {
         true
     }
-    /// Whether the supply records of products carry purchase prices (ADR 0110).
+    /// Whether the supply records of products carry purchase prices (ADR 0111).
     fn purchase_prices(&self) -> bool {
         false
     }
@@ -137,7 +137,7 @@ impl TypeEnv for OpenEnv {
 /// The fields of a supply record that only a definition with `catalog.purchase_prices` reads.
 pub const PRICE_FIELDS: [&str; 3] = ["list_price", "net_price", "currency"];
 
-/// A product's `supply` record: the terms of one supplier (ADR 0110).
+/// A product's `supply` record: the terms of one supplier (ADR 0111).
 pub fn supply_type(purchase_prices: bool) -> Type {
     let mut m = BTreeMap::new();
     m.insert("supplier".into(), Type::Str);

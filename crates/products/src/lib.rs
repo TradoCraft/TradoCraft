@@ -1180,7 +1180,7 @@ impl PriceZoneInput {
 }
 
 /// Every price zone of the company as a pack states it, by code, for exporting an installation
-/// (ADR 0112).
+/// (ADR 0113).
 pub async fn export_price_zones(
     conn: &mut sqlx::PgConnection,
     user: &CurrentUser,
@@ -1200,7 +1200,7 @@ pub async fn export_price_zones(
 }
 
 /// Creates the price zone with this code or brings it to the input, for the pack loader
-/// (ADR 0112); nothing is written when it is already so.
+/// (ADR 0113); nothing is written when it is already so.
 pub async fn upsert_price_zone(
     conn: &mut sqlx::PgConnection,
     user: &CurrentUser,

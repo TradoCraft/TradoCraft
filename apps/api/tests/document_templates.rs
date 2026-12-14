@@ -1,4 +1,4 @@
-//! A company's own document templates (ADR 0114): stored in the database, used by the renderer
+//! A company's own document templates (ADR 0115): stored in the database, used by the renderer
 //! instead of the shipped file, carried by packs and removed to go back to the shipped template.
 
 mod common;

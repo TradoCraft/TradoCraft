@@ -46059,7 +46059,7 @@
               "string",
               "null"
             ],
-            "description": "The solution the values, lines and issues above are of, when the definition has\nalternative solutions (ADR 0111)."
+            "description": "The solution the values, lines and issues above are of, when the definition has\nalternative solutions (ADR 0112)."
           },
           "solutions": {
             "type": "array",
@@ -48171,7 +48171,7 @@
               "string",
               "null"
             ],
-            "description": "The solution chosen among the definition's alternatives (ADR 0111); none: the\nrecommended one."
+            "description": "The solution chosen among the definition's alternatives (ADR 0112); none: the\nrecommended one."
           }
         }
       },
@@ -53091,7 +53091,7 @@
       },
       "PackDocumentTemplate": {
         "type": "object",
-        "description": "A company's own source for a document template (ADR 0114), as a pack states it.",
+        "description": "A company's own source for a document template (ADR 0115), as a pack states it.",
         "required": [
           "name",
           "lines"
@@ -53321,7 +53321,7 @@
       },
       "PackZoneMarkups": {
         "type": "object",
-        "description": "The percentages one price zone adds to supplier prices (ADR 0110, section 6). The pack\nstates all of them: a markup of the zone that is not listed is removed.",
+        "description": "The percentages one price zone adds to supplier prices (ADR 0111, section 6). The pack\nstates all of them: a markup of the zone that is not listed is removed.",
         "required": [
           "zone"
         ],
@@ -63311,7 +63311,7 @@
       },
       "SetSupplierProductInput": {
         "type": "object",
-        "description": "Payload to create or replace a supplier product. The fields of ADR 0110 (`order_multiple`,\nthe three price flags, `url`) keep their stored value when omitted, so a client that does not\nknow them changes nothing.",
+        "description": "Payload to create or replace a supplier product. The fields of ADR 0111 (`order_multiple`,\nthe three price flags, `url`) keep their stored value when omitted, so a client that does not\nknow them changes nothing.",
         "properties": {
           "currency": {
             "type": [
@@ -63889,7 +63889,7 @@
       },
       "SolutionResult": {
         "type": "object",
-        "description": "One alternative solution, evaluated with the same inputs (ADR 0111).",
+        "description": "One alternative solution, evaluated with the same inputs (ADR 0112).",
         "required": [
           "id",
           "label",
@@ -64521,7 +64521,7 @@
           },
           "discount_percent": {
             "type": "string",
-            "description": "The discount the company receives on this supplier's list prices (ADR 0110)."
+            "description": "The discount the company receives on this supplier's list prices (ADR 0111)."
           },
           "email": {
             "type": "string"
@@ -64627,7 +64627,7 @@
       },
       "SupplierProduct": {
         "type": "object",
-        "description": "A product as a supplier offers it: the supplier's code and name for it and the terms of\nbuying it (ADR 0110). Its list prices are dated price sets, see [`crate::supplier_prices`].",
+        "description": "A product as a supplier offers it: the supplier's code and name for it and the terms of\nbuying it (ADR 0111). Its list prices are dated price sets, see [`crate::supplier_prices`].",
         "required": [
           "id",
           "company_id",

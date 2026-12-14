@@ -1,12 +1,12 @@
-# 0113 — Machine sign-in: service accounts and access keys
+# 0114 — Machine sign-in: service accounts and access keys
 
 **Status:** Accepted and implemented (extends [ADR 0004](0004-authentication.md); the open part
-of item 3 of [ADR 0110](0110-supplier-catalogues.md) and item 1 of
-[ADR 0112](0112-integrator-packs.md))
+of item 3 of [ADR 0111](0111-supplier-catalogues.md) and item 1 of
+[ADR 0113](0113-integrator-packs.md))
 
 **Context.** Staff sign in through an identity provider (ADR 0004, 0053, 0055): a person, a
 browser, often a second factor. A tool has none of these: the script that loads an integrator's
-pack (ADR 0112), a nightly price import, a configurator that pushes quotations (ADR 0033, which
+pack (ADR 0113), a nightly price import, a configurator that pushes quotations (ADR 0033, which
 already has the role `integration` and assumed a service account). Until now such a tool had to
 borrow the token of a person, which expires within the hour, ties the tool to somebody's
 employment and writes that person's name in the audit trail. Client-credential tokens of the
@@ -46,8 +46,8 @@ installation should be able to give a tool access by itself.
    configured quotations, and `deployer` brings an installation's configuration in. The deployer
    has `imports.admin`, `products.read`, `products.write`, `prices.write`,
    `configurator.design`, `configurator.use` and `purchasing.read`: enough to load a pack
-   (ADR 0112), to import the product catalogue, and to install a configurator that reads
-   purchase prices (ADR 0110), and nothing of customers, documents, stock or the
+   (ADR 0113), to import the product catalogue, and to install a configurator that reads
+   purchase prices (ADR 0111), and nothing of customers, documents, stock or the
    administration. `prices.write` came with price zones and their markups in packs; it also
    lets the account change price lists, which is the same kind of master data. Whatever the
    roles, `admin` included, a request signed in with an access key never has `users.admin` or

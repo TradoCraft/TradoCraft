@@ -1,4 +1,4 @@
-//! A company's own document templates (ADR 0114): the Typst source that replaces a shipped
+//! A company's own document templates (ADR 0115): the Typst source that replaces a shipped
 //! template for this company. They are deployed configuration, like packs, which carry them:
 //! reading and changing them needs `imports.admin`.
 

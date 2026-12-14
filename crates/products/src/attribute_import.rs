@@ -1,4 +1,4 @@
-//! Product attributes as columns of the products import (ADR 0110, section 3): the keyed family
+//! Product attributes as columns of the products import (ADR 0111, section 3): the keyed family
 //! `attr_<key>`, one column per attribute definition of scope `product`.
 //!
 //! The definition gives the kind and the unit and checks the value as the attribute editor does.

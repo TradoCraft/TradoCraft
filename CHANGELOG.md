@@ -13,38 +13,38 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 ## [Unreleased]
 
 ### Added
-- Supplier catalogues (ADR 0110): list prices of a supplier product are dated price sets with quantity
+- Supplier catalogues (ADR 0111): list prices of a supplier product are dated price sets with quantity
   breaks (`GET`/`PUT /suppliers/{id}/products/{product_id}/prices`, `DELETE .../prices/{valid_from}`), and
   `GET .../price` answers what a quantity costs on a date, before and after the supplier's discount.
 - Suppliers have a `discount_percent`; supplier products have an order multiple, a link to the supplier's
   page, and the flags `price_on_request`, `price_is_indicative` and `non_discountable`.
 - Imports `supplier_products` and `supplier_prices`. Both can name a product by the supplier's own code
   (`product_code_type` = `supplier`). The `suppliers` import has a `discount_percent` column.
-- Zone prices from supplier prices (ADR 0110): per price zone an administrator sets the percentage added
+- Zone prices from supplier prices (ADR 0111): per price zone an administrator sets the percentage added
   to the net price of each product's preferred supplier, for every supplier or per supplier
   (`GET`/`PUT /price-zones/{id}/supplier-markups`). `GET /price-zones/{id}/supplier-price-proposal` shows
   the resulting zone prices and `POST` stores them as dated zone prices. Web app and Flutter app:
   **Admin**, **Price zones**, **Supplier markups**. A markup can also be set per product family, for
   every supplier or for one (`families`); a family's markup comes before a supplier's.
-- Supplier price screens (ADR 0110): in the Flutter app and the web app a supplier product shows its dated
+- Supplier price screens (ADR 0111): in the Flutter app and the web app a supplier product shows its dated
   price sets with quantity breaks and the set in effect; new sets are added and planned ones edited or
   deleted. The supplier product form has the order multiple, the link and the three price flags.
-- Product attributes are columns of the `products` import and export (ADR 0110): `attr_<key>` for every
+- Product attributes are columns of the `products` import and export (ADR 0111): `attr_<key>` for every
   attribute definition of scope `product`, read as the definition says (a range as `min..max`). The mapping
   screens of the web app and the Flutter app offer each defined attribute as a field. For this an import
   entity can have keyed column families, and `GET /imports/entities` lists their keys (`families`).
-- Supply terms in configurators (ADR 0110): formulas and product filters read who supplies a product and
+- Supply terms in configurators (ADR 0111): formulas and product filters read who supplies a product and
   on which terms, `product(code).supply.lead_time_days`, `p.supply.moq`, and `product(code).suppliers` for
   every supplier. Purchase prices (`list_price`, `net_price`, `currency`) are only there for a definition
   with `"catalog": {"purchase_prices": true}`; storing or activating one needs `purchasing.read` as well as
   `configurator.design`. The builders have a switch for it, and the Flutter formula editor suggests the
   fields of a product and its supply record.
-- Alternative solutions in configurators (ADR 0111): a definition can list `solutions`, each with a
+- Alternative solutions in configurators (ADR 0112): a definition can list `solutions`, each with a
   condition and a score. Every solution is evaluated with the same inputs (formulas read its id as
   `solution`), the best applicable one is recommended, and the user can choose another, which is saved
   with the configuration and decides the quotation lines. The evaluation lists every solution with its
   lines. The runners show the choice; the Flutter builder edits solutions on its General tab.
-- Integrator packs (ADR 0112): `POST /packs/load` takes one JSON document (`tradocraft.pack`) with product
+- Integrator packs (ADR 0113): `POST /packs/load` takes one JSON document (`tradocraft.pack`) with product
   families, attribute definitions, import mappings and configurator exports and brings the company to that
   state: missing items are created, different ones updated, equal ones left alone, so the same pack can be
   loaded again and again. A load is all or nothing; `dry_run=true` reports what it would do for every item.
@@ -56,7 +56,7 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   Packs also carry price zones (`price_zones`), the markups of a zone on supplier prices (`zone_markups`,
   with suppliers and families by code), site baseline item types (`baseline_item_types`) and match rules
   (`match_rules`); the export writes them too.
-- Document templates of a company (ADR 0114): a company can have its own Typst source for each document
+- Document templates of a company (ADR 0115): a company can have its own Typst source for each document
   template, kept in the database and used for its documents by the API and the worker without a mounted
   folder or a restart (`GET /document-templates`, `GET`/`PUT`/`DELETE /document-templates/{name}`, permission
   `imports.admin`). A pack carries them in `document_templates`, each with its name and its source as
@@ -66,7 +66,7 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   **Preview** on that screen (`POST /document-templates/{name}/preview`) makes a PDF of a sample document
   with the source in the editor before anything is stored; the sample data of each document is in
   `crates/documents/samples/`.
-- Machine sign-in (ADR 0113): an administrator creates service accounts with roles and gives them access
+- Machine sign-in (ADR 0114): an administrator creates service accounts with roles and gives them access
   keys (`/admin/service-accounts`, section *Service accounts* under Administration in the app and the web UI). A tool sends
   `Authorization: Bearer tcs_…` and acts as that account in its company; the audit trail names the account.
   Access keys are stored as a hash, shown once, expire after 1 to 366 days and can be revoked. Whatever its

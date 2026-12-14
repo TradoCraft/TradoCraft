@@ -1,4 +1,4 @@
-//! Zone prices from supplier prices (ADR 0110, section 6): markups per price zone and supplier,
+//! Zone prices from supplier prices (ADR 0111, section 6): markups per price zone and supplier,
 //! the proposal they give from the preferred supplier's net price, and applying it.
 
 mod common;

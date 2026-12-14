@@ -8,7 +8,7 @@ import '../../shared/app_icons.dart';
 import '../../shared/format.dart';
 import '../purchasing/supplier_price_sets_dialog.dart' show isoDay;
 
-/// Shows what [zone] adds to supplier prices (ADR 0110): the percentage for every supplier and
+/// Shows what [zone] adds to supplier prices (ADR 0111): the percentage for every supplier and
 /// per supplier, the zone prices they give, and stores those as dated zone prices.
 Future<void> showZoneMarkupsDialog(BuildContext context, PriceZone zone) =>
     showDialog<void>(

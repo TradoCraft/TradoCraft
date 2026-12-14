@@ -316,7 +316,7 @@ async fn replace_rule(
 }
 
 /// Every rule of the company as a pack states it, by name, for exporting an installation
-/// (ADR 0112).
+/// (ADR 0113).
 pub async fn export_all(
     conn: &mut PgConnection,
     user: &CurrentUser,
@@ -339,7 +339,7 @@ pub async fn export_all(
     Ok(rules)
 }
 
-/// Creates the rule with this name or brings it to the input, for the pack loader (ADR 0112);
+/// Creates the rule with this name or brings it to the input, for the pack loader (ADR 0113);
 /// nothing is written when it is already so.
 pub async fn upsert(
     conn: &mut PgConnection,

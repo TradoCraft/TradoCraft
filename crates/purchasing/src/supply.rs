@@ -1,4 +1,4 @@
-//! The supply terms of products for the configurator catalogue (ADR 0110, section 4): who
+//! The supply terms of products for the configurator catalogue (ADR 0111, section 4): who
 //! supplies each product and on which terms, with the purchase price only when asked for.
 
 use std::collections::HashMap;

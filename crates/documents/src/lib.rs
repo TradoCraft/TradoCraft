@@ -1,7 +1,7 @@
 //! PDF rendering with Typst.
 //!
 //! Templates live in `templates/*.typ` and read their data from `data.json`. A company may
-//! have its own source for a template in the database, which then replaces the file (ADR 0114).
+//! have its own source for a template in the database, which then replaces the file (ADR 0115).
 //! The API formats every amount itself (Belgian notation), so templates only
 //! lay out text and never calculate.
 

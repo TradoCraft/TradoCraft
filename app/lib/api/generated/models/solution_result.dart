@@ -9,7 +9,7 @@ import 'line.dart';
 
 part 'solution_result.g.dart';
 
-/// One alternative solution, evaluated with the same inputs (ADR 0111).
+/// One alternative solution, evaluated with the same inputs (ADR 0112).
 @JsonSerializable()
 class SolutionResult {
   const SolutionResult({

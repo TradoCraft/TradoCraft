@@ -1,4 +1,4 @@
-//! Administration, section "Packs" (ADR 0112): choose an integrator's pack file, see what a load
+//! Administration, section "Packs" (ADR 0113): choose an integrator's pack file, see what a load
 //! would do, load it, and see which packs the company holds. Mirrors `packs_page.dart`.
 
 use chrono::{DateTime, Utc};

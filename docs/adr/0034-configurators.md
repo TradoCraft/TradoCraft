@@ -118,7 +118,7 @@ Saved configurations become quotations through `tradocraft_sales::configured::im
   names in that language where a translation exists, else the base name.
 * The catalogue snapshot (codes, names, families, active flags, typed attributes) comes from
   `tradocraft_products::attributes::catalog_snapshot`, with the supply terms of
-  each product since [ADR 0110](0110-supplier-catalogues.md).
+  each product since [ADR 0111](0111-supplier-catalogues.md).
 
 ### 4. Formula language
 

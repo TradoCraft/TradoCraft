@@ -1,4 +1,4 @@
-//! Supplier catalogues (ADR 0110): dated price sets with quantity breaks, the supplier's discount
+//! Supplier catalogues (ADR 0111): dated price sets with quantity breaks, the supplier's discount
 //! and price flags, and the imports of supplier products and supplier prices.
 
 mod common;

@@ -1,4 +1,4 @@
-//! Integrator packs (ADR 0112): one document with product families, attribute definitions, import
+//! Integrator packs (ADR 0113): one document with product families, attribute definitions, import
 //! mappings and configurators; loading it twice changes nothing, a changed pack updates only what
 //! differs, and one refused item stops the whole load.
 

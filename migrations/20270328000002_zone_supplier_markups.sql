@@ -1,4 +1,4 @@
--- Sales prices from supplier catalogues (ADR 0110, section 6): per price zone, the percentage
+-- Sales prices from supplier catalogues (ADR 0111, section 6): per price zone, the percentage
 -- added to a supplier's net price. The row without a supplier is the zone's markup for every
 -- supplier; a row with a supplier replaces it for that supplier.
 CREATE TABLE pricing.zone_supplier_markups (

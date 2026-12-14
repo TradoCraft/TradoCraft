@@ -170,7 +170,7 @@ class DefinitionDraft {
   List<Json> validations() => jsonList(json, 'validations');
   List<Json> sections() => jsonList(json, 'sections');
 
-  /// The alternative solutions (ADR 0111).
+  /// The alternative solutions (ADR 0112).
   List<Json> solutions() => jsonList(json, 'solutions');
 
   /// Whether the supply records of products carry purchase prices (`catalog.purchase_prices`).
