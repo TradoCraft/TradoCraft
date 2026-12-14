@@ -78,7 +78,8 @@ integrator's configuration; it has to offer one way to load it.
 
 7. **Permissions.** Loading needs `imports.admin`, plus what the parts need: `products.write`
    for families and attribute definitions, `configurator.design` for configurators, and
-   `purchasing.read` for a definition that reads purchase prices (ADR 0112, section 4).
+   `purchasing.read` for a definition that reads purchase prices (ADR 0112, section 4). The role
+   `deployer` ([ADR 0115](0115-service-accounts-and-access-keys.md)) has exactly these.
 
 8. **What was loaded.** `core.loaded_packs` keeps one row per company and pack code: name,
    version, the counts of the last load, who and when. `GET /packs` lists them. Every load that

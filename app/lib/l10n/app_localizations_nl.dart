@@ -7479,6 +7479,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get userRoleFinance => 'Financiën';
 
   @override
+  String get userRoleDeployer => 'Uitrol';
+
+  @override
   String get moduleFinance => 'Financiën';
 
   @override

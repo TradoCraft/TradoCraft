@@ -55,6 +55,10 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `Authorization: Bearer tcs_…` and acts as that account in its company; the audit trail names the account.
   Access keys are stored as a hash, shown once, expire after 1 to 366 days and can be revoked. Whatever its
   roles, a service account cannot administer users, access keys or identity providers.
+- Role `deployer` for service accounts that bring configuration in: it loads packs, imports the product
+  catalogue and installs configurators (`imports.admin`, `products.read`, `products.write`,
+  `configurator.design`, `configurator.use`, `purchasing.read`) and has no access to customers, sales,
+  stock or the administration. Loading a pack no longer needs an account with the Administrator role.
 - An import entity can have optional key columns: part of a record's identity, but not required in a file.
 
 ### Changed

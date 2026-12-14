@@ -6934,6 +6934,9 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get userRoleFinance => _m('userRoleFinance', const {}) ?? this.base.userRoleFinance;
 
   @override
+  String get userRoleDeployer => _m('userRoleDeployer', const {}) ?? this.base.userRoleDeployer;
+
+  @override
   String get moduleFinance => _m('moduleFinance', const {}) ?? this.base.moduleFinance;
 
   @override
@@ -13878,6 +13881,7 @@ const runtimeMessageKeys = <String>[
   'finSettingsHelp',
   'finCreateInvoice',
   'userRoleFinance',
+  'userRoleDeployer',
   'moduleFinance',
   'productionDivisionMembers',
   'productionDivisionNoMembers',

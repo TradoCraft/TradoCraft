@@ -42,11 +42,16 @@ installation should be able to give a tool access by itself.
    is still in use. Unknown, revoked and expired keys answer 401; a deactivated account 403.
 
 5. **Roles as for a person, minus the keys to the house.** An administrator gives the account
-   any of the existing roles, including `admin` (loading a pack needs `imports.admin`, which only
-   that role has). Whatever the roles, a request signed in with a key never has `users.admin`
-   or `identity.admin`: a machine cannot create users, service accounts or keys, change roles,
-   or change who may sign in. A leaked key therefore cannot be turned into a lasting one.
-   The module switches of the company apply as for everyone.
+   any of the existing roles. Two are made for machines: `integration` (ADR 0033) pushes in
+   configured quotations, and `deployer` brings an installation's configuration in. The deployer
+   has `imports.admin`, `products.read`, `products.write`, `configurator.design`,
+   `configurator.use` and `purchasing.read`: enough to load a pack (ADR 0114), to import the
+   product catalogue, and to install a configurator that reads purchase prices (ADR 0112), and
+   nothing of customers, documents, stock, sales prices or the administration. Whatever the
+   roles, `admin` included, a request signed in with an access key never has `users.admin` or
+   `identity.admin`: a machine cannot create users, service accounts or keys, change roles, or
+   change who may sign in. A leaked key therefore cannot be turned into a lasting one. The
+   module switches of the company apply as for everyone.
 
 6. **Administration.** `users.admin` manages service accounts:
    `GET`/`POST /admin/service-accounts`, `PUT /admin/service-accounts/{id}` (name, roles,
@@ -67,8 +72,9 @@ installation should be able to give a tool access by itself.
 
 **Not decided here.**
 
-1. Narrower permissions for one key than the roles of its account (scopes), and roles made
-   for typical tools; today the granularity is the existing roles.
+1. Narrower permissions for one key than the roles of its account (scopes), and more roles made
+   for typical tools (a nightly supplier price import, for example, needs purchasing rights the
+   deployer does not have).
 2. A reminder before a key expires, and a limit on the source address of a key.
 3. A screen in the web UI; the endpoints and the Flutter tab exist.
 4. Client-credential tokens of an identity provider as a second way for a machine to sign in.

@@ -13404,6 +13404,12 @@ abstract class AppLocalizations {
   /// **'Finance'**
   String get userRoleFinance;
 
+  /// No description provided for @userRoleDeployer.
+  ///
+  /// In en, this message translates to:
+  /// **'Deployer'**
+  String get userRoleDeployer;
+
   /// No description provided for @moduleFinance.
   ///
   /// In en, this message translates to:

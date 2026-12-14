@@ -7479,6 +7479,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get userRoleFinance => 'Finanzas';
 
   @override
+  String get userRoleDeployer => 'Despliegue';
+
+  @override
   String get moduleFinance => 'Finanzas';
 
   @override

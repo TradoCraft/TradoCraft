@@ -22,8 +22,8 @@ In the Flutter app: Administration, tabs **Users** and **Modules**.
 
 ## Roles that exist
 
-The user editor lists these. In the web app the first thirteen have friendly names; the last four
-(marked *) are shown by their code. The same applies to the modules Purchasing, Configurator and
+The user editor lists these. Most have friendly names; the four marked * are shown by their
+code. The same applies to the modules Purchasing, Configurator and
 Reports in the module lists: the web app shows their codes (`purchasing`, `configurator`, `reports`).
 
 | Role (code) | Meant for |
@@ -45,6 +45,7 @@ Reports in the module lists: the web app shows their codes (`purchasing`, `confi
 | Goods in (`goods_in`) * | The receiving dock: registers and photographs incoming parcels. |
 | Repair intake (`repair_intake`) * | Opens parcels, matches announced repairs, routes repairs to departments. |
 | Integration (`integration`) * | A service account for another system that pushes in configured quotations. It cannot edit quotations by hand. |
+| Deployer (`deployer`) | A service account that brings configuration in: loads packs, imports the product catalogue, installs configurators. No customers, sales, stock or administration. |
 
 Permissions are checked in code; the exact mapping is `role_grants` in
 [`crates/core/src/auth.rs`](https://github.com/TradoCraft/TradoCraft/blob/main/crates/core/src/auth.rs)
@@ -118,7 +119,7 @@ are not touched. The server refuses deactivating yourself or the last active adm
 A service account is a sign-in for a tool, not for a person: a script that loads a pack, a nightly import, a program that sends in quotations. It has a name and roles, and it signs in with an access key instead of the identity provider. An access key is a long random password for a program. What the tool does appears in the audit trail under the name of the account.
 
 1. Open **Administration → Service accounts** in the app and choose **New service account**.
-2. Give it a name that says what it is for and only the roles the tool needs.
+2. Give it a name that says what it is for and only the roles the tool needs. For a tool that loads packs or imports the product catalogue that is **Deployer**; for a system that sends in configured quotations, `integration`.
 3. Choose **New access key**, say what the key is for and how many days it is valid (1 to 366).
 4. Copy the access key and put it in the secret store of the tool. It is shown only this once.
 

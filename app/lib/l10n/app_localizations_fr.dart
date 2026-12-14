@@ -7493,6 +7493,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get userRoleFinance => 'Finance';
 
   @override
+  String get userRoleDeployer => 'Déploiement';
+
+  @override
   String get moduleFinance => 'Finance';
 
   @override
