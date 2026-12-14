@@ -20620,6 +20620,82 @@
         }
       }
     },
+    "/api/v1/packs/export": {
+      "get": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "The configuration of the company as a pack file, to keep in a repository or to load into\nanother installation: every product family, attribute definition and saved import mapping,\nand the active revision of every configurator in use. Loading the file back into the same\ncompany changes nothing. The answer is indented JSON with the keys in a fixed order, so two\nexports can be compared line by line. Needs `imports.admin`, `products.read` and\n`configurator.design`, and `purchasing.read` when a configurator reads purchase prices.",
+        "operationId": "export_pack",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "description": "The code of the pack: lowercase letters, digits, `.`, `_` and `-`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "description": "The name of the pack; the code when absent.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "description": "The version of the pack; today's date (UTC, `2027-03-24`) when absent.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pack"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/packs/load": {
       "post": {
         "tags": [

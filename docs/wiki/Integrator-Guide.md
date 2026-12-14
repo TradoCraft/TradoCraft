@@ -49,6 +49,14 @@ From a script, for example your deployment pipeline:
 
 `$ACCESS_KEY` is the access key of a service account ([[Users-Roles-and-Modules]], section *Service accounts*) with the role **Deployer**, which is made for this: it may load packs and nothing of customers, sales or administration. Rehearse on a test environment first ([[Environments-and-Testing]]).
 
+To start a pack from an installation you configured by hand, or to move a configuration from a test environment to the live one, export it: **Administration → Packs → Export as a pack**, or
+
+```bash
+curl -sS --fail-with-body "$API/api/v1/packs/export?code=acme-drives&name=Acme%20drives&version=2027.03" -H "Authorization: Bearer $ACCESS_KEY" -o acme-pack.json
+```
+
+The file holds every product family, attribute definition and saved import mapping of the company and the active revision of every configurator in use. It is indented and always in the same order, so a second export shows up in your repository as a readable difference. Remove what does not belong to your pack before you commit it: the export takes everything, also what another pack or a colleague added. A configurator that is switched off or has no active revision is not exported.
+
 - Loading the same pack again changes nothing. A new version changes only what differs.
 - A configurator in a pack becomes the active revision. If somebody has a draft of that configurator open, the load is refused: activate or discard the draft first.
 - An item you remove from the pack stays in the installation. Set `"active": false` to retire a family or an attribute definition.

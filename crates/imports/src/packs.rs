@@ -6,6 +6,8 @@
 use std::collections::HashSet;
 
 use axum::extract::{Query, State};
+use axum::http::header;
+use axum::response::{IntoResponse, Response};
 use axum::Json;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -47,24 +49,28 @@ pub struct PackInfo {
 
 /// A saved column mapping in a pack. Unlike the endpoint that saves one mapping, a pack states
 /// the whole mapping: what is left out gets its default, not the stored value.
-#[derive(Debug, Clone, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PackMapping {
     pub entity: String,
     pub name: String,
+    #[sqlx(json)]
     pub columns: Vec<ColumnPair>,
     #[serde(default)]
+    #[sqlx(json)]
     pub filters: Vec<RowFilter>,
     #[serde(default)]
+    #[sqlx(try_from = "String")]
     pub on_duplicate: OnDuplicate,
     /// `key` when absent.
     #[serde(default)]
+    #[sqlx(try_from = "String")]
     pub match_on: MatchOn,
 }
 
 /// An integrator's pack. Sections are loaded in this order: product families, attribute
 /// definitions, import mappings, configurators.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Pack {
     /// Always `tradocraft.pack`.
@@ -502,6 +508,86 @@ async fn load_pack(
     Ok(Json(report))
 }
 
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct ExportParams {
+    /// The code of the pack: lowercase letters, digits, `.`, `_` and `-`.
+    pub code: String,
+    /// The name of the pack; the code when absent.
+    pub name: Option<String>,
+    /// The version of the pack; today's date (UTC, `2027-03-24`) when absent.
+    pub version: Option<String>,
+}
+
+/// The company's configuration as a pack: everything of the kinds a pack can hold, each kind in
+/// the order of its natural key, so two exports of the same state are the same text.
+pub async fn export(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    params: &ExportParams,
+) -> AppResult<Pack> {
+    let mut pack = Pack {
+        format: PACK_FORMAT.into(),
+        format_version: 1,
+        pack: PackInfo {
+            code: params.code.clone(),
+            name: match params.name.as_deref().map(str::trim) {
+                Some(name) if !name.is_empty() => name.to_string(),
+                _ => params.code.clone(),
+            },
+            version: match params.version.as_deref().map(str::trim) {
+                Some(version) if !version.is_empty() => version.to_string(),
+                _ => Utc::now().format("%Y-%m-%d").to_string(),
+            },
+        },
+        product_families: Vec::new(),
+        attribute_definitions: Vec::new(),
+        import_mappings: Vec::new(),
+        configurators: Vec::new(),
+    };
+    pack.pack = check_header(&pack)?;
+    pack.product_families = families::export_all(conn, user).await?;
+    pack.attribute_definitions = attribute_definitions::export_all(conn, user).await?;
+    pack.import_mappings = sqlx::query_as(
+        "SELECT entity, name, columns, filters, on_duplicate, match_on
+         FROM core.import_mappings WHERE company_id = $1 ORDER BY entity, name",
+    )
+    .bind(user.company_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    pack.configurators = tradocraft_configurator::routes::active_exports(conn, user).await?;
+    // More than a pack takes of one kind: say so now, not when the file is loaded elsewhere.
+    check_header(&pack)?;
+    Ok(pack)
+}
+
+/// The configuration of the company as a pack file, to keep in a repository or to load into
+/// another installation: every product family, attribute definition and saved import mapping,
+/// and the active revision of every configurator in use. Loading the file back into the same
+/// company changes nothing. The answer is indented JSON with the keys in a fixed order, so two
+/// exports can be compared line by line. Needs `imports.admin`, `products.read` and
+/// `configurator.design`, and `purchasing.read` when a configurator reads purchase prices.
+#[utoipa::path(get, path = "/packs/export", tag = "imports", operation_id = "export_pack",
+    params(ExportParams),
+    responses((status = 200, body = Pack), (status = 403, body = ErrorBody),
+              (status = 422, body = ErrorBody)))]
+async fn export_pack(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Query(params): Query<ExportParams>,
+) -> AppResult<Response> {
+    user.require(Permission::ImportsAdmin)?;
+    // One snapshot, so the parts of the file belong together.
+    let mut tx = state.db.begin().await?;
+    sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        .execute(&mut *tx)
+        .await?;
+    let pack = export(&mut tx, &user, &params).await?;
+    tx.rollback().await?;
+    let mut text = serde_json::to_string_pretty(&pack).map_err(|e| AppError::Internal(e.into()))?;
+    text.push('\n');
+    Ok(([(header::CONTENT_TYPE, "application/json")], text).into_response())
+}
+
 /// The packs loaded into the company, each with its last version.
 #[utoipa::path(get, path = "/packs", tag = "imports", operation_id = "list_packs",
     responses((status = 200, body = Vec<LoadedPack>), (status = 403, body = ErrorBody)))]
@@ -525,6 +611,7 @@ pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(load_pack))
         .routes(routes!(list_packs))
+        .routes(routes!(export_pack))
 }
 
 #[cfg(test)]

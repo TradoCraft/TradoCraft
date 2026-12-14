@@ -75,7 +75,7 @@ pub struct AttributeDefinition {
     pub active: bool,
 }
 
-#[derive(Debug, Clone, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct AttributeDefinitionInput {
     /// snake_case: lowercase letter first, then lowercase letters, digits and `_`.
     pub key: String,
@@ -474,6 +474,35 @@ async fn replace(
 /// Saves a definition by its key (unique in a company), under the rules of the endpoints: creates
 /// it, replaces the stored one, or leaves it alone when nothing differs. For the pack loader
 /// (ADR 0114); needs `products.write`.
+/// Every definition of the company as a pack states it, by key, for exporting an installation
+/// (ADR 0114). Retired definitions are included: `active: false` is how a pack retires one.
+pub async fn export_all(
+    conn: &mut sqlx::PgConnection,
+    user: &CurrentUser,
+) -> AppResult<Vec<AttributeDefinitionInput>> {
+    user.require(Permission::ProductsRead)?;
+    let rows: Vec<Row> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "{SELECT} WHERE company_id = $1 ORDER BY key"
+    )))
+    .bind(user.company_id)
+    .fetch_all(conn)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(Row::into_api)
+        .map(|d| AttributeDefinitionInput {
+            key: d.key,
+            label: d.label,
+            kind: d.kind,
+            unit: d.unit,
+            options: d.options,
+            scope: d.scope,
+            sort_order: d.sort_order,
+            active: d.active,
+        })
+        .collect())
+}
+
 pub async fn upsert(
     conn: &mut sqlx::PgConnection,
     user: &CurrentUser,

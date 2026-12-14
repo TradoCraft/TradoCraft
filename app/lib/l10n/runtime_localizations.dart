@@ -11747,6 +11747,28 @@ class RuntimeAppLocalizations extends AppLocalizations {
   @override
   String packLastLoad(int created, int updated, int unchanged) =>
       _m('packLastLoad', {'created': created, 'updated': updated, 'unchanged': unchanged}) ?? this.base.packLastLoad(created, updated, unchanged);
+
+  @override
+  String get packExportTitle => _m('packExportTitle', const {}) ?? this.base.packExportTitle;
+
+  @override
+  String get packExportHelp => _m('packExportHelp', const {}) ?? this.base.packExportHelp;
+
+  @override
+  String get packExportCode => _m('packExportCode', const {}) ?? this.base.packExportCode;
+
+  @override
+  String get packExportName => _m('packExportName', const {}) ?? this.base.packExportName;
+
+  @override
+  String get packExportVersion => _m('packExportVersion', const {}) ?? this.base.packExportVersion;
+
+  @override
+  String get packExport => _m('packExport', const {}) ?? this.base.packExport;
+
+  @override
+  String packExportSaved(String file) =>
+      _m('packExportSaved', {'file': file}) ?? this.base.packExportSaved(file);
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -15509,4 +15531,11 @@ const runtimeMessageKeys = <String>[
   'packNoneLoaded',
   'packLoadedLine',
   'packLastLoad',
+  'packExportTitle',
+  'packExportHelp',
+  'packExportCode',
+  'packExportName',
+  'packExportVersion',
+  'packExport',
+  'packExportSaved',
 ];

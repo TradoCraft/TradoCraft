@@ -12935,4 +12935,28 @@ class AppLocalizationsNl extends AppLocalizations {
   String packLastLoad(int created, int updated, int unchanged) {
     return 'Laatste keer: $created nieuw, $updated gewijzigd, $unchanged ongewijzigd';
   }
+
+  @override
+  String get packExportTitle => 'Als pakket exporteren';
+
+  @override
+  String get packExportHelp =>
+      'Schrijft de configuratie van dit bedrijf naar een pakketbestand: elke productfamilie, elk attribuut en elke opgeslagen importkoppeling, en de actieve revisie van elke configurator in gebruik. Bewaar het bestand in een repository of laad het in een andere installatie. Het hier opnieuw laden verandert niets.';
+
+  @override
+  String get packExportCode => 'Code (kleine letters, cijfers, . _ -)';
+
+  @override
+  String get packExportName => 'Naam (leeg: de code)';
+
+  @override
+  String get packExportVersion => 'Versie (leeg: de datum van vandaag)';
+
+  @override
+  String get packExport => 'Exporteren';
+
+  @override
+  String packExportSaved(String file) {
+    return 'Opgeslagen als $file';
+  }
 }

@@ -12955,4 +12955,28 @@ class AppLocalizationsFr extends AppLocalizations {
   String packLastLoad(int created, int updated, int unchanged) {
     return 'Dernier chargement : $created nouveaux, $updated modifiés, $unchanged inchangés';
   }
+
+  @override
+  String get packExportTitle => 'Exporter comme pack';
+
+  @override
+  String get packExportHelp =>
+      'Écrit la configuration de cette société dans un fichier de pack : toutes les familles de produits, tous les attributs et toutes les correspondances d\'import enregistrées, ainsi que la révision active de chaque configurateur utilisé. Conservez le fichier dans un dépôt ou chargez-le dans une autre installation. Le recharger ici ne change rien.';
+
+  @override
+  String get packExportCode => 'Code (minuscules, chiffres, . _ -)';
+
+  @override
+  String get packExportName => 'Nom (vide : le code)';
+
+  @override
+  String get packExportVersion => 'Version (vide : la date du jour)';
+
+  @override
+  String get packExport => 'Exporter';
+
+  @override
+  String packExportSaved(String file) {
+    return 'Enregistré sous $file';
+  }
 }

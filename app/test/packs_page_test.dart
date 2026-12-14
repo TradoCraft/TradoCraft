@@ -42,12 +42,16 @@ const _pack = {
   'future_part': [1],
 };
 
+/// What the app saved: file name and text.
+final _saved = <String, String>{};
+
 Future<void> _pump(
   WidgetTester tester,
   FakeHttp http,
   Object? file, {
   String name = 'acme.json',
 }) async {
+  _saved.clear();
   tester.view.physicalSize = const Size(1400, 2000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -61,6 +65,10 @@ Future<void> _pump(
         jsonPickerProvider.overrideWithValue(
           () async => (name: name, bytes: bytes),
         ),
+        csvSaverProvider.overrideWithValue((filename, bytes) async {
+          _saved[filename] = utf8.decode(bytes);
+          return true;
+        }),
       ],
       child: MaterialApp(
         locale: const Locale('en'),
@@ -223,4 +231,60 @@ void main() {
     expect(find.byKey(const ValueKey('pack-report')), findsNothing);
     expect(find.byKey(const ValueKey('pack-load')), findsNothing);
   });
+
+  test('an exported file is named after the pack', () {
+    expect(packFilename('site', '7'), 'site-7.json');
+    expect(packFilename(' site ', ''), 'site.json');
+    expect(packFilename('site', '2027/03 a'), 'site-2027-03-a.json');
+  });
+
+  testWidgets(
+    'the configuration is exported to a file as the server wrote it',
+    (tester) async {
+      const text = '{\n  "format": "tradocraft.pack"\n}\n';
+      var refuse = true;
+      final http = FakeHttp({
+        'GET /api/v1/packs': (_) => <Object?>[],
+        'GET /api/v1/packs/export': (_) => refuse
+            ? const FakeStatus(422, {
+                'error': 'validation',
+                'message': 'pack.code must be lowercase letters',
+              })
+            : Uint8List.fromList(utf8.encode(text)),
+      });
+      await _pump(tester, http, _pack);
+      FilledButton export() => tester.widget<FilledButton>(
+        find.byKey(const ValueKey('pack-export')),
+      );
+      expect(export().onPressed, isNull);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('pack-export-code')),
+        'Site',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('pack-export')));
+      await tester.pumpAndSettle();
+      expect(find.text('pack.code must be lowercase letters'), findsOneWidget);
+      expect(_saved, isEmpty);
+
+      refuse = false;
+      await tester.enterText(
+        find.byKey(const ValueKey('pack-export-code')),
+        'site',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('pack-export-version')),
+        '7',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('pack-export')));
+      await tester.pumpAndSettle();
+      // An empty name is left to the server's default.
+      expect(http.queries.last, {'code': 'site', 'version': '7'});
+      expect(_saved, {'site-7.json': text});
+      expect(find.text('Saved as site-7.json'), findsOneWidget);
+      expect(find.byKey(const ValueKey('pack-export-error')), findsNothing);
+    },
+  );
 }

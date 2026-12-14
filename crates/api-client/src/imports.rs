@@ -444,6 +444,15 @@ pub struct LoadedPack {
 }
 
 #[derive(Serialize)]
+struct ExportPackQuery<'a> {
+    code: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    name: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    version: Option<&'a str>,
+}
+
+#[derive(Serialize)]
 struct DryRunQuery {
     dry_run: bool,
 }
@@ -452,6 +461,25 @@ impl Client {
     /// The packs loaded into the company (`GET /api/v1/packs`).
     pub async fn list_packs(&self) -> Result<Vec<LoadedPack>, ApiError> {
         self.get_json("/api/v1/packs", &()).await
+    }
+
+    /// The configuration of the company as a pack file (`GET /api/v1/packs/export`): the bytes
+    /// as the server wrote them, indented and in a fixed order, ready to be saved.
+    pub async fn export_pack(
+        &self,
+        code: &str,
+        name: Option<&str>,
+        version: Option<&str>,
+    ) -> Result<Vec<u8>, ApiError> {
+        self.get_bytes_with_query(
+            "/api/v1/packs/export",
+            &ExportPackQuery {
+                code,
+                name,
+                version,
+            },
+        )
+        .await
     }
 
     /// Loads a pack, or with `dry_run` only reports what a load would do
