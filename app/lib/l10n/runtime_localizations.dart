@@ -3255,6 +3255,10 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get kbNoArticles => _m('kbNoArticles', const {}) ?? this.base.kbNoArticles;
 
   @override
+  String kbAppLanguage(String language) =>
+      _m('kbAppLanguage', {'language': language}) ?? this.base.kbAppLanguage(language);
+
+  @override
   String get kbNoCategory => _m('kbNoCategory', const {}) ?? this.base.kbNoCategory;
 
   @override
@@ -12441,6 +12445,7 @@ const runtimeMessageKeys = <String>[
   'kbFeedback',
   'kbViews',
   'kbNoArticles',
+  'kbAppLanguage',
   'kbNoCategory',
   'kbMainCategory',
   'kbSortOrder',

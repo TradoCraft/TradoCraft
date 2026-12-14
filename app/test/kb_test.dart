@@ -384,6 +384,13 @@ void main() {
       final asked = http.queries.length;
       await pump('nl');
       expect(tester.takeException(), isNull);
+      // The two Dutch choices are told apart.
+      expect(find.text('Nederlands (taal van de app)'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('filter-language')));
+      await tester.pumpAndSettle();
+      expect(find.text('Nederlands (taal van de app)'), findsWidgets);
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
       expect(
         http.queries.length,
         asked,
@@ -471,6 +478,29 @@ void main() {
       await tester.pumpAndSettle();
       expect(http.requests, contains('POST /api/v1/kb/entries/e1/unpublish'));
       expect(find.text('Publish'), findsOneWidget);
+    });
+
+    testWidgets('an article opens in the language the list showed it in', (
+      tester,
+    ) async {
+      final http = FakeHttp({
+        'GET /api/v1/me': (_) => meJson(_kbPerms),
+        'GET /api/v1/kb/categories': (_) => [],
+        'GET /api/v1/kb/entries/e1': (_) => _entry(
+          texts: [
+            _text('nl', 'Reset de pomp', 'Houd de knop vijf seconden in.'),
+            _text('fr', 'Réinitialiser la pompe', 'Maintenez le bouton.'),
+          ],
+        ),
+        'GET /api/v1/kb/entries/e1/versions': (_) => [],
+      });
+      await _pumpStaff(
+        tester,
+        http,
+        const KbEntryScreen(id: 'e1', language: 'fr'),
+      );
+      expect(find.byKey(const ValueKey('title-fr')), findsOneWidget);
+      expect(find.byKey(const ValueKey('title-nl')), findsNothing);
     });
 
     testWidgets('without kb.admin there are no publishing buttons', (

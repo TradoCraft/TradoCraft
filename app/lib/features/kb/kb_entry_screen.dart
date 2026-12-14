@@ -38,8 +38,16 @@ class _LangText {
 /// tags, related articles, pictures, publishing and the version history. [id] is `new` for a
 /// new article.
 class KbEntryScreen extends ConsumerStatefulWidget {
-  const KbEntryScreen({super.key, required this.id, this.pickImages});
+  const KbEntryScreen({
+    super.key,
+    required this.id,
+    this.language,
+    this.pickImages,
+  });
   final String id;
+
+  /// The language to open, when it has a text: the one a list showed the article in.
+  final String? language;
   final ImagePicker? pickImages;
 
   @override
@@ -78,14 +86,20 @@ class _KbEntryScreenState extends ConsumerState<KbEntryScreen>
 
   bool _tabChosen = false;
 
-  /// Opens the tab of the reader's own language, else the first language that has a text.
+  /// Opens the tab of [KbEntryScreen.language] when it has a text, else that of the reader's own
+  /// language, else the first language that has a text.
   void _chooseTab() {
     final ui = Localizations.localeOf(context).languageCode;
     final filled = [
       for (final c in _langs)
         if (!_texts[c]!.isEmpty) c,
     ];
-    final pick = filled.isEmpty || filled.contains(ui) ? ui : filled.first;
+    final asked = widget.language;
+    final pick = asked != null && filled.contains(asked)
+        ? asked
+        : filled.isEmpty || filled.contains(ui)
+        ? ui
+        : filled.first;
     final i = _langs.indexOf(pick);
     if (i >= 0) _tabs.index = i;
   }
@@ -432,8 +446,7 @@ class _KbEntryScreenState extends ConsumerState<KbEntryScreen>
           child: TabBarView(
             controller: _tabs,
             children: [
-              for (final c in _langs)
-                _languageTab(context, c, readOnly, e),
+              for (final c in _langs) _languageTab(context, c, readOnly, e),
             ],
           ),
         ),

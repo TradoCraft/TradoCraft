@@ -49,7 +49,11 @@ Widget? detailScreen(Uri uri) {
             }.contains(id):
       return TicketScreen(key: key, id: id);
     case 'kb' when s.length == 2 && id != 'categories':
-      return KbEntryScreen(key: key, id: id);
+      return KbEntryScreen(
+        key: key,
+        id: id,
+        language: uri.queryParameters['lang'],
+      );
     case 'repairs' when s.length == 2 && id != 'departments':
       return RepairScreen(key: key, id: id);
     case 'jobs' when s.length == 2 && id != 'contracts':

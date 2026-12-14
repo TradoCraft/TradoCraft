@@ -504,6 +504,68 @@ void main() {
   );
 
   testWidgets(
+    'a revision picked while the activation reloads still gets the new list',
+    (tester) async {
+      Map<String, Object?> rev(String id, int n, String status) => {
+        'id': id,
+        'product_id': 'p-unit',
+        'revision': n,
+        'status': status,
+        'line_count': 1,
+        'notes': '',
+        'created_at': '2099-01-01T10:00:00Z',
+        'activated_at': status == 'draft' ? null : '2099-01-02T10:00:00Z',
+      };
+      var activated = false;
+      final list = Completer<Object?>();
+      final http = _http(
+        perms: _editor,
+        status: 'draft',
+        extra: {
+          'GET /api/v1/products/p-unit/boms': (_) => activated
+              ? list.future
+              : [rev('b1', 1, 'active'), rev('b2', 2, 'draft')],
+          'GET /api/v1/boms/b1': (_) => _bom('active', revision: 1),
+          'GET /api/v1/boms/b1/routing': (_) => {
+            'bom_id': 'b1',
+            'product_id': 'p-unit',
+            'bom_revision': 1,
+            'bom_status': 'active',
+            'operations': <Object?>[],
+          },
+          'GET /api/v1/boms/b2': (_) => _bom(activated ? 'active' : 'draft'),
+          'POST /api/v1/boms/b2/activate': (_) {
+            activated = true;
+            return _bom('active');
+          },
+        },
+      );
+      await _pump(tester, http);
+      // The active revision 1 is shown first: pick the draft and activate it.
+      await tester.tap(find.byType(DropdownButton<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Revision 2').last);
+      await tester.pumpAndSettle();
+      expect(find.text('New revision'), findsNothing, reason: 'a draft exists');
+      await tester.tap(find.text('Activate'));
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+      expect(activated, isTrue);
+      // While the list is on its way, revision 1 is picked.
+      await tester.tap(find.byType(DropdownButton<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Revision 1').last);
+      await tester.pumpAndSettle();
+      list.complete([rev('b1', 1, 'obsolete'), rev('b2', 2, 'active')]);
+      await tester.pumpAndSettle();
+      // The list knows revision 2 is no draft any more, so a new one can be started.
+      expect(find.text('New revision'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    },
+  );
+
+  testWidgets(
     'a routing edited while it is being saved is not activated as it was',
     (tester) async {
       // The routing PUT stays under way until the test lets it answer.

@@ -1114,6 +1114,7 @@
   "kbFeedback": "{yes} vonden dit nuttig, {no} niet",
   "kbViews": "{count} weergaven",
   "kbNoArticles": "Geen artikels gevonden.",
+  "kbAppLanguage": "{language} (taal van de app)",
   "kbNoCategory": "Geen categorie",
   "kbMainCategory": "Hoofdcategorie",
   "kbSortOrder": "Volgorde",

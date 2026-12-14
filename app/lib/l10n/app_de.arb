@@ -1114,6 +1114,7 @@
   "kbFeedback": "{yes} fanden dies hilfreich, {no} nicht",
   "kbViews": "{count} Aufrufe",
   "kbNoArticles": "Keine Artikel gefunden.",
+  "kbAppLanguage": "{language} (App-Sprache)",
   "kbNoCategory": "Keine Kategorie",
   "kbMainCategory": "Hauptkategorie",
   "kbSortOrder": "Reihenfolge",

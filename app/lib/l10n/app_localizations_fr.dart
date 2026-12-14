@@ -3427,6 +3427,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get kbNoArticles => 'Aucun article trouvé.';
 
   @override
+  String kbAppLanguage(String language) {
+    return '$language (langue de l’application)';
+  }
+
+  @override
   String get kbNoCategory => 'Aucune catégorie';
 
   @override

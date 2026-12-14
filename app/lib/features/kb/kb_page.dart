@@ -173,7 +173,15 @@ class _KbPageState extends ConsumerState<KbPage> {
               label: l.language,
               value: _language,
               items: [
-                DropdownMenuItem(value: null, child: Text(languageName(lang))),
+                DropdownMenuItem(
+                  value: null,
+                  // Next to the same language chosen explicitly, say which one follows the app.
+                  child: Text(
+                    _language == lang
+                        ? l.kbAppLanguage(languageName(lang))
+                        : languageName(lang),
+                  ),
+                ),
                 for (final c in languageCodes)
                   // The user's own language is the first choice; one chosen explicitly stays in
                   // the list after the app switches to it, or the menu would lose its value.
@@ -200,7 +208,8 @@ class _KbPageState extends ConsumerState<KbPage> {
                 for (final e in list)
                   OpenInTab(
                     key: ValueKey('kb-${e.id}'),
-                    location: '/kb/${e.id}',
+                    // Opens in the language the list shows it in.
+                    location: '/kb/${e.id}?lang=${e.language}',
                     child: Card(
                       child: ListTile(
                         title: Text(e.title),
@@ -227,7 +236,8 @@ class _KbPageState extends ConsumerState<KbPage> {
                           ],
                         ),
                         leading: Text(e.number),
-                        onTap: () => context.push('/kb/${e.id}'),
+                        onTap: () =>
+                            context.push('/kb/${e.id}?lang=${e.language}'),
                       ),
                     ),
                   ),
