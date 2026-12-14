@@ -1,7 +1,6 @@
 # 0112 — Supplier catalogues: dated price breaks, price flags, specifications and their import
 
-**Status:** Accepted; sections 1 to 3, 5 and 6 are implemented except the configurator builder
-part of section 5; section 4 is not yet (extends [ADR 0031](0031-purchasing.md), [ADR 0034](0034-configurators.md),
+**Status:** Accepted and implemented (extends [ADR 0031](0031-purchasing.md), [ADR 0034](0034-configurators.md),
 [ADR 0067](0067-data-import-framework.md) and [ADR 0100](0100-import-translations-zone-prices-price-list-items.md))
 
 **Context.** Many companies sell, install or build with products they buy. What they know about
@@ -154,12 +153,25 @@ definition that has not opted in, so a formula cannot read them by accident.
 Evaluation stays pure and gives every user the same result: what a revision may read is a
 property of the revision, never of who runs it.
 
+As implemented: `supplier` is the supplier's code, or its name when it has no code.
+`order_multiple` is null when there is none; `list_price` and `net_price` are null for a product
+priced on request or without a price for the minimum order quantity on the day. The evaluation
+date is today, so a saved configuration that is evaluated again reads
+the prices of that day. The permission is checked wherever a definition is stored (creating a
+configurator with a definition, saving a draft, importing) and on activation; a draft copied from
+a revision that reads prices can be made by any designer, since that revision already shows them
+to everyone, but it still takes `purchasing.read` to save or activate it. The formula check of
+the editor without a definition accepts the price fields, as it accepts every unknown name.
+
 ### 5. Screens
 
 The supplier product editor (Flutter and web) shows the terms, the link and the price sets with
 their breaks, and marks the set in effect. The import screen lists the two new entities. The
 configurator builder shows the `supply` fields in its name completion and a notice on a revision
-that reads purchase prices.
+that reads purchase prices. In the Flutter builder the formula editor offers the fields of a
+product after `p.` and `product(...).` and those of the supply record after `.supply.` and
+`.suppliers[n].`; the option is a switch on the General tab whose text is the notice. The web
+builder, which edits the document as JSON and has no completion, has the same switch and notice.
 
 Price sets are edited one at a time: the start date and a row per quantity break. A set in
 effect or past is shown without actions; a planned one can be edited or deleted. The single

@@ -5349,6 +5349,12 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get cfgbRangeMin => _m('cfgbRangeMin', const {}) ?? this.base.cfgbRangeMin;
 
   @override
+  String get cfgbPurchasePrices => _m('cfgbPurchasePrices', const {}) ?? this.base.cfgbPurchasePrices;
+
+  @override
+  String get cfgbPurchasePricesHelp => _m('cfgbPurchasePricesHelp', const {}) ?? this.base.cfgbPurchasePricesHelp;
+
+  @override
   String get cfgbRawJson => _m('cfgbRawJson', const {}) ?? this.base.cfgbRawJson;
 
   @override
@@ -13190,6 +13196,8 @@ const runtimeMessageKeys = <String>[
   'cfgbRangeKeyHelp',
   'cfgbRangeMax',
   'cfgbRangeMin',
+  'cfgbPurchasePrices',
+  'cfgbPurchasePricesHelp',
   'cfgbRawJson',
   'cfgbRemoveColumn',
   'cfgbRemoveItemTable',

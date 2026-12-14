@@ -10344,6 +10344,18 @@ abstract class AppLocalizations {
   /// **'Minimum column'**
   String get cfgbRangeMin;
 
+  /// No description provided for @cfgbPurchasePrices.
+  ///
+  /// In en, this message translates to:
+  /// **'Read purchase prices'**
+  String get cfgbPurchasePrices;
+
+  /// No description provided for @cfgbPurchasePricesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Formulas can read list_price, net_price and currency of a product\'s supply record. Everyone who uses this configurator then sees values computed from purchase prices; saving and activating needs the right to read purchasing.'**
+  String get cfgbPurchasePricesHelp;
+
   /// No description provided for @cfgbRawJson.
   ///
   /// In en, this message translates to:

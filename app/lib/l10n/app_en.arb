@@ -3310,6 +3310,8 @@
   "cfgbRangeKeyHelp": "The lookup key carrying the value",
   "cfgbRangeMax": "Maximum column",
   "cfgbRangeMin": "Minimum column",
+  "cfgbPurchasePrices": "Read purchase prices",
+  "cfgbPurchasePricesHelp": "Formulas can read list_price, net_price and currency of a product's supply record. Everyone who uses this configurator then sees values computed from purchase prices; saving and activating needs the right to read purchasing.",
   "cfgbRawJson": "Definition as JSON",
   "cfgbRemoveColumn": "Remove column",
   "cfgbRemoveItemTable": "Remove item table",

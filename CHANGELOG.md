@@ -32,6 +32,12 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   attribute definition of scope `product`, read as the definition says (a range as `min..max`). The mapping
   screens of the web app and the Flutter app offer each defined attribute as a field. For this an import
   entity can have keyed column families, and `GET /imports/entities` lists their keys (`families`).
+- Supply terms in configurators (ADR 0112): formulas and product filters read who supplies a product and
+  on which terms, `product(code).supply.lead_time_days`, `p.supply.moq`, and `product(code).suppliers` for
+  every supplier. Purchase prices (`list_price`, `net_price`, `currency`) are only there for a definition
+  with `"catalog": {"purchase_prices": true}`; storing or activating one needs `purchasing.read` as well as
+  `configurator.design`. The builders have a switch for it, and the Flutter formula editor suggests the
+  fields of a product and its supply record.
 - An import entity can have optional key columns: part of a record's identity, but not required in a file.
 
 ### Changed

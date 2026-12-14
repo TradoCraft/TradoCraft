@@ -5758,6 +5758,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get cfgbRangeMin => 'Minimumkolom';
 
   @override
+  String get cfgbPurchasePrices => 'Inkoopprijzen lezen';
+
+  @override
+  String get cfgbPurchasePricesHelp =>
+      'Formules kunnen list_price, net_price en currency van het leveringsrecord (supply) van een product lezen. Iedereen die deze configurator gebruikt, ziet dan waarden die uit inkoopprijzen zijn berekend; opslaan en activeren vereist het leesrecht voor inkoop.';
+
+  @override
   String get cfgbRawJson => 'Definitie als JSON';
 
   @override
