@@ -21966,6 +21966,12 @@ abstract class AppLocalizations {
   /// **'You are signed out, but this device could not forget the sign-in. It may come back after a restart; clear the site data of this browser to be sure.'**
   String get portalSignOutNotForgotten;
 
+  /// No description provided for @portalSessionEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session has ended: you are signed out after an hour without activity, and after a day at most. Request a new login link to continue.'**
+  String get portalSessionEnded;
+
   /// No description provided for @signOutNotForgotten.
   ///
   /// In en, this message translates to:

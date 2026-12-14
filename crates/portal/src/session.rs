@@ -15,6 +15,13 @@ use uuid::Uuid;
 pub const LINK_PREFIX: &str = "tcl_";
 pub const SESSION_PREFIX: &str = "tcs_";
 
+/// A session not used for this many minutes ends, however long it had left (a portal left open
+/// on a shared or lost device).
+pub const IDLE_MINUTES: i32 = 60;
+/// How stale the last-seen time may get before a request moves it on: most requests then only
+/// read the session row.
+const SEEN_RESOLUTION_SECONDS: i32 = 60;
+
 /// A new random token and its hash.
 pub fn new_token(prefix: &str) -> (String, Vec<u8>) {
     let mut bytes = [0u8; 32];
@@ -69,19 +76,34 @@ impl FromRequestParts<AppState> for PortalUser {
             .ok_or(AppError::Unauthorized)?;
         // The contact must still be allowed in: switching off portal access, deactivating the
         // person or the customer ends the session immediately.
-        let row: Option<(Uuid, Uuid, Uuid, Uuid, String)> = sqlx::query_as(
-            "SELECT s.id, s.contact_id, c.customer_id, s.company_id, c.portal_scope
+        // An idle session ends too.
+        let row: Option<(Uuid, Uuid, Uuid, Uuid, String, bool)> = sqlx::query_as(
+            "SELECT s.id, s.contact_id, c.customer_id, s.company_id, c.portal_scope,
+                    s.last_seen_at < now() - make_interval(secs => $3)
              FROM portal.sessions s
              JOIN crm.contacts c ON c.id = s.contact_id
              JOIN crm.customers cu ON cu.id = c.customer_id
              WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > now()
+               AND s.last_seen_at > now() - make_interval(mins => $2)
                AND c.active AND c.portal_access AND cu.active",
         )
         .bind(hash_token(token))
+        .bind(IDLE_MINUTES)
+        .bind(SEEN_RESOLUTION_SECONDS)
         .fetch_optional(&state.db)
         .await?;
-        let (session_id, contact_id, customer_id, company_id, scope) =
+        let (session_id, contact_id, customer_id, company_id, scope, stale) =
             row.ok_or(AppError::Unauthorized)?;
+        if stale {
+            sqlx::query(
+                "UPDATE portal.sessions SET last_seen_at = now()
+                 WHERE id = $1 AND company_id = $2 AND last_seen_at < now()",
+            )
+            .bind(session_id)
+            .bind(company_id)
+            .execute(&state.db)
+            .await?;
+        }
         Ok(PortalUser {
             session_id,
             contact_id,

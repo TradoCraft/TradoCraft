@@ -28,6 +28,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   surveys and unsubscribe links touch: no finance, purchasing, pricing, quotations or staff
   sign-in settings (ADR 0110). The portal server refuses to start with the role before the API has
   granted it.
+- A customer portal session ends after an hour without activity, as well as after 24 hours. The
+  portal then shows the login page with a note that the session ended.
 
 ## [0.7.0] - 2026-12-07
 

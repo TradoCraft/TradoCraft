@@ -12530,6 +12530,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Ha cerrado la sesión, pero este dispositivo no pudo olvidar el inicio de sesión. Puede volver tras un reinicio; borre los datos del sitio en este navegador para estar seguro.';
 
   @override
+  String get portalSessionEnded =>
+      'Su sesión ha terminado: se cierra tras una hora sin actividad, y como máximo tras un día. Solicite un nuevo enlace de inicio de sesión para continuar.';
+
+  @override
   String get signOutNotForgotten =>
       'Ha cerrado la sesión, pero este dispositivo no pudo olvidar el inicio de sesión. Puede volver la próxima vez que se inicie la aplicación.';
 

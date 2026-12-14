@@ -4229,6 +4229,7 @@
   "translationsMissingOnly": "Manquants seulement",
   "loginErrInsecure": "Un jeton d'accès n'est pas envoyé par une connexion non chiffrée vers un autre ordinateur. Utilisez une adresse https:// (http simple n'est autorisé que pour localhost).",
   "portalSignOutNotForgotten": "Vous êtes déconnecté, mais cet appareil n'a pas pu oublier la connexion. Elle peut revenir après un redémarrage ; effacez les données du site dans ce navigateur pour en être sûr.",
+  "portalSessionEnded": "Votre session a pris fin : vous êtes déconnecté après une heure sans activité, et au plus tard après un jour. Demandez un nouveau lien de connexion pour continuer.",
   "signOutNotForgotten": "Vous êtes déconnecté, mais cet appareil n'a pas pu oublier la connexion. Elle peut revenir au prochain démarrage de l'application.",
   "baselineItemChangedElsewhere": "Quelqu'un d'autre a modifié cet élément entre-temps. Fermez cette fenêtre pour voir sa modification, puis refaites la vôtre.",
   "plGenCancelled": "non enregistré (annulé)",
