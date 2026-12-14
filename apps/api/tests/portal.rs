@@ -854,3 +854,67 @@ async fn two_valid_links_redeemed_at_once_sign_in_once_without_an_error(db: PgPo
         );
     }
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_session_left_unused_for_an_hour_ends(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let jan = login(&app, &db, JAN).await;
+    let idle = |minutes: i32| {
+        let db = db.clone();
+        async move {
+            sqlx::query(
+                "UPDATE portal.sessions SET last_seen_at = now() - make_interval(mins => $1)",
+            )
+            .bind(minutes)
+            .execute(&db)
+            .await
+            .unwrap();
+        }
+    };
+
+    // Used within the hour: it goes on, and the request counts as activity.
+    idle(59).await;
+    assert_eq!(
+        portal(&app, &jan, Method::GET, "/me", None).await.0,
+        StatusCode::OK
+    );
+    let recent: bool = sqlx::query_scalar(
+        "SELECT last_seen_at > now() - interval '1 minute' FROM portal.sessions",
+    )
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert!(recent, "a request moves the last-seen time on");
+
+    // A minute later nothing is written again, so most requests only read.
+    idle(0).await;
+    let before: chrono::DateTime<chrono::Utc> =
+        sqlx::query_scalar("SELECT last_seen_at FROM portal.sessions")
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    portal(&app, &jan, Method::GET, "/me", None).await;
+    let after: chrono::DateTime<chrono::Utc> =
+        sqlx::query_scalar("SELECT last_seen_at FROM portal.sessions")
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert_eq!(before, after);
+
+    // Left for longer than an hour: the session is over, although it had hours left.
+    idle(61).await;
+    assert_eq!(
+        portal(&app, &jan, Method::GET, "/me", None).await.0,
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(
+        portal(&app, &jan, Method::GET, "/tickets", None).await.0,
+        StatusCode::UNAUTHORIZED
+    );
+    let expires_later: bool =
+        sqlx::query_scalar("SELECT expires_at > now() + interval '20 hours' FROM portal.sessions")
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert!(expires_later);
+}

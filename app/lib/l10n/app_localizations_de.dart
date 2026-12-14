@@ -12563,6 +12563,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Sie sind abgemeldet, aber dieses Gerät konnte die Anmeldung nicht vergessen. Sie kann nach einem Neustart zurückkehren; löschen Sie die Websitedaten dieses Browsers, um sicherzugehen.';
 
   @override
+  String get portalSessionEnded =>
+      'Ihre Sitzung ist beendet: Sie werden nach einer Stunde ohne Aktivität abgemeldet, spätestens nach einem Tag. Fordern Sie einen neuen Anmeldelink an, um fortzufahren.';
+
+  @override
   String get signOutNotForgotten =>
       'Sie sind abgemeldet, aber dieses Gerät konnte die Anmeldung nicht vergessen. Sie kann beim nächsten Start der App zurückkehren.';
 

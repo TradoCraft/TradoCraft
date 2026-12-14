@@ -18,6 +18,10 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   upgrading, list the suppliers it cannot correct and fix their country in the app (see
   [Upgrading and verifying releases](docs/wiki/Upgrading-and-Verifying-Releases.md#before-you-upgrade-supplier-countries)).
 
+### Security
+- A customer portal session ends after an hour without activity, as well as after 24 hours. The
+  portal then shows the login page with a note that the session ended.
+
 ## [0.7.0] - 2026-12-07
 
 ### Added

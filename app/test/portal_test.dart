@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -75,7 +76,12 @@ Future<ProviderContainer> _pump(
   PortalTokenStore.secrets = MemorySecretStore();
   final container = ProviderContainer(
     overrides: [
-      portalDioProvider.overrideWithValue(fakeDio(http)),
+      portalDioProvider.overrideWith(
+        (ref) => fakeDio(http)
+          ..interceptors.add(
+            portalSessionInterceptor(ref, ref.watch(portalTokenProvider)),
+          ),
+      ),
       initialPortalTokenProvider.overrideWithValue(token),
     ],
   );
@@ -212,6 +218,71 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Anmeldelink senden'), findsOneWidget);
+  });
+
+  testWidgets('an ended session signs out and the login page says why', (
+    tester,
+  ) async {
+    const ended = FakeStatus(401, {
+      'error': 'unauthorized',
+      'message': 'unauthorized',
+    });
+    final http = FakeHttp({'GET /api/v1/portal/tickets': (_) => ended});
+    final c = await _pump(
+      tester,
+      http,
+      const PortalTicketsPage(),
+      token: 'tcs_idle',
+    );
+    expect(c.read(portalTokenProvider), isNull);
+    expect(c.read(portalSessionEndedProvider), isTrue);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(body: PortalLoginPage()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Your session has ended'), findsOneWidget);
+
+    // The next sign-in clears the notice.
+    await c.read(portalTokenProvider.notifier).set('tcs_new');
+    expect(c.read(portalSessionEndedProvider), isFalse);
+  });
+
+  testWidgets('a late refusal of an older session leaves a new sign-in alone', (
+    tester,
+  ) async {
+    final http = FakeHttp({
+      'GET /api/v1/portal/tickets': (_) =>
+          const FakeStatus(401, {'error': 'unauthorized', 'message': 'x'}),
+    });
+    // A client still holding the previous session's token.
+    final oldClient = Provider(
+      (ref) =>
+          fakeDio(http)
+            ..interceptors.add(portalSessionInterceptor(ref, 'tcs_old')),
+    );
+    final c = await _pump(tester, http, const SizedBox(), token: 'tcs_new');
+    final refused = await tester.runAsync(() async {
+      try {
+        await c.read(oldClient).get<Object?>('/api/v1/portal/tickets');
+        return false;
+      } on DioException catch (e) {
+        return e.response?.statusCode == 401;
+      }
+    });
+    expect(refused, isTrue);
+    expect(c.read(portalTokenProvider), 'tcs_new');
+    expect(c.read(portalSessionEndedProvider), isFalse);
   });
 
   testWidgets(

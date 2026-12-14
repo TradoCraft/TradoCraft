@@ -133,6 +133,11 @@ class _PortalLoginPageState extends ConsumerState<PortalLoginPage> {
                 else if (_sent)
                   Text(l.loginLinkSent)
                 else ...[
+                  if (ref.watch(portalSessionEndedProvider) && !_linkInvalid)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(l.portalSessionEnded),
+                    ),
                   if (_linkInvalid)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),

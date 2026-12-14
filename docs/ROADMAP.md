@@ -57,7 +57,8 @@ v0.7.0 is dated 2026-12-07. Its contents and upgrade notes are in the
   - a least-privilege database role for the portal: every service still connects as the owner;
   - staff tokens are not revoked on sign-out (they live until they expire); the web UI keeps the
     staff token in `localStorage` and its CSP allows scripts from `cdn.jsdelivr.net`;
-  - portal sessions last a fixed 24 hours, with no idle timeout or "sign out everywhere";
+  - portal sessions end after an hour without activity (and after 24 hours at most), but there is
+    no "sign out everywhere";
   - permission checks are per handler and nothing catches a handler that forgets one; no row-level
     security (ADR 0003 keeps it as defence in depth for later).
 - The MRP supplier and delivery-date fields in the Flutter app.
