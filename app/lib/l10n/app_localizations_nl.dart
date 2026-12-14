@@ -12974,4 +12974,121 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get packKindDocumentTemplate => 'Documentsjabloon';
+
+  @override
+  String get adminTemplates => 'Documentsjablonen';
+
+  @override
+  String get tplHelp =>
+      'Documenten worden opgemaakt door sjablonen in de taal Typst. Dit bedrijf kan voor elk document een eigen sjabloon hebben; de andere worden gemaakt met het sjabloon dat met TradoCraft wordt meegeleverd. Een sjabloon wordt niet gecontroleerd bij het opslaan: maak daarna een document van die soort en bekijk de pdf. Mislukt dat, verbeter dan het sjabloon of keer terug naar het meegeleverde.';
+
+  @override
+  String get tplShipped => 'Meegeleverd sjabloon';
+
+  @override
+  String get tplOwn => 'Eigen sjabloon';
+
+  @override
+  String tplOwnChanged(String date) {
+    return 'Eigen sjabloon, gewijzigd op $date';
+  }
+
+  @override
+  String get tplEdit => 'Bewerken';
+
+  @override
+  String get tplIsOwn => 'Dit is het eigen sjabloon van het bedrijf.';
+
+  @override
+  String get tplIsOwnDirty =>
+      'Het eigen sjabloon van het bedrijf, met wijzigingen die niet zijn opgeslagen.';
+
+  @override
+  String get tplIsShipped =>
+      'Dit is het meegeleverde sjabloon. Wijzig het en sla op om het bedrijf een eigen sjabloon te geven.';
+
+  @override
+  String get tplIsShippedDirty =>
+      'Het meegeleverde sjabloon, met wijzigingen die niet zijn opgeslagen.';
+
+  @override
+  String get tplSource => 'Typst-broncode';
+
+  @override
+  String get tplSave => 'Opslaan als sjabloon van het bedrijf';
+
+  @override
+  String get tplSaved =>
+      'Opgeslagen. Het volgende document van deze soort wordt met dit sjabloon gemaakt: maak er een om het te controleren.';
+
+  @override
+  String get tplChooseFile => 'Overnemen uit een bestand (.typ)';
+
+  @override
+  String get tplDownload => 'Downloaden';
+
+  @override
+  String get tplUndo => 'Wijzigingen ongedaan maken';
+
+  @override
+  String get tplReset => 'Het meegeleverde sjabloon weer gebruiken';
+
+  @override
+  String get tplResetBody =>
+      'Het eigen sjabloon van het bedrijf wordt verwijderd en kan hier niet worden teruggehaald. Download het eerst als u het nog nodig kunt hebben.';
+
+  @override
+  String get tplResetConfirm => 'Eigen sjabloon verwijderen';
+
+  @override
+  String get tplResetDone => 'Het meegeleverde sjabloon wordt weer gebruikt.';
+
+  @override
+  String get tplDiscardTitle => 'Wijzigingen verwerpen?';
+
+  @override
+  String tplDiscardBody(String document) {
+    return 'Uw wijzigingen aan het sjabloon van $document zijn niet opgeslagen.';
+  }
+
+  @override
+  String get tplDiscard => 'Wijzigingen verwerpen';
+
+  @override
+  String get tplKeep => 'Verder bewerken';
+
+  @override
+  String get tplEmpty => 'Het sjabloon is leeg.';
+
+  @override
+  String get tplTooLarge =>
+      'Het sjabloon is te groot: het mag tot 256 KiB zijn.';
+
+  @override
+  String get tplNotText =>
+      'Dit bestand is geen platte tekst (UTF-8) en dus geen Typst-sjabloon.';
+
+  @override
+  String get tplDocCustomerInvoice => 'Klantfactuur en creditnota';
+
+  @override
+  String get tplDocDeliveryNote => 'Leveringsbon';
+
+  @override
+  String get tplDocOrderConfirmation => 'Orderbevestiging';
+
+  @override
+  String get tplDocPriceList => 'Prijslijst';
+
+  @override
+  String get tplDocProductionOrder => 'Productieorder';
+
+  @override
+  String get tplDocQuotation => 'Offerte';
+
+  @override
+  String get tplDocReport => 'Rapport';
+
+  @override
+  String get tplDocServiceReport => 'Servicerapport';
 }

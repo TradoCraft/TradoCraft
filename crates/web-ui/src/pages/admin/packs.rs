@@ -104,7 +104,7 @@ pub(crate) fn export_filename(code: &str, version: &str) -> String {
     }
 }
 
-fn day(d: DateTime<Utc>) -> String {
+pub(crate) fn day(d: DateTime<Utc>) -> String {
     use chrono::Datelike;
     let d = d.date_naive();
     format!("{:02}/{:02}/{:04}", d.day(), d.month(), d.year())

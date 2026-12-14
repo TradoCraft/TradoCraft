@@ -25,6 +25,18 @@ pub enum AppError {
     Internal(#[from] anyhow::Error),
 }
 
+/// A failure deep in the work that the people of the company can repair themselves, for
+/// example a mistake in their own document template. Carried inside an `anyhow` error; when one
+/// reaches the response, the caller gets its sentence with status 422 in place of
+/// "internal server error".
+#[derive(Debug, thiserror::Error)]
+#[error("{0}")]
+pub struct Repairable(pub String);
+
+fn repairable(e: &anyhow::Error) -> Option<&Repairable> {
+    e.chain().find_map(|cause| cause.downcast_ref())
+}
+
 /// Error body returned by every endpoint.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct ErrorBody {
@@ -46,6 +58,9 @@ impl AppError {
             AppError::Validation(_) => (StatusCode::UNPROCESSABLE_ENTITY, "validation"),
             AppError::Conflict(_) | AppError::ConflictCode(..) => {
                 (StatusCode::CONFLICT, "conflict")
+            }
+            AppError::Internal(e) if repairable(e).is_some() => {
+                (StatusCode::UNPROCESSABLE_ENTITY, "validation")
             }
             AppError::Internal(_) => (StatusCode::INTERNAL_SERVER_ERROR, "internal"),
         }
@@ -93,10 +108,16 @@ impl IntoResponse for AppError {
             _ => None,
         };
         let message = match &self {
-            AppError::Internal(e) => {
-                tracing::error!(error = ?e, "internal error");
-                "internal server error".to_string()
-            }
+            AppError::Internal(e) => match repairable(e) {
+                Some(r) => {
+                    tracing::warn!(error = ?e, "repairable failure");
+                    r.0.clone()
+                }
+                None => {
+                    tracing::error!(error = ?e, "internal error");
+                    "internal server error".to_string()
+                }
+            },
             other => other.to_string(),
         };
         (

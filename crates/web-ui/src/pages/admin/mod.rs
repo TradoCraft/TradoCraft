@@ -5,6 +5,7 @@ pub mod attributes;
 pub mod audit;
 pub mod company;
 mod dart_editor;
+pub mod document_templates;
 pub mod identity;
 mod import_price_books;
 mod import_scripts;
@@ -45,11 +46,12 @@ pub enum AdminSection {
     Audit,
     Import,
     Packs,
+    Templates,
     Scripts,
 }
 
 impl AdminSection {
-    pub const ALL: [AdminSection; 13] = [
+    pub const ALL: [AdminSection; 14] = [
         AdminSection::Users,
         AdminSection::ServiceAccounts,
         AdminSection::Modules,
@@ -62,6 +64,7 @@ impl AdminSection {
         AdminSection::Audit,
         AdminSection::Import,
         AdminSection::Packs,
+        AdminSection::Templates,
         AdminSection::Scripts,
     ];
 
@@ -80,6 +83,7 @@ impl AdminSection {
             Self::Audit => "audit",
             Self::Import => "import",
             Self::Packs => "packs",
+            Self::Templates => "document-templates",
             Self::Scripts => "scripts",
         }
     }
@@ -98,6 +102,7 @@ impl AdminSection {
             Self::Audit => "Audit trail",
             Self::Import => "Import",
             Self::Packs => "Packs",
+            Self::Templates => "Document templates",
             Self::Scripts => "Scripts",
         }
     }
@@ -121,7 +126,7 @@ impl AdminSection {
             Self::Attributes | Self::Baseline => can("products.write"),
             Self::Identity => can("identity.admin"),
             Self::Audit => can("audit.view"),
-            Self::Import | Self::Packs => can("imports.admin"),
+            Self::Import | Self::Packs | Self::Templates => can("imports.admin"),
         }
     }
 }
@@ -274,6 +279,9 @@ pub fn AdminPage() -> impl IntoView {
                         Some(AdminSection::Audit) => view! { <audit::AuditSection /> }.into_any(),
                         Some(AdminSection::Import) => view! { <imports::ImportsSection /> }.into_any(),
                         Some(AdminSection::Packs) => view! { <packs::PacksSection /> }.into_any(),
+                        Some(AdminSection::Templates) => {
+                            view! { <document_templates::DocumentTemplatesSection /> }.into_any()
+                        }
                         Some(AdminSection::Scripts) => view! { <dart_editor::DartEditor /> }.into_any(),
                         None => view! { <div></div> }.into_any(),
                     }}
@@ -311,7 +319,11 @@ mod tests {
         );
         assert_eq!(
             allowed_sections(|p| p == "imports.admin"),
-            vec![AdminSection::Import, AdminSection::Packs]
+            vec![
+                AdminSection::Import,
+                AdminSection::Packs,
+                AdminSection::Templates
+            ]
         );
     }
 

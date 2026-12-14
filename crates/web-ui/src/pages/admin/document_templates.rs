@@ -1,0 +1,464 @@
+//! Administration, section "Document templates" (ADR 0114): see which templates the company has
+//! of its own, edit the Typst source of one, store it, or return to the shipped template.
+//! Mirrors `document_templates_page.dart`.
+
+use leptos::prelude::*;
+use tradocraft_api_client::{DocumentTemplate, DocumentTemplateInfo, DocumentTemplateInput};
+
+use super::packs::day;
+use super::{begin_file_read, bump, is_current, save_file, spawn_api, Feedback, FeedbackView};
+use crate::pages::set_alive;
+use crate::state::AppContext;
+
+/// The largest source the server takes.
+const MAX_SOURCE_BYTES: usize = 256 * 1024;
+
+/// What the document of a template is called. A name this screen does not know yet is shown
+/// as it is.
+pub(crate) fn template_title(name: &str) -> &str {
+    match name {
+        "customer_invoice" => "Customer invoice and credit note",
+        "delivery_note" => "Delivery note",
+        "order_confirmation" => "Order confirmation",
+        "price_list" => "Price list",
+        "production_order" => "Production order",
+        "quotation" => "Quotation",
+        "report" => "Report",
+        "service_report" => "Field service report",
+        other => other,
+    }
+}
+
+/// Whether a source can be stored, with the sentence for the user when it cannot. The server
+/// checks the same.
+pub(crate) fn check_source(source: &str) -> Result<(), String> {
+    if source.trim().is_empty() {
+        Err("The template is empty.".to_string())
+    } else if source.len() > MAX_SOURCE_BYTES {
+        Err("The template is too large: it can be up to 256 KiB.".to_string())
+    } else {
+        Ok(())
+    }
+}
+
+/// The text of a chosen file: a template is plain text in UTF-8.
+pub(crate) fn file_text(bytes: &[u8]) -> Result<String, String> {
+    String::from_utf8(bytes.to_vec())
+        .map_err(|_| "This file is not plain text (UTF-8), so it is not a Typst template.".into())
+}
+
+/// Which template the company's documents of this kind are made with.
+pub(crate) fn origin(info: &DocumentTemplateInfo) -> String {
+    match (info.custom, info.updated_at) {
+        (true, Some(at)) => format!("Own template, changed {}", day(at)),
+        (true, None) => "Own template".to_string(),
+        (false, _) => "Shipped template".to_string(),
+    }
+}
+
+#[component]
+pub fn DocumentTemplatesSection() -> impl IntoView {
+    let ctx = expect_context::<AppContext>();
+    let fb = Feedback::new();
+
+    let list = RwSignal::new(Option::<Vec<DocumentTemplateInfo>>::None);
+    let reload = RwSignal::new(0_u64);
+    let list_error = RwSignal::new(Option::<String>::None);
+
+    // The template in the editor as the server has it, the text as the user has it, and what
+    // went wrong.
+    let open = RwSignal::new(Option::<DocumentTemplate>::None);
+    let text = RwSignal::new(String::new());
+    let error = RwSignal::new(Option::<String>::None);
+    let busy = RwSignal::new(false);
+    let confirm_reset = RwSignal::new(false);
+    // The template asked for while the editor holds changes that are not stored.
+    let pending = RwSignal::new(Option::<String>::None);
+
+    let dirty = move || open.with(|o| o.as_ref().is_some_and(|o| text.with(|t| *t != o.source)));
+
+    let list_seq = StoredValue::new(0_u64);
+    Effect::new(move |_| {
+        let _ = reload.get();
+        list_error.set(None);
+        let generation = bump(list_seq);
+        spawn_api(
+            ctx,
+            |c| async move { c.list_document_templates().await },
+            move |res| {
+                if !is_current(list_seq, generation) {
+                    return;
+                }
+                match res {
+                    Ok(l) => {
+                        set_alive(list, Some(l));
+                    }
+                    Err(err) => {
+                        set_alive(list_error, Some(err.user_message()));
+                    }
+                }
+            },
+        );
+    });
+
+    let show = move |t: DocumentTemplate| {
+        text.set(t.source.clone());
+        open.set(Some(t));
+    };
+
+    let open_seq = StoredValue::new(0_u64);
+    let open_template = move |name: String| {
+        let generation = bump(open_seq);
+        pending.set(None);
+        confirm_reset.set(false);
+        error.set(None);
+        busy.set(true);
+        spawn_api(
+            ctx,
+            move |c| async move { c.get_document_template(&name).await },
+            move |res| {
+                if !is_current(open_seq, generation) || !set_alive(busy, false) {
+                    return;
+                }
+                match res {
+                    Ok(t) => show(t),
+                    Err(err) => error.set(Some(err.user_message())),
+                }
+            },
+        );
+    };
+
+    let select = move |name: String| {
+        if busy.get_untracked() {
+            return;
+        }
+        fb.clear();
+        if dirty() {
+            pending.set(Some(name));
+        } else {
+            open_template(name);
+        }
+    };
+
+    let on_save = move |_| {
+        let Some(name) = open.with_untracked(|o| o.as_ref().map(|o| o.name.clone())) else {
+            return;
+        };
+        let source = text.get_untracked();
+        if let Err(msg) = check_source(&source) {
+            error.set(Some(msg));
+            return;
+        }
+        fb.clear();
+        error.set(None);
+        busy.set(true);
+        spawn_api(
+            ctx,
+            move |c| async move {
+                c.put_document_template(&name, &DocumentTemplateInput { source })
+                    .await
+            },
+            move |res| {
+                if !set_alive(busy, false) {
+                    return;
+                }
+                match res {
+                    Ok(t) => {
+                        fb.ok(format!(
+                            "Saved. The next {} is made with this template: make one to check it.",
+                            template_title(&t.name).to_lowercase()
+                        ));
+                        show(t);
+                        reload.update(|n| *n += 1);
+                    }
+                    Err(err) => error.set(Some(err.user_message())),
+                }
+            },
+        );
+    };
+
+    let on_reset = move |_| {
+        let Some(name) = open.with_untracked(|o| o.as_ref().map(|o| o.name.clone())) else {
+            return;
+        };
+        confirm_reset.set(false);
+        fb.clear();
+        error.set(None);
+        busy.set(true);
+        spawn_api(
+            ctx,
+            {
+                let name = name.clone();
+                move |c| async move { c.delete_document_template(&name).await }
+            },
+            move |res| {
+                if !set_alive(busy, false) {
+                    return;
+                }
+                match res {
+                    Ok(()) => {
+                        fb.ok("The shipped template is in use again.");
+                        reload.update(|n| *n += 1);
+                        open_template(name);
+                    }
+                    Err(err) => error.set(Some(err.user_message())),
+                }
+            },
+        );
+    };
+
+    let on_file = move |ev: leptos::ev::Event| {
+        begin_file_read(
+            ev,
+            MAX_SOURCE_BYTES,
+            "The file is too large: a template can be up to 256 KiB.",
+            move |res| match res.and_then(|p| file_text(&p.bytes)) {
+                Ok(source) => {
+                    if set_alive(error, None) {
+                        text.set(source);
+                    }
+                }
+                Err(msg) => {
+                    if !msg.is_empty() {
+                        set_alive(error, Some(msg));
+                    }
+                }
+            },
+        );
+    };
+
+    let on_download = move |_| {
+        let Some(name) = open.with_untracked(|o| o.as_ref().map(|o| o.name.clone())) else {
+            return;
+        };
+        let filename = format!("{name}.typ");
+        match save_file(&filename, "text/plain", text.get_untracked().as_bytes()) {
+            Ok(()) => {
+                fb.ok(format!("Saved as {filename}"));
+            }
+            Err(msg) => error.set(Some(msg)),
+        }
+    };
+
+    let open_name = move || open.with(|o| o.as_ref().map(|o| o.name.clone()));
+    let open_custom = move || open.with(|o| o.as_ref().is_some_and(|o| o.custom));
+
+    view! {
+        <section data-target="admin-templates" aria-labelledby="admin-templates-title">
+            <div class="tc-page-header tc-mb-sm">
+                <h2 id="admin-templates-title" class="tc-page-title tc-fs-18">"Document templates"</h2>
+            </div>
+            <p class="tc-label tc-mb-md">
+                "Documents are laid out by templates in the Typst language. This company can have its own template \
+                 for each document; the others are made with the template that comes with TradoCraft. A template \
+                 is not checked when you save it: make a document of that kind afterwards and look at the PDF. If \
+                 it fails, correct the template or return to the shipped one."
+            </p>
+            <FeedbackView fb prefix="admin-templates" />
+
+            {move || list_error.get().map(|msg| view! {
+                <div class="tc-alert-error tc-mb-md" role="alert" data-target="admin-templates-list-error">
+                    {msg}
+                    " "
+                    <button type="button" class="tc-btn tc-btn-sm" on:click=move |_| reload.update(|n| *n += 1)>"Retry"</button>
+                </div>
+            })}
+            <Show
+                when=move || list.with(Option::is_some)
+                fallback=move || view! {
+                    <Show when=move || list_error.with(Option::is_none)>
+                        <p class="tc-label">"Loading templates..."</p>
+                    </Show>
+                }
+            >
+                <div class="tc-table-wrap tc-mb-md">
+                    <table class="tc-table" data-target="admin-templates-list">
+                        <thead>
+                            <tr>
+                                <th scope="col">"Document"</th>
+                                <th scope="col">"In use"</th>
+                                <th scope="col">"Action"</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <For
+                                each=move || list.get().unwrap_or_default()
+                                key=|i| format!("{i:?}")
+                                children=move |i| {
+                                    let name = i.name.clone();
+                                    let current = {
+                                        let name = name.clone();
+                                        move || open_name().as_deref() == Some(name.as_str())
+                                    };
+                                    view! {
+                                        <tr data-target=format!("admin-templates-row-{}", i.name)
+                                            data-custom=i.custom.to_string()
+                                            aria-current=move || current().then_some("true")>
+                                            <th scope="row">{template_title(&i.name).to_string()}</th>
+                                            <td>{origin(&i)}</td>
+                                            <td>
+                                                <button type="button" class="tc-btn tc-btn-sm"
+                                                    data-target=format!("admin-templates-open-{}", i.name)
+                                                    disabled=move || busy.get()
+                                                    aria-label=format!("Edit the template of {}", template_title(&i.name))
+                                                    on:click=move |_| select(name.clone())>
+                                                    "Edit"
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            />
+                        </tbody>
+                    </table>
+                </div>
+            </Show>
+
+            {move || pending.get().map(|name| {
+                let title = template_title(&name).to_string();
+                view! {
+                    <div class="tc-toolbar tc-mb-md" role="alert" data-target="admin-templates-discard-row">
+                        <span>{format!("Your changes are not saved. Discard them and open {title}?")}</span>
+                        <button type="button" class="tc-btn tc-btn-primary tc-btn-sm" data-target="admin-templates-discard"
+                            on:click=move |_| open_template(name.clone())>
+                            "Discard changes"
+                        </button>
+                        <button type="button" class="tc-btn tc-btn-sm" on:click=move |_| pending.set(None)>"Keep editing"</button>
+                    </div>
+                }
+            })}
+
+            <Show when=move || busy.get()>
+                <p role="status" data-target="admin-templates-busy">"Working..."</p>
+            </Show>
+            {move || error.get().map(|msg| view! {
+                <div class="tc-alert-error tc-mb-md" role="alert" data-target="admin-templates-error">{msg}</div>
+            })}
+
+            <Show when=move || open.with(Option::is_some)>
+                <div class="tc-card" data-target="admin-templates-editor">
+                    <h3 id="admin-templates-editor-title" class="tc-mt-0">
+                        {move || open_name().map(|n| template_title(&n).to_string()).unwrap_or_default()}
+                    </h3>
+                    <p class="tc-label" data-target="admin-templates-origin">
+                        {move || match (open_custom(), dirty()) {
+                            (true, false) => "This is the company's own template.",
+                            (true, true) => "The company's own template, with changes that are not saved.",
+                            (false, false) => "This is the shipped template. Change it and save to give the company its own.",
+                            (false, true) => "The shipped template, with changes that are not saved.",
+                        }}
+                    </p>
+                    <div class="tc-field">
+                        <label class="tc-label" for="admin-templates-source">"Typst source"</label>
+                        <textarea id="admin-templates-source" data-target="admin-templates-source" class="tc-input"
+                            rows="24" spellcheck="false" autocapitalize="off" wrap="off"
+                            style="font-family: monospace; tab-size: 2; resize: vertical;"
+                            disabled=move || busy.get()
+                            prop:value=move || text.get()
+                            on:input=move |ev| {
+                                error.set(None);
+                                text.set(event_target_value(&ev));
+                            }></textarea>
+                    </div>
+                    <div class="tc-field">
+                        <label class="tc-label" for="admin-templates-file">"Or take the source from a file (.typ)"</label>
+                        <input id="admin-templates-file" data-target="admin-templates-file" type="file" class="tc-input"
+                            accept=".typ,text/plain"
+                            disabled=move || busy.get()
+                            on:change=on_file />
+                    </div>
+                    <div class="tc-toolbar tc-mt-sm">
+                        <button type="button" class="tc-btn tc-btn-primary" data-target="admin-templates-save"
+                            disabled=move || busy.get() || !dirty()
+                            on:click=on_save>
+                            "Save as the company's template"
+                        </button>
+                        <button type="button" class="tc-btn" data-target="admin-templates-download"
+                            disabled=move || busy.get()
+                            on:click=on_download>
+                            "Download"
+                        </button>
+                        <Show when=move || dirty()>
+                            <button type="button" class="tc-btn" data-target="admin-templates-revert"
+                                disabled=move || busy.get()
+                                on:click=move |_| {
+                                    error.set(None);
+                                    if let Some(source) = open.with_untracked(|o| o.as_ref().map(|o| o.source.clone())) {
+                                        text.set(source);
+                                    }
+                                }>
+                                "Undo changes"
+                            </button>
+                        </Show>
+                        <Show when=open_custom>
+                            <button type="button" class="tc-btn" data-target="admin-templates-reset"
+                                disabled=move || busy.get()
+                                on:click=move |_| confirm_reset.set(true)>
+                                "Use the shipped template again"
+                            </button>
+                        </Show>
+                    </div>
+                    <Show when=move || confirm_reset.get()>
+                        <div class="tc-toolbar tc-mt-sm" role="alert" data-target="admin-templates-reset-confirm-row">
+                            <span>"The company's own template is removed and cannot be brought back from here. Download it first if you may need it again."</span>
+                            <button type="button" class="tc-btn tc-btn-primary tc-btn-sm" data-target="admin-templates-reset-confirm"
+                                disabled=move || busy.get()
+                                on:click=on_reset>
+                                "Remove own template"
+                            </button>
+                            <button type="button" class="tc-btn tc-btn-sm" on:click=move |_| confirm_reset.set(false)>"Cancel"</button>
+                        </div>
+                    </Show>
+                </div>
+            </Show>
+        </section>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::TimeZone;
+
+    #[test]
+    fn a_template_is_called_after_its_document() {
+        assert_eq!(template_title("quotation"), "Quotation");
+        assert_eq!(template_title("service_report"), "Field service report");
+        assert_eq!(template_title("something_new"), "something_new");
+    }
+
+    #[test]
+    fn an_empty_or_oversized_source_is_not_sent() {
+        assert!(check_source("#set page(paper: \"a4\")").is_ok());
+        assert_eq!(check_source(" \n").unwrap_err(), "The template is empty.");
+        assert!(check_source(&"a".repeat(MAX_SOURCE_BYTES)).is_ok());
+        assert!(check_source(&"a".repeat(MAX_SOURCE_BYTES + 1))
+            .unwrap_err()
+            .contains("256 KiB"));
+    }
+
+    #[test]
+    fn only_plain_text_becomes_a_source() {
+        assert_eq!(
+            file_text("#let d = 1 // é".as_bytes()).unwrap(),
+            "#let d = 1 // é"
+        );
+        assert!(file_text(&[0xff, 0xfe, 0x00])
+            .unwrap_err()
+            .contains("plain text"));
+    }
+
+    #[test]
+    fn the_list_says_whose_template_is_in_use() {
+        let mut info = DocumentTemplateInfo {
+            name: "quotation".into(),
+            custom: false,
+            updated_at: None,
+            updated_by: None,
+        };
+        assert_eq!(origin(&info), "Shipped template");
+        info.custom = true;
+        info.updated_at = Some(chrono::Utc.with_ymd_and_hms(2027, 3, 9, 10, 0, 0).unwrap());
+        assert_eq!(origin(&info), "Own template, changed 09/03/2027");
+    }
+}

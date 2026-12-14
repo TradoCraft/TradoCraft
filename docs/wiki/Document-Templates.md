@@ -23,7 +23,17 @@ There are two ways to change a template. **Per company, through the API or a pac
 
 ## A company's own template
 
-A company can have its own source for any of the eight templates ([ADR 0114](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0114-company-document-templates.md)). It is kept in the database and used for that company's documents in place of the file, by the API and the worker alike, from the next document on. No mount, no restart. All calls need the permission `imports.admin` (roles Administrator and Deployer).
+A company can have its own source for any of the eight templates ([ADR 0114](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0114-company-document-templates.md)). It is kept in the database and used for that company's documents in place of the file, by the API and the worker alike, from the next document on. No mount, no restart. Changing it needs the permission `imports.admin` (roles Administrator and Deployer).
+
+**On screen.** Open **Administration → Document templates**, in the app or the web interface. The list shows for each document whether the shipped template or the company's own is in use.
+
+1. Press **Edit** next to the document. The editor shows the source in use; for a document without an own template that is the shipped one, your starting point.
+2. Change the source, or take it from a `.typ` file you edited elsewhere (**Take from a file**). **Download** saves what is in the editor as a file, for your repository.
+3. Press **Save as the company's template**. The next document of that kind is made with it.
+4. Make a document of that kind and look at the PDF. The source is not checked when it is saved: a mistake shows when the document is made, as a message that names the template and repeats what Typst said, with the line (`main.typ:12:4` is line 12, column 4).
+5. **Use the shipped template again** removes the company's own template. It cannot be brought back from the screen, so download it first if you may need it.
+
+**With the API**, for scripts and for a service account:
 
 1. Fetch the template in use as your starting point (`jq` takes the source out of the answer):
 

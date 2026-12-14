@@ -57,11 +57,18 @@ configuration like its attributes and configurators, and should travel the same 
 5. **A pack removes nothing**, as before: a template taken out of the pack stays. Returning to
    the shipped layout is `DELETE /document-templates/{name}`.
 
+6. **A screen**, under Administration → Document templates in the app and the web interface
+   (`imports.admin`): the list of the eight documents with whose template is in use, and an
+   editor for the source of one. It saves the text as the company's own template, takes the
+   text from a `.typ` file, downloads it, and returns to the shipped template after a
+   confirmation. It is a plain text field: no highlighting and no preview.
+
 **Consequences.**
 
 - A source is not compiled when it is stored. A mistake in it shows when the first document of
-  that kind is made: the PDF fails with Typst's message until the template is corrected or
-  given up. Compiling at storage time would need sample data for each of the eight documents;
+  that kind is made: the request is refused (422) with what Typst said about the template,
+  until the template is corrected or given up. A failing shipped template stays an internal
+  error. Compiling at storage time would need sample data for each of the eight documents;
   an integrator tries a template on a test environment (ADR 0112 already asks for that).
 - A company's template is bound to the data of the release it was written for, like a copied
   folder was. After an upgrade, compare it with the shipped file of the new release.
@@ -73,6 +80,5 @@ configuration like its attributes and configurators, and should travel the same 
 
 **Not decided here.**
 
-1. A screen to edit templates. The endpoints and the pack are the way in for now.
-2. Files next to a template (logo, fonts).
-3. Checking a template against sample data before it is stored.
+1. Files next to a template (logo, fonts).
+2. Checking a template against sample data before it is stored.
