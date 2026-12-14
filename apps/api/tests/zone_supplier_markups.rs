@@ -138,7 +138,10 @@ async fn zone_prices_are_proposed_from_net_prices_and_applied(db: PgPool) {
     // Without markups nothing is proposed.
     let (status, m) = get(&app, &format!("{base}/supplier-markups")).await;
     assert_eq!(status, StatusCode::OK, "{m}");
-    assert_eq!(m, json!({ "default_percent": null, "suppliers": [] }));
+    assert_eq!(
+        m,
+        json!({ "default_percent": null, "suppliers": [], "families": [] })
+    );
     let (_, p) = get(&app, &format!("{base}/supplier-price-proposal")).await;
     assert_eq!(p["lines"], json!([]), "{p}");
 
@@ -413,4 +416,135 @@ async fn markups_are_checked_and_need_both_permissions(db: PgPool) {
         let (status, _) = call(&app, VIEWER, method, &format!("/api/v1{uri}"), body).await;
         assert_eq!(status, StatusCode::FORBIDDEN, "{uri}");
     }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_family_markup_comes_before_a_supplier_markup(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let zone = created(
+        &app,
+        "/price-zones",
+        json!({ "code": "FM", "name": "By family", "sort_order": 9 }),
+    )
+    .await;
+    let acme = created(
+        &app,
+        "/suppliers",
+        json!({ "name": "Acme", "code": "ACME", "country": "de" }),
+    )
+    .await;
+    let bolts = created(
+        &app,
+        "/suppliers",
+        json!({ "name": "Bolts", "code": "BOLTS", "country": "de" }),
+    )
+    .await;
+    let metal = created(
+        &app,
+        "/product-families",
+        json!({ "code": "METAL", "name": "Metal parts" }),
+    )
+    .await;
+    let small = created(
+        &app,
+        "/product-families",
+        json!({ "code": "SMALL", "name": "Small parts" }),
+    )
+    .await;
+    for (product, family) in [
+        (FRAME, Some(&metal)),
+        (PROFILE, Some(&metal)),
+        (BOLT, Some(&small)),
+    ] {
+        sqlx::query("UPDATE products.products SET family_id = $2::uuid WHERE id = $1::uuid")
+            .bind(product)
+            .bind(family)
+            .execute(&db)
+            .await
+            .unwrap();
+    }
+    offer(&app, &acme, FRAME, "100", json!({})).await;
+    offer(&app, &bolts, PROFILE, "10", json!({})).await;
+    offer(&app, &bolts, BOLT, "1", json!({})).await;
+    let base = format!("/price-zones/{zone}");
+
+    // A family markup alone proposes the products of the family, whoever supplies them.
+    let (status, m) = put(
+        &app,
+        &format!("{base}/supplier-markups"),
+        json!({ "families": [{ "family_id": metal, "markup_percent": "60" }] }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{m}");
+    assert_eq!(m["families"][0]["family_id"], metal);
+    assert!(m["families"][0]["supplier_id"].is_null());
+    let (_, p) = get(&app, &format!("{base}/supplier-price-proposal")).await;
+    assert_eq!(p["lines"].as_array().unwrap().len(), 2, "{p}");
+    assert_eq!(dec(&line(&p, FRAME)["proposed_price"]), q("160"));
+    assert_eq!(dec(&line(&p, PROFILE)["proposed_price"]), q("16"));
+
+    // Family at a supplier, then family, then supplier, then the markup for every supplier.
+    let (status, m) = put(
+        &app,
+        &format!("{base}/supplier-markups"),
+        json!({
+            "default_percent": "10",
+            "suppliers": [{ "supplier_id": bolts, "markup_percent": "20" }],
+            "families": [
+                { "family_id": metal, "markup_percent": "60" },
+                { "family_id": metal, "supplier_id": acme, "markup_percent": "80" }
+            ]
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{m}");
+    assert_eq!(m["families"].as_array().unwrap().len(), 2, "{m}");
+    let (_, p) = get(&app, &format!("{base}/supplier-price-proposal")).await;
+    assert_eq!(dec(&line(&p, FRAME)["markup_percent"]), q("80"));
+    assert_eq!(dec(&line(&p, FRAME)["proposed_price"]), q("180"));
+    assert_eq!(dec(&line(&p, PROFILE)["markup_percent"]), q("60"));
+    assert_eq!(dec(&line(&p, BOLT)["markup_percent"]), q("20"));
+    assert_eq!(dec(&line(&p, BOLT)["proposed_price"]), q("1.2"));
+
+    // What is stored is what was proposed.
+    let (status, a) = post(&app, &format!("{base}/supplier-price-proposal"), json!({})).await;
+    assert_eq!(status, StatusCode::OK, "{a}");
+    assert_eq!(a["written"], 3, "{a}");
+    assert_eq!(zone_price(&db, &zone, FRAME, today()).await, Some(q("180")));
+
+    // A family has one markup per supplier, and must exist.
+    for families in [
+        json!([{ "family_id": metal, "markup_percent": "1" },
+               { "family_id": metal, "markup_percent": "2" }]),
+        json!([{ "family_id": "00000000-0000-7000-8000-00000000dead", "markup_percent": "1" }]),
+        json!([{ "family_id": metal, "markup_percent": "-100" }]),
+        json!([{ "family_id": metal, "supplier_id": "00000000-0000-7000-8000-00000000dead",
+                 "markup_percent": "1" }]),
+    ] {
+        let (status, r) = put(
+            &app,
+            &format!("{base}/supplier-markups"),
+            json!({ "families": families }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
+    }
+    // The refused requests changed nothing.
+    let (_, m) = get(&app, &format!("{base}/supplier-markups")).await;
+    assert_eq!(m["families"].as_array().unwrap().len(), 2, "{m}");
+
+    // Deleting a family takes its markups along.
+    sqlx::query("UPDATE products.products SET family_id = NULL WHERE family_id = $1::uuid")
+        .bind(&metal)
+        .execute(&db)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM products.product_families WHERE id = $1::uuid")
+        .bind(&metal)
+        .execute(&db)
+        .await
+        .unwrap();
+    let (_, m) = get(&app, &format!("{base}/supplier-markups")).await;
+    assert_eq!(m["families"], json!([]), "{m}");
+    assert_eq!(dec(&m["default_percent"]), q("10"));
 }

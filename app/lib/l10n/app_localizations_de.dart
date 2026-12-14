@@ -6748,7 +6748,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get zmHelp =>
-      'Der Prozentsatz, der auf den Nettopreis des bevorzugten Lieferanten jedes Produkts aufgeschlagen wird. Preise ändern sich erst, wenn ein Vorschlag gespeichert wird.';
+      'Der Prozentsatz, der auf den Nettopreis des bevorzugten Lieferanten jedes Produkts aufgeschlagen wird. Es gilt der genaueste Aufschlag: Produktfamilie bei einem Lieferanten, Produktfamilie, Lieferant, dann der Aufschlag für alle Lieferanten. Preise ändern sich erst, wenn ein Vorschlag gespeichert wird.';
 
   @override
   String get zmDefault => 'Aufschlag für alle Lieferanten (%)';
@@ -6792,7 +6792,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get zmNoLines =>
-      'Kein Produkt hat einen bevorzugten Lieferanten mit einem Aufschlag in dieser Zone.';
+      'Kein Produkt mit bevorzugtem Lieferanten hat einen Aufschlag in dieser Zone.';
 
   @override
   String get zmNetPrice => 'Nettopreis';
@@ -6840,6 +6840,23 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get zmStatusCurrency => 'Andere Währung';
+
+  @override
+  String get zmFamily => 'Produktfamilie';
+
+  @override
+  String get zmEverySupplier => 'Alle Lieferanten';
+
+  @override
+  String get zmAddFamily => 'Produktfamilie hinzufügen';
+
+  @override
+  String get zmPickFamily =>
+      'Wählen Sie für jeden Familienaufschlag eine Produktfamilie.';
+
+  @override
+  String get zmDuplicateFamily =>
+      'Eine Produktfamilie kann je Lieferant nur einen Aufschlag haben.';
 
   @override
   String purchPriceSetFrom(String date) {

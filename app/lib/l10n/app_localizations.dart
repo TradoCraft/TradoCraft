@@ -12081,7 +12081,7 @@ abstract class AppLocalizations {
   /// No description provided for @zmHelp.
   ///
   /// In en, this message translates to:
-  /// **'The percentage added to the net price of each product\'s preferred supplier. Prices change only when a proposal is stored.'**
+  /// **'The percentage added to the net price of each product\'s preferred supplier. The most specific markup counts: a product family at a supplier, a product family, a supplier, then the markup for every supplier. Prices change only when a proposal is stored.'**
   String get zmHelp;
 
   /// No description provided for @zmDefault.
@@ -12153,7 +12153,7 @@ abstract class AppLocalizations {
   /// No description provided for @zmNoLines.
   ///
   /// In en, this message translates to:
-  /// **'No product has a preferred supplier with a markup in this zone.'**
+  /// **'No product with a preferred supplier has a markup in this zone.'**
   String get zmNoLines;
 
   /// No description provided for @zmNetPrice.
@@ -12239,6 +12239,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Other currency'**
   String get zmStatusCurrency;
+
+  /// No description provided for @zmFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Product family'**
+  String get zmFamily;
+
+  /// No description provided for @zmEverySupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Every supplier'**
+  String get zmEverySupplier;
+
+  /// No description provided for @zmAddFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a product family'**
+  String get zmAddFamily;
+
+  /// No description provided for @zmPickFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a product family for every family markup.'**
+  String get zmPickFamily;
+
+  /// No description provided for @zmDuplicateFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'A product family can have only one markup per supplier.'**
+  String get zmDuplicateFamily;
 
   /// No description provided for @purchPriceSetFrom.
   ///

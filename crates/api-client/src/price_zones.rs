@@ -44,13 +44,25 @@ pub struct SupplierMarkup {
     pub markup_percent: Decimal,
 }
 
-/// The markups of a price zone on supplier prices (OpenAPI schema `ZoneMarkups`).
+/// The markup of the products of one family in a zone (OpenAPI schema `FamilyMarkup`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FamilyMarkup {
+    pub family_id: Uuid,
+    /// Only where this is the preferred supplier; none: whoever supplies the products.
+    #[serde(default)]
+    pub supplier_id: Option<Uuid>,
+    pub markup_percent: Decimal,
+}
+
+/// The markups of a price zone on supplier prices (OpenAPI schema `ZoneMarkups`). The most
+/// specific one counts: family at a supplier, family, supplier, then `default_percent`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ZoneMarkups {
     /// For every supplier without a markup of its own; none: only the suppliers listed are used.
     #[serde(default)]
     pub default_percent: Option<Decimal>,
     pub suppliers: Vec<SupplierMarkup>,
+    pub families: Vec<FamilyMarkup>,
 }
 
 /// Replaces the markups of a zone (OpenAPI schema `ZoneMarkupsInput`).
@@ -60,6 +72,8 @@ pub struct ZoneMarkupsInput {
     pub default_percent: Option<Decimal>,
     #[serde(default)]
     pub suppliers: Vec<SupplierMarkup>,
+    #[serde(default)]
+    pub families: Vec<FamilyMarkup>,
 }
 
 /// What happens to the zone price of a product (OpenAPI schema `ProposalStatus`).

@@ -6328,6 +6328,21 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get zmStatusCurrency => _m('zmStatusCurrency', const {}) ?? this.base.zmStatusCurrency;
 
   @override
+  String get zmFamily => _m('zmFamily', const {}) ?? this.base.zmFamily;
+
+  @override
+  String get zmEverySupplier => _m('zmEverySupplier', const {}) ?? this.base.zmEverySupplier;
+
+  @override
+  String get zmAddFamily => _m('zmAddFamily', const {}) ?? this.base.zmAddFamily;
+
+  @override
+  String get zmPickFamily => _m('zmPickFamily', const {}) ?? this.base.zmPickFamily;
+
+  @override
+  String get zmDuplicateFamily => _m('zmDuplicateFamily', const {}) ?? this.base.zmDuplicateFamily;
+
+  @override
   String purchPriceSetFrom(String date) =>
       _m('purchPriceSetFrom', {'date': date}) ?? this.base.purchPriceSetFrom(date);
 
@@ -13603,6 +13618,11 @@ const runtimeMessageKeys = <String>[
   'zmStatusPriceOnRequest',
   'zmStatusNoPrice',
   'zmStatusCurrency',
+  'zmFamily',
+  'zmEverySupplier',
+  'zmAddFamily',
+  'zmPickFamily',
+  'zmDuplicateFamily',
   'purchPriceSetFrom',
   'purchPriceInEffect',
   'purchPricePlanned',

@@ -1,7 +1,8 @@
 //! Sales prices from supplier catalogues (ADR 0112, section 6).
 //!
 //! Per price zone an administrator sets the percentage added to a supplier's net price: one
-//! markup for every supplier and, where needed, another for a single supplier. From these the
+//! markup for every supplier and, where needed, others for a single supplier, for a product
+//! family, or for a family at one supplier. The most specific one counts. From these the
 //! zone prices of the products are proposed and, once confirmed, stored as ordinary dated zone
 //! prices. Nothing is derived on its own: a new supplier catalogue changes no sales price until
 //! somebody applies the proposal.
@@ -30,7 +31,21 @@ pub struct SupplierMarkup {
     pub markup_percent: Decimal,
 }
 
-/// The markups of a price zone on supplier prices.
+/// The markup of the products of one family in a zone.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
+pub struct FamilyMarkup {
+    pub family_id: Uuid,
+    /// Only for products of the family whose preferred supplier this is; none: whoever
+    /// supplies them.
+    #[serde(default)]
+    pub supplier_id: Option<Uuid>,
+    /// The percentage added to the supplier's net price.
+    #[schema(value_type = String, example = "60")]
+    pub markup_percent: Decimal,
+}
+
+/// The markups of a price zone on supplier prices. For a product the most specific one counts:
+/// its family at its supplier, its family, its supplier, then `default_percent`.
 #[derive(Debug, Clone, PartialEq, Serialize, ToSchema)]
 pub struct ZoneMarkups {
     /// The percentage added to the net price of every supplier without a markup of its own.
@@ -38,6 +53,30 @@ pub struct ZoneMarkups {
     #[schema(value_type = Option<String>, example = "40")]
     pub default_percent: Option<Decimal>,
     pub suppliers: Vec<SupplierMarkup>,
+    /// Markups of product families, which come before those of suppliers.
+    pub families: Vec<FamilyMarkup>,
+}
+
+impl ZoneMarkups {
+    /// The markup of a product of `family` whose preferred supplier is `supplier`; none when
+    /// the zone has no markup for it.
+    pub fn markup_for(&self, supplier: Uuid, family: Option<Uuid>) -> Option<Decimal> {
+        let of_family = |with_supplier: Option<Uuid>| {
+            self.families
+                .iter()
+                .find(|m| Some(m.family_id) == family && m.supplier_id == with_supplier)
+                .map(|m| m.markup_percent)
+        };
+        of_family(Some(supplier))
+            .or_else(|| of_family(None))
+            .or_else(|| {
+                self.suppliers
+                    .iter()
+                    .find(|m| m.supplier_id == supplier)
+                    .map(|m| m.markup_percent)
+            })
+            .or(self.default_percent)
+    }
 }
 
 /// Replaces the markups of a zone.
@@ -48,6 +87,8 @@ pub struct ZoneMarkupsInput {
     pub default_percent: Option<Decimal>,
     #[serde(default)]
     pub suppliers: Vec<SupplierMarkup>,
+    #[serde(default)]
+    pub families: Vec<FamilyMarkup>,
 }
 
 /// What happens to the zone price of one product.
@@ -176,12 +217,13 @@ pub async fn get(
     zone_id: Uuid,
 ) -> AppResult<ZoneMarkups> {
     zone_step(conn, company_id, zone_id).await?;
-    let rows: Vec<(Option<Uuid>, Decimal)> = sqlx::query_as(
-        "SELECT m.supplier_id, m.markup_percent
+    let rows: Vec<(Option<Uuid>, Option<Uuid>, Decimal)> = sqlx::query_as(
+        "SELECT m.supplier_id, m.family_id, m.markup_percent
          FROM pricing.zone_supplier_markups m
          LEFT JOIN purchasing.suppliers s ON s.id = m.supplier_id
+         LEFT JOIN products.product_families f ON f.id = m.family_id
          WHERE m.company_id = $1 AND m.zone_id = $2
-         ORDER BY lower(s.name), m.supplier_id",
+         ORDER BY f.code NULLS FIRST, lower(s.name) NULLS FIRST, m.supplier_id",
     )
     .bind(company_id)
     .bind(zone_id)
@@ -190,13 +232,20 @@ pub async fn get(
     let mut out = ZoneMarkups {
         default_percent: None,
         suppliers: Vec::new(),
+        families: Vec::new(),
     };
-    for (supplier_id, percent) in rows {
-        match supplier_id {
-            None => out.default_percent = Some(percent.normalize()),
-            Some(supplier_id) => out.suppliers.push(SupplierMarkup {
+    for (supplier_id, family_id, percent) in rows {
+        let markup_percent = percent.normalize();
+        match (family_id, supplier_id) {
+            (Some(family_id), supplier_id) => out.families.push(FamilyMarkup {
+                family_id,
                 supplier_id,
-                markup_percent: percent.normalize(),
+                markup_percent,
+            }),
+            (None, None) => out.default_percent = Some(markup_percent),
+            (None, Some(supplier_id)) => out.suppliers.push(SupplierMarkup {
+                supplier_id,
+                markup_percent,
             }),
         }
     }
@@ -221,7 +270,36 @@ pub async fn put(
             ));
         }
     }
-    let ids: Vec<Uuid> = input.suppliers.iter().map(|m| m.supplier_id).collect();
+    let mut seen_families = std::collections::HashSet::new();
+    for m in &input.families {
+        check_percent(m.markup_percent)?;
+        if !seen_families.insert((m.family_id, m.supplier_id)) {
+            return Err(AppError::Validation(
+                "a product family has one markup per zone and supplier".into(),
+            ));
+        }
+    }
+    let mut family_ids_once: Vec<Uuid> = seen_families.iter().map(|(f, _)| *f).collect();
+    family_ids_once.sort();
+    family_ids_once.dedup();
+    let known_families: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM products.product_families WHERE id = ANY($1)")
+            .bind(&family_ids_once)
+            .fetch_one(&mut *conn)
+            .await?;
+    if known_families != family_ids_once.len() as i64 {
+        return Err(AppError::Validation(
+            "a product family does not exist".into(),
+        ));
+    }
+    let mut ids: Vec<Uuid> = input
+        .suppliers
+        .iter()
+        .map(|m| m.supplier_id)
+        .chain(input.families.iter().filter_map(|m| m.supplier_id))
+        .collect();
+    ids.sort();
+    ids.dedup();
     let known: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM purchasing.suppliers WHERE company_id = $1 AND id = ANY($2)",
     )
@@ -239,22 +317,32 @@ pub async fn put(
         .bind(zone_id)
         .execute(&mut *conn)
         .await?;
-    let rows = default_percent.map(|p| (None, p)).into_iter().chain(
-        input
-            .suppliers
-            .iter()
-            .map(|m| (Some(m.supplier_id), m.markup_percent)),
-    );
-    for (supplier_id, percent) in rows {
+    let rows = default_percent
+        .map(|p| (None, None, p))
+        .into_iter()
+        .chain(
+            input
+                .suppliers
+                .iter()
+                .map(|m| (Some(m.supplier_id), None, m.markup_percent)),
+        )
+        .chain(
+            input
+                .families
+                .iter()
+                .map(|m| (m.supplier_id, Some(m.family_id), m.markup_percent)),
+        );
+    for (supplier_id, family_id, percent) in rows {
         sqlx::query(
             "INSERT INTO pricing.zone_supplier_markups
-                (id, company_id, zone_id, supplier_id, markup_percent, updated_by)
-             VALUES ($1, $2, $3, $4, $5, $6)",
+                (id, company_id, zone_id, supplier_id, family_id, markup_percent, updated_by)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)",
         )
         .bind(new_id())
         .bind(user.company_id)
         .bind(zone_id)
         .bind(supplier_id)
+        .bind(family_id)
         .bind(percent)
         .bind(user.user_id)
         .execute(&mut *conn)
@@ -281,6 +369,7 @@ struct Candidate {
     product_id: Uuid,
     product_code: String,
     product_name: String,
+    family_id: Option<Uuid>,
     supplier_id: Uuid,
     supplier_name: String,
     discount_percent: Decimal,
@@ -310,7 +399,8 @@ fn check_start(valid_from: Option<NaiveDate>) -> AppResult<NaiveDate> {
 }
 
 /// The zone prices the markups give from `valid_from` (default: today), one line per active
-/// product whose preferred supplier has a markup in the zone, by product code.
+/// product that has a markup in the zone (by its family or its preferred supplier), by product
+/// code.
 pub async fn propose(
     conn: &mut PgConnection,
     company_id: Uuid,
@@ -321,15 +411,11 @@ pub async fn propose(
     let today = tradocraft_core::today();
     let step = zone_step(conn, company_id, zone_id).await?;
     let markups = get(conn, company_id, zone_id).await?;
-    let by_supplier: HashMap<Uuid, Decimal> = markups
-        .suppliers
-        .iter()
-        .map(|m| (m.supplier_id, m.markup_percent))
-        .collect();
 
     let candidates: Vec<Candidate> = sqlx::query_as(
         "SELECT sp.id AS supplier_product_id, sp.product_id, p.code AS product_code,
-                p.name AS product_name, sp.supplier_id, s.name AS supplier_name,
+                p.name AS product_name, p.family_id, sp.supplier_id,
+                s.name AS supplier_name,
                 s.discount_percent, sp.moq, sp.non_discountable, sp.price_on_request,
                 sp.price_is_indicative, sp.currency = c.currency AS same_currency
          FROM purchasing.supplier_products sp
@@ -345,10 +431,7 @@ pub async fn propose(
     let candidates: Vec<(Candidate, Decimal)> = candidates
         .into_iter()
         .filter_map(|c| {
-            let markup = by_supplier
-                .get(&c.supplier_id)
-                .copied()
-                .or(markups.default_percent)?;
+            let markup = markups.markup_for(c.supplier_id, c.family_id)?;
             Some((c, markup))
         })
         .collect();
@@ -535,6 +618,46 @@ mod tests {
         assert_eq!(marked_up(dec("123.4"), dec("40"), dec("5.00")), dec("175"));
         assert_eq!(marked_up(dec("10"), dec("-10"), dec("0.01")), dec("9"));
         assert_eq!(marked_up(dec("0.125"), dec("0"), dec("0.01")), dec("0.13"));
+    }
+
+    #[test]
+    fn the_most_specific_markup_counts() {
+        let [acme, other, cables, plugs] = [1, 2, 3, 4].map(Uuid::from_u128);
+        let m = ZoneMarkups {
+            default_percent: Some(dec("10")),
+            suppliers: vec![SupplierMarkup {
+                supplier_id: acme,
+                markup_percent: dec("20"),
+            }],
+            families: vec![
+                FamilyMarkup {
+                    family_id: cables,
+                    supplier_id: None,
+                    markup_percent: dec("30"),
+                },
+                FamilyMarkup {
+                    family_id: cables,
+                    supplier_id: Some(acme),
+                    markup_percent: dec("40"),
+                },
+            ],
+        };
+        assert_eq!(m.markup_for(acme, Some(cables)), Some(dec("40")));
+        assert_eq!(m.markup_for(other, Some(cables)), Some(dec("30")));
+        assert_eq!(m.markup_for(acme, Some(plugs)), Some(dec("20")));
+        assert_eq!(m.markup_for(acme, None), Some(dec("20")));
+        assert_eq!(m.markup_for(other, None), Some(dec("10")));
+        let only = ZoneMarkups {
+            default_percent: None,
+            suppliers: Vec::new(),
+            families: vec![FamilyMarkup {
+                family_id: plugs,
+                supplier_id: Some(acme),
+                markup_percent: dec("5"),
+            }],
+        };
+        assert_eq!(only.markup_for(other, Some(plugs)), None);
+        assert_eq!(only.markup_for(acme, Some(cables)), None);
     }
 
     #[test]

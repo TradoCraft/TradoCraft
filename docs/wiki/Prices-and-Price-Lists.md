@@ -46,6 +46,8 @@ Flutter app). Needs `prices.write` and `purchasing.read`.
 
 1. Fill in **Markup for every supplier (%)**, or leave it empty and press **Add a supplier** to set a
    markup for single suppliers only. A supplier's own markup replaces the general one.
+   **Add a product family** sets a markup for the products of a family, from every supplier or from
+   one. The most specific markup counts: family at a supplier, family, supplier, then the general one.
 2. **Save markups**.
 3. Choose **Prices start on** (empty: today; not in the past) and press **Show proposal**.
 4. Check the table, then press **Store ... zone prices**.

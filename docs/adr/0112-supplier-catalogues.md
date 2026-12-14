@@ -190,6 +190,14 @@ An administrator can set, per price zone, the percentage added to supplier price
 a single supplier, which replaces it. A zone without any markup takes no part. The public
 version provides the mechanism; the percentages are the installation's data.
 
+A markup can also be set for a **product family**, for every supplier or for one
+(`family_id` on the same table; `families` in the request and the answer, each with `family_id`,
+an optional `supplier_id` and `markup_percent`). For a product the most specific markup counts:
+its family at its preferred supplier, its family, its preferred supplier, then the markup for
+every supplier. A family comes before a supplier because margins usually differ by kind of
+product more than by source. A product without a family only has the last two. Families have no
+hierarchy, so there is nothing to inherit. Deleting a family or a supplier deletes its markups.
+
 * **Base.** The net price of the product's **preferred** supplier, at the minimum order quantity,
   from the price set in effect on the start date: the list price less the supplier's discount,
   or the list price for a non-discountable product. Another supplier's price is never used, also
@@ -232,9 +240,8 @@ version provides the mechanism; the percentages are the installation's data.
 
 **Not decided here.** Each is a separate record, in this order:
 
-1. More on sales prices from supplier prices (section 6 has the markup per zone and supplier):
-   a markup per product family, a standard cost from a supplier price, and sales prices in
-   formulas.
+1. More on sales prices from supplier prices (section 6 has the markup per zone, supplier and
+   product family): a standard cost from a supplier price, and sales prices in formulas.
 2. Alternative solutions in a configurator: several candidate line trees with a score and a
    recommended one.
 3. A repeatable loader for an integrator's pack (definitions, attribute definitions, mappings),
