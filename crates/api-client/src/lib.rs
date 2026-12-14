@@ -133,10 +133,11 @@ pub use identity::{
     IdentityProviderTestResult, TokenTestResult,
 };
 pub use imports::{
-    ColumnKind, ColumnPair, CreateJob, ExternalRef, FilterOp, ImportColumn, ImportDescription,
-    ImportFile, ImportJob, ImportJobPage, ImportMapping, ImportPreview, ListImportJobsParams,
-    LoadedPack, MappingInput, MatchOn, OnDuplicate, PackInfo, PackItem, PackItemKind, PackOutcome,
-    PackReport, RowFilter, StoredError,
+    ColumnKind, ColumnPair, CreateJob, DocumentTemplate, DocumentTemplateInfo,
+    DocumentTemplateInput, ExternalRef, FilterOp, ImportColumn, ImportDescription, ImportFile,
+    ImportJob, ImportJobPage, ImportMapping, ImportPreview, ListImportJobsParams, LoadedPack,
+    MappingInput, MatchOn, OnDuplicate, PackInfo, PackItem, PackItemKind, PackOutcome, PackReport,
+    RowFilter, StoredError,
 };
 pub use inventory::{
     AdjustmentInput, Allocation, BalanceDifference, Count, CountDetail, CountEntries, CountEntry,

@@ -60,7 +60,22 @@ final jsonPickerProvider = Provider<CsvPicker>(
   (ref) =>
       () => pickJsonFile(store: ref.read(kvStoreProvider)),
 );
+
+/// Picks a Typst document template (`.typ`).
+final typstPickerProvider = Provider<CsvPicker>(
+  (ref) =>
+      () => pickFileWithRememberedDirectory(const [
+        _typstTypes,
+      ], store: ref.read(kvStoreProvider)),
+);
 final csvSaverProvider = Provider<CsvSaver>((_) => saveCsvFile);
+
+const _typstTypes = XTypeGroup(
+  label: 'Typst',
+  extensions: ['typ', 'txt'],
+  mimeTypes: ['text/plain'],
+  uniformTypeIdentifiers: ['public.plain-text'],
+);
 
 const _csvTypes = XTypeGroup(
   label: 'CSV',
@@ -151,6 +166,7 @@ String mimeTypeFor(String filename) {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     'ods' => 'application/vnd.oasis.opendocument.spreadsheet',
     'json' => 'application/json',
+    'typ' => 'text/plain',
     _ => 'application/octet-stream',
   };
 }

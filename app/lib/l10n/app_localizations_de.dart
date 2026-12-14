@@ -13007,4 +13007,121 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get packKindDocumentTemplate => 'Dokumentvorlage';
+
+  @override
+  String get adminTemplates => 'Dokumentvorlagen';
+
+  @override
+  String get tplHelp =>
+      'Dokumente werden von Vorlagen in der Sprache Typst gestaltet. Dieses Unternehmen kann für jedes Dokument eine eigene Vorlage haben; die übrigen werden mit der Vorlage erstellt, die mit TradoCraft geliefert wird. Eine Vorlage wird beim Speichern nicht geprüft: Erstellen Sie danach ein Dokument dieser Art und sehen Sie sich das PDF an. Schlägt es fehl, korrigieren Sie die Vorlage oder kehren Sie zur mitgelieferten zurück.';
+
+  @override
+  String get tplShipped => 'Mitgelieferte Vorlage';
+
+  @override
+  String get tplOwn => 'Eigene Vorlage';
+
+  @override
+  String tplOwnChanged(String date) {
+    return 'Eigene Vorlage, geändert am $date';
+  }
+
+  @override
+  String get tplEdit => 'Bearbeiten';
+
+  @override
+  String get tplIsOwn => 'Dies ist die eigene Vorlage des Unternehmens.';
+
+  @override
+  String get tplIsOwnDirty =>
+      'Die eigene Vorlage des Unternehmens, mit nicht gespeicherten Änderungen.';
+
+  @override
+  String get tplIsShipped =>
+      'Dies ist die mitgelieferte Vorlage. Ändern und speichern Sie sie, um dem Unternehmen eine eigene zu geben.';
+
+  @override
+  String get tplIsShippedDirty =>
+      'Die mitgelieferte Vorlage, mit nicht gespeicherten Änderungen.';
+
+  @override
+  String get tplSource => 'Typst-Quelltext';
+
+  @override
+  String get tplSave => 'Als Vorlage des Unternehmens speichern';
+
+  @override
+  String get tplSaved =>
+      'Gespeichert. Das nächste Dokument dieser Art wird mit dieser Vorlage erstellt: Erstellen Sie eines zur Kontrolle.';
+
+  @override
+  String get tplChooseFile => 'Aus einer Datei übernehmen (.typ)';
+
+  @override
+  String get tplDownload => 'Herunterladen';
+
+  @override
+  String get tplUndo => 'Änderungen verwerfen';
+
+  @override
+  String get tplReset => 'Wieder die mitgelieferte Vorlage verwenden';
+
+  @override
+  String get tplResetBody =>
+      'Die eigene Vorlage des Unternehmens wird entfernt und lässt sich von hier nicht zurückholen. Laden Sie sie vorher herunter, falls Sie sie noch brauchen könnten.';
+
+  @override
+  String get tplResetConfirm => 'Eigene Vorlage entfernen';
+
+  @override
+  String get tplResetDone => 'Die mitgelieferte Vorlage wird wieder verwendet.';
+
+  @override
+  String get tplDiscardTitle => 'Änderungen verwerfen?';
+
+  @override
+  String tplDiscardBody(String document) {
+    return 'Ihre Änderungen an der Vorlage für $document sind nicht gespeichert.';
+  }
+
+  @override
+  String get tplDiscard => 'Änderungen verwerfen';
+
+  @override
+  String get tplKeep => 'Weiter bearbeiten';
+
+  @override
+  String get tplEmpty => 'Die Vorlage ist leer.';
+
+  @override
+  String get tplTooLarge =>
+      'Die Vorlage ist zu groß: Sie darf bis zu 256 KiB groß sein.';
+
+  @override
+  String get tplNotText =>
+      'Diese Datei ist kein reiner Text (UTF-8) und damit keine Typst-Vorlage.';
+
+  @override
+  String get tplDocCustomerInvoice => 'Kundenrechnung und Gutschrift';
+
+  @override
+  String get tplDocDeliveryNote => 'Lieferschein';
+
+  @override
+  String get tplDocOrderConfirmation => 'Auftragsbestätigung';
+
+  @override
+  String get tplDocPriceList => 'Preisliste';
+
+  @override
+  String get tplDocProductionOrder => 'Fertigungsauftrag';
+
+  @override
+  String get tplDocQuotation => 'Angebot';
+
+  @override
+  String get tplDocReport => 'Bericht';
+
+  @override
+  String get tplDocServiceReport => 'Serviceeinsatzbericht';
 }

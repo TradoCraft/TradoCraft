@@ -1,0 +1,355 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/api.dart';
+import '../../l10n/l10n.dart';
+import '../../shared/app_icons.dart';
+import '../../shared/csv_transfer.dart';
+import '../../shared/format.dart';
+
+/// The largest source the server takes.
+const maxTemplateBytes = 256 * 1024;
+
+final documentTemplatesProvider =
+    FutureProvider.autoDispose<List<DocumentTemplateInfo>>(
+      (ref) => ref.watch(apiProvider).documents.listDocumentTemplates(),
+    );
+
+/// What the document of a template is called. A name this app does not know yet is shown as
+/// it is.
+String templateTitle(AppLocalizations l, String name) => switch (name) {
+  'customer_invoice' => l.tplDocCustomerInvoice,
+  'delivery_note' => l.tplDocDeliveryNote,
+  'order_confirmation' => l.tplDocOrderConfirmation,
+  'price_list' => l.tplDocPriceList,
+  'production_order' => l.tplDocProductionOrder,
+  'quotation' => l.tplDocQuotation,
+  'report' => l.tplDocReport,
+  'service_report' => l.tplDocServiceReport,
+  _ => name,
+};
+
+/// Why a source cannot be stored, or null when it can. The server checks the same.
+String? templateSourceProblem(AppLocalizations l, String source) {
+  if (source.trim().isEmpty) return l.tplEmpty;
+  if (utf8.encode(source).length > maxTemplateBytes) return l.tplTooLarge;
+  return null;
+}
+
+/// Administration, tab "Document templates" (ADR 0116, `imports.admin`): see which templates the
+/// company has of its own, edit the Typst source of one, store it, or return to the shipped
+/// template.
+class DocumentTemplatesPage extends ConsumerStatefulWidget {
+  const DocumentTemplatesPage({super.key});
+
+  @override
+  ConsumerState<DocumentTemplatesPage> createState() =>
+      _DocumentTemplatesPageState();
+}
+
+class _DocumentTemplatesPageState extends ConsumerState<DocumentTemplatesPage> {
+  /// The template in the editor as the server has it; the text field holds it as the user has it.
+  DocumentTemplate? _open;
+  final _source = TextEditingController();
+  String? _error;
+  bool _busy = false;
+
+  bool get _dirty => _open != null && _source.text != _open!.source;
+
+  @override
+  void initState() {
+    super.initState();
+    _source.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _source.dispose();
+    super.dispose();
+  }
+
+  void _show(DocumentTemplate t) {
+    _open = t;
+    _source.text = t.source;
+  }
+
+  /// Runs a call to the server with the editor locked, and shows what went wrong.
+  Future<void> _work(Future<void> Function() call) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await call();
+    } catch (e) {
+      if (mounted) setState(() => _error = errorMessage(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _select(String name) async {
+    final l = context.l10n;
+    if (_dirty) {
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l.tplDiscardTitle),
+          content: Text(l.tplDiscardBody(templateTitle(l, _open!.name))),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(l.tplKeep),
+            ),
+            FilledButton(
+              key: const ValueKey('template-discard'),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l.tplDiscard),
+            ),
+          ],
+        ),
+      );
+      if (discard != true || !mounted) return;
+    }
+    await _load(name);
+  }
+
+  Future<void> _load(String name) => _work(() async {
+    final t = await ref
+        .read(apiProvider)
+        .documents
+        .getDocumentTemplate(name: name);
+    if (mounted) setState(() => _show(t));
+  });
+
+  Future<void> _save() async {
+    final l = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final problem = templateSourceProblem(l, _source.text);
+    if (problem != null) {
+      setState(() => _error = problem);
+      return;
+    }
+    await _work(() async {
+      final t = await ref
+          .read(apiProvider)
+          .documents
+          .putDocumentTemplate(
+            name: _open!.name,
+            body: DocumentTemplateInput(source: _source.text),
+          );
+      if (!mounted) return;
+      setState(() => _show(t));
+      ref.invalidate(documentTemplatesProvider);
+      messenger.showSnackBar(SnackBar(content: Text(l.tplSaved)));
+    });
+  }
+
+  Future<void> _reset() async {
+    final l = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.tplReset),
+        content: Text(l.tplResetBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            key: const ValueKey('template-reset-confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.tplResetConfirm),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
+    final name = _open!.name;
+    await _work(() async {
+      await ref.read(apiProvider).documents.deleteDocumentTemplate(name: name);
+      ref.invalidate(documentTemplatesProvider);
+      final t = await ref
+          .read(apiProvider)
+          .documents
+          .getDocumentTemplate(name: name);
+      if (!mounted) return;
+      setState(() => _show(t));
+      messenger.showSnackBar(SnackBar(content: Text(l.tplResetDone)));
+    });
+  }
+
+  Future<void> _chooseFile() async {
+    final l = context.l10n;
+    final picked = await ref.read(typstPickerProvider)();
+    if (picked == null || !mounted) return;
+    if (picked.bytes.length > maxTemplateBytes) {
+      setState(() => _error = l.tplTooLarge);
+      return;
+    }
+    try {
+      final text = utf8.decode(picked.bytes);
+      setState(() {
+        _error = null;
+        _source.text = text;
+      });
+    } on FormatException {
+      setState(() => _error = l.tplNotText);
+    }
+  }
+
+  Future<void> _download() async {
+    final l = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final file = '${_open!.name}.typ';
+    final bytes = Uint8List.fromList(utf8.encode(_source.text));
+    if (await ref.read(csvSaverProvider)(file, bytes)) {
+      messenger.showSnackBar(SnackBar(content: Text(l.packExportSaved(file))));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final list = ref.watch(documentTemplatesProvider);
+    final open = _open;
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 960),
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(l.tplHelp),
+            const SizedBox(height: 12),
+            list.when(
+              loading: () => const LinearProgressIndicator(),
+              error: (e, _) => Text(errorMessage(e)),
+              data: (templates) => Column(
+                children: [
+                  for (final t in templates)
+                    Card(
+                      key: ValueKey('template-${t.name}'),
+                      margin: const EdgeInsets.only(bottom: 8),
+                      child: ListTile(
+                        selected: open?.name == t.name,
+                        title: Text(templateTitle(l, t.name)),
+                        subtitle: Text(
+                          !t.custom
+                              ? l.tplShipped
+                              : t.updatedAt == null
+                              ? l.tplOwn
+                              : l.tplOwnChanged(date(t.updatedAt!.toLocal())),
+                        ),
+                        trailing: OutlinedButton(
+                          key: ValueKey('template-open-${t.name}'),
+                          onPressed: _busy ? null : () => _select(t.name),
+                          child: Text(l.tplEdit),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (_busy) ...[
+              const SizedBox(height: 12),
+              const LinearProgressIndicator(),
+            ],
+            if (_error case final error?) ...[
+              const SizedBox(height: 12),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  error,
+                  key: const ValueKey('template-error'),
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+              ),
+            ],
+            if (open != null) ...[
+              const SizedBox(height: 24),
+              Semantics(
+                header: true,
+                child: Text(
+                  templateTitle(l, open.name),
+                  key: const ValueKey('template-title'),
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(switch ((open.custom, _dirty)) {
+                (true, false) => l.tplIsOwn,
+                (true, true) => l.tplIsOwnDirty,
+                (false, false) => l.tplIsShipped,
+                (false, true) => l.tplIsShippedDirty,
+              }, key: const ValueKey('template-origin')),
+              const SizedBox(height: 12),
+              TextField(
+                key: const ValueKey('template-source'),
+                controller: _source,
+                enabled: !_busy,
+                minLines: 12,
+                maxLines: 28,
+                autocorrect: false,
+                enableSuggestions: false,
+                keyboardType: TextInputType.multiline,
+                style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+                decoration: InputDecoration(
+                  labelText: l.tplSource,
+                  alignLabelWithHint: true,
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  FilledButton(
+                    key: const ValueKey('template-save'),
+                    onPressed: _busy || !_dirty ? null : _save,
+                    child: Text(l.tplSave),
+                  ),
+                  OutlinedButton.icon(
+                    key: const ValueKey('template-file'),
+                    onPressed: _busy ? null : _chooseFile,
+                    icon: const Icon(AppIcons.fileUpload),
+                    label: Text(l.tplChooseFile),
+                  ),
+                  OutlinedButton(
+                    key: const ValueKey('template-download'),
+                    onPressed: _busy ? null : _download,
+                    child: Text(l.tplDownload),
+                  ),
+                  if (_dirty)
+                    OutlinedButton(
+                      key: const ValueKey('template-undo'),
+                      onPressed: _busy
+                          ? null
+                          : () => setState(() {
+                              _error = null;
+                              _source.text = open.source;
+                            }),
+                      child: Text(l.tplUndo),
+                    ),
+                  if (open.custom)
+                    OutlinedButton(
+                      key: const ValueKey('template-reset'),
+                      onPressed: _busy ? null : _reset,
+                      child: Text(l.tplReset),
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

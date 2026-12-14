@@ -6,12 +6,14 @@
 //! lay out text and never calculate.
 
 use std::collections::HashMap;
+use std::path::Path;
 use std::time::Duration;
 
 use anyhow::{bail, Context};
 use chrono::NaiveDate;
 use rust_decimal::{Decimal, RoundingStrategy};
 use serde::Serialize;
+use tradocraft_core::error::Repairable;
 use tradocraft_core::translations::Catalogue;
 use tradocraft_core::DocumentConfig;
 use uuid::Uuid;
@@ -161,6 +163,18 @@ fn format_grouped(d: Decimal, scale: u32) -> String {
     out
 }
 
+/// What Typst said about a template, for the people who wrote it: without the folder the
+/// document was made in, and no longer than a screen can show.
+fn typst_message(stderr: &str, work: &Path) -> String {
+    let folder = format!("{}/", work.display());
+    let said = stderr.replace(&folder, "");
+    let said = said.trim();
+    match said.char_indices().nth(1200) {
+        Some((at, _)) => format!("{}...", &said[..at]),
+        None => said.to_string(),
+    }
+}
+
 /// Renders the template `<template>` (the company's own source, or `templates/<template>.typ`)
 /// with `data` to PDF bytes. The template reads its fixed
 /// words from `labels.json`: the `<template>.*` section of `labels` (ADR 0101), which the caller
@@ -222,7 +236,17 @@ pub async fn render_pdf_with_files<T: Serialize>(
         .context("typst timed out")?
         .with_context(|| format!("running {}", config.typst_bin.display()))?;
     if !output.status.success() {
-        bail!("typst failed: {}", String::from_utf8_lossy(&output.stderr));
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        if templates.own.contains_key(template) {
+            let said = typst_message(&stderr, work.path());
+            return Err(anyhow::Error::new(Repairable(format!(
+                "The company's own document template `{template}` has a mistake, so the document \
+                 could not be made. An administrator can correct it or return to the shipped \
+                 template under Administration, Document templates. Typst says: {said}"
+            )))
+            .context(format!("typst failed: {stderr}")));
+        }
+        bail!("typst failed: {stderr}");
     }
     Ok(tokio::fs::read(&out).await?)
 }
@@ -242,6 +266,17 @@ mod tests {
         assert!(check_template("quotation", "  \n").is_err());
         assert!(check_template("quotation", "a\0b").is_err());
         assert!(check_template("quotation", &"x".repeat(MAX_TEMPLATE_BYTES + 1)).is_err());
+    }
+
+    #[test]
+    fn what_typst_said_is_shown_without_the_working_folder() {
+        let said = typst_message(
+            "error: unclosed delimiter\n  ┌─ /tmp/x1/main.typ:2:9\n",
+            Path::new("/tmp/x1"),
+        );
+        assert_eq!(said, "error: unclosed delimiter\n  ┌─ main.typ:2:9");
+        let long = typst_message(&"é".repeat(5000), Path::new("/tmp/x1"));
+        assert_eq!(long.chars().count(), 1203);
     }
 
     #[test]

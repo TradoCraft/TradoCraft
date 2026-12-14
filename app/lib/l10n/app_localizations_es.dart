@@ -12971,4 +12971,121 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get packKindDocumentTemplate => 'Plantilla de documento';
+
+  @override
+  String get adminTemplates => 'Plantillas de documentos';
+
+  @override
+  String get tplHelp =>
+      'Los documentos se componen con plantillas en el lenguaje Typst. Esta empresa puede tener su propia plantilla para cada documento; los demás se crean con la plantilla que viene con TradoCraft. Una plantilla no se comprueba al guardarla: cree después un documento de ese tipo y mire el PDF. Si falla, corrija la plantilla o vuelva a la suministrada.';
+
+  @override
+  String get tplShipped => 'Plantilla suministrada';
+
+  @override
+  String get tplOwn => 'Plantilla propia';
+
+  @override
+  String tplOwnChanged(String date) {
+    return 'Plantilla propia, modificada el $date';
+  }
+
+  @override
+  String get tplEdit => 'Editar';
+
+  @override
+  String get tplIsOwn => 'Esta es la plantilla propia de la empresa.';
+
+  @override
+  String get tplIsOwnDirty =>
+      'La plantilla propia de la empresa, con cambios sin guardar.';
+
+  @override
+  String get tplIsShipped =>
+      'Esta es la plantilla suministrada. Modifíquela y guarde para dar a la empresa la suya.';
+
+  @override
+  String get tplIsShippedDirty =>
+      'La plantilla suministrada, con cambios sin guardar.';
+
+  @override
+  String get tplSource => 'Código Typst';
+
+  @override
+  String get tplSave => 'Guardar como plantilla de la empresa';
+
+  @override
+  String get tplSaved =>
+      'Guardado. El próximo documento de este tipo se crea con esta plantilla: cree uno para comprobarla.';
+
+  @override
+  String get tplChooseFile => 'Tomar de un archivo (.typ)';
+
+  @override
+  String get tplDownload => 'Descargar';
+
+  @override
+  String get tplUndo => 'Deshacer cambios';
+
+  @override
+  String get tplReset => 'Volver a usar la plantilla suministrada';
+
+  @override
+  String get tplResetBody =>
+      'La plantilla propia de la empresa se elimina y no se puede recuperar desde aquí. Descárguela antes si puede volver a necesitarla.';
+
+  @override
+  String get tplResetConfirm => 'Eliminar plantilla propia';
+
+  @override
+  String get tplResetDone => 'Se vuelve a usar la plantilla suministrada.';
+
+  @override
+  String get tplDiscardTitle => '¿Descartar los cambios?';
+
+  @override
+  String tplDiscardBody(String document) {
+    return 'Sus cambios en la plantilla de $document no están guardados.';
+  }
+
+  @override
+  String get tplDiscard => 'Descartar cambios';
+
+  @override
+  String get tplKeep => 'Seguir editando';
+
+  @override
+  String get tplEmpty => 'La plantilla está vacía.';
+
+  @override
+  String get tplTooLarge =>
+      'La plantilla es demasiado grande: puede tener hasta 256 KiB.';
+
+  @override
+  String get tplNotText =>
+      'Este archivo no es texto sin formato (UTF-8), así que no es una plantilla Typst.';
+
+  @override
+  String get tplDocCustomerInvoice => 'Factura de cliente y nota de crédito';
+
+  @override
+  String get tplDocDeliveryNote => 'Albarán de entrega';
+
+  @override
+  String get tplDocOrderConfirmation => 'Confirmación de pedido';
+
+  @override
+  String get tplDocPriceList => 'Lista de precios';
+
+  @override
+  String get tplDocProductionOrder => 'Orden de producción';
+
+  @override
+  String get tplDocQuotation => 'Presupuesto';
+
+  @override
+  String get tplDocReport => 'Informe';
+
+  @override
+  String get tplDocServiceReport => 'Informe de servicio';
 }

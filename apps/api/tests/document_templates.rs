@@ -276,6 +276,24 @@ async fn a_pack_brings_a_template_and_documents_are_made_with_it(db: PgPool) {
         "the company's template was not used"
     );
 
+    // A mistake in the company's template is told to whoever makes the document.
+    let (status, _) = api(
+        &app,
+        ADMIN,
+        Method::PUT,
+        "/document-templates/quotation",
+        Some(json!({ "source": "#let d = json(\"data.json\")\n#nonsense(" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, body) = quotation_pdf(&app, id).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    let body = String::from_utf8(body).unwrap();
+    assert!(body.contains("own document template `quotation`"), "{body}");
+    assert!(body.contains("Typst says: error"), "{body}");
+    assert!(body.contains("main.typ:2"), "{body}");
+    assert!(!body.contains("/tmp"), "{body}");
+
     // Back to the shipped template.
     let (status, _) = api(
         &app,

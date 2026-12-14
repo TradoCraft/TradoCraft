@@ -12994,4 +12994,121 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get packKindDocumentTemplate => 'Modèle de document';
+
+  @override
+  String get adminTemplates => 'Modèles de documents';
+
+  @override
+  String get tplHelp =>
+      'Les documents sont mis en page par des modèles écrits en Typst. Cette société peut avoir son propre modèle pour chaque document ; les autres sont créés avec le modèle fourni avec TradoCraft. Un modèle n\'est pas vérifié à l\'enregistrement : créez ensuite un document de ce type et regardez le PDF. En cas d\'échec, corrigez le modèle ou revenez au modèle fourni.';
+
+  @override
+  String get tplShipped => 'Modèle fourni';
+
+  @override
+  String get tplOwn => 'Modèle propre';
+
+  @override
+  String tplOwnChanged(String date) {
+    return 'Modèle propre, modifié le $date';
+  }
+
+  @override
+  String get tplEdit => 'Modifier';
+
+  @override
+  String get tplIsOwn => 'Ceci est le modèle propre à la société.';
+
+  @override
+  String get tplIsOwnDirty =>
+      'Le modèle propre à la société, avec des modifications non enregistrées.';
+
+  @override
+  String get tplIsShipped =>
+      'Ceci est le modèle fourni. Modifiez-le et enregistrez pour donner à la société le sien.';
+
+  @override
+  String get tplIsShippedDirty =>
+      'Le modèle fourni, avec des modifications non enregistrées.';
+
+  @override
+  String get tplSource => 'Source Typst';
+
+  @override
+  String get tplSave => 'Enregistrer comme modèle de la société';
+
+  @override
+  String get tplSaved =>
+      'Enregistré. Le prochain document de ce type est créé avec ce modèle : créez-en un pour le vérifier.';
+
+  @override
+  String get tplChooseFile => 'Reprendre depuis un fichier (.typ)';
+
+  @override
+  String get tplDownload => 'Télécharger';
+
+  @override
+  String get tplUndo => 'Annuler les modifications';
+
+  @override
+  String get tplReset => 'Utiliser de nouveau le modèle fourni';
+
+  @override
+  String get tplResetBody =>
+      'Le modèle propre à la société est supprimé et ne peut pas être récupéré d\'ici. Téléchargez-le d\'abord si vous pouvez encore en avoir besoin.';
+
+  @override
+  String get tplResetConfirm => 'Supprimer le modèle propre';
+
+  @override
+  String get tplResetDone => 'Le modèle fourni est de nouveau utilisé.';
+
+  @override
+  String get tplDiscardTitle => 'Abandonner les modifications ?';
+
+  @override
+  String tplDiscardBody(String document) {
+    return 'Vos modifications du modèle de $document ne sont pas enregistrées.';
+  }
+
+  @override
+  String get tplDiscard => 'Abandonner les modifications';
+
+  @override
+  String get tplKeep => 'Continuer la modification';
+
+  @override
+  String get tplEmpty => 'Le modèle est vide.';
+
+  @override
+  String get tplTooLarge =>
+      'Le modèle est trop volumineux : il peut faire jusqu\'à 256 Kio.';
+
+  @override
+  String get tplNotText =>
+      'Ce fichier n\'est pas du texte brut (UTF-8), ce n\'est donc pas un modèle Typst.';
+
+  @override
+  String get tplDocCustomerInvoice => 'Facture client et note de crédit';
+
+  @override
+  String get tplDocDeliveryNote => 'Bon de livraison';
+
+  @override
+  String get tplDocOrderConfirmation => 'Confirmation de commande';
+
+  @override
+  String get tplDocPriceList => 'Liste de prix';
+
+  @override
+  String get tplDocProductionOrder => 'Ordre de fabrication';
+
+  @override
+  String get tplDocQuotation => 'Devis';
+
+  @override
+  String get tplDocReport => 'Rapport';
+
+  @override
+  String get tplDocServiceReport => 'Rapport d\'intervention';
 }

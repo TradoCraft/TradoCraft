@@ -12903,4 +12903,121 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get packKindDocumentTemplate => 'Document template';
+
+  @override
+  String get adminTemplates => 'Document templates';
+
+  @override
+  String get tplHelp =>
+      'Documents are laid out by templates in the Typst language. This company can have its own template for each document; the others are made with the template that comes with TradoCraft. A template is not checked when you save it: make a document of that kind afterwards and look at the PDF. If it fails, correct the template or return to the shipped one.';
+
+  @override
+  String get tplShipped => 'Shipped template';
+
+  @override
+  String get tplOwn => 'Own template';
+
+  @override
+  String tplOwnChanged(String date) {
+    return 'Own template, changed $date';
+  }
+
+  @override
+  String get tplEdit => 'Edit';
+
+  @override
+  String get tplIsOwn => 'This is the company\'s own template.';
+
+  @override
+  String get tplIsOwnDirty =>
+      'The company\'s own template, with changes that are not saved.';
+
+  @override
+  String get tplIsShipped =>
+      'This is the shipped template. Change it and save to give the company its own.';
+
+  @override
+  String get tplIsShippedDirty =>
+      'The shipped template, with changes that are not saved.';
+
+  @override
+  String get tplSource => 'Typst source';
+
+  @override
+  String get tplSave => 'Save as the company\'s template';
+
+  @override
+  String get tplSaved =>
+      'Saved. The next document of this kind is made with this template: make one to check it.';
+
+  @override
+  String get tplChooseFile => 'Take from a file (.typ)';
+
+  @override
+  String get tplDownload => 'Download';
+
+  @override
+  String get tplUndo => 'Undo changes';
+
+  @override
+  String get tplReset => 'Use the shipped template again';
+
+  @override
+  String get tplResetBody =>
+      'The company\'s own template is removed and cannot be brought back from here. Download it first if you may need it again.';
+
+  @override
+  String get tplResetConfirm => 'Remove own template';
+
+  @override
+  String get tplResetDone => 'The shipped template is in use again.';
+
+  @override
+  String get tplDiscardTitle => 'Discard changes?';
+
+  @override
+  String tplDiscardBody(String document) {
+    return 'Your changes to the template of $document are not saved.';
+  }
+
+  @override
+  String get tplDiscard => 'Discard changes';
+
+  @override
+  String get tplKeep => 'Keep editing';
+
+  @override
+  String get tplEmpty => 'The template is empty.';
+
+  @override
+  String get tplTooLarge =>
+      'The template is too large: it can be up to 256 KiB.';
+
+  @override
+  String get tplNotText =>
+      'This file is not plain text (UTF-8), so it is not a Typst template.';
+
+  @override
+  String get tplDocCustomerInvoice => 'Customer invoice and credit note';
+
+  @override
+  String get tplDocDeliveryNote => 'Delivery note';
+
+  @override
+  String get tplDocOrderConfirmation => 'Order confirmation';
+
+  @override
+  String get tplDocPriceList => 'Price list';
+
+  @override
+  String get tplDocProductionOrder => 'Production order';
+
+  @override
+  String get tplDocQuotation => 'Quotation';
+
+  @override
+  String get tplDocReport => 'Report';
+
+  @override
+  String get tplDocServiceReport => 'Field service report';
 }
