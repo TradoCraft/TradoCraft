@@ -4344,5 +4344,12 @@
   "packLoadedTitle": "Geladene Pakete",
   "packNoneLoaded": "Es wurde noch kein Paket geladen.",
   "packLoadedLine": "{code} · Version {version} · geladen am {date}",
-  "packLastLoad": "Letztes Laden: {created} neu, {updated} geändert, {unchanged} unverändert"
+  "packLastLoad": "Letztes Laden: {created} neu, {updated} geändert, {unchanged} unverändert",
+  "packExportTitle": "Als Paket exportieren",
+  "packExportHelp": "Schreibt die Konfiguration dieses Unternehmens in eine Paketdatei: alle Produktfamilien, Attribute und gespeicherten Importzuordnungen sowie die aktive Revision jedes verwendeten Konfigurators. Bewahren Sie die Datei in einem Repository auf oder laden Sie sie in eine andere Installation. Ein erneutes Laden hier ändert nichts.",
+  "packExportCode": "Code (Kleinbuchstaben, Ziffern, . _ -)",
+  "packExportName": "Name (leer: der Code)",
+  "packExportVersion": "Version (leer: das heutige Datum)",
+  "packExport": "Exportieren",
+  "packExportSaved": "Gespeichert als {file}"
 }

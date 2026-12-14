@@ -21,7 +21,7 @@ pub struct ProductFamily {
     pub product_count: i64,
 }
 
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow, ToSchema)]
 pub struct ProductFamilyInput {
     pub code: String,
     pub name: String,
@@ -54,6 +54,20 @@ fn validate(input: &ProductFamilyInput) -> AppResult<()> {
 
 /// Saves a family by its code: creates it, changes the name and state of the stored one, or
 /// leaves it alone when nothing differs. For the pack loader (ADR 0112); needs `products.write`.
+/// Every family as a pack states it, by code, for exporting an installation (ADR 0112).
+/// Retired families are included: `active: false` is how a pack retires one.
+pub async fn export_all(
+    conn: &mut sqlx::PgConnection,
+    user: &CurrentUser,
+) -> AppResult<Vec<ProductFamilyInput>> {
+    user.require(Permission::ProductsRead)?;
+    Ok(
+        sqlx::query_as("SELECT code, name, active FROM products.product_families ORDER BY code")
+            .fetch_all(conn)
+            .await?,
+    )
+}
+
 pub async fn upsert(
     conn: &mut sqlx::PgConnection,
     user: &CurrentUser,

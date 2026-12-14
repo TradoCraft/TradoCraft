@@ -5,7 +5,7 @@ use chrono::{DateTime, Utc};
 use leptos::prelude::*;
 use tradocraft_api_client::{LoadedPack, PackItem, PackItemKind, PackOutcome, PackReport};
 
-use super::{begin_file_read, bump, is_current, spawn_api, Feedback, FeedbackView};
+use super::{begin_file_read, bump, is_current, save_file, spawn_api, Feedback, FeedbackView};
 use crate::pages::set_alive;
 use crate::state::AppContext;
 
@@ -75,6 +75,27 @@ pub(crate) fn verdict(r: &PackReport) -> &'static str {
         "Everything in this pack is already in place. Loading it changes nothing."
     } else {
         "The pack can be loaded. Nothing is stored yet."
+    }
+}
+
+/// The name of an exported file: `site-7.json`, or `site.json` without a version. Whatever
+/// could not be part of a file name becomes `-`.
+pub(crate) fn export_filename(code: &str, version: &str) -> String {
+    let safe = |text: &str| -> String {
+        text.trim()
+            .chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-') {
+                    c
+                } else {
+                    '-'
+                }
+            })
+            .collect()
+    };
+    match (safe(code), safe(version)) {
+        (code, version) if version.is_empty() => format!("{code}.json"),
+        (code, version) => format!("{code}-{version}.json"),
     }
 }
 
@@ -188,6 +209,48 @@ pub fn PacksSection() -> impl IntoView {
                         chosen.set(None);
                         error.set(Some(format!("{}: {msg}", picked.name)));
                     }
+                }
+            },
+        );
+    };
+
+    // Export: the header of the pack to write, and what went wrong.
+    let export_code = RwSignal::new(String::new());
+    let export_name = RwSignal::new(String::new());
+    let export_version = RwSignal::new(String::new());
+    let export_error = RwSignal::new(Option::<String>::None);
+    let exporting = RwSignal::new(false);
+    let on_export = move |ev: leptos::ev::SubmitEvent| {
+        ev.prevent_default();
+        let code = export_code.get_untracked().trim().to_string();
+        if code.is_empty() {
+            export_error.set(Some("Give the pack a code.".into()));
+            return;
+        }
+        let name = export_name.get_untracked().trim().to_string();
+        let version = export_version.get_untracked().trim().to_string();
+        let filename = export_filename(&code, &version);
+        exporting.set(true);
+        export_error.set(None);
+        spawn_api(
+            ctx,
+            move |c| async move {
+                let name = (!name.is_empty()).then_some(name.as_str());
+                let version = (!version.is_empty()).then_some(version.as_str());
+                c.export_pack(&code, name, version).await
+            },
+            move |res| {
+                if !set_alive(exporting, false) {
+                    return;
+                }
+                match res
+                    .map_err(|e| e.user_message())
+                    .and_then(|bytes| save_file(&filename, "application/json", &bytes))
+                {
+                    Ok(()) => {
+                        fb.ok(format!("Saved as {filename}"));
+                    }
+                    Err(msg) => export_error.set(Some(msg)),
                 }
             },
         );
@@ -315,6 +378,43 @@ pub fn PacksSection() -> impl IntoView {
                     />
                 </ul>
             </Show>
+
+            <h3 id="admin-packs-export-title">"Export as a pack"</h3>
+            <form class="tc-card" data-target="admin-packs-export" on:submit=on_export aria-labelledby="admin-packs-export-title">
+                <p class="tc-label tc-mt-0">
+                    "Writes the configuration of this company to a pack file: every product family, attribute and saved                      import mapping, and the active revision of every configurator in use. Keep the file in a repository                      or load it into another installation. Loading it back here changes nothing."
+                </p>
+                <fieldset style="border: none; padding: 0; margin: 0; min-width: 0;" disabled=move || exporting.get()>
+                    <div class="tc-form-grid">
+                        <div class="tc-field">
+                            <label class="tc-label" for="admin-packs-export-code">"Code (lowercase letters, digits, . _ -)"</label>
+                            <input id="admin-packs-export-code" data-target="admin-packs-export-code" class="tc-input" type="text" maxlength="60" required
+                                prop:value=move || export_code.get()
+                                on:input=move |ev| export_code.set(event_target_value(&ev)) />
+                        </div>
+                        <div class="tc-field">
+                            <label class="tc-label" for="admin-packs-export-name">"Name (the code when empty)"</label>
+                            <input id="admin-packs-export-name" data-target="admin-packs-export-name" class="tc-input" type="text" maxlength="200"
+                                prop:value=move || export_name.get()
+                                on:input=move |ev| export_name.set(event_target_value(&ev)) />
+                        </div>
+                        <div class="tc-field">
+                            <label class="tc-label" for="admin-packs-export-version">"Version (today's date when empty)"</label>
+                            <input id="admin-packs-export-version" data-target="admin-packs-export-version" class="tc-input" type="text" maxlength="40"
+                                prop:value=move || export_version.get()
+                                on:input=move |ev| export_version.set(event_target_value(&ev)) />
+                        </div>
+                    </div>
+                    {move || export_error.get().map(|msg| view! {
+                        <div class="tc-alert-error tc-mt-sm" role="alert" data-target="admin-packs-export-error">{msg}</div>
+                    })}
+                    <div class="tc-toolbar tc-mt-sm">
+                        <button type="submit" data-target="admin-packs-export-save" class="tc-btn tc-btn-primary">
+                            "Export"
+                        </button>
+                    </div>
+                </fieldset>
+            </form>
         </section>
     }
 }
@@ -349,6 +449,13 @@ mod tests {
             errors: count(PackOutcome::Error),
             items,
         }
+    }
+
+    #[test]
+    fn an_exported_file_is_named_after_the_pack() {
+        assert_eq!(export_filename("site", "7"), "site-7.json");
+        assert_eq!(export_filename(" site ", ""), "site.json");
+        assert_eq!(export_filename("site", "2027/03 a"), "site-2027-03-a.json");
     }
 
     #[test]

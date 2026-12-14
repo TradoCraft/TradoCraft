@@ -103,6 +103,19 @@ integrator's configuration; it has to offer one way to load it.
   the endpoint reads the body itself: a document that is not a pack is refused with 422 and a
   sentence, like a pack with a problem.
 
+- An installation can be written out as a pack: `GET /packs/export?code=&name=&version=`
+  answers with every product family, attribute definition and saved import mapping of the
+  company and the active revision of every configurator in use (`name` defaults to the code,
+  `version` to the day). Loading that file into the company it came from changes nothing; that
+  is the test of the export. The answer is indented JSON, each kind ordered by its natural
+  key, so two exports compare line by line in a repository. What a pack cannot say is left
+  out: a configurator that is switched off or has no active revision. Retired families and
+  attribute definitions are in the file with `active: false`. The export takes everything of
+  the company, not the items of one loaded pack: TradoCraft does not record which pack an item
+  came from. It needs `imports.admin`, `products.read` and `configurator.design` (and
+  `purchasing.read` when a configurator reads purchase prices), which the role `deployer` has.
+  The Packs screens have a form for it.
+
 **Not decided here.**
 
 1. Machine sign-in for external tools. Decided in
@@ -111,4 +124,3 @@ integrator's configuration; it has to offer one way to load it.
 2. More kinds of items in a pack. Candidates are price zones and their markups (ADR 0110,
    section 6), baseline item types and match rules (ADR 0068), and document templates. Each
    needs a natural key and an upsert in its own module; the format has room for more sections.
-3. Exporting an installation as a pack.

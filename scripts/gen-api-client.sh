@@ -528,6 +528,7 @@ endpoints = [
     ("/api/v1/imports/mappings", "put", None, "MappingInput", "ImportMapping"),
     ("/api/v1/imports/mappings/{id}", "delete", None, None, ""),
     ("/api/v1/packs", "get", None, None, "[LoadedPack]"),
+    ("/api/v1/packs/export", "get", ["code", "name", "version"], None, "Pack"),
     ("/api/v1/packs/load", "post", ["dry_run"], "Pack", "PackReport"),
     # To-do
     (

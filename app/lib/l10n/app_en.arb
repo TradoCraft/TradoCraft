@@ -7029,5 +7029,13 @@
   "packLoadedLine": "{code} · version {version} · loaded {date}",
   "@packLoadedLine": {"placeholders": {"code": {"type": "String"}, "version": {"type": "String"}, "date": {"type": "String"}}},
   "packLastLoad": "Last load: {created} new, {updated} changed, {unchanged} unchanged",
-  "@packLastLoad": {"placeholders": {"created": {"type": "int"}, "updated": {"type": "int"}, "unchanged": {"type": "int"}}}
+  "@packLastLoad": {"placeholders": {"created": {"type": "int"}, "updated": {"type": "int"}, "unchanged": {"type": "int"}}},
+  "packExportTitle": "Export as a pack",
+  "packExportHelp": "Writes the configuration of this company to a pack file: every product family, attribute and saved import mapping, and the active revision of every configurator in use. Keep the file in a repository or load it into another installation. Loading it back here changes nothing.",
+  "packExportCode": "Code (lowercase letters, digits, . _ -)",
+  "packExportName": "Name (the code when empty)",
+  "packExportVersion": "Version (today's date when empty)",
+  "packExport": "Export",
+  "packExportSaved": "Saved as {file}",
+  "@packExportSaved": {"placeholders": {"file": {"type": "String"}}}
 }

@@ -162,6 +162,25 @@ abstract class ImportsClient {
   @GET('/api/v1/packs')
   Future<List<LoadedPack>> listPacks();
 
+  /// The configuration of the company as a pack file, to keep in a repository or to load into.
+  /// another installation: every product family, attribute definition and saved import mapping,.
+  /// and the active revision of every configurator in use. Loading the file back into the same.
+  /// company changes nothing. The answer is indented JSON with the keys in a fixed order, so two.
+  /// exports can be compared line by line. Needs `imports.admin`, `products.read` and.
+  /// `configurator.design`, and `purchasing.read` when a configurator reads purchase prices.
+  ///
+  /// [code] - The code of the pack: lowercase letters, digits, `.`, `_` and `-`.
+  ///
+  /// [name] - The name of the pack; the code when absent.
+  ///
+  /// [version] - The version of the pack; today's date (UTC, `2027-03-24`) when absent.
+  @GET('/api/v1/packs/export')
+  Future<Pack> exportPack({
+    @Query('code') required String code,
+    @Query('name') String? name,
+    @Query('version') String? version,
+  });
+
   /// Loads an integrator's pack: creates what is missing, updates what differs and leaves the rest.
   /// alone, so loading the same pack again changes nothing. A load is all or nothing: with one.
   /// refused item nothing is stored and the answer is 422 naming the problems. `dry_run=true`.

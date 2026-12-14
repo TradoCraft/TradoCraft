@@ -4344,5 +4344,12 @@
   "packLoadedTitle": "Geladen pakketten",
   "packNoneLoaded": "Er is nog geen pakket geladen.",
   "packLoadedLine": "{code} · versie {version} · geladen op {date}",
-  "packLastLoad": "Laatste keer: {created} nieuw, {updated} gewijzigd, {unchanged} ongewijzigd"
+  "packLastLoad": "Laatste keer: {created} nieuw, {updated} gewijzigd, {unchanged} ongewijzigd",
+  "packExportTitle": "Als pakket exporteren",
+  "packExportHelp": "Schrijft de configuratie van dit bedrijf naar een pakketbestand: elke productfamilie, elk attribuut en elke opgeslagen importkoppeling, en de actieve revisie van elke configurator in gebruik. Bewaar het bestand in een repository of laad het in een andere installatie. Het hier opnieuw laden verandert niets.",
+  "packExportCode": "Code (kleine letters, cijfers, . _ -)",
+  "packExportName": "Naam (leeg: de code)",
+  "packExportVersion": "Versie (leeg: de datum van vandaag)",
+  "packExport": "Exporteren",
+  "packExportSaved": "Opgeslagen als {file}"
 }

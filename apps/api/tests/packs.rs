@@ -283,3 +283,89 @@ async fn a_pack_respects_drafts_headers_and_permissions(db: PgPool) {
     assert!(body.to_string().contains("draft"), "{body}");
     assert_eq!(get(&app, "/packs").await[0]["version"], "1");
 }
+
+async fn export(app: &axum::Router, user: &str, query: &str) -> (StatusCode, Value) {
+    call(
+        app,
+        user,
+        Method::GET,
+        &format!("/api/v1/packs/export?{query}"),
+        None,
+    )
+    .await
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_installation_is_exported_as_a_pack_that_loads_back_unchanged(db: PgPool) {
+    let app = setup(db).await;
+    let (status, body) = post(&app, ADMIN, "/packs/load", pack("1", "Shaft", 8)).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    // Something made by hand, not by a pack, is exported too.
+    let (status, body) = post(
+        &app,
+        ADMIN,
+        "/attribute-definitions",
+        json!({ "key": "by_hand", "label": "By hand", "kind": "text", "active": false }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+
+    let (status, body) = export(&app, SALES, "code=site").await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+    let (status, body) = export(&app, ADMIN, "code=Not%20A%20Code").await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+
+    let (status, exported) = export(&app, ADMIN, "code=site&name=Our%20site&version=7").await;
+    assert_eq!(status, StatusCode::OK, "{exported}");
+    assert_eq!(exported["format"], "tradocraft.pack");
+    assert_eq!(
+        exported["pack"],
+        json!({ "code": "site", "name": "Our site", "version": "7" })
+    );
+    let keys = |section: &str, field: &str| -> Vec<String> {
+        exported[section]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|i| i[field].as_str().unwrap().to_string())
+            .collect()
+    };
+    assert!(keys("product_families", "code").contains(&"ACME-DRIVES".to_string()));
+    let attributes = keys("attribute_definitions", "key");
+    for key in ["acme_mounting", "acme_shaft_mm", "by_hand"] {
+        assert!(attributes.contains(&key.to_string()), "{attributes:?}");
+    }
+    assert!(attributes.is_sorted(), "{attributes:?}");
+    let by_hand = exported["attribute_definitions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|d| d["key"] == "by_hand")
+        .unwrap();
+    assert_eq!(by_hand["active"], false, "{by_hand}");
+    assert!(keys("import_mappings", "name").contains(&"Acme catalogue".to_string()));
+    let frame = exported["configurators"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["model"]["code"] == "ACME-FRAME")
+        .expect("the configurator of the pack");
+    assert_eq!(frame["format"], "tradocraft.configurator");
+
+    // The export is a pack: loading it into the company it came from changes nothing.
+    let (status, report) = post(&app, ADMIN, "/packs/load?dry_run=true", exported.clone()).await;
+    assert_eq!(status, StatusCode::OK, "{report}");
+    assert_eq!(
+        (&report["created"], &report["updated"], &report["errors"]),
+        (&json!(0), &json!(0), &json!(0)),
+        "{report}"
+    );
+    assert!(report["unchanged"].as_u64().unwrap() >= 5, "{report}");
+
+    // Name and version have defaults: the code and the day.
+    let (status, plain) = export(&app, ADMIN, "code=site").await;
+    assert_eq!(status, StatusCode::OK, "{plain}");
+    assert_eq!(plain["pack"]["name"], "site");
+    assert_eq!(plain["pack"]["version"].as_str().unwrap().len(), 10);
+    assert_eq!(plain["configurators"], exported["configurators"]);
+}

@@ -22661,6 +22661,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last load: {created} new, {updated} changed, {unchanged} unchanged'**
   String packLastLoad(int created, int updated, int unchanged);
+
+  /// No description provided for @packExportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export as a pack'**
+  String get packExportTitle;
+
+  /// No description provided for @packExportHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Writes the configuration of this company to a pack file: every product family, attribute and saved import mapping, and the active revision of every configurator in use. Keep the file in a repository or load it into another installation. Loading it back here changes nothing.'**
+  String get packExportHelp;
+
+  /// No description provided for @packExportCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code (lowercase letters, digits, . _ -)'**
+  String get packExportCode;
+
+  /// No description provided for @packExportName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (the code when empty)'**
+  String get packExportName;
+
+  /// No description provided for @packExportVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version (today\'s date when empty)'**
+  String get packExportVersion;
+
+  /// No description provided for @packExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get packExport;
+
+  /// No description provided for @packExportSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as {file}'**
+  String packExportSaved(String file);
 }
 
 class _AppLocalizationsDelegate
