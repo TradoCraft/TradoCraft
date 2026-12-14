@@ -1847,6 +1847,8 @@
   "cfgbRangeKeyHelp": "Der Suchschlüssel mit dem Wert",
   "cfgbRangeMax": "Maximumspalte",
   "cfgbRangeMin": "Minimumspalte",
+  "cfgbPurchasePrices": "Einkaufspreise lesen",
+  "cfgbPurchasePricesHelp": "Formeln können list_price, net_price und currency des Lieferdatensatzes (supply) eines Produkts lesen. Alle, die diesen Konfigurator verwenden, sehen dann Werte, die aus Einkaufspreisen berechnet sind; Speichern und Aktivieren erfordert das Leserecht für den Einkauf.",
   "cfgbRawJson": "Definition als JSON",
   "cfgbRemoveColumn": "Spalte entfernen",
   "cfgbRemoveItemTable": "Positionstabelle entfernen",

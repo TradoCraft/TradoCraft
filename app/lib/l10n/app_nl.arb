@@ -1847,6 +1847,8 @@
   "cfgbRangeKeyHelp": "De opzoeksleutel met de waarde",
   "cfgbRangeMax": "Maximumkolom",
   "cfgbRangeMin": "Minimumkolom",
+  "cfgbPurchasePrices": "Inkoopprijzen lezen",
+  "cfgbPurchasePricesHelp": "Formules kunnen list_price, net_price en currency van het leveringsrecord (supply) van een product lezen. Iedereen die deze configurator gebruikt, ziet dan waarden die uit inkoopprijzen zijn berekend; opslaan en activeren vereist het leesrecht voor inkoop.",
   "cfgbRawJson": "Definitie als JSON",
   "cfgbRemoveColumn": "Kolom verwijderen",
   "cfgbRemoveItemTable": "Itemtabel verwijderen",

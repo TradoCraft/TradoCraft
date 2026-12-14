@@ -66,9 +66,13 @@ pub struct CatalogProduct {
     pub unit: String,
     pub active: bool,
     pub attributes: BTreeMap<String, Value>,
+    /// A record per supplier of the product, the preferred one first (ADR 0110): its terms and,
+    /// only for a definition that asks for them, its purchase prices.
+    pub suppliers: Vec<Value>,
 }
 
-/// A snapshot of the product catalogue: codes, families, active flags and attributes.
+/// A snapshot of the product catalogue: codes, families, active flags, attributes and supply
+/// terms.
 #[derive(Debug, Clone, Default)]
 pub struct Catalog {
     pub products: HashMap<String, CatalogProduct>,
@@ -93,6 +97,11 @@ impl Catalog {
                 m.insert("unit".into(), Value::Str(p.unit.clone()));
                 m.insert("active".into(), Value::Bool(p.active));
                 m.insert("attributes".into(), Value::Record(p.attributes.clone()));
+                m.insert(
+                    "supply".into(),
+                    p.suppliers.first().cloned().unwrap_or(Value::Null),
+                );
+                m.insert("suppliers".into(), Value::List(p.suppliers.clone()));
                 Value::Record(m)
             }
         }

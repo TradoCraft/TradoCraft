@@ -10,6 +10,7 @@ publish.workspace = true
 tradocraft-core.workspace = true
 tradocraft-crm.workspace = true
 tradocraft-products.workspace = true
+tradocraft-purchasing.workspace = true
 tradocraft-sales.workspace = true
 axum.workspace = true
 chrono.workspace = true

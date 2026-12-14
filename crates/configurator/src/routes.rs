@@ -55,6 +55,15 @@ fn definition_errors(errors: &[DefinitionError]) -> AppError {
     ))
 }
 
+/// A definition that reads purchase prices shows them to everyone who evaluates it, so only
+/// someone who may see them can save or activate it (ADR 0110).
+fn require_catalog_access(user: &CurrentUser, def: &Definition) -> AppResult<()> {
+    if def.catalog.purchase_prices {
+        user.require(Permission::PurchasingRead)?;
+    }
+    Ok(())
+}
+
 fn compiled(def: &Definition) -> AppResult<Compiled> {
     compile(def).map_err(|e| definition_errors(&e))
 }
@@ -139,6 +148,7 @@ async fn create_model(
             ..Default::default()
         },
     };
+    require_catalog_access(&user, &def)?;
     let mut tx = state.db.begin().await?;
     let id = store::insert_model(
         &mut tx,
@@ -303,6 +313,7 @@ async fn update_revision(
 ) -> AppResult<Json<Revision>> {
     user.require(Permission::ConfiguratorDesign)?;
     let def = parse_definition(&input.definition)?;
+    require_catalog_access(&user, &def)?;
     let mut tx = state.db.begin().await?;
     let r = store::load_revision(&mut tx, user.company_id, id, true).await?;
     if r.status != "draft" {
@@ -356,7 +367,9 @@ async fn activate_revision(
             r.revision, r.status
         )));
     }
-    compiled(&r.definition()?)?;
+    let def = r.definition()?;
+    require_catalog_access(&user, &def)?;
+    compiled(&def)?;
     store::activate(&mut tx, r.model_id, id).await?;
     audit::record(
         &mut tx,
@@ -408,6 +421,7 @@ async fn import_model(
 ) -> AppResult<(StatusCode, Json<Revision>)> {
     user.require(Permission::ConfiguratorDesign)?;
     let def = store::parse_export(&input)?;
+    require_catalog_access(&user, &def)?;
     let m = &input.model;
     let mut tx = state.db.begin().await?;
     let existing: Option<Uuid> = sqlx::query_scalar(
@@ -481,6 +495,7 @@ pub struct ExpressionCheckResult {
 struct CheckEnv {
     names: std::collections::BTreeMap<String, Type>,
     tables: std::collections::BTreeMap<String, expr::TableInfo>,
+    purchase_prices: bool,
 }
 
 impl TypeEnv for CheckEnv {
@@ -489,6 +504,9 @@ impl TypeEnv for CheckEnv {
     }
     fn table(&self, n: &str) -> Option<expr::TableInfo> {
         self.tables.get(n).cloned()
+    }
+    fn purchase_prices(&self) -> bool {
+        self.purchase_prices
     }
 }
 
@@ -595,6 +613,7 @@ fn check_env(
     Ok(CheckEnv {
         names,
         tables: tables.iter().map(|(k, v)| (k.clone(), v.info())).collect(),
+        purchase_prices: def.catalog.purchase_prices,
     })
 }
 
@@ -682,7 +701,7 @@ async fn evaluate_revision(
         user.require(Permission::ConfiguratorDesign)?;
     }
     let c = compiled(&r.definition()?)?;
-    let catalog = store::load_catalog(&mut conn).await?;
+    let catalog = store::load_catalog(&mut conn, user.company_id, &c.def).await?;
     drop(conn);
     let mut e = evaluate(&c, &inputs, &catalog);
     localize(&state.db, &mut e, params.language.as_deref()).await?;
@@ -887,11 +906,12 @@ async fn check_customer(
 /// transaction, if any, so that it does not wait for a second pool connection).
 async fn evaluate_row(
     conn: &mut sqlx::PgConnection,
+    company_id: Uuid,
     r: &store::RevisionRow,
     inputs: &Inputs,
 ) -> AppResult<Evaluation> {
     let c = compiled(&r.definition()?)?;
-    let catalog = store::load_catalog(conn).await?;
+    let catalog = store::load_catalog(conn, company_id, &c.def).await?;
     Ok(evaluate(&c, inputs, &catalog))
 }
 
@@ -959,7 +979,7 @@ async fn create_configuration(
             "this configurator is not active; no new configurations can be made with it".into(),
         ));
     }
-    let result = evaluate_row(&mut conn, &r, &input.inputs).await?;
+    let result = evaluate_row(&mut conn, user.company_id, &r, &input.inputs).await?;
     drop(conn);
     let id = new_id();
     let mut tx = state.db.begin().await?;
@@ -1027,7 +1047,7 @@ async fn update_configuration(
         }
         _ => store::load_revision(&mut tx, user.company_id, current.revision_id, false).await?,
     };
-    let result = evaluate_row(&mut tx, &r, &input.inputs).await?;
+    let result = evaluate_row(&mut tx, user.company_id, &r, &input.inputs).await?;
     sqlx::query(
         "UPDATE configurator.configurations SET revision_id = $2, customer_id = $3, name = $4, inputs = $5,
                 result = $6, updated_at = now() WHERE id = $1",
@@ -1124,7 +1144,7 @@ async fn quote_configuration(
             "choose a customer before making a quotation".into(),
         ));
     };
-    let result = evaluate_row(&mut conn, &r, &c.inputs).await?;
+    let result = evaluate_row(&mut conn, user.company_id, &r, &c.inputs).await?;
     drop(conn);
     let errors: Vec<&str> = result
         .issues

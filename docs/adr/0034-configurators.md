@@ -117,7 +117,8 @@ Saved configurations become quotations through `tradocraft_sales::configured::im
   so clients price the tree without looking codes up. `evaluate?language=xx` gives the product
   names in that language where a translation exists, else the base name.
 * The catalogue snapshot (codes, names, families, active flags, typed attributes) comes from
-  `tradocraft_products::attributes::catalog_snapshot`.
+  `tradocraft_products::attributes::catalog_snapshot`, with the supply terms of
+  each product since [ADR 0110](0110-supplier-catalogues.md).
 
 ### 4. Formula language
 

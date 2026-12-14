@@ -1847,6 +1847,8 @@
   "cfgbRangeKeyHelp": "La clé de recherche portant la valeur",
   "cfgbRangeMax": "Colonne maximum",
   "cfgbRangeMin": "Colonne minimum",
+  "cfgbPurchasePrices": "Lire les prix d'achat",
+  "cfgbPurchasePricesHelp": "Les formules peuvent lire list_price, net_price et currency de l'enregistrement d'approvisionnement (supply) d'un produit. Toute personne utilisant ce configurateur voit alors des valeurs calculées à partir des prix d'achat ; l'enregistrement et l'activation exigent le droit de lecture des achats.",
   "cfgbRawJson": "Définition en JSON",
   "cfgbRemoveColumn": "Supprimer la colonne",
   "cfgbRemoveItemTable": "Supprimer la table d'éléments",

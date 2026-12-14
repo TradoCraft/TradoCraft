@@ -58,6 +58,26 @@ pub struct Definition {
     pub outputs: Vec<OutputRule>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub validations: Vec<ValidationRule>,
+    /// What the definition reads from the product catalogue beyond the products themselves.
+    #[serde(default, skip_serializing_if = "CatalogOptions::is_default")]
+    pub catalog: CatalogOptions,
+}
+
+/// Catalogue data a definition asks for (ADR 0110).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CatalogOptions {
+    /// The supply records of products carry `list_price`, `net_price` and `currency`. Purchase
+    /// prices are held back otherwise; saving or activating a revision that sets this needs
+    /// `purchasing.read`.
+    #[serde(default)]
+    pub purchase_prices: bool,
+}
+
+impl CatalogOptions {
+    fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

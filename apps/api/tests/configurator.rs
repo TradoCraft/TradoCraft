@@ -926,9 +926,14 @@ async fn range_attributes_do_not_change_evaluation(db: PgPool) {
 
     // Formulas see the other attributes of the product but never the range key.
     let mut conn = db.acquire().await.unwrap();
-    let catalog = tradocraft_configurator::store::load_catalog(&mut conn)
+    let company: uuid::Uuid = sqlx::query_scalar("SELECT id FROM core.companies LIMIT 1")
+        .fetch_one(&mut *conn)
         .await
         .unwrap();
+    let catalog =
+        tradocraft_configurator::store::load_catalog(&mut conn, company, &Default::default())
+            .await
+            .unwrap();
     let product = &catalog.products["MOT-055"];
     assert!(product.attributes.contains_key("kw"));
     assert!(!product.attributes.contains_key("dial_size"));

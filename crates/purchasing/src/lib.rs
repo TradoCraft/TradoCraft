@@ -7,6 +7,7 @@ pub mod routes;
 pub mod supplier_prices;
 pub mod supplier_products;
 pub mod suppliers;
+pub mod supply;
 pub mod zone_markups;
 
 use tradocraft_core::AppState;

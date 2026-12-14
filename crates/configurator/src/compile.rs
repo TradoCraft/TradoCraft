@@ -336,6 +336,10 @@ impl TypeEnv for DefEnv<'_> {
     fn table(&self, n: &str) -> Option<TableInfo> {
         self.tables.get(n).map(CompiledTable::info)
     }
+
+    fn purchase_prices(&self) -> bool {
+        self.def.catalog.purchase_prices
+    }
 }
 
 /// Which nodes a name read in `scope` depends on.
@@ -1211,7 +1215,10 @@ pub fn compile(def: &Definition) -> Result<Compiled, Vec<DefinitionError>> {
             NodeKind::Field(f) => Some(f.clone()),
             NodeKind::Computed(_) => None,
         };
-        let locals_p = [("p".to_string(), expr::types::product_type())];
+        let locals_p = [(
+            "p".to_string(),
+            expr::types::product_type(def.catalog.purchase_prices),
+        )];
         if let Some(e) = &n.default_expr {
             let t = check_expr(
                 &mut st,

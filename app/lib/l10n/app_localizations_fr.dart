@@ -5762,6 +5762,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get cfgbRangeMin => 'Colonne minimum';
 
   @override
+  String get cfgbPurchasePrices => 'Lire les prix d\'achat';
+
+  @override
+  String get cfgbPurchasePricesHelp =>
+      'Les formules peuvent lire list_price, net_price et currency de l\'enregistrement d\'approvisionnement (supply) d\'un produit. Toute personne utilisant ce configurateur voit alors des valeurs calculées à partir des prix d\'achat ; l\'enregistrement et l\'activation exigent le droit de lecture des achats.';
+
+  @override
   String get cfgbRawJson => 'Définition en JSON';
 
   @override

@@ -27,7 +27,8 @@ typedef PickedFile = ({String name, Uint8List bytes});
 
 /// Lets the person choose a JSON file; null when cancelled. Replaced in tests.
 final jsonPickerProvider = Provider<Future<PickedFile?> Function()>(
-  (ref) => () => pickJsonFile(store: ref.read(kvStoreProvider)),
+  (ref) =>
+      () => pickJsonFile(store: ref.read(kvStoreProvider)),
 );
 
 /// Saves or shares a JSON file; false when cancelled. Replaced in tests.
@@ -93,6 +94,13 @@ class GeneralTab extends ConsumerWidget {
         TranslationsEditor(
           value: d.json['translations'],
           onChanged: (v) => n.edit((d) => setProp(d.json, 'translations', v)),
+        ),
+        PropSwitch(
+          key: const ValueKey('cfgb-purchase-prices'),
+          label: l10n.cfgbPurchasePrices,
+          subtitle: l10n.cfgbPurchasePricesHelp,
+          value: d.purchasePrices,
+          onChanged: (v) => n.edit((d) => d.purchasePrices = v),
         ),
         const Divider(height: 32),
         SectionTitle(l10n.cfgbLayoutSections),

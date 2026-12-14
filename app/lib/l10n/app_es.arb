@@ -1847,6 +1847,8 @@
   "cfgbRangeKeyHelp": "La clave de búsqueda con el valor",
   "cfgbRangeMax": "Columna máxima",
   "cfgbRangeMin": "Columna mínima",
+  "cfgbPurchasePrices": "Leer precios de compra",
+  "cfgbPurchasePricesHelp": "Las fórmulas pueden leer list_price, net_price y currency del registro de suministro (supply) de un producto. Quien use este configurador verá valores calculados a partir de precios de compra; guardar y activar requiere el permiso de lectura de compras.",
   "cfgbRawJson": "Definición en JSON",
   "cfgbRemoveColumn": "Quitar columna",
   "cfgbRemoveItemTable": "Quitar tabla de elementos",

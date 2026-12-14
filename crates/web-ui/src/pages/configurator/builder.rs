@@ -198,6 +198,17 @@ fn RevisionEditor(revision: Revision) -> impl IntoView {
                     on:input=move |ev| notes.set(event_target_value(&ev)) />
             </label>
         </div>
+        <label class="tc-checkbox-row">
+            <input type="checkbox" disabled=move || !editable.get()
+                prop:checked=move || document.with(reads_purchase_prices)
+                on:change=move |ev| document.update(|doc| set_purchase_prices(doc, event_target_checked(&ev))) />
+            " Read purchase prices"
+        </label>
+        <Show when=move || document.with(reads_purchase_prices)>
+            <p class="tc-muted tc-fs-13">
+                "Formulas of this revision can read list_price, net_price and currency of a product's supply record. Everyone who uses the configurator sees values computed from purchase prices; saving and activating needs the right to read purchasing."
+            </p>
+        </Show>
         {editor.json("Translations", "translations", json!({}))}
         {editor.json("Layout sections", "sections", json!([]))}
     };
@@ -257,6 +268,23 @@ fn RevisionEditor(revision: Revision) -> impl IntoView {
 struct DocumentEditor {
     document: RwSignal<Value>,
     editable: Signal<bool>,
+}
+
+/// Whether the definition reads purchase prices (`catalog.purchase_prices`, ADR 0110).
+fn reads_purchase_prices(doc: &Value) -> bool {
+    doc["catalog"]["purchase_prices"] == Value::Bool(true)
+}
+
+/// Sets or clears `catalog.purchase_prices`, leaving an untouched document as it was.
+fn set_purchase_prices(doc: &mut Value, on: bool) {
+    let Some(map) = doc.as_object_mut() else {
+        return;
+    };
+    if on {
+        map.insert("catalog".into(), json!({ "purchase_prices": true }));
+    } else {
+        map.remove("catalog");
+    }
 }
 
 impl DocumentEditor {
@@ -648,5 +676,21 @@ fn FunctionReference() -> impl IntoView {
                 functions.into_iter().map(|function| vec![ui::text(function.usage), ui::text(function.description)]).collect(),
                 "No functions."))}
         </details>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_purchase_price_option_is_set_and_cleared_in_the_document() {
+        let mut doc = json!({ "name": "x" });
+        assert!(!reads_purchase_prices(&doc));
+        set_purchase_prices(&mut doc, true);
+        assert_eq!(doc["catalog"], json!({ "purchase_prices": true }));
+        assert!(reads_purchase_prices(&doc));
+        set_purchase_prices(&mut doc, false);
+        assert_eq!(doc, json!({ "name": "x" }));
     }
 }
