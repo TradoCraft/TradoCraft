@@ -13,7 +13,11 @@ import 'session.dart';
 Future<void> signOutAndWarn(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
   final notForgotten = context.l10n.signOutNotForgotten;
-  if (ref.read(sessionProvider).accessToken?.isNotEmpty ?? false) {
+  // Read before the call: the page may close while it runs, and the user may switch to another
+  // environment, whose session this must then leave alone.
+  final sessions = ref.read(sessionProvider.notifier);
+  final started = ref.read(sessionProvider);
+  if (started.accessToken?.isNotEmpty ?? false) {
     try {
       await ref
           .read(apiProvider)
@@ -25,7 +29,7 @@ Future<void> signOutAndWarn(BuildContext context, WidgetRef ref) async {
     }
   }
   try {
-    await ref.read(sessionProvider.notifier).signOut();
+    await sessions.signOut(only: started);
   } on StateError {
     messenger?.showSnackBar(SnackBar(content: Text(notForgotten)));
   }

@@ -22,14 +22,21 @@ Options considered:
 
 **Decision.**
 1. `DELETE /api/v1/me/session` revokes the bearer token it is called with. The API stores a
-   SHA-256 hash of the token (`core.revoked_tokens`) with the person and the token's `exp`, and
-   records `sign_out` in the audit trail. The token itself is never stored.
+   SHA-256 hash of the token's signed part, header and payload (`core.revoked_tokens`), with the
+   person and the token's `exp` (rounded up), and records `sign_out` in the audit trail. The
+   token itself is never stored. The signature is left out of the hash because one token can be
+   sent with more than one valid signature encoding (an ECDSA signature and its mirror image both
+   verify); each of them is the same token and must be refused.
+   Signing out needs only a token that verifies and is not revoked yet: no company, role or MFA
+   check, so a membership switched off in the company the client names cannot stop it.
 2. Every request with a verified token checks that list and answers 401 for a revoked token.
 3. Entries are kept until a day after the token would have expired anyway; each sign-out removes
    older ones, so the table stays as small as the number of recent sign-outs.
-4. The app and the web UI call the endpoint before they forget the token. When the server cannot
-   be reached they sign out locally all the same; the token then lives until it expires, as
-   before.
+4. The app and the web UI call the endpoint before they forget the token, and wait for it a few
+   seconds at most (5 in the app, 3 in the web UI, where a request still running when the tab
+   closes can be cancelled). Without an answer in that time, or when the server cannot be
+   reached, they sign out locally all the same; the token then lives until it expires, as
+   before. A session the user switched to while waiting is left alone.
 5. Only the token used is revoked: other devices of the same person stay signed in. With
    development sign-in (`AUTH_MODE=dev`) there is no token and the call does nothing.
 

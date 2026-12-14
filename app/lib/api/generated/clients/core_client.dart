@@ -201,6 +201,7 @@ abstract class CoreClient {
 
   /// Signs out: this bearer token stops working at once, also where a copy of it is still kept.
   /// Other tokens of the same person, on other devices, are not affected.
+  /// It works whatever the company memberships and roles: signing out needs only a valid token.
   /// With development sign-in there is no token, so there is nothing to revoke.
   @DELETE('/api/v1/me/session')
   Future<void> signOut();

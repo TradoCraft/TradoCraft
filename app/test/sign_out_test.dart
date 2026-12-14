@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -55,13 +57,61 @@ void main() {
   testWidgets('signing out revokes the token on the server first', (
     tester,
   ) async {
-    final http = FakeHttp({'DELETE /api/v1/me/session': (_) => null});
+    final answer = Completer<Object?>();
+    final http = FakeHttp({'DELETE /api/v1/me/session': (_) => answer.future});
     final c = await _pump(tester, http, _withToken);
     await tester.tap(find.text('out'));
     await tester.pumpAndSettle();
     expect(http.requests, ['DELETE /api/v1/me/session']);
+    expect(
+      c.read(sessionProvider).isSignedIn,
+      isTrue,
+      reason: 'the token is still there while the server revokes it',
+    );
+    answer.complete(null);
+    await tester.pumpAndSettle();
     expect(c.read(sessionProvider).isSignedIn, isFalse);
   });
+
+  testWidgets('closing the page while the server answers still signs out', (
+    tester,
+  ) async {
+    final answer = Completer<Object?>();
+    final http = FakeHttp({'DELETE /api/v1/me/session': (_) => answer.future});
+    final c = await _pump(tester, http, _withToken);
+    await tester.tap(find.text('out'));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: const MaterialApp(home: SizedBox()),
+      ),
+    );
+    answer.complete(null);
+    await tester.pumpAndSettle();
+    expect(c.read(sessionProvider).isSignedIn, isFalse);
+  });
+
+  testWidgets(
+    'switching environment while the server answers keeps the new one',
+    (tester) async {
+      final answer = Completer<Object?>();
+      final http = FakeHttp({
+        'DELETE /api/v1/me/session': (_) => answer.future,
+      });
+      final c = await _pump(tester, http, _withToken);
+      await tester.tap(find.text('out'));
+      await tester.pump();
+      const other = Session(
+        serverUrl: 'http://other',
+        accessToken: 'other-token',
+      );
+      await c.read(sessionProvider.notifier).signIn(other);
+      answer.complete(null);
+      await tester.pumpAndSettle();
+      expect(c.read(sessionProvider).accessToken, 'other-token');
+    },
+  );
 
   testWidgets('signing out works when the server cannot revoke the token', (
     tester,
