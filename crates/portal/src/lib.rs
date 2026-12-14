@@ -373,12 +373,15 @@ async fn end_all_sessions(
     user: PortalUser,
 ) -> AppResult<StatusCode> {
     let mut tx = state.db.begin().await?;
+    // Only sessions that still worked are ended (and counted); expired or idle ones already stopped.
     let ended = sqlx::query(
         "UPDATE portal.sessions SET revoked_at = now()
-         WHERE contact_id = $1 AND company_id = $2 AND revoked_at IS NULL",
+         WHERE contact_id = $1 AND company_id = $2 AND revoked_at IS NULL
+           AND expires_at > now() AND last_seen_at > now() - make_interval(mins => $3)",
     )
     .bind(user.contact_id)
     .bind(user.company_id)
+    .bind(session::IDLE_MINUTES)
     .execute(&mut *tx)
     .await?
     .rows_affected();

@@ -663,10 +663,14 @@ class _PortalProfilePageState extends ConsumerState<PortalProfilePage> {
       _busy = true;
       _error = null;
     });
+    // Read before the call: the customer may leave this page while it runs, and the sign-in
+    // here must still be forgotten once the server has ended it.
+    final api = ref.read(portalApiProvider);
+    final tokens = ref.read(portalTokenProvider.notifier);
     final messenger = ScaffoldMessenger.of(context);
     final notForgotten = l.portalSignOutNotForgotten;
     try {
-      await ref.read(portalApiProvider).endAllSessions();
+      await api.endAllSessions();
     } catch (e) {
       // The other devices may still be signed in, so this one stays too.
       if (mounted) {
@@ -677,12 +681,12 @@ class _PortalProfilePageState extends ConsumerState<PortalProfilePage> {
       }
       return;
     }
+    // Clearing the token rebuilds the client and the profile with it.
     try {
-      await ref.read(portalTokenProvider.notifier).set(null);
+      await tokens.set(null);
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(notForgotten)));
     }
-    ref.invalidate(portalProfileProvider);
   }
 
   @override

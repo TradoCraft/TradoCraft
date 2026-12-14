@@ -998,6 +998,17 @@ async fn signing_out_everywhere_ends_every_session_of_that_contact_only(db: PgPo
     let phone = login(&app, &db, JAN).await;
     let colleague = login(&app, &db, SOFIE).await;
     assert_ne!(laptop, phone);
+    // Two older sessions that had already stopped working: one past its day, one left idle.
+    sqlx::query(
+        "INSERT INTO portal.sessions (id, contact_id, company_id, token_hash, expires_at, last_seen_at)
+         SELECT gen_random_uuid(), contact_id, company_id, sha256(token_hash || old.tag), old.expires, now() - interval '2 hours'
+           FROM (SELECT * FROM portal.sessions WHERE contact_id = $1::uuid LIMIT 1) s,
+                (VALUES (decode('01', 'hex'), now() - interval '1 hour'), (decode('02', 'hex'), now() + interval '20 hours')) old(tag, expires)",
+    )
+    .bind(JAN_ID)
+    .execute(&db)
+    .await
+    .unwrap();
 
     assert_eq!(
         portal(&app, &phone, Method::DELETE, "/sessions", None)

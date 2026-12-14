@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -418,6 +420,44 @@ void main() {
     expect(http.requests, contains('DELETE /api/v1/portal/sessions'));
     expect(c.read(portalTokenProvider), isNull);
   });
+
+  testWidgets(
+    'leaving the profile while signing out everywhere still signs out',
+    (tester) async {
+      final answer = Completer<Object?>();
+      final http = FakeHttp({
+        'GET /api/v1/portal/me': (_) => _profile(),
+        'DELETE /api/v1/portal/sessions': (_) => answer.future,
+      });
+      final c = await _pump(
+        tester,
+        http,
+        const PortalProfilePage(),
+        token: 'tcs_x',
+      );
+      final button = find.widgetWithText(OutlinedButton, 'Sign out everywhere');
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Sign out everywhere'),
+      );
+      await tester.pumpAndSettle();
+      expect(http.requests, contains('DELETE /api/v1/portal/sessions'));
+
+      // The customer goes elsewhere before the server answers.
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: c,
+          child: const MaterialApp(home: SizedBox()),
+        ),
+      );
+      expect(find.byType(PortalProfilePage), findsNothing);
+      answer.complete(null);
+      await tester.pumpAndSettle();
+      expect(c.read(portalTokenProvider), isNull);
+    },
+  );
 
   testWidgets(
     'when signing out everywhere fails, this device stays signed in',
