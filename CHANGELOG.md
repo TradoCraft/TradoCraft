@@ -50,11 +50,11 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   loaded again and again. A load is all or nothing; `dry_run=true` reports what it would do for every item.
   Configurators are installed as the active revision, and one with a draft is refused. `GET /packs` lists
   the loaded packs with their version. Needs `imports.admin` and the permissions of the parts.
-- Machine sign-in (ADR 0113): an administrator creates service accounts with roles and gives them API
-  tokens (`/admin/service-accounts`, Flutter tab *Service accounts* under Administration). A tool sends
+- Machine sign-in (ADR 0113): an administrator creates service accounts with roles and gives them access
+  keys (`/admin/service-accounts`, Flutter tab *Service accounts* under Administration). A tool sends
   `Authorization: Bearer tcs_…` and acts as that account in its company; the audit trail names the account.
-  Tokens are stored as a hash, shown once, expire after 1 to 366 days and can be revoked. Whatever its
-  roles, a service account cannot administer users, tokens or identity providers.
+  Access keys are stored as a hash, shown once, expire after 1 to 366 days and can be revoked. Whatever its
+  roles, a service account cannot administer users, access keys or identity providers.
 - An import entity can have optional key columns: part of a record's identity, but not required in a file.
 
 ### Changed

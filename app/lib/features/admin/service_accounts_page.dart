@@ -14,11 +14,11 @@ final serviceAccountsProvider =
       (ref) => ref.watch(apiProvider).core.listServiceAccounts(),
     );
 
-/// Whether a token still signs in.
-bool tokenValid(ApiTokenInfo t, DateTime now) =>
+/// Whether a key still signs in.
+bool keyValid(AccessKeyInfo t, DateTime now) =>
     t.revokedAt == null && t.expiresAt.isAfter(now);
 
-/// Service accounts (ADR 0113): sign-ins for external tools, each with roles and API tokens.
+/// Service accounts (ADR 0113): sign-ins for external tools, each with roles and access keys.
 class ServiceAccountsPage extends ConsumerWidget {
   const ServiceAccountsPage({super.key});
 
@@ -66,22 +66,22 @@ class _AccountCard extends ConsumerWidget {
   final ServiceAccount account;
   final VoidCallback onChanged;
 
-  String _state(BuildContext context, ApiTokenInfo t, DateTime now) {
+  String _state(BuildContext context, AccessKeyInfo t, DateTime now) {
     final l = context.l10n;
-    if (t.revokedAt != null) return l.saTokenRevoked(date(t.revokedAt));
-    if (!t.expiresAt.isAfter(now)) return l.saTokenExpired(date(t.expiresAt));
+    if (t.revokedAt != null) return l.saKeyRevoked(date(t.revokedAt));
+    if (!t.expiresAt.isAfter(now)) return l.saKeyExpired(date(t.expiresAt));
     return [
-      l.saTokenExpires(date(t.expiresAt)),
+      l.saKeyExpires(date(t.expiresAt)),
       t.lastUsedAt == null
-          ? l.saTokenNeverUsed
-          : l.saTokenLastUsed(date(t.lastUsedAt)),
+          ? l.saKeyNeverUsed
+          : l.saKeyLastUsed(date(t.lastUsedAt)),
     ].join(' · ');
   }
 
   Future<void> _revoke(
     BuildContext context,
     WidgetRef ref,
-    ApiTokenInfo t,
+    AccessKeyInfo t,
   ) async {
     final l = context.l10n;
     final sure = await showDialog<bool>(
@@ -107,7 +107,7 @@ class _AccountCard extends ConsumerWidget {
       () => ref
           .read(apiProvider)
           .core
-          .revokeApiToken(id: account.id, tokenId: t.id),
+          .revokeAccessKey(id: account.id, keyId: t.id),
     );
     if (ok) onChanged();
   }
@@ -148,31 +148,31 @@ class _AccountCard extends ConsumerWidget {
                   label: Text(l.edit),
                 ),
                 TextButton.icon(
-                  key: ValueKey('sa-token-${a.id}'),
+                  key: ValueKey('sa-key-${a.id}'),
                   onPressed: () async {
                     await showDialog<void>(
                       context: context,
                       barrierDismissible: false,
-                      builder: (_) => _TokenDialog(account: a),
+                      builder: (_) => _KeyDialog(account: a),
                     );
                     onChanged();
                   },
                   icon: const Icon(Icons.key, size: 18),
-                  label: Text(l.saNewToken),
+                  label: Text(l.saNewKey),
                 ),
               ],
             ),
-            if (a.tokens.isEmpty)
+            if (a.keys.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  l.saNoTokens,
+                  l.saNoKeys,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
-            for (final t in a.tokens)
+            for (final t in a.keys)
               Opacity(
-                opacity: tokenValid(t, now) ? 1 : 0.5,
+                opacity: keyValid(t, now) ? 1 : 0.5,
                 child: ListTile(
                   key: ValueKey('sa-tok-${t.id}'),
                   dense: true,
@@ -182,7 +182,7 @@ class _AccountCard extends ConsumerWidget {
                     [if (t.label.isNotEmpty) t.label, t.hint].join('  '),
                   ),
                   subtitle: Text(_state(context, t, now)),
-                  trailing: tokenValid(t, now)
+                  trailing: keyValid(t, now)
                       ? TextButton(
                           key: ValueKey('sa-revoke-${t.id}'),
                           onPressed: () => _revoke(context, ref, t),
@@ -341,21 +341,21 @@ class _AccountDialogState extends ConsumerState<_AccountDialog> {
   }
 }
 
-/// Asks what a token is for and how long it lives, then shows the token once.
-class _TokenDialog extends ConsumerStatefulWidget {
-  const _TokenDialog({required this.account});
+/// Asks what a key is for and how long it lives, then shows the key once.
+class _KeyDialog extends ConsumerStatefulWidget {
+  const _KeyDialog({required this.account});
   final ServiceAccount account;
 
   @override
-  ConsumerState<_TokenDialog> createState() => _TokenDialogState();
+  ConsumerState<_KeyDialog> createState() => _KeyDialogState();
 }
 
-class _TokenDialogState extends ConsumerState<_TokenDialog> {
+class _KeyDialogState extends ConsumerState<_KeyDialog> {
   final _label = TextEditingController();
   final _days = TextEditingController(text: '90');
   bool _busy = false;
   bool _copied = false;
-  String? _token;
+  String? _secret;
 
   @override
   void dispose() {
@@ -371,14 +371,14 @@ class _TokenDialogState extends ConsumerState<_TokenDialog> {
 
   Future<void> _create() async {
     setState(() => _busy = true);
-    ApiTokenCreated? created;
+    AccessKeyCreated? created;
     await runAction(context, () async {
       created = await ref
           .read(apiProvider)
           .core
-          .createApiToken(
+          .createAccessKey(
             id: widget.account.id,
-            body: ApiTokenInput(
+            body: AccessKeyInput(
               label: _label.text.trim(),
               expiresInDays: _lifetime,
             ),
@@ -387,34 +387,34 @@ class _TokenDialogState extends ConsumerState<_TokenDialog> {
     if (!mounted) return;
     setState(() {
       _busy = false;
-      _token = created?.token;
+      _secret = created?.key;
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final token = _token;
+    final secret = _secret;
     return AlertDialog(
-      title: Text('${l.saNewToken}: ${widget.account.name}'),
+      title: Text('${l.saNewKey}: ${widget.account.name}'),
       content: SizedBox(
         width: 520,
-        child: token == null
+        child: secret == null
             ? Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextField(
-                    key: const ValueKey('sa-token-label'),
+                    key: const ValueKey('sa-key-label'),
                     controller: _label,
-                    decoration: InputDecoration(labelText: l.saTokenLabel),
+                    decoration: InputDecoration(labelText: l.saKeyLabel),
                   ),
                   const SizedBox(height: 12),
                   TextField(
-                    key: const ValueKey('sa-token-days'),
+                    key: const ValueKey('sa-key-days'),
                     controller: _days,
                     keyboardType: TextInputType.number,
                     onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(labelText: l.saTokenDays),
+                    decoration: InputDecoration(labelText: l.saKeyDays),
                   ),
                 ],
               )
@@ -422,18 +422,18 @@ class _TokenDialogState extends ConsumerState<_TokenDialog> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(l.saTokenShownOnce),
+                  Text(l.saKeyShownOnce),
                   const SizedBox(height: 12),
                   SelectableText(
-                    token,
-                    key: const ValueKey('sa-token-value'),
+                    secret,
+                    key: const ValueKey('sa-key-value'),
                     style: const TextStyle(fontFamily: 'monospace'),
                   ),
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
-                    key: const ValueKey('sa-token-copy'),
+                    key: const ValueKey('sa-key-copy'),
                     onPressed: () async {
-                      await Clipboard.setData(ClipboardData(text: token));
+                      await Clipboard.setData(ClipboardData(text: secret));
                       if (mounted) setState(() => _copied = true);
                     },
                     icon: const Icon(Icons.copy, size: 18),
@@ -442,21 +442,21 @@ class _TokenDialogState extends ConsumerState<_TokenDialog> {
                 ],
               ),
       ),
-      actions: token == null
+      actions: secret == null
           ? [
               TextButton(
                 onPressed: () => Navigator.pop(context),
                 child: Text(l.cancel),
               ),
               FilledButton(
-                key: const ValueKey('sa-token-create'),
+                key: const ValueKey('sa-key-create'),
                 onPressed: _busy || _lifetime == null ? null : _create,
-                child: Text(l.saTokenCreate),
+                child: Text(l.saKeyCreate),
               ),
             ]
           : [
               FilledButton(
-                key: const ValueKey('sa-token-done'),
+                key: const ValueKey('sa-key-done'),
                 onPressed: () => Navigator.pop(context),
                 child: Text(l.close),
               ),

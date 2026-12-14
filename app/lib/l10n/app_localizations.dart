@@ -22371,7 +22371,7 @@ abstract class AppLocalizations {
   /// No description provided for @saHelp.
   ///
   /// In en, this message translates to:
-  /// **'A service account is a sign-in for an external tool, not for a person. Give it roles and a token; the tool sends the token with every request. Whatever its roles, a service account cannot manage users, tokens or sign-in.'**
+  /// **'A service account is a sign-in for an external tool, not for a person. Give it roles and an access key; the tool sends the key with every request. Whatever its roles, a service account cannot manage users, access keys or sign-in.'**
   String get saHelp;
 
   /// No description provided for @saNew.
@@ -22401,38 +22401,38 @@ abstract class AppLocalizations {
   /// No description provided for @saActiveHelp.
   ///
   /// In en, this message translates to:
-  /// **'A deactivated account cannot sign in; its tokens are kept.'**
+  /// **'A deactivated account cannot sign in; its access keys are kept.'**
   String get saActiveHelp;
 
-  /// No description provided for @saNewToken.
+  /// No description provided for @saNewKey.
   ///
   /// In en, this message translates to:
-  /// **'New token'**
-  String get saNewToken;
+  /// **'New access key'**
+  String get saNewKey;
 
-  /// No description provided for @saTokenLabel.
+  /// No description provided for @saKeyLabel.
   ///
   /// In en, this message translates to:
   /// **'What is it for?'**
-  String get saTokenLabel;
+  String get saKeyLabel;
 
-  /// No description provided for @saTokenDays.
+  /// No description provided for @saKeyDays.
   ///
   /// In en, this message translates to:
   /// **'Valid for (days, 1 to 366)'**
-  String get saTokenDays;
+  String get saKeyDays;
 
-  /// No description provided for @saTokenCreate.
+  /// No description provided for @saKeyCreate.
   ///
   /// In en, this message translates to:
-  /// **'Create token'**
-  String get saTokenCreate;
+  /// **'Create access key'**
+  String get saKeyCreate;
 
-  /// No description provided for @saTokenShownOnce.
+  /// No description provided for @saKeyShownOnce.
   ///
   /// In en, this message translates to:
-  /// **'Copy the token now and store it in the tool\'s secret store. It is shown only this once.'**
-  String get saTokenShownOnce;
+  /// **'Copy the access key now and store it in the tool\'s secret store. It is shown only this once.'**
+  String get saKeyShownOnce;
 
   /// No description provided for @saCopy.
   ///
@@ -22455,44 +22455,44 @@ abstract class AppLocalizations {
   /// No description provided for @saRevokeConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Revoke this token? The tool that uses it can no longer sign in.'**
+  /// **'Revoke this access key? The tool that uses it can no longer sign in.'**
   String get saRevokeConfirm;
 
-  /// No description provided for @saNoTokens.
+  /// No description provided for @saNoKeys.
   ///
   /// In en, this message translates to:
-  /// **'No tokens: this account cannot sign in yet.'**
-  String get saNoTokens;
+  /// **'No access keys: this account cannot sign in yet.'**
+  String get saNoKeys;
 
-  /// No description provided for @saTokenExpires.
+  /// No description provided for @saKeyExpires.
   ///
   /// In en, this message translates to:
   /// **'expires {date}'**
-  String saTokenExpires(String date);
+  String saKeyExpires(String date);
 
-  /// No description provided for @saTokenExpired.
+  /// No description provided for @saKeyExpired.
   ///
   /// In en, this message translates to:
   /// **'expired {date}'**
-  String saTokenExpired(String date);
+  String saKeyExpired(String date);
 
-  /// No description provided for @saTokenRevoked.
+  /// No description provided for @saKeyRevoked.
   ///
   /// In en, this message translates to:
   /// **'revoked {date}'**
-  String saTokenRevoked(String date);
+  String saKeyRevoked(String date);
 
-  /// No description provided for @saTokenLastUsed.
+  /// No description provided for @saKeyLastUsed.
   ///
   /// In en, this message translates to:
   /// **'last used {date}'**
-  String saTokenLastUsed(String date);
+  String saKeyLastUsed(String date);
 
-  /// No description provided for @saTokenNeverUsed.
+  /// No description provided for @saKeyNeverUsed.
   ///
   /// In en, this message translates to:
   /// **'never used'**
-  String get saTokenNeverUsed;
+  String get saKeyNeverUsed;
 }
 
 class _AppLocalizationsDelegate

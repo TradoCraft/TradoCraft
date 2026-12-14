@@ -305,29 +305,29 @@ class _CoreClient implements CoreClient {
   }
 
   @override
-  Future<ApiTokenCreated> createApiToken({
+  Future<AccessKeyCreated> createAccessKey({
     required String id,
-    required ApiTokenInput body,
+    required AccessKeyInput body,
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
     final _data = <String, dynamic>{};
     _data.addAll(body.toJson());
-    final _options = _setStreamType<ApiTokenCreated>(
+    final _options = _setStreamType<AccessKeyCreated>(
       Options(method: 'POST', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            '/api/v1/admin/service-accounts/${id}/tokens',
+            '/api/v1/admin/service-accounts/${id}/keys',
             queryParameters: queryParameters,
             data: _data,
           )
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
     final _result = await _dio.fetch<Map<String, Object?>>(_options);
-    late ApiTokenCreated _value;
+    late AccessKeyCreated _value;
     try {
-      _value = ApiTokenCreated.fromJson(_result.data!);
+      _value = AccessKeyCreated.fromJson(_result.data!);
     } on Object catch (e, s) {
       errorLogger?.logError(e, s, _options, response: _result);
       rethrow;
@@ -336,9 +336,9 @@ class _CoreClient implements CoreClient {
   }
 
   @override
-  Future<void> revokeApiToken({
+  Future<void> revokeAccessKey({
     required String id,
-    required String tokenId,
+    required String keyId,
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
@@ -348,7 +348,7 @@ class _CoreClient implements CoreClient {
       Options(method: 'DELETE', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            '/api/v1/admin/service-accounts/${id}/tokens/${tokenId}',
+            '/api/v1/admin/service-accounts/${id}/keys/${keyId}',
             queryParameters: queryParameters,
             data: _data,
           )

@@ -8,7 +8,7 @@ import 'package:tradocraft_app/l10n/app_localizations.dart';
 
 import 'fake_http.dart';
 
-Map<String, Object?> _token(
+Map<String, Object?> _key(
   String id,
   String label, {
   String? revokedAt,
@@ -24,13 +24,13 @@ Map<String, Object?> _token(
   'last_used_at': ?lastUsedAt,
 };
 
-Map<String, Object?> _account({List<Object?> tokens = const []}) => {
+Map<String, Object?> _account({List<Object?> keys = const []}) => {
   'id': 'a1',
   'name': 'Pack deployer',
   'roles': ['admin'],
   'active': true,
   'created_at': '2027-03-01T10:00:00Z',
-  'tokens': tokens,
+  'keys': keys,
 };
 
 Future<void> _pump(WidgetTester tester, FakeHttp http) async {
@@ -55,16 +55,16 @@ Future<void> _pump(WidgetTester tester, FakeHttp http) async {
 }
 
 void main() {
-  test('a token signs in until it is revoked or expired', () {
+  test('a key signs in until it is revoked or expired', () {
     final now = DateTime.utc(2027, 3, 10);
-    ApiTokenInfo t(Map<String, Object?> j) => ApiTokenInfo.fromJson(j);
-    expect(tokenValid(t(_token('t', 'x')), now), isTrue);
+    AccessKeyInfo t(Map<String, Object?> j) => AccessKeyInfo.fromJson(j);
+    expect(keyValid(t(_key('t', 'x')), now), isTrue);
     expect(
-      tokenValid(t(_token('t', 'x', revokedAt: '2027-03-02T00:00:00Z')), now),
+      keyValid(t(_key('t', 'x', revokedAt: '2027-03-02T00:00:00Z')), now),
       isFalse,
     );
     expect(
-      tokenValid(t(_token('t', 'x', expiresAt: '2027-03-09T00:00:00Z')), now),
+      keyValid(t(_key('t', 'x', expiresAt: '2027-03-09T00:00:00Z')), now),
       isFalse,
     );
   });
@@ -109,12 +109,12 @@ void main() {
     });
     expect(find.text('Pack deployer'), findsOneWidget);
     expect(
-      find.text('No tokens: this account cannot sign in yet.'),
+      find.text('No access keys: this account cannot sign in yet.'),
       findsOneWidget,
     );
   });
 
-  testWidgets('a new token is shown once and can be revoked', (tester) async {
+  testWidgets('a new key is shown once and can be revoked', (tester) async {
     String? copied;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
@@ -125,53 +125,50 @@ void main() {
         return null;
       },
     );
-    var tokens = <Object?>[
-      _token('old', 'Old machine', revokedAt: '2027-03-02T00:00:00Z'),
+    var keys = <Object?>[
+      _key('old', 'Old machine', revokedAt: '2027-03-02T00:00:00Z'),
     ];
     final http = FakeHttp({
-      'GET /api/v1/admin/service-accounts': (_) => [_account(tokens: tokens)],
-      'POST /api/v1/admin/service-accounts/a1/tokens': (_) {
-        tokens = [_token('t1', 'CI'), ...tokens];
-        return {'token': 'tcs_secret', 'info': _token('t1', 'CI')};
+      'GET /api/v1/admin/service-accounts': (_) => [_account(keys: keys)],
+      'POST /api/v1/admin/service-accounts/a1/keys': (_) {
+        keys = [_key('t1', 'CI'), ...keys];
+        return {'key': 'tcs_secret', 'info': _key('t1', 'CI')};
       },
-      'DELETE /api/v1/admin/service-accounts/a1/tokens/t1': (_) {
-        tokens = [
-          _token('t1', 'CI', revokedAt: '2027-03-11T00:00:00Z'),
-          tokens.last,
-        ];
+      'DELETE /api/v1/admin/service-accounts/a1/keys/t1': (_) {
+        keys = [_key('t1', 'CI', revokedAt: '2027-03-11T00:00:00Z'), keys.last];
         return null;
       },
     });
     await _pump(tester, http);
     expect(find.text('revoked 02/03/2027'), findsOneWidget);
-    // A revoked token has no button to revoke it again.
+    // A revoked key has no button to revoke it again.
     expect(find.byKey(const ValueKey('sa-revoke-old')), findsNothing);
 
-    await tester.tap(find.byKey(const ValueKey('sa-token-a1')));
+    await tester.tap(find.byKey(const ValueKey('sa-key-a1')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const ValueKey('sa-token-label')), 'CI');
-    await tester.enterText(find.byKey(const ValueKey('sa-token-days')), '999');
+    await tester.enterText(find.byKey(const ValueKey('sa-key-label')), 'CI');
+    await tester.enterText(find.byKey(const ValueKey('sa-key-days')), '999');
     await tester.pumpAndSettle();
     FilledButton create() => tester.widget<FilledButton>(
-      find.byKey(const ValueKey('sa-token-create')),
+      find.byKey(const ValueKey('sa-key-create')),
     );
     expect(create().onPressed, isNull);
-    await tester.enterText(find.byKey(const ValueKey('sa-token-days')), '30');
+    await tester.enterText(find.byKey(const ValueKey('sa-key-days')), '30');
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('sa-token-create')));
+    await tester.tap(find.byKey(const ValueKey('sa-key-create')));
     await tester.pumpAndSettle();
-    expect(http.bodies['POST /api/v1/admin/service-accounts/a1/tokens'], {
+    expect(http.bodies['POST /api/v1/admin/service-accounts/a1/keys'], {
       'label': 'CI',
       'expires_in_days': 30,
     });
     expect(find.text('tcs_secret'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('sa-token-copy')));
+    await tester.tap(find.byKey(const ValueKey('sa-key-copy')));
     await tester.pumpAndSettle();
     expect(copied, 'tcs_secret');
-    await tester.tap(find.byKey(const ValueKey('sa-token-done')));
+    await tester.tap(find.byKey(const ValueKey('sa-key-done')));
     await tester.pumpAndSettle();
 
-    // The list has the token without its value.
+    // The list has the key without its value.
     expect(find.text('tcs_secret'), findsNothing);
     expect(find.text('CI  …ab12'), findsOneWidget);
     expect(find.text('expires 01/01/2999 · never used'), findsOneWidget);
@@ -182,7 +179,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       http.requests,
-      contains('DELETE /api/v1/admin/service-accounts/a1/tokens/t1'),
+      contains('DELETE /api/v1/admin/service-accounts/a1/keys/t1'),
     );
     expect(find.text('revoked 11/03/2027'), findsOneWidget);
     expect(find.byKey(const ValueKey('sa-revoke-t1')), findsNothing);

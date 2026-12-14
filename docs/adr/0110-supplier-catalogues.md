@@ -246,7 +246,7 @@ hierarchy, so there is nothing to inherit. Deleting a family or a supplier delet
    recommended one. Decided in [ADR 0111](0111-configurator-alternative-solutions.md).
 3. A repeatable loader for an integrator's pack (definitions, attribute definitions, mappings):
    decided in [ADR 0112](0112-integrator-packs.md). Machine sign-in for external tools:
-   decided in [ADR 0113](0113-service-accounts-and-api-tokens.md).
+   decided in [ADR 0113](0113-service-accounts-and-access-keys.md).
 4. Replacing the bell motor derivation of ADR 0068 (`configurator::motor`, the seeding migration
    and the tower import) by a generic rule whose tables an integrator supplies.
 
