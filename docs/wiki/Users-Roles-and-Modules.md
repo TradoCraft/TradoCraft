@@ -118,7 +118,7 @@ are not touched. The server refuses deactivating yourself or the last active adm
 
 A service account is a sign-in for a tool, not for a person: a script that loads a pack, a nightly import, a program that sends in quotations. It has a name and roles, and it signs in with an access key instead of the identity provider. An access key is a long random password for a program. What the tool does appears in the audit trail under the name of the account.
 
-1. Open **Administration → Service accounts** in the app and choose **New service account**.
+1. Open **Administration → Service accounts** (in the app or the web interface) and choose **New service account**.
 2. Give it a name that says what it is for and only the roles the tool needs. For a tool that loads packs or imports the product catalogue that is **Deployer**; for a system that sends in configured quotations, `integration`.
 3. Choose **New access key**, say what the key is for and how many days it is valid (1 to 366).
 4. Copy the access key and put it in the secret store of the tool. It is shown only this once.
@@ -135,8 +135,6 @@ curl -sS "$API/api/v1/me" -H "Authorization: Bearer $ACCESS_KEY"
 - Each access key shows when it was last used.
 - Whatever its roles, a service account cannot manage users, service accounts, access keys or identity providers.
 - The second-factor rule for roles does not apply to an access key. Treat it like a password: never in a repository or an e-mail, and only over HTTPS.
-
-The web interface has no screen for service accounts yet; use the app or the API (`/api/v1/admin/service-accounts`).
 
 ## Switch modules on and off for the company
 
