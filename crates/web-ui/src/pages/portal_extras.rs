@@ -467,6 +467,29 @@ pub fn PortalProfilePage() -> impl IntoView {
                         </div>
                     </form>
                 </div>
+                <div class="tc-card tc-stack-sm">
+                    <p class="tc-muted">"Signed in on a device you no longer use? This signs you out on every device and browser, this one included."</p>
+                    <div class="tc-form-actions">
+                        <button type="button" class="tc-btn" data-target="portal-prof-signout-everywhere"
+                            disabled=move || busy.get()
+                            on:click=move |_| {
+                                let req_gen = portal.session_gen.get_untracked();
+                                let client = portal.client();
+                                busy.set(true);
+                                spawn_local(async move {
+                                    let res = client.delete_all_portal_sessions().await;
+                                    set_alive(busy, false);
+                                    if portal.session_gen.try_get_untracked() != Some(req_gen) {
+                                        return;
+                                    }
+                                    match res {
+                                        Ok(()) => portal.forget_session(),
+                                        Err(e) => { fb.fail(e.user_message()); }
+                                    }
+                                });
+                            }>"Sign out everywhere"</button>
+                    </div>
+                </div>
             </Show>
         </div>
     }

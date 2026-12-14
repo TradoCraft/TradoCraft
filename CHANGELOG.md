@@ -30,6 +30,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   granted it.
 - A customer portal session ends after an hour without activity, as well as after 24 hours. The
   portal then shows the login page with a note that the session ended.
+- A customer can sign out everywhere from their portal profile: every open session of that contact
+  ends, on every device. The audit trail records it with the number of sessions ended.
 
 ## [0.7.0] - 2026-12-07
 

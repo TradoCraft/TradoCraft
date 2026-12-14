@@ -21972,6 +21972,18 @@ abstract class AppLocalizations {
   /// **'Your session has ended: you are signed out after an hour without activity, and after a day at most. Request a new login link to continue.'**
   String get portalSessionEnded;
 
+  /// No description provided for @portalSignOutEverywhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out everywhere'**
+  String get portalSignOutEverywhere;
+
+  /// No description provided for @portalSignOutEverywhereHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in on a device you no longer use? This signs you out on every device and browser, this one included.'**
+  String get portalSignOutEverywhereHelp;
+
   /// No description provided for @signOutNotForgotten.
   ///
   /// In en, this message translates to:

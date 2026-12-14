@@ -12534,6 +12534,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Su sesión ha terminado: se cierra tras una hora sin actividad, y como máximo tras un día. Solicite un nuevo enlace de inicio de sesión para continuar.';
 
   @override
+  String get portalSignOutEverywhere => 'Cerrar sesión en todas partes';
+
+  @override
+  String get portalSignOutEverywhereHelp =>
+      '¿Ha iniciado sesión en un dispositivo que ya no utiliza? Esto cierra su sesión en todos los dispositivos y navegadores, incluido este.';
+
+  @override
   String get signOutNotForgotten =>
       'Ha cerrado la sesión, pero este dispositivo no pudo olvidar el inicio de sesión. Puede volver la próxima vez que se inicie la aplicación.';
 

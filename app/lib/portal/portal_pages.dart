@@ -639,6 +639,52 @@ class _PortalProfilePageState extends ConsumerState<PortalProfilePage> {
     }
   }
 
+  Future<void> _signOutEverywhere() async {
+    final l = context.l10n;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.portalSignOutEverywhere),
+        content: Text(l.portalSignOutEverywhereHelp),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.portalSignOutEverywhere),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final messenger = ScaffoldMessenger.of(context);
+    final notForgotten = l.portalSignOutNotForgotten;
+    try {
+      await ref.read(portalApiProvider).endAllSessions();
+    } catch (e) {
+      // The other devices may still be signed in, so this one stays too.
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = portalError(e);
+        });
+      }
+      return;
+    }
+    try {
+      await ref.read(portalTokenProvider.notifier).set(null);
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(notForgotten)));
+    }
+    ref.invalidate(portalProfileProvider);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -747,6 +793,17 @@ class _PortalProfilePageState extends ConsumerState<PortalProfilePage> {
               child: FilledButton(
                 onPressed: _busy ? null : () => _save(p),
                 child: Text(l.save),
+              ),
+            ),
+            const Divider(height: 32),
+            Text(l.portalSignOutEverywhereHelp),
+            gap,
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: _busy ? null : _signOutEverywhere,
+                icon: const Icon(AppIcons.logout),
+                label: Text(l.portalSignOutEverywhere),
               ),
             ),
           ],

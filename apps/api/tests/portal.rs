@@ -985,3 +985,53 @@ async fn a_portal_ticket_is_acknowledged_and_runs_mail_rules(db: PgPool) {
     .unwrap();
     assert_eq!(logged, (1, 1));
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn signing_out_everywhere_ends_every_session_of_that_contact_only(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let laptop = login(&app, &db, JAN).await;
+    // Past the 60-second throttle, so the second request sends a new link.
+    sqlx::query("UPDATE portal.login_links SET created_at = created_at - interval '2 minutes'")
+        .execute(&db)
+        .await
+        .unwrap();
+    let phone = login(&app, &db, JAN).await;
+    let colleague = login(&app, &db, SOFIE).await;
+    assert_ne!(laptop, phone);
+
+    assert_eq!(
+        portal(&app, &phone, Method::DELETE, "/sessions", None)
+            .await
+            .0,
+        StatusCode::NO_CONTENT
+    );
+    for token in [&laptop, &phone] {
+        assert_eq!(
+            portal(&app, token, Method::GET, "/me", None).await.0,
+            StatusCode::UNAUTHORIZED
+        );
+    }
+    assert_eq!(
+        portal(&app, &colleague, Method::GET, "/me", None).await.0,
+        StatusCode::OK,
+        "another contact of the same customer stays signed in"
+    );
+    // Once signed out, the call is refused like any other.
+    assert_eq!(
+        portal(&app, &phone, Method::DELETE, "/sessions", None)
+            .await
+            .0,
+        StatusCode::UNAUTHORIZED
+    );
+
+    let logged: Vec<Value> = sqlx::query_scalar(
+        "SELECT data FROM audit.events WHERE entity = 'contact' AND entity_id = $1::uuid
+           AND action = 'portal_logout_everywhere'",
+    )
+    .bind(JAN_ID)
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    assert_eq!(logged.len(), 1);
+    assert_eq!(logged[0]["sessions_ended"], 2);
+}

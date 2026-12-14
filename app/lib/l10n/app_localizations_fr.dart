@@ -12556,6 +12556,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Votre session a pris fin : vous êtes déconnecté après une heure sans activité, et au plus tard après un jour. Demandez un nouveau lien de connexion pour continuer.';
 
   @override
+  String get portalSignOutEverywhere => 'Se déconnecter partout';
+
+  @override
+  String get portalSignOutEverywhereHelp =>
+      'Connecté sur un appareil que vous n\'utilisez plus ? Cela vous déconnecte sur chaque appareil et navigateur, y compris celui-ci.';
+
+  @override
   String get signOutNotForgotten =>
       'Vous êtes déconnecté, mais cet appareil n\'a pas pu oublier la connexion. Elle peut revenir au prochain démarrage de l\'application.';
 

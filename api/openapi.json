@@ -22401,6 +22401,28 @@
         "security": [
           {}
         ]
+      },
+      "delete": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "Signs out everywhere: every open session of this contact stops working, this one included.",
+        "operationId": "end_all_sessions",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/portal/tickets": {

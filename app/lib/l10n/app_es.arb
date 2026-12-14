@@ -4230,6 +4230,8 @@
   "loginErrInsecure": "Un token de acceso no se envía por una conexión sin cifrar a otro equipo. Use una dirección https:// (http simple solo se permite para localhost).",
   "portalSignOutNotForgotten": "Ha cerrado la sesión, pero este dispositivo no pudo olvidar el inicio de sesión. Puede volver tras un reinicio; borre los datos del sitio en este navegador para estar seguro.",
   "portalSessionEnded": "Su sesión ha terminado: se cierra tras una hora sin actividad, y como máximo tras un día. Solicite un nuevo enlace de inicio de sesión para continuar.",
+  "portalSignOutEverywhere": "Cerrar sesión en todas partes",
+  "portalSignOutEverywhereHelp": "¿Ha iniciado sesión en un dispositivo que ya no utiliza? Esto cierra su sesión en todos los dispositivos y navegadores, incluido este.",
   "signOutNotForgotten": "Ha cerrado la sesión, pero este dispositivo no pudo olvidar el inicio de sesión. Puede volver la próxima vez que se inicie la aplicación.",
   "baselineItemChangedElsewhere": "Otra persona ha cambiado este elemento mientras tanto. Cierre esta ventana para ver su cambio y vuelva a hacer el suyo.",
   "plGenCancelled": "no guardado (cancelado)",

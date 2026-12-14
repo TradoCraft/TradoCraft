@@ -12472,6 +12472,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your session has ended: you are signed out after an hour without activity, and after a day at most. Request a new login link to continue.';
 
   @override
+  String get portalSignOutEverywhere => 'Sign out everywhere';
+
+  @override
+  String get portalSignOutEverywhereHelp =>
+      'Signed in on a device you no longer use? This signs you out on every device and browser, this one included.';
+
+  @override
   String get signOutNotForgotten =>
       'You are signed out, but this device could not forget the sign-in. It may come back the next time the app starts.';
 

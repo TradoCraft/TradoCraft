@@ -68,15 +68,20 @@ impl PortalContext {
     pub fn sign_out(&self) {
         let tok = self.token.get_untracked();
         let base = self.base_url.get_untracked();
-        self.session_gen.update(|g| *g = g.wrapping_add(1));
-        self.token.set(None);
-        self.profile.set(None);
+        self.forget_session();
         if let Some(t) = tok {
             let client = portal_api_client(&base, Some(&t));
             spawn_local(async move {
                 let _ = client.delete_portal_session().await;
             });
         }
+    }
+
+    /// Drops the session here without telling the server, for when the server already ended it.
+    pub fn forget_session(&self) {
+        self.session_gen.update(|g| *g = g.wrapping_add(1));
+        self.token.set(None);
+        self.profile.set(None);
     }
 }
 

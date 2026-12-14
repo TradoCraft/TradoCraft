@@ -122,6 +122,12 @@ impl Client {
         self.delete_empty("/api/v1/portal/session").await
     }
 
+    /// Ends every open session of the signed-in contact, this one included
+    /// (`DELETE /api/v1/portal/sessions`).
+    pub async fn delete_all_portal_sessions(&self) -> Result<(), ApiError> {
+        self.delete_empty("/api/v1/portal/sessions").await
+    }
+
     pub async fn request_portal_order_priority(
         &self,
         order_id: Uuid,

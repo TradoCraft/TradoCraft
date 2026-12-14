@@ -12537,6 +12537,13 @@ class AppLocalizationsNl extends AppLocalizations {
       'Uw sessie is beëindigd: u wordt afgemeld na een uur zonder activiteit, en hoogstens na een dag. Vraag een nieuwe aanmeldlink aan om verder te gaan.';
 
   @override
+  String get portalSignOutEverywhere => 'Overal afmelden';
+
+  @override
+  String get portalSignOutEverywhereHelp =>
+      'Aangemeld op een toestel dat u niet meer gebruikt? Hiermee wordt u afgemeld op elk toestel en in elke browser, ook deze.';
+
+  @override
   String get signOutNotForgotten =>
       'U bent afgemeld, maar dit apparaat kon de aanmelding niet vergeten. Die kan terugkomen wanneer de app opnieuw start.';
 
