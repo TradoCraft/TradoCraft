@@ -925,10 +925,19 @@ class WorkspaceMenuButton extends ConsumerWidget {
 /// background), and offers "open in new tab" on right-click or long press. A plain click is left
 /// to the row.
 class OpenInTab extends ConsumerWidget {
-  const OpenInTab({super.key, required this.location, required this.child});
+  const OpenInTab({
+    super.key,
+    required this.location,
+    required this.child,
+    this.onOpen,
+  });
 
   final String? location;
   final Widget child;
+
+  /// Called just before this widget opens [location] in a tab (a middle-click or the menu's
+  /// "open in new tab"); not for a dismissed menu, nor for the row's own plain click.
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -949,7 +958,10 @@ class OpenInTab extends ConsumerWidget {
           PopupMenuItem(value: true, child: Text(context.l10n.openInNewTab)),
         ],
       );
-      if (v == true) n.open(loc, focus: false);
+      if (v == true) {
+        onOpen?.call();
+        n.open(loc, focus: false);
+      }
     }
 
     return Listener(
@@ -957,6 +969,7 @@ class OpenInTab extends ConsumerWidget {
       onPointerDown: (e) {
         if (e.kind == PointerDeviceKind.mouse &&
             e.buttons == kMiddleMouseButton) {
+          onOpen?.call();
           n.open(loc, focus: false);
         } else if (e.buttons == kPrimaryButton &&
             (HardwareKeyboard.instance.isControlPressed ||

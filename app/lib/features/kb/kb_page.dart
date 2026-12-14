@@ -211,46 +211,41 @@ class _KbPageState extends ConsumerState<KbPage> {
                     location: '/kb/${e.id}',
                     // Opens in the language the list shows it in, also from the context menu or
                     // a middle click, and also when the article's tab is already open.
-                    child: Listener(
-                      onPointerDown: (_) => ref
-                          .read(kbOpenLanguageProvider.notifier)
-                          .request(e.id, e.language),
-                      child: Card(
-                        child: ListTile(
-                          title: Text(e.title),
-                          subtitle: HighlightedSnippet(e.snippet, maxLines: 2),
-                          isThreeLine: e.snippet.isNotEmpty,
-                          trailing: Wrap(
-                            spacing: 6,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              if (e.fallback)
-                                Chip(
-                                  visualDensity: VisualDensity.compact,
-                                  label: Text(e.language.toUpperCase()),
-                                ),
+                    onOpen: () => ref
+                        .read(kbOpenLanguageProvider.notifier)
+                        .request(e.id, e.language),
+                    child: Card(
+                      child: ListTile(
+                        title: Text(e.title),
+                        subtitle: HighlightedSnippet(e.snippet, maxLines: 2),
+                        isThreeLine: e.snippet.isNotEmpty,
+                        trailing: Wrap(
+                          spacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (e.fallback)
                               Chip(
                                 visualDensity: VisualDensity.compact,
-                                backgroundColor: kbStatusColor(
-                                  context,
-                                  e.status,
-                                ),
-                                label: Text(kbStatusLabel(l, e.status)),
+                                label: Text(e.language.toUpperCase()),
                               ),
-                              Chip(
-                                visualDensity: VisualDensity.compact,
-                                label: Text(kbAudienceLabel(l, e.visibility)),
-                              ),
-                            ],
-                          ),
-                          leading: Text(e.number),
-                          onTap: () {
-                            ref
-                                .read(kbOpenLanguageProvider.notifier)
-                                .request(e.id, e.language);
-                            context.push('/kb/${e.id}');
-                          },
+                            Chip(
+                              visualDensity: VisualDensity.compact,
+                              backgroundColor: kbStatusColor(context, e.status),
+                              label: Text(kbStatusLabel(l, e.status)),
+                            ),
+                            Chip(
+                              visualDensity: VisualDensity.compact,
+                              label: Text(kbAudienceLabel(l, e.visibility)),
+                            ),
+                          ],
                         ),
+                        leading: Text(e.number),
+                        onTap: () {
+                          ref
+                              .read(kbOpenLanguageProvider.notifier)
+                              .request(e.id, e.language);
+                          context.push('/kb/${e.id}');
+                        },
                       ),
                     ),
                   ),

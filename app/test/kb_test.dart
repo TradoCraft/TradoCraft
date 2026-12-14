@@ -9,7 +9,7 @@ import 'package:tradocraft_app/app/api.dart';
 import 'package:tradocraft_app/app/workspace.dart' show OpenInTab;
 import 'package:tradocraft_app/features/helpdesk/ticket_screen.dart';
 import 'package:tradocraft_app/features/kb/kb_common.dart'
-    show kbOpenLanguageProvider;
+    show KbLanguageRequest, kbOpenLanguageProvider;
 import 'package:tradocraft_app/features/kb/kb_entry_screen.dart';
 import 'package:tradocraft_app/features/kb/kb_page.dart';
 import 'package:tradocraft_app/l10n/app_localizations.dart';
@@ -554,14 +554,25 @@ void main() {
         tester.widget<OpenInTab>(find.byType(OpenInTab)).location,
         '/kb/e1',
       );
-      final press = await tester.startGesture(
-        tester.getCenter(find.text('Réinitialiser la pompe')),
-      );
-      await press.cancel();
-      final asked = ProviderScope.containerOf(
-        tester.element(find.byType(KbPage)),
-      ).read(kbOpenLanguageProvider)['e1'];
-      expect(asked?.language, 'fr');
+      KbLanguageRequest? asked() =>
+          ProviderScope.containerOf(tester.element(find.byType(KbPage)))
+              .read(kbOpenLanguageProvider)['e1'];
+      final row = find.text('Réinitialiser la pompe');
+
+      // A right-click whose menu is dismissed opens nothing, so it asks for no language.
+      await tester.tap(row, buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+      expect(find.text('Open in new tab'), findsOneWidget);
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+      expect(asked(), isNull);
+
+      // Opening it from the menu asks for the row's language.
+      await tester.tap(row, buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open in new tab'));
+      await tester.pumpAndSettle();
+      expect(asked()?.language, 'fr');
     });
 
     testWidgets('without kb.admin there are no publishing buttons', (
