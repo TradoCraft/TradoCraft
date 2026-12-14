@@ -42,9 +42,6 @@ apps/api/src/lib.rs | migration safety preflight must check all companies for le
 crates/core/src/import/engine.rs | import job reached by id plus the claim token this worker holds | SELECT id FROM core.import_jobs WHERE id = $1 AND status = 'running' AND claim_token = $2 FOR UPDATE
 crates/core/src/import/engine.rs | import job reached by id plus the claim token this worker holds | SELECT id FROM core.import_jobs WHERE id = $1 AND status = 'running' AND claim_token = $2
 
-# crates/core/src/portal_role.rs
-crates/core/src/portal_role.rs | reads the catalog only (the table's owner and the role's rights), no rows | SELECT current_user::text, r.rolsuper OR coalesce(pg_has_role(current_user, c.relowner, 'USAGE'), false), c.oid IS NOT NULL AND has_table_privilege(c.oid, 'INSERT') FROM pg_roles r LEFT JOIN pg_class c ON c.oid = to_regclass('portal.sessions') WHERE r.rolname = current_user
-
 # crates/crm/src/baseline.rs
 crates/crm/src/baseline.rs | placements: helper; every caller passes ids it loaded or locked with company_id first | SELECT id, parent_id, type_code FROM crm.opportunity_baseline_items WHERE opportunity_id = $1
 crates/crm/src/baseline.rs | load_item: helper; every caller passes ids it loaded or locked with company_id first | SELECT id, parent_id, type_code, name, quantity, "values", sort_order, import_source, created_at, updated_at, version FROM crm.opportunity_baseline_items WHERE id = $1 AND opportunity_id = $2

@@ -39,6 +39,8 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://tradocraft:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db/tradocraft
+      # The role the API grants the portal server its rights to (ADR 0110).
+      PORTAL_DB_ROLE: ${PORTAL_DB_ROLE:-tradocraft_portal}
       AUTH_MODE: dev            # never on a reachable server; use oidc in production
       # Inside the container the API binds 0.0.0.0, which dev auth only accepts when
       # acknowledged. This is safe solely because the port above is published on loopback.

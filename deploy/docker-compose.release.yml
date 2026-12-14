@@ -49,6 +49,8 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://tradocraft:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db/tradocraft
+      # The role the API grants the portal server its rights to (ADR 0110).
+      PORTAL_DB_ROLE: ${PORTAL_DB_ROLE:-tradocraft_portal}
       AUTH_MODE: dev
       ALLOW_INSECURE_DEV_AUTH: "true"
       SEED_DEV_DATA: "true"

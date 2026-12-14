@@ -336,7 +336,8 @@ cd app && flutter analyze && flutter test
 ```
 
 API integration tests use `sqlx::test`, which creates a throw-away database per test, so
-`DATABASE_URL` must point at a server where that user may create databases.
+`DATABASE_URL` must point at a server where that user may create databases and roles
+(`CREATEDB CREATEROLE`): the portal tests also create the restricted portal role (ADR 0110).
 
 ## Changing the API
 

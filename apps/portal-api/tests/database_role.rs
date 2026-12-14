@@ -85,6 +85,20 @@ async fn the_portal_server_knows_which_rights_it_signed_in_with(db: PgPool) {
             role: PORTAL_ROLE.into()
         }
     );
+
+    // A brand-new role cannot even look into the schema; it gets the same answer.
+    sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
+        "REVOKE ALL ON SCHEMA portal FROM {PORTAL_ROLE}"
+    )))
+    .execute(&db)
+    .await
+    .unwrap();
+    assert_eq!(
+        rights_of_current_role(&portal).await.unwrap(),
+        Rights::Missing {
+            role: PORTAL_ROLE.into()
+        }
+    );
 }
 
 #[sqlx::test(migrations = "../../migrations")]

@@ -197,7 +197,7 @@ roadmap, against the current code.
     `allowBackup` is off with backup exclusion rules. Tested with an in-memory fake only, not on Android, Windows, Linux or web.
   - Tenant isolation: the `company_id` query-scan test (`crates/core/tests/tenant_query_scan.rs`) flagged 381
     statements; 4 were fixed (division delete, ticket merge lock, serial-unit lock), now covered by
-    `apps/api/tests/tenant_isolation.rs`. As of 2026-12-14, 360 statements are allowlisted with a reason in
+    `apps/api/tests/tenant_isolation.rs`. As of 2026-12-14, 359 statements are allowlisted with a reason in
     `tenant_scan_allowlist.txt`; about 14 were confirmed by reading the code, the rest were judged by pattern ("the row
     was loaded with `company_id` earlier"). None was a direct cross-tenant read or write. Shared by design: products,
     customers and contacts, and the "often bought together" counts; media items belong to the uploading company (ADR

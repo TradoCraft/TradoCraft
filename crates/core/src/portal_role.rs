@@ -78,11 +78,15 @@ pub enum Rights {
 /// and warn when it runs with all of them.
 pub async fn rights_of_current_role(db: &PgPool) -> anyhow::Result<Rights> {
     let (role, full, granted): (String, bool, bool) = sqlx::query_as(
+        // Found by name in the catalog: `to_regclass` fails for a role without USAGE on the
+        // schema, which is exactly the role this check must explain.
         "SELECT current_user::text,
                 r.rolsuper OR coalesce(pg_has_role(current_user, c.relowner, 'USAGE'), false),
-                c.oid IS NOT NULL AND has_table_privilege(c.oid, 'INSERT')
+                c.oid IS NOT NULL AND has_schema_privilege(c.relnamespace, 'USAGE')
+                    AND has_table_privilege(c.oid, 'INSERT')
          FROM pg_roles r
-         LEFT JOIN pg_class c ON c.oid = to_regclass('portal.sessions')
+         LEFT JOIN (pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace)
+                ON n.nspname = 'portal' AND c.relname = 'sessions'
          WHERE r.rolname = current_user",
     )
     .fetch_one(db)
