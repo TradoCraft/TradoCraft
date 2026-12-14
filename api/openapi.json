@@ -20529,7 +20529,7 @@
         "tags": [
           "imports"
         ],
-        "summary": "Loads an integrator's pack: creates what is missing, updates what differs and leaves the rest\nalone, so loading the same pack again changes nothing. A load is all or nothing: with one\nrefused item nothing is stored and the answer is 422 naming the problems. `dry_run=true`\nstores nothing and always answers with the full report, problems included. Items that are no\nlonger in a pack are not removed. Needs `imports.admin`, plus `products.write` for families\nand attribute definitions and `configurator.design` for configurators.",
+        "summary": "Loads an integrator's pack: creates what is missing, updates what differs and leaves the rest\nalone, so loading the same pack again changes nothing. A load is all or nothing: with one\nrefused item nothing is stored and the answer is 422 naming the problems. `dry_run=true`\nstores nothing and always answers with the full report, problems included. Items that are no\nlonger in a pack are not removed. Needs `imports.admin`, plus `products.write` for families\nand attribute definitions and `configurator.design` for configurators. A document that is not\na pack (a part with an unknown name, a value of the wrong kind) is refused with 422 too.",
         "operationId": "load_pack",
         "parameters": [
           {

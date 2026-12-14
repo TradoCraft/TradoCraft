@@ -12871,4 +12871,101 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get saKeyNeverUsed => 'nie verwendet';
+
+  @override
+  String get adminPacks => 'Pakete';
+
+  @override
+  String get packHelp =>
+      'Ein Paket ist eine Datei Ihres Integrators mit Produktfamilien, Attributen, Importzuordnungen und Konfiguratoren. Wählen Sie die Datei, um zu sehen, was das Laden bewirken würde; gespeichert wird erst beim Laden. Das Laden legt Fehlendes an und aktualisiert Abweichendes. Es entfernt nichts, und ein erneutes Laden desselben Pakets ändert nichts.';
+
+  @override
+  String get packChoose => 'Paketdatei wählen';
+
+  @override
+  String get packChooseOther => 'Andere Paketdatei wählen';
+
+  @override
+  String get packNotJson => 'Diese Datei ist kein JSON-Dokument.';
+
+  @override
+  String get packNotObject =>
+      'Diese Datei ist kein Paket: Sie muss ein JSON-Objekt enthalten.';
+
+  @override
+  String get packTooLarge =>
+      'Die Datei ist zu groß: Ein Paket darf höchstens 2 MiB haben.';
+
+  @override
+  String packSubtitle(String code, String version, String file) {
+    return '$code · Version $version · $file';
+  }
+
+  @override
+  String get packCanLoad =>
+      'Das Paket kann geladen werden. Noch ist nichts gespeichert.';
+
+  @override
+  String get packInPlace =>
+      'Alles in diesem Paket ist bereits vorhanden. Das Laden ändert nichts.';
+
+  @override
+  String get packHasProblems =>
+      'Das Paket hat Probleme und kann nicht geladen werden. Es wurde nichts gespeichert.';
+
+  @override
+  String get packWasLoaded => 'Das Paket wurde geladen.';
+
+  @override
+  String packCounts(int created, int updated, int unchanged, int errors) {
+    return 'Neu: $created · Geändert: $updated · Unverändert: $unchanged · Probleme: $errors';
+  }
+
+  @override
+  String packUnchangedHidden(int count) {
+    return 'Unveränderte Einträge werden nicht aufgeführt ($count).';
+  }
+
+  @override
+  String get packLoad => 'Paket laden';
+
+  @override
+  String get packKindFamily => 'Produktfamilie';
+
+  @override
+  String get packKindAttribute => 'Attribut';
+
+  @override
+  String get packKindMapping => 'Importzuordnung';
+
+  @override
+  String get packKindConfigurator => 'Konfigurator';
+
+  @override
+  String get packOutcomeCreated => 'Neu';
+
+  @override
+  String get packOutcomeUpdated => 'Geändert';
+
+  @override
+  String get packOutcomeUnchanged => 'Unverändert';
+
+  @override
+  String get packOutcomeError => 'Problem';
+
+  @override
+  String get packLoadedTitle => 'Geladene Pakete';
+
+  @override
+  String get packNoneLoaded => 'Es wurde noch kein Paket geladen.';
+
+  @override
+  String packLoadedLine(String code, String version, String date) {
+    return '$code · Version $version · geladen am $date';
+  }
+
+  @override
+  String packLastLoad(int created, int updated, int unchanged) {
+    return 'Letztes Laden: $created neu, $updated geändert, $unchanged unverändert';
+  }
 }

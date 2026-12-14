@@ -244,6 +244,17 @@ async fn a_pack_respects_drafts_headers_and_permissions(db: PgPool) {
     let (status, body) = post(&app, ADMIN, "/packs/load", other).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
 
+    // A file that is not a pack is refused with a sentence, in a dry run too.
+    let mut stray = pack("1", "Shaft", 8);
+    stray["price_lists"] = json!([]);
+    let (status, body) = post(&app, ADMIN, "/packs/load?dry_run=true", stray).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    let message = body["message"].as_str().unwrap_or_default();
+    assert!(
+        message.starts_with("this is not a pack") && message.contains("price_lists"),
+        "{body}"
+    );
+
     // The smallest pack: a header and a configurator with nothing but a name.
     let small = json!({
         "format": "tradocraft.pack",

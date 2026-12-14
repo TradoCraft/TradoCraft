@@ -469,7 +469,8 @@ fn problems(report: &PackReport) -> AppError {
 /// refused item nothing is stored and the answer is 422 naming the problems. `dry_run=true`
 /// stores nothing and always answers with the full report, problems included. Items that are no
 /// longer in a pack are not removed. Needs `imports.admin`, plus `products.write` for families
-/// and attribute definitions and `configurator.design` for configurators.
+/// and attribute definitions and `configurator.design` for configurators. A document that is not
+/// a pack (a part with an unknown name, a value of the wrong kind) is refused with 422 too.
 #[utoipa::path(post, path = "/packs/load", tag = "imports", operation_id = "load_pack",
     params(LoadParams), request_body = Pack,
     responses((status = 200, body = PackReport), (status = 403, body = ErrorBody),
@@ -478,9 +479,13 @@ async fn load_pack(
     State(state): State<AppState>,
     user: CurrentUser,
     Query(params): Query<LoadParams>,
-    Json(pack): Json<Pack>,
+    Json(document): Json<serde_json::Value>,
 ) -> AppResult<Json<PackReport>> {
     user.require(Permission::ImportsAdmin)?;
+    // Read here and not by the extractor, so a file that is not a pack gets the same kind of
+    // answer as a pack with a problem: a sentence a screen can show.
+    let pack: Pack = serde_json::from_value(document)
+        .map_err(|e| AppError::Validation(format!("this is not a pack: {e}")))?;
     let mut tx = state.db.begin().await?;
     let mut report = load(&mut tx, &user, &pack, params.dry_run).await?;
     if params.dry_run {

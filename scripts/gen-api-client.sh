@@ -527,6 +527,8 @@ endpoints = [
     ("/api/v1/imports/mappings", "get", ["entity"], None, "[ImportMapping]"),
     ("/api/v1/imports/mappings", "put", None, "MappingInput", "ImportMapping"),
     ("/api/v1/imports/mappings/{id}", "delete", None, None, ""),
+    ("/api/v1/packs", "get", None, None, "[LoadedPack]"),
+    ("/api/v1/packs/load", "post", ["dry_run"], "Pack", "PackReport"),
     # To-do
     (
         "/api/v1/todo/items",
@@ -1269,6 +1271,10 @@ checks = [
     ("crates/api-client/src/imports.rs", "ColumnPair", "ColumnPair"),
     ("crates/api-client/src/imports.rs", "ImportMapping", "ImportMapping"),
     ("crates/api-client/src/imports.rs", "MappingInput", "MappingInput"),
+    ("crates/api-client/src/imports.rs", "PackInfo", "PackInfo"),
+    ("crates/api-client/src/imports.rs", "PackItem", "PackItem"),
+    ("crates/api-client/src/imports.rs", "PackReport", "PackReport"),
+    ("crates/api-client/src/imports.rs", "LoadedPack", "LoadedPack"),
     ("crates/api-client/src/imports.rs", "CreateJob", "CreateJob"),
     # To-do
     ("crates/api-client/src/todo.rs", "TodoItem", "TodoItem"),

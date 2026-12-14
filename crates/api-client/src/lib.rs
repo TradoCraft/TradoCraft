@@ -135,7 +135,8 @@ pub use identity::{
 pub use imports::{
     ColumnKind, ColumnPair, CreateJob, ExternalRef, FilterOp, ImportColumn, ImportDescription,
     ImportFile, ImportJob, ImportJobPage, ImportMapping, ImportPreview, ListImportJobsParams,
-    MappingInput, MatchOn, OnDuplicate, RowFilter, StoredError,
+    LoadedPack, MappingInput, MatchOn, OnDuplicate, PackInfo, PackItem, PackItemKind, PackOutcome,
+    PackReport, RowFilter, StoredError,
 };
 pub use inventory::{
     AdjustmentInput, Allocation, BalanceDifference, Count, CountDetail, CountEntries, CountEntry,

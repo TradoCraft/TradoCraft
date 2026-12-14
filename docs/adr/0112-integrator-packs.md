@@ -96,6 +96,13 @@ integrator's configuration; it has to offer one way to load it.
   `configurator::routes::install_export`) are the write paths of the endpoints, moved into
   functions that take a connection.
 
+- Both interfaces have a screen for it, Administration, Packs (`imports.admin`): choosing the
+  file runs the dry run and shows the report, the problems first; a button loads the pack when
+  the report has no problem; the loaded packs are listed below. The screen sends the file as it
+  was written and leaves every rule to the endpoint, so the two cannot disagree. For that reason
+  the endpoint reads the body itself: a document that is not a pack is refused with 422 and a
+  sentence, like a pack with a problem.
+
 **Not decided here.**
 
 1. Machine sign-in for external tools. Decided in
@@ -104,5 +111,4 @@ integrator's configuration; it has to offer one way to load it.
 2. More kinds of items in a pack. Candidates are price zones and their markups (ADR 0110,
    section 6), baseline item types and match rules (ADR 0068), and document templates. Each
    needs a natural key and an upsert in its own module; the format has room for more sections.
-3. A screen for loading a pack and seeing the report; the endpoint is the only way for now.
-4. Exporting an installation as a pack.
+3. Exporting an installation as a pack.

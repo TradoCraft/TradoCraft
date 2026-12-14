@@ -12768,4 +12768,100 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get saKeyNeverUsed => 'never used';
+
+  @override
+  String get adminPacks => 'Packs';
+
+  @override
+  String get packHelp =>
+      'A pack is one file from your integrator with product families, attributes, import mappings and configurators. Choose the file to see what loading it would do; nothing is stored until you load it. A load creates what is missing and updates what differs. It removes nothing, and loading the same pack again changes nothing.';
+
+  @override
+  String get packChoose => 'Choose pack file';
+
+  @override
+  String get packChooseOther => 'Choose another pack file';
+
+  @override
+  String get packNotJson => 'This file is not a JSON document.';
+
+  @override
+  String get packNotObject =>
+      'This file is not a pack: it must hold one JSON object.';
+
+  @override
+  String get packTooLarge =>
+      'The file is too large: a pack can be up to 2 MiB.';
+
+  @override
+  String packSubtitle(String code, String version, String file) {
+    return '$code · version $version · $file';
+  }
+
+  @override
+  String get packCanLoad => 'The pack can be loaded. Nothing is stored yet.';
+
+  @override
+  String get packInPlace =>
+      'Everything in this pack is already in place. Loading it changes nothing.';
+
+  @override
+  String get packHasProblems =>
+      'The pack has problems and cannot be loaded. Nothing was stored.';
+
+  @override
+  String get packWasLoaded => 'The pack was loaded.';
+
+  @override
+  String packCounts(int created, int updated, int unchanged, int errors) {
+    return 'New: $created · Changed: $updated · Unchanged: $unchanged · Problems: $errors';
+  }
+
+  @override
+  String packUnchangedHidden(int count) {
+    return 'Unchanged items are not listed ($count).';
+  }
+
+  @override
+  String get packLoad => 'Load pack';
+
+  @override
+  String get packKindFamily => 'Product family';
+
+  @override
+  String get packKindAttribute => 'Attribute';
+
+  @override
+  String get packKindMapping => 'Import mapping';
+
+  @override
+  String get packKindConfigurator => 'Configurator';
+
+  @override
+  String get packOutcomeCreated => 'New';
+
+  @override
+  String get packOutcomeUpdated => 'Changed';
+
+  @override
+  String get packOutcomeUnchanged => 'Unchanged';
+
+  @override
+  String get packOutcomeError => 'Problem';
+
+  @override
+  String get packLoadedTitle => 'Loaded packs';
+
+  @override
+  String get packNoneLoaded => 'No pack has been loaded yet.';
+
+  @override
+  String packLoadedLine(String code, String version, String date) {
+    return '$code · version $version · loaded $date';
+  }
+
+  @override
+  String packLastLoad(int created, int updated, int unchanged) {
+    return 'Last load: $created new, $updated changed, $unchanged unchanged';
+  }
 }
