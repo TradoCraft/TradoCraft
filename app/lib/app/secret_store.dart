@@ -144,11 +144,30 @@ class SecureKvStore implements KvStore {
     return _plain.remove(key);
   }
 
-  /// Deletes the session token and reports whether it is known to be gone ([SecretStore.deleteConfirmed]):
-  /// a failed platform delete would sign the user in again on the next start.
+  /// Deletes the session token, and the copy the active environment keeps of it, and reports
+  /// whether both are known to be gone ([SecretStore.deleteConfirmed]): a failed platform delete
+  /// would sign the user in again on the next start. Other environments keep their sign-ins.
   Future<bool> forgetSessionToken() async {
     await _plain.remove(sessionTokenKey);
-    return _secrets.deleteConfirmed(_sk(sessionTokenKey));
+    final session = await _secrets.deleteConfirmed(_sk(sessionTokenKey));
+    // The environment list saves the signed-out active environment too; let that save finish
+    // first, so it cannot write the token back after the check.
+    await _envSaves;
+    final active = await _activeEnvironmentId();
+    final environment =
+        active == null || await _secrets.deleteConfirmed(_envKey(active));
+    return session && environment;
+  }
+
+  /// The id of the active environment in the stored list, or null without one.
+  Future<String?> _activeEnvironmentId() async {
+    try {
+      final json = jsonDecode(await _plain.get(environmentsKey) ?? 'null');
+      final id = json is Map ? json['active'] : null;
+      return id == null ? null : '$id';
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<String?> _getToken(String plainKey, String secretKey) async {

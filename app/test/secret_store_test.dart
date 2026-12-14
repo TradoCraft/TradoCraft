@@ -222,6 +222,31 @@ void main() {
     });
   });
 
+  test("says so when the active environment's copy of the sign-in cannot be deleted", () async {
+    final platform = _FlakyStorage();
+    final kv = SecureKvStore(plain, PlatformSecretStore(platform));
+    await SessionStore.save(
+      const Session(serverUrl: 'u', accessToken: 'tok'),
+      kv,
+    );
+    await kv.set(
+      'environments',
+      jsonEncode({
+        'active': 'env-1',
+        'items': [
+          {'id': 'env-1', 'url': 'u', 'token': 'tok'},
+          {'id': 'env-2', 'url': 'v', 'token': 'other'},
+        ],
+      }),
+    );
+    platform.undeletable.add('tradocraft::env_token:env-1');
+    expect(await kv.forgetSessionToken(), isFalse);
+    platform.undeletable.clear();
+    expect(await kv.forgetSessionToken(), isTrue);
+    // Only the active environment's sign-in goes; the other one stays.
+    expect(platform.data.values, ['other']);
+  });
+
   group('PlatformSecretStore.deleteConfirmed', () {
     test(
       'a failed delete and a failed read are not taken for a deleted token',
@@ -302,6 +327,9 @@ class _FlakyStorage implements FlutterSecureStorage {
   final data = <String, String>{};
   bool failing = false;
 
+  /// Keys whose delete fails while the rest of the store works.
+  final undeletable = <String>{};
+
   void _check() {
     if (failing) throw StateError('no secure store');
   }
@@ -350,6 +378,7 @@ class _FlakyStorage implements FlutterSecureStorage {
     WindowsOptions? wOptions,
   }) async {
     _check();
+    if (undeletable.contains(key)) throw StateError('cannot delete $key');
     data.remove(key);
   }
 

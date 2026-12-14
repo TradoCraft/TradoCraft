@@ -561,6 +561,20 @@ async fn only_the_uploading_company_renames_or_removes_an_item(db: PgPool) {
     assert_eq!(s, StatusCode::FORBIDDEN, "{v}");
     let (s, v) = as_b(&app, Method::DELETE, &item, None).await;
     assert_eq!(s, StatusCode::FORBIDDEN, "{v}");
+    // The web form sends the unchanged caption with the default: that is no caption change.
+    let (s, v) = as_b(
+        &app,
+        Method::PATCH,
+        &item,
+        Some((
+            "application/json",
+            json!({ "caption": "", "is_default": true })
+                .to_string()
+                .into_bytes(),
+        )),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
     let (s, _, _) = raw(&app, Who::Staff(SALES), Method::GET, &item, None).await;
     assert_eq!(s, StatusCode::OK, "the file of company A is still there");
     assert_eq!(list(&app, UNIT_100).await[0]["caption"], "");

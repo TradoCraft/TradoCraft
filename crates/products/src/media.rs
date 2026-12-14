@@ -393,7 +393,14 @@ async fn update_media(
         .execute(&mut *tx)
         .await?;
     let current = load_one(&mut tx, id, media_id).await?;
-    if input.caption.is_some() {
+    // Only a real change of the caption needs the owner: a form that sends the unchanged caption
+    // with a new default (the web UI does) only changes the shared product's default.
+    let caption = input
+        .caption
+        .as_deref()
+        .map(str::trim)
+        .filter(|c| *c != current.caption);
+    if caption.is_some() {
         ensure_own(&mut tx, &user, id, media_id).await?;
     }
     if input.is_default == Some(false) && current.is_default {
@@ -401,11 +408,11 @@ async fn update_media(
             "choose another item as the default instead".into(),
         ));
     }
-    if let Some(caption) = &input.caption {
+    if let Some(caption) = caption {
         sqlx::query(
             "UPDATE products.media SET caption = $1 WHERE product_id = $2 AND file_id = $3",
         )
-        .bind(caption.trim())
+        .bind(caption)
         .bind(id)
         .bind(media_id)
         .execute(&mut *tx)
