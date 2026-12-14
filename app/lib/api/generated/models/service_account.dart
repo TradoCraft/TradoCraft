@@ -4,7 +4,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
-import 'api_token_info.dart';
+import 'access_key_info.dart';
 
 part 'service_account.g.dart';
 
@@ -15,23 +15,23 @@ class ServiceAccount {
     required this.active,
     required this.createdAt,
     required this.id,
+    required this.keys,
     required this.name,
     required this.roles,
-    required this.tokens,
   });
   
   factory ServiceAccount.fromJson(Map<String, Object?> json) => _$ServiceAccountFromJson(json);
   
-  /// A deactivated account keeps its tokens, but none of them signs in.
+  /// A deactivated account keeps its keys, but none of them signs in.
   final bool active;
   @JsonKey(name: 'created_at')
   final DateTime createdAt;
   final String id;
-  final String name;
-  final List<String> roles;
 
   /// Newest first, revoked and expired ones included.
-  final List<ApiTokenInfo> tokens;
+  final List<AccessKeyInfo> keys;
+  final String name;
+  final List<String> roles;
 
   Map<String, Object?> toJson() => _$ServiceAccountToJson(this);
 }

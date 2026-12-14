@@ -5,11 +5,11 @@
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
+import '../models/access_key_created.dart';
+import '../models/access_key_input.dart';
 import '../models/admin_user.dart';
 import '../models/admin_user_create.dart';
 import '../models/admin_user_update.dart';
-import '../models/api_token_created.dart';
-import '../models/api_token_input.dart';
 import '../models/bootstrap_request.dart';
 import '../models/bootstrap_result.dart';
 import '../models/catalogue_detail.dart';
@@ -81,39 +81,39 @@ abstract class CoreClient {
     @Body() required ModulesInput body,
   });
 
-  /// The service accounts of the active company with their tokens.
+  /// The service accounts of the active company with their keys.
   @GET('/api/v1/admin/service-accounts')
   Future<List<ServiceAccount>> listServiceAccounts();
 
   /// Creates a service account: an identity for an external tool, with roles in this company and.
-  /// no way to sign in until it gets a token.
+  /// no way to sign in until it gets a key.
   @POST('/api/v1/admin/service-accounts')
   Future<ServiceAccount> createServiceAccount({
     @Body() required ServiceAccountInput body,
   });
 
   /// Changes the name, roles and state of a service account. New roles count from the next.
-  /// request of its tokens; a deactivated account no longer signs in.
+  /// request of its keys; a deactivated account no longer signs in.
   @PUT('/api/v1/admin/service-accounts/{id}')
   Future<ServiceAccount> updateServiceAccount({
     @Path('id') required String id,
     @Body() required ServiceAccountInput body,
   });
 
-  /// Creates a token for a service account. The answer is the only time the token is shown; store.
-  /// it in the secret store of the tool. An account can have several valid tokens, so a token is.
+  /// Creates a key for a service account. The answer is the only time the key is shown; store.
+  /// it in the secret store of the tool. An account can have several valid keys, so a key is.
   /// replaced by creating the next one, switching the tool over and revoking the old one.
-  @POST('/api/v1/admin/service-accounts/{id}/tokens')
-  Future<ApiTokenCreated> createApiToken({
+  @POST('/api/v1/admin/service-accounts/{id}/keys')
+  Future<AccessKeyCreated> createAccessKey({
     @Path('id') required String id,
-    @Body() required ApiTokenInput body,
+    @Body() required AccessKeyInput body,
   });
 
-  /// Revokes a token: it stops signing in at once. Revoking twice is not an error.
-  @DELETE('/api/v1/admin/service-accounts/{id}/tokens/{token_id}')
-  Future<void> revokeApiToken({
+  /// Revokes a key: it stops signing in at once. Revoking twice is not an error.
+  @DELETE('/api/v1/admin/service-accounts/{id}/keys/{key_id}')
+  Future<void> revokeAccessKey({
     @Path('id') required String id,
-    @Path('token_id') required String tokenId,
+    @Path('key_id') required String keyId,
   });
 
   /// Replaces the company's texts of one domain and language (administrators).

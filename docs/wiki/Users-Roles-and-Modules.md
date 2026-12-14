@@ -115,25 +115,25 @@ are not touched. The server refuses deactivating yourself or the last active adm
 
 ## Service accounts
 
-A service account is a sign-in for a tool, not for a person: a script that loads a pack, a nightly import, a program that sends in quotations. It has a name and roles, and it signs in with an API token instead of the identity provider. What the tool does appears in the audit trail under the name of the account.
+A service account is a sign-in for a tool, not for a person: a script that loads a pack, a nightly import, a program that sends in quotations. It has a name and roles, and it signs in with an access key instead of the identity provider. An access key is a long random password for a program. What the tool does appears in the audit trail under the name of the account.
 
 1. Open **Administration → Service accounts** in the app and choose **New service account**.
 2. Give it a name that says what it is for and only the roles the tool needs.
-3. Choose **New token**, say what the token is for and how many days it is valid (1 to 366).
-4. Copy the token and put it in the secret store of the tool. It is shown only this once.
+3. Choose **New access key**, say what the key is for and how many days it is valid (1 to 366).
+4. Copy the access key and put it in the secret store of the tool. It is shown only this once.
 
-The tool sends the token with every request:
+The tool sends the access key with every request:
 
 ```bash
-curl -sS "$API/api/v1/me" -H "Authorization: Bearer $TOKEN"
+curl -sS "$API/api/v1/me" -H "Authorization: Bearer $ACCESS_KEY"
 ```
 
-- A token works only in the company in which the account was made.
-- To replace a token, create a new one, change the tool, then **Revoke** the old one. An account can have five valid tokens.
-- **Revoke** stops a token at once. Deactivating the account stops all its tokens and keeps them.
-- Each token shows when it was last used.
-- Whatever its roles, a service account cannot manage users, service accounts, tokens or identity providers.
-- The second-factor rule for roles does not apply to a token. Treat a token like a password: never in a repository or an e-mail, and only over HTTPS.
+- An access key works only in the company in which the account was made.
+- To replace an access key, create a new one, change the tool, then **Revoke** the old one. An account can have five valid access keys.
+- **Revoke** stops an access key at once. Deactivating the account stops all its access keys and keeps them.
+- Each access key shows when it was last used.
+- Whatever its roles, a service account cannot manage users, service accounts, access keys or identity providers.
+- The second-factor rule for roles does not apply to an access key. Treat it like a password: never in a repository or an e-mail, and only over HTTPS.
 
 The web interface has no screen for service accounts yet; use the app or the API (`/api/v1/admin/service-accounts`).
 

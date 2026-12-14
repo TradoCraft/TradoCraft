@@ -12758,7 +12758,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get saHelp =>
-      'Una cuenta de servicio es un acceso para una herramienta externa, no para una persona. Asígnele roles y un token; la herramienta envía el token con cada solicitud. Sean cuales sean sus roles, una cuenta de servicio no puede gestionar usuarios, tokens ni el inicio de sesión.';
+      'Una cuenta de servicio es un acceso para una herramienta externa, no para una persona. Asígnele roles y una clave de acceso; la herramienta envía la clave con cada solicitud. Sean cuales sean sus roles, una cuenta de servicio no puede gestionar usuarios, claves de acceso ni el inicio de sesión.';
 
   @override
   String get saNew => 'Nueva cuenta de servicio';
@@ -12775,23 +12775,23 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get saActiveHelp =>
-      'Una cuenta desactivada no puede iniciar sesión; sus tokens se conservan.';
+      'Una cuenta desactivada no puede iniciar sesión; sus claves de acceso se conservan.';
 
   @override
-  String get saNewToken => 'Nuevo token';
+  String get saNewKey => 'Nueva clave de acceso';
 
   @override
-  String get saTokenLabel => '¿Para qué es?';
+  String get saKeyLabel => '¿Para qué es?';
 
   @override
-  String get saTokenDays => 'Válido durante (días, de 1 a 366)';
+  String get saKeyDays => 'Válida durante (días, de 1 a 366)';
 
   @override
-  String get saTokenCreate => 'Crear token';
+  String get saKeyCreate => 'Crear clave de acceso';
 
   @override
-  String get saTokenShownOnce =>
-      'Copie el token ahora y guárdelo en el almacén de secretos de la herramienta. Solo se muestra esta vez.';
+  String get saKeyShownOnce =>
+      'Copie la clave de acceso ahora y guárdela en el almacén de secretos de la herramienta. Solo se muestra esta vez.';
 
   @override
   String get saCopy => 'Copiar';
@@ -12804,32 +12804,32 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get saRevokeConfirm =>
-      '¿Revocar este token? La herramienta que lo usa ya no podrá iniciar sesión.';
+      '¿Revocar esta clave de acceso? La herramienta que la usa ya no podrá iniciar sesión.';
 
   @override
-  String get saNoTokens =>
-      'Sin tokens: esta cuenta aún no puede iniciar sesión.';
+  String get saNoKeys =>
+      'Sin claves de acceso: esta cuenta aún no puede iniciar sesión.';
 
   @override
-  String saTokenExpires(String date) {
+  String saKeyExpires(String date) {
     return 'caduca el $date';
   }
 
   @override
-  String saTokenExpired(String date) {
+  String saKeyExpired(String date) {
     return 'caducó el $date';
   }
 
   @override
-  String saTokenRevoked(String date) {
-    return 'revocado el $date';
+  String saKeyRevoked(String date) {
+    return 'revocada el $date';
   }
 
   @override
-  String saTokenLastUsed(String date) {
+  String saKeyLastUsed(String date) {
     return 'último uso el $date';
   }
 
   @override
-  String get saTokenNeverUsed => 'nunca usado';
+  String get saKeyNeverUsed => 'nunca usada';
 }

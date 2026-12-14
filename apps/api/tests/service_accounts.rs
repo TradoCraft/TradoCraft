@@ -1,6 +1,6 @@
 //! Machine sign-in (ADR 0115): an administrator creates a service account with roles and gives
-//! it an API token; a tool that sends the token acts with those roles in that company until the
-//! token expires, is revoked, or the account is deactivated.
+//! it an access key; a tool that sends the key acts with those roles in that company until the
+//! key expires, is revoked, or the account is deactivated.
 
 mod common;
 
@@ -21,10 +21,10 @@ async fn admin(
     call(app, ADMIN, method, &format!("/api/v1{uri}"), body).await
 }
 
-/// A request that signs in with nothing but the token.
+/// A request that signs in with nothing but the key.
 async fn machine(
     app: &axum::Router,
-    token: &str,
+    key: &str,
     method: Method,
     uri: &str,
     body: Option<Value>,
@@ -32,7 +32,7 @@ async fn machine(
     let body = body.map(|b| ("application/json", b.to_string().into_bytes()));
     let (status, _, bytes) = raw(
         app,
-        Who::Portal(token),
+        Who::Portal(key),
         method,
         &format!("/api/v1{uri}"),
         body,
@@ -44,7 +44,7 @@ async fn machine(
     )
 }
 
-async fn account_with_token(app: &axum::Router, roles: Value) -> (String, String, String) {
+async fn account_with_key(app: &axum::Router, roles: Value) -> (String, String, String) {
     let (status, account) = admin(
         app,
         Method::POST,
@@ -57,7 +57,7 @@ async fn account_with_token(app: &axum::Router, roles: Value) -> (String, String
     let (status, created) = admin(
         app,
         Method::POST,
-        &format!("/admin/service-accounts/{id}/tokens"),
+        &format!("/admin/service-accounts/{id}/keys"),
         Some(json!({ "label": "CI", "expires_in_days": 30 })),
     )
     .await;
@@ -65,43 +65,43 @@ async fn account_with_token(app: &axum::Router, roles: Value) -> (String, String
     (
         id,
         created["info"]["id"].as_str().unwrap().to_string(),
-        created["token"].as_str().unwrap().to_string(),
+        created["key"].as_str().unwrap().to_string(),
     )
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
-async fn a_token_signs_in_with_the_roles_of_its_account(db: PgPool) {
+async fn a_key_signs_in_with_the_roles_of_its_account(db: PgPool) {
     let app = setup(db.clone()).await;
-    let (id, token_id, token) = account_with_token(&app, json!(["viewer"])).await;
-    assert!(token.starts_with("tcs_"));
+    let (id, key_id, key) = account_with_key(&app, json!(["viewer"])).await;
+    assert!(key.starts_with("tcs_"));
 
-    // The token is the whole sign-in: no other header.
-    let (status, me) = machine(&app, &token, Method::GET, "/me", None).await;
+    // The key is the whole sign-in: no other header.
+    let (status, me) = machine(&app, &key, Method::GET, "/me", None).await;
     assert_eq!(status, StatusCode::OK, "{me}");
     assert!(me.to_string().contains("Pack deployer"), "{me}");
-    let (status, _) = machine(&app, &token, Method::GET, "/products", None).await;
+    let (status, _) = machine(&app, &key, Method::GET, "/products", None).await;
     assert_eq!(status, StatusCode::OK);
     // A viewer may not write.
     let (status, _) = machine(
         &app,
-        &token,
+        &key,
         Method::POST,
         "/product-families",
         Some(json!({ "code": "M", "name": "Machine" })),
     )
     .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
-    let (status, _) = machine(&app, &token, Method::GET, "/admin/service-accounts", None).await;
+    let (status, _) = machine(&app, &key, Method::GET, "/admin/service-accounts", None).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 
-    // The token is stored as a hash and listed without its value.
+    // The key is stored as a hash and listed without its value.
     let (status, list) = admin(&app, Method::GET, "/admin/service-accounts", None).await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(list[0]["tokens"][0]["label"], "CI");
-    assert!(list[0]["tokens"][0]["last_used_at"].is_string(), "{list}");
-    assert!(!list.to_string().contains(&token));
+    assert_eq!(list[0]["keys"][0]["label"], "CI");
+    assert!(list[0]["keys"][0]["last_used_at"].is_string(), "{list}");
+    assert!(!list.to_string().contains(&key));
     let stored: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM core.api_tokens WHERE company_id IS NOT NULL AND length(token_hash) = 32",
+        "SELECT count(*) FROM core.access_keys WHERE company_id IS NOT NULL AND length(key_hash) = 32",
     )
     .fetch_one(&db)
     .await
@@ -119,7 +119,7 @@ async fn a_token_signs_in_with_the_roles_of_its_account(db: PgPool) {
     assert_eq!(status, StatusCode::OK, "{account}");
     let (status, body) = machine(
         &app,
-        &token,
+        &key,
         Method::POST,
         "/product-families",
         Some(json!({ "code": "M", "name": "Machine" })),
@@ -146,7 +146,7 @@ async fn a_token_signs_in_with_the_roles_of_its_account(db: PgPool) {
         Some(off),
     )
     .await;
-    let (status, _) = machine(&app, &token, Method::GET, "/me", None).await;
+    let (status, _) = machine(&app, &key, Method::GET, "/me", None).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
     let on = json!({ "name": "Pack deployer", "roles": ["product_manager"] });
     admin(
@@ -156,43 +156,43 @@ async fn a_token_signs_in_with_the_roles_of_its_account(db: PgPool) {
         Some(on),
     )
     .await;
-    let (status, _) = machine(&app, &token, Method::GET, "/me", None).await;
+    let (status, _) = machine(&app, &key, Method::GET, "/me", None).await;
     assert_eq!(status, StatusCode::OK);
-    let uri = format!("/admin/service-accounts/{id}/tokens/{token_id}");
+    let uri = format!("/admin/service-accounts/{id}/keys/{key_id}");
     let (status, _) = admin(&app, Method::DELETE, &uri, None).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
     let (status, _) = admin(&app, Method::DELETE, &uri, None).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
-    let (status, _) = machine(&app, &token, Method::GET, "/me", None).await;
+    let (status, _) = machine(&app, &key, Method::GET, "/me", None).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
-async fn tokens_expire_and_stay_in_their_company(db: PgPool) {
+async fn keys_expire_and_stay_in_their_company(db: PgPool) {
     let app = setup(db.clone()).await;
-    let (_, token_id, token) = account_with_token(&app, json!(["viewer"])).await;
+    let (_, key_id, key) = account_with_key(&app, json!(["viewer"])).await;
 
     let (status, _) = machine(&app, "tcs_0000", Method::GET, "/me", None).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
-    let (status, _) = machine(&app, &token[4..], Method::GET, "/me", None).await;
+    let (status, _) = machine(&app, &key[4..], Method::GET, "/me", None).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 
-    // Naming the token's own company is fine, another one is refused.
+    // Naming the key's own company is fine, another one is refused.
     let company: uuid::Uuid = sqlx::query_scalar(
-        "SELECT company_id FROM core.api_tokens WHERE id = $1 AND company_id IS NOT NULL",
+        "SELECT company_id FROM core.access_keys WHERE id = $1 AND company_id IS NOT NULL",
     )
-    .bind(uuid::Uuid::parse_str(&token_id).unwrap())
+    .bind(uuid::Uuid::parse_str(&key_id).unwrap())
     .fetch_one(&db)
     .await
     .unwrap();
     let request = |company: String| {
         let app = app.clone();
-        let token = token.clone();
+        let key = key.clone();
         async move {
             use tower::ServiceExt;
             let req = axum::http::Request::builder()
                 .uri("/api/v1/me")
-                .header("authorization", format!("Bearer {token}"))
+                .header("authorization", format!("Bearer {key}"))
                 .header("x-company-id", company)
                 .body(axum::body::Body::empty())
                 .unwrap();
@@ -206,13 +206,13 @@ async fn tokens_expire_and_stay_in_their_company(db: PgPool) {
     );
 
     sqlx::query(
-        "UPDATE core.api_tokens SET expires_at = now() - interval '1 second' WHERE company_id = $1",
+        "UPDATE core.access_keys SET expires_at = now() - interval '1 second' WHERE company_id = $1",
     )
     .bind(company)
     .execute(&db)
     .await
     .unwrap();
-    let (status, _) = machine(&app, &token, Method::GET, "/me", None).await;
+    let (status, _) = machine(&app, &key, Method::GET, "/me", None).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
 
@@ -238,7 +238,7 @@ async fn service_accounts_are_for_administrators_and_are_not_people(db: PgPool) 
     .await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
 
-    // Even with the admin role a machine does not administer users, tokens or sign-in.
+    // Even with the admin role a machine does not administer users, keys or sign-in.
     let (status, root) = admin(
         &app,
         Method::POST,
@@ -251,37 +251,37 @@ async fn service_accounts_are_for_administrators_and_are_not_people(db: PgPool) 
     let (status, created) = admin(
         &app,
         Method::POST,
-        &format!("/admin/service-accounts/{root_id}/tokens"),
+        &format!("/admin/service-accounts/{root_id}/keys"),
         Some(json!({})),
     )
     .await;
     assert_eq!(status, StatusCode::CREATED, "{created}");
-    let token = created["token"].as_str().unwrap();
+    let key = created["key"].as_str().unwrap();
     for uri in ["/admin/users", "/admin/service-accounts"] {
-        let (status, _) = machine(&app, token, Method::GET, uri, None).await;
+        let (status, _) = machine(&app, key, Method::GET, uri, None).await;
         assert_eq!(status, StatusCode::FORBIDDEN, "{uri}");
     }
     let (status, _) = machine(
         &app,
-        token,
+        key,
         Method::POST,
-        &format!("/admin/service-accounts/{root_id}/tokens"),
+        &format!("/admin/service-accounts/{root_id}/keys"),
         Some(json!({})),
     )
     .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
-    let (status, me) = machine(&app, token, Method::GET, "/me", None).await;
+    let (status, me) = machine(&app, key, Method::GET, "/me", None).await;
     assert_eq!(status, StatusCode::OK);
     assert!(!me.to_string().contains("users.admin"), "{me}");
     // What the role is for works: an administrator's import settings, a pack.
-    let (status, packs) = machine(&app, token, Method::GET, "/packs", None).await;
+    let (status, packs) = machine(&app, key, Method::GET, "/packs", None).await;
     assert_eq!(status, StatusCode::OK, "{packs}");
 
-    let (id, ..) = account_with_token(&app, json!(["technician"])).await;
+    let (id, ..) = account_with_key(&app, json!(["technician"])).await;
     let (status, body) = admin(
         &app,
         Method::POST,
-        &format!("/admin/service-accounts/{id}/tokens"),
+        &format!("/admin/service-accounts/{id}/keys"),
         Some(json!({ "expires_in_days": 5000 })),
     )
     .await;
@@ -290,7 +290,7 @@ async fn service_accounts_are_for_administrators_and_are_not_people(db: PgPool) 
         let (status, _) = admin(
             &app,
             Method::POST,
-            &format!("/admin/service-accounts/{id}/tokens"),
+            &format!("/admin/service-accounts/{id}/keys"),
             Some(json!({})),
         )
         .await;
@@ -299,7 +299,7 @@ async fn service_accounts_are_for_administrators_and_are_not_people(db: PgPool) 
     let (status, body) = admin(
         &app,
         Method::POST,
-        &format!("/admin/service-accounts/{id}/tokens"),
+        &format!("/admin/service-accounts/{id}/keys"),
         Some(json!({})),
     )
     .await;
