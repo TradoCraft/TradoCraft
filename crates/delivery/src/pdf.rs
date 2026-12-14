@@ -158,8 +158,11 @@ async fn delivery_pdf(
         tradocraft_core::translations::document_labels(&state.db, user.company_id, &language)
             .await?;
     let doc = document(&company, &note, reference, &language);
+    let templates =
+        tradocraft_documents::Templates::for_company(&state.db, &state.documents, user.company_id)
+            .await?;
     let bytes =
-        tradocraft_documents::render_pdf(&state.documents, "delivery_note", &doc, &labels).await?;
+        tradocraft_documents::render_pdf(&templates, "delivery_note", &doc, &labels).await?;
     Ok((
         [
             (header::CONTENT_TYPE, "application/pdf".to_string()),

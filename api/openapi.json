@@ -8660,6 +8660,202 @@
         }
       }
     },
+    "/api/v1/document-templates": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "The document templates, each with whether the company has its own source for it.",
+        "operationId": "list_document_templates",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DocumentTemplateInfo"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/document-templates/{name}": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "One template with the source in use: the company's own, or the shipped file. The shipped\nsource is the place to start a template of one's own from.",
+        "operationId": "get_document_template",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentTemplate"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Gives the company its own source for a template. The next document of that kind is made\nwith it. Whether the source is good Typst shows only then: make a document to check.",
+        "operationId": "put_document_template",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentTemplateInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentTemplate"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Removes the company's own source: its documents are made with the shipped template again.",
+        "operationId": "delete_document_template",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/events/records": {
       "get": {
         "tags": [
@@ -20625,7 +20821,7 @@
         "tags": [
           "imports"
         ],
-        "summary": "The configuration of the company as a pack file, to keep in a repository or to load into\nanother installation: every product family, price zone with its markups on supplier prices,\nbaseline item type, attribute definition, match rule and saved import mapping, and the\nactive revision of every configurator in use. Loading the file back into the same\ncompany changes nothing. The answer is indented JSON with the keys in a fixed order, so two\nexports can be compared line by line. Needs `imports.admin`, `products.read` and\n`configurator.design`, `purchasing.read` when a configurator reads purchase prices, and\n`purchasing.read` with `prices.write` when a zone has markups.",
+        "summary": "The configuration of the company as a pack file, to keep in a repository or to load into\nanother installation: every product family, price zone with its markups on supplier prices,\nbaseline item type, attribute definition, match rule and saved import mapping, the active\nrevision of every configurator in use, and the company's own document templates. Loading the file back into the same\ncompany changes nothing. The answer is indented JSON with the keys in a fixed order, so two\nexports can be compared line by line. Needs `imports.admin`, `products.read` and\n`configurator.design`, `purchasing.read` when a configurator reads purchase prices, and\n`purchasing.read` with `prices.write` when a zone has markups.",
         "operationId": "export_pack",
         "parameters": [
           {
@@ -45255,6 +45451,72 @@
           }
         }
       },
+      "DocumentTemplate": {
+        "type": "object",
+        "description": "A document template with the source the company's documents are made with.",
+        "required": [
+          "name",
+          "custom",
+          "source"
+        ],
+        "properties": {
+          "custom": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "description": "Typst source: the company's own, or the shipped file."
+          }
+        }
+      },
+      "DocumentTemplateInfo": {
+        "type": "object",
+        "description": "One document template and whether the company has its own.",
+        "required": [
+          "name",
+          "custom"
+        ],
+        "properties": {
+          "custom": {
+            "type": "boolean",
+            "description": "Whether the company's documents are made with its own source instead of the shipped file."
+          },
+          "name": {
+            "type": "string",
+            "description": "`quotation`, `order_confirmation`, ...: the name of the shipped file without `.typ`."
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the company's own source was last changed, and by whom."
+          },
+          "updated_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "DocumentTemplateInput": {
+        "type": "object",
+        "required": [
+          "source"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "description": "Typst source, at most 256 KiB."
+          }
+        }
+      },
       "Domain": {
         "type": "string",
         "description": "What a catalogue translates.",
@@ -52850,7 +53112,7 @@
       },
       "Pack": {
         "type": "object",
-        "description": "An integrator's pack. Sections are loaded in this order: product families, price zones,\nbaseline item types, attribute definitions, match rules, zone markups, import mappings,\nconfigurators.",
+        "description": "An integrator's pack. Sections are loaded in this order: product families, price zones,\nbaseline item types, attribute definitions, match rules, zone markups, import mappings,\nconfigurators, document templates.",
         "required": [
           "format",
           "format_version",
@@ -52877,6 +53139,13 @@
               "$ref": "#/components/schemas/ModelExport"
             },
             "description": "Configurator exports (`tradocraft.configurator`), found again by the code of the model.\nEach is installed as the active revision."
+          },
+          "document_templates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PackDocumentTemplate"
+            },
+            "description": "The company's own document templates, found again by `name`."
           },
           "format": {
             "type": "string",
@@ -52924,6 +53193,28 @@
               "$ref": "#/components/schemas/PackZoneMarkups"
             },
             "description": "Found again by `zone`."
+          }
+        },
+        "additionalProperties": false
+      },
+      "PackDocumentTemplate": {
+        "type": "object",
+        "description": "A company's own source for a document template (ADR 0116), as a pack states it.",
+        "required": [
+          "name",
+          "lines"
+        ],
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The Typst source, one entry per line, so that a change shows as changed lines in a\nrepository. The lines are joined with a line feed."
+          },
+          "name": {
+            "type": "string",
+            "description": "The template it replaces: `quotation`, `order_confirmation`, `delivery_note`, ..."
           }
         },
         "additionalProperties": false
@@ -52988,7 +53279,7 @@
         "properties": {
           "key": {
             "type": "string",
-            "description": "The natural key: the code of a family, zone, baseline type or model, the key of an\nattribute, the name of a match rule, the zone of its markups, `entity/name` of a mapping."
+            "description": "The natural key: the code of a family, zone, baseline type or model, the key of an\nattribute, the name of a match rule or document template, the zone of its markups,\n`entity/name` of a mapping."
           },
           "kind": {
             "$ref": "#/components/schemas/PackItemKind"
@@ -53015,7 +53306,8 @@
           "match_rule",
           "zone_markups",
           "import_mapping",
-          "configurator"
+          "configurator",
+          "document_template"
         ]
       },
       "PackMapping": {

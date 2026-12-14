@@ -235,9 +235,11 @@ async fn download_customer_document(
         &detail.language,
     )
     .await?;
-    let bytes =
-        tradocraft_documents::render_pdf(&state.documents, "customer_invoice", &data, &labels)
+    let templates =
+        tradocraft_documents::Templates::for_company(&state.db, &state.documents, user.company_id)
             .await?;
+    let bytes =
+        tradocraft_documents::render_pdf(&templates, "customer_invoice", &data, &labels).await?;
     Ok((
         [
             (header::CONTENT_TYPE, "application/pdf"),

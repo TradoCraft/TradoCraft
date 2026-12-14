@@ -19,13 +19,44 @@ Documents are PDF files made by [Typst](https://typst.app) from the templates in
 
 The files are read by their name: the renderer opens `<TEMPLATE_DIR>/<name>.typ`. Keep the file names.
 
+There are two ways to change a template. **Per company, through the API or a pack** (below) needs nothing on the host and is the way for an integrator. **For the whole installation, with your own folder** (the steps further down) replaces the shipped files for every company.
+
+## A company's own template
+
+A company can have its own source for any of the eight templates ([ADR 0116](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0116-company-document-templates.md)). It is kept in the database and used for that company's documents in place of the file, by the API and the worker alike, from the next document on. No mount, no restart. All calls need the permission `imports.admin` (roles Administrator and Deployer).
+
+1. Fetch the template in use as your starting point (`jq` takes the source out of the answer):
+
+   ```bash
+   curl -sS --fail-with-body "$API/api/v1/document-templates/quotation" -H "Authorization: Bearer $ACCESS_KEY" | jq -r .source > quotation.typ
+   ```
+
+2. Edit `quotation.typ`, then store it:
+
+   ```bash
+   jq -Rs '{source: .}' quotation.typ | curl -sS --fail-with-body -X PUT "$API/api/v1/document-templates/quotation" -H "Authorization: Bearer $ACCESS_KEY" -H "Content-Type: application/json" --data @-
+   ```
+
+3. Make a document of that kind and look at the PDF. The source is not checked when it is stored: a mistake shows as an error when the document is made. Do this on a test environment first ([[Environments-and-Testing]]).
+4. To return to the shipped layout: `curl -X DELETE "$API/api/v1/document-templates/quotation" ...`. `GET /api/v1/document-templates` lists which templates the company has of its own.
+
+In a pack ([[Integrator-Guide]]) the same templates are the section `document_templates`, each with its `name` and its source as `lines`; an export of the installation writes them in that form:
+
+```json
+"document_templates": [
+  { "name": "quotation", "lines": ["#let d = json(\"data.json\")", "..."] }
+]
+```
+
+A template of at most 256 KiB of text is accepted. Images cannot be stored with it yet. After an upgrade, compare your template with the shipped file of the new release: the data a template receives can change.
+
 ## Prerequisites
 
 - The `typst` program. The backend image contains it at `/usr/local/bin/typst`. Without Docker, install Typst and set `TYPST_BIN` if it is not on `PATH`.
 - A copy of the `templates/` folder (from the repository or from the release you run) that you may edit. Match the copy to the version you run: the data a template receives changes between releases, and a template that uses a field the API no longer sends fails to render.
 - Knowledge of the Typst language. Not documented yet: a list of the fields of each `data.json`. Read the Rust file named in the first lines of the template (for example `crates/sales/src/pdf.rs` for quotations), or the data the template already uses.
 
-## Steps
+## Steps for your own folder
 
 1. Copy the folder:
 

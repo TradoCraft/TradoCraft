@@ -15,7 +15,7 @@ TradoCraft is pre-1.0. Interfaces, configuration and the database schema can sti
 5. **Connect sign-in.** Identity provider, user linking, staff MFA: [[Sign-in-and-MFA]].
 6. **Connect mail.** Outgoing mail and helpdesk mailboxes (Microsoft 365 or IMAP/SMTP): [[Mail-and-Mailboxes]].
 7. **Publish the customer portal** if the customer wants one: [[Customer-Portal-Setup]].
-8. **Adapt the document templates** (quotations, order confirmations): [[Document-Templates]].
+8. **Adapt the document templates** (quotations, order confirmations): [[Document-Templates]]. A company's own templates can be stored through the API and travel in a pack.
 9. **Import the customer's data.** Customers, contacts, suppliers, products, stock, open orders: [[Importing-Data]] and [[Import-Entity-Reference]].
 10. **Set up a test environment** to rehearse imports and upgrades: [[Environments-and-Testing]].
 11. **Set up backups and test a restore** before go-live: [[Backup-and-Restore]].
@@ -27,7 +27,7 @@ When something does not work, start at [[Troubleshooting]].
 
 ## Packs: your configuration as a file
 
-Product families, price zones and their markups on supplier prices, site baseline types, attribute definitions, match rules, saved import mappings and configurators can be kept in one JSON file, a pack, and loaded into any environment as often as you like ([ADR 0114](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0114-integrator-packs.md) has the format and an example). Keep the pack in your own repository; TradoCraft ships none.
+Product families, price zones and their markups on supplier prices, site baseline types, attribute definitions, match rules, saved import mappings, configurators and the company's own document templates can be kept in one JSON file, a pack, and loaded into any environment as often as you like ([ADR 0114](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0114-integrator-packs.md) has the format and an example). Keep the pack in your own repository; TradoCraft ships none.
 
 By hand, an administrator loads a pack under **Administration → Packs**, in the app or the web interface: choose the file, read what loading it would do (problems are listed first), then press **Load pack**. The packs the company holds are listed below with their version.
 
@@ -55,11 +55,12 @@ To start a pack from an installation you configured by hand, or to move a config
 curl -sS --fail-with-body "$API/api/v1/packs/export?code=acme-drives&name=Acme%20drives&version=2027.03" -H "Authorization: Bearer $ACCESS_KEY" -o acme-pack.json
 ```
 
-The file holds every product family, price zone with its markups, site baseline type, attribute definition, match rule and saved import mapping of the company and the active revision of every configurator in use. It is indented and always in the same order, so a second export shows up in your repository as a readable difference. Remove what does not belong to your pack before you commit it: the export takes everything, also what another pack or a colleague added. A configurator that is switched off or has no active revision is not exported.
+The file holds every product family, price zone with its markups, site baseline type, attribute definition, match rule and saved import mapping of the company, the active revision of every configurator in use and the company's own document templates. It is indented and always in the same order, so a second export shows up in your repository as a readable difference. Remove what does not belong to your pack before you commit it: the export takes everything, also what another pack or a colleague added. A configurator that is switched off or has no active revision is not exported.
 
 - Loading the same pack again changes nothing. A new version changes only what differs.
 - A configurator in a pack becomes the active revision. If somebody has a draft of that configurator open, the load is refused: activate or discard the draft first.
 - Markups name suppliers and product families by their codes. Suppliers are not part of a pack: import them first and give each one a code, or the markups are refused. A zone's entry lists all its markups; one you leave out is removed. Loading markups changes no price until somebody applies the proposal on the zone.
+- A document template in a pack is its `name` and its Typst source as `lines` ([[Document-Templates]]). It is not checked until a document is made with it, so make one after the load. To return to the shipped layout, delete the company's template; taking it out of the pack does not.
 - An item you remove from the pack stays in the installation. Set `"active": false` to retire a family or an attribute definition.
 
 ## Go-live checks

@@ -8,6 +8,7 @@ import 'attribute_definition_input.dart';
 import 'baseline_item_type_input.dart';
 import 'match_rule_input.dart';
 import 'model_export.dart';
+import 'pack_document_template.dart';
 import 'pack_info.dart';
 import 'pack_mapping.dart';
 import 'pack_zone_markups.dart';
@@ -18,7 +19,7 @@ part 'pack.g.dart';
 
 /// An integrator's pack. Sections are loaded in this order: product families, price zones,.
 /// baseline item types, attribute definitions, match rules, zone markups, import mappings,.
-/// configurators.
+/// configurators, document templates.
 @JsonSerializable()
 class Pack {
   const Pack({
@@ -28,6 +29,7 @@ class Pack {
     this.attributeDefinitions,
     this.baselineItemTypes,
     this.configurators,
+    this.documentTemplates,
     this.importMappings,
     this.matchRules,
     this.priceZones,
@@ -50,6 +52,10 @@ class Pack {
   /// Each is installed as the active revision.
   @JsonKey(includeIfNull: false)
   final List<ModelExport>? configurators;
+
+  /// The company's own document templates, found again by `name`.
+  @JsonKey(includeIfNull: false,name: 'document_templates')
+  final List<PackDocumentTemplate>? documentTemplates;
 
   /// Always `tradocraft.pack`.
   final String format;

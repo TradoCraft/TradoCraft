@@ -394,6 +394,7 @@ class _Report extends StatelessWidget {
       PackItemKind.zoneMarkups => l.packKindZoneMarkups,
       PackItemKind.importMapping => l.packKindMapping,
       PackItemKind.configurator => l.packKindConfigurator,
+      PackItemKind.documentTemplate => l.packKindDocumentTemplate,
       PackItemKind.$unknown => '',
     };
     String outcome(PackOutcome o) => switch (o) {
