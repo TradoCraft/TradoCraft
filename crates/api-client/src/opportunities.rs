@@ -192,6 +192,9 @@ pub struct BaselineItem {
     pub type_code: String,
     pub updated_at: chrono::DateTime<chrono::Utc>,
     pub values: serde_json::Value,
+    /// Raised by every update; send it back as `expected_version` (ADR 0073).
+    #[serde(default)]
+    pub version: i64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -272,6 +275,9 @@ pub struct BaselineItemUpdate {
     pub sort_order: Option<i32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub values: Option<serde_json::Value>,
+    /// The `version` the edit was based on; a stale one is refused with 409 `record_changed`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expected_version: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

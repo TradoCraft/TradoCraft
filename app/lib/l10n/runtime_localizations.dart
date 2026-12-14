@@ -11373,6 +11373,25 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get translationsMissingOnly => _m('translationsMissingOnly', const {}) ?? this.base.translationsMissingOnly;
+
+  @override
+  String get loginErrInsecure => _m('loginErrInsecure', const {}) ?? this.base.loginErrInsecure;
+
+  @override
+  String get portalSignOutNotForgotten => _m('portalSignOutNotForgotten', const {}) ?? this.base.portalSignOutNotForgotten;
+
+  @override
+  String get baselineItemChangedElsewhere => _m('baselineItemChangedElsewhere', const {}) ?? this.base.baselineItemChangedElsewhere;
+
+  @override
+  String get plGenCancelled => _m('plGenCancelled', const {}) ?? this.base.plGenCancelled;
+
+  @override
+  String cbSavedNotRefreshed(String error) =>
+      _m('cbSavedNotRefreshed', {'error': error}) ?? this.base.cbSavedNotRefreshed(error);
+
+  @override
+  String get rsDayOfMonthInvalid => _m('rsDayOfMonthInvalid', const {}) ?? this.base.rsDayOfMonthInvalid;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -15016,4 +15035,10 @@ const runtimeMessageKeys = <String>[
   'translationsBadFile',
   'translationsBadKeys',
   'translationsMissingOnly',
+  'loginErrInsecure',
+  'portalSignOutNotForgotten',
+  'baselineItemChangedElsewhere',
+  'plGenCancelled',
+  'cbSavedNotRefreshed',
+  'rsDayOfMonthInvalid',
 ];

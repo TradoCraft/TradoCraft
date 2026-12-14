@@ -366,7 +366,9 @@ class EnvironmentsNotifier extends Notifier<EnvironmentsState> {
                 ? e.copyWith(
                     name: rename ? info.name : null,
                     kind: info.kind,
-                    instanceId: info.instanceId.isEmpty ? null : info.instanceId,
+                    instanceId: info.instanceId.isEmpty
+                        ? null
+                        : info.instanceId,
                   )
                 : e,
         ],
@@ -416,13 +418,16 @@ class EnvironmentsNotifier extends Notifier<EnvironmentsState> {
     }
     ref.read(workspaceProvider.notifier).closeAll();
     state = state.copyWith(activeId: id);
-    var saved = await _persist();
-    try {
-      await ref.read(sessionProvider.notifier).signIn(target.session);
-    } catch (_) {
-      // The session is set in memory before it is stored; only the storing failed.
-      saved = false;
-    }
+    // `signIn` publishes the session before its first await, so the active environment and the
+    // HTTP client change in the same step: no request goes to the previous server while the list
+    // is being stored, and a later switch cannot be undone by this one finishing after it.
+    // The session is set in memory before it is stored; a failure is only the storing.
+    final sessionSaved = ref
+        .read(sessionProvider.notifier)
+        .signIn(target.session)
+        .then((_) => true, onError: (Object _) => false);
+    final listSaved = await _persist();
+    final saved = listSaved && await sessionSaved;
     refreshActive();
     return saved ? EnvChange.done : EnvChange.notSaved;
   }

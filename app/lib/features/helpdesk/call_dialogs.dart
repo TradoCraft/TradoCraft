@@ -15,16 +15,22 @@ Future<TicketDetail?> showCallerLookup(BuildContext context) =>
       builder: (_) => const CallerLookupDialog(),
     );
 
-/// Logs a call. Without [ticketId] a new ticket is opened for it.
+/// Logs a call. Without [ticketId] a new ticket is opened for it. [customer] is a customer whose
+/// main number matched the caller (used when there is no [contact]).
 Future<TicketDetail?> showCallDialog(
   BuildContext context, {
   String? ticketId,
   Contact? contact,
+  CustomerMatch? customer,
   String phone = '',
 }) => showDialog<TicketDetail>(
   context: context,
-  builder: (_) =>
-      CallDialog(ticketId: ticketId, contact: contact, phone: phone),
+  builder: (_) => CallDialog(
+    ticketId: ticketId,
+    contact: contact,
+    customer: customer,
+    phone: phone,
+  ),
 );
 
 class CallerLookupDialog extends ConsumerStatefulWidget {
@@ -40,6 +46,10 @@ class _CallerLookupDialogState extends ConsumerState<CallerLookupDialog> {
   String? _error;
   bool _busy = false;
 
+  /// Bumped by every edit of the number and every lookup: an answer for an older number is
+  /// dropped, so it cannot bring back matches for a number that is no longer there.
+  int _generation = 0;
+
   @override
   void dispose() {
     _phone.dispose();
@@ -48,6 +58,7 @@ class _CallerLookupDialogState extends ConsumerState<CallerLookupDialog> {
 
   Future<void> _lookUp() async {
     if (_phone.text.trim().isEmpty) return;
+    final generation = ++_generation;
     setState(() {
       _busy = true;
       _error = null;
@@ -57,18 +68,21 @@ class _CallerLookupDialogState extends ConsumerState<CallerLookupDialog> {
           .read(apiProvider)
           .crm
           .lookupContacts(phone: _phone.text.trim());
-      if (mounted) setState(() => _result = r);
+      if (mounted && generation == _generation) setState(() => _result = r);
     } catch (e) {
-      if (mounted) setState(() => _error = errorMessage(e));
+      if (mounted && generation == _generation) {
+        setState(() => _error = errorMessage(e));
+      }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted && generation == _generation) setState(() => _busy = false);
     }
   }
 
-  Future<void> _log({Contact? contact}) async {
+  Future<void> _log({Contact? contact, CustomerMatch? customer}) async {
     final d = await showCallDialog(
       context,
       contact: contact,
+      customer: customer,
       phone: _phone.text.trim(),
     );
     if (d != null && mounted) Navigator.pop(context, d);
@@ -98,6 +112,18 @@ class _CallerLookupDialogState extends ConsumerState<CallerLookupDialog> {
                       labelText: l.phoneNumber,
                       hintText: l.phoneHint,
                     ),
+                    // The matches belong to the number they were found for: an edited
+                    // number has to be looked up again.
+                    onChanged: (_) {
+                      _generation++;
+                      if (_result != null || _busy || _error != null) {
+                        setState(() {
+                          _result = null;
+                          _busy = false;
+                          _error = null;
+                        });
+                      }
+                    },
                     onSubmitted: (_) => _lookUp(),
                   ),
                 ),
@@ -146,7 +172,7 @@ class _CallerLookupDialogState extends ConsumerState<CallerLookupDialog> {
                     title: Text(c.name),
                     subtitle: Text(l.customerMainNumber(c.name)),
                     trailing: OutlinedButton(
-                      onPressed: () => _log(),
+                      onPressed: () => _log(customer: c),
                       child: Text(l.logCall),
                     ),
                   ),
@@ -175,9 +201,18 @@ class _CallerLookupDialogState extends ConsumerState<CallerLookupDialog> {
 }
 
 class CallDialog extends ConsumerStatefulWidget {
-  const CallDialog({super.key, this.ticketId, this.contact, this.phone = ''});
+  const CallDialog({
+    super.key,
+    this.ticketId,
+    this.contact,
+    this.customer,
+    this.phone = '',
+  });
   final String? ticketId;
   final Contact? contact;
+
+  /// The customer whose main number matched; preselected for a new ticket.
+  final CustomerMatch? customer;
   final String phone;
 
   @override
@@ -191,7 +226,10 @@ class _CallDialogState extends ConsumerState<CallDialog> {
   final _minutes = TextEditingController();
   String _direction = 'in';
   String _category = 'question';
-  Customer? _customer;
+  late String? _customerId = widget.customer?.id;
+
+  /// The matched customer is shown as a chip until removed; then the picker is offered.
+  late CustomerMatch? _matched = widget.customer;
   String? _error;
   bool _busy = false;
 
@@ -224,7 +262,7 @@ class _CallDialogState extends ConsumerState<CallDialog> {
               direction: _direction,
               phoneNumber: _phone.text.trim(),
               contactId: widget.contact?.id,
-              customerId: _customer?.id,
+              customerId: _customerId,
               durationSeconds: minutes == null ? null : (minutes * 60).round(),
               summary: _summary.text.trim(),
               subject: widget.ticketId != null || _subject.text.trim().isEmpty
@@ -301,7 +339,17 @@ class _CallDialogState extends ConsumerState<CallDialog> {
               ),
               if (newTicket) ...[
                 gap,
-                if (c == null)
+                if (c == null && _matched != null)
+                  InputChip(
+                    key: const ValueKey('call-matched-customer'),
+                    avatar: const Icon(AppIcons.business, size: 18),
+                    label: Text('${_matched!.code} · ${_matched!.name}'),
+                    onDeleted: () => setState(() {
+                      _matched = null;
+                      _customerId = null;
+                    }),
+                  )
+                else if (c == null)
                   SearchPicker<Customer>(
                     label: l.customerOptional,
                     display: (x) => '${x.code} · ${x.name}',
@@ -311,7 +359,7 @@ class _CallDialogState extends ConsumerState<CallDialog> {
                                 .crm
                                 .listCustomers(q: q, limit: 20))
                             .items,
-                    onSelected: (x) => setState(() => _customer = x),
+                    onSelected: (x) => setState(() => _customerId = x.id),
                   ),
                 if (c == null) gap,
                 TextField(

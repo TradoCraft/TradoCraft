@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
@@ -122,7 +123,10 @@ void main() {
         child: MaterialApp.router(
           routerConfig: router,
           locale: const Locale('en'),
-          localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
           supportedLocales: AppLocalizations.supportedLocales,
         ),
       ),
@@ -220,6 +224,29 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(c3.read(workspaceProvider).tabs, isEmpty);
     });
+
+    test('a dropped tab does not move the focus to another one', () async {
+      final kv = MemoryKvStore();
+      final c1 = plain(kv);
+      c1.read(workspaceProvider.notifier).open('/orders/a');
+      await Future<void>.delayed(Duration.zero);
+      final key = kv.data.keys.singleWhere(
+        (k) => k.endsWith(WorkspaceNotifier.storageKey),
+      );
+      c1.dispose();
+      kv.data[key] = jsonEncode({
+        'tabs': [
+          {'l': '/no-such-place'},
+          {'l': '/orders/a'},
+          {'l': '/orders/b'},
+        ],
+        'active': 1,
+      });
+      final c2 = plain(kv);
+      c2.read(workspaceProvider);
+      await Future<void>.delayed(Duration.zero);
+      expect(c2.read(workspaceProvider).activeTab?.location, '/orders/a');
+    });
   });
 
   group('tab strip and navigators', () {
@@ -304,7 +331,10 @@ void main() {
           container: c,
           child: MaterialApp(
             locale: const Locale('en'),
-            localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+            localizationsDelegates: [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
             supportedLocales: AppLocalizations.supportedLocales,
             home: const Scaffold(body: WorkspaceTabStrip()),
           ),
@@ -334,20 +364,21 @@ void main() {
       expect(find.textContaining('o1 active=true'), findsOneWidget);
     });
 
-    testWidgets('the tab strip and the rail stay in the semantics tree with a record open', (
-      tester,
-    ) async {
-      final handle = tester.ensureSemantics();
-      await pump(tester);
-      await tester.tap(find.text('open-o1'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('o1 active=true'), findsOneWidget);
-      // The modal barrier of the tab's page route blocks the semantics of whatever was painted before it;
-      // without a semantic boundary around the tab's navigator that reached the shell around it.
-      expect(find.bySemanticsLabel('Overview'), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('^Orders')), findsWidgets);
-      handle.dispose();
-    });
+    testWidgets(
+      'the tab strip and the rail stay in the semantics tree with a record open',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        await pump(tester);
+        await tester.tap(find.text('open-o1'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('o1 active=true'), findsOneWidget);
+        // The modal barrier of the tab's page route blocks the semantics of whatever was painted before it;
+        // without a semantic boundary around the tab's navigator that reached the shell around it.
+        expect(find.bySemanticsLabel('Overview'), findsOneWidget);
+        expect(find.bySemanticsLabel(RegExp('^Orders')), findsWidgets);
+        handle.dispose();
+      },
+    );
 
     testWidgets('opening the same location again focuses the same tab', (
       tester,

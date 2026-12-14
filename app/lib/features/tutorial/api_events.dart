@@ -12,10 +12,15 @@ const tutorialProbeExtra = 'tutorialProbe';
 const tutorialScopeExtra = 'tutorialScope';
 
 /// Identifies who a request was sent as (server, user, company): events of another session or
-/// environment must not finish a step of this one.
-String tutorialSessionId(Session s) =>
-    '${s.serverUrl}|${s.devUser ?? ''}|${s.companyId ?? ''}|'
-    '${(s.accessToken?.isNotEmpty ?? false) ? 'token' : ''}';
+/// environment must not finish a step of this one. A token session is told apart by the token's
+/// user (its `sub`), or by the token itself when it is not a JWT, as tutorial progress is.
+String tutorialSessionId(Session s) {
+  final token = s.accessToken;
+  final who = token == null || token.isEmpty
+      ? ''
+      : 'token:${tokenSubject(token) ?? token.hashCode}';
+  return '${s.serverUrl}|${s.devUser ?? ''}|${s.companyId ?? ''}|$who';
+}
 
 /// A finished API call, as seen by the tutorial.
 class ApiEvent {

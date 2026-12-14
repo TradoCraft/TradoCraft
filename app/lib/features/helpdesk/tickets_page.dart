@@ -364,6 +364,9 @@ class _NewTicketDialogState extends ConsumerState<NewTicketDialog> {
   bool _internal = false;
   String? _error;
 
+  /// A create request is under way.
+  bool _saving = false;
+
   Future<void> _customerSelected(Customer c) async {
     setState(() {
       _customer = c;
@@ -391,6 +394,9 @@ class _NewTicketDialogState extends ConsumerState<NewTicketDialog> {
   });
 
   Future<void> _save() async {
+    // One ticket per click: the request has no id the server could use to drop a repeat.
+    if (_saving) return;
+    setState(() => _saving = true);
     try {
       final d = await ref
           .read(apiProvider)
@@ -410,7 +416,13 @@ class _NewTicketDialogState extends ConsumerState<NewTicketDialog> {
           );
       if (mounted) Navigator.pop(context, d);
     } catch (e) {
-      setState(() => _error = errorMessage(e));
+      // The dialog may have been closed while the request ran.
+      if (mounted) {
+        setState(() {
+          _error = errorMessage(e);
+          _saving = false;
+        });
+      }
     }
   }
 
@@ -555,7 +567,7 @@ class _NewTicketDialogState extends ConsumerState<NewTicketDialog> {
           onPressed: () => Navigator.pop(context),
           child: Text(l.cancel),
         ),
-        FilledButton(onPressed: _save, child: Text(l.create)),
+        FilledButton(onPressed: _saving ? null : _save, child: Text(l.create)),
       ],
     );
   }

@@ -36,12 +36,30 @@ class _KbPageState extends ConsumerState<KbPage> {
         categoryId: _category,
         status: _status,
         visibility: _audience,
-        language: _language,
+        // The empty choice is labelled with the user's own language, so ask for that one: left
+        // out, the server would use the company's default language instead.
+        language: _language ?? Localizations.localeOf(context).languageCode,
       );
 
   void _reload() => setState(() {
     _entries = _load();
   });
+
+  /// The language the default choice stood for when the list was last loaded.
+  String? _defaultLanguage;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The default choice is the user's own language: when the app switches language, the list
+    // has to follow. An explicit choice stays as it is.
+    final lang = Localizations.localeOf(context).languageCode;
+    final before = _defaultLanguage;
+    _defaultLanguage = lang;
+    if (before != null && before != lang && _language == null) {
+      _entries = _load();
+    }
+  }
 
   @override
   void dispose() {
@@ -65,7 +83,10 @@ class _KbPageState extends ConsumerState<KbPage> {
           children: [
             Text(l.kbTitle, style: Theme.of(context).textTheme.headlineSmall),
             const Spacer(),
-            TextButton(onPressed: () => context.push('/kb/documents'), child: Text(l.documentLibrary)),
+            TextButton(
+              onPressed: () => context.push('/kb/documents'),
+              child: Text(l.documentLibrary),
+            ),
             TextButton.icon(
               onPressed: () => context.go('/kb/categories'),
               icon: const Icon(AppIcons.folder),
@@ -154,7 +175,9 @@ class _KbPageState extends ConsumerState<KbPage> {
               items: [
                 DropdownMenuItem(value: null, child: Text(languageName(lang))),
                 for (final c in languageCodes)
-                  if (c != lang)
+                  // The user's own language is the first choice; one chosen explicitly stays in
+                  // the list after the app switches to it, or the menu would lose its value.
+                  if (c != lang || c == _language)
                     DropdownMenuItem(value: c, child: Text(languageName(c))),
               ],
               onChanged: (v) {

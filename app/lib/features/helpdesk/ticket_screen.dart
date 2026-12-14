@@ -684,6 +684,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
   void _apply(TicketDetail d, {bool loadLinks = true}) {
     if (!mounted) return;
     final t = d.ticket;
+    final previousEmail = _d?.ticket.contactEmail;
     TabScope.reportTitle(context, t.number);
     setState(() {
       _d = d;
@@ -706,7 +707,10 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
       _customerName = t.customerName;
       _quotationId = t.quotationId;
       _opportunityId = t.opportunityId;
-      if (_to.text.isEmpty) _to.text = t.contactEmail;
+      // The reply goes to the contact unless the agent typed other addresses: a changed contact
+      // replaces the address that was only filled in for the previous one.
+      final to = _to.text.trim();
+      if (to.isEmpty || to == previousEmail) _to.text = t.contactEmail;
     });
     if (loadLinks) _loadLinks();
   }
@@ -749,6 +753,8 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
   Future<bool> _run(
     Future<TicketDetail> Function() action, {
     String? success,
+    bool keepEdits = false,
+    String? actionStatus,
   }) async {
     if (_busy) return false;
     setState(() => _busy = true);
@@ -788,9 +794,32 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
     }
     if (ok && d != null) {
       _mutationGen++;
-      _apply(d);
+      keepEdits
+          ? _applyKeepingEdits(d, actionSetStatus: actionStatus != null)
+          : _apply(d);
     }
     return ok;
+  }
+
+  /// Shows the ticket the server returned after a reply or note without dropping the property
+  /// edits the agent has not saved yet. A field the action itself changed (the status after
+  /// sending, when [actionSetStatus]) takes the server's value, even when that equals the status
+  /// the form was opened with.
+  void _applyKeepingEdits(TicketDetail fresh, {bool actionSetStatus = false}) {
+    // The tab may have been closed while the action ran.
+    if (!mounted) return;
+    final shown = _d;
+    if (shown == null) return _apply(fresh);
+    final base = ticketValues(shown.ticket);
+    final mine = _formValues;
+    if (changedFields(base, mine).isEmpty) return _apply(fresh);
+    final theirs = ticketValues(fresh.ticket);
+    final merge = mergeTicketFields(base: base, mine: mine, theirs: theirs);
+    _applyMerged(fresh, {
+      ...merge.resolved,
+      for (final f in merge.conflicts) f: theirs[f],
+      if (actionSetStatus) TicketField.status: theirs[TicketField.status],
+    });
   }
 
   Future<void> _saveProperties() async {
@@ -923,6 +952,8 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
               ),
             ),
       success: isReply ? l.replyQueued : l.noteAdded,
+      keepEdits: true,
+      actionStatus: _statusAfter,
     );
     if (sent && mounted && _d != null) {
       setState(() {
@@ -1446,6 +1477,8 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
                 ),
               ),
             const SizedBox(height: 8),
+            // The composer is locked while sending: it is cleared afterwards, and what was typed
+            // meanwhile would be lost without having been sent.
             if (_reply)
               Row(
                 children: [
@@ -1474,7 +1507,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
                     ),
                   ),
                 ],
-              ),
+              ).lockRecordEditing(_busy),
             const SizedBox(height: 8),
             ProofreadingEditor(
               key: ValueKey('proofreading-$_reply'),
@@ -1489,7 +1522,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
                     ? Colors.amber.withValues(alpha: 0.14)
                     : Colors.amber.shade50,
               ),
-            ),
+            ).lockRecordEditing(_busy),
             const SizedBox(height: 8),
             AttachmentComposer(
               key: ValueKey('attachments-$_reply'),
@@ -1498,7 +1531,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
               files: _attached,
               pick: _picker,
               onChanged: (f) => setState(() => _attached = f),
-            ),
+            ).lockRecordEditing(_busy),
             if (_reply && canReply && canKb) ...[
               TextButton(
                 onPressed: _busy ? null : _pickLibraryPdf,

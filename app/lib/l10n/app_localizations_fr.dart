@@ -12537,4 +12537,27 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get translationsMissingOnly => 'Manquants seulement';
+
+  @override
+  String get loginErrInsecure =>
+      'Un jeton d\'accès n\'est pas envoyé par une connexion non chiffrée vers un autre ordinateur. Utilisez une adresse https:// (http simple n\'est autorisé que pour localhost).';
+
+  @override
+  String get portalSignOutNotForgotten =>
+      'Vous êtes déconnecté, mais cet appareil n\'a pas pu oublier la connexion. Elle peut revenir après un redémarrage ; effacez les données du site dans ce navigateur pour en être sûr.';
+
+  @override
+  String get baselineItemChangedElsewhere =>
+      'Quelqu\'un d\'autre a modifié cet élément entre-temps. Fermez cette fenêtre pour voir sa modification, puis refaites la vôtre.';
+
+  @override
+  String get plGenCancelled => 'non enregistré (annulé)';
+
+  @override
+  String cbSavedNotRefreshed(String error) {
+    return 'Enregistré. La liste n\'a pas pu être actualisée : $error';
+  }
+
+  @override
+  String get rsDayOfMonthInvalid => 'Saisissez un jour du mois de 1 à 28.';
 }

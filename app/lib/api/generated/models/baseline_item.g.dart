@@ -17,6 +17,7 @@ BaselineItem _$BaselineItemFromJson(Map<String, dynamic> json) => BaselineItem(
   typeCode: json['type_code'] as String,
   updatedAt: DateTime.parse(json['updated_at'] as String),
   values: json['values'],
+  version: (json['version'] as num).toInt(),
   importSource: json['import_source'] as String?,
   name: json['name'] as String?,
   parentId: json['parent_id'] as String?,
@@ -35,4 +36,5 @@ Map<String, dynamic> _$BaselineItemToJson(BaselineItem instance) =>
       'type_code': instance.typeCode,
       'updated_at': instance.updatedAt.toIso8601String(),
       'values': instance.values,
+      'version': instance.version,
     };

@@ -12453,4 +12453,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get translationsMissingOnly => 'Missing only';
+
+  @override
+  String get loginErrInsecure =>
+      'An access token is not sent over an unencrypted connection to another computer. Use an https:// address (plain http is only allowed for localhost).';
+
+  @override
+  String get portalSignOutNotForgotten =>
+      'You are signed out, but this device could not forget the sign-in. It may come back after a restart; clear the site data of this browser to be sure.';
+
+  @override
+  String get baselineItemChangedElsewhere =>
+      'Someone else changed this item meanwhile. Close this window to see their change, then make yours again.';
+
+  @override
+  String get plGenCancelled => 'not saved (cancelled)';
+
+  @override
+  String cbSavedNotRefreshed(String error) {
+    return 'Saved. The list could not be refreshed: $error';
+  }
+
+  @override
+  String get rsDayOfMonthInvalid => 'Enter a day of the month from 1 to 28.';
 }

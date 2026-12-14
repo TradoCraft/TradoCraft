@@ -108,6 +108,9 @@ class _SerialUnitDialogState extends ConsumerState<SerialUnitDialog> {
   SerialUnitDetail? _d;
   bool _changed = false;
 
+  /// Why the unit could not be read; shown with a retry instead of a spinner that never stops.
+  String? _loadError;
+
   TradocraftApi get _api => ref.read(apiProvider);
 
   @override
@@ -117,8 +120,13 @@ class _SerialUnitDialogState extends ConsumerState<SerialUnitDialog> {
   }
 
   Future<void> _reload() async {
-    final d = await _api.engineering.getSerial(id: widget.id);
-    if (mounted) setState(() => _d = d);
+    if (_loadError != null) setState(() => _loadError = null);
+    try {
+      final d = await _api.engineering.getSerial(id: widget.id);
+      if (mounted) setState(() => _d = d);
+    } catch (e) {
+      if (mounted) setState(() => _loadError = errorMessage(e));
+    }
   }
 
   Future<void> _apply(Future<SerialUnitDetail> Function() action) async {
@@ -156,6 +164,21 @@ class _SerialUnitDialogState extends ConsumerState<SerialUnitDialog> {
         ref.watch(meProvider).value?.permissions.contains('serials.write') ??
         false;
     final theme = Theme.of(context);
+    if (d == null && _loadError != null) {
+      return AlertDialog(
+        content: Text(
+          _loadError!,
+          style: TextStyle(color: theme.colorScheme.error),
+        ),
+        actions: [
+          TextButton(onPressed: _reload, child: Text(context.l10n.retry)),
+          TextButton(
+            onPressed: () => Navigator.pop(context, _changed),
+            child: Text(context.l10n.close),
+          ),
+        ],
+      );
+    }
     if (d == null) {
       return const AlertDialog(
         content: SizedBox(

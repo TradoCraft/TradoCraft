@@ -680,7 +680,11 @@ class RunnerNotifier extends Notifier<RunnerState> implements RunnerActions {
       add(lines, const [], null);
       if (inputs.isEmpty) {
         if (seq == _priceSeq && ref.mounted) {
-          state = state.copyWith(pricing: null, pricedPositions: const {});
+          state = state.copyWith(
+            pricing: null,
+            pricedPositions: const {},
+            pricingError: null,
+          );
         }
         return;
       }

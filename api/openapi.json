@@ -18254,6 +18254,16 @@
               }
             }
           },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Unprocessable Entity",
             "content": {
@@ -33931,6 +33941,19 @@
                 "null"
               ]
             }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "At most this many suppliers (1 to 500); all of them when omitted.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
           }
         ],
         "responses": {
@@ -38854,6 +38877,7 @@
           "sort_order",
           "created_at",
           "updated_at",
+          "version",
           "children"
         ],
         "properties": {
@@ -38909,6 +38933,11 @@
           "values": {
             "type": "object",
             "description": "Attribute values keyed by attribute definition key."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Raised by every update of the item; send it back as `expected_version` (ADR 0073)."
           }
         }
       },
@@ -39059,6 +39088,14 @@
         "type": "object",
         "description": "Replaces an item: what is not sent falls back to its default (no parent, no name, quantity 1,\nno values); only `sort_order` keeps its stored value when omitted. The type cannot change.",
         "properties": {
+          "expected_version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The `version` the edit was based on; a stale value is refused with 409 `record_changed`\n(ADR 0073). Omit to overwrite unchecked."
+          },
           "name": {
             "type": [
               "string",
@@ -64487,6 +64524,10 @@
         "type": "object",
         "description": "Payload to change a draft purchase order.",
         "properties": {
+          "clear_expected_delivery_date": {
+            "type": "boolean",
+            "description": "`true` removes the expected delivery date."
+          },
           "currency": {
             "type": [
               "string",
@@ -64498,7 +64539,8 @@
               "string",
               "null"
             ],
-            "format": "date"
+            "format": "date",
+            "description": "Sets the expected delivery date; omitted or null keeps the current one.\n`clear_expected_delivery_date` removes it."
           },
           "lines": {
             "type": [

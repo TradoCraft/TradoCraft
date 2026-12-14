@@ -44,6 +44,9 @@ class _Fake implements HttpClientAdapter {
   final bool bundleParent;
   final bool rejectClose;
   String status = 'open';
+
+  /// The ticket a reply answers with; null makes the reply fail.
+  Map<String, Object?>? replyTicket;
   final bundleRequests = <Map<String, dynamic>>[];
   final requests = <String>[];
   Completer<void>? searchGate;
@@ -78,6 +81,11 @@ class _Fake implements HttpClientAdapter {
       );
     }
     final Object? json = switch (key) {
+      'POST /api/v1/tickets/t1/replies' when replyTicket != null => {
+        'ticket': replyTicket,
+        ...detailExtras(),
+        'articles': [],
+      },
       'PUT /api/v1/tickets/t1' => {
         'ticket': {..._ticket(internal: internal), 'status': status},
         ...detailExtras(),
@@ -154,11 +162,7 @@ class _Fake implements HttpClientAdapter {
         },
       },
       'GET /api/v1/users' => [
-        {
-          'id': 'u1',
-          'display_name': 'Sales User',
-          'technician': false,
-        },
+        {'id': 'u1', 'display_name': 'Sales User', 'technician': false},
       ],
       'GET /api/v1/quotations' => {'items': [], 'total': 0},
       'GET /api/v1/opportunities' => {'items': [], 'total': 0},
@@ -358,6 +362,46 @@ void main() {
       'Keep this reply',
     );
   });
+
+  testWidgets(
+    'a sent reply keeps unsaved properties and follows a new contact',
+    (tester) async {
+      final fake = await _pump(tester, locale: 'en');
+      fake.replyTicket = {
+        ..._ticket(),
+        'contact_name': 'Anna Weber',
+        'contact_email': 'anna@gamma.example',
+      };
+      final to = find.widgetWithText(TextField, 'klaus@gamma.example');
+      expect(to, findsWidgets);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Frage zur Lieferzeit'),
+        'Lieferzeit Pumpe',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Message'),
+        'Sechs Wochen.',
+      );
+      await tester.ensureVisible(find.text('Send'));
+      await tester.tap(find.text('Send'));
+      await tester.pumpAndSettle();
+      expect(fake.requests, contains('POST /api/v1/tickets/t1/replies'));
+      // The subject typed but not saved is still there.
+      expect(
+        find.widgetWithText(TextField, 'Lieferzeit Pumpe'),
+        findsOneWidget,
+      );
+      // The reply address follows the new contact.
+      expect(
+        find.widgetWithText(TextField, 'anna@gamma.example'),
+        findsWidgets,
+      );
+      expect(
+        find.widgetWithText(TextField, 'klaus@gamma.example'),
+        findsNothing,
+      );
+    },
+  );
 
   testWidgets('previous answers cannot be selected while a new search loads', (
     tester,

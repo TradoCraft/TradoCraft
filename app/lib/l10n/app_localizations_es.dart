@@ -12515,4 +12515,27 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get translationsMissingOnly => 'Solo faltantes';
+
+  @override
+  String get loginErrInsecure =>
+      'Un token de acceso no se envía por una conexión sin cifrar a otro equipo. Use una dirección https:// (http simple solo se permite para localhost).';
+
+  @override
+  String get portalSignOutNotForgotten =>
+      'Ha cerrado la sesión, pero este dispositivo no pudo olvidar el inicio de sesión. Puede volver tras un reinicio; borre los datos del sitio en este navegador para estar seguro.';
+
+  @override
+  String get baselineItemChangedElsewhere =>
+      'Otra persona ha cambiado este elemento mientras tanto. Cierre esta ventana para ver su cambio y vuelva a hacer el suyo.';
+
+  @override
+  String get plGenCancelled => 'no guardado (cancelado)';
+
+  @override
+  String cbSavedNotRefreshed(String error) {
+    return 'Guardado. No se pudo actualizar la lista: $error';
+  }
+
+  @override
+  String get rsDayOfMonthInvalid => 'Introduzca un día del mes del 1 al 28.';
 }

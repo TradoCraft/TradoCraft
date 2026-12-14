@@ -630,6 +630,158 @@ void main() {
       expect(find.text('1 selected'), findsOneWidget);
     });
 
+    testWidgets('a reload keeps selected rows past the most it re-reads', (
+      t,
+    ) async {
+      _size(t);
+      final l = _Loader(600);
+      final key = GlobalKey<EntityListState<String>>();
+      List<String> last = [];
+      await t.pumpWidget(
+        _app(
+          EntityList<String>(
+            key: key,
+            title: 'Things',
+            loadQuery: l.call,
+            columns: _cols(),
+            selectable: true,
+            idOf: (s) => s,
+            onSelectionChanged: (s) => last = s,
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      for (var page = 1; page < 12; page++) {
+        final pos = t
+            .state<ScrollableState>(find.byType(Scrollable).last)
+            .position;
+        pos.jumpTo(pos.maxScrollExtent);
+        await t.pumpAndSettle();
+        t
+            .widget<TextButton>(find.widgetWithText(TextButton, 'Load more'))
+            .onPressed!();
+        await t.pumpAndSettle();
+      }
+      final pos = t
+          .state<ScrollableState>(find.byType(Scrollable).last)
+          .position;
+      pos.jumpTo(pos.maxScrollExtent);
+      await t.pumpAndSettle();
+      expect(find.text('Item 599'), findsOneWidget);
+      await t.tap(find.byType(Checkbox).last);
+      await t.pump();
+      expect(last, ['Item 599']);
+
+      await key.currentState!.reload();
+      await t.pumpAndSettle();
+      expect(l.queries.last.limit, 500);
+      expect(find.text('1 selected'), findsOneWidget);
+      expect(last, ['Item 599']);
+    });
+
+    Future<
+      (_Loader, GlobalKey<EntityListState<String>>, List<String> Function())
+    >
+    pastTheRefresh(WidgetTester t) async {
+      _size(t);
+      final l = _Loader(600);
+      final key = GlobalKey<EntityListState<String>>();
+      var selected = <String>[];
+      await t.pumpWidget(
+        _app(
+          EntityList<String>(
+            key: key,
+            title: 'Things',
+            loadQuery: l.call,
+            columns: _cols(),
+            selectable: true,
+            idOf: (s) => s,
+            onSelectionChanged: (s) => selected = s,
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      for (var page = 1; page < 11; page++) {
+        final pos = t
+            .state<ScrollableState>(find.byType(Scrollable).last)
+            .position;
+        pos.jumpTo(pos.maxScrollExtent);
+        await t.pumpAndSettle();
+        t
+            .widget<TextButton>(find.widgetWithText(TextButton, 'Load more'))
+            .onPressed!();
+        await t.pumpAndSettle();
+      }
+      final pos = t
+          .state<ScrollableState>(find.byType(Scrollable).last)
+          .position;
+      pos.jumpTo(pos.maxScrollExtent);
+      await t.pumpAndSettle();
+      expect(find.text('550 of 600'), findsOneWidget);
+      await t.tap(find.byType(Checkbox).last);
+      await t.pump();
+      expect(selected, ['Item 549']);
+      return (l, key, () => selected);
+    }
+
+    testWidgets(
+      'after a reload that kept a tail, the next page follows the server',
+      (t) async {
+        final (l, key, _) = await pastTheRefresh(t);
+        // Ten new rows come first: the reload of 500 now ends at Item 489, and the kept tail
+        // starts at Item 500, so Item 490..499 are only on the server's next page.
+        l.all.insertAll(0, [for (var i = 0; i < 10; i++) 'New $i']);
+        await key.currentState!.reload();
+        await t.pumpAndSettle();
+        expect(find.text('1 selected'), findsOneWidget);
+        final pos = t
+            .state<ScrollableState>(find.byType(Scrollable).last)
+            .position;
+        pos.jumpTo(pos.maxScrollExtent);
+        await t.pumpAndSettle();
+        t
+            .widget<TextButton>(find.widgetWithText(TextButton, 'Load more'))
+            .onPressed!();
+        await t.pumpAndSettle();
+        expect(
+          l.queries.last.offset,
+          500,
+          reason: 'the kept tail was not read from the server',
+        );
+        while (find.textContaining(' selected').evaluate().isNotEmpty) {
+          await t.tap(
+            find.byType(Checkbox).first,
+          ); // clear: the count shows again
+          await t.pump();
+        }
+        // 550 shown, plus the 10 the next page brings; the 40 it repeats are not doubled.
+        expect(find.text('560 of 610'), findsOneWidget);
+        // In the server's order: the recovered rows come before the kept tail, not after it.
+        await t.scrollUntilVisible(
+          find.text('Item 499'),
+          -300,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await t.pumpAndSettle();
+        expect(find.text('Item 500'), findsOneWidget);
+        expect(
+          t.getTopLeft(find.text('Item 499')).dy,
+          lessThan(t.getTopLeft(find.text('Item 500')).dy),
+        );
+      },
+    );
+
+    testWidgets('a reload that holds every row drops the rows that are gone', (
+      t,
+    ) async {
+      final (l, key, last) = await pastTheRefresh(t);
+      l.all.removeRange(300, 600);
+      await key.currentState!.reload();
+      await t.pumpAndSettle();
+      expect(find.text('300 of 300'), findsOneWidget);
+      expect(last(), isEmpty);
+    });
+
     testWidgets('bulk action asks, runs on the items, reloads, clears', (
       t,
     ) async {

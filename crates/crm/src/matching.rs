@@ -766,6 +766,7 @@ mod tests {
             import_source: None,
             created_at: Utc::now(),
             updated_at: Utc::now(),
+            version: 1,
             children,
         }
     }

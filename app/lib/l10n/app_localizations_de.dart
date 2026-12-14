@@ -12548,4 +12548,28 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get translationsMissingOnly => 'Nur fehlende';
+
+  @override
+  String get loginErrInsecure =>
+      'Ein Zugriffstoken wird nicht über eine unverschlüsselte Verbindung an einen anderen Rechner gesendet. Verwenden Sie eine https://-Adresse (reines http ist nur für localhost erlaubt).';
+
+  @override
+  String get portalSignOutNotForgotten =>
+      'Sie sind abgemeldet, aber dieses Gerät konnte die Anmeldung nicht vergessen. Sie kann nach einem Neustart zurückkehren; löschen Sie die Websitedaten dieses Browsers, um sicherzugehen.';
+
+  @override
+  String get baselineItemChangedElsewhere =>
+      'Jemand anderes hat dieses Element inzwischen geändert. Schließen Sie dieses Fenster, um die Änderung zu sehen, und nehmen Sie Ihre dann erneut vor.';
+
+  @override
+  String get plGenCancelled => 'nicht gespeichert (abgebrochen)';
+
+  @override
+  String cbSavedNotRefreshed(String error) {
+    return 'Gespeichert. Die Liste konnte nicht aktualisiert werden: $error';
+  }
+
+  @override
+  String get rsDayOfMonthInvalid =>
+      'Geben Sie einen Tag des Monats von 1 bis 28 ein.';
 }

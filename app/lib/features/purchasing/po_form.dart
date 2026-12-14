@@ -19,6 +19,7 @@ class PoDateField extends StatelessWidget {
     required this.label,
     required this.value,
     required this.onChanged,
+    this.enabled = true,
   });
 
   /// Field caption.
@@ -30,6 +31,10 @@ class PoDateField extends StatelessWidget {
   /// Called with the new date.
   final ValueChanged<DateTime?> onChanged;
 
+  /// False while the order is being saved: a change then would be lost, as the request already
+  /// holds the date it had.
+  final bool enabled;
+
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -39,21 +44,30 @@ class PoDateField extends StatelessWidget {
           key: const ValueKey('po-expected-date'),
           icon: const Icon(AppIcons.calendarToday),
           label: Text(value == null ? label : '$label: ${date(value)}'),
-          onPressed: () async {
-            final now = DateTime.now();
-            final first = DateTime(now.year - 1),
-                last = DateTime(now.year + 10);
-            final v = value;
-            final d = await showDatePicker(
-              context: context,
-              initialDate: v ?? now,
-              // A stored date outside the usual range stays pickable (an old draft).
-              firstDate: v != null && v.isBefore(first) ? v : first,
-              lastDate: v != null && v.isAfter(last) ? v : last,
-            );
-            if (d != null) onChanged(d);
-          },
+          onPressed: !enabled
+              ? null
+              : () async {
+                  final now = DateTime.now();
+                  final first = DateTime(now.year - 1),
+                      last = DateTime(now.year + 10);
+                  final v = value;
+                  final d = await showDatePicker(
+                    context: context,
+                    initialDate: v ?? now,
+                    // A stored date outside the usual range stays pickable (an old draft).
+                    firstDate: v != null && v.isBefore(first) ? v : first,
+                    lastDate: v != null && v.isAfter(last) ? v : last,
+                  );
+                  if (d != null) onChanged(d);
+                },
         ),
+        if (value != null)
+          IconButton(
+            key: const ValueKey('po-expected-date-clear'),
+            tooltip: context.l10n.clear,
+            icon: const Icon(AppIcons.close),
+            onPressed: enabled ? () => onChanged(null) : null,
+          ),
       ],
     );
   }
@@ -83,6 +97,8 @@ class _NewPoDialogState extends ConsumerState<_NewPoDialog> {
   DateTime? _expected;
   // True while [_expected] was derived from a lead time rather than picked by the user.
   bool _expectedAuto = false;
+  // True once the user picked or cleared the date: lead times no longer fill it in.
+  bool _expectedChosen = false;
   final _notes = TextEditingController();
 
   // Products that are not on the supplier's price list, added through the line editor.
@@ -156,8 +172,8 @@ class _NewPoDialogState extends ConsumerState<_NewPoDialog> {
     setState(() {
       _error = null;
       _clearedNotice = false;
-      // The lead time of the chosen goods defaults the date, unless the user picked one.
-      if (_expected == null || _expectedAuto) {
+      // The lead time of the chosen goods defaults the date, unless the user picked or cleared it.
+      if (!_expectedChosen) {
         _expected = null;
         for (final e in _entries) {
           if (_selection.isChosen(e.productId) && e.leadTimeDays > 0) {
@@ -279,9 +295,11 @@ class _NewPoDialogState extends ConsumerState<_NewPoDialog> {
               PoDateField(
                 label: l.purchExpectedDate,
                 value: _expected,
+                enabled: !_busy,
                 onChanged: (d) => setState(() {
                   _expected = d;
                   _expectedAuto = false;
+                  _expectedChosen = true;
                 }),
               ),
               const SizedBox(height: 12),

@@ -124,12 +124,14 @@ pub async fn load(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppRes
 }
 
 /// Lists suppliers of the company, optionally only active ones and only those whose name, code,
-/// e-mail address or contact person contains `q`, ignoring case and accents (ADR 0057).
+/// e-mail address or contact person contains `q`, ignoring case and accents (ADR 0057). `limit`
+/// caps the number of rows (all of them when `None`).
 pub async fn list(
     conn: &mut PgConnection,
     company_id: Uuid,
     active_only: bool,
     q: Option<&str>,
+    limit: Option<i64>,
 ) -> AppResult<Vec<Supplier>> {
     let filter = format!(
         "($3::text IS NULL OR {} OR {} OR {} OR {})",
@@ -143,11 +145,13 @@ pub async fn list(
                 payment_terms_days, tax_id, active, notes, order_weekdays, created_at, updated_at, version
          FROM purchasing.suppliers
          WHERE company_id = $1 AND ($2 = false OR active = true) AND {filter}
-         ORDER BY name ASC"
+         ORDER BY name ASC
+         LIMIT $4"
     )))
     .bind(company_id)
     .bind(active_only)
     .bind(search::pattern(q))
+    .bind(limit)
     .fetch_all(conn)
     .await
     .map_err(Into::into)

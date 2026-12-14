@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,7 +24,10 @@ Future<FakeHttp> _pump(
       overrides: [dioProvider.overrideWithValue(fakeDio(http))],
       child: MaterialApp(
         locale: Locale(locale),
-        localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: Builder(builder: (_) => home)),
       ),
@@ -252,6 +257,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Niemand mit dieser Nummer gefunden.'), findsOneWidget);
     expect(find.text('Unbekannter Anrufer'), findsOneWidget);
+  });
+  testWidgets('an answer for a number that was since edited is not shown', (
+    tester,
+  ) async {
+    final first = Completer<Object?>();
+    var calls = 0;
+    final http = FakeHttp({
+      'GET /api/v1/contacts/lookup': (_) {
+        calls++;
+        if (calls == 1) return first.future;
+        return {'contacts': <Object?>[], 'customers': <Object?>[]};
+      },
+    });
+    await _pump(tester, http, const CallerLookupDialog());
+    final phone = find.widgetWithText(TextField, 'Phone number');
+    await tester.enterText(phone, '+32 478 00 00 44');
+    await tester.tap(find.text('Look up'));
+    await tester.pump();
+
+    // The number is changed while the first lookup is still under way.
+    await tester.enterText(phone, '+32 499 99 99 99');
+    await tester.pump();
+    first.complete({
+      'contacts': [contactJson()],
+      'customers': <Object?>[],
+    });
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Luc Claes'), findsNothing);
+
+    await tester.tap(find.text('Look up'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nobody found with this number.'), findsOneWidget);
+    expect(find.textContaining('Luc Claes'), findsNothing);
   });
 }
 

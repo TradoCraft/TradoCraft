@@ -48,6 +48,8 @@ pub struct BaselineItem {
     pub import_source: Option<String>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
+    /// Raised by every update of the item; send it back as `expected_version` (ADR 0073).
+    pub version: i64,
     #[sqlx(skip)]
     #[schema(no_recursion)]
     pub children: Vec<BaselineItem>,
@@ -279,6 +281,10 @@ pub struct BaselineItemUpdate {
     pub values: Value,
     #[serde(default)]
     pub sort_order: Option<i32>,
+    /// The `version` the edit was based on; a stale value is refused with 409 `record_changed`
+    /// (ADR 0073). Omit to overwrite unchecked.
+    #[serde(default)]
+    pub expected_version: Option<i64>,
 }
 
 fn clean_name(name: &Option<String>) -> AppResult<Option<String>> {
@@ -302,7 +308,7 @@ fn check_quantity(q: i32) -> AppResult<()> {
 }
 
 const SELECT: &str = "SELECT id, parent_id, type_code, name, quantity, \"values\", sort_order,
-                             import_source, created_at, updated_at
+                             import_source, created_at, updated_at, version
                       FROM crm.opportunity_baseline_items";
 
 /// 404 unless the opportunity belongs to the company; `lock` serialises concurrent tree edits.
@@ -481,7 +487,7 @@ async fn create_item(
 #[utoipa::path(put, path = "/opportunities/{id}/baseline/items/{item_id}", tag = "crm",
     params(("id" = Uuid, Path), ("item_id" = Uuid, Path)), request_body = BaselineItemUpdate,
     responses((status = 200, body = BaselineItem), (status = 404, body = ErrorBody),
-        (status = 422, body = ErrorBody)))]
+        (status = 409, body = ErrorBody), (status = 422, body = ErrorBody)))]
 async fn update_item(
     State(state): State<AppState>,
     user: CurrentUser,
@@ -493,7 +499,26 @@ async fn update_item(
     let name = clean_name(&input.name)?;
     let mut tx = state.db.begin().await?;
     check_opportunity(&mut tx, user.company_id, opportunity_id, true).await?;
-    let current = load_item(&mut tx, opportunity_id, item_id).await?;
+    // The opportunity lock above serialises edits of its tree, so the version read here is the
+    // one this update replaces.
+    let current = match load_item(&mut tx, opportunity_id, item_id).await {
+        // A versioned edit of an item that is gone (a re-import replaces the imported items with
+        // new ones) is a stale edit like any other: the editor reloads instead of showing a 404.
+        Err(AppError::NotFound(_)) if input.expected_version.is_some() => {
+            return Err(AppError::ConflictCode(
+                tradocraft_core::concurrency::RECORD_CHANGED,
+                format!(
+                    "baseline item {item_id} was changed by someone else; reload it before saving"
+                ),
+            ));
+        }
+        other => other?,
+    };
+    tradocraft_core::concurrency::check_version(
+        input.expected_version,
+        current.version,
+        &format!("baseline item {item_id}"),
+    )?;
     let ty = baseline_types::find_by_code_shared(&mut tx, user.company_id, &current.type_code)
         .await?
         .ok_or(AppError::NotFound("baseline item type"))?;
@@ -807,6 +832,7 @@ mod tests {
             import_source: None,
             created_at: Utc::now(),
             updated_at: Utc::now(),
+            version: 1,
             children: vec![],
         }
     }

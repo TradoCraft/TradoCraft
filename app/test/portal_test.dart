@@ -87,7 +87,10 @@ Future<ProviderContainer> _pump(
       child: Consumer(
         builder: (context, ref, _) => MaterialApp(
           locale: ref.watch(portalLocaleProvider),
-          localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(body: home),
         ),
@@ -180,6 +183,18 @@ void main() {
       expect(c.read(portalLocaleProvider)?.languageCode, 'fr');
     },
   );
+
+  test('a token the device cannot forget is reported', () async {
+    final stuck = _StuckSecretStore()
+      ..data['tradocraft:portal:portal_session_token'] = 'tcs_old';
+    PortalTokenStore.secrets = stuck;
+    addTearDown(() => PortalTokenStore.secrets = MemorySecretStore());
+    await expectLater(PortalTokenStore.save(null), throwsStateError);
+    PortalTokenStore.secrets = MemorySecretStore();
+    await PortalTokenStore.save('tcs_new');
+    await PortalTokenStore.save(null);
+    expect(await PortalTokenStore.load(), isNull);
+  });
 
   testWidgets('an expired link explains itself and offers a new one', (
     tester,
@@ -319,4 +334,10 @@ void main() {
     expect(find.text('Obligatoire'), findsOneWidget);
     expect(http.requests, isNot(contains('POST /api/v1/portal/tickets')));
   });
+}
+
+/// A secret store whose deletes silently do nothing (a platform delete that failed).
+class _StuckSecretStore extends MemorySecretStore {
+  @override
+  Future<void> delete(String key) async {}
 }

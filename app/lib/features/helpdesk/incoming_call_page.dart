@@ -120,10 +120,11 @@ class _IncomingCallPageState extends ConsumerState<IncomingCallPage> {
     }
   }
 
-  Future<void> _startTicket() async {
+  Future<void> _startTicket({CustomerMatch? customer}) async {
     final created = await showCallDialog(
       context,
       contact: _contact,
+      customer: _contact == null ? customer : null,
       phone: _phone,
     );
     if (created != null && mounted) {
@@ -258,6 +259,12 @@ class _IncomingCallPageState extends ConsumerState<IncomingCallPage> {
             leading: const Icon(AppIcons.business),
             title: Text(c.name),
             subtitle: Text(l.customerMainNumber(c.name)),
+            // The main number matched: a call logged from here belongs to this customer.
+            trailing: OutlinedButton(
+              key: ValueKey('incoming-customer-${c.id}'),
+              onPressed: () => _startTicket(customer: c),
+              child: Text(l.logCall),
+            ),
           ),
       ];
     }

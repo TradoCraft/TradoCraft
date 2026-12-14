@@ -21947,6 +21947,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Missing only'**
   String get translationsMissingOnly;
+
+  /// No description provided for @loginErrInsecure.
+  ///
+  /// In en, this message translates to:
+  /// **'An access token is not sent over an unencrypted connection to another computer. Use an https:// address (plain http is only allowed for localhost).'**
+  String get loginErrInsecure;
+
+  /// No description provided for @portalSignOutNotForgotten.
+  ///
+  /// In en, this message translates to:
+  /// **'You are signed out, but this device could not forget the sign-in. It may come back after a restart; clear the site data of this browser to be sure.'**
+  String get portalSignOutNotForgotten;
+
+  /// No description provided for @baselineItemChangedElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone else changed this item meanwhile. Close this window to see their change, then make yours again.'**
+  String get baselineItemChangedElsewhere;
+
+  /// No description provided for @plGenCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'not saved (cancelled)'**
+  String get plGenCancelled;
+
+  /// No description provided for @cbSavedNotRefreshed.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. The list could not be refreshed: {error}'**
+  String cbSavedNotRefreshed(String error);
+
+  /// No description provided for @rsDayOfMonthInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a day of the month from 1 to 28.'**
+  String get rsDayOfMonthInvalid;
 }
 
 class _AppLocalizationsDelegate

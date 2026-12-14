@@ -18,6 +18,10 @@ final Provider<Dio> dioProvider = Provider<Dio>((ref) {
       headers: session.headers,
       connectTimeout: const Duration(seconds: 10),
       receiveTimeout: const Duration(seconds: 60),
+      // The headers carry the bearer token: a redirect (say to http://) must not take it along.
+      // The API never redirects, so a 3xx is an error.
+      followRedirects: false,
+      maxRedirects: 0,
     ),
   );
   // A client kept by an open screen still names the company pinned after it was made.

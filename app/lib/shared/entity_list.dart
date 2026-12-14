@@ -216,6 +216,14 @@ class EntityListState<T> extends State<EntityList<T>> {
   final _rowNodes = <int, FocusNode>{};
   Timer? _debounce;
   List<T> _items = [];
+
+  /// How far the server's own order has been read: the offset of the next page. Kept apart from
+  /// [_items], which can also hold rows retained from before a refresh (see [_withTail]).
+  int _serverOffset = 0;
+
+  /// How many of the last [_items] are that retained tail: rows no server page has confirmed
+  /// since the refresh. Pages are placed before it, in the server's order.
+  int _tailLength = 0;
   int _total = 0;
   bool _loading = false;
   String? _error;
@@ -539,6 +547,39 @@ class EntityListState<T> extends State<EntityList<T>> {
     }
   }
 
+  /// [page] added to [rows], whose last [tailLength] rows are a tail kept from before a refresh
+  /// (see [_withTail]). The page joins the rows the server confirmed, in its order, before that
+  /// tail; tail rows the page brings again leave the tail. Returns the rows and the new tail
+  /// length. After a refresh that kept a tail, the next server page can repeat rows of that tail
+  /// and brings the ones a shift pushed past the refreshed range.
+  (List<T>, int) _appendNew(List<T> rows, int tailLength, List<T> page) {
+    final id = widget.idOf;
+    if (id == null) return ([...rows, ...page], 0);
+    final confirmed = (rows.length - tailLength).clamp(0, rows.length);
+    final have = {for (final i in rows.take(confirmed)) id(i)};
+    final head = [
+      ...rows.take(confirmed),
+      for (final i in page)
+        if (have.add(id(i))) i,
+    ];
+    final tail = [
+      for (final i in rows.skip(confirmed))
+        if (!have.contains(id(i))) i,
+    ];
+    return ([...head, ...tail], tail.length);
+  }
+
+  /// [fresh] followed by the rows of [tail] it does not already hold.
+  List<T> _withTail(List<T> fresh, Iterable<T> tail) {
+    final id = widget.idOf!;
+    final have = {for (final i in fresh) id(i)};
+    return [
+      ...fresh,
+      for (final i in tail)
+        if (!have.contains(id(i))) i,
+    ];
+  }
+
   /// Drops selected rows that the refresh of the expanded groups no longer returned. Rows of
   /// collapsed groups are not loaded, so they are not selectable and not kept.
   void _pruneGroupSelection() {
@@ -583,7 +624,7 @@ class EntityListState<T> extends State<EntityList<T>> {
       final (items, total) = await widget.loadQuery!(
         ListQuery(
           search: _groupBase.search,
-          offset: more ? st.items.length : 0,
+          offset: more ? st.serverOffset : 0,
           limit: limit,
           sort: _groupBase.sort,
           filters: {
@@ -594,7 +635,26 @@ class EntityListState<T> extends State<EntityList<T>> {
       );
       if (!mounted || generation != _generation) return;
       setState(() {
-        st.items = more ? [...st.items, ...items] : items;
+        final old = st.items;
+        if (more) {
+          final (rows, tail) = _appendNew(st.items, st.tailLength, items);
+          st
+            ..items = rows
+            ..tailLength = tail;
+        } else {
+          st.items = items;
+          st.tailLength = 0;
+        }
+        st.serverOffset = more ? st.serverOffset + items.length : items.length;
+        // Past the most one refresh re-reads, the rows loaded before stay (see [_load]); not
+        // when the answer holds the whole group, which then is the truth.
+        if (refresh &&
+            old.length > limit &&
+            items.length < total &&
+            widget.idOf != null) {
+          st.items = _withTail(items, old.skip(limit));
+          st.tailLength = st.items.length - items.length;
+        }
         st.total = total;
       });
       if (refresh) _pruneGroupSelection();
@@ -679,7 +739,7 @@ class EntityListState<T> extends State<EntityList<T>> {
     });
     if (cleared) _emitSelection();
     try {
-      final offset = reset ? 0 : _items.length;
+      final offset = reset ? 0 : _serverOffset;
       // With rows selected, a reload of the same query refreshes everything loaded so far, so a
       // selected row on a later page is still found (and kept) afterwards.
       final keepSelection =
@@ -701,14 +761,33 @@ class EntityListState<T> extends State<EntityList<T>> {
       if (!mounted || generation != _generation) return;
       var pruned = false;
       setState(() {
-        _items = reset ? items : [..._items, ...items];
+        final old = _items;
+        if (reset) {
+          _items = items;
+          _tailLength = 0;
+        } else {
+          final (rows, tail) = _appendNew(_items, _tailLength, items);
+          _items = rows;
+          _tailLength = tail;
+        }
+        _serverOffset = reset ? items.length : _serverOffset + items.length;
+        // More rows were loaded than one refresh re-reads: keep the rows past the refreshed range
+        // as they were, so their selection is neither lost nor dropped from bulk actions. Not
+        // when the answer holds the whole result: rows missing from it are gone.
+        if (keepSelection &&
+            old.length > limit &&
+            items.length < total &&
+            widget.idOf != null) {
+          _items = _withTail(items, old.skip(limit));
+          _tailLength = _items.length - items.length;
+        }
         _total = total;
         if (reset) _loadedKey = queryKey;
         // Only prune when the reload covered the whole range that was loaded; a server that cut
         // the page short leaves the selection alone instead of dropping rows it did not return.
         final covered = items.length >= total || items.length >= limit;
         if (reset && covered && widget.idOf != null && _selected.isNotEmpty) {
-          final present = {for (final i in items) widget.idOf!(i)};
+          final present = {for (final i in _items) widget.idOf!(i)};
           final before = _selected.length;
           _selected.removeWhere((id) => !present.contains(id));
           pruned = _selected.length != before;
@@ -1099,9 +1178,8 @@ class EntityListState<T> extends State<EntityList<T>> {
                           ? null
                           : IconButton(
                               key: const ValueKey('entity-list-clear-search'),
-                              tooltip: MaterialLocalizations.of(
-                                context,
-                              ).deleteButtonTooltip,
+                              tooltip: MaterialLocalizations.of(context)
+                                  .deleteButtonTooltip,
                               icon: const Icon(AppIcons.close),
                               onPressed: _clearSearch,
                             ),
@@ -1372,7 +1450,7 @@ class EntityListState<T> extends State<EntityList<T>> {
         ),
       );
     }
-    if (st.items.length < st.total) {
+    if (st.serverOffset < st.total) {
       return Center(
         child: TextButton(
           onPressed: () => _loadGroup(value, more: true),
@@ -1721,7 +1799,7 @@ class EntityListState<T> extends State<EntityList<T>> {
   Widget _footer() => Padding(
     padding: const EdgeInsets.all(12),
     child: Center(
-      child: _items.length < _total
+      child: _serverOffset < _total
           ? TextButton(
               onPressed: _loading ? null : () => _fetch(reset: false),
               child: Text(context.l10n.loadMore),
@@ -1735,6 +1813,12 @@ class EntityListState<T> extends State<EntityList<T>> {
 class _GroupState<T> {
   List<T> items = [];
   int total = 0;
+
+  /// The offset of the next page in the server's order (see [EntityListState._serverOffset]).
+  int serverOffset = 0;
+
+  /// See [EntityListState._tailLength].
+  int tailLength = 0;
   int? loadingGen;
   String? error;
   bool failedMore = false;

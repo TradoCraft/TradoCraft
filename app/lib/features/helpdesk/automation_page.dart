@@ -20,6 +20,7 @@ const ruleLinkRelations = [
   'duplicate_of',
   'duplicated_by',
 ];
+
 /// The languages a rule can test for: the company's content languages (ADR 0101).
 List<String> get ruleLanguages => languageCodes;
 const actionKinds = [
@@ -165,8 +166,7 @@ class AutomationPage extends ConsumerWidget {
     };
     final templates = {
       for (final t
-          in ref.watch(_templatesProvider).value ??
-              const <ChecklistTemplate>[])
+          in ref.watch(_templatesProvider).value ?? const <ChecklistTemplate>[])
         t.id: t.name,
     };
     final api = ref.read(apiProvider).helpdesk;
@@ -384,6 +384,12 @@ class _MailTexts {
 
   final TextEditingController subject, body, address, period;
 
+  void dispose() {
+    for (final c in [subject, body, address, period]) {
+      c.dispose();
+    }
+  }
+
   RuleAction build(RuleAction a) => RuleAction(
     kind: 'send_email',
     recipient: a.recipient ?? 'customer',
@@ -456,8 +462,32 @@ class _RuleEditorState extends ConsumerState<RuleEditor> {
     _rebuildTexts();
   }
 
-  /// One text controller (or set of them) per action that has typed fields.
+  @override
+  void dispose() {
+    for (final c in [_name, _subject, _domain, _tag, ..._actionTexts.values]) {
+      c.dispose();
+    }
+    for (final m in _mailTexts.values) {
+      m.dispose();
+    }
+    super.dispose();
+  }
+
+  /// One text controller (or set of them) per action that has typed fields. The replaced ones
+  /// are disposed once the fields that used them are gone.
   void _rebuildTexts() {
+    final oldTexts = [..._actionTexts.values];
+    final oldMail = [..._mailTexts.values];
+    if (oldTexts.isNotEmpty || oldMail.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        for (final c in oldTexts) {
+          c.dispose();
+        }
+        for (final m in oldMail) {
+          m.dispose();
+        }
+      });
+    }
     _actionTexts.clear();
     _mailTexts.clear();
     for (var i = 0; i < _actions.length; i++) {
@@ -581,13 +611,12 @@ class _RuleEditorState extends ConsumerState<RuleEditor> {
       String? team,
       String? answer,
       bool clearAnswer = false,
-    }) =>
-        RuleAction(
-          kind: a.kind,
-          recipient: r ?? recipient,
-          teamId: team ?? a.teamId,
-          answerId: clearAnswer ? null : (answer ?? a.answerId),
-        );
+    }) => RuleAction(
+      kind: a.kind,
+      recipient: r ?? recipient,
+      teamId: team ?? a.teamId,
+      answerId: clearAnswer ? null : (answer ?? a.answerId),
+    );
     return Column(
       key: ValueKey('action-value-$i'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -653,10 +682,14 @@ class _RuleEditorState extends ConsumerState<RuleEditor> {
                 enabled: false,
                 child: Text('${a.answerId} (${l.answerUnavailable})'),
               ),
-            for (final x in answers.where((x) => x.active || x.id == a.answerId))
+            for (final x in answers.where(
+              (x) => x.active || x.id == a.answerId,
+            ))
               DropdownMenuItem<String?>(
                 value: x.id,
-                child: Text('${x.code} · ${x.name}${x.active ? '' : ' (${l.inactive})'}'),
+                child: Text(
+                  '${x.code} · ${x.name}${x.active ? '' : ' (${l.inactive})'}',
+                ),
               ),
           ],
           onChanged: (v) => setState(

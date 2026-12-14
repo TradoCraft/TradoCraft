@@ -56,7 +56,8 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
       firstDate: DateTime(2020),
       lastDate: DateTime(2100),
     );
-    if (d == null) return;
+    // The page may have been left while the picker was open.
+    if (d == null || !mounted) return;
     _from = from ? d : _from;
     _to = from ? _to : d;
     _reload();

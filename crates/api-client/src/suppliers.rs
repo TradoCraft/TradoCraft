@@ -477,6 +477,9 @@ pub struct NewPurchaseOrderInput {
 pub struct UpdatePurchaseOrderInput {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expected_delivery_date: Option<NaiveDate>,
+    /// `true` removes the expected delivery date.
+    #[serde(default)]
+    pub clear_expected_delivery_date: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub currency: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

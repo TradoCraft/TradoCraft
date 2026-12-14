@@ -12518,4 +12518,28 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get translationsMissingOnly => 'Alleen ontbrekende';
+
+  @override
+  String get loginErrInsecure =>
+      'Een toegangstoken wordt niet via een onversleutelde verbinding naar een andere computer gestuurd. Gebruik een https://-adres (gewone http mag alleen voor localhost).';
+
+  @override
+  String get portalSignOutNotForgotten =>
+      'U bent afgemeld, maar dit apparaat kon de aanmelding niet vergeten. Die kan na een herstart terugkomen; wis de sitegegevens van deze browser om zeker te zijn.';
+
+  @override
+  String get baselineItemChangedElsewhere =>
+      'Iemand anders heeft dit item intussen gewijzigd. Sluit dit venster om die wijziging te zien en breng de uwe daarna opnieuw aan.';
+
+  @override
+  String get plGenCancelled => 'niet opgeslagen (geannuleerd)';
+
+  @override
+  String cbSavedNotRefreshed(String error) {
+    return 'Opgeslagen. De lijst kon niet worden vernieuwd: $error';
+  }
+
+  @override
+  String get rsDayOfMonthInvalid =>
+      'Voer een dag van de maand van 1 tot 28 in.';
 }
