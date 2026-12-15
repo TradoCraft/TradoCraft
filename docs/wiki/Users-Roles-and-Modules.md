@@ -53,7 +53,7 @@ Permissions are checked in code; the exact mapping is `role_grants` in
 [ADR 0028](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0028-modules-and-user-admin.md)).
 Hovering a role in the editor shows how many permissions it grants.
 
-Every role except Viewer and Integration also has the to-do list.
+Every role except Viewer, Integration and Deployer also has the to-do list.
 
 ## Add a user
 
