@@ -12891,7 +12891,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get packHelp =>
-      'Ein Paket ist eine Datei Ihres Integrators mit Produktfamilien, Preiszonen und ihren Aufschlägen, Typen des Ist-Zustands, Attributen, Abgleichregeln, Importzuordnungen und Konfiguratoren. Wählen Sie die Datei, um zu sehen, was das Laden bewirken würde; gespeichert wird erst beim Laden. Das Laden legt Fehlendes an und aktualisiert Abweichendes. Was nicht im Paket steht, bleibt erhalten, mit einer Ausnahme: Für jede Preiszone im Paket werden ihre Aufschläge ersetzt, Aufschläge, die die Zone nicht aufführt, werden also entfernt. Ein erneutes Laden desselben Pakets ändert nichts.';
+      'Ein Paket ist eine Datei Ihres Integrators mit Produktfamilien, Preiszonen und ihren Aufschlägen, Typen des Ist-Zustands, Attributen, Abgleichregeln, Importzuordnungen und Konfiguratoren. Wählen Sie die Datei, um zu sehen, was das Laden bewirken würde; gespeichert wird erst beim Laden. Das Laden legt Fehlendes an und aktualisiert Abweichendes. Was nicht im Paket steht, bleibt erhalten, mit einer Ausnahme: Für jede Preiszone, die das Paket unter den Aufschlägen aufführt, werden ihre Aufschläge ersetzt, Aufschläge, die das Paket für diese Zone nicht aufführt, werden also entfernt. Das Laden von Aufschlägen ändert keine Preise. Ein erneutes Laden desselben Pakets ändert nichts.';
 
   @override
   String get packChoose => 'Paketdatei wählen';

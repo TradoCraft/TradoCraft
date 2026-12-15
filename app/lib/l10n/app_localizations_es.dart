@@ -12855,7 +12855,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get packHelp =>
-      'Un paquete es un archivo de su integrador con familias de productos, zonas de precios y sus márgenes, tipos de situación existente, atributos, reglas de coincidencia, asignaciones de importación y configuradores. Elija el archivo para ver qué haría la carga; no se guarda nada hasta que lo cargue. La carga crea lo que falta y actualiza lo que difiere. Lo que no está en el paquete se conserva, con una excepción: para cada zona de precios del paquete, sus márgenes se sustituyen, de modo que se eliminan los márgenes que la zona no indica. Cargar el mismo paquete de nuevo no cambia nada.';
+      'Un paquete es un archivo de su integrador con familias de productos, zonas de precios y sus márgenes, tipos de situación existente, atributos, reglas de coincidencia, asignaciones de importación y configuradores. Elija el archivo para ver qué haría la carga; no se guarda nada hasta que lo cargue. La carga crea lo que falta y actualiza lo que difiere. Lo que no está en el paquete se conserva, con una excepción: para cada zona de precios que el paquete incluye en los márgenes, sus márgenes se sustituyen, de modo que se eliminan los márgenes que el paquete no indica para esa zona. Cargar márgenes no cambia ningún precio. Cargar el mismo paquete de nuevo no cambia nada.';
 
   @override
   String get packChoose => 'Elegir archivo de paquete';

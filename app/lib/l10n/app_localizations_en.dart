@@ -12788,7 +12788,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get packHelp =>
-      'A pack is one file from your integrator with product families, price zones and their markups, baseline types, attributes, match rules, import mappings and configurators. Choose the file to see what loading it would do; nothing is stored until you load it. A load creates what is missing and updates what differs. Items that are not in the pack are kept, with one exception: for each price zone in the pack, its markups are replaced, so markups the zone does not list are removed. Loading the same pack again changes nothing.';
+      'A pack is one file from your integrator with product families, price zones and their markups, baseline types, attributes, match rules, import mappings and configurators. Choose the file to see what loading it would do; nothing is stored until you load it. A load creates what is missing and updates what differs. Items that are not in the pack are kept, with one exception: for each price zone listed under markups in the pack, its markups are replaced, so markups the pack does not list for that zone are removed. Loading markups does not change any prices. Loading the same pack again changes nothing.';
 
   @override
   String get packChoose => 'Choose pack file';
