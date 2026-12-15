@@ -7493,6 +7493,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get userRoleFinance => 'Financiën';
 
   @override
+  String get userRoleDeployer => 'Uitrol';
+
+  @override
   String get moduleFinance => 'Financiën';
 
   @override
@@ -12769,6 +12772,86 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get translationsMissingOnly => 'Alleen ontbrekende';
+
+  @override
+  String get adminServiceAccounts => 'Serviceaccounts';
+
+  @override
+  String get saHelp =>
+      'Een serviceaccount is een aanmelding voor een extern hulpmiddel, niet voor een persoon. Geef het rollen en een toegangssleutel; het hulpmiddel stuurt de sleutel met elk verzoek mee. Welke rollen het ook heeft, een serviceaccount kan geen gebruikers, toegangssleutels of aanmelding beheren.';
+
+  @override
+  String get saNew => 'Nieuw serviceaccount';
+
+  @override
+  String get saEdit => 'Serviceaccount bewerken';
+
+  @override
+  String get saNone => 'Nog geen serviceaccounts.';
+
+  @override
+  String get saRolesHelp =>
+      'Geef alleen de rollen die het hulpmiddel nodig heeft.';
+
+  @override
+  String get saActiveHelp =>
+      'Een gedeactiveerd account kan zich niet aanmelden; de toegangssleutels blijven bewaard.';
+
+  @override
+  String get saNewKey => 'Nieuwe toegangssleutel';
+
+  @override
+  String get saKeyLabel => 'Waarvoor dient hij?';
+
+  @override
+  String get saKeyDays => 'Geldig gedurende (dagen, 1 tot 366)';
+
+  @override
+  String get saKeyCreate => 'Toegangssleutel aanmaken';
+
+  @override
+  String get saKeyShownOnce =>
+      'Kopieer de toegangssleutel nu en bewaar hem in de geheimenopslag van het hulpmiddel. Hij wordt alleen deze ene keer getoond.';
+
+  @override
+  String get saCopy => 'Kopiëren';
+
+  @override
+  String get saCopied => 'Gekopieerd';
+
+  @override
+  String get saRevoke => 'Intrekken';
+
+  @override
+  String get saRevokeConfirm =>
+      'Deze toegangssleutel intrekken? Het hulpmiddel dat hem gebruikt kan zich niet meer aanmelden.';
+
+  @override
+  String get saNoKeys =>
+      'Geen toegangssleutels: dit account kan zich nog niet aanmelden.';
+
+  @override
+  String saKeyExpires(String date) {
+    return 'verloopt op $date';
+  }
+
+  @override
+  String saKeyExpired(String date) {
+    return 'verlopen op $date';
+  }
+
+  @override
+  String saKeyRevoked(String date) {
+    return 'ingetrokken op $date';
+  }
+
+  @override
+  String saKeyLastUsed(String date) {
+    return 'laatst gebruikt op $date';
+  }
+
+  @override
+  String get saKeyNeverUsed => 'nooit gebruikt';
 
   @override
   String get loginErrInsecure =>

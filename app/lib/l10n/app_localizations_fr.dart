@@ -7507,6 +7507,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get userRoleFinance => 'Finance';
 
   @override
+  String get userRoleDeployer => 'Déploiement';
+
+  @override
   String get moduleFinance => 'Finance';
 
   @override
@@ -12790,6 +12793,85 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get translationsMissingOnly => 'Manquants seulement';
+
+  @override
+  String get adminServiceAccounts => 'Comptes de service';
+
+  @override
+  String get saHelp =>
+      'Un compte de service est un accès pour un outil externe, pas pour une personne. Donnez-lui des rôles et une clé d\'accès ; l\'outil envoie la clé avec chaque requête. Quels que soient ses rôles, un compte de service ne peut pas gérer les utilisateurs, les clés d\'accès ou la connexion.';
+
+  @override
+  String get saNew => 'Nouveau compte de service';
+
+  @override
+  String get saEdit => 'Modifier le compte de service';
+
+  @override
+  String get saNone => 'Aucun compte de service pour l\'instant.';
+
+  @override
+  String get saRolesHelp => 'Ne donnez que les rôles dont l\'outil a besoin.';
+
+  @override
+  String get saActiveHelp =>
+      'Un compte désactivé ne peut pas se connecter ; ses clés d\'accès sont conservées.';
+
+  @override
+  String get saNewKey => 'Nouvelle clé d\'accès';
+
+  @override
+  String get saKeyLabel => 'À quoi sert-elle ?';
+
+  @override
+  String get saKeyDays => 'Valable pendant (jours, 1 à 366)';
+
+  @override
+  String get saKeyCreate => 'Créer la clé d\'accès';
+
+  @override
+  String get saKeyShownOnce =>
+      'Copiez la clé d\'accès maintenant et conservez-la dans le coffre de secrets de l\'outil. Elle n\'est affichée que cette fois.';
+
+  @override
+  String get saCopy => 'Copier';
+
+  @override
+  String get saCopied => 'Copié';
+
+  @override
+  String get saRevoke => 'Révoquer';
+
+  @override
+  String get saRevokeConfirm =>
+      'Révoquer cette clé d\'accès ? L\'outil qui l\'utilise ne pourra plus se connecter.';
+
+  @override
+  String get saNoKeys =>
+      'Aucune clé d\'accès : ce compte ne peut pas encore se connecter.';
+
+  @override
+  String saKeyExpires(String date) {
+    return 'expire le $date';
+  }
+
+  @override
+  String saKeyExpired(String date) {
+    return 'expirée le $date';
+  }
+
+  @override
+  String saKeyRevoked(String date) {
+    return 'révoquée le $date';
+  }
+
+  @override
+  String saKeyLastUsed(String date) {
+    return 'dernière utilisation le $date';
+  }
+
+  @override
+  String get saKeyNeverUsed => 'jamais utilisée';
 
   @override
   String get loginErrInsecure =>

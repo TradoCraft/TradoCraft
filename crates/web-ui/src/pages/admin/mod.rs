@@ -11,6 +11,7 @@ mod import_scripts;
 pub mod imports;
 pub mod languages;
 pub mod modules;
+pub mod service_accounts;
 pub mod translations;
 pub mod users;
 pub mod vat;
@@ -32,6 +33,7 @@ use crate::state::AppContext;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AdminSection {
     Users,
+    ServiceAccounts,
     Modules,
     Company,
     Vat,
@@ -45,8 +47,9 @@ pub enum AdminSection {
 }
 
 impl AdminSection {
-    pub const ALL: [AdminSection; 11] = [
+    pub const ALL: [AdminSection; 12] = [
         AdminSection::Users,
+        AdminSection::ServiceAccounts,
         AdminSection::Modules,
         AdminSection::Company,
         AdminSection::Vat,
@@ -63,6 +66,7 @@ impl AdminSection {
     pub fn key(self) -> &'static str {
         match self {
             Self::Users => "users",
+            Self::ServiceAccounts => "service-accounts",
             Self::Modules => "modules",
             Self::Company => "company",
             Self::Vat => "vat",
@@ -79,6 +83,7 @@ impl AdminSection {
     pub fn label(self) -> &'static str {
         match self {
             Self::Users => "Users",
+            Self::ServiceAccounts => "Service accounts",
             Self::Modules => "Modules",
             Self::Company => "Company",
             Self::Vat => "VAT rates",
@@ -101,9 +106,12 @@ impl AdminSection {
     pub fn allowed(self, can: &impl Fn(&str) -> bool) -> bool {
         match self {
             // User administration needs users.admin; price zones are open to prices.write.
-            Self::Users | Self::Modules | Self::Company | Self::Vat | Self::Scripts => {
-                can("users.admin")
-            }
+            Self::Users
+            | Self::ServiceAccounts
+            | Self::Modules
+            | Self::Company
+            | Self::Vat
+            | Self::Scripts => can("users.admin"),
             Self::Zones => can("prices.write"),
             Self::Attributes | Self::Baseline => can("products.write"),
             Self::Identity => can("identity.admin"),
@@ -146,6 +154,7 @@ pub(crate) fn role_name(code: &str) -> &str {
         "logistics" => "Logistics",
         "viewer" => "Viewer",
         "finance" => "Finance",
+        "deployer" => "Deployer",
         other => other,
     }
 }
@@ -249,6 +258,7 @@ pub fn AdminPage() -> impl IntoView {
                     </Show>
                     {move || match section.get() {
                         Some(AdminSection::Users) => view! { <users::UsersSection /> }.into_any(),
+                        Some(AdminSection::ServiceAccounts) => view! { <service_accounts::ServiceAccountsSection /> }.into_any(),
                         Some(AdminSection::Modules) => view! { <modules::ModulesSection /> }.into_any(),
                         Some(AdminSection::Company) => view! { <company::CompanySection /> }.into_any(),
                         Some(AdminSection::Vat) => view! { <vat::VatSection /> }.into_any(),
@@ -278,6 +288,7 @@ mod tests {
             allowed_sections(|p| p == "users.admin"),
             vec![
                 AdminSection::Users,
+                AdminSection::ServiceAccounts,
                 AdminSection::Modules,
                 AdminSection::Company,
                 AdminSection::Vat,
@@ -307,6 +318,10 @@ mod tests {
         );
         assert_eq!(pick_section(None, &allowed), Some(AdminSection::Users));
         assert_eq!(pick_section(Some("users"), &[]), None);
+        assert_eq!(
+            AdminSection::from_key("service-accounts"),
+            Some(AdminSection::ServiceAccounts)
+        );
     }
 
     #[test]

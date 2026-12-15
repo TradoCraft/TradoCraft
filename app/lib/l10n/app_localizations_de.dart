@@ -7515,6 +7515,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get userRoleFinance => 'Finanzen';
 
   @override
+  String get userRoleDeployer => 'Bereitstellung';
+
+  @override
   String get moduleFinance => 'Finanzen';
 
   @override
@@ -12802,6 +12805,86 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get translationsMissingOnly => 'Nur fehlende';
+
+  @override
+  String get adminServiceAccounts => 'Dienstkonten';
+
+  @override
+  String get saHelp =>
+      'Ein Dienstkonto ist eine Anmeldung für ein externes Werkzeug, nicht für eine Person. Geben Sie ihm Rollen und einen Zugangsschlüssel; das Werkzeug sendet den Schlüssel mit jeder Anfrage. Unabhängig von seinen Rollen kann ein Dienstkonto keine Benutzer, Zugangsschlüssel oder Anmeldung verwalten.';
+
+  @override
+  String get saNew => 'Neues Dienstkonto';
+
+  @override
+  String get saEdit => 'Dienstkonto bearbeiten';
+
+  @override
+  String get saNone => 'Noch keine Dienstkonten.';
+
+  @override
+  String get saRolesHelp =>
+      'Geben Sie nur die Rollen, die das Werkzeug braucht.';
+
+  @override
+  String get saActiveHelp =>
+      'Ein deaktiviertes Konto kann sich nicht anmelden; seine Zugangsschlüssel bleiben erhalten.';
+
+  @override
+  String get saNewKey => 'Neuer Zugangsschlüssel';
+
+  @override
+  String get saKeyLabel => 'Wofür ist er?';
+
+  @override
+  String get saKeyDays => 'Gültig für (Tage, 1 bis 366)';
+
+  @override
+  String get saKeyCreate => 'Zugangsschlüssel erstellen';
+
+  @override
+  String get saKeyShownOnce =>
+      'Kopieren Sie den Zugangsschlüssel jetzt und legen Sie ihn im Geheimnisspeicher des Werkzeugs ab. Er wird nur dieses eine Mal angezeigt.';
+
+  @override
+  String get saCopy => 'Kopieren';
+
+  @override
+  String get saCopied => 'Kopiert';
+
+  @override
+  String get saRevoke => 'Widerrufen';
+
+  @override
+  String get saRevokeConfirm =>
+      'Diesen Zugangsschlüssel widerrufen? Das Werkzeug, das ihn verwendet, kann sich nicht mehr anmelden.';
+
+  @override
+  String get saNoKeys =>
+      'Keine Zugangsschlüssel: Dieses Konto kann sich noch nicht anmelden.';
+
+  @override
+  String saKeyExpires(String date) {
+    return 'läuft ab am $date';
+  }
+
+  @override
+  String saKeyExpired(String date) {
+    return 'abgelaufen am $date';
+  }
+
+  @override
+  String saKeyRevoked(String date) {
+    return 'widerrufen am $date';
+  }
+
+  @override
+  String saKeyLastUsed(String date) {
+    return 'zuletzt verwendet am $date';
+  }
+
+  @override
+  String get saKeyNeverUsed => 'nie verwendet';
 
   @override
   String get loginErrInsecure =>

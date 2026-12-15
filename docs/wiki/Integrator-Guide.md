@@ -32,18 +32,18 @@ Attribute definitions, product families, saved import mappings and configurators
 1. Check the pack. Nothing is stored, and the answer lists every item with `created`, `updated`, `unchanged` or `error`:
 
    ```bash
-   curl -sS -X POST "$API/api/v1/packs/load?dry_run=true" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data @acme-pack.json
+   curl -sS -X POST "$API/api/v1/packs/load?dry_run=true" -H "Authorization: Bearer $ACCESS_KEY" -H "Content-Type: application/json" --data @acme-pack.json
    ```
 
 2. Load it. With one refused item nothing is stored and the answer is 422 with the problems:
 
    ```bash
-   curl -sS --fail-with-body -X POST "$API/api/v1/packs/load" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data @acme-pack.json
+   curl -sS --fail-with-body -X POST "$API/api/v1/packs/load" -H "Authorization: Bearer $ACCESS_KEY" -H "Content-Type: application/json" --data @acme-pack.json
    ```
 
 3. See what is loaded, with the version: `GET /api/v1/packs`.
 
-`$TOKEN` is the access token of a user with `imports.admin`, `products.write` and `configurator.design`. Rehearse on a test environment first ([[Environments-and-Testing]]).
+`$ACCESS_KEY` is the access key of a service account ([[Users-Roles-and-Modules]], section *Service accounts*) with the role **Deployer**, which is made for this: it may load packs and nothing of customers, sales or administration. Rehearse on a test environment first ([[Environments-and-Testing]]).
 
 - Loading the same pack again changes nothing. A new version changes only what differs.
 - A configurator in a pack becomes the active revision. If somebody has a draft of that configurator open, the load is refused: activate or discard the draft first.

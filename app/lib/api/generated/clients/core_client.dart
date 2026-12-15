@@ -5,6 +5,8 @@
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
+import '../models/access_key_created.dart';
+import '../models/access_key_input.dart';
 import '../models/admin_user.dart';
 import '../models/admin_user_create.dart';
 import '../models/admin_user_update.dart';
@@ -29,6 +31,8 @@ import '../models/modules_input.dart';
 import '../models/public_provider.dart';
 import '../models/role_info.dart';
 import '../models/save_editor_draft.dart';
+import '../models/service_account.dart';
+import '../models/service_account_input.dart';
 import '../models/setup_status.dart';
 import '../models/user_preferences.dart';
 import '../models/worker_status.dart';
@@ -75,6 +79,41 @@ abstract class CoreClient {
   @PUT('/api/v1/admin/modules')
   Future<List<ModuleInfo>> setModules({
     @Body() required ModulesInput body,
+  });
+
+  /// The service accounts of the active company with their keys.
+  @GET('/api/v1/admin/service-accounts')
+  Future<List<ServiceAccount>> listServiceAccounts();
+
+  /// Creates a service account: an identity for an external tool, with roles in this company and.
+  /// no way to sign in until it gets a key.
+  @POST('/api/v1/admin/service-accounts')
+  Future<ServiceAccount> createServiceAccount({
+    @Body() required ServiceAccountInput body,
+  });
+
+  /// Changes the name, roles and state of a service account. New roles count from the next.
+  /// request of its keys; a deactivated account no longer signs in.
+  @PUT('/api/v1/admin/service-accounts/{id}')
+  Future<ServiceAccount> updateServiceAccount({
+    @Path('id') required String id,
+    @Body() required ServiceAccountInput body,
+  });
+
+  /// Creates a key for a service account. The answer is the only time the key is shown; store.
+  /// it in the secret store of the tool. An account can have several valid keys, so a key is.
+  /// replaced by creating the next one, switching the tool over and revoking the old one.
+  @POST('/api/v1/admin/service-accounts/{id}/keys')
+  Future<AccessKeyCreated> createAccessKey({
+    @Path('id') required String id,
+    @Body() required AccessKeyInput body,
+  });
+
+  /// Revokes a key: it stops signing in at once. Revoking twice is not an error.
+  @DELETE('/api/v1/admin/service-accounts/{id}/keys/{key_id}')
+  Future<void> revokeAccessKey({
+    @Path('id') required String id,
+    @Path('key_id') required String keyId,
   });
 
   /// Replaces the company's texts of one domain and language (administrators).

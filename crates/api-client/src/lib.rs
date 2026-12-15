@@ -46,9 +46,10 @@ pub mod translations;
 pub mod vat;
 
 pub use admin::{
-    AdminUser, AdminUserCreate, AdminUserUpdate, CompanyLanguagesInput, CompanyLogoInfo,
-    CompanySettingsInput, LanguageInfo, ModuleInfo, ModulesInput, OidcSubjectInput, Outage,
-    RoleInfo, WorkerState, WorkerStatus,
+    AccessKeyCreated, AccessKeyInfo, AccessKeyInput, AdminUser, AdminUserCreate, AdminUserUpdate,
+    CompanyLanguagesInput, CompanyLogoInfo, CompanySettingsInput, LanguageInfo, ModuleInfo,
+    ModulesInput, OidcSubjectInput, Outage, RoleInfo, ServiceAccount, ServiceAccountInput,
+    WorkerState, WorkerStatus,
 };
 pub use attributes::{
     AttributeDefinition, AttributeDefinitionInput, BaselineItemType, DefinitionKind, SelectOption,

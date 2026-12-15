@@ -7493,6 +7493,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get userRoleFinance => 'Finanzas';
 
   @override
+  String get userRoleDeployer => 'Despliegue';
+
+  @override
   String get moduleFinance => 'Finanzas';
 
   @override
@@ -12766,6 +12769,86 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get translationsMissingOnly => 'Solo faltantes';
+
+  @override
+  String get adminServiceAccounts => 'Cuentas de servicio';
+
+  @override
+  String get saHelp =>
+      'Una cuenta de servicio es un acceso para una herramienta externa, no para una persona. Asígnele roles y una clave de acceso; la herramienta envía la clave con cada solicitud. Sean cuales sean sus roles, una cuenta de servicio no puede gestionar usuarios, claves de acceso ni el inicio de sesión.';
+
+  @override
+  String get saNew => 'Nueva cuenta de servicio';
+
+  @override
+  String get saEdit => 'Editar cuenta de servicio';
+
+  @override
+  String get saNone => 'Aún no hay cuentas de servicio.';
+
+  @override
+  String get saRolesHelp =>
+      'Asigne solo los roles que la herramienta necesita.';
+
+  @override
+  String get saActiveHelp =>
+      'Una cuenta desactivada no puede iniciar sesión; sus claves de acceso se conservan.';
+
+  @override
+  String get saNewKey => 'Nueva clave de acceso';
+
+  @override
+  String get saKeyLabel => '¿Para qué es?';
+
+  @override
+  String get saKeyDays => 'Válida durante (días, de 1 a 366)';
+
+  @override
+  String get saKeyCreate => 'Crear clave de acceso';
+
+  @override
+  String get saKeyShownOnce =>
+      'Copie la clave de acceso ahora y guárdela en el almacén de secretos de la herramienta. Solo se muestra esta vez.';
+
+  @override
+  String get saCopy => 'Copiar';
+
+  @override
+  String get saCopied => 'Copiado';
+
+  @override
+  String get saRevoke => 'Revocar';
+
+  @override
+  String get saRevokeConfirm =>
+      '¿Revocar esta clave de acceso? La herramienta que la usa ya no podrá iniciar sesión.';
+
+  @override
+  String get saNoKeys =>
+      'Sin claves de acceso: esta cuenta aún no puede iniciar sesión.';
+
+  @override
+  String saKeyExpires(String date) {
+    return 'caduca el $date';
+  }
+
+  @override
+  String saKeyExpired(String date) {
+    return 'caducó el $date';
+  }
+
+  @override
+  String saKeyRevoked(String date) {
+    return 'revocada el $date';
+  }
+
+  @override
+  String saKeyLastUsed(String date) {
+    return 'último uso el $date';
+  }
+
+  @override
+  String get saKeyNeverUsed => 'nunca usada';
 
   @override
   String get loginErrInsecure =>

@@ -277,6 +277,7 @@ async fn load_owner(
         company_id,
         roles: r.roles,
         disabled_modules: modules::effective_disabled(&r.company_disabled, &r.user_disabled),
+        machine: false,
     }))
 }
 

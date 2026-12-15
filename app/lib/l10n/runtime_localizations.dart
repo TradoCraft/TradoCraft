@@ -6945,6 +6945,9 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get userRoleFinance => _m('userRoleFinance', const {}) ?? this.base.userRoleFinance;
 
   @override
+  String get userRoleDeployer => _m('userRoleDeployer', const {}) ?? this.base.userRoleDeployer;
+
+  @override
   String get moduleFinance => _m('moduleFinance', const {}) ?? this.base.moduleFinance;
 
   @override
@@ -11601,6 +11604,76 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get translationsMissingOnly => _m('translationsMissingOnly', const {}) ?? this.base.translationsMissingOnly;
 
   @override
+  String get adminServiceAccounts => _m('adminServiceAccounts', const {}) ?? this.base.adminServiceAccounts;
+
+  @override
+  String get saHelp => _m('saHelp', const {}) ?? this.base.saHelp;
+
+  @override
+  String get saNew => _m('saNew', const {}) ?? this.base.saNew;
+
+  @override
+  String get saEdit => _m('saEdit', const {}) ?? this.base.saEdit;
+
+  @override
+  String get saNone => _m('saNone', const {}) ?? this.base.saNone;
+
+  @override
+  String get saRolesHelp => _m('saRolesHelp', const {}) ?? this.base.saRolesHelp;
+
+  @override
+  String get saActiveHelp => _m('saActiveHelp', const {}) ?? this.base.saActiveHelp;
+
+  @override
+  String get saNewKey => _m('saNewKey', const {}) ?? this.base.saNewKey;
+
+  @override
+  String get saKeyLabel => _m('saKeyLabel', const {}) ?? this.base.saKeyLabel;
+
+  @override
+  String get saKeyDays => _m('saKeyDays', const {}) ?? this.base.saKeyDays;
+
+  @override
+  String get saKeyCreate => _m('saKeyCreate', const {}) ?? this.base.saKeyCreate;
+
+  @override
+  String get saKeyShownOnce => _m('saKeyShownOnce', const {}) ?? this.base.saKeyShownOnce;
+
+  @override
+  String get saCopy => _m('saCopy', const {}) ?? this.base.saCopy;
+
+  @override
+  String get saCopied => _m('saCopied', const {}) ?? this.base.saCopied;
+
+  @override
+  String get saRevoke => _m('saRevoke', const {}) ?? this.base.saRevoke;
+
+  @override
+  String get saRevokeConfirm => _m('saRevokeConfirm', const {}) ?? this.base.saRevokeConfirm;
+
+  @override
+  String get saNoKeys => _m('saNoKeys', const {}) ?? this.base.saNoKeys;
+
+  @override
+  String saKeyExpires(String date) =>
+      _m('saKeyExpires', {'date': date}) ?? this.base.saKeyExpires(date);
+
+  @override
+  String saKeyExpired(String date) =>
+      _m('saKeyExpired', {'date': date}) ?? this.base.saKeyExpired(date);
+
+  @override
+  String saKeyRevoked(String date) =>
+      _m('saKeyRevoked', {'date': date}) ?? this.base.saKeyRevoked(date);
+
+  @override
+  String saKeyLastUsed(String date) =>
+      _m('saKeyLastUsed', {'date': date}) ?? this.base.saKeyLastUsed(date);
+
+  @override
+  String get saKeyNeverUsed => _m('saKeyNeverUsed', const {}) ?? this.base.saKeyNeverUsed;
+
+  @override
   String get loginErrInsecure => _m('loginErrInsecure', const {}) ?? this.base.loginErrInsecure;
 
   @override
@@ -13853,6 +13926,7 @@ const runtimeMessageKeys = <String>[
   'finSettingsHelp',
   'finCreateInvoice',
   'userRoleFinance',
+  'userRoleDeployer',
   'moduleFinance',
   'productionDivisionMembers',
   'productionDivisionNoMembers',
@@ -15345,6 +15419,28 @@ const runtimeMessageKeys = <String>[
   'translationsBadFile',
   'translationsBadKeys',
   'translationsMissingOnly',
+  'adminServiceAccounts',
+  'saHelp',
+  'saNew',
+  'saEdit',
+  'saNone',
+  'saRolesHelp',
+  'saActiveHelp',
+  'saNewKey',
+  'saKeyLabel',
+  'saKeyDays',
+  'saKeyCreate',
+  'saKeyShownOnce',
+  'saCopy',
+  'saCopied',
+  'saRevoke',
+  'saRevokeConfirm',
+  'saNoKeys',
+  'saKeyExpires',
+  'saKeyExpired',
+  'saKeyRevoked',
+  'saKeyLastUsed',
+  'saKeyNeverUsed',
   'loginErrInsecure',
   'portalSignOutNotForgotten',
   'portalSessionEnded',

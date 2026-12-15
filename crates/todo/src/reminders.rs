@@ -159,6 +159,7 @@ pub async fn send_due_reminders(db: &PgPool) -> AppResult<usize> {
                 &first.company_disabled,
                 &first.user_disabled,
             ),
+            machine: false,
         };
         // No to-do list for this person (role or module): nothing to remind, nothing to claim.
         if !user.can(Permission::TodoUse) {

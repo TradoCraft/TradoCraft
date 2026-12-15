@@ -479,7 +479,7 @@ impl Permission {
 
 /// The roles that exist. Roles are fixed in code (ADR 0004); the user administration picks from
 /// this list.
-pub const ROLES: [&str; 17] = [
+pub const ROLES: [&str; 18] = [
     "admin",
     "sales_manager",
     "sales",
@@ -500,17 +500,20 @@ pub const ROLES: [&str; 17] = [
     "repair_intake",
     // A service account for systems that push data in, e.g. a product configurator (ADR 0033).
     "integration",
+    // A service account that brings an installation's configuration in: packs, catalogue imports
+    // and configurator definitions (ADR 0114, 0115).
+    "deployer",
 ];
 
 /// Role → permission mapping. Kept in code (reviewed, tested) rather than data for now.
 pub fn role_grants(role: &str, p: Permission) -> bool {
     use Permission::*;
     // Everyone who works in the company has a to-do list, except the read-only viewer and the
-    // integration service account (ADR 0061).
+    // service accounts for machines (ADR 0061).
     if p == TodoUse {
         return ROLES
             .iter()
-            .any(|r| *r == role && !matches!(role, "viewer" | "integration"));
+            .any(|r| *r == role && !matches!(role, "viewer" | "integration" | "deployer"));
     }
     match role {
         "admin" => true,
@@ -786,6 +789,19 @@ pub fn role_grants(role: &str, p: Permission) -> bool {
             p,
             QuotationsImport | QuotationsRead | CustomersRead | ProductsRead
         ),
+        // A system account that deploys an integrator's configuration: it loads packs and runs
+        // imports of the product catalogue, and installs configurator definitions, including ones
+        // that read purchase prices (hence purchasing.read). No customers, documents, stock or
+        // sales prices, and nothing of the administration but the import screen's endpoints.
+        "deployer" => matches!(
+            p,
+            ImportsAdmin
+                | ProductsRead
+                | ProductsWrite
+                | ConfiguratorDesign
+                | ConfiguratorUse
+                | PurchasingRead
+        ),
         _ => false,
     }
 }
@@ -799,6 +815,9 @@ pub struct CurrentUser {
     pub roles: Vec<String>,
     /// Modules switched off for this user in this company (the company's plus their own).
     pub disabled_modules: Vec<Module>,
+    /// A service account signed in with an access key (ADR 0115), not a person. Whatever its
+    /// roles, it never administers users or sign-in: see [`CurrentUser::can`].
+    pub machine: bool,
 }
 
 impl CurrentUser {
@@ -813,6 +832,10 @@ impl CurrentUser {
     }
 
     pub fn can(&self, p: Permission) -> bool {
+        // A machine must not be able to create accounts or access keys, or change who may sign in.
+        if self.machine && matches!(p, Permission::UsersAdmin | Permission::IdentityAdmin) {
+            return false;
+        }
         self.disabling_module(p).is_none() && self.roles.iter().any(|r| role_grants(r, p))
     }
 
@@ -857,6 +880,7 @@ struct UserRow {
     email: String,
     display_name: String,
     oidc_subject: Option<String>,
+    is_service: bool,
 }
 
 #[derive(sqlx::FromRow)]
@@ -896,6 +920,7 @@ impl CurrentUser {
         user_id: Uuid,
         email: String,
         display_name: String,
+        machine: bool,
         membership: MembershipRow,
     ) -> Result<CurrentUser, AppError> {
         if !membership.active {
@@ -913,6 +938,7 @@ impl CurrentUser {
                 &membership.disabled_modules,
                 &membership.user_disabled_modules,
             ),
+            machine,
         })
     }
 
@@ -926,7 +952,7 @@ impl CurrentUser {
         company_id: Uuid,
     ) -> Result<CurrentUser, AppError> {
         let user: UserRow = sqlx::query_as(
-            "SELECT id, email, display_name, oidc_subject FROM core.users
+            "SELECT id, email, display_name, oidc_subject, is_service FROM core.users
              WHERE id = $1 AND active",
         )
         .bind(user_id)
@@ -934,7 +960,13 @@ impl CurrentUser {
         .await?
         .ok_or_else(|| AppError::Forbidden("the user no longer exists or is deactivated".into()))?;
         let membership = find_membership(db, user_id, Some(company_id)).await?;
-        CurrentUser::assemble(user.id, user.email, user.display_name, membership)
+        CurrentUser::assemble(
+            user.id,
+            user.email,
+            user.display_name,
+            user.is_service,
+            membership,
+        )
     }
 }
 
@@ -945,6 +977,22 @@ impl FromRequestParts<AppState> for CurrentUser {
         parts: &mut Parts,
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
+        let requested_company = match header(parts, COMPANY_HEADER) {
+            Some(v) => Some(
+                Uuid::parse_str(v)
+                    .map_err(|_| AppError::Validation("invalid X-Company-Id".into()))?,
+            ),
+            None => None,
+        };
+        // An access key of a service account (ADR 0115) works in every mode that has staff
+        // sign-in at all; the prefix tells it apart from a token of the identity provider.
+        if !matches!(state.auth.as_ref(), AuthConfig::Disabled)
+            && let Some(token) = header(parts, "authorization")
+                .and_then(|h| h.strip_prefix("Bearer "))
+                .filter(|t| t.starts_with(ACCESS_KEY_PREFIX))
+        {
+            return service_account(state, token, requested_company).await;
+        }
         let (user, oidc) = match state.auth.as_ref() {
             AuthConfig::Dev { default_email } => {
                 let email = header(parts, DEV_USER_HEADER)
@@ -964,15 +1012,14 @@ impl FromRequestParts<AppState> for CurrentUser {
             AuthConfig::Disabled => return Err(AppError::Unauthorized),
         };
 
-        let requested_company = match header(parts, COMPANY_HEADER) {
-            Some(v) => Some(
-                Uuid::parse_str(v)
-                    .map_err(|_| AppError::Validation("invalid X-Company-Id".into()))?,
-            ),
-            None => None,
-        };
         let membership = find_membership(&state.db, user.id, requested_company).await?;
-        let current = CurrentUser::assemble(user.id, user.email, user.display_name, membership)?;
+        let current = CurrentUser::assemble(
+            user.id,
+            user.email,
+            user.display_name,
+            user.is_service,
+            membership,
+        )?;
         if let Some((policy, claims, binding)) = oidc {
             policy.require(&current.roles, &claims)?;
             if let Some(subject) = binding {
@@ -1016,6 +1063,65 @@ pub async fn token_user_id(state: &AppState, token: &str) -> Result<Option<Uuid>
     }
 }
 
+/// The first characters of every access key of a service account.
+pub const ACCESS_KEY_PREFIX: &str = "tcs_";
+
+/// What is stored of an access key.
+pub fn hash_access_key(key: &str) -> Vec<u8> {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(key.as_bytes()).to_vec()
+}
+
+/// The service account behind an access key (ADR 0115). The key decides the company; an
+/// `X-Company-Id` naming another one is refused. 401 for a key that is unknown, revoked or
+/// expired, or whose account is gone; 403 when the account is deactivated in the company.
+async fn service_account(
+    state: &AppState,
+    key: &str,
+    requested_company: Option<Uuid>,
+) -> Result<CurrentUser, AppError> {
+    let found: Option<(Uuid, Uuid, Uuid)> = sqlx::query_as(
+        "SELECT id, user_id, company_id FROM core.access_keys
+         WHERE key_hash = $1 AND revoked_at IS NULL AND expires_at > now()",
+    )
+    .bind(hash_access_key(key))
+    .fetch_optional(&state.db)
+    .await?;
+    let (key_id, user_id, company_id) = found.ok_or(AppError::Unauthorized)?;
+    if requested_company.is_some_and(|c| c != company_id) {
+        return Err(AppError::Forbidden(
+            "this key belongs to another company".into(),
+        ));
+    }
+    let user: UserRow = sqlx::query_as(
+        "SELECT id, email, display_name, oidc_subject, is_service FROM core.users
+         WHERE id = $1 AND active AND is_service",
+    )
+    .bind(user_id)
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or(AppError::Unauthorized)?;
+    let membership = find_membership(&state.db, user.id, Some(company_id)).await?;
+    let current = CurrentUser::assemble(
+        user.id,
+        user.email,
+        user.display_name,
+        user.is_service,
+        membership,
+    )?;
+    // Good enough to see whether a key is still in use; not a write per request.
+    sqlx::query(
+        "UPDATE core.access_keys SET last_used_at = now()
+         WHERE id = $1 AND company_id = $2
+           AND (last_used_at IS NULL OR last_used_at < now() - interval '1 minute')",
+    )
+    .bind(key_id)
+    .bind(company_id)
+    .execute(&state.db)
+    .await?;
+    Ok(current)
+}
+
 fn header<'a>(parts: &'a Parts, name: &str) -> Option<&'a str> {
     parts
         .headers
@@ -1027,8 +1133,8 @@ fn header<'a>(parts: &'a Parts, name: &str) -> Option<&'a str> {
 
 async fn find_user_by_email(state: &AppState, email: &str) -> Result<Option<UserRow>, AppError> {
     Ok(sqlx::query_as(
-        "SELECT id, email, display_name, oidc_subject FROM core.users
-         WHERE lower(email) = lower($1) AND active",
+        "SELECT id, email, display_name, oidc_subject, is_service FROM core.users
+         WHERE lower(email) = lower($1) AND active AND NOT is_service",
     )
     .bind(email)
     .fetch_optional(&state.db)
@@ -1086,7 +1192,7 @@ async fn decide(
 ) -> Result<Decision, AppError> {
     let subject = stored_subject(cfg, &claims.sub);
     let by_subject: Option<UserRow> = sqlx::query_as(
-        "SELECT id, email, display_name, oidc_subject FROM core.users WHERE oidc_subject = $1 AND active",
+        "SELECT id, email, display_name, oidc_subject, is_service FROM core.users WHERE oidc_subject = $1 AND active AND NOT is_service",
     )
     .bind(&subject)
     .fetch_optional(&state.db)
@@ -1543,7 +1649,7 @@ mod tests {
         }
         for r in ROLES
             .iter()
-            .filter(|r| !["admin", "product_manager", "sales_manager"].contains(r))
+            .filter(|r| !["admin", "product_manager", "sales_manager", "deployer"].contains(r))
         {
             assert!(!role_grants(r, Permission::ConfiguratorDesign), "{r}");
         }
@@ -1682,11 +1788,11 @@ mod tests {
     }
 
     #[test]
-    fn everyone_but_the_viewer_and_the_integration_account_has_a_to_do_list() {
+    fn everyone_but_the_viewer_and_the_machine_accounts_has_a_to_do_list() {
         for r in ROLES {
             assert_eq!(
                 role_grants(r, Permission::TodoUse),
-                !matches!(r, "viewer" | "integration"),
+                !matches!(r, "viewer" | "integration" | "deployer"),
                 "{r}"
             );
         }
@@ -1695,15 +1801,35 @@ mod tests {
     }
 
     #[test]
-    fn only_admins_administer_imports() {
+    fn only_admins_and_the_deployer_administer_imports() {
         for r in ROLES {
             assert_eq!(
                 role_grants(r, Permission::ImportsAdmin),
-                r == "admin",
+                matches!(r, "admin" | "deployer"),
                 "{r}"
             );
         }
         assert_eq!(Permission::ImportsAdmin.as_str(), "imports.admin");
+    }
+
+    #[test]
+    fn the_deployer_brings_configuration_in_and_nothing_else() {
+        let granted: Vec<&str> = Permission::ALL
+            .into_iter()
+            .filter(|p| role_grants("deployer", *p))
+            .map(Permission::as_str)
+            .collect();
+        assert_eq!(
+            granted,
+            [
+                "products.read",
+                "products.write",
+                "purchasing.read",
+                "configurator.design",
+                "configurator.use",
+                "imports.admin",
+            ]
+        );
     }
 
     #[test]
@@ -1733,6 +1859,7 @@ mod tests {
             company_id: Uuid::nil(),
             roles: roles.iter().map(|r| r.to_string()).collect(),
             disabled_modules: disabled.to_vec(),
+            machine: false,
         }
     }
 

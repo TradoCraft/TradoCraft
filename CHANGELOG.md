@@ -50,6 +50,15 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   loaded again and again. A load is all or nothing; `dry_run=true` reports what it would do for every item.
   Configurators are installed as the active revision, and one with a draft is refused. `GET /packs` lists
   the loaded packs with their version. Needs `imports.admin` and the permissions of the parts.
+- Machine sign-in (ADR 0115): an administrator creates service accounts with roles and gives them access
+  keys (`/admin/service-accounts`, section *Service accounts* under Administration in the app and the web UI). A tool sends
+  `Authorization: Bearer tcs_…` and acts as that account in its company; the audit trail names the account.
+  Access keys are stored as a hash, shown once, expire after 1 to 366 days and can be revoked. Whatever its
+  roles, a service account cannot administer users, access keys or identity providers.
+- Role `deployer` for service accounts that bring configuration in: it loads packs, imports the product
+  catalogue and installs configurators (`imports.admin`, `products.read`, `products.write`,
+  `configurator.design`, `configurator.use`, `purchasing.read`) and has no access to customers, sales,
+  stock or the administration. Loading a pack no longer needs an account with the Administrator role.
 - An import entity can have optional key columns: part of a record's identity, but not required in a file.
 
 ### Changed

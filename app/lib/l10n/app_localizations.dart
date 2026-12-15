@@ -13422,6 +13422,12 @@ abstract class AppLocalizations {
   /// **'Finance'**
   String get userRoleFinance;
 
+  /// No description provided for @userRoleDeployer.
+  ///
+  /// In en, this message translates to:
+  /// **'Deployer'**
+  String get userRoleDeployer;
+
   /// No description provided for @moduleFinance.
   ///
   /// In en, this message translates to:
@@ -22379,6 +22385,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Missing only'**
   String get translationsMissingOnly;
+
+  /// No description provided for @adminServiceAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Service accounts'**
+  String get adminServiceAccounts;
+
+  /// No description provided for @saHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A service account is a sign-in for an external tool, not for a person. Give it roles and an access key; the tool sends the key with every request. Whatever its roles, a service account cannot manage users, access keys or sign-in.'**
+  String get saHelp;
+
+  /// No description provided for @saNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New service account'**
+  String get saNew;
+
+  /// No description provided for @saEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit service account'**
+  String get saEdit;
+
+  /// No description provided for @saNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No service accounts yet.'**
+  String get saNone;
+
+  /// No description provided for @saRolesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Give only the roles the tool needs.'**
+  String get saRolesHelp;
+
+  /// No description provided for @saActiveHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A deactivated account cannot sign in; its access keys are kept.'**
+  String get saActiveHelp;
+
+  /// No description provided for @saNewKey.
+  ///
+  /// In en, this message translates to:
+  /// **'New access key'**
+  String get saNewKey;
+
+  /// No description provided for @saKeyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What is it for?'**
+  String get saKeyLabel;
+
+  /// No description provided for @saKeyDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid for (days, 1 to 366)'**
+  String get saKeyDays;
+
+  /// No description provided for @saKeyCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create access key'**
+  String get saKeyCreate;
+
+  /// No description provided for @saKeyShownOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the access key now and store it in the tool\'s secret store. It is shown only this once.'**
+  String get saKeyShownOnce;
+
+  /// No description provided for @saCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get saCopy;
+
+  /// No description provided for @saCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get saCopied;
+
+  /// No description provided for @saRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke'**
+  String get saRevoke;
+
+  /// No description provided for @saRevokeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke this access key? The tool that uses it can no longer sign in.'**
+  String get saRevokeConfirm;
+
+  /// No description provided for @saNoKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'No access keys: this account cannot sign in yet.'**
+  String get saNoKeys;
+
+  /// No description provided for @saKeyExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'expires {date}'**
+  String saKeyExpires(String date);
+
+  /// No description provided for @saKeyExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'expired {date}'**
+  String saKeyExpired(String date);
+
+  /// No description provided for @saKeyRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'revoked {date}'**
+  String saKeyRevoked(String date);
+
+  /// No description provided for @saKeyLastUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'last used {date}'**
+  String saKeyLastUsed(String date);
+
+  /// No description provided for @saKeyNeverUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'never used'**
+  String get saKeyNeverUsed;
 
   /// No description provided for @loginErrInsecure.
   ///

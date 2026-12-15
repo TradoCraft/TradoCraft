@@ -4447,6 +4447,7 @@ dependencies = [
  "jsonwebtoken",
  "png",
  "quick-xml",
+ "rand 0.10.5",
  "reqwest",
  "rust_decimal",
  "rust_decimal_macros",

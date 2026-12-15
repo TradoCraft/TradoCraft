@@ -7463,6 +7463,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get userRoleFinance => 'Finance';
 
   @override
+  String get userRoleDeployer => 'Deployer';
+
+  @override
   String get moduleFinance => 'Finance';
 
   @override
@@ -12701,6 +12704,84 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get translationsMissingOnly => 'Missing only';
+
+  @override
+  String get adminServiceAccounts => 'Service accounts';
+
+  @override
+  String get saHelp =>
+      'A service account is a sign-in for an external tool, not for a person. Give it roles and an access key; the tool sends the key with every request. Whatever its roles, a service account cannot manage users, access keys or sign-in.';
+
+  @override
+  String get saNew => 'New service account';
+
+  @override
+  String get saEdit => 'Edit service account';
+
+  @override
+  String get saNone => 'No service accounts yet.';
+
+  @override
+  String get saRolesHelp => 'Give only the roles the tool needs.';
+
+  @override
+  String get saActiveHelp =>
+      'A deactivated account cannot sign in; its access keys are kept.';
+
+  @override
+  String get saNewKey => 'New access key';
+
+  @override
+  String get saKeyLabel => 'What is it for?';
+
+  @override
+  String get saKeyDays => 'Valid for (days, 1 to 366)';
+
+  @override
+  String get saKeyCreate => 'Create access key';
+
+  @override
+  String get saKeyShownOnce =>
+      'Copy the access key now and store it in the tool\'s secret store. It is shown only this once.';
+
+  @override
+  String get saCopy => 'Copy';
+
+  @override
+  String get saCopied => 'Copied';
+
+  @override
+  String get saRevoke => 'Revoke';
+
+  @override
+  String get saRevokeConfirm =>
+      'Revoke this access key? The tool that uses it can no longer sign in.';
+
+  @override
+  String get saNoKeys => 'No access keys: this account cannot sign in yet.';
+
+  @override
+  String saKeyExpires(String date) {
+    return 'expires $date';
+  }
+
+  @override
+  String saKeyExpired(String date) {
+    return 'expired $date';
+  }
+
+  @override
+  String saKeyRevoked(String date) {
+    return 'revoked $date';
+  }
+
+  @override
+  String saKeyLastUsed(String date) {
+    return 'last used $date';
+  }
+
+  @override
+  String get saKeyNeverUsed => 'never used';
 
   @override
   String get loginErrInsecure =>

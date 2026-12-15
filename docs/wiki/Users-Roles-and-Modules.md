@@ -22,8 +22,8 @@ In the Flutter app: Administration, tabs **Users** and **Modules**.
 
 ## Roles that exist
 
-The user editor lists these. In the web app the first thirteen have friendly names; the last four
-(marked *) are shown by their code. The same applies to the modules Purchasing, Configurator and
+The user editor lists these. Most have friendly names; the four marked * are shown by their
+code. The same applies to the modules Purchasing, Configurator and
 Reports in the module lists: the web app shows their codes (`purchasing`, `configurator`, `reports`).
 
 | Role (code) | Meant for |
@@ -45,6 +45,7 @@ Reports in the module lists: the web app shows their codes (`purchasing`, `confi
 | Goods in (`goods_in`) * | The receiving dock: registers and photographs incoming parcels. |
 | Repair intake (`repair_intake`) * | Opens parcels, matches announced repairs, routes repairs to departments. |
 | Integration (`integration`) * | A service account for another system that pushes in configured quotations. It cannot edit quotations by hand. |
+| Deployer (`deployer`) | A service account that brings configuration in: loads packs, imports the product catalogue, installs configurators. No customers, sales, stock or administration. |
 
 Permissions are checked in code; the exact mapping is `role_grants` in
 [`crates/core/src/auth.rs`](https://github.com/TradoCraft/TradoCraft/blob/main/crates/core/src/auth.rs)
@@ -52,7 +53,7 @@ Permissions are checked in code; the exact mapping is `role_grants` in
 [ADR 0028](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0028-modules-and-user-admin.md)).
 Hovering a role in the editor shows how many permissions it grants.
 
-Every role except Viewer and Integration also has the to-do list.
+Every role except Viewer, Integration and Deployer also has the to-do list.
 
 ## Add a user
 
@@ -112,6 +113,28 @@ provider rules are set in **Admin**, **Identity providers**; see [[Sign-in-and-M
 
 Deactivation is per company: the person's account at the identity provider and their other companies
 are not touched. The server refuses deactivating yourself or the last active administrator.
+
+## Service accounts
+
+A service account is a sign-in for a tool, not for a person: a script that loads a pack, a nightly import, a program that sends in quotations. It has a name and roles, and it signs in with an access key instead of the identity provider. An access key is a long random password for a program. What the tool does appears in the audit trail under the name of the account.
+
+1. Open **Administration → Service accounts** (in the app or the web interface) and choose **New service account**.
+2. Give it a name that says what it is for and only the roles the tool needs. For a tool that loads packs or imports the product catalogue that is **Deployer**; for a system that sends in configured quotations, `integration`.
+3. Choose **New access key**, say what the key is for and how many days it is valid (1 to 366).
+4. Copy the access key and put it in the secret store of the tool. It is shown only this once.
+
+The tool sends the access key with every request:
+
+```bash
+curl -sS "$API/api/v1/me" -H "Authorization: Bearer $ACCESS_KEY"
+```
+
+- An access key works only in the company in which the account was made.
+- To replace an access key, create a new one, change the tool, then **Revoke** the old one. An account can have five valid access keys.
+- **Revoke** stops an access key at once. Deactivating the account stops all its access keys and keeps them.
+- Each access key shows when it was last used.
+- Whatever its roles, a service account cannot manage users, service accounts, access keys or identity providers.
+- The second-factor rule for roles does not apply to an access key. Treat it like a password: never in a repository or an e-mail, and only over HTTPS.
 
 ## Switch modules on and off for the company
 

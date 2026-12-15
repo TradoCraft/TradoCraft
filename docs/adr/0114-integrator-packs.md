@@ -1,7 +1,8 @@
 # 0114 — Integrator packs
 
 **Status:** Accepted and implemented (item 3 of what
-[ADR 0112](0112-supplier-catalogues.md) left open; machine sign-in is still open)
+[ADR 0112](0112-supplier-catalogues.md) left open; machine sign-in is
+[ADR 0115](0115-service-accounts-and-access-keys.md))
 
 **Context.** What makes an installation specific is data, not code: attribute definitions
 (ADR 0068), product families, saved import mappings (ADR 0067) and configurator definitions
@@ -77,7 +78,8 @@ integrator's configuration; it has to offer one way to load it.
 
 7. **Permissions.** Loading needs `imports.admin`, plus what the parts need: `products.write`
    for families and attribute definitions, `configurator.design` for configurators, and
-   `purchasing.read` for a definition that reads purchase prices (ADR 0112, section 4).
+   `purchasing.read` for a definition that reads purchase prices (ADR 0112, section 4). The role
+   `deployer` ([ADR 0115](0115-service-accounts-and-access-keys.md)) has exactly these.
 
 8. **What was loaded.** `core.loaded_packs` keeps one row per company and pack code: name,
    version, the counts of the last load, who and when. `GET /packs` lists them. Every load that
@@ -96,8 +98,9 @@ integrator's configuration; it has to offer one way to load it.
 
 **Not decided here.**
 
-1. Machine sign-in for external tools: a pack is loaded with the token of a signed-in user who
-   has the permissions above.
+1. Machine sign-in for external tools. Decided in
+   [ADR 0115](0115-service-accounts-and-access-keys.md): a pack is loaded with the access key of a
+   service account that has the permissions above.
 2. More kinds of items in a pack. Candidates are price zones and their markups (ADR 0112,
    section 6), baseline item types and match rules (ADR 0068), and document templates. Each
    needs a natural key and an upsert in its own module; the format has room for more sections.

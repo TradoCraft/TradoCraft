@@ -32,6 +32,9 @@ export 'clients/todo_client.dart';
 // Data classes
 export 'models/absence.dart';
 export 'models/absence_input.dart';
+export 'models/access_key_created.dart';
+export 'models/access_key_info.dart';
+export 'models/access_key_input.dart';
 export 'models/activity.dart';
 export 'models/activity_done_input.dart';
 export 'models/activity_input.dart';
@@ -631,6 +634,8 @@ export 'models/serial_unit_detail.dart';
 export 'models/serial_unit_input.dart';
 export 'models/serial_unit_page.dart';
 export 'models/serial_unit_ref.dart';
+export 'models/service_account.dart';
+export 'models/service_account_input.dart';
 export 'models/session_input.dart';
 export 'models/set_supplier_product_input.dart';
 export 'models/settings.dart';
