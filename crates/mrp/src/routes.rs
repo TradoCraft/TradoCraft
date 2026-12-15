@@ -356,8 +356,8 @@ async fn convert_proposal(
         let supplier = input.supplier_id.or(p.supplier_id).ok_or_else(|| {
             AppError::Validation("the product has no preferred supplier: choose one".into())
         })?;
-        let price: Option<(Decimal, String, String)> = sqlx::query_as(
-            "SELECT unit_price, supplier_product_code, currency FROM purchasing.supplier_products
+        let terms: Option<(String, String)> = sqlx::query_as(
+            "SELECT supplier_product_code, currency FROM purchasing.supplier_products
              WHERE company_id = $1 AND supplier_id = $2 AND product_id = $3",
         )
         .bind(user.company_id)
@@ -365,12 +365,22 @@ async fn convert_proposal(
         .bind(p.product_id)
         .fetch_optional(&mut *tx)
         .await?;
-        // The order is in the currency the price is in: the supplier product's own currency, or
-        // the company's for the standard cost. The supplier's default currency only applies to
-        // orders typed in by a buyer.
-        let (unit_price, currency) = match &price {
-            Some((price, _, currency)) => (*price, currency.clone()),
-            None => (
+        // The supplier's price for this quantity today, after its discount (ADR 0112); without
+        // one, the standard cost. The order is in the currency the price is in: the supplier
+        // product's own currency, or the company's for the standard cost. The supplier's
+        // default currency only applies to orders typed in by a buyer.
+        let quote = tradocraft_purchasing::supplier_prices::quote(
+            &mut tx,
+            user.company_id,
+            supplier,
+            p.product_id,
+            Some(p.quantity),
+            tradocraft_core::today(),
+        )
+        .await?;
+        let (unit_price, currency) = match (quote, &terms) {
+            (Some(quote), Some((_, currency))) => (quote.net, currency.clone()),
+            _ => (
                 sqlx::query_scalar::<_, Option<Decimal>>(
                     "SELECT standard_cost FROM products.products WHERE id = $1",
                 )
@@ -397,7 +407,7 @@ async fn convert_proposal(
                 notes: Some(note),
                 lines: vec![tradocraft_purchasing::orders::NewPoLineInput {
                     product_id: p.product_id,
-                    supplier_product_code: price.map(|(_, c, _)| c).filter(|c| !c.is_empty()),
+                    supplier_product_code: terms.map(|(c, _)| c).filter(|c| !c.is_empty()),
                     description: None,
                     quantity: p.quantity,
                     unit_price,

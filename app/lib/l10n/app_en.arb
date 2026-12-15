@@ -3310,6 +3310,8 @@
   "cfgbRangeKeyHelp": "The lookup key carrying the value",
   "cfgbRangeMax": "Maximum column",
   "cfgbRangeMin": "Minimum column",
+  "cfgbPurchasePrices": "Read purchase prices",
+  "cfgbPurchasePricesHelp": "Formulas can read list_price, net_price and currency of a product's supply record. Everyone who uses this configurator then sees values computed from purchase prices; saving and activating needs the right to read purchasing.",
   "cfgbRawJson": "Definition as JSON",
   "cfgbRemoveColumn": "Remove column",
   "cfgbRemoveItemTable": "Remove item table",
@@ -3778,6 +3780,88 @@
   "purchMoq": "Min. order qty",
   "purchLeadTimeDays": "Lead time (days)",
   "purchPreferred": "Preferred supplier",
+  "purchOrderMultiple": "Order multiple",
+  "purchSupplierLink": "Link to the supplier's page",
+  "purchLinkInvalid": "The link must start with https://",
+  "purchPriceOnRequest": "Price on request",
+  "purchPriceIndicative": "Indicative price",
+  "purchNonDiscountable": "Supplier discount does not apply",
+  "purchListPriceHint": "Starts today when changed; empty keeps the prices",
+  "purchPriceSets": "Prices by date",
+  "purchPriceSetsTitle": "Prices of {code}",
+  "@purchPriceSetsTitle": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "purchPriceSetsHelp": "The prices that start on a date replace the earlier ones entirely. Prices in effect cannot be changed; add new prices from today or later.",
+  "purchNoPriceSets": "No list prices yet.",
+  "zmOpen": "Supplier markups",
+  "zmTitle": "Prices from supplier catalogues: {zone}",
+  "@zmTitle": {"placeholders": {"zone": {"type": "String"}}},
+  "zmHelp": "The percentage added to the net price of each product's preferred supplier. The most specific markup counts: a product family at a supplier, a product family, a supplier, then the markup for every supplier. Prices change only when a proposal is stored.",
+  "zmDefault": "Markup for every supplier (%)",
+  "zmDefaultHelp": "Empty: only the suppliers below are used.",
+  "zmMarkup": "Markup (%)",
+  "zmAddSupplier": "Add a supplier",
+  "zmSave": "Save markups",
+  "zmSaved": "Markups saved. No price changes until a proposal is stored.",
+  "zmPickSupplier": "Choose a supplier for every markup.",
+  "zmPercentInvalid": "A markup is a percentage above -100 and at most 10000.",
+  "zmDuplicateSupplier": "A supplier can have only one markup.",
+  "zmShowProposal": "Show proposal",
+  "zmProposalHeader": "From {date}, rounded to {step}",
+  "@zmProposalHeader": {"placeholders": {"date": {"type": "String"}, "step": {"type": "String"}}},
+  "zmNoLines": "No product with a preferred supplier has a markup in this zone.",
+  "zmNetPrice": "Net price",
+  "zmCurrent": "Current",
+  "zmProposed": "Proposed",
+  "zmIndicative": "indicative",
+  "zmIncludeIndicative": "Also use indicative supplier prices",
+  "zmStore": "Store {count} zone prices",
+  "@zmStore": {"placeholders": {"count": {"type": "int"}}},
+  "zmStored": "{written} zone prices stored from {date}; {skipped} left as they are.",
+  "@zmStored": {"placeholders": {"written": {"type": "int"}, "date": {"type": "String"}, "skipped": {"type": "int"}}},
+  "zmStatusNew": "New",
+  "zmStatusChange": "Change",
+  "zmStatusUnchanged": "Unchanged",
+  "zmStatusFixed": "A price already started on this date",
+  "zmStatusPriceOnRequest": "Price on request",
+  "zmStatusNoPrice": "No supplier price",
+  "zmStatusCurrency": "Other currency",
+  "zmFamily": "Product family",
+  "zmEverySupplier": "Every supplier",
+  "zmAddFamily": "Add a product family",
+  "zmPickFamily": "Choose a product family for every family markup.",
+  "zmDuplicateFamily": "A product family can have only one markup per supplier.",
+  "purchPriceSetFrom": "From {date}",
+  "@purchPriceSetFrom": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "purchPriceInEffect": "In effect",
+  "purchPricePlanned": "Planned",
+  "purchPriceEarlier": "Earlier",
+  "purchNewPriceSet": "New prices from a date",
+  "purchPricesStartOn": "Prices start on",
+  "purchFromQuantity": "From quantity",
+  "purchAddBreak": "Add a quantity break",
+  "purchPickStartDate": "Choose the date the prices start.",
+  "purchBreakInvalid": "Enter a quantity above zero and a price in each row.",
+  "purchBreakDuplicate": "A quantity is listed twice.",
+  "purchDeletePriceSetConfirm": "Delete the planned prices from {date}?",
+  "@purchDeletePriceSetConfirm": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "purchRemoveProductConfirm": "Remove {code} from this price list?",
   "@purchRemoveProductConfirm": {
     "placeholders": {

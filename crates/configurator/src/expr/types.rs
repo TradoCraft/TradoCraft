@@ -110,6 +110,10 @@ pub trait TypeEnv {
     fn closed(&self) -> bool {
         true
     }
+    /// Whether the supply records of products carry purchase prices (ADR 0112).
+    fn purchase_prices(&self) -> bool {
+        false
+    }
 }
 
 /// An environment that knows nothing and accepts every name as `any`.
@@ -125,10 +129,38 @@ impl TypeEnv for OpenEnv {
     fn closed(&self) -> bool {
         false
     }
+    fn purchase_prices(&self) -> bool {
+        true
+    }
 }
 
-pub fn product_type() -> Type {
+/// The fields of a supply record that only a definition with `catalog.purchase_prices` reads.
+pub const PRICE_FIELDS: [&str; 3] = ["list_price", "net_price", "currency"];
+
+/// A product's `supply` record: the terms of one supplier (ADR 0112).
+pub fn supply_type(purchase_prices: bool) -> Type {
     let mut m = BTreeMap::new();
+    m.insert("supplier".into(), Type::Str);
+    m.insert("supplier_code".into(), Type::Str);
+    m.insert("lead_time_days".into(), Type::Int);
+    m.insert("moq".into(), Type::Dec);
+    m.insert("order_multiple".into(), Type::Dec);
+    m.insert("price_on_request".into(), Type::Bool);
+    m.insert("price_is_indicative".into(), Type::Bool);
+    m.insert("non_discountable".into(), Type::Bool);
+    if purchase_prices {
+        m.insert("list_price".into(), Type::Dec);
+        m.insert("net_price".into(), Type::Dec);
+        m.insert("currency".into(), Type::Str);
+    }
+    Type::Record(Some(m))
+}
+
+pub fn product_type(purchase_prices: bool) -> Type {
+    let supply = supply_type(purchase_prices);
+    let mut m = BTreeMap::new();
+    m.insert("suppliers".into(), Type::List(Box::new(supply.clone())));
+    m.insert("supply".into(), supply);
     m.insert("code".into(), Type::Str);
     m.insert("name".into(), Type::Str);
     m.insert("family".into(), Type::Str);
@@ -249,6 +281,18 @@ impl Checker<'_> {
                 match t {
                     Type::Record(Some(fields)) => match fields.get(f) {
                         Some(t) => t.clone(),
+                        None if PRICE_FIELDS.contains(&f.as_str())
+                            && fields.contains_key("supplier_code") =>
+                        {
+                            self.error(
+                                format!(
+                                    "{f} is a purchase price: the definition must set \
+                                     catalog.purchase_prices to read it"
+                                ),
+                                e,
+                            );
+                            Type::Any
+                        }
                         None => {
                             let known: Vec<&str> = fields.keys().map(String::as_str).collect();
                             self.error(format!("no field {f} (known: {})", known.join(", ")), e);
@@ -616,7 +660,7 @@ impl Checker<'_> {
                 need_num(self, 1);
                 Type::List(Box::new(Type::List(Box::new(types[0].elem()))))
             }
-            "product" => product_type(),
+            "product" => product_type(self.env.purchase_prices()),
             _ => Type::Any,
         }
     }

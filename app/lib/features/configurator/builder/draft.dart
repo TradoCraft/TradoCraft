@@ -170,6 +170,19 @@ class DefinitionDraft {
   List<Json> validations() => jsonList(json, 'validations');
   List<Json> sections() => jsonList(json, 'sections');
 
+  /// Whether the supply records of products carry purchase prices (`catalog.purchase_prices`).
+  bool get purchasePrices => asJson(json['catalog'])['purchase_prices'] == true;
+
+  set purchasePrices(bool on) {
+    final catalog = <String, Object?>{...asJson(json['catalog'])};
+    if (on) {
+      catalog['purchase_prices'] = true;
+    } else {
+      catalog.remove('purchase_prices');
+    }
+    setProp(json, 'catalog', catalog);
+  }
+
   /// Scopes in display order: project, group, then the item tables.
   List<ScopeSel> scopes() => [
     const ScopeSel.project(),
@@ -331,6 +344,35 @@ class NameHint {
   final String kind;
   final String detail;
 }
+
+/// The fields of a product record (`product(code)`, or `p` in a product filter).
+const productFields = [
+  NameHint('code', 'field', 'text'),
+  NameHint('name', 'field', 'text'),
+  NameHint('family', 'field', 'text'),
+  NameHint('unit', 'field', 'text'),
+  NameHint('active', 'field', 'boolean'),
+  NameHint('attributes', 'field', 'record'),
+  NameHint('supply', 'field', 'record'),
+  NameHint('suppliers', 'field', 'list'),
+];
+
+/// The fields of a product's `supply` record; the prices only for a definition that reads them.
+List<NameHint> supplyFields({required bool purchasePrices}) => [
+  const NameHint('supplier', 'field', 'text'),
+  const NameHint('supplier_code', 'field', 'text'),
+  const NameHint('lead_time_days', 'field', 'integer'),
+  const NameHint('moq', 'field', 'decimal'),
+  const NameHint('order_multiple', 'field', 'decimal'),
+  const NameHint('price_on_request', 'field', 'boolean'),
+  const NameHint('price_is_indicative', 'field', 'boolean'),
+  const NameHint('non_discountable', 'field', 'boolean'),
+  if (purchasePrices) ...const [
+    NameHint('list_price', 'field', 'decimal'),
+    NameHint('net_price', 'field', 'decimal'),
+    NameHint('currency', 'field', 'text'),
+  ],
+];
 
 // ---------------------------------------------------------------------------------------------
 // Editor locations (JSON paths of server errors)

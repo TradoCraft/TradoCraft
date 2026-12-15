@@ -30,6 +30,9 @@ pub struct Supplier {
     pub active: bool,
     #[serde(default)]
     pub notes: String,
+    /// The discount the company receives on this supplier's list prices.
+    #[serde(default)]
+    pub discount_percent: Decimal,
     #[serde(default)]
     pub order_weekdays: Vec<i32>,
     pub created_at: DateTime<Utc>,
@@ -61,6 +64,8 @@ pub struct SupplierInput {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notes: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub discount_percent: Option<Decimal>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub order_weekdays: Option<Vec<i32>>,
 }
 
@@ -87,6 +92,7 @@ impl Default for SupplierInput {
             payment_terms_days: None,
             tax_id: None,
             notes: None,
+            discount_percent: None,
             order_weekdays: None,
         }
     }
@@ -120,6 +126,8 @@ pub struct UpdateSupplierInput {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notes: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub discount_percent: Option<Decimal>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub order_weekdays: Option<Vec<i32>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expected_version: Option<i64>,
@@ -143,6 +151,7 @@ impl UpdateSupplierInput {
             tax_id: Some(supplier.tax_id.clone()),
             active: Some(supplier.active),
             notes: Some(supplier.notes.clone()),
+            discount_percent: Some(supplier.discount_percent),
             order_weekdays: (!supplier.order_weekdays.is_empty())
                 .then(|| supplier.order_weekdays.clone()),
             expected_version: Some(supplier.version),
@@ -189,10 +198,25 @@ pub struct SupplierProduct {
     #[serde(default)]
     pub supplier_product_name: String,
     pub currency: String,
-    pub unit_price: Decimal,
+    /// The list price in effect today at the minimum order quantity; None when there is none.
+    #[serde(default)]
+    pub unit_price: Option<Decimal>,
+    /// `unit_price` less the supplier's discount.
+    #[serde(default)]
+    pub net_unit_price: Option<Decimal>,
     pub moq: Decimal,
+    #[serde(default)]
+    pub order_multiple: Option<Decimal>,
     pub lead_time_days: i32,
     pub is_preferred: bool,
+    #[serde(default)]
+    pub price_on_request: bool,
+    #[serde(default)]
+    pub price_is_indicative: bool,
+    #[serde(default)]
+    pub non_discountable: bool,
+    #[serde(default)]
+    pub url: String,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
@@ -200,7 +224,7 @@ pub struct SupplierProduct {
 /// Payload to create or replace a supplier price list entry via
 /// `POST /api/v1/suppliers/{id}/products/{product_id}`
 /// (OpenAPI schema `SetSupplierProductInput`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SupplierProductInput {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub supplier_product_code: Option<String>,
@@ -208,31 +232,58 @@ pub struct SupplierProductInput {
     pub supplier_product_name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub currency: Option<String>,
-    pub unit_price: Decimal,
+    /// A list price at the minimum order quantity; when it differs from the price in effect it
+    /// starts today. None leaves the prices alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit_price: Option<Decimal>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub moq: Option<Decimal>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lead_time_days: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_preferred: Option<bool>,
+    /// Zero removes the order multiple; None keeps it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub order_multiple: Option<Decimal>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub price_on_request: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub price_is_indicative: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub non_discountable: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+}
+
+/// One price of a set: from `min_quantity` up, a unit costs `unit_price`
+/// (OpenAPI schema `PriceBreak`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PriceBreak {
+    pub min_quantity: Decimal,
+    pub unit_price: Decimal,
+}
+
+/// The list prices of a supplier product that start on one date (OpenAPI schema `PriceSet`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PriceSet {
+    pub valid_from: NaiveDate,
+    /// The set that applies today.
+    pub in_effect: bool,
+    /// The set has not started: it can still be replaced or deleted.
+    pub planned: bool,
+    /// By `min_quantity`, smallest first.
+    pub breaks: Vec<PriceBreak>,
+}
+
+/// Payload to store one price set (OpenAPI schema `PriceSetInput`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PriceSetInput {
+    pub valid_from: NaiveDate,
+    pub breaks: Vec<PriceBreak>,
 }
 
 /// Request payload alias matching the OpenAPI schema name `SetSupplierProductInput`.
 pub type SetSupplierProductInput = SupplierProductInput;
-
-impl Default for SupplierProductInput {
-    fn default() -> Self {
-        Self {
-            supplier_product_code: None,
-            supplier_product_name: None,
-            currency: None,
-            unit_price: Decimal::ZERO,
-            moq: None,
-            lead_time_days: None,
-            is_preferred: None,
-        }
-    }
-}
 
 impl SupplierProductInput {
     /// Builds an upsert payload from an existing [`SupplierProduct`] entry.
@@ -247,6 +298,12 @@ impl SupplierProductInput {
             moq: Some(entry.moq),
             lead_time_days: Some(entry.lead_time_days),
             is_preferred: Some(entry.is_preferred),
+            // The server keeps what a payload leaves out.
+            order_multiple: None,
+            price_on_request: None,
+            price_is_indicative: None,
+            non_discountable: None,
+            url: None,
         }
     }
 }
@@ -694,6 +751,49 @@ impl Client {
         .await
     }
 
+    /// The price sets of a supplier product, newest first
+    /// (`GET /api/v1/suppliers/{id}/products/{product_id}/prices`).
+    pub async fn list_supplier_prices(
+        &self,
+        supplier_id: Uuid,
+        product_id: Uuid,
+    ) -> Result<Vec<PriceSet>, ApiError> {
+        self.get_json(
+            &format!("/api/v1/suppliers/{supplier_id}/products/{product_id}/prices"),
+            &(),
+        )
+        .await
+    }
+
+    /// Stores a price set; one in effect cannot be changed
+    /// (`PUT /api/v1/suppliers/{id}/products/{product_id}/prices`).
+    pub async fn put_supplier_prices(
+        &self,
+        supplier_id: Uuid,
+        product_id: Uuid,
+        req: &PriceSetInput,
+    ) -> Result<Vec<PriceSet>, ApiError> {
+        self.put_json(
+            &format!("/api/v1/suppliers/{supplier_id}/products/{product_id}/prices"),
+            req,
+        )
+        .await
+    }
+
+    /// Deletes a planned price set
+    /// (`DELETE /api/v1/suppliers/{id}/products/{product_id}/prices/{valid_from}`).
+    pub async fn delete_supplier_prices(
+        &self,
+        supplier_id: Uuid,
+        product_id: Uuid,
+        valid_from: NaiveDate,
+    ) -> Result<(), ApiError> {
+        self.delete_empty(&format!(
+            "/api/v1/suppliers/{supplier_id}/products/{product_id}/prices/{valid_from}"
+        ))
+        .await
+    }
+
     /// Removes a product from a supplier's price list
     /// (`DELETE /api/v1/suppliers/{id}/products/{product_id}`).
     pub async fn delete_supplier_product(
@@ -925,7 +1025,7 @@ mod tests {
         let item = &items[0];
         assert_eq!(item.product_code, "FRAME-ALU-200");
         assert_eq!(item.supplier_product_code, "NC-ALU-200");
-        assert_eq!(item.unit_price, Decimal::from_str("142.50").unwrap());
+        assert_eq!(item.unit_price, Some(Decimal::from_str("142.50").unwrap()));
         assert_eq!(item.moq, Decimal::from_str("5.00").unwrap());
         assert_eq!(item.lead_time_days, 14);
         assert!(item.is_preferred);
@@ -990,7 +1090,7 @@ mod tests {
         let req = SupplierProductInput {
             supplier_product_code: Some("NC-ALU-200".to_string()),
             currency: Some("EUR".to_string()),
-            unit_price: Decimal::from_str("142.50").unwrap(),
+            unit_price: Some(Decimal::from_str("142.50").unwrap()),
             moq: Some(Decimal::from_str("5").unwrap()),
             lead_time_days: Some(14),
             is_preferred: Some(true),

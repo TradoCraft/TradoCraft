@@ -1334,6 +1334,42 @@ fn an_ods_error_cell_is_found_by_position_and_a_text_that_looks_like_one_is_not(
 }
 
 #[test]
+fn keyed_fields_take_snake_case_keys() {
+    use crate::import::{family_key, family_keys, is_known_field, Column, ColumnKind};
+    assert_eq!(family_key("attr_kw", "attr"), Some("kw"));
+    assert_eq!(family_key("attr_dial_size_2", "attr"), Some("dial_size_2"));
+    for bad in [
+        "attr", "attr_", "attr_2kw", "attr_KW", "attr_k-w", "attrkw", "other_kw",
+    ] {
+        assert_eq!(family_key(bad, "attr"), None, "{bad}");
+    }
+    assert_eq!(
+        family_key(&format!("attr_{}", "a".repeat(65)), "attr"),
+        None
+    );
+
+    assert_eq!(
+        Column::per_key("attr", ColumnKind::Text).field(),
+        "attr_<key>"
+    );
+    let known = ["code", "name", "name_*", "attr_<key>"];
+    assert!(is_known_field(&known, "attr_kw"));
+    assert!(is_known_field(&known, "name_fr"));
+    assert!(!is_known_field(&known, "attr"));
+    assert!(!is_known_field(&known, "attr_<key>"));
+    assert!(
+        !is_known_field(&known, "name_power"),
+        "not a language, not a key of attr"
+    );
+
+    let columns: Vec<String> = ["code", "attr_kw", "attr_ip", "attr_kw", "name_nl"]
+        .iter()
+        .map(|c| c.to_string())
+        .collect();
+    assert_eq!(family_keys(&columns, "attr"), ["ip", "kw"]);
+}
+
+#[test]
 fn per_language_fields_take_iso_639_1_codes_only() {
     use crate::import::{family_language, family_languages, is_known_field};
     use crate::language::{is_iso_639_1, ISO_639_1};

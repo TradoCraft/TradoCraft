@@ -22,6 +22,7 @@ const PRODUCT_TYPES: [&str; 4] = ["purchased", "manufactured", "configurable", "
 const TRACKING: [&str; 3] = ["none", "serial", "lot"];
 
 pub mod attribute_definitions;
+pub mod attribute_import;
 pub mod attributes;
 pub mod bulk;
 pub mod families;

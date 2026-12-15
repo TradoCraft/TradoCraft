@@ -12,6 +12,44 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 
 ## [Unreleased]
 
+### Added
+- Supplier catalogues (ADR 0112): list prices of a supplier product are dated price sets with quantity
+  breaks (`GET`/`PUT /suppliers/{id}/products/{product_id}/prices`, `DELETE .../prices/{valid_from}`), and
+  `GET .../price` answers what a quantity costs on a date, before and after the supplier's discount.
+- Suppliers have a `discount_percent`; supplier products have an order multiple, a link to the supplier's
+  page, and the flags `price_on_request`, `price_is_indicative` and `non_discountable`.
+- Imports `supplier_products` and `supplier_prices`. Both can name a product by the supplier's own code
+  (`product_code_type` = `supplier`). The `suppliers` import has a `discount_percent` column.
+- Zone prices from supplier prices (ADR 0112): per price zone an administrator sets the percentage added
+  to the net price of each product's preferred supplier, for every supplier or per supplier
+  (`GET`/`PUT /price-zones/{id}/supplier-markups`). `GET /price-zones/{id}/supplier-price-proposal` shows
+  the resulting zone prices and `POST` stores them as dated zone prices. Web app and Flutter app:
+  **Admin**, **Price zones**, **Supplier markups**. A markup can also be set per product family, for
+  every supplier or for one (`families`); a family's markup comes before a supplier's.
+- Supplier price screens (ADR 0112): in the Flutter app and the web app a supplier product shows its dated
+  price sets with quantity breaks and the set in effect; new sets are added and planned ones edited or
+  deleted. The supplier product form has the order multiple, the link and the three price flags.
+- Product attributes are columns of the `products` import and export (ADR 0112): `attr_<key>` for every
+  attribute definition of scope `product`, read as the definition says (a range as `min..max`). The mapping
+  screens of the web app and the Flutter app offer each defined attribute as a field. For this an import
+  entity can have keyed column families, and `GET /imports/entities` lists their keys (`families`).
+- Supply terms in configurators (ADR 0112): formulas and product filters read who supplies a product and
+  on which terms, `product(code).supply.lead_time_days`, `p.supply.moq`, and `product(code).suppliers` for
+  every supplier. Purchase prices (`list_price`, `net_price`, `currency`) are only there for a definition
+  with `"catalog": {"purchase_prices": true}`; storing or activating one needs `purchasing.read` as well as
+  `configurator.design`. The builders have a switch for it, and the Flutter formula editor suggests the
+  fields of a product and its supply record.
+- An import entity can have optional key columns: part of a record's identity, but not required in a file.
+
+### Changed
+- **Breaking:** `unit_price` of a supplier product is the list price in effect today at the minimum order
+  quantity and can be null; `net_unit_price` is that price after the supplier's discount. When writing a
+  supplier product `unit_price` is optional; a value that differs from the price in effect starts a price
+  today. The database column `purchasing.supplier_products.unit_price` is gone; existing prices became
+  price sets that start on the day the entry was made.
+- A purchase order made from a planning proposal uses the supplier's price for the proposed quantity,
+  after discount. Planning uses the supplier's order multiple when it has one, else the product's.
+
 ### Upgrade notes
 - Migration `20270321000001` requires a supplier's country to be a two-letter code. Codes in lower case
   or with spaces are corrected; any other value stops the migration and the API does not start. Before

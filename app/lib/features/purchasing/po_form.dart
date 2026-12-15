@@ -195,7 +195,7 @@ class _NewPoDialogState extends ConsumerState<_NewPoDialog> {
       count++;
       currencies.add(e.currency);
       final q = double.parse(_selection.qty(e.productId).decimal!);
-      total += q * (double.tryParse(e.unitPrice) ?? 0);
+      total += q * (double.tryParse(e.netUnitPrice ?? e.unitPrice ?? '') ?? 0);
     }
     for (final d in _extra) {
       final q = double.tryParse(d.qty.decimal ?? '');

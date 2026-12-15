@@ -5758,6 +5758,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get cfgbRangeMin => 'Minimumkolom';
 
   @override
+  String get cfgbPurchasePrices => 'Inkoopprijzen lezen';
+
+  @override
+  String get cfgbPurchasePricesHelp =>
+      'Formules kunnen list_price, net_price en currency van het leveringsrecord (supply) van een product lezen. Iedereen die deze configurator gebruikt, ziet dan waarden die uit inkoopprijzen zijn berekend; opslaan en activeren vereist het leesrecht voor inkoop.';
+
+  @override
   String get cfgbRawJson => 'Definitie als JSON';
 
   @override
@@ -6677,6 +6684,202 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get purchPreferred => 'Voorkeursleverancier';
+
+  @override
+  String get purchOrderMultiple => 'Bestelveelvoud';
+
+  @override
+  String get purchSupplierLink => 'Link naar de pagina van de leverancier';
+
+  @override
+  String get purchLinkInvalid => 'De link moet met https:// beginnen.';
+
+  @override
+  String get purchPriceOnRequest => 'Prijs op aanvraag';
+
+  @override
+  String get purchPriceIndicative => 'Richtprijs';
+
+  @override
+  String get purchNonDiscountable => 'Leverancierskorting geldt niet';
+
+  @override
+  String get purchListPriceHint =>
+      'Gaat vandaag in bij wijziging; leeg laat de prijzen ongemoeid';
+
+  @override
+  String get purchPriceSets => 'Prijzen per datum';
+
+  @override
+  String purchPriceSetsTitle(String code) {
+    return 'Prijzen van $code';
+  }
+
+  @override
+  String get purchPriceSetsHelp =>
+      'De prijzen die op een datum ingaan vervangen de vorige volledig. Geldende prijzen kunnen niet worden gewijzigd; voeg nieuwe prijzen toe vanaf vandaag of later.';
+
+  @override
+  String get purchNoPriceSets => 'Nog geen lijstprijzen.';
+
+  @override
+  String get zmOpen => 'Leveranciersopslagen';
+
+  @override
+  String zmTitle(String zone) {
+    return 'Prijzen uit leverancierscatalogi: $zone';
+  }
+
+  @override
+  String get zmHelp =>
+      'Het percentage dat bij de nettoprijs van de voorkeursleverancier van elk product wordt opgeteld. De meest specifieke opslag telt: productfamilie bij een leverancier, productfamilie, leverancier, dan de opslag voor alle leveranciers. Prijzen veranderen pas wanneer een voorstel wordt opgeslagen.';
+
+  @override
+  String get zmDefault => 'Opslag voor alle leveranciers (%)';
+
+  @override
+  String get zmDefaultHelp =>
+      'Leeg: alleen de leveranciers hieronder worden gebruikt.';
+
+  @override
+  String get zmMarkup => 'Opslag (%)';
+
+  @override
+  String get zmAddSupplier => 'Leverancier toevoegen';
+
+  @override
+  String get zmSave => 'Opslagen opslaan';
+
+  @override
+  String get zmSaved =>
+      'Opslagen opgeslagen. Prijzen veranderen pas wanneer een voorstel wordt opgeslagen.';
+
+  @override
+  String get zmPickSupplier => 'Kies een leverancier voor elke opslag.';
+
+  @override
+  String get zmPercentInvalid =>
+      'Een opslag is een percentage boven -100 en ten hoogste 10000.';
+
+  @override
+  String get zmDuplicateSupplier =>
+      'Een leverancier kan maar één opslag hebben.';
+
+  @override
+  String get zmShowProposal => 'Voorstel tonen';
+
+  @override
+  String zmProposalHeader(String date, String step) {
+    return 'Vanaf $date, afgerond op $step';
+  }
+
+  @override
+  String get zmNoLines =>
+      'Geen enkel product met een voorkeursleverancier heeft een opslag in deze zone.';
+
+  @override
+  String get zmNetPrice => 'Nettoprijs';
+
+  @override
+  String get zmCurrent => 'Huidig';
+
+  @override
+  String get zmProposed => 'Voorgesteld';
+
+  @override
+  String get zmIndicative => 'indicatief';
+
+  @override
+  String get zmIncludeIndicative =>
+      'Ook indicatieve leveranciersprijzen gebruiken';
+
+  @override
+  String zmStore(int count) {
+    return '$count zoneprijzen opslaan';
+  }
+
+  @override
+  String zmStored(int written, String date, int skipped) {
+    return '$written zoneprijzen opgeslagen vanaf $date; $skipped ongewijzigd gelaten.';
+  }
+
+  @override
+  String get zmStatusNew => 'Nieuw';
+
+  @override
+  String get zmStatusChange => 'Wijziging';
+
+  @override
+  String get zmStatusUnchanged => 'Ongewijzigd';
+
+  @override
+  String get zmStatusFixed => 'Op deze datum is al een prijs ingegaan';
+
+  @override
+  String get zmStatusPriceOnRequest => 'Prijs op aanvraag';
+
+  @override
+  String get zmStatusNoPrice => 'Geen leveranciersprijs';
+
+  @override
+  String get zmStatusCurrency => 'Andere valuta';
+
+  @override
+  String get zmFamily => 'Productfamilie';
+
+  @override
+  String get zmEverySupplier => 'Alle leveranciers';
+
+  @override
+  String get zmAddFamily => 'Productfamilie toevoegen';
+
+  @override
+  String get zmPickFamily => 'Kies een productfamilie voor elke familieopslag.';
+
+  @override
+  String get zmDuplicateFamily =>
+      'Een productfamilie kan per leverancier maar één opslag hebben.';
+
+  @override
+  String purchPriceSetFrom(String date) {
+    return 'Vanaf $date';
+  }
+
+  @override
+  String get purchPriceInEffect => 'Geldig';
+
+  @override
+  String get purchPricePlanned => 'Gepland';
+
+  @override
+  String get purchPriceEarlier => 'Eerder';
+
+  @override
+  String get purchNewPriceSet => 'Nieuwe prijzen vanaf een datum';
+
+  @override
+  String get purchPricesStartOn => 'Prijzen gaan in op';
+
+  @override
+  String get purchFromQuantity => 'Vanaf hoeveelheid';
+
+  @override
+  String get purchAddBreak => 'Hoeveelheidsstaffel toevoegen';
+
+  @override
+  String get purchPickStartDate => 'Kies de datum waarop de prijzen ingaan.';
+
+  @override
+  String get purchBreakInvalid =>
+      'Vul in elke rij een hoeveelheid boven nul en een prijs in.';
+
+  @override
+  String get purchBreakDuplicate => 'Een hoeveelheid staat er twee keer in.';
+
+  @override
+  String purchDeletePriceSetConfirm(String date) {
+    return 'De geplande prijzen vanaf $date verwijderen?';
+  }
 
   @override
   String purchRemoveProductConfirm(String code) {

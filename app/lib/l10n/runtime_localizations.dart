@@ -5349,6 +5349,12 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get cfgbRangeMin => _m('cfgbRangeMin', const {}) ?? this.base.cfgbRangeMin;
 
   @override
+  String get cfgbPurchasePrices => _m('cfgbPurchasePrices', const {}) ?? this.base.cfgbPurchasePrices;
+
+  @override
+  String get cfgbPurchasePricesHelp => _m('cfgbPurchasePricesHelp', const {}) ?? this.base.cfgbPurchasePricesHelp;
+
+  @override
   String get cfgbRawJson => _m('cfgbRawJson', const {}) ?? this.base.cfgbRawJson;
 
   @override
@@ -6195,6 +6201,184 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get purchPreferred => _m('purchPreferred', const {}) ?? this.base.purchPreferred;
+
+  @override
+  String get purchOrderMultiple => _m('purchOrderMultiple', const {}) ?? this.base.purchOrderMultiple;
+
+  @override
+  String get purchSupplierLink => _m('purchSupplierLink', const {}) ?? this.base.purchSupplierLink;
+
+  @override
+  String get purchLinkInvalid => _m('purchLinkInvalid', const {}) ?? this.base.purchLinkInvalid;
+
+  @override
+  String get purchPriceOnRequest => _m('purchPriceOnRequest', const {}) ?? this.base.purchPriceOnRequest;
+
+  @override
+  String get purchPriceIndicative => _m('purchPriceIndicative', const {}) ?? this.base.purchPriceIndicative;
+
+  @override
+  String get purchNonDiscountable => _m('purchNonDiscountable', const {}) ?? this.base.purchNonDiscountable;
+
+  @override
+  String get purchListPriceHint => _m('purchListPriceHint', const {}) ?? this.base.purchListPriceHint;
+
+  @override
+  String get purchPriceSets => _m('purchPriceSets', const {}) ?? this.base.purchPriceSets;
+
+  @override
+  String purchPriceSetsTitle(String code) =>
+      _m('purchPriceSetsTitle', {'code': code}) ?? this.base.purchPriceSetsTitle(code);
+
+  @override
+  String get purchPriceSetsHelp => _m('purchPriceSetsHelp', const {}) ?? this.base.purchPriceSetsHelp;
+
+  @override
+  String get purchNoPriceSets => _m('purchNoPriceSets', const {}) ?? this.base.purchNoPriceSets;
+
+  @override
+  String get zmOpen => _m('zmOpen', const {}) ?? this.base.zmOpen;
+
+  @override
+  String zmTitle(String zone) =>
+      _m('zmTitle', {'zone': zone}) ?? this.base.zmTitle(zone);
+
+  @override
+  String get zmHelp => _m('zmHelp', const {}) ?? this.base.zmHelp;
+
+  @override
+  String get zmDefault => _m('zmDefault', const {}) ?? this.base.zmDefault;
+
+  @override
+  String get zmDefaultHelp => _m('zmDefaultHelp', const {}) ?? this.base.zmDefaultHelp;
+
+  @override
+  String get zmMarkup => _m('zmMarkup', const {}) ?? this.base.zmMarkup;
+
+  @override
+  String get zmAddSupplier => _m('zmAddSupplier', const {}) ?? this.base.zmAddSupplier;
+
+  @override
+  String get zmSave => _m('zmSave', const {}) ?? this.base.zmSave;
+
+  @override
+  String get zmSaved => _m('zmSaved', const {}) ?? this.base.zmSaved;
+
+  @override
+  String get zmPickSupplier => _m('zmPickSupplier', const {}) ?? this.base.zmPickSupplier;
+
+  @override
+  String get zmPercentInvalid => _m('zmPercentInvalid', const {}) ?? this.base.zmPercentInvalid;
+
+  @override
+  String get zmDuplicateSupplier => _m('zmDuplicateSupplier', const {}) ?? this.base.zmDuplicateSupplier;
+
+  @override
+  String get zmShowProposal => _m('zmShowProposal', const {}) ?? this.base.zmShowProposal;
+
+  @override
+  String zmProposalHeader(String date, String step) =>
+      _m('zmProposalHeader', {'date': date, 'step': step}) ?? this.base.zmProposalHeader(date, step);
+
+  @override
+  String get zmNoLines => _m('zmNoLines', const {}) ?? this.base.zmNoLines;
+
+  @override
+  String get zmNetPrice => _m('zmNetPrice', const {}) ?? this.base.zmNetPrice;
+
+  @override
+  String get zmCurrent => _m('zmCurrent', const {}) ?? this.base.zmCurrent;
+
+  @override
+  String get zmProposed => _m('zmProposed', const {}) ?? this.base.zmProposed;
+
+  @override
+  String get zmIndicative => _m('zmIndicative', const {}) ?? this.base.zmIndicative;
+
+  @override
+  String get zmIncludeIndicative => _m('zmIncludeIndicative', const {}) ?? this.base.zmIncludeIndicative;
+
+  @override
+  String zmStore(int count) =>
+      _m('zmStore', {'count': count}) ?? this.base.zmStore(count);
+
+  @override
+  String zmStored(int written, String date, int skipped) =>
+      _m('zmStored', {'written': written, 'date': date, 'skipped': skipped}) ?? this.base.zmStored(written, date, skipped);
+
+  @override
+  String get zmStatusNew => _m('zmStatusNew', const {}) ?? this.base.zmStatusNew;
+
+  @override
+  String get zmStatusChange => _m('zmStatusChange', const {}) ?? this.base.zmStatusChange;
+
+  @override
+  String get zmStatusUnchanged => _m('zmStatusUnchanged', const {}) ?? this.base.zmStatusUnchanged;
+
+  @override
+  String get zmStatusFixed => _m('zmStatusFixed', const {}) ?? this.base.zmStatusFixed;
+
+  @override
+  String get zmStatusPriceOnRequest => _m('zmStatusPriceOnRequest', const {}) ?? this.base.zmStatusPriceOnRequest;
+
+  @override
+  String get zmStatusNoPrice => _m('zmStatusNoPrice', const {}) ?? this.base.zmStatusNoPrice;
+
+  @override
+  String get zmStatusCurrency => _m('zmStatusCurrency', const {}) ?? this.base.zmStatusCurrency;
+
+  @override
+  String get zmFamily => _m('zmFamily', const {}) ?? this.base.zmFamily;
+
+  @override
+  String get zmEverySupplier => _m('zmEverySupplier', const {}) ?? this.base.zmEverySupplier;
+
+  @override
+  String get zmAddFamily => _m('zmAddFamily', const {}) ?? this.base.zmAddFamily;
+
+  @override
+  String get zmPickFamily => _m('zmPickFamily', const {}) ?? this.base.zmPickFamily;
+
+  @override
+  String get zmDuplicateFamily => _m('zmDuplicateFamily', const {}) ?? this.base.zmDuplicateFamily;
+
+  @override
+  String purchPriceSetFrom(String date) =>
+      _m('purchPriceSetFrom', {'date': date}) ?? this.base.purchPriceSetFrom(date);
+
+  @override
+  String get purchPriceInEffect => _m('purchPriceInEffect', const {}) ?? this.base.purchPriceInEffect;
+
+  @override
+  String get purchPricePlanned => _m('purchPricePlanned', const {}) ?? this.base.purchPricePlanned;
+
+  @override
+  String get purchPriceEarlier => _m('purchPriceEarlier', const {}) ?? this.base.purchPriceEarlier;
+
+  @override
+  String get purchNewPriceSet => _m('purchNewPriceSet', const {}) ?? this.base.purchNewPriceSet;
+
+  @override
+  String get purchPricesStartOn => _m('purchPricesStartOn', const {}) ?? this.base.purchPricesStartOn;
+
+  @override
+  String get purchFromQuantity => _m('purchFromQuantity', const {}) ?? this.base.purchFromQuantity;
+
+  @override
+  String get purchAddBreak => _m('purchAddBreak', const {}) ?? this.base.purchAddBreak;
+
+  @override
+  String get purchPickStartDate => _m('purchPickStartDate', const {}) ?? this.base.purchPickStartDate;
+
+  @override
+  String get purchBreakInvalid => _m('purchBreakInvalid', const {}) ?? this.base.purchBreakInvalid;
+
+  @override
+  String get purchBreakDuplicate => _m('purchBreakDuplicate', const {}) ?? this.base.purchBreakDuplicate;
+
+  @override
+  String purchDeletePriceSetConfirm(String date) =>
+      _m('purchDeletePriceSetConfirm', {'date': date}) ?? this.base.purchDeletePriceSetConfirm(date);
 
   @override
   String purchRemoveProductConfirm(String code) =>
@@ -13118,6 +13302,8 @@ const runtimeMessageKeys = <String>[
   'cfgbRangeKeyHelp',
   'cfgbRangeMax',
   'cfgbRangeMin',
+  'cfgbPurchasePrices',
+  'cfgbPurchasePricesHelp',
   'cfgbRawJson',
   'cfgbRemoveColumn',
   'cfgbRemoveItemTable',
@@ -13392,6 +13578,63 @@ const runtimeMessageKeys = <String>[
   'purchMoq',
   'purchLeadTimeDays',
   'purchPreferred',
+  'purchOrderMultiple',
+  'purchSupplierLink',
+  'purchLinkInvalid',
+  'purchPriceOnRequest',
+  'purchPriceIndicative',
+  'purchNonDiscountable',
+  'purchListPriceHint',
+  'purchPriceSets',
+  'purchPriceSetsTitle',
+  'purchPriceSetsHelp',
+  'purchNoPriceSets',
+  'zmOpen',
+  'zmTitle',
+  'zmHelp',
+  'zmDefault',
+  'zmDefaultHelp',
+  'zmMarkup',
+  'zmAddSupplier',
+  'zmSave',
+  'zmSaved',
+  'zmPickSupplier',
+  'zmPercentInvalid',
+  'zmDuplicateSupplier',
+  'zmShowProposal',
+  'zmProposalHeader',
+  'zmNoLines',
+  'zmNetPrice',
+  'zmCurrent',
+  'zmProposed',
+  'zmIndicative',
+  'zmIncludeIndicative',
+  'zmStore',
+  'zmStored',
+  'zmStatusNew',
+  'zmStatusChange',
+  'zmStatusUnchanged',
+  'zmStatusFixed',
+  'zmStatusPriceOnRequest',
+  'zmStatusNoPrice',
+  'zmStatusCurrency',
+  'zmFamily',
+  'zmEverySupplier',
+  'zmAddFamily',
+  'zmPickFamily',
+  'zmDuplicateFamily',
+  'purchPriceSetFrom',
+  'purchPriceInEffect',
+  'purchPricePlanned',
+  'purchPriceEarlier',
+  'purchNewPriceSet',
+  'purchPricesStartOn',
+  'purchFromQuantity',
+  'purchAddBreak',
+  'purchPickStartDate',
+  'purchBreakInvalid',
+  'purchBreakDuplicate',
+  'purchDeletePriceSetConfirm',
   'purchRemoveProductConfirm',
   'purchMoqValue',
   'purchLeadValue',

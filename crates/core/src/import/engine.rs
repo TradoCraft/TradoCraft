@@ -17,7 +17,7 @@ use crate::auth::CurrentUser;
 use crate::csv_io::{self, ImportParams, ImportReport, RowError};
 use crate::error::{AppError, AppResult};
 use crate::import::external_refs::{self, KnownRef, MatchOn, RefKey, EXTERNAL_ID, EXTERNAL_SOURCE};
-use crate::import::importable::{Importable, NoProgress, Phase, Progress};
+use crate::import::importable::{key_width, Importable, NoProgress, Phase, Progress};
 use crate::import::{
     composite_key, download, key_parts, read_table, write, Cells, ExportTable, Format, Limits, Row,
     Table,
@@ -230,18 +230,40 @@ fn limit_reached(width_errors: &[RowError], planned: usize, line: usize) -> bool
     planned + earlier >= csv_io::MAX_REPORTED_ERRORS
 }
 
-/// The key of a row: the trimmed values of the key columns ([`composite_key`]); None when one of
-/// them is missing.
+/// The key of a row: the trimmed values of the key columns, followed by those of the optional
+/// key columns (empty when absent or blank), as one [`composite_key`]; None when a key column is
+/// missing.
 fn row_key<E: Importable>(row: &crate::import::Row) -> Option<String> {
-    let parts: Option<Vec<&str>> = E::KEY_COLUMNS.iter().map(|c| row.get_trimmed(c)).collect();
-    Some(E::normalize_key(composite_key(&parts?)))
+    let mut parts: Vec<&str> = E::KEY_COLUMNS
+        .iter()
+        .map(|c| row.get_trimmed(c))
+        .collect::<Option<_>>()?;
+    parts.extend(
+        E::OPTIONAL_KEY_COLUMNS
+            .iter()
+            .map(|c| row.get_trimmed(c).unwrap_or_default()),
+    );
+    Some(E::normalize_key(composite_key(&parts)))
 }
 
-/// A key as a person reads it: its parts joined with ` / `.
-fn shown_key(key: &str, count: usize) -> String {
-    key_parts(key, count)
-        .map(|p| p.join(" / "))
-        .unwrap_or_else(|| key.to_string())
+/// A key as a person reads it: its parts joined with ` / `, without the optional parts that
+/// are empty.
+fn shown_key<E: Importable>(key: &str) -> String {
+    shown_parts(key, E::KEY_COLUMNS.len(), key_width::<E>())
+}
+
+/// [`shown_key`] for a key of `width` parts of which the first `required` are always shown.
+fn shown_parts(key: &str, required: usize, width: usize) -> String {
+    match key_parts(key, width) {
+        Some(parts) => parts
+            .iter()
+            .enumerate()
+            .filter(|(n, part)| *n < required || !part.is_empty())
+            .map(|(_, part)| part.as_str())
+            .collect::<Vec<_>>()
+            .join(" / "),
+        None => key.to_string(),
+    }
 }
 
 /// Checks every row against the database and decides what each one would do.
@@ -393,7 +415,7 @@ async fn plan_one<E: Importable>(
             format!(
                 "{} {} appears twice (first on line {first})",
                 E::KEY_COLUMNS.join(" / "),
-                shown_key(&key, E::KEY_COLUMNS.len())
+                shown_key::<E>(&key)
             ),
         );
         return Ok(());
@@ -408,12 +430,12 @@ async fn plan_one<E: Importable>(
             return Err(AppError::Conflict(format!(
                 "{} {} changed while it was imported",
                 E::AUDIT_ENTITY,
-                shown_key(&key, E::KEY_COLUMNS.len())
+                shown_key::<E>(&key)
             )));
         }
         let owner = record_key
             .as_deref()
-            .map(|k| format!(" ({})", shown_key(k, E::KEY_COLUMNS.len())))
+            .map(|k| format!(" ({})", shown_key::<E>(k)))
             .unwrap_or_default();
         cells.error(
             Some(EXTERNAL_ID),
@@ -776,8 +798,12 @@ mod tests {
     #[test]
     fn a_key_of_several_columns_is_shown_with_slashes() {
         let key = composite_key(&["P-100", "Z1", "2027-01-01"]);
-        assert_eq!(shown_key(&key, 3), "P-100 / Z1 / 2027-01-01");
-        assert_eq!(shown_key("C1", 1), "C1");
+        assert_eq!(shown_parts(&key, 3, 3), "P-100 / Z1 / 2027-01-01");
+        assert_eq!(shown_parts("C1", 1, 1), "C1");
+        // Optional parts are shown only when they have a value.
+        assert_eq!(shown_parts(&key, 2, 3), "P-100 / Z1 / 2027-01-01");
+        let open = composite_key(&["S1", "P-100", "", "supplier"]);
+        assert_eq!(shown_parts(&open, 2, 4), "S1 / P-100 / supplier");
         // No value can fake a boundary between parts.
         let odd = composite_key(&["A\u{1f}B", "\",\""]);
         assert_eq!(

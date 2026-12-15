@@ -5741,6 +5741,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cfgbRangeMin => 'Minimum column';
 
   @override
+  String get cfgbPurchasePrices => 'Read purchase prices';
+
+  @override
+  String get cfgbPurchasePricesHelp =>
+      'Formulas can read list_price, net_price and currency of a product\'s supply record. Everyone who uses this configurator then sees values computed from purchase prices; saving and activating needs the right to read purchasing.';
+
+  @override
   String get cfgbRawJson => 'Definition as JSON';
 
   @override
@@ -6652,6 +6659,199 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get purchPreferred => 'Preferred supplier';
+
+  @override
+  String get purchOrderMultiple => 'Order multiple';
+
+  @override
+  String get purchSupplierLink => 'Link to the supplier\'s page';
+
+  @override
+  String get purchLinkInvalid => 'The link must start with https://';
+
+  @override
+  String get purchPriceOnRequest => 'Price on request';
+
+  @override
+  String get purchPriceIndicative => 'Indicative price';
+
+  @override
+  String get purchNonDiscountable => 'Supplier discount does not apply';
+
+  @override
+  String get purchListPriceHint =>
+      'Starts today when changed; empty keeps the prices';
+
+  @override
+  String get purchPriceSets => 'Prices by date';
+
+  @override
+  String purchPriceSetsTitle(String code) {
+    return 'Prices of $code';
+  }
+
+  @override
+  String get purchPriceSetsHelp =>
+      'The prices that start on a date replace the earlier ones entirely. Prices in effect cannot be changed; add new prices from today or later.';
+
+  @override
+  String get purchNoPriceSets => 'No list prices yet.';
+
+  @override
+  String get zmOpen => 'Supplier markups';
+
+  @override
+  String zmTitle(String zone) {
+    return 'Prices from supplier catalogues: $zone';
+  }
+
+  @override
+  String get zmHelp =>
+      'The percentage added to the net price of each product\'s preferred supplier. The most specific markup counts: a product family at a supplier, a product family, a supplier, then the markup for every supplier. Prices change only when a proposal is stored.';
+
+  @override
+  String get zmDefault => 'Markup for every supplier (%)';
+
+  @override
+  String get zmDefaultHelp => 'Empty: only the suppliers below are used.';
+
+  @override
+  String get zmMarkup => 'Markup (%)';
+
+  @override
+  String get zmAddSupplier => 'Add a supplier';
+
+  @override
+  String get zmSave => 'Save markups';
+
+  @override
+  String get zmSaved =>
+      'Markups saved. No price changes until a proposal is stored.';
+
+  @override
+  String get zmPickSupplier => 'Choose a supplier for every markup.';
+
+  @override
+  String get zmPercentInvalid =>
+      'A markup is a percentage above -100 and at most 10000.';
+
+  @override
+  String get zmDuplicateSupplier => 'A supplier can have only one markup.';
+
+  @override
+  String get zmShowProposal => 'Show proposal';
+
+  @override
+  String zmProposalHeader(String date, String step) {
+    return 'From $date, rounded to $step';
+  }
+
+  @override
+  String get zmNoLines =>
+      'No product with a preferred supplier has a markup in this zone.';
+
+  @override
+  String get zmNetPrice => 'Net price';
+
+  @override
+  String get zmCurrent => 'Current';
+
+  @override
+  String get zmProposed => 'Proposed';
+
+  @override
+  String get zmIndicative => 'indicative';
+
+  @override
+  String get zmIncludeIndicative => 'Also use indicative supplier prices';
+
+  @override
+  String zmStore(int count) {
+    return 'Store $count zone prices';
+  }
+
+  @override
+  String zmStored(int written, String date, int skipped) {
+    return '$written zone prices stored from $date; $skipped left as they are.';
+  }
+
+  @override
+  String get zmStatusNew => 'New';
+
+  @override
+  String get zmStatusChange => 'Change';
+
+  @override
+  String get zmStatusUnchanged => 'Unchanged';
+
+  @override
+  String get zmStatusFixed => 'A price already started on this date';
+
+  @override
+  String get zmStatusPriceOnRequest => 'Price on request';
+
+  @override
+  String get zmStatusNoPrice => 'No supplier price';
+
+  @override
+  String get zmStatusCurrency => 'Other currency';
+
+  @override
+  String get zmFamily => 'Product family';
+
+  @override
+  String get zmEverySupplier => 'Every supplier';
+
+  @override
+  String get zmAddFamily => 'Add a product family';
+
+  @override
+  String get zmPickFamily => 'Choose a product family for every family markup.';
+
+  @override
+  String get zmDuplicateFamily =>
+      'A product family can have only one markup per supplier.';
+
+  @override
+  String purchPriceSetFrom(String date) {
+    return 'From $date';
+  }
+
+  @override
+  String get purchPriceInEffect => 'In effect';
+
+  @override
+  String get purchPricePlanned => 'Planned';
+
+  @override
+  String get purchPriceEarlier => 'Earlier';
+
+  @override
+  String get purchNewPriceSet => 'New prices from a date';
+
+  @override
+  String get purchPricesStartOn => 'Prices start on';
+
+  @override
+  String get purchFromQuantity => 'From quantity';
+
+  @override
+  String get purchAddBreak => 'Add a quantity break';
+
+  @override
+  String get purchPickStartDate => 'Choose the date the prices start.';
+
+  @override
+  String get purchBreakInvalid =>
+      'Enter a quantity above zero and a price in each row.';
+
+  @override
+  String get purchBreakDuplicate => 'A quantity is listed twice.';
+
+  @override
+  String purchDeletePriceSetConfirm(String date) {
+    return 'Delete the planned prices from $date?';
+  }
 
   @override
   String purchRemoveProductConfirm(String code) {

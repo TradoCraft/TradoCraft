@@ -59,6 +59,19 @@ Key: `code`. Permission: `products.write`. The product cost (`standard_cost`) is
 | `length_mm`, `width_mm`, `height_mm`, `weight_g` | no | whole numbers above 0 |
 | `default_production_remark` | no | free text |
 | `name_<language>`, `description_<language>` | no | translations, for example `name_fr`; the suffix must be an ISO 639-1 code; any number of languages |
+| `attr_<key>` | no | a product attribute, for example `attr_kw`; `<key>` must be an active attribute definition of scope `product` ([[Attributes-and-Products]]); any number of them |
+
+**Attribute columns.** A technical sheet usually has one column per specification. Each maps to one `attr_<key>` field; the attribute definition says how the cell is read:
+
+| Kind of the definition | Cell | Example |
+|---|---|---|
+| number | a number (`.` or `,` as decimal mark) | `0,55` |
+| range | `min..max` | `300..600` |
+| boolean | `true`/`false` (also `1`/`0`, `yes`/`no`) | `yes` |
+| text | text, at most 1000 characters | `IP65 housing` |
+| select | one of the option values of the definition | `wall` |
+
+The unit is the definition's. A blank cell removes the attribute from the product; attributes the file has no column for stay as they are. A column whose key has no active definition stops the import before any row is read: define the attribute first, or leave the column out. In the mapping screen every defined attribute is offered as a field (with its label and how to write it), and a file column named after the key or the label of an attribute is paired with it. The export has one `attr_<key>` column per defined attribute that at least one product has.
 
 Translations: a name sets that language's name; a description without a name sets the description on the stored translation (or, for a new translation, uses the product's own name as its name); blank or absent cells change nothing. A translation is never deleted by an import.
 
@@ -142,10 +155,61 @@ Key: `code`. Permission: `purchasing.write`.
 | `payment_terms_days` | no | whole number, not negative; default `30` |
 | `tax_id` | no | checked when added or changed, against the country |
 | `active` | no | boolean; default `true` |
+| `discount_percent` | no | the discount you receive on the supplier's list prices; 0 to 100, at most 2 decimals; blank is `0` |
 
 ```csv
-code,name,country,currency,email,phone,contact_person,payment_terms_days,tax_id,active,notes
-S0001,Steel Supply,BE,EUR,sales@steel.example,,,30,,true,
+code,name,country,currency,email,phone,contact_person,payment_terms_days,tax_id,active,notes,discount_percent
+S0001,Steel Supply,BE,EUR,sales@steel.example,,,30,,true,,12.5
+```
+
+## supplier_products
+
+Key: `supplier_code` + `product_code`. Permission: `purchasing.write`. One row per product a supplier offers: the supplier's code and name for it and the terms of buying it. Only suppliers that have a code can be imported and exported.
+
+| Column | New needs value | Rules and default |
+|---|---|---|
+| `supplier_code` | yes (key) | code of a supplier of the company |
+| `product_code` | yes (key) | an existing product; an unknown one is an error, or the row is skipped when you chose to skip unmatched products |
+| `product_code_type` | no | `own` (default): `product_code` is your product code. `supplier`: it is the supplier's code, see below |
+| `supplier_product_code` | no | at most 100 characters; blank clears. A new row found by the supplier's code takes that code |
+| `supplier_product_name` | no | at most 300 characters; blank clears |
+| `currency` | no | 3 letters; default: the supplier's currency |
+| `moq` | no | minimum order quantity, greater than zero, at most 4 decimals; default `1` |
+| `order_multiple` | no | greater than zero; blank clears |
+| `lead_time_days` | no | whole number, not negative; default `0` |
+| `is_preferred` | no | boolean. `true` makes this supplier the preferred one of the product and takes the mark from the others; a file cannot name two for one product |
+| `price_on_request` | no | boolean: the supplier has no list price for the product |
+| `price_is_indicative` | no | boolean: the list price is a guide |
+| `non_discountable` | no | boolean: the supplier's discount does not apply |
+| `url` | no | the supplier's page or datasheet, an `https` address; blank clears |
+
+**The supplier's own codes.** A supplier's file usually does not hold your product codes. Give `product_code_type` the fixed value `supplier` in the mapping and map the supplier's code column to `product_code`. The product is then the one that supplier already sells under that code, or the one that carries the code as an external reference whose source is the supplier's code (import the products first, with `external_id` mapped to the supplier's code and `external_source` fixed to the supplier's code). A code that fits no product, or more than one, is a row error.
+
+```csv
+supplier_code,product_code,supplier_product_code,supplier_product_name,moq,lead_time_days,is_preferred
+S0001,UNIT-100,ST-4411,Pump unit 100,5,14,true
+```
+
+## supplier_prices
+
+Key: `supplier_code` + `product_code` + `valid_from` + `min_quantity`. Permission: `purchasing.write`. One row per list price: from `min_quantity` units, a unit costs `unit_price` from `valid_from` on. The supplier must already offer the product (import `supplier_products` first).
+
+| Column | Rules |
+|---|---|
+| `supplier_code` | code of a supplier of the company |
+| `product_code`, `product_code_type` | as for `supplier_products` |
+| `valid_from` | `YYYY-MM-DD`; often a fixed value of the mapping |
+| `min_quantity` | greater than zero, at most 4 decimals; blank or absent: the minimum order quantity of the supplier product |
+| `unit_price` | not negative, at most 4 decimals; required. In the currency of the supplier product |
+
+The prices that share a start date are one price set. The set with the latest start date that has come applies, and it replaces the earlier set entirely: a quantity break that is not in the new set no longer exists. A new set can start on any date. A set that is or was in effect is history: a row that would change one of its prices or add a break to it is an error (add a set with a new start date instead). A set that has not started can gain breaks and have prices corrected. An import never deletes a break; delete a planned set in the app or through the API. The export holds the whole history.
+
+A price list with a column per quantity break is loaded with one mapping per price column, each with `min_quantity` as a fixed value.
+
+```csv
+supplier_code,product_code,valid_from,min_quantity,unit_price
+S0001,UNIT-100,2027-01-01,5,98.50
+S0001,UNIT-100,2027-01-01,50,92.00
 ```
 
 ## stock_opening_balances

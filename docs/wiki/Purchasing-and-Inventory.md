@@ -31,6 +31,18 @@ A supplier's price list says what you can buy from them and for how much.
 
 Each line later shows, for example, "MOQ 10", "lead time 14 d" and "Preferred supplier". Use **Edit price** to change a price, and the remove button to take a product off the list. The preferred supplier is the one planning proposals use (see below).
 
+The same form holds the supplier's terms for the product: an **Order multiple** (orders are placed in multiples of it), a **Link to the supplier's page** (https only), and the switches **Price on request** (there is no list price), **Indicative price** (the list price is a guide) and **Supplier discount does not apply**. Leave **Unit price** empty to keep the prices as they are; a changed unit price starts today.
+
+### How do I enter prices for a later date, or quantity breaks?
+
+Prices are kept per start date. The prices that start on one date replace the earlier ones entirely.
+
+1. On the product's line press the calendar button (**Prices by date**; in the web app: **Prices**).
+2. You see every set of prices with its start date and whether it is **In effect**, **Planned** or **Earlier**, each with its quantity breaks ("From quantity 100").
+3. Press **New prices from a date**, choose the start date (today or later), and enter a price per quantity. **Add a quantity break** adds a row. Save.
+
+Prices in effect are history and cannot be changed: add new prices from today or later instead. A **Planned** set can still be edited or deleted. To load many at once, use the `supplier_prices` import ([[Importing-Data]]).
+
 ## Purchase orders
 
 ### Purchase order statuses

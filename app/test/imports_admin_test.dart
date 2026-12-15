@@ -2433,6 +2433,63 @@ void main() {
       expect(isoDate(DateTime(812, 3, 9)), '0812-03-09');
     });
 
+    test('a keyed family offers its members and pairs technical columns', () {
+      final products = ImportDescription.fromJson({
+        ..._entityJson,
+        'columns': [
+          ...(_entityJson['columns'] as List),
+          {
+            'kind': 'text',
+            'name': 'attr',
+            'required': false,
+            'per_language': false,
+            'per_key': true,
+          },
+        ],
+        'families': [
+          {
+            'prefix': 'attr',
+            'members': [
+              {'key': 'kw', 'label': 'Power', 'hint': 'number (kW)'},
+              {'key': 'ip', 'label': 'IP rating', 'hint': 'text'},
+            ],
+          },
+        ],
+      });
+      expect(keyedMembers(products), {
+        'attr_kw': 'Power — number (kW)',
+        'attr_ip': 'IP rating — text',
+      });
+      // By field name, by key and by label; an undefined key is not a field.
+      expect(keyedField(products, 'attr_kw'), 'attr_kw');
+      expect(keyedField(products, ' KW '), 'attr_kw');
+      expect(keyedField(products, 'ip rating'), 'attr_ip');
+      expect(keyedField(products, 'attr_volt'), isNull);
+      expect(isEntityField(products, 'attr_kw'), isTrue);
+      expect(isEntityField(products, 'attr_volt'), isFalse);
+      expect(isEntityField(products, 'attr'), isFalse);
+      // Every member is offered for any file column; the family itself never is.
+      expect(columnFieldOptions(products, 'Leistung'), [
+        'code',
+        'name',
+        'city',
+        'attr_kw',
+        'attr_ip',
+      ]);
+      expect(sameNameFields(['code', 'Power', 'attr_kw'], products), [
+        'code',
+        'attr_kw',
+        null,
+      ]);
+      expect(fixableColumns(products).map((c) => c.name), [
+        'code',
+        'name',
+        'city',
+      ]);
+      // An entity without families (an older server) has none.
+      expect(keyedMembers(ImportDescription.fromJson(_entityJson)), isEmpty);
+    });
+
     test('a per-language family takes the member a file column names', () {
       final products = ImportDescription.fromJson({
         ..._entityJson,

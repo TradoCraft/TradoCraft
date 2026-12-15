@@ -5,9 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
+import '../../shared/app_icons.dart';
 import '../../shared/decimal_field.dart';
 import '../../shared/format.dart';
 import '../tutorial/targets.dart';
+import 'zone_markups_dialog.dart';
 
 const _roundingOptions = [
   'none',
@@ -82,6 +84,8 @@ class PriceZonesPage extends ConsumerWidget {
     final l = context.l10n;
     final zones = ref.watch(priceZonesProvider);
     final canWrite = can(ref, 'prices.write');
+    // The server asks for both to read supplier prices into a zone (ADR 0112).
+    final canMarkup = canWrite && can(ref, 'purchasing.read');
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -134,6 +138,14 @@ class PriceZonesPage extends ConsumerWidget {
                             ? Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
+                                  if (canMarkup)
+                                    IconButton(
+                                      key: ValueKey('zone-markups-${z.code}'),
+                                      tooltip: l.zmOpen,
+                                      icon: const Icon(AppIcons.percent),
+                                      onPressed: () =>
+                                          showZoneMarkupsDialog(context, z),
+                                    ),
                                   IconButton(
                                     key: ValueKey('zone-edit-${z.code}'),
                                     tooltip: l.edit,

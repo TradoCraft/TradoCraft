@@ -14,6 +14,7 @@ pub mod modules;
 pub mod translations;
 pub mod users;
 pub mod vat;
+pub mod zone_markups;
 pub mod zones;
 
 use leptos::prelude::*;

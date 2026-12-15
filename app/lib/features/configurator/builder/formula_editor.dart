@@ -155,6 +155,49 @@ bool insideTemplateExpr(String text, int offset) {
   return depth > 0;
 }
 
+/// The fields that can follow the dot before [wordStart] in [text]: those of a product after
+/// `p.` or `product(...).`, those of its supply record after `.supply.` or an element of
+/// `.suppliers`. Empty when what the dot follows is not known to be one of these.
+List<NameHint> memberHints(
+  String text,
+  int wordStart, {
+  required bool purchasePrices,
+}) {
+  if (wordStart < 1 || text[wordStart - 1] != '.') return const [];
+  var end = wordStart - 1;
+  // `suppliers[0].` reads an element: step over the index.
+  var indexed = false;
+  if (end > 0 && text[end - 1] == ']') {
+    final open = text.lastIndexOf('[', end - 1);
+    if (open < 0) return const [];
+    end = open;
+    indexed = true;
+  }
+  if (!indexed && end > 0 && text[end - 1] == ')') {
+    var depth = 0;
+    for (var i = end - 1; i >= 0; i--) {
+      if (text[i] == ')') depth++;
+      if (text[i] == '(' && --depth == 0) {
+        return wordBefore(text, i).prefix == 'product'
+            ? productFields
+            : const [];
+      }
+    }
+    return const [];
+  }
+  final owner = wordBefore(text, end);
+  final member = owner.start > 0 && text[owner.start - 1] == '.';
+  if (indexed) {
+    return member && owner.prefix == 'suppliers'
+        ? supplyFields(purchasePrices: purchasePrices)
+        : const [];
+  }
+  if (member && owner.prefix == 'supply') {
+    return supplyFields(purchasePrices: purchasePrices);
+  }
+  return !member && owner.prefix == 'p' ? productFields : const [];
+}
+
 /// Suggestions for [prefix]: names of the context first, then functions; matches by prefix
 /// (case-insensitive), then by containment.
 List<FormulaSuggestion> suggestionsFor(
@@ -162,7 +205,10 @@ List<FormulaSuggestion> suggestionsFor(
   List<NameHint> names,
   List<Signature> functions,
 ) {
-  if (prefix.isEmpty) return const [];
+  // After a dot every field is offered; elsewhere nothing until something is typed.
+  if (prefix.isEmpty && (names.isEmpty || functions.isNotEmpty)) {
+    return const [];
+  }
   final p = prefix.toLowerCase();
   final all = [
     for (final n in names) FormulaSuggestion(n.name, n.kind, n.detail),
@@ -364,9 +410,27 @@ class _FormulaFieldState extends ConsumerState<FormulaField> {
       return;
     }
     final w = wordBefore(text, sel.baseOffset);
-    // After a dot (a record field) names of the scope do not apply.
+    // After a dot (a record field) names of the scope do not apply: only the fields of a
+    // product or its supply record are known.
     if (w.start > 0 && text[w.start - 1] == '.') {
-      _hideSuggestions();
+      final fields = suggestionsFor(
+        w.prefix,
+        memberHints(
+          text,
+          w.start,
+          purchasePrices: widget.context.draft.purchasePrices,
+        ),
+        const [],
+      );
+      if (fields.isEmpty) {
+        _hideSuggestions();
+        return;
+      }
+      setState(() {
+        _suggestions = fields;
+        _highlight = 0;
+      });
+      _portal.show();
       return;
     }
     final functions = ref.read(cfgFunctionsProvider).value ?? const [];

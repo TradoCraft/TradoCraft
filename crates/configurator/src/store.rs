@@ -1,11 +1,15 @@
 //! Storage of models, revisions and saved configurations (schema `configurator`), the catalogue
 //! snapshot for the evaluator and the development demo.
 
+use std::collections::BTreeMap;
+
 use chrono::{DateTime, Utc};
+use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgConnection, PgExecutor};
 use tradocraft_core::{new_id, AppError, AppResult};
 use tradocraft_products::attributes::{catalog_snapshot, AttributeValue};
+use tradocraft_purchasing::supply::SupplyTerms;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -349,11 +353,50 @@ pub async fn activate(conn: &mut PgConnection, model_id: Uuid, revision_id: Uuid
     Ok(())
 }
 
-/// The catalogue snapshot the evaluator works with.
-pub async fn load_catalog(conn: &mut sqlx::PgConnection) -> AppResult<Catalog> {
+fn supply_record(t: SupplyTerms) -> Value {
+    let dec = |d: Option<Decimal>| d.map(Value::Dec).unwrap_or(Value::Null);
+    let mut m = BTreeMap::new();
+    m.insert("supplier".into(), Value::Str(t.supplier));
+    m.insert("supplier_code".into(), Value::Str(t.supplier_code));
+    m.insert(
+        "lead_time_days".into(),
+        Value::Int(i64::from(t.lead_time_days)),
+    );
+    m.insert("moq".into(), Value::Dec(t.moq));
+    m.insert("order_multiple".into(), dec(t.order_multiple));
+    m.insert("price_on_request".into(), Value::Bool(t.price_on_request));
+    m.insert(
+        "price_is_indicative".into(),
+        Value::Bool(t.price_is_indicative),
+    );
+    m.insert("non_discountable".into(), Value::Bool(t.non_discountable));
+    if let Some(p) = t.price {
+        m.insert("list_price".into(), dec(p.list));
+        m.insert("net_price".into(), dec(p.net));
+        m.insert("currency".into(), Value::Str(p.currency));
+    }
+    Value::Record(m)
+}
+
+/// The catalogue snapshot the evaluator works with: the products with their attributes and the
+/// company's supply terms. Purchase prices (of today) are read only for a definition that asks
+/// for them (`catalog.purchase_prices`), whoever evaluates it (ADR 0112).
+pub async fn load_catalog(
+    conn: &mut sqlx::PgConnection,
+    company_id: Uuid,
+    def: &Definition,
+) -> AppResult<Catalog> {
+    let prices_on = def.catalog.purchase_prices.then(tradocraft_core::today);
+    let mut supply = tradocraft_purchasing::supply::by_product(conn, company_id, prices_on).await?;
     let mut c = Catalog::default();
     for p in catalog_snapshot(conn).await? {
         c.add(CatalogProduct {
+            suppliers: supply
+                .remove(&p.id)
+                .unwrap_or_default()
+                .into_iter()
+                .map(supply_record)
+                .collect(),
             id: Some(p.id),
             code: p.code,
             name: p.name,

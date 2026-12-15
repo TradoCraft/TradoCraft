@@ -102,7 +102,10 @@ Future<ProviderContainer> _pumpEditor(
       container: container,
       child: MaterialApp(
         locale: const Locale('en'),
-        localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: const RevisionEditorScreen(id: 'rev1'),
       ),
@@ -237,6 +240,65 @@ void main() {
       expect(renameColumn(table, 0, 'b'), isFalse);
       expect(renameColumn(table, 0, 'bc'), isTrue);
       expect((table['rows'] as List).first, {'bc': 'x', 'b': 'y'});
+    });
+
+    test('fields of a product and its supply record are suggested', () {
+      List<String> after(String text, {bool prices = false}) => [
+        for (final h in memberHints(text, text.length, purchasePrices: prices))
+          h.name,
+      ];
+      expect(after('p.'), contains('supply'));
+      expect(after("product('X')."), contains('suppliers'));
+      expect(after('p.supply.'), contains('lead_time_days'));
+      expect(after('p.supply.'), isNot(contains('net_price')));
+      expect(after('p.supply.', prices: true), contains('net_price'));
+      expect(after('p.suppliers[0].', prices: true), contains('currency'));
+      // Nothing is known about other records.
+      expect(after('motor.'), isEmpty);
+      expect(after("lookup('t', {})."), isEmpty);
+      expect(after('supply.'), isEmpty);
+      // Every field is offered right after the dot, then narrowed by what is typed.
+      final all = suggestionsFor(
+        '',
+        supplyFields(purchasePrices: false),
+        const [],
+      );
+      expect(all.length, 8);
+      final typed = 'p.supply.le';
+      final w = wordBefore(typed, typed.length);
+      final narrowed = suggestionsFor(
+        w.prefix,
+        memberHints(typed, w.start, purchasePrices: false),
+        const [],
+      );
+      expect(narrowed.first.name, 'lead_time_days');
+      expect(narrowed.map((x) => x.name), isNot(contains('moq')));
+      // Nothing is suggested for an empty word elsewhere.
+      expect(
+        suggestionsFor(
+          '',
+          const [NameHint('length_m', 'field')],
+          [
+            Signature.fromJson({
+              'name': 'length',
+              'usage': 'length(l)',
+              'group': 'lists',
+              'description': '',
+            }),
+          ],
+        ),
+        isEmpty,
+      );
+    });
+
+    test('the purchase price option is a property of the document', () {
+      final d = DefinitionDraft({'name': 'x'});
+      expect(d.purchasePrices, isFalse);
+      d.purchasePrices = true;
+      expect(d.json['catalog'], {'purchase_prices': true});
+      expect(d.purchasePrices, isTrue);
+      d.purchasePrices = false;
+      expect(d.json.containsKey('catalog'), isFalse);
     });
 
     test('suggestions: names first, then functions, by prefix', () {
@@ -718,7 +780,10 @@ void main() {
         container: container,
         child: MaterialApp(
           locale: const Locale('en'),
-          localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
           supportedLocales: AppLocalizations.supportedLocales,
           home: Builder(
             builder: (context) => Scaffold(
@@ -848,7 +913,10 @@ void main() {
         child: MaterialApp.router(
           routerConfig: router,
           locale: const Locale('en'),
-          localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
           supportedLocales: AppLocalizations.supportedLocales,
         ),
       ),

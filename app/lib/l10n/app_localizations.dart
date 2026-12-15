@@ -10344,6 +10344,18 @@ abstract class AppLocalizations {
   /// **'Minimum column'**
   String get cfgbRangeMin;
 
+  /// No description provided for @cfgbPurchasePrices.
+  ///
+  /// In en, this message translates to:
+  /// **'Read purchase prices'**
+  String get cfgbPurchasePrices;
+
+  /// No description provided for @cfgbPurchasePricesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Formulas can read list_price, net_price and currency of a product\'s supply record. Everyone who uses this configurator then sees values computed from purchase prices; saving and activating needs the right to read purchasing.'**
+  String get cfgbPurchasePricesHelp;
+
   /// No description provided for @cfgbRawJson.
   ///
   /// In en, this message translates to:
@@ -11987,6 +11999,348 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Preferred supplier'**
   String get purchPreferred;
+
+  /// No description provided for @purchOrderMultiple.
+  ///
+  /// In en, this message translates to:
+  /// **'Order multiple'**
+  String get purchOrderMultiple;
+
+  /// No description provided for @purchSupplierLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link to the supplier\'s page'**
+  String get purchSupplierLink;
+
+  /// No description provided for @purchLinkInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The link must start with https://'**
+  String get purchLinkInvalid;
+
+  /// No description provided for @purchPriceOnRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Price on request'**
+  String get purchPriceOnRequest;
+
+  /// No description provided for @purchPriceIndicative.
+  ///
+  /// In en, this message translates to:
+  /// **'Indicative price'**
+  String get purchPriceIndicative;
+
+  /// No description provided for @purchNonDiscountable.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier discount does not apply'**
+  String get purchNonDiscountable;
+
+  /// No description provided for @purchListPriceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts today when changed; empty keeps the prices'**
+  String get purchListPriceHint;
+
+  /// No description provided for @purchPriceSets.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices by date'**
+  String get purchPriceSets;
+
+  /// No description provided for @purchPriceSetsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices of {code}'**
+  String purchPriceSetsTitle(String code);
+
+  /// No description provided for @purchPriceSetsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The prices that start on a date replace the earlier ones entirely. Prices in effect cannot be changed; add new prices from today or later.'**
+  String get purchPriceSetsHelp;
+
+  /// No description provided for @purchNoPriceSets.
+  ///
+  /// In en, this message translates to:
+  /// **'No list prices yet.'**
+  String get purchNoPriceSets;
+
+  /// No description provided for @zmOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier markups'**
+  String get zmOpen;
+
+  /// No description provided for @zmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices from supplier catalogues: {zone}'**
+  String zmTitle(String zone);
+
+  /// No description provided for @zmHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The percentage added to the net price of each product\'s preferred supplier. The most specific markup counts: a product family at a supplier, a product family, a supplier, then the markup for every supplier. Prices change only when a proposal is stored.'**
+  String get zmHelp;
+
+  /// No description provided for @zmDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Markup for every supplier (%)'**
+  String get zmDefault;
+
+  /// No description provided for @zmDefaultHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty: only the suppliers below are used.'**
+  String get zmDefaultHelp;
+
+  /// No description provided for @zmMarkup.
+  ///
+  /// In en, this message translates to:
+  /// **'Markup (%)'**
+  String get zmMarkup;
+
+  /// No description provided for @zmAddSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a supplier'**
+  String get zmAddSupplier;
+
+  /// No description provided for @zmSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save markups'**
+  String get zmSave;
+
+  /// No description provided for @zmSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Markups saved. No price changes until a proposal is stored.'**
+  String get zmSaved;
+
+  /// No description provided for @zmPickSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a supplier for every markup.'**
+  String get zmPickSupplier;
+
+  /// No description provided for @zmPercentInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'A markup is a percentage above -100 and at most 10000.'**
+  String get zmPercentInvalid;
+
+  /// No description provided for @zmDuplicateSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'A supplier can have only one markup.'**
+  String get zmDuplicateSupplier;
+
+  /// No description provided for @zmShowProposal.
+  ///
+  /// In en, this message translates to:
+  /// **'Show proposal'**
+  String get zmShowProposal;
+
+  /// No description provided for @zmProposalHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'From {date}, rounded to {step}'**
+  String zmProposalHeader(String date, String step);
+
+  /// No description provided for @zmNoLines.
+  ///
+  /// In en, this message translates to:
+  /// **'No product with a preferred supplier has a markup in this zone.'**
+  String get zmNoLines;
+
+  /// No description provided for @zmNetPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Net price'**
+  String get zmNetPrice;
+
+  /// No description provided for @zmCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get zmCurrent;
+
+  /// No description provided for @zmProposed.
+  ///
+  /// In en, this message translates to:
+  /// **'Proposed'**
+  String get zmProposed;
+
+  /// No description provided for @zmIndicative.
+  ///
+  /// In en, this message translates to:
+  /// **'indicative'**
+  String get zmIndicative;
+
+  /// No description provided for @zmIncludeIndicative.
+  ///
+  /// In en, this message translates to:
+  /// **'Also use indicative supplier prices'**
+  String get zmIncludeIndicative;
+
+  /// No description provided for @zmStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Store {count} zone prices'**
+  String zmStore(int count);
+
+  /// No description provided for @zmStored.
+  ///
+  /// In en, this message translates to:
+  /// **'{written} zone prices stored from {date}; {skipped} left as they are.'**
+  String zmStored(int written, String date, int skipped);
+
+  /// No description provided for @zmStatusNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get zmStatusNew;
+
+  /// No description provided for @zmStatusChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get zmStatusChange;
+
+  /// No description provided for @zmStatusUnchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Unchanged'**
+  String get zmStatusUnchanged;
+
+  /// No description provided for @zmStatusFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'A price already started on this date'**
+  String get zmStatusFixed;
+
+  /// No description provided for @zmStatusPriceOnRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Price on request'**
+  String get zmStatusPriceOnRequest;
+
+  /// No description provided for @zmStatusNoPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'No supplier price'**
+  String get zmStatusNoPrice;
+
+  /// No description provided for @zmStatusCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Other currency'**
+  String get zmStatusCurrency;
+
+  /// No description provided for @zmFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Product family'**
+  String get zmFamily;
+
+  /// No description provided for @zmEverySupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Every supplier'**
+  String get zmEverySupplier;
+
+  /// No description provided for @zmAddFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a product family'**
+  String get zmAddFamily;
+
+  /// No description provided for @zmPickFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a product family for every family markup.'**
+  String get zmPickFamily;
+
+  /// No description provided for @zmDuplicateFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'A product family can have only one markup per supplier.'**
+  String get zmDuplicateFamily;
+
+  /// No description provided for @purchPriceSetFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {date}'**
+  String purchPriceSetFrom(String date);
+
+  /// No description provided for @purchPriceInEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'In effect'**
+  String get purchPriceInEffect;
+
+  /// No description provided for @purchPricePlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned'**
+  String get purchPricePlanned;
+
+  /// No description provided for @purchPriceEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier'**
+  String get purchPriceEarlier;
+
+  /// No description provided for @purchNewPriceSet.
+  ///
+  /// In en, this message translates to:
+  /// **'New prices from a date'**
+  String get purchNewPriceSet;
+
+  /// No description provided for @purchPricesStartOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices start on'**
+  String get purchPricesStartOn;
+
+  /// No description provided for @purchFromQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'From quantity'**
+  String get purchFromQuantity;
+
+  /// No description provided for @purchAddBreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a quantity break'**
+  String get purchAddBreak;
+
+  /// No description provided for @purchPickStartDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the date the prices start.'**
+  String get purchPickStartDate;
+
+  /// No description provided for @purchBreakInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a quantity above zero and a price in each row.'**
+  String get purchBreakInvalid;
+
+  /// No description provided for @purchBreakDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'A quantity is listed twice.'**
+  String get purchBreakDuplicate;
+
+  /// No description provided for @purchDeletePriceSetConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the planned prices from {date}?'**
+  String purchDeletePriceSetConfirm(String date);
 
   /// No description provided for @purchRemoveProductConfirm.
   ///

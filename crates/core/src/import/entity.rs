@@ -18,7 +18,7 @@ use crate::csv_io::ImportReport;
 use crate::error::AppResult;
 use crate::import::engine::{self, RunOptions};
 use crate::import::external_refs::RESERVED_FIELDS;
-use crate::import::importable::{ImportDescription, Importable};
+use crate::import::importable::{ColumnFamily, ImportDescription, Importable};
 use crate::import::{ExportTable, Table};
 
 /// A boxed, sendable future.
@@ -42,6 +42,16 @@ fn run_erased<'a, E: Importable>(
     Box::pin(engine::run_import::<E>(pool, user, table, options))
 }
 
+type FamiliesFn =
+    for<'a> fn(&'a PgPool, &'a CurrentUser) -> BoxFuture<'a, AppResult<Vec<ColumnFamily>>>;
+
+fn families_erased<'a, E: Importable>(
+    pool: &'a PgPool,
+    user: &'a CurrentUser,
+) -> BoxFuture<'a, AppResult<Vec<ColumnFamily>>> {
+    Box::pin(E::family_members(pool, user))
+}
+
 fn export_erased<'a, E: Importable>(
     pool: &'a PgPool,
     user: &'a CurrentUser,
@@ -58,6 +68,7 @@ pub struct ImportEntity {
     write: Permission,
     run: RunFn,
     export: ExportFn,
+    families: FamiliesFn,
     normalize_key: fn(String) -> String,
 }
 
@@ -70,6 +81,7 @@ impl ImportEntity {
             write: E::WRITE,
             run: run_erased::<E>,
             export: export_erased::<E>,
+            families: families_erased::<E>,
             normalize_key: E::normalize_key,
         }
     }
@@ -77,6 +89,19 @@ impl ImportEntity {
     /// The entity's key, columns and names.
     pub fn describe(&self) -> &ImportDescription {
         &self.description
+    }
+
+    /// The description with the keys of its keyed column families for the company of `user`.
+    pub async fn describe_for(
+        &self,
+        pool: &PgPool,
+        user: &CurrentUser,
+    ) -> AppResult<ImportDescription> {
+        let mut description = self.description.clone();
+        if description.columns.iter().any(|c| c.per_key) {
+            description.families = (self.families)(pool, user).await?;
+        }
+        Ok(description)
     }
 
     /// The fields a file is bound against, in export order: the column names, `<prefix>_*` for a
@@ -224,12 +249,13 @@ mod tests {
                 "key_columns": ["code"],
                 "file_stem": "dummies",
                 "columns": [
-                    {"name": "code", "kind": "code", "required": true, "per_language": false},
-                    {"name": "price", "kind": "decimal", "required": false, "per_language": false},
-                    {"name": "label", "kind": "text", "required": false, "per_language": true},
+                    {"name": "code", "kind": "code", "required": true, "per_language": false, "per_key": false},
+                    {"name": "price", "kind": "decimal", "required": false, "per_language": false, "per_key": false},
+                    {"name": "label", "kind": "text", "required": false, "per_language": true, "per_key": false},
                 ],
                 "required_any": [],
                 "external_refs": false,
+                "families": [],
             })
         );
         assert_eq!(entity.fields(), entity.header());

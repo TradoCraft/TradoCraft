@@ -15,6 +15,7 @@ class UpdateSupplierInput {
     this.contactPerson,
     this.country,
     this.currency,
+    this.discountPercent,
     this.email,
     this.expectedVersion,
     this.name,
@@ -37,6 +38,8 @@ class UpdateSupplierInput {
   final String? country;
   @JsonKey(includeIfNull: false)
   final String? currency;
+  @JsonKey(includeIfNull: false,name: 'discount_percent')
+  final String? discountPercent;
   @JsonKey(includeIfNull: false)
   final String? email;
   @JsonKey(includeIfNull: false,name: 'expected_version')

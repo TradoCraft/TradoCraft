@@ -36,6 +36,36 @@ Notes:
   the first zone's price fills the other zones with `price x multiplier`, rounded, until you type over
   them. Imported zone prices are taken as they are in the file ([[Importing-Data]]).
 
+## Zone prices from supplier prices
+
+A zone can derive its prices from what the products cost at their suppliers. You set a percentage; TradoCraft
+proposes the prices; nothing changes until you store them.
+
+**Where:** **Admin**, **Price zones**, then **Supplier markups** on a zone (the percent button in the
+Flutter app). Needs `prices.write` and `purchasing.read`.
+
+1. Fill in **Markup for every supplier (%)**, or leave it empty and press **Add a supplier** to set a
+   markup for single suppliers only. A supplier's own markup replaces the general one.
+   **Add a product family** sets a markup for the products of a family, from every supplier or from
+   one. The most specific markup counts: family at a supplier, family, supplier, then the general one.
+2. **Save markups**.
+3. Choose **Prices start on** (empty: today; not in the past) and press **Show proposal**.
+4. Check the table, then press **Store ... zone prices**.
+
+How a price is worked out: the net price of the product's preferred supplier (list price at the minimum
+order quantity, less the supplier's discount) plus the markup, rounded with the zone's **Rounding** (to
+0.01 when the zone has none).
+
+Notes:
+
+- Only the preferred supplier counts. Products priced on request, without a supplier price on the start
+  date, or priced in another currency than the company's are listed and left alone.
+- Prices from indicative supplier prices are stored only when **Also use indicative supplier prices** is
+  ticked.
+- A zone price that already started on the chosen date is not changed; choose a later date.
+- After importing a new supplier price list ([[Importing-Data]]), come back here to bring the zone prices
+  in line. Stored prices are ordinary zone prices with their history.
+
 ## Zone prices
 
 A zone price is a price per product and zone with a start date. A price change is a new dated row; old

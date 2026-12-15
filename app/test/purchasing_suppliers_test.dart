@@ -34,6 +34,7 @@ Map<String, Object?> _supplier({
   'tax_id': 'DE123',
   'active': active,
   'notes': 'Reliable',
+  'discount_percent': '0',
   'order_weekdays': [1, 2, 3, 4, 5],
   'created_at': '2027-01-01T00:00:00Z',
   'updated_at': '2027-01-01T00:00:00Z',
@@ -59,6 +60,10 @@ Map<String, Object?> _price({
   'moq': '10.0000',
   'lead_time_days': 14,
   'is_preferred': true,
+  'price_on_request': false,
+  'price_is_indicative': false,
+  'non_discountable': false,
+  'url': '',
   'created_at': '2027-01-01T00:00:00Z',
   'updated_at': '2027-01-01T00:00:00Z',
 };
@@ -405,6 +410,182 @@ void main() {
     await tester.pumpAndSettle();
     expect(http.requests, contains('DELETE /api/v1/suppliers/s1/products/p1'));
     expect(find.text('MOT-1 · Motor 1kW'), findsNothing);
+  });
+
+  testWidgets('the supplier terms of a product are edited', (tester) async {
+    final http = FakeHttp({
+      'GET /api/v1/me': (_) => meJson(['purchasing.read', 'purchasing.write']),
+      'GET /api/v1/suppliers/s1': (_) => _supplier(),
+      'GET /api/v1/suppliers/s1/products': (_) => [_price()],
+      'POST /api/v1/suppliers/s1/products/p1': (b) => _price(),
+    });
+    await _app(tester, http, initial: '/suppliers/s1');
+    await tester.tap(find.byKey(const ValueKey('price-edit-p1')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const ValueKey('price-price')), '');
+    await tester.enterText(find.byKey(const ValueKey('price-multiple')), '5');
+    await tester.enterText(
+      find.byKey(const ValueKey('price-url')),
+      'http://acme.example/mot-1',
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('price-indicative')));
+    await tester.tap(find.byKey(const ValueKey('price-indicative')));
+    await tester.tap(find.byKey(const ValueKey('price-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('The link must start with https://'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('price-url')),
+      'https://acme.example/mot-1',
+    );
+    await tester.tap(find.byKey(const ValueKey('price-save')));
+    await tester.pumpAndSettle();
+    final sent = http.bodies['POST /api/v1/suppliers/s1/products/p1']! as Map;
+    expect(sent.containsKey('unit_price'), isFalse, reason: 'prices are kept');
+    expect(sent['order_multiple'], '5');
+    expect(sent['url'], 'https://acme.example/mot-1');
+    expect(sent['price_is_indicative'], true);
+    expect(sent['price_on_request'], false);
+    expect(sent['non_discountable'], false);
+  });
+
+  testWidgets('price sets are shown, added and planned ones deleted', (
+    tester,
+  ) async {
+    Map<String, Object?> set(
+      String from, {
+      bool inEffect = false,
+      bool planned = false,
+      List<List<String>> breaks = const [
+        ['10', '12.5000'],
+      ],
+    }) => {
+      'valid_from': from,
+      'in_effect': inEffect,
+      'planned': planned,
+      'breaks': [
+        for (final b in breaks) {'min_quantity': b[0], 'unit_price': b[1]},
+      ],
+    };
+    final sets = <Map<String, Object?>>[
+      set('2099-01-01', planned: true, breaks: [
+        ['10', '14.0000'],
+      ]),
+      set('2026-01-01', inEffect: true, breaks: [
+        ['10', '12.5000'],
+        ['100', '11.0000'],
+      ]),
+    ];
+    final http = FakeHttp({
+      'GET /api/v1/me': (_) => meJson(['purchasing.read', 'purchasing.write']),
+      'GET /api/v1/suppliers/s1': (_) => _supplier(),
+      'GET /api/v1/suppliers/s1/products': (_) => [_price()],
+      'GET /api/v1/suppliers/s1/products/p1/prices': (_) => sets,
+      'DELETE /api/v1/suppliers/s1/products/p1/prices/2099-01-01': (_) {
+        sets.removeAt(0);
+        return null;
+      },
+      'PUT /api/v1/suppliers/s1/products/p1/prices': (b) {
+        sets.insert(0, set('2098-01-01', planned: true));
+        return sets;
+      },
+    });
+    await _app(tester, http, initial: '/suppliers/s1');
+    await tester.tap(find.byKey(const ValueKey('price-sets-p1')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Prices of MOT-1'), findsOneWidget);
+    expect(find.text('From 01/01/2026 · In effect'), findsOneWidget);
+    expect(find.text('From 01/01/2099 · Planned'), findsOneWidget);
+    expect(find.text('From quantity 100'), findsOneWidget);
+    expect(find.text('11 EUR'), findsOneWidget);
+    // Only the planned set can be changed.
+    expect(
+      find.byKey(const ValueKey('price-set-edit-2099-01-01')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('price-set-edit-2026-01-01')),
+      findsNothing,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('price-set-delete-2099-01-01')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('price-set-delete-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('From 01/01/2099 · Planned'), findsNothing);
+
+    // A new set: a date and a price are needed.
+    await tester.tap(find.byKey(const ValueKey('price-set-new')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('price-set-save')));
+    await tester.tap(find.byKey(const ValueKey('price-set-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose the date the prices start.'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('price-set-from')));
+    await tester.tap(find.byKey(const ValueKey('price-set-from')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('price-set-save')));
+    await tester.tap(find.byKey(const ValueKey('price-set-save')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Enter a quantity above zero and a price in each row.'),
+      findsOneWidget,
+    );
+
+    // The first row starts at the minimum order quantity.
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('price-set-quantity-0')))
+          .controller!
+          .text,
+      '10',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('price-set-price-0')),
+      '13,25',
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('price-set-add-break')),
+    );
+    await tester.tap(find.byKey(const ValueKey('price-set-add-break')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('price-set-quantity-1')),
+      '50',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('price-set-price-1')),
+      '12',
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('price-set-save')));
+    await tester.tap(find.byKey(const ValueKey('price-set-save')));
+    await tester.pumpAndSettle();
+    final sent =
+        http.bodies['PUT /api/v1/suppliers/s1/products/p1/prices']! as Map;
+    expect(sent['breaks'], [
+      {'min_quantity': '10', 'unit_price': '13.25'},
+      {'min_quantity': '50', 'unit_price': '12'},
+    ]);
+    expect((sent['valid_from'] as String).length, greaterThanOrEqualTo(10));
+    expect(find.text('From 01/01/2098 · Planned'), findsOneWidget);
+    expect(find.byKey(const ValueKey('price-set-save')), findsNothing);
+
+    // Closing reloads the price list of the supplier.
+    final before = http.requests
+        .where((r) => r == 'GET /api/v1/suppliers/s1/products')
+        .length;
+    await tester.tap(find.byKey(const ValueKey('price-sets-close')));
+    await tester.pumpAndSettle();
+    expect(
+      http.requests
+          .where((r) => r == 'GET /api/v1/suppliers/s1/products')
+          .length,
+      before + 1,
+    );
   });
 
   testWidgets('a failed removal shows a snack bar', (tester) async {

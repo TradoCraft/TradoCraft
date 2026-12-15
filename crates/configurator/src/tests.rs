@@ -33,6 +33,7 @@ fn catalog() -> Catalog {
                 .iter()
                 .map(|(k, v)| (k.to_string(), v.clone()))
                 .collect(),
+            suppliers: Vec::new(),
         })
     };
     for (code, kw, size) in [
@@ -771,4 +772,176 @@ fn plc_conveyor_line_licensing_and_buses() {
             "missing {expected:?} in {codes:?}"
         );
     }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Supply terms (ADR 0112)
+// ---------------------------------------------------------------------------------------------
+
+fn supply(supplier: &str, lead: i64, moq: Decimal, net: Option<Decimal>) -> Value {
+    let mut m = BTreeMap::new();
+    m.insert("supplier".to_string(), Value::Str(supplier.into()));
+    m.insert(
+        "supplier_code".to_string(),
+        Value::Str(format!("{supplier}-1")),
+    );
+    m.insert("lead_time_days".to_string(), Value::Int(lead));
+    m.insert("moq".to_string(), Value::Dec(moq));
+    m.insert("order_multiple".to_string(), Value::Null);
+    m.insert("price_on_request".to_string(), Value::Bool(false));
+    m.insert("price_is_indicative".to_string(), Value::Bool(false));
+    m.insert("non_discountable".to_string(), Value::Bool(false));
+    if let Some(net) = net {
+        m.insert("list_price".to_string(), Value::Dec(net * dec!(2)));
+        m.insert("net_price".to_string(), Value::Dec(net));
+        m.insert("currency".to_string(), Value::Str("EUR".into()));
+    }
+    Value::Record(m)
+}
+
+fn supplied_catalog(prices: bool) -> Catalog {
+    let mut c = Catalog::default();
+    let mut add = |code: &str, suppliers: Vec<Value>| {
+        c.add(CatalogProduct {
+            id: None,
+            code: code.into(),
+            name: code.into(),
+            family: Some("PARTS".into()),
+            unit: "pcs".into(),
+            active: true,
+            attributes: BTreeMap::new(),
+            suppliers,
+        })
+    };
+    let net = |n: Decimal| prices.then_some(n);
+    add(
+        "BOLT",
+        vec![
+            supply("ACME", 5, dec!(10), net(dec!(0.9))),
+            supply("BETA", 12, dec!(100), net(dec!(0.7))),
+        ],
+    );
+    add("NUT", vec![supply("BETA", 30, dec!(1), net(dec!(0.2)))]);
+    add("MADE", Vec::new());
+    c
+}
+
+fn project_value(e: &Evaluation, name: &str) -> J {
+    e.project
+        .iter()
+        .find(|v| v.name == name)
+        .unwrap_or_else(|| panic!("no value {name}"))
+        .value
+        .clone()
+}
+
+#[test]
+fn formulas_read_the_supply_terms_of_products() {
+    let d = def(json!({
+        "name": "supply",
+        "project": {
+            "fields": [ { "name": "part", "type": "product", "product_filter": "p.supply.lead_time_days <= 10" } ],
+            "computed": [
+                { "name": "lead", "expr": "product('BOLT').supply.lead_time_days" },
+                { "name": "supplier", "expr": "product('BOLT').supply.supplier" },
+                { "name": "slowest", "expr": "max(map(product('BOLT').suppliers, s => s.lead_time_days))" },
+                { "name": "count", "expr": "len(product('MADE').suppliers)" },
+                { "name": "none", "expr": "product('MADE').supply.moq" },
+                { "name": "unknown", "expr": "product('NOPE').supply.moq" }
+            ]
+        }
+    }));
+    let c = compile(&d).unwrap_or_else(|e| panic!("{e:#?}"));
+    let e = evaluate(&c, &inputs(json!({})), &supplied_catalog(false));
+    assert!(!e.has_errors(), "{:#?}", e.issues);
+    assert_eq!(project_value(&e, "lead"), json!(5));
+    assert_eq!(project_value(&e, "supplier"), json!("ACME"));
+    assert_eq!(project_value(&e, "slowest"), json!(12));
+    assert_eq!(project_value(&e, "count"), json!(0));
+    // Nobody supplies the product, or it does not exist: null, not an error.
+    assert_eq!(project_value(&e, "none"), J::Null);
+    assert_eq!(project_value(&e, "unknown"), J::Null);
+    // The picker offers the products whose preferred supplier delivers within ten days.
+    let part = e.project.iter().find(|v| v.name == "part").unwrap();
+    let offered: Vec<&str> = part
+        .options
+        .as_ref()
+        .unwrap()
+        .iter()
+        .map(|o| o.as_str().unwrap_or_default())
+        .collect();
+    assert_eq!(offered, ["BOLT"]);
+}
+
+#[test]
+fn purchase_prices_need_the_opt_in_of_the_definition() {
+    let with = |catalog: J, expr: &str| {
+        let mut d = json!({
+            "name": "prices",
+            "project": {
+                "fields": [ { "name": "part", "type": "product", "product_filter": "p.supply.moq <= 10" } ],
+                "computed": [ { "name": "cost", "expr": expr } ]
+            }
+        });
+        if !catalog.is_null() {
+            d["catalog"] = catalog;
+        }
+        d
+    };
+    // Without the opt-in the type checker refuses the price fields and says why.
+    for field in ["net_price", "list_price", "currency"] {
+        let errs = errors(with(J::Null, &format!("product('BOLT').supply.{field}")));
+        assert!(
+            has(
+                &errs,
+                "$.project.computed[0].expr",
+                "catalog.purchase_prices"
+            ),
+            "{field}: {errs:#?}"
+        );
+    }
+    let errs = errors(with(
+        json!({ "purchase_prices": false }),
+        "sum(map(product('BOLT').suppliers, s => s.net_price))",
+    ));
+    assert!(
+        has(
+            &errs,
+            "$.project.computed[0].expr",
+            "catalog.purchase_prices"
+        ),
+        "{errs:#?}"
+    );
+    let mut filtered = with(J::Null, "1");
+    filtered["project"]["fields"][0]["product_filter"] = json!("p.supply.net_price < 1");
+    let errs = errors(filtered);
+    assert!(
+        has(
+            &errs,
+            "$.project.fields[0].product_filter",
+            "catalog.purchase_prices"
+        ),
+        "{errs:#?}"
+    );
+    // An unknown option of the catalogue is refused when the document is read.
+    assert!(
+        serde_json::from_value::<Definition>(with(json!({ "sale_prices": true }), "1")).is_err()
+    );
+
+    // With it, the prices are values like any other.
+    let d = def(with(
+        json!({ "purchase_prices": true }),
+        "product('BOLT').supply.net_price * product('BOLT').supply.moq",
+    ));
+    let c = compile(&d).unwrap_or_else(|e| panic!("{e:#?}"));
+    let e = evaluate(&c, &inputs(json!({})), &supplied_catalog(true));
+    assert!(!e.has_errors(), "{:#?}", e.issues);
+    assert_eq!(project_value(&e, "cost"), json!("9"));
+    // The option survives a round trip and is left out when unset.
+    let j = serde_json::to_value(&d).unwrap();
+    assert_eq!(j["catalog"], json!({ "purchase_prices": true }));
+    assert!(serde_json::to_value(def(with(J::Null, "1")))
+        .unwrap()
+        .get("catalog")
+        .is_none());
 }

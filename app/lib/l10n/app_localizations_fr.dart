@@ -5767,6 +5767,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get cfgbRangeMin => 'Colonne minimum';
 
   @override
+  String get cfgbPurchasePrices => 'Lire les prix d\'achat';
+
+  @override
+  String get cfgbPurchasePricesHelp =>
+      'Les formules peuvent lire list_price, net_price et currency de l\'enregistrement d\'approvisionnement (supply) d\'un produit. Toute personne utilisant ce configurateur voit alors des valeurs calculées à partir des prix d\'achat ; l\'enregistrement et l\'activation exigent le droit de lecture des achats.';
+
+  @override
   String get cfgbRawJson => 'Définition en JSON';
 
   @override
@@ -6686,6 +6693,204 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get purchPreferred => 'Fournisseur préféré';
+
+  @override
+  String get purchOrderMultiple => 'Multiple de commande';
+
+  @override
+  String get purchSupplierLink => 'Lien vers la page du fournisseur';
+
+  @override
+  String get purchLinkInvalid => 'Le lien doit commencer par https://';
+
+  @override
+  String get purchPriceOnRequest => 'Prix sur demande';
+
+  @override
+  String get purchPriceIndicative => 'Prix indicatif';
+
+  @override
+  String get purchNonDiscountable =>
+      'La remise du fournisseur ne s\'applique pas';
+
+  @override
+  String get purchListPriceHint =>
+      'Débute aujourd\'hui s\'il change ; vide conserve les prix';
+
+  @override
+  String get purchPriceSets => 'Prix par date';
+
+  @override
+  String purchPriceSetsTitle(String code) {
+    return 'Prix de $code';
+  }
+
+  @override
+  String get purchPriceSetsHelp =>
+      'Les prix qui débutent à une date remplacent entièrement les précédents. Les prix en vigueur ne peuvent pas être modifiés ; ajoutez de nouveaux prix à partir d\'aujourd\'hui ou plus tard.';
+
+  @override
+  String get purchNoPriceSets => 'Pas encore de prix de liste.';
+
+  @override
+  String get zmOpen => 'Marges fournisseurs';
+
+  @override
+  String zmTitle(String zone) {
+    return 'Prix issus des catalogues fournisseurs : $zone';
+  }
+
+  @override
+  String get zmHelp =>
+      'Le pourcentage ajouté au prix net du fournisseur préféré de chaque produit. La marge la plus précise s\'applique : famille de produits chez un fournisseur, famille de produits, fournisseur, puis la marge pour tous les fournisseurs. Les prix ne changent que lorsqu\'une proposition est enregistrée.';
+
+  @override
+  String get zmDefault => 'Marge pour tous les fournisseurs (%)';
+
+  @override
+  String get zmDefaultHelp =>
+      'Vide : seuls les fournisseurs ci-dessous sont utilisés.';
+
+  @override
+  String get zmMarkup => 'Marge (%)';
+
+  @override
+  String get zmAddSupplier => 'Ajouter un fournisseur';
+
+  @override
+  String get zmSave => 'Enregistrer les marges';
+
+  @override
+  String get zmSaved =>
+      'Marges enregistrées. Les prix ne changent pas tant qu\'une proposition n\'est pas enregistrée.';
+
+  @override
+  String get zmPickSupplier => 'Choisissez un fournisseur pour chaque marge.';
+
+  @override
+  String get zmPercentInvalid =>
+      'Une marge est un pourcentage supérieur à -100 et d\'au plus 10000.';
+
+  @override
+  String get zmDuplicateSupplier =>
+      'Un fournisseur ne peut avoir qu\'une marge.';
+
+  @override
+  String get zmShowProposal => 'Afficher la proposition';
+
+  @override
+  String zmProposalHeader(String date, String step) {
+    return 'À partir du $date, arrondi à $step';
+  }
+
+  @override
+  String get zmNoLines =>
+      'Aucun produit ayant un fournisseur préféré n\'a de marge dans cette zone.';
+
+  @override
+  String get zmNetPrice => 'Prix net';
+
+  @override
+  String get zmCurrent => 'Actuel';
+
+  @override
+  String get zmProposed => 'Proposé';
+
+  @override
+  String get zmIndicative => 'indicatif';
+
+  @override
+  String get zmIncludeIndicative =>
+      'Utiliser aussi les prix indicatifs des fournisseurs';
+
+  @override
+  String zmStore(int count) {
+    return 'Enregistrer $count prix de zone';
+  }
+
+  @override
+  String zmStored(int written, String date, int skipped) {
+    return '$written prix de zone enregistrés à partir du $date ; $skipped laissés tels quels.';
+  }
+
+  @override
+  String get zmStatusNew => 'Nouveau';
+
+  @override
+  String get zmStatusChange => 'Modification';
+
+  @override
+  String get zmStatusUnchanged => 'Inchangé';
+
+  @override
+  String get zmStatusFixed => 'Un prix commence déjà à cette date';
+
+  @override
+  String get zmStatusPriceOnRequest => 'Prix sur demande';
+
+  @override
+  String get zmStatusNoPrice => 'Pas de prix fournisseur';
+
+  @override
+  String get zmStatusCurrency => 'Autre devise';
+
+  @override
+  String get zmFamily => 'Famille de produits';
+
+  @override
+  String get zmEverySupplier => 'Tous les fournisseurs';
+
+  @override
+  String get zmAddFamily => 'Ajouter une famille de produits';
+
+  @override
+  String get zmPickFamily =>
+      'Choisissez une famille de produits pour chaque marge de famille.';
+
+  @override
+  String get zmDuplicateFamily =>
+      'Une famille de produits ne peut avoir qu\'une marge par fournisseur.';
+
+  @override
+  String purchPriceSetFrom(String date) {
+    return 'À partir du $date';
+  }
+
+  @override
+  String get purchPriceInEffect => 'En vigueur';
+
+  @override
+  String get purchPricePlanned => 'Prévu';
+
+  @override
+  String get purchPriceEarlier => 'Antérieur';
+
+  @override
+  String get purchNewPriceSet => 'Nouveaux prix à partir d\'une date';
+
+  @override
+  String get purchPricesStartOn => 'Les prix débutent le';
+
+  @override
+  String get purchFromQuantity => 'À partir de la quantité';
+
+  @override
+  String get purchAddBreak => 'Ajouter un palier de quantité';
+
+  @override
+  String get purchPickStartDate => 'Choisissez la date de début des prix.';
+
+  @override
+  String get purchBreakInvalid =>
+      'Saisissez sur chaque ligne une quantité supérieure à zéro et un prix.';
+
+  @override
+  String get purchBreakDuplicate => 'Une quantité figure deux fois.';
+
+  @override
+  String purchDeletePriceSetConfirm(String date) {
+    return 'Supprimer les prix prévus à partir du $date ?';
+  }
 
   @override
   String purchRemoveProductConfirm(String code) {

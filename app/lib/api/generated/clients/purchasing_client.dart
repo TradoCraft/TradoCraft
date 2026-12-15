@@ -5,13 +5,18 @@
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
+import '../models/applied_proposal.dart';
+import '../models/apply_proposal_input.dart';
 import '../models/goods_receipt_detail.dart';
 import '../models/goods_receipt_summary.dart';
 import '../models/new_purchase_order_input.dart';
 import '../models/new_supplier_closure_input.dart';
 import '../models/new_supplier_input.dart';
+import '../models/price_set.dart';
+import '../models/price_set_input.dart';
 import '../models/purchase_order_detail.dart';
 import '../models/purchase_order_summary.dart';
+import '../models/quote.dart';
 import '../models/receive_goods_input.dart';
 import '../models/set_supplier_product_input.dart';
 import '../models/supplier.dart';
@@ -20,6 +25,9 @@ import '../models/supplier_product.dart';
 import '../models/update_purchase_order_input.dart';
 import '../models/update_supplier_input.dart';
 import '../models/vat_check.dart';
+import '../models/zone_markups.dart';
+import '../models/zone_markups_input.dart';
+import '../models/zone_price_proposal.dart';
 
 part 'purchasing_client.g.dart';
 
@@ -31,6 +39,46 @@ abstract class PurchasingClient {
   @GET('/api/v1/goods-receipts/{id}')
   Future<GoodsReceiptDetail> getReceipt({
     @Path('id') required String id,
+  });
+
+  /// The percentages a price zone adds to supplier prices: one for every supplier and others for.
+  /// single suppliers.
+  ///
+  /// [id] - Price zone ID.
+  @GET('/api/v1/price-zones/{id}/supplier-markups')
+  Future<ZoneMarkups> getZoneMarkups({
+    @Path('id') required String id,
+  });
+
+  /// Replaces the markups of a price zone. No price changes until a proposal is applied.
+  ///
+  /// [id] - Price zone ID.
+  @PUT('/api/v1/price-zones/{id}/supplier-markups')
+  Future<ZoneMarkups> putZoneMarkups({
+    @Path('id') required String id,
+    @Body() required ZoneMarkupsInput body,
+  });
+
+  /// The zone prices the markups give: per product the net price of its preferred supplier at the.
+  /// minimum order quantity plus the markup, rounded with the zone's rounding. Nothing is stored.
+  ///
+  /// [id] - Price zone ID.
+  ///
+  /// [validFrom] - The date the prices would start, YYYY-MM-DD. Default: today; not before today.
+  @GET('/api/v1/price-zones/{id}/supplier-price-proposal')
+  Future<ZonePriceProposal> getZonePriceProposal({
+    @Path('id') required String id,
+    @Query('valid_from') String? validFrom,
+  });
+
+  /// Stores the proposed prices as dated zone prices. Prices in effect are never edited: a price.
+  /// that already started on the start date stays, one planned for it is corrected.
+  ///
+  /// [id] - Price zone ID.
+  @POST('/api/v1/price-zones/{id}/supplier-price-proposal')
+  Future<AppliedProposal> applyZonePriceProposal({
+    @Path('id') required String id,
+    @Body() required ApplyProposalInput body,
   });
 
   /// [id] - Product ID
@@ -187,5 +235,60 @@ abstract class PurchasingClient {
   Future<void> deleteSupplierProduct({
     @Path('id') required String id,
     @Path('product_id') required String productId,
+  });
+
+  /// What a quantity costs on a date: the list price of the price set in effect and the price.
+  /// after the supplier's discount. 404 when no list price applies (none has started, the quantity.
+  /// is below every break, or the product is priced on request).
+  ///
+  /// [id] - Supplier ID.
+  ///
+  /// [productId] - Product ID.
+  ///
+  /// [quantity] - Default: the minimum order quantity.
+  ///
+  /// [date] - YYYY-MM-DD. Default: today.
+  @GET('/api/v1/suppliers/{id}/products/{product_id}/price')
+  Future<Quote> quoteSupplierPrice({
+    @Path('id') required String id,
+    @Path('product_id') required String productId,
+    @Query('quantity') String? quantity,
+    @Query('date') String? date,
+  });
+
+  /// [id] - Supplier ID.
+  ///
+  /// [productId] - Product ID.
+  @GET('/api/v1/suppliers/{id}/products/{product_id}/prices')
+  Future<List<PriceSet>> listSupplierPrices({
+    @Path('id') required String id,
+    @Path('product_id') required String productId,
+  });
+
+  /// Stores the prices that start on one date: a new price set, or a replacement of one that has.
+  /// not started. Prices that are or were in effect are history (409).
+  ///
+  /// [id] - Supplier ID.
+  ///
+  /// [productId] - Product ID.
+  @PUT('/api/v1/suppliers/{id}/products/{product_id}/prices')
+  Future<List<PriceSet>> putSupplierPrices({
+    @Path('id') required String id,
+    @Path('product_id') required String productId,
+    @Body() required PriceSetInput body,
+  });
+
+  /// Deletes the prices that start on a date, as long as that date has not come (409 otherwise).
+  ///
+  /// [id] - Supplier ID.
+  ///
+  /// [productId] - Product ID.
+  ///
+  /// [validFrom] - Start date of the price set, YYYY-MM-DD.
+  @DELETE('/api/v1/suppliers/{id}/products/{product_id}/prices/{valid_from}')
+  Future<void> deleteSupplierPrices({
+    @Path('id') required String id,
+    @Path('product_id') required String productId,
+    @Path('valid_from') required String validFrom,
   });
 }

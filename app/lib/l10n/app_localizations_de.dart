@@ -5771,6 +5771,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get cfgbRangeMin => 'Minimumspalte';
 
   @override
+  String get cfgbPurchasePrices => 'Einkaufspreise lesen';
+
+  @override
+  String get cfgbPurchasePricesHelp =>
+      'Formeln können list_price, net_price und currency des Lieferdatensatzes (supply) eines Produkts lesen. Alle, die diesen Konfigurator verwenden, sehen dann Werte, die aus Einkaufspreisen berechnet sind; Speichern und Aktivieren erfordert das Leserecht für den Einkauf.';
+
+  @override
   String get cfgbRawJson => 'Definition als JSON';
 
   @override
@@ -6693,6 +6700,205 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get purchPreferred => 'Bevorzugter Lieferant';
+
+  @override
+  String get purchOrderMultiple => 'Bestellvielfaches';
+
+  @override
+  String get purchSupplierLink => 'Link zur Seite des Lieferanten';
+
+  @override
+  String get purchLinkInvalid => 'Der Link muss mit https:// beginnen.';
+
+  @override
+  String get purchPriceOnRequest => 'Preis auf Anfrage';
+
+  @override
+  String get purchPriceIndicative => 'Richtpreis';
+
+  @override
+  String get purchNonDiscountable => 'Lieferantenrabatt gilt nicht';
+
+  @override
+  String get purchListPriceHint =>
+      'Gilt bei Änderung ab heute; leer lässt die Preise unverändert';
+
+  @override
+  String get purchPriceSets => 'Preise nach Datum';
+
+  @override
+  String purchPriceSetsTitle(String code) {
+    return 'Preise von $code';
+  }
+
+  @override
+  String get purchPriceSetsHelp =>
+      'Die Preise ab einem Datum ersetzen die früheren vollständig. Geltende Preise können nicht geändert werden; fügen Sie neue Preise ab heute oder später hinzu.';
+
+  @override
+  String get purchNoPriceSets => 'Noch keine Listenpreise.';
+
+  @override
+  String get zmOpen => 'Lieferantenaufschläge';
+
+  @override
+  String zmTitle(String zone) {
+    return 'Preise aus Lieferantenkatalogen: $zone';
+  }
+
+  @override
+  String get zmHelp =>
+      'Der Prozentsatz, der auf den Nettopreis des bevorzugten Lieferanten jedes Produkts aufgeschlagen wird. Es gilt der genaueste Aufschlag: Produktfamilie bei einem Lieferanten, Produktfamilie, Lieferant, dann der Aufschlag für alle Lieferanten. Preise ändern sich erst, wenn ein Vorschlag gespeichert wird.';
+
+  @override
+  String get zmDefault => 'Aufschlag für alle Lieferanten (%)';
+
+  @override
+  String get zmDefaultHelp =>
+      'Leer: nur die Lieferanten unten werden verwendet.';
+
+  @override
+  String get zmMarkup => 'Aufschlag (%)';
+
+  @override
+  String get zmAddSupplier => 'Lieferant hinzufügen';
+
+  @override
+  String get zmSave => 'Aufschläge speichern';
+
+  @override
+  String get zmSaved =>
+      'Aufschläge gespeichert. Preise ändern sich erst, wenn ein Vorschlag gespeichert wird.';
+
+  @override
+  String get zmPickSupplier =>
+      'Wählen Sie für jeden Aufschlag einen Lieferanten.';
+
+  @override
+  String get zmPercentInvalid =>
+      'Ein Aufschlag ist ein Prozentsatz über -100 und höchstens 10000.';
+
+  @override
+  String get zmDuplicateSupplier =>
+      'Ein Lieferant kann nur einen Aufschlag haben.';
+
+  @override
+  String get zmShowProposal => 'Vorschlag anzeigen';
+
+  @override
+  String zmProposalHeader(String date, String step) {
+    return 'Ab $date, gerundet auf $step';
+  }
+
+  @override
+  String get zmNoLines =>
+      'Kein Produkt mit bevorzugtem Lieferanten hat einen Aufschlag in dieser Zone.';
+
+  @override
+  String get zmNetPrice => 'Nettopreis';
+
+  @override
+  String get zmCurrent => 'Aktuell';
+
+  @override
+  String get zmProposed => 'Vorschlag';
+
+  @override
+  String get zmIndicative => 'Richtpreis';
+
+  @override
+  String get zmIncludeIndicative =>
+      'Auch Richtpreise von Lieferanten verwenden';
+
+  @override
+  String zmStore(int count) {
+    return '$count Zonenpreise speichern';
+  }
+
+  @override
+  String zmStored(int written, String date, int skipped) {
+    return '$written Zonenpreise ab $date gespeichert; $skipped unverändert gelassen.';
+  }
+
+  @override
+  String get zmStatusNew => 'Neu';
+
+  @override
+  String get zmStatusChange => 'Änderung';
+
+  @override
+  String get zmStatusUnchanged => 'Unverändert';
+
+  @override
+  String get zmStatusFixed => 'An diesem Datum gilt bereits ein Preis';
+
+  @override
+  String get zmStatusPriceOnRequest => 'Preis auf Anfrage';
+
+  @override
+  String get zmStatusNoPrice => 'Kein Lieferantenpreis';
+
+  @override
+  String get zmStatusCurrency => 'Andere Währung';
+
+  @override
+  String get zmFamily => 'Produktfamilie';
+
+  @override
+  String get zmEverySupplier => 'Alle Lieferanten';
+
+  @override
+  String get zmAddFamily => 'Produktfamilie hinzufügen';
+
+  @override
+  String get zmPickFamily =>
+      'Wählen Sie für jeden Familienaufschlag eine Produktfamilie.';
+
+  @override
+  String get zmDuplicateFamily =>
+      'Eine Produktfamilie kann je Lieferant nur einen Aufschlag haben.';
+
+  @override
+  String purchPriceSetFrom(String date) {
+    return 'Ab $date';
+  }
+
+  @override
+  String get purchPriceInEffect => 'Gültig';
+
+  @override
+  String get purchPricePlanned => 'Geplant';
+
+  @override
+  String get purchPriceEarlier => 'Früher';
+
+  @override
+  String get purchNewPriceSet => 'Neue Preise ab einem Datum';
+
+  @override
+  String get purchPricesStartOn => 'Preise gelten ab';
+
+  @override
+  String get purchFromQuantity => 'Ab Menge';
+
+  @override
+  String get purchAddBreak => 'Mengenstaffel hinzufügen';
+
+  @override
+  String get purchPickStartDate =>
+      'Wählen Sie das Datum, ab dem die Preise gelten.';
+
+  @override
+  String get purchBreakInvalid =>
+      'Geben Sie in jeder Zeile eine Menge über null und einen Preis ein.';
+
+  @override
+  String get purchBreakDuplicate => 'Eine Menge ist doppelt aufgeführt.';
+
+  @override
+  String purchDeletePriceSetConfirm(String date) {
+    return 'Die geplanten Preise ab $date löschen?';
+  }
 
   @override
   String purchRemoveProductConfirm(String code) {

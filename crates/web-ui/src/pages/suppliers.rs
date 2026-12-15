@@ -13,9 +13,8 @@ use uuid::Uuid;
 use crate::api::{ApiClient, ConnectionMode, ListProductsParams, Product, WebApiClient};
 use crate::components::async_ops::live_client;
 use crate::pages::customer_details::parse_opt_date;
-use crate::pages::{
-    opt_trimmed, parse_decimal, parse_i32, parse_opt_decimal, parse_opt_i32, parse_uuid,
-};
+use crate::pages::supplier_price_sets::SupplierPriceSets;
+use crate::pages::{opt_trimmed, parse_i32, parse_opt_decimal, parse_opt_i32, parse_uuid};
 use crate::state::AppContext;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -82,6 +81,13 @@ struct SupplierTab {
     price_moq: String,
     price_lead_time_days: String,
     price_is_preferred: bool,
+    price_order_multiple: String,
+    price_url: String,
+    price_on_request: bool,
+    price_is_indicative: bool,
+    price_non_discountable: bool,
+    /// The product whose price sets are shown.
+    price_sets_for: Option<Uuid>,
     order_weekdays: Vec<i32>,
     calendar_saving: bool,
     calendar_error: Option<String>,
@@ -143,6 +149,12 @@ impl SupplierTab {
             price_moq: "1".to_string(),
             price_lead_time_days: "0".to_string(),
             price_is_preferred: false,
+            price_order_multiple: String::new(),
+            price_url: String::new(),
+            price_on_request: false,
+            price_is_indicative: false,
+            price_non_discountable: false,
+            price_sets_for: None,
             order_weekdays: Vec::new(),
             calendar_saving: false,
             calendar_error: None,
@@ -209,6 +221,12 @@ impl SupplierTab {
             price_moq: "1".to_string(),
             price_lead_time_days: "0".to_string(),
             price_is_preferred: false,
+            price_order_multiple: String::new(),
+            price_url: String::new(),
+            price_on_request: false,
+            price_is_indicative: false,
+            price_non_discountable: false,
+            price_sets_for: None,
             order_weekdays: s.order_weekdays.clone(),
             calendar_saving: false,
             calendar_error: None,
@@ -334,6 +352,8 @@ impl SupplierTab {
 
     fn to_order_days_request(&self) -> Result<UpdateSupplierInput, String> {
         Ok(UpdateSupplierInput {
+            // Not on this form yet; the server keeps the stored discount.
+            discount_percent: None,
             order_weekdays: Some(self.selected_order_weekdays()?),
             expected_version: self.version,
             ..UpdateSupplierInput::default()
@@ -370,6 +390,11 @@ impl SupplierTab {
         self.price_moq = "1".to_string();
         self.price_lead_time_days = "0".to_string();
         self.price_is_preferred = false;
+        self.price_order_multiple.clear();
+        self.price_url.clear();
+        self.price_on_request = false;
+        self.price_is_indicative = false;
+        self.price_non_discountable = false;
     }
 
     fn populate_price_form(&mut self, entry: &SupplierProduct) {
@@ -380,10 +405,21 @@ impl SupplierTab {
         self.price_supplier_product_code = entry.supplier_product_code.clone();
         self.price_supplier_product_name = entry.supplier_product_name.clone();
         self.price_currency = entry.currency.clone();
-        self.price_unit_price = entry.unit_price.to_string();
+        self.price_unit_price = entry
+            .unit_price
+            .map(|price| price.to_string())
+            .unwrap_or_default();
         self.price_moq = entry.moq.to_string();
         self.price_lead_time_days = entry.lead_time_days.to_string();
         self.price_is_preferred = entry.is_preferred;
+        self.price_order_multiple = entry
+            .order_multiple
+            .map(|m| m.normalize().to_string())
+            .unwrap_or_default();
+        self.price_url = entry.url.clone();
+        self.price_on_request = entry.price_on_request;
+        self.price_is_indicative = entry.price_is_indicative;
+        self.price_non_discountable = entry.non_discountable;
     }
 
     fn validate_common(&self) -> Result<(String, String, String, i32), String> {
@@ -416,6 +452,8 @@ impl SupplierTab {
     fn to_create_request(&self) -> Result<SupplierInput, String> {
         let (name, country, currency, payment_terms_days) = self.validate_common()?;
         Ok(SupplierInput {
+            // The discount (ADR 0112) is not on this form yet: a new supplier has none.
+            discount_percent: None,
             name,
             code: opt_trimmed(&self.code).map(|c| c.to_ascii_uppercase()),
             country,
@@ -433,6 +471,8 @@ impl SupplierTab {
     fn to_update_request(&self) -> Result<UpdateSupplierInput, String> {
         let (name, country, currency, payment_terms_days) = self.validate_common()?;
         Ok(UpdateSupplierInput {
+            // Not on this form yet; the server keeps the stored discount.
+            discount_percent: None,
             name: Some(name),
             code: Some(self.code.trim().to_ascii_uppercase()),
             country: Some(country),
@@ -451,12 +491,20 @@ impl SupplierTab {
 
     fn to_price_request(&self) -> Result<(Uuid, SupplierProductInput), String> {
         let product_id = parse_uuid("Product", &self.price_product_id)?;
-        if self.price_unit_price.trim().is_empty() {
-            return Err("Unit price is required.".to_string());
-        }
-        let unit_price = parse_decimal("Unit price", &self.price_unit_price, Decimal::ZERO)?;
-        if unit_price < Decimal::ZERO {
+        // Blank: the prices are left alone; they are kept as dated price sets.
+        let unit_price = parse_opt_decimal("Unit price", &self.price_unit_price)?;
+        if unit_price.is_some_and(|p| p < Decimal::ZERO) {
             return Err("Unit price cannot be negative.".to_string());
+        }
+        // Blank clears the multiple: the server reads zero as none.
+        let order_multiple =
+            parse_opt_decimal("Order multiple", &self.price_order_multiple)?.unwrap_or_default();
+        if order_multiple < Decimal::ZERO {
+            return Err("Order multiple cannot be negative.".to_string());
+        }
+        let url = self.price_url.trim();
+        if !url.is_empty() && !url.starts_with("https://") {
+            return Err("The link must start with https://".to_string());
         }
         let moq = parse_opt_decimal("MOQ", &self.price_moq)?;
         if let Some(m) = moq
@@ -486,6 +534,11 @@ impl SupplierTab {
                 moq,
                 lead_time_days,
                 is_preferred: Some(self.price_is_preferred),
+                order_multiple: Some(order_multiple),
+                price_on_request: Some(self.price_on_request),
+                price_is_indicative: Some(self.price_is_indicative),
+                non_discountable: Some(self.price_non_discountable),
+                url: Some(url.to_string()),
             },
         ))
     }
@@ -1995,13 +2048,35 @@ pub fn SuppliersPage() -> impl IntoView {
                                                                                         <div class="tc-text-xs">
                                                                                             {entry.product_name}
                                                                                             {if entry.is_preferred { " · Preferred" } else { "" }}
+                                                                                            {if entry.price_on_request { " · On request" } else { "" }}
+                                                                                            {if entry.price_is_indicative { " · Indicative" } else { "" }}
                                                                                         </div>
                                                                                     </td>
-                                                                                    <td class="tc-num tc-mono">{format!("{} {}", entry.unit_price, entry.currency)}</td>
+                                                                                    <td class="tc-num tc-mono">{match entry.unit_price { Some(price) => format!("{} {}", price, entry.currency), None => "—".to_string() }}</td>
                                                                                     <td class="tc-num tc-mono">{entry.moq.to_string()}</td>
                                                                                     <td class="tc-num tc-mono">{format!("{}d", entry.lead_time_days)}</td>
                                                                                     <td>
                                                                                         <div class="tc-header-actions">
+                                                                                            <button
+                                                                                                type="button"
+                                                                                                class="tc-btn tc-btn-sm"
+                                                                                                data-target=format!("supplier-price-sets-open-{del_code}")
+                                                                                                aria-expanded=move || {
+                                                                                                    tab_id_sv
+                                                                                                        .with_value(|tid| read_supplier_tab(&open_tabs, tid, |t| t.price_sets_for == Some(del_pid)))
+                                                                                                        .unwrap_or(false)
+                                                                                                        .to_string()
+                                                                                                }
+                                                                                                on:click=move |_| {
+                                                                                                    tab_id_sv.with_value(|tid| {
+                                                                                                        update_supplier_tab(&open_tabs, tid, |t| {
+                                                                                                            t.price_sets_for = (t.price_sets_for != Some(del_pid)).then_some(del_pid);
+                                                                                                        });
+                                                                                                    });
+                                                                                                }
+                                                                                            >
+                                                                                                "Prices"
+                                                                                            </button>
                                                                                             <button
                                                                                                 type="button"
                                                                                                 class="tc-btn tc-btn-sm"
@@ -2035,6 +2110,9 @@ pub fn SuppliersPage() -> impl IntoView {
                                                                                                             match res {
                                                                                                                 Ok(()) => {
                                                                                                                     t.products.retain(|p| p.product_id != del_pid);
+                                                                                                                    if t.price_sets_for == Some(del_pid) {
+                                                                                                                        t.price_sets_for = None;
+                                                                                                                    }
                                                                                                                     t.products_error = None;
                                                                                                                     t.notice = Some("Supplier price removed.".to_string());
                                                                                                                 }
@@ -2057,6 +2135,28 @@ pub fn SuppliersPage() -> impl IntoView {
                                                                 </tbody>
                                                             </table>
                                                         </div>
+
+                                                        {move || {
+                                                            // Keyed by product: only the chosen product and the supplier are read.
+                                                            let chosen = tab_id_sv.with_value(|tid| {
+                                                                read_supplier_tab(&open_tabs, tid, |t| {
+                                                                    let pid = t.price_sets_for?;
+                                                                    let sid = t.supplier_id?;
+                                                                    let entry = t.products.iter().find(|p| p.product_id == pid)?;
+                                                                    Some((sid, pid, entry.product_code.clone(), entry.currency.clone(), entry.moq, t.instance_id))
+                                                                })
+                                                            }).flatten();
+                                                            chosen.map(|(sid, pid, code, currency, moq, inst)| {
+                                                                let on_changed = Callback::new(move |()| {
+                                                                    if let Some(session) = ctx.session.get_untracked() {
+                                                                        load_supplier_products(session.connection, tab_id_sv.get_value(), inst, sid);
+                                                                    }
+                                                                });
+                                                                view! {
+                                                                    <SupplierPriceSets supplier_id=sid product_id=pid product_code=code currency=currency moq=moq on_changed=on_changed />
+                                                                }
+                                                            })
+                                                        }}
 
                                                         <Show when=move || {
                                                             tab_id_sv
@@ -2106,12 +2206,14 @@ pub fn SuppliersPage() -> impl IntoView {
                                                                             </Show>
 
                                                                             {supplier_text_field(&open_tabs, &tid_price_fields, "Product ID *", "supplier-price-product-id", "01900000-0000-7000-8000-000000000000", true, false, |t| t.price_product_id.clone(), |t, v| t.price_product_id = v)}
-                                                                            {supplier_text_field(&open_tabs, &tid_price_fields, "Unit price *", "supplier-price-unit-price", "12.50", false, false, |t| t.price_unit_price.clone(), |t, v| t.price_unit_price = v)}
+                                                                            {supplier_text_field(&open_tabs, &tid_price_fields, "List price (starts today when changed)", "supplier-price-unit-price", "12.50", false, false, |t| t.price_unit_price.clone(), |t, v| t.price_unit_price = v)}
                                                                             {supplier_text_field(&open_tabs, &tid_price_fields, "Currency", "supplier-price-currency", "EUR", false, false, |t| t.price_currency.clone(), |t, v| t.price_currency = v)}
                                                                             {supplier_text_field(&open_tabs, &tid_price_fields, "MOQ", "supplier-price-moq", "1", false, false, |t| t.price_moq.clone(), |t, v| t.price_moq = v)}
                                                                             {supplier_text_field(&open_tabs, &tid_price_fields, "Lead time (days)", "supplier-price-lead-time", "0", false, false, |t| t.price_lead_time_days.clone(), |t, v| t.price_lead_time_days = v)}
                                                                             {supplier_text_field(&open_tabs, &tid_price_fields, "Supplier SKU", "supplier-price-code", "SUP-SKU", false, false, |t| t.price_supplier_product_code.clone(), |t, v| t.price_supplier_product_code = v)}
                                                                             {supplier_text_field(&open_tabs, &tid_price_fields, "Supplier item name", "supplier-price-name", "Vendor product name", false, false, |t| t.price_supplier_product_name.clone(), |t, v| t.price_supplier_product_name = v)}
+                                                                            {supplier_text_field(&open_tabs, &tid_price_fields, "Order multiple", "supplier-price-order-multiple", "", false, false, |t| t.price_order_multiple.clone(), |t, v| t.price_order_multiple = v)}
+                                                                            {supplier_text_field(&open_tabs, &tid_price_fields, "Link to the supplier's page", "supplier-price-url", "https://", true, false, |t| t.price_url.clone(), |t, v| t.price_url = v)}
                                                                         </div>
 
                                                                         <label class="tc-checkbox-row" for="supplier-price-preferred">
@@ -2134,6 +2236,72 @@ pub fn SuppliersPage() -> impl IntoView {
                                                                                 }
                                                                             />
                                                                             <span>"Preferred supplier for this product"</span>
+                                                                        </label>
+
+                                                                        <label class="tc-checkbox-row" for="supplier-price-on-request">
+                                                                            <input
+                                                                                id="supplier-price-on-request"
+                                                                                data-target="supplier-price-on-request"
+                                                                                type="checkbox"
+                                                                                prop:checked=move || {
+                                                                                    tab_id_sv
+                                                                                        .with_value(|tid| read_supplier_tab(&open_tabs, tid, |t| t.price_on_request))
+                                                                                        .unwrap_or(false)
+                                                                                }
+                                                                                on:change=move |ev| {
+                                                                                    let checked = event_target_checked(&ev);
+                                                                                    tab_id_sv.with_value(|tid| {
+                                                                                        update_supplier_tab(&open_tabs, tid, |t| {
+                                                                                            t.price_on_request = checked;
+                                                                                        });
+                                                                                    });
+                                                                                }
+                                                                            />
+                                                                            <span>"Price on request (no list price)"</span>
+                                                                        </label>
+
+                                                                        <label class="tc-checkbox-row" for="supplier-price-indicative">
+                                                                            <input
+                                                                                id="supplier-price-indicative"
+                                                                                data-target="supplier-price-indicative"
+                                                                                type="checkbox"
+                                                                                prop:checked=move || {
+                                                                                    tab_id_sv
+                                                                                        .with_value(|tid| read_supplier_tab(&open_tabs, tid, |t| t.price_is_indicative))
+                                                                                        .unwrap_or(false)
+                                                                                }
+                                                                                on:change=move |ev| {
+                                                                                    let checked = event_target_checked(&ev);
+                                                                                    tab_id_sv.with_value(|tid| {
+                                                                                        update_supplier_tab(&open_tabs, tid, |t| {
+                                                                                            t.price_is_indicative = checked;
+                                                                                        });
+                                                                                    });
+                                                                                }
+                                                                            />
+                                                                            <span>"The list price is indicative"</span>
+                                                                        </label>
+
+                                                                        <label class="tc-checkbox-row" for="supplier-price-non-discountable">
+                                                                            <input
+                                                                                id="supplier-price-non-discountable"
+                                                                                data-target="supplier-price-non-discountable"
+                                                                                type="checkbox"
+                                                                                prop:checked=move || {
+                                                                                    tab_id_sv
+                                                                                        .with_value(|tid| read_supplier_tab(&open_tabs, tid, |t| t.price_non_discountable))
+                                                                                        .unwrap_or(false)
+                                                                                }
+                                                                                on:change=move |ev| {
+                                                                                    let checked = event_target_checked(&ev);
+                                                                                    tab_id_sv.with_value(|tid| {
+                                                                                        update_supplier_tab(&open_tabs, tid, |t| {
+                                                                                            t.price_non_discountable = checked;
+                                                                                        });
+                                                                                    });
+                                                                                }
+                                                                            />
+                                                                            <span>"The supplier's discount does not apply"</span>
                                                                         </label>
 
                                                                         <div class="tc-form-actions">
@@ -2247,6 +2415,36 @@ mod tests {
         tab.version = Some(3);
         tab.order_weekdays = days.to_vec();
         tab
+    }
+
+    #[test]
+    fn the_product_form_sends_the_terms_and_may_leave_the_price() {
+        let mut tab = SupplierTab::new_draft(1);
+        tab.reset_price_form(&Uuid::nil().to_string());
+        tab.price_order_multiple = "5".into();
+        tab.price_url = " https://acme.example/p ".into();
+        tab.price_is_indicative = true;
+        let (_, req) = tab.to_price_request().unwrap();
+        assert_eq!(req.unit_price, None, "an empty price keeps the prices");
+        assert_eq!(req.order_multiple.unwrap().to_string(), "5");
+        assert_eq!(req.url.as_deref(), Some("https://acme.example/p"));
+        assert_eq!(
+            (
+                req.price_on_request,
+                req.price_is_indicative,
+                req.non_discountable
+            ),
+            (Some(false), Some(true), Some(false))
+        );
+
+        tab.price_order_multiple.clear();
+        tab.price_unit_price = "12.5".into();
+        let (_, req) = tab.to_price_request().unwrap();
+        assert_eq!(req.unit_price.unwrap().to_string(), "12.5");
+        assert!(req.order_multiple.unwrap().is_zero(), "empty removes it");
+
+        tab.price_url = "http://acme.example".into();
+        assert!(tab.to_price_request().is_err());
     }
 
     #[test]
