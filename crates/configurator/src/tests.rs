@@ -1127,6 +1127,22 @@ fn solutions_are_checked_and_absent_without_them() {
         "{errs:#?}"
     );
 
+    // An item table cannot take the name either, though it may without solutions.
+    let mut table = alternatives();
+    table["item_tables"] = json!([{ "name": "solution" }]);
+    let errs = errors(table.clone());
+    assert!(
+        has(
+            &errs,
+            "$.item_tables[0].name",
+            "not a valid item table name"
+        ),
+        "{errs:#?}"
+    );
+    table.as_object_mut().unwrap().remove("solutions");
+    let errs = errors(table);
+    assert!(!has(&errs, "$.item_tables[0].name", ""), "{errs:#?}");
+
     let mut many = alternatives();
     many["solutions"] = J::Array((0..9).map(|i| json!({ "id": format!("s{i}") })).collect());
     assert!(has(&errors(many), "$.solutions", "at most 8"));

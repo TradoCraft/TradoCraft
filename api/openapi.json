@@ -20669,6 +20669,9 @@
               }
             }
           },
+          "413": {
+            "description": "The pack is larger than 50 MiB"
+          },
           "422": {
             "description": "Unprocessable Entity",
             "content": {

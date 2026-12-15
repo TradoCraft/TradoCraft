@@ -9711,7 +9711,7 @@ abstract class AppLocalizations {
   /// No description provided for @cfgbSolutionsHelp.
   ///
   /// In en, this message translates to:
-  /// **'Each solution is a full evaluation of the same inputs. Formulas tell them apart by the name solution, for example solution == \'premium\' in the condition of an output rule. The applicable solution with the highest score is recommended; the user may choose another.'**
+  /// **'Each solution is a full evaluation of the same inputs. Formulas tell them apart by the name solution, for example solution == \'premium\' in the condition of an output rule. Among the applicable solutions, those without errors come first, then the highest score, then solutions without a score; the first in the list decides a tie. The user may choose another.'**
   String get cfgbSolutionsHelp;
 
   /// No description provided for @cfgbSolutionId.
@@ -9735,7 +9735,7 @@ abstract class AppLocalizations {
   /// No description provided for @cfgbSolutionScoreHelp.
   ///
   /// In en, this message translates to:
-  /// **'A number; higher is better. Empty: the first applicable solution is recommended.'**
+  /// **'A number; higher is better. Empty: ranked after every solution with a score.'**
   String get cfgbSolutionScoreHelp;
 
   /// No description provided for @cfgbAddSolution.

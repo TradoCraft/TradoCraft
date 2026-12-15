@@ -508,6 +508,8 @@ pub async fn install_export(
         return Ok(Upsert::Created);
     };
     let model = store::load_model(conn, user.company_id, model_id, false).await?;
+    // A draft is refused even when the pack would change nothing (ADR 0114).
+    store::refuse_draft(conn, model_id).await?;
     if m.name.trim().is_empty() {
         return Err(AppError::Validation("name is required".into()));
     }
