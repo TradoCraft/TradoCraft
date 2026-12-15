@@ -1,9 +1,17 @@
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::time::Duration;
+
+use leptos::leptos_dom::helpers::set_timeout;
 use leptos::prelude::*;
+use leptos::task::spawn_local;
 use leptos_router::components::A;
 use leptos_router::hooks::{use_location, use_navigate};
 use leptos_router::NavigateOptions;
+use tradocraft_api_client::Auth;
 
 use crate::api::ConnectionMode;
+use crate::components::async_ops::live_client_for;
 use crate::components::banners::{EnvironmentBanner, WorkerBanner};
 use crate::components::chatter::{ChatterInboxButton, ChatterInboxDrawer};
 use crate::components::global_search::GlobalSearchModal;
@@ -11,6 +19,9 @@ use crate::components::todo_widgets::todo_badge_state;
 use crate::i18n::{tr, InterfaceLanguagePicker};
 use crate::pages::record_detail::{DetailKind, RecordDetailView};
 use crate::state::{ActiveSession, AppContext, ThemeMode, WorkspaceTab};
+
+/// How long signing out waits for the server to revoke the token (ADR 0111).
+const REVOKE_WAIT: Duration = Duration::from_secs(3);
 
 const APP_BASE: &str = "/app";
 
@@ -594,13 +605,49 @@ pub fn AppShell(children: Children) -> impl IntoView {
     let on_sign_out = {
         let navigate = navigate.clone();
         move |_| {
-            ctx.draft_connection.update(|mode| {
-                if let ConnectionMode::Live(session) = mode {
-                    *session = session.signed_out();
+            // Signs this browser out once; a newer session (signed in meanwhile) is left alone.
+            let epoch = ctx.session_epoch.get_untracked();
+            let done = Arc::new(AtomicBool::new(false));
+            let finish = {
+                let navigate = navigate.clone();
+                move || {
+                    if done.swap(true, Ordering::SeqCst)
+                        || ctx.session_epoch.try_get_untracked() != Some(epoch)
+                    {
+                        return;
+                    }
+                    ctx.draft_connection.update(|mode| {
+                        if let ConnectionMode::Live(session) = mode {
+                            *session = session.signed_out();
+                        }
+                    });
+                    ctx.sign_out();
+                    navigate("/login", NavigateOptions::default());
                 }
+            };
+            // A token is revoked on the server first, so a copy of it stops working too (ADR 0111).
+            // The page waits for that at most a few seconds: a request still running when the tab
+            // goes away can be cancelled. Without an answer it signs out here all the same.
+            let client = ctx.session.get_untracked().and_then(|active| {
+                let bearer = matches!(
+                    &active.connection,
+                    ConnectionMode::Live(session) if matches!(session.auth, Some(Auth::BearerToken(_)))
+                );
+                bearer
+                    .then(|| live_client_for(&active.connection, "Sign out").ok())
+                    .flatten()
             });
-            ctx.sign_out();
-            navigate("/login", NavigateOptions::default());
+            match client {
+                Some(client) => {
+                    let answered = finish.clone();
+                    spawn_local(async move {
+                        let _ = client.revoke_session().await;
+                        answered();
+                    });
+                    set_timeout(finish, REVOKE_WAIT);
+                }
+                None => finish(),
+            }
         }
     };
 

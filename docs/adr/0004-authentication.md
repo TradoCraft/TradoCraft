@@ -10,6 +10,8 @@
   provisioned in `core.users`; on first login the token subject is bound to the user by e-mail.
 * Roles per company map to permissions in code (`core::auth::role_grants`), checked in handlers.
 * `AUTH_MODE=dev` trusts an `X-Dev-User` header for local development only.
+* Signing out revokes the token used on the API as well, so a copy left behind stops working
+  ([ADR 0111](0111-staff-token-revocation.md)).
 
 **Multi-factor authentication (D9).** The identity provider enrols and verifies factors,
 issues and invalidates recovery codes, and handles administrator resets and their audit records.

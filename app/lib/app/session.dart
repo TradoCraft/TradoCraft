@@ -124,7 +124,11 @@ class SessionNotifier extends Notifier<Session> {
   /// Signs out on this device. Throws [StateError] when the token could not be removed from the
   /// platform's secure store: the user is signed out for now, but the next start would sign them
   /// in again, so the caller should say so.
-  Future<void> signOut() async {
+  ///
+  /// With [only], nothing happens unless that is still the session: a sign-out that waited for
+  /// the server must not end the session of an environment the user switched to meanwhile.
+  Future<void> signOut({Session? only}) async {
+    if (only != null && !identical(state, only)) return;
     clearProductThumbCache();
     ShortcutBindings.setOverrides(const {});
     state = Session(serverUrl: state.serverUrl);
