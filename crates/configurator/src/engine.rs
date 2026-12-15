@@ -54,7 +54,7 @@ pub struct Inputs {
     pub items: BTreeMap<String, Vec<BTreeMap<String, serde_json::Value>>>,
     #[serde(default)]
     pub pins: Vec<Pin>,
-    /// The solution chosen among the definition's alternatives (ADR 0112); none: the
+    /// The solution chosen among the definition's alternatives (ADR 0113); none: the
     /// recommended one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schema(required = false)]
@@ -71,7 +71,7 @@ pub struct CatalogProduct {
     pub unit: String,
     pub active: bool,
     pub attributes: BTreeMap<String, Value>,
-    /// A record per supplier of the product, the preferred one first (ADR 0111): its terms and,
+    /// A record per supplier of the product, the preferred one first (ADR 0112): its terms and,
     /// only for a definition that asks for them, its purchase prices.
     pub suppliers: Vec<Value>,
 }
@@ -259,7 +259,7 @@ pub struct Evaluation {
     /// Formula steps used.
     pub steps: u64,
     /// The solution the values, lines and issues above are of, when the definition has
-    /// alternative solutions (ADR 0112).
+    /// alternative solutions (ADR 0113).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schema(required = false)]
     pub solution: Option<String>,
@@ -269,7 +269,7 @@ pub struct Evaluation {
     pub solutions: Vec<SolutionResult>,
 }
 
-/// One alternative solution, evaluated with the same inputs (ADR 0112).
+/// One alternative solution, evaluated with the same inputs (ADR 0113).
 #[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct SolutionResult {
     pub id: String,
@@ -601,7 +601,7 @@ fn evaluate_one(
     e.run(solution)
 }
 
-/// Evaluates the inputs. A definition with alternative solutions (ADR 0112) is evaluated once
+/// Evaluates the inputs. A definition with alternative solutions (ADR 0113) is evaluated once
 /// per solution; the result is that of the chosen solution (`inputs.solution`) or else of the
 /// recommended one, and lists them all.
 pub fn evaluate(c: &Compiled, inputs: &Inputs, catalog: &Catalog) -> Evaluation {

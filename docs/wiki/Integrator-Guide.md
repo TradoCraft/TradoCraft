@@ -27,7 +27,7 @@ When something does not work, start at [[Troubleshooting]].
 
 ## Packs: your configuration as a file
 
-Product families, price zones and their markups on supplier prices, site baseline types, attribute definitions, match rules, saved import mappings, configurators and the company's own document templates can be kept in one JSON file, a pack, and loaded into any environment as often as you like ([ADR 0113](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0113-integrator-packs.md) has the format and an example). Keep the pack in your own repository; TradoCraft ships none.
+Product families, price zones and their markups on supplier prices, site baseline types, attribute definitions, match rules, saved import mappings, configurators and the company's own document templates can be kept in one JSON file, a pack, and loaded into any environment as often as you like ([ADR 0114](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0114-integrator-packs.md) has the format and an example). Keep the pack in your own repository; TradoCraft ships none.
 
 By hand, an administrator loads a pack under **Administration → Packs**, in the app or the web interface: choose the file, read what loading it would do (problems are listed first), then press **Load pack**. The packs the company holds are listed below with their version.
 

@@ -6,7 +6,7 @@ import 'package:json_annotation/json_annotation.dart';
 
 part 'set_supplier_product_input.g.dart';
 
-/// Payload to create or replace a supplier product. The fields of ADR 0111 (`order_multiple`,.
+/// Payload to create or replace a supplier product. The fields of ADR 0112 (`order_multiple`,.
 /// the three price flags, `url`) keep their stored value when omitted, so a client that does not.
 /// know them changes nothing.
 @JsonSerializable()

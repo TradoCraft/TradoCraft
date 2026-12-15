@@ -1,4 +1,4 @@
-//! A supplier's catalogue as two importable entities (ADR 0111): `supplier_products` (which
+//! A supplier's catalogue as two importable entities (ADR 0112): `supplier_products` (which
 //! product a supplier offers, under which code and on which terms) and `supplier_prices` (its
 //! dated list prices with quantity breaks). Both run in the shared engine of ADR 0067.
 //!
@@ -1058,7 +1058,7 @@ impl Importable for SupplierPrices {
                     ),
                 );
             }
-            // A set in effect is history (ADR 0111): it gains no break and no price changes.
+            // A set in effect is history (ADR 0112): it gains no break and no price changes.
             if let Some(price) = unit_price
                 && from <= context.today
                 && context.stored_sets.contains(&(offer.id, from))

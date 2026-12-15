@@ -501,7 +501,7 @@ pub const ROLES: [&str; 18] = [
     // A service account for systems that push data in, e.g. a product configurator (ADR 0033).
     "integration",
     // A service account that brings an installation's configuration in: packs, catalogue imports
-    // and configurator definitions (ADR 0113, 0114).
+    // and configurator definitions (ADR 0114, 0115).
     "deployer",
 ];
 
@@ -816,7 +816,7 @@ pub struct CurrentUser {
     pub roles: Vec<String>,
     /// Modules switched off for this user in this company (the company's plus their own).
     pub disabled_modules: Vec<Module>,
-    /// A service account signed in with an access key (ADR 0114), not a person. Whatever its
+    /// A service account signed in with an access key (ADR 0115), not a person. Whatever its
     /// roles, it never administers users or sign-in: see [`CurrentUser::can`].
     pub machine: bool,
 }
@@ -985,7 +985,7 @@ impl FromRequestParts<AppState> for CurrentUser {
             ),
             None => None,
         };
-        // An access key of a service account (ADR 0114) works in every mode that has staff
+        // An access key of a service account (ADR 0115) works in every mode that has staff
         // sign-in at all; the prefix tells it apart from a token of the identity provider.
         if !matches!(state.auth.as_ref(), AuthConfig::Disabled)
             && let Some(token) = header(parts, "authorization")
@@ -1048,7 +1048,7 @@ pub fn hash_access_key(key: &str) -> Vec<u8> {
     Sha256::digest(key.as_bytes()).to_vec()
 }
 
-/// The service account behind an access key (ADR 0114). The key decides the company; an
+/// The service account behind an access key (ADR 0115). The key decides the company; an
 /// `X-Company-Id` naming another one is refused. 401 for a key that is unknown, revoked or
 /// expired, or whose account is gone; 403 when the account is deactivated in the company.
 async fn service_account(

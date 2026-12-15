@@ -1,4 +1,4 @@
--- A company's own document templates (ADR 0115): the Typst source that replaces the shipped
+-- A company's own document templates (ADR 0116): the Typst source that replaces the shipped
 -- file of the same name for this company. No row: the file in TEMPLATE_DIR is used.
 CREATE TABLE core.document_templates (
     id         uuid PRIMARY KEY,

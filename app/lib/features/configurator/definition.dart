@@ -179,7 +179,7 @@ class CfgSection {
       _translated(translations, lang, label.isEmpty ? name : label);
 }
 
-/// One of the alternative solutions of a definition (ADR 0112).
+/// One of the alternative solutions of a definition (ADR 0113).
 class CfgSolution {
   const CfgSolution(this.id, this.label, this.help, this.translations);
   final String id;

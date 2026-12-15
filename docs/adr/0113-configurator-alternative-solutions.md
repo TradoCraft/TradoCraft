@@ -1,7 +1,7 @@
-# 0112 — Alternative solutions in a configurator
+# 0113 — Alternative solutions in a configurator
 
 **Status:** Accepted and implemented (extends [ADR 0034](0034-configurators.md); item 2 of what
-[ADR 0111](0111-supplier-catalogues.md) left open)
+[ADR 0112](0112-supplier-catalogues.md) left open)
 
 **Context.** A configurator of ADR 0034 gives one answer: one set of values and one tree of
 quotation lines. Often the same inputs can be met in more than one way: a cheaper build and a
@@ -64,5 +64,5 @@ and does not belong in the public version; the mechanism does.
   trees; hence the limit of eight.
 * Pins of overridable values apply in every solution and may be stale in some.
 * Scores are the designer's formulas. With `catalog.purchase_prices` they can be a margin; the
-  score is shown to the user, so the caution of ADR 0111 about shown values applies.
+  score is shown to the user, so the caution of ADR 0112 about shown values applies.
 * Clients that ignore `solutions` keep working: they see the recommended solution.

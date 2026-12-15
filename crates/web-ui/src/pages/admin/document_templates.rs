@@ -1,4 +1,4 @@
-//! Administration, section "Document templates" (ADR 0115): see which templates the company has
+//! Administration, section "Document templates" (ADR 0116): see which templates the company has
 //! of its own, edit the Typst source of one, store it, or return to the shipped template.
 //! Mirrors `document_templates_page.dart`.
 

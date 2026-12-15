@@ -90,7 +90,7 @@ List<PackItem> listedPackItems(PackReport r) => [
     if (i.outcome != PackOutcome.error && i.outcome != PackOutcome.unchanged) i,
 ];
 
-/// Administration, tab "Packs" (ADR 0113, `imports.admin`): choose an integrator's pack file, see
+/// Administration, tab "Packs" (ADR 0114, `imports.admin`): choose an integrator's pack file, see
 /// what a load would do, load it, and see which packs the company holds.
 class PacksPage extends ConsumerStatefulWidget {
   const PacksPage({super.key});

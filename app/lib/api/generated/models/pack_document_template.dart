@@ -6,7 +6,7 @@ import 'package:json_annotation/json_annotation.dart';
 
 part 'pack_document_template.g.dart';
 
-/// A company's own source for a document template (ADR 0115), as a pack states it.
+/// A company's own source for a document template (ADR 0116), as a pack states it.
 @JsonSerializable()
 class PackDocumentTemplate {
   const PackDocumentTemplate({

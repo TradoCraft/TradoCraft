@@ -245,7 +245,7 @@ pub fn PoLinesEditor(
                             if let Some(prod) = opt {
                                 let entry = prices.with_untracked(|map| map.get(&prod.id).cloned());
                                 if let Some(sp) = entry {
-                                    // The supplier's price after its discount (ADR 0111).
+                                    // The supplier's price after its discount (ADR 0112).
                                     if draft.unit_price.get_untracked().trim().is_empty()
                                         && let Some(price) = sp.net_unit_price.or(sp.unit_price)
                                     {

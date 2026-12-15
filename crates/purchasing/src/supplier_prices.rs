@@ -1,4 +1,4 @@
-//! The list prices of a supplier product (ADR 0111): dated price sets with quantity breaks.
+//! The list prices of a supplier product (ADR 0112): dated price sets with quantity breaks.
 //!
 //! The rows that share a `valid_from` are one price set. The set in effect on a date is the one
 //! with the latest `valid_from` on or before it; a new set replaces the previous one entirely.

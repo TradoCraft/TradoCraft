@@ -1,13 +1,13 @@
-# 0115 — Document templates of a company, in the database and in a pack
+# 0116 — Document templates of a company, in the database and in a pack
 
 **Status:** Accepted and implemented (extends [ADR 0009](0009-pdf-with-typst.md) and
-[ADR 0113](0113-integrator-packs.md), which named document templates as the next kind of item
+[ADR 0114](0114-integrator-packs.md), which named document templates as the next kind of item
 in a pack)
 
 **Context.** Documents are made by Typst from the files `<TEMPLATE_DIR>/<name>.typ`
 (ADR 0009). An integrator who gives a customer its own quotation layout had to copy the folder,
 mount it into the API, the worker and the portal server, and restart them. That is work on the
-host, outside what a pack (ADR 0113) or an access key (ADR 0114) can reach, and one folder
+host, outside what a pack (ADR 0114) or an access key (ADR 0115) can reach, and one folder
 serves every company of the installation. The layout of a customer's documents is
 configuration like its attributes and configurators, and should travel the same way.
 

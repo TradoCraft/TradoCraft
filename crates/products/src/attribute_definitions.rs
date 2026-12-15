@@ -473,9 +473,9 @@ async fn replace(
 
 /// Saves a definition by its key (unique in a company), under the rules of the endpoints: creates
 /// it, replaces the stored one, or leaves it alone when nothing differs. For the pack loader
-/// (ADR 0113); needs `products.write`.
+/// (ADR 0114); needs `products.write`.
 /// Every definition of the company as a pack states it, by key, for exporting an installation
-/// (ADR 0113). Retired definitions are included: `active: false` is how a pack retires one.
+/// (ADR 0114). Retired definitions are included: `active: false` is how a pack retires one.
 pub async fn export_all(
     conn: &mut sqlx::PgConnection,
     user: &CurrentUser,

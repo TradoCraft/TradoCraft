@@ -7,7 +7,7 @@ import 'package:json_annotation/json_annotation.dart';
 part 'supplier_product.g.dart';
 
 /// A product as a supplier offers it: the supplier's code and name for it and the terms of.
-/// buying it (ADR 0111). Its list prices are dated price sets, see [`crate::supplier_prices`].
+/// buying it (ADR 0112). Its list prices are dated price sets, see [`crate::supplier_prices`].
 @JsonSerializable()
 class SupplierProduct {
   const SupplierProduct({

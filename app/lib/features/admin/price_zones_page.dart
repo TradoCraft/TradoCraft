@@ -84,7 +84,7 @@ class PriceZonesPage extends ConsumerWidget {
     final l = context.l10n;
     final zones = ref.watch(priceZonesProvider);
     final canWrite = can(ref, 'prices.write');
-    // The server asks for both to read supplier prices into a zone (ADR 0111).
+    // The server asks for both to read supplier prices into a zone (ADR 0112).
     final canMarkup = canWrite && can(ref, 'purchasing.read');
     return ListView(
       padding: const EdgeInsets.all(16),

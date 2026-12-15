@@ -1,4 +1,4 @@
-//! Integrator packs (ADR 0113): one JSON document with the product families, attribute
+//! Integrator packs (ADR 0114): one JSON document with the product families, attribute
 //! definitions, import mappings and configurators of an integrator, loaded as often as wanted.
 //! Every item goes through the rules of its own endpoint and is found again by its natural key,
 //! so a second load of the same pack changes nothing. A load is all or nothing.
@@ -98,7 +98,7 @@ pub struct PackFamilyMarkup {
     pub markup_percent: Decimal,
 }
 
-/// The percentages one price zone adds to supplier prices (ADR 0111, section 6). The pack
+/// The percentages one price zone adds to supplier prices (ADR 0112, section 6). The pack
 /// states all of them: a markup of the zone that is not listed is removed.
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
@@ -114,7 +114,7 @@ pub struct PackZoneMarkups {
     pub families: Vec<PackFamilyMarkup>,
 }
 
-/// A company's own source for a document template (ADR 0115), as a pack states it.
+/// A company's own source for a document template (ADR 0116), as a pack states it.
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PackDocumentTemplate {

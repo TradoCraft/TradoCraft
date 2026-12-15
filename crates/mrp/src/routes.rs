@@ -365,7 +365,7 @@ async fn convert_proposal(
         .bind(p.product_id)
         .fetch_optional(&mut *tx)
         .await?;
-        // The supplier's price for this quantity today, after its discount (ADR 0111); without
+        // The supplier's price for this quantity today, after its discount (ADR 0112); without
         // one, the standard cost. The order is in the currency the price is in: the supplier
         // product's own currency, or the company's for the standard cost. The supplier's
         // default currency only applies to orders typed in by a buyer.

@@ -1,4 +1,4 @@
-//! Machine sign-in (ADR 0114): an administrator creates a service account with roles and gives
+//! Machine sign-in (ADR 0115): an administrator creates a service account with roles and gives
 //! it an access key; a tool that sends the key acts with those roles in that company until the
 //! key expires, is revoked, or the account is deactivated.
 
@@ -52,7 +52,7 @@ async fn account_with_key(app: &axum::Router, roles: Value) -> (String, String, 
         Some(json!({ "name": "Pack deployer", "roles": roles })),
     )
     .await;
-    assert_eq!(status, StatusCode::CREATED, "{account}");
+    assert_eq!(status, StatusCode::CREATED);
     let id = account["id"].as_str().unwrap().to_string();
     let (status, created) = admin(
         app,
@@ -116,7 +116,7 @@ async fn a_key_signs_in_with_the_roles_of_its_account(db: PgPool) {
         Some(json!({ "name": "Pack deployer", "roles": ["product_manager"] })),
     )
     .await;
-    assert_eq!(status, StatusCode::OK, "{account}");
+    assert_eq!(status, StatusCode::OK);
     let (status, body) = machine(
         &app,
         &key,

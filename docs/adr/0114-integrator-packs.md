@@ -1,8 +1,8 @@
-# 0113 — Integrator packs
+# 0114 — Integrator packs
 
 **Status:** Accepted and implemented (item 3 of what
-[ADR 0111](0111-supplier-catalogues.md) left open; machine sign-in is
-[ADR 0114](0114-service-accounts-and-access-keys.md))
+[ADR 0112](0112-supplier-catalogues.md) left open; machine sign-in is
+[ADR 0115](0115-service-accounts-and-access-keys.md))
 
 **Context.** What makes an installation specific is data, not code: attribute definitions
 (ADR 0068), product families, saved import mappings (ADR 0067) and configurator definitions
@@ -78,8 +78,8 @@ integrator's configuration; it has to offer one way to load it.
 
 7. **Permissions.** Loading needs `imports.admin`, plus what the parts need: `products.write`
    for families and attribute definitions, `configurator.design` for configurators, and
-   `purchasing.read` for a definition that reads purchase prices (ADR 0111, section 4). The role
-   `deployer` ([ADR 0114](0114-service-accounts-and-access-keys.md)) has these, and what
+   `purchasing.read` for a definition that reads purchase prices (ADR 0112, section 4). The role
+   `deployer` ([ADR 0115](0115-service-accounts-and-access-keys.md)) has these, and what
    point 9 adds.
 
 8. **What was loaded.** `core.loaded_packs` keeps one row per company and pack code: name,
@@ -95,7 +95,7 @@ integrator's configuration; it has to offer one way to load it.
      parent whatever their order, because the load is all or nothing.
    - `match_rules` (ADR 0068): the body of `POST /match-rules`, found again by `name`
      (`products.write`).
-   - `zone_markups` (ADR 0111, section 6): per zone the percentages added to supplier prices,
+   - `zone_markups` (ADR 0112, section 6): per zone the percentages added to supplier prices,
      found again by `zone`, the code of the price zone (`prices.write` and `purchasing.read`,
      as on their screen). Suppliers and families are named by their codes:
 
@@ -110,14 +110,14 @@ integrator's configuration; it has to offer one way to load it.
      not listed is removed. A zone the pack has no entry for keeps its markups. Suppliers are
      data, not configuration, and stay out of packs: a supplier a markup names must exist in the
      company and have a code, or the item is refused. Loading markups changes no price; prices
-     change when somebody applies the proposal (ADR 0111).
+     change when somebody applies the proposal (ADR 0112).
 
    The sections are loaded so that what an item refers to is there before it: product
    families, price zones, baseline item types, attribute definitions, match rules, zone markups,
    import mappings, configurators. The export writes all eight; it refuses (422) when a zone has
    a markup for a supplier without a code, naming the supplier, rather than leaving it out.
 
-   The role `deployer` gets `prices.write` so that it can load these (ADR 0114, point 5).
+   The role `deployer` gets `prices.write` so that it can load these (ADR 0115, point 5).
 
 **Consequences.**
 
@@ -154,7 +154,7 @@ integrator's configuration; it has to offer one way to load it.
 **Not decided here.**
 
 1. Machine sign-in for external tools. Decided in
-   [ADR 0114](0114-service-accounts-and-access-keys.md): a pack is loaded with the access key of a
+   [ADR 0115](0115-service-accounts-and-access-keys.md): a pack is loaded with the access key of a
    service account that has the permissions above.
 2. Still more kinds of items in a pack. Document templates followed in
-   [ADR 0115](0115-company-document-templates.md) as the section `document_templates`.
+   [ADR 0116](0116-company-document-templates.md) as the section `document_templates`.

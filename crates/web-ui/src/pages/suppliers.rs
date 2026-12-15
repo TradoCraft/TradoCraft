@@ -452,7 +452,7 @@ impl SupplierTab {
     fn to_create_request(&self) -> Result<SupplierInput, String> {
         let (name, country, currency, payment_terms_days) = self.validate_common()?;
         Ok(SupplierInput {
-            // The discount (ADR 0111) is not on this form yet: a new supplier has none.
+            // The discount (ADR 0112) is not on this form yet: a new supplier has none.
             discount_percent: None,
             name,
             code: opt_trimmed(&self.code).map(|c| c.to_ascii_uppercase()),

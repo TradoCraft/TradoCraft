@@ -58,7 +58,7 @@ pub struct Definition {
     pub outputs: Vec<OutputRule>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub validations: Vec<ValidationRule>,
-    /// Alternative solutions (ADR 0112): the definition is evaluated once per solution, with
+    /// Alternative solutions (ADR 0113): the definition is evaluated once per solution, with
     /// its id as `solution` in every formula, and the best one is recommended.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub solutions: Vec<Solution>,
@@ -70,7 +70,7 @@ pub struct Definition {
 /// The most solutions a definition can have: each is a full evaluation.
 pub const MAX_SOLUTIONS: usize = 8;
 
-/// One way to meet the same inputs (ADR 0112). Formulas tell the solutions apart by the name
+/// One way to meet the same inputs (ADR 0113). Formulas tell the solutions apart by the name
 /// `solution`, e.g. `when: "solution == 'premium'"` on an output rule.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -91,7 +91,7 @@ pub struct Solution {
     pub score: Option<String>,
 }
 
-/// Catalogue data a definition asks for (ADR 0111).
+/// Catalogue data a definition asks for (ADR 0112).
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CatalogOptions {

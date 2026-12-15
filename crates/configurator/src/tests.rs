@@ -775,7 +775,7 @@ fn plc_conveyor_line_licensing_and_buses() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Supply terms (ADR 0111)
+// Supply terms (ADR 0112)
 // ---------------------------------------------------------------------------------------------
 
 fn supply(supplier: &str, lead: i64, moq: Decimal, net: Option<Decimal>) -> Value {
@@ -947,7 +947,7 @@ fn purchase_prices_need_the_opt_in_of_the_definition() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Alternative solutions (ADR 0112)
+// Alternative solutions (ADR 0113)
 // ---------------------------------------------------------------------------------------------
 
 fn alternatives() -> J {

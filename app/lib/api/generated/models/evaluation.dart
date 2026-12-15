@@ -35,7 +35,7 @@ class Evaluation {
   final List<ValueResult> project;
 
   /// The solution the values, lines and issues above are of, when the definition has.
-  /// alternative solutions (ADR 0112).
+  /// alternative solutions (ADR 0113).
   @JsonKey(includeIfNull: false)
   final String? solution;
 

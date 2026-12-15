@@ -380,7 +380,7 @@ fn supply_record(t: SupplyTerms) -> Value {
 
 /// The catalogue snapshot the evaluator works with: the products with their attributes and the
 /// company's supply terms. Purchase prices (of today) are read only for a definition that asks
-/// for them (`catalog.purchase_prices`), whoever evaluates it (ADR 0111).
+/// for them (`catalog.purchase_prices`), whoever evaluates it (ADR 0112).
 pub async fn load_catalog(
     conn: &mut sqlx::PgConnection,
     company_id: Uuid,

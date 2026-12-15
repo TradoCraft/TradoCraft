@@ -9,7 +9,7 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 /// A product as a supplier offers it: the supplier's code and name for it and the terms of
-/// buying it (ADR 0111). Its list prices are dated price sets, see [`crate::supplier_prices`].
+/// buying it (ADR 0112). Its list prices are dated price sets, see [`crate::supplier_prices`].
 #[derive(Debug, Clone, Serialize, FromRow, ToSchema)]
 pub struct SupplierProduct {
     pub id: Uuid,
@@ -47,7 +47,7 @@ pub struct SupplierProduct {
     pub updated_at: DateTime<Utc>,
 }
 
-/// Payload to create or replace a supplier product. The fields of ADR 0111 (`order_multiple`,
+/// Payload to create or replace a supplier product. The fields of ADR 0112 (`order_multiple`,
 /// the three price flags, `url`) keep their stored value when omitted, so a client that does not
 /// know them changes nothing.
 #[derive(Debug, Clone, Default, Deserialize, ToSchema)]
@@ -270,7 +270,7 @@ pub async fn set_supplier_product(
     .fetch_one(&mut *conn)
     .await?;
 
-    // A list price that differs from the one in effect starts today (ADR 0111 section 1).
+    // A list price that differs from the one in effect starts today (ADR 0112 section 1).
     if let Some(unit_price) = input.unit_price {
         set_price_from_today(conn, user, item_id, moq, unit_price).await?;
     }

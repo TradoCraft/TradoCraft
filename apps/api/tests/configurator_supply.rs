@@ -1,4 +1,4 @@
-//! Supply terms in the configurator catalogue (ADR 0111, section 4): formulas read who supplies a
+//! Supply terms in the configurator catalogue (ADR 0112, section 4): formulas read who supplies a
 //! product and on which terms; purchase prices only in a definition that asks for them, which
 //! takes the right to read purchasing to save, import or activate.
 

@@ -1,4 +1,4 @@
--- Machine sign-in (ADR 0114): a service account is a user that no person signs in as, with roles
+-- Machine sign-in (ADR 0115): a service account is a user that no person signs in as, with roles
 -- in one company; an external tool authenticates with an access key of that account.
 ALTER TABLE core.users ADD COLUMN is_service boolean NOT NULL DEFAULT false;
 

@@ -9,7 +9,7 @@ import 'pack_supplier_markup.dart';
 
 part 'pack_zone_markups.g.dart';
 
-/// The percentages one price zone adds to supplier prices (ADR 0111, section 6). The pack.
+/// The percentages one price zone adds to supplier prices (ADR 0112, section 6). The pack.
 /// states all of them: a markup of the zone that is not listed is removed.
 @JsonSerializable()
 class PackZoneMarkups {

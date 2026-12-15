@@ -18,7 +18,7 @@ final serviceAccountsProvider =
 bool keyValid(AccessKeyInfo t, DateTime now) =>
     t.revokedAt == null && t.expiresAt.isAfter(now);
 
-/// Service accounts (ADR 0114): sign-ins for external tools, each with roles and access keys.
+/// Service accounts (ADR 0115): sign-ins for external tools, each with roles and access keys.
 class ServiceAccountsPage extends ConsumerWidget {
   const ServiceAccountsPage({super.key});
 

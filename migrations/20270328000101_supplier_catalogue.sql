@@ -1,4 +1,4 @@
--- Supplier catalogues (ADR 0111): terms on supplier products, a discount per supplier and dated
+-- Supplier catalogues (ADR 0112): terms on supplier products, a discount per supplier and dated
 -- prices with quantity breaks. The single `unit_price` of a supplier product becomes a price set.
 
 ALTER TABLE purchasing.suppliers

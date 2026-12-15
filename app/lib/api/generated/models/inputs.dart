@@ -35,7 +35,7 @@ class Inputs {
   @JsonKey(includeIfNull: false)
   final dynamic project;
 
-  /// The solution chosen among the definition's alternatives (ADR 0112); none: the.
+  /// The solution chosen among the definition's alternatives (ADR 0113); none: the.
   /// recommended one.
   @JsonKey(includeIfNull: false)
   final String? solution;

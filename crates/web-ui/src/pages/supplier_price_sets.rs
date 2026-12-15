@@ -1,4 +1,4 @@
-//! The dated price sets of a supplier product (ADR 0111, sections 2 and 5): the list prices with
+//! The dated price sets of a supplier product (ADR 0112, sections 2 and 5): the list prices with
 //! their quantity breaks, the set in effect, and adding, correcting or deleting planned sets.
 
 use std::collections::HashSet;

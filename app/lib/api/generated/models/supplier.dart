@@ -43,7 +43,7 @@ class Supplier {
   final DateTime createdAt;
   final String currency;
 
-  /// The discount the company receives on this supplier's list prices (ADR 0111).
+  /// The discount the company receives on this supplier's list prices (ADR 0112).
   @JsonKey(name: 'discount_percent')
   final String discountPercent;
   final String email;

@@ -7,7 +7,7 @@
 //! `products.product_translations`.
 //!
 //! The attributes of a product (`attr_<key>` for any attribute definition of scope `product`)
-//! are part of the file too (ADR 0111): see [`crate::attribute_import`].
+//! are part of the file too (ADR 0112): see [`crate::attribute_import`].
 //!
 //! Not part of the file: the standard cost (permissioned, set in the product form). The zone
 //! prices are an entity of their own (`zone_prices`, ADR 0100).

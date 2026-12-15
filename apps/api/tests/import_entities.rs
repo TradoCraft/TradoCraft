@@ -159,7 +159,7 @@ async fn product_translations_are_upserted_per_language(db: PgPool) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Product attributes (ADR 0111)
+// Product attributes (ADR 0112)
 // ---------------------------------------------------------------------------------------------
 
 /// `(key, kind, value, unit)` of the attributes of a product, by key.
