@@ -22527,7 +22527,7 @@ abstract class AppLocalizations {
   /// No description provided for @packHelp.
   ///
   /// In en, this message translates to:
-  /// **'A pack is one file from your integrator with product families, price zones and their markups, baseline types, attributes, match rules, import mappings and configurators. Choose the file to see what loading it would do; nothing is stored until you load it. A load creates what is missing and updates what differs. It removes nothing, and loading the same pack again changes nothing.'**
+  /// **'A pack is one file from your integrator with product families, price zones and their markups, baseline types, attributes, match rules, import mappings and configurators. Choose the file to see what loading it would do; nothing is stored until you load it. A load creates what is missing and updates what differs. Items that are not in the pack are kept, with one exception: for each price zone in the pack, its markups are replaced, so markups the zone does not list are removed. Loading the same pack again changes nothing.'**
   String get packHelp;
 
   /// No description provided for @packChoose.
@@ -22557,7 +22557,7 @@ abstract class AppLocalizations {
   /// No description provided for @packTooLarge.
   ///
   /// In en, this message translates to:
-  /// **'The file is too large: a pack can be up to 2 MiB.'**
+  /// **'The file is too large: a pack can be up to 50 MiB.'**
   String get packTooLarge;
 
   /// No description provided for @packSubtitle.
@@ -22689,7 +22689,7 @@ abstract class AppLocalizations {
   /// No description provided for @packExportHelp.
   ///
   /// In en, this message translates to:
-  /// **'Writes the configuration of this company to a pack file: every product family, price zone with its markups, baseline type, attribute, match rule and saved import mapping, and the active revision of every configurator in use. Keep the file in a repository or load it into another installation. Loading it back here changes nothing.'**
+  /// **'Writes the configuration of this company to a pack file: every product family, price zone with its markups, baseline type, attribute, match rule and saved import mapping, and the active revision of every configurator in use. Keep the file in a repository or load it into another installation. Loading it back here changes nothing, unless a configurator in the file has a draft revision: then the load is refused, so the draft is not overwritten.'**
   String get packExportHelp;
 
   /// No description provided for @packExportCode.

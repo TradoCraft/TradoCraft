@@ -147,9 +147,11 @@ integrator's configuration; it has to offer one way to load it.
   out: a configurator that is switched off or has no active revision. Retired families and
   attribute definitions are in the file with `active: false`. The export takes everything of
   the company, not the items of one loaded pack: TradoCraft does not record which pack an item
-  came from. It needs `imports.admin`, `products.read` and `configurator.design` (and
-  `purchasing.read` when a configurator reads purchase prices), which the role `deployer` has.
-  The Packs screens have a form for it.
+  came from. It needs `imports.admin`, `products.read` and `configurator.design`, plus
+  `purchasing.read` when a configurator reads purchase prices, and `prices.write` with
+  `purchasing.read` when the company has zone markups. The role `deployer` has all of these
+  but `prices.write`, so it exports a company without zone markups. The Packs screens have a
+  form for it.
 
 **Not decided here.**
 

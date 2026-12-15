@@ -12891,7 +12891,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get packHelp =>
-      'Ein Paket ist eine Datei Ihres Integrators mit Produktfamilien, Preiszonen und ihren Aufschlägen, Typen des Ist-Zustands, Attributen, Abgleichregeln, Importzuordnungen und Konfiguratoren. Wählen Sie die Datei, um zu sehen, was das Laden bewirken würde; gespeichert wird erst beim Laden. Das Laden legt Fehlendes an und aktualisiert Abweichendes. Es entfernt nichts, und ein erneutes Laden desselben Pakets ändert nichts.';
+      'Ein Paket ist eine Datei Ihres Integrators mit Produktfamilien, Preiszonen und ihren Aufschlägen, Typen des Ist-Zustands, Attributen, Abgleichregeln, Importzuordnungen und Konfiguratoren. Wählen Sie die Datei, um zu sehen, was das Laden bewirken würde; gespeichert wird erst beim Laden. Das Laden legt Fehlendes an und aktualisiert Abweichendes. Was nicht im Paket steht, bleibt erhalten, mit einer Ausnahme: Für jede Preiszone im Paket werden ihre Aufschläge ersetzt, Aufschläge, die die Zone nicht aufführt, werden also entfernt. Ein erneutes Laden desselben Pakets ändert nichts.';
 
   @override
   String get packChoose => 'Paketdatei wählen';
@@ -12908,7 +12908,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get packTooLarge =>
-      'Die Datei ist zu groß: Ein Paket darf höchstens 2 MiB haben.';
+      'Die Datei ist zu groß: Ein Paket darf höchstens 50 MiB haben.';
 
   @override
   String packSubtitle(String code, String version, String file) {
@@ -12988,7 +12988,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get packExportHelp =>
-      'Schreibt die Konfiguration dieses Unternehmens in eine Paketdatei: alle Produktfamilien, Preiszonen mit ihren Aufschlägen, Typen des Ist-Zustands, Attribute, Abgleichregeln und gespeicherten Importzuordnungen sowie die aktive Revision jedes verwendeten Konfigurators. Bewahren Sie die Datei in einem Repository auf oder laden Sie sie in eine andere Installation. Ein erneutes Laden hier ändert nichts.';
+      'Schreibt die Konfiguration dieses Unternehmens in eine Paketdatei: alle Produktfamilien, Preiszonen mit ihren Aufschlägen, Typen des Ist-Zustands, Attribute, Abgleichregeln und gespeicherten Importzuordnungen sowie die aktive Revision jedes verwendeten Konfigurators. Bewahren Sie die Datei in einem Repository auf oder laden Sie sie in eine andere Installation. Ein erneutes Laden hier ändert nichts, es sei denn, ein Konfigurator in der Datei hat einen Entwurf: Dann wird das Laden abgelehnt, damit der Entwurf nicht überschrieben wird.';
 
   @override
   String get packExportCode => 'Code (Kleinbuchstaben, Ziffern, . _ -)';

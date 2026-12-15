@@ -10,7 +10,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgConnection};
 use tradocraft_core::{audit, new_id, AppError, AppResult, AppState, CurrentUser, Permission};
-use tradocraft_products::attribute_definitions::{active_for_scope, validate_key, DefinitionKind};
+use tradocraft_products::attribute_definitions::{for_scope, validate_key, DefinitionKind};
 use utoipa::ToSchema;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
@@ -156,11 +156,14 @@ fn normalise(input: &MatchRuleInput) -> Result<MatchRuleInput, String> {
 }
 
 /// The type must exist, its attribute must be an active `number` definition and the product
-/// attribute an active product definition of the kind the operator needs.
+/// attribute an active product definition of the kind the operator needs. A pack may also name
+/// retired definitions (`with_retired`): an export keeps a rule whose attribute was retired
+/// after it was made, and loading the export elsewhere restores both as they were.
 async fn check_references(
     conn: &mut PgConnection,
     company_id: Uuid,
     rule: &MatchRuleInput,
+    with_retired: bool,
 ) -> AppResult<()> {
     if baseline_types::find_by_code(conn, company_id, &rule.baseline_type_code)
         .await?
@@ -171,7 +174,7 @@ async fn check_references(
             rule.baseline_type_code
         )));
     }
-    let baseline_defs = active_for_scope(conn, company_id, &rule.baseline_type_code).await?;
+    let baseline_defs = for_scope(conn, company_id, &rule.baseline_type_code, with_retired).await?;
     let Some(bdef) = baseline_defs
         .iter()
         .find(|d| d.key == rule.baseline_attribute_key)
@@ -190,7 +193,7 @@ async fn check_references(
             rule.operator.as_str()
         )));
     }
-    let product_defs = active_for_scope(conn, company_id, "product").await?;
+    let product_defs = for_scope(conn, company_id, "product", with_retired).await?;
     let Some(pdef) = product_defs
         .iter()
         .find(|d| d.key == rule.product_attribute_key)
@@ -366,7 +369,7 @@ pub async fn upsert(
     {
         return Ok(Upsert::Unchanged);
     }
-    check_references(conn, user.company_id, &r).await?;
+    check_references(conn, user.company_id, &r, true).await?;
     match stored {
         Some(s) => {
             replace_rule(conn, user, s.id, &r).await?;
@@ -390,7 +393,7 @@ async fn create(
     user.require(Permission::ProductsWrite)?;
     let r = normalise(&input).map_err(AppError::Validation)?;
     let mut tx = state.db.begin().await?;
-    check_references(&mut tx, user.company_id, &r).await?;
+    check_references(&mut tx, user.company_id, &r, false).await?;
     let id = insert_rule(&mut tx, &user, &r).await?;
     let rule = load(&mut tx, user.company_id, id).await?;
     tx.commit().await?;
@@ -411,7 +414,7 @@ async fn update(
     let r = normalise(&input).map_err(AppError::Validation)?;
     let mut tx = state.db.begin().await?;
     load(&mut tx, user.company_id, id).await?;
-    check_references(&mut tx, user.company_id, &r).await?;
+    check_references(&mut tx, user.company_id, &r, false).await?;
     replace_rule(&mut tx, &user, id, &r).await?;
     let rule = load(&mut tx, user.company_id, id).await?;
     tx.commit().await?;

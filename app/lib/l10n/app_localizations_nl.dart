@@ -12858,7 +12858,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get packHelp =>
-      'Een pakket is één bestand van uw integrator met productfamilies, prijszones en hun opslagen, types uitgangssituatie, attributen, matchregels, importkoppelingen en configurators. Kies het bestand om te zien wat laden zou doen; er wordt niets opgeslagen tot u het laadt. Laden maakt aan wat ontbreekt en werkt bij wat afwijkt. Het verwijdert niets, en hetzelfde pakket opnieuw laden verandert niets.';
+      'Een pakket is één bestand van uw integrator met productfamilies, prijszones en hun opslagen, types uitgangssituatie, attributen, matchregels, importkoppelingen en configurators. Kies het bestand om te zien wat laden zou doen; er wordt niets opgeslagen tot u het laadt. Laden maakt aan wat ontbreekt en werkt bij wat afwijkt. Wat niet in het pakket staat, blijft behouden, met één uitzondering: voor elke prijszone in het pakket worden de opslagen vervangen, dus opslagen die de zone niet noemt, worden verwijderd. Hetzelfde pakket opnieuw laden verandert niets.';
 
   @override
   String get packChoose => 'Pakketbestand kiezen';
@@ -12875,7 +12875,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get packTooLarge =>
-      'Het bestand is te groot: een pakket mag hoogstens 2 MiB zijn.';
+      'Het bestand is te groot: een pakket mag hoogstens 50 MiB zijn.';
 
   @override
   String packSubtitle(String code, String version, String file) {
@@ -12955,7 +12955,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get packExportHelp =>
-      'Schrijft de configuratie van dit bedrijf naar een pakketbestand: elke productfamilie, elke prijszone met haar opslagen, elk type uitgangssituatie, elk attribuut, elke matchregel en elke opgeslagen importkoppeling, en de actieve revisie van elke configurator in gebruik. Bewaar het bestand in een repository of laad het in een andere installatie. Het hier opnieuw laden verandert niets.';
+      'Schrijft de configuratie van dit bedrijf naar een pakketbestand: elke productfamilie, elke prijszone met haar opslagen, elk type uitgangssituatie, elk attribuut, elke matchregel en elke opgeslagen importkoppeling, en de actieve revisie van elke configurator in gebruik. Bewaar het bestand in een repository of laad het in een andere installatie. Het hier opnieuw laden verandert niets, tenzij een configurator in het bestand een concept heeft: dan wordt het laden geweigerd, zodat het concept niet wordt overschreven.';
 
   @override
   String get packExportCode => 'Code (kleine letters, cijfers, . _ -)';

@@ -614,6 +614,20 @@ async fn a_pack_carries_zones_markups_baseline_types_and_match_rules(db: PgPool)
         "{back}"
     );
 
+    // An export keeps a rule whose attribute was retired after it was made; loading it where the
+    // rule is new (another installation) restores both as they were.
+    let mut retired = site_pack("3", "42.5", "Bell tower");
+    retired["attribute_definitions"][1]["active"] = json!(false);
+    retired["match_rules"][0]["name"] = json!("Acme load fits, retired");
+    retired["match_rules"][0]["active"] = json!(false);
+    let (status, body) = post(&app, ADMIN, "/packs/load", retired).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(
+        outcome(&body, "match_rule", "Acme load fits, retired")["outcome"],
+        "created",
+        "{body}"
+    );
+
     // A rule that names an attribute which is not there is refused, and with it the load.
     let mut broken = site_pack("3", "42.5", "Bell tower");
     broken["match_rules"][0]["product_attribute_key"] = json!("acme_missing");
