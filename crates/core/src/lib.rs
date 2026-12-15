@@ -35,6 +35,7 @@ pub mod search;
 pub mod serde_util;
 pub mod service_accounts;
 pub mod sort;
+pub mod staff_session;
 pub mod state;
 pub mod translations;
 pub mod vat;

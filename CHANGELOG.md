@@ -105,6 +105,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   portal then shows the login page with a note that the session ended.
 - A customer can sign out everywhere from their portal profile: every open session of that contact
   ends, on every device. The audit trail records it with the number of sessions ended.
+- Signing out of the app or the web UI revokes the staff token on the server, so a copy of it left
+  behind stops working before it expires (ADR 0111). The audit trail records the sign-out.
 
 ## [0.7.0] - 2026-12-07
 

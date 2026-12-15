@@ -720,12 +720,18 @@ fn algorithm_name(a: Algorithm) -> Option<&'static str> {
 /// Reads the unverified `iss` of a token. Only used to choose which provider's configuration to
 /// verify with; nothing read here is trusted.
 pub fn peek_issuer(token: &str) -> Option<String> {
+    peek_claim(token, "iss")?.as_str().map(str::to_string)
+}
+
+/// One claim of a JWT, read without checking the signature: use it only on a token that was
+/// verified already, or to pick the keys to verify with.
+pub fn peek_claim(token: &str, name: &str) -> Option<Value> {
     let payload = token.split('.').nth(1)?;
     let bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD
         .decode(payload.trim_end_matches('='))
         .ok()?;
-    let v: Value = serde_json::from_slice(&bytes).ok()?;
-    v.get("iss")?.as_str().map(str::to_string)
+    let mut v: Value = serde_json::from_slice(&bytes).ok()?;
+    v.get_mut(name).map(Value::take)
 }
 
 /// Checks the signature with `key` and then issuer, audience, `exp` and `nbf` by hand.

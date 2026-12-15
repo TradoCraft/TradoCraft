@@ -109,7 +109,7 @@ async fn a_key_signs_in_with_the_roles_of_its_account(db: PgPool) {
     assert_eq!(stored, 1);
 
     // New roles count from the next request.
-    let (status, account) = admin(
+    let (status, _) = admin(
         &app,
         Method::PUT,
         &format!("/admin/service-accounts/{id}"),

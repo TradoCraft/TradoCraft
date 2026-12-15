@@ -311,6 +311,12 @@ impl Client {
         Ok(me)
     }
 
+    /// Revokes this session's bearer token on the server (`DELETE /api/v1/me/session`), so a copy
+    /// of it stops working too. Call it before [`Self::sign_out`] drops the token.
+    pub async fn revoke_session(&self) -> Result<(), ApiError> {
+        self.delete_empty("/api/v1/me/session").await
+    }
+
     /// Clears credentials and company selection while retaining the configured server URL.
     pub fn sign_out(&mut self) {
         let signed_out = self.session().signed_out();

@@ -988,9 +988,7 @@ impl FromRequestParts<AppState> for CurrentUser {
         // An access key of a service account (ADR 0115) works in every mode that has staff
         // sign-in at all; the prefix tells it apart from a token of the identity provider.
         if !matches!(state.auth.as_ref(), AuthConfig::Disabled)
-            && let Some(token) = header(parts, "authorization")
-                .and_then(|h| h.strip_prefix("Bearer "))
-                .filter(|t| t.starts_with(ACCESS_KEY_PREFIX))
+            && let Some(token) = bearer_token(parts).filter(|t| t.starts_with(ACCESS_KEY_PREFIX))
         {
             return service_account(state, token, requested_company).await;
         }
@@ -1006,17 +1004,9 @@ impl FromRequestParts<AppState> for CurrentUser {
                 (user, None)
             }
             AuthConfig::Oidc(verifier) => {
-                let token = header(parts, "authorization")
-                    .and_then(|h| h.strip_prefix("Bearer "))
-                    .ok_or(AppError::Unauthorized)?;
-                let verified = verifier.verify(token).await?;
-                let decision = decide(state, &verified.provider, &verified.claims).await?;
-                let user = decision.user.ok_or(AppError::Unauthorized)?;
-                let binding = decision.bind.then_some(decision.subject);
-                (
-                    user,
-                    Some((&verifier.settings().mfa, verified.claims, binding)),
-                )
+                let token = bearer_token(parts).ok_or(AppError::Unauthorized)?;
+                let (user, claims, binding) = token_user(state, verifier, token).await?;
+                (user, Some((&verifier.settings().mfa, claims, binding)))
             }
             AuthConfig::Disabled => return Err(AppError::Unauthorized),
         };
@@ -1096,6 +1086,39 @@ async fn service_account(
     .execute(&state.db)
     .await?;
     Ok(current)
+}
+
+/// The bearer token of a request, if it sends one.
+pub fn bearer_token(parts: &Parts) -> Option<&str> {
+    header(parts, "authorization")
+        .and_then(|h| h.strip_prefix("Bearer "))
+        .map(str::trim)
+}
+
+/// The person a verified, not revoked token belongs to, with its claims and the subject to bind
+/// on a first sign-in. No company, role or MFA check: those come after, per request.
+async fn token_user(
+    state: &AppState,
+    verifier: &crate::identity::IdentityProviders,
+    token: &str,
+) -> Result<(UserRow, Claims, Option<String>), AppError> {
+    let verified = verifier.verify(token).await?;
+    if crate::staff_session::is_revoked(&state.db, token).await? {
+        return Err(AppError::Unauthorized);
+    }
+    let decision = decide(state, &verified.provider, &verified.claims).await?;
+    let user = decision.user.ok_or(AppError::Unauthorized)?;
+    let binding = decision.bind.then_some(decision.subject);
+    Ok((user, verified.claims, binding))
+}
+
+/// The id of the person a bearer token belongs to, for a request that must work whatever the
+/// company memberships and roles are (signing out). `None` without OIDC sign-in.
+pub async fn token_user_id(state: &AppState, token: &str) -> Result<Option<Uuid>, AppError> {
+    match state.auth.as_ref() {
+        AuthConfig::Oidc(verifier) => Ok(Some(token_user(state, verifier, token).await?.0.id)),
+        _ => Ok(None),
+    }
 }
 
 fn header<'a>(parts: &'a Parts, name: &str) -> Option<&'a str> {
