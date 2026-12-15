@@ -13046,7 +13046,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tplResetBody =>
-      'La plantilla propia de la empresa se elimina y no se puede recuperar desde aquí. Descárguela antes si puede volver a necesitarla.';
+      'La plantilla propia de la empresa se elimina y no se puede recuperar desde aquí. Si puede volver a necesitarla, descárguela antes. Se descarga el texto del editor: para conservar la plantilla guardada, deshaga sus cambios antes de descargar, lo que los descarta.';
 
   @override
   String get tplResetConfirm => 'Eliminar plantilla propia';
@@ -13104,9 +13104,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get tplDocServiceReport => 'Informe de servicio';
 
   @override
-  String tplPreviewSaved(String file) {
-    return 'Guardado como $file: una vista previa con datos de ejemplo. No se ha guardado nada.';
-  }
+  String get tplPreviewSaved =>
+      'Vista previa guardada: un PDF con datos de ejemplo. No se ha guardado nada.';
 
   @override
   String get loginErrInsecure =>

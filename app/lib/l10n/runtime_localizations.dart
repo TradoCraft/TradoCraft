@@ -11904,8 +11904,7 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get tplDocServiceReport => _m('tplDocServiceReport', const {}) ?? this.base.tplDocServiceReport;
 
   @override
-  String tplPreviewSaved(String file) =>
-      _m('tplPreviewSaved', {'file': file}) ?? this.base.tplPreviewSaved(file);
+  String get tplPreviewSaved => _m('tplPreviewSaved', const {}) ?? this.base.tplPreviewSaved;
 
   @override
   String get loginErrInsecure => _m('loginErrInsecure', const {}) ?? this.base.loginErrInsecure;

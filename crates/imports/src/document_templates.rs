@@ -10,7 +10,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
 use tradocraft_core::error::Repairable;
-use tradocraft_core::import::Upsert;
+use tradocraft_core::import::{BinaryFile, Upsert};
 use tradocraft_core::{audit, new_id, AppError, AppResult, AppState, CurrentUser, Permission};
 use tradocraft_documents::{check_template, render_preview, shipped_source, TEMPLATE_NAMES};
 use utoipa::ToSchema;
@@ -264,7 +264,7 @@ pub struct PreviewParams {
     operation_id = "preview_document_template",
     params(("name" = String, Path), PreviewParams),
     request_body = DocumentTemplateInput,
-    responses((status = 200, content_type = "application/pdf", body = Vec<u8>),
+    responses((status = 200, content_type = "application/pdf", body = inline(BinaryFile)),
               (status = 403, body = ErrorBody), (status = 404, body = ErrorBody),
               (status = 422, body = ErrorBody)))]
 async fn preview_template(

@@ -2,6 +2,8 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, unused_import, invalid_annotation_target, unnecessary_import
 
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
@@ -47,7 +49,8 @@ abstract class DocumentsClient {
   ///
   /// [language] - Language of the fixed words on the document, two letters. English when left out.
   @POST('/api/v1/document-templates/{name}/preview')
-  Future<List<int>> previewDocumentTemplate({
+  @DioResponseType(ResponseType.stream)
+  Stream<String> previewDocumentTemplate({
     @Path('name') required String name,
     @Body() required DocumentTemplateInput body,
     @Query('language') String? language,

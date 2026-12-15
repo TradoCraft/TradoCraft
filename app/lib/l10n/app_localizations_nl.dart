@@ -13049,7 +13049,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tplResetBody =>
-      'Het eigen sjabloon van het bedrijf wordt verwijderd en kan hier niet worden teruggehaald. Download het eerst als u het nog nodig kunt hebben.';
+      'Het eigen sjabloon van het bedrijf wordt verwijderd en kan hier niet worden teruggehaald. Download het eerst als u het nog nodig kunt hebben. Gedownload wordt de tekst in de editor: om het opgeslagen sjabloon te bewaren, maakt u uw wijzigingen eerst ongedaan, waarmee ze verloren gaan.';
 
   @override
   String get tplResetConfirm => 'Eigen sjabloon verwijderen';
@@ -13107,9 +13107,8 @@ class AppLocalizationsNl extends AppLocalizations {
   String get tplDocServiceReport => 'Servicerapport';
 
   @override
-  String tplPreviewSaved(String file) {
-    return 'Opgeslagen als $file: een voorbeeld met voorbeeldgegevens. Er is niets opgeslagen.';
-  }
+  String get tplPreviewSaved =>
+      'Voorbeeld opgeslagen: een pdf met voorbeeldgegevens. Er is niets opgeslagen.';
 
   @override
   String get loginErrInsecure =>

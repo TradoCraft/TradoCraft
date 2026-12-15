@@ -12978,7 +12978,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tplResetBody =>
-      'The company\'s own template is removed and cannot be brought back from here. Download it first if you may need it again.';
+      'The company\'s own template is removed and cannot be brought back from here. If you may need it again, download it first. Download takes the text in the editor: to keep the saved template, undo your changes before downloading, which discards them.';
 
   @override
   String get tplResetConfirm => 'Remove own template';
@@ -13036,9 +13036,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tplDocServiceReport => 'Field service report';
 
   @override
-  String tplPreviewSaved(String file) {
-    return 'Saved as $file: a preview with sample data. Nothing was stored.';
-  }
+  String get tplPreviewSaved =>
+      'Preview saved: a PDF made with sample data. Nothing was stored.';
 
   @override
   String get loginErrInsecure =>

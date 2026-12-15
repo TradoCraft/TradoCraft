@@ -57,6 +57,8 @@ Future<void> _pump(
   WidgetTester tester,
   _Server server, {
   List<int>? file,
+  Object? pickError,
+  ValueNotifier<bool>? shown,
 }) async {
   _saved.clear();
   tester.view.physicalSize = const Size(1400, 2400);
@@ -66,11 +68,12 @@ Future<void> _pump(
     ProviderScope(
       overrides: [
         dioProvider.overrideWithValue(fakeDio(server.http)),
-        typstPickerProvider.overrideWithValue(
-          () async => file == null
+        typstPickerProvider.overrideWithValue(() async {
+          if (pickError != null) throw pickError;
+          return file == null
               ? null
-              : (name: 'quotation.typ', bytes: Uint8List.fromList(file)),
-        ),
+              : (name: 'quotation.typ', bytes: Uint8List.fromList(file));
+        }),
         csvSaverProvider.overrideWithValue((filename, bytes) async {
           _saved[filename] = utf8.decode(bytes);
           return true;
@@ -83,7 +86,13 @@ Future<void> _pump(
           ...GlobalMaterialLocalizations.delegates,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
-        home: const Scaffold(body: DocumentTemplatesPage()),
+        home: Scaffold(
+          body: ValueListenableBuilder(
+            valueListenable: shown ?? ValueNotifier(true),
+            builder: (context, show, _) =>
+                show ? const DocumentTemplatesPage() : const SizedBox(),
+          ),
+        ),
       ),
     ),
   );
@@ -274,5 +283,45 @@ void main() {
     await _tap(tester, 'template-discard');
     expect(_text(tester, 'template-title'), 'Delivery note');
     expect(find.text('// delivery'), findsOneWidget);
+  });
+
+  testWidgets(
+    'a file that cannot be read is told, and the editor is free again',
+    (tester) async {
+      final server = _Server();
+      await _pump(tester, server, pickError: StateError('picker failed'));
+      await _tap(tester, 'template-open-quotation');
+      await _tap(tester, 'template-file');
+      expect(find.byKey(const ValueKey('template-error')), findsOneWidget);
+      expect(find.text(_shipped), findsOneWidget);
+      expect(_enabled(tester, 'template-file'), isTrue);
+    },
+  );
+
+  testWidgets('changes are still there after leaving the section', (
+    tester,
+  ) async {
+    final server = _Server();
+    final shown = ValueNotifier(true);
+    await _pump(tester, server, shown: shown);
+    await _tap(tester, 'template-open-quotation');
+    await tester.enterText(find.byKey(const ValueKey('template-source')), _own);
+    await tester.pumpAndSettle();
+
+    shown.value = false;
+    await tester.pumpAndSettle();
+    shown.value = true;
+    await tester.pumpAndSettle();
+    expect(_text(tester, 'template-title'), 'Quotation');
+    expect(find.text(_own), findsOneWidget);
+    expect(_enabled(tester, 'template-save'), isTrue);
+
+    // Undone changes are not brought back.
+    await _tap(tester, 'template-undo');
+    shown.value = false;
+    await tester.pumpAndSettle();
+    shown.value = true;
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('template-title')), findsNothing);
   });
 }

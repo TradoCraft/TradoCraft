@@ -8901,12 +8901,9 @@
             "content": {
               "application/pdf": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "integer",
-                    "format": "int32",
-                    "minimum": 0
-                  }
+                  "type": "string",
+                  "format": "binary",
+                  "description": "The raw bytes of a file."
                 }
               }
             }

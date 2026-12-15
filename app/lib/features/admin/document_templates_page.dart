@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/api.dart';
+import '../../app/session.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/csv_transfer.dart';
@@ -18,6 +19,35 @@ const maxTemplateBytes = 256 * 1024;
 final documentTemplatesProvider =
     FutureProvider.autoDispose<List<DocumentTemplateInfo>>(
       (ref) => ref.watch(apiProvider).documents.listDocumentTemplates(),
+    );
+
+/// Text of a template that was changed in the editor and not stored, kept while the user is in
+/// another admin section or page so it is there again when they come back. It belongs to the
+/// signed-in user and company it was typed for: another sign-in starts without it.
+typedef TemplateDraft = ({String name, String source});
+
+class TemplateDraftNotifier extends Notifier<TemplateDraft?> {
+  @override
+  TemplateDraft? build() {
+    ref.watch(
+      sessionProvider.select(
+        (s) => (
+          s.serverUrl,
+          s.devUser,
+          s.companyId,
+          s.accessToken == null ? null : tokenSubject(s.accessToken!),
+        ),
+      ),
+    );
+    return null;
+  }
+
+  void keep(TemplateDraft? draft) => state = draft;
+}
+
+final templateDraftProvider =
+    NotifierProvider<TemplateDraftNotifier, TemplateDraft?>(
+      TemplateDraftNotifier.new,
     );
 
 /// What the document of a template is called. A name this app does not know yet is shown as
@@ -77,10 +107,23 @@ class _DocumentTemplatesPageState extends ConsumerState<DocumentTemplatesPage> {
 
   bool get _dirty => _open != null && _source.text != _open!.source;
 
+  late final TemplateDraftNotifier _drafts;
+
   @override
   void initState() {
     super.initState();
-    _source.addListener(() => setState(() {}));
+    _drafts = ref.read(templateDraftProvider.notifier);
+    _source.addListener(() {
+      setState(() {});
+      // Whatever is not stored stays with the session, so leaving this section keeps it.
+      _drafts.keep(_dirty ? (name: _open!.name, source: _source.text) : null);
+    });
+    final draft = ref.read(templateDraftProvider);
+    if (draft != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _load(draft.name, restore: draft.source);
+      });
+    }
   }
 
   @override
@@ -135,12 +178,18 @@ class _DocumentTemplatesPageState extends ConsumerState<DocumentTemplatesPage> {
     await _load(name);
   }
 
-  Future<void> _load(String name) => _work(() async {
+  /// Opens the template [name]; with [restore], that text is put in the editor in place of the
+  /// stored one.
+  Future<void> _load(String name, {String? restore}) => _work(() async {
     final t = await ref
         .read(apiProvider)
         .documents
         .getDocumentTemplate(name: name);
-    if (mounted) setState(() => _show(t));
+    if (!mounted) return;
+    setState(() {
+      _show(t);
+      if (restore != null) _source.text = restore;
+    });
   });
 
   Future<void> _save() async {
@@ -226,9 +275,7 @@ class _DocumentTemplatesPageState extends ConsumerState<DocumentTemplatesPage> {
       );
       final file = '$name-preview.pdf';
       if (await ref.read(csvSaverProvider)(file, bytes)) {
-        messenger.showSnackBar(
-          SnackBar(content: Text(l.tplPreviewSaved(file))),
-        );
+        messenger.showSnackBar(SnackBar(content: Text(l.tplPreviewSaved)));
       }
     } catch (e) {
       // The file is asked for as bytes, so the server's sentence arrives as bytes too.
@@ -240,20 +287,27 @@ class _DocumentTemplatesPageState extends ConsumerState<DocumentTemplatesPage> {
 
   Future<void> _chooseFile() async {
     final l = context.l10n;
-    final picked = await ref.read(typstPickerProvider)();
-    if (picked == null || !mounted) return;
-    if (picked.bytes.length > maxTemplateBytes) {
-      setState(() => _error = l.tplTooLarge);
-      return;
-    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
-      final text = utf8.decode(picked.bytes);
-      setState(() {
-        _error = null;
-        _source.text = text;
-      });
-    } on FormatException {
-      setState(() => _error = l.tplNotText);
+      final picked = await ref.read(typstPickerProvider)();
+      if (picked == null || !mounted) return;
+      if (picked.bytes.length > maxTemplateBytes) {
+        setState(() => _error = l.tplTooLarge);
+        return;
+      }
+      try {
+        final text = utf8.decode(picked.bytes);
+        setState(() => _source.text = text);
+      } on FormatException {
+        setState(() => _error = l.tplNotText);
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = errorMessage(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -262,9 +316,13 @@ class _DocumentTemplatesPageState extends ConsumerState<DocumentTemplatesPage> {
     final messenger = ScaffoldMessenger.of(context);
     final file = '${_open!.name}.typ';
     final bytes = Uint8List.fromList(utf8.encode(_source.text));
-    if (await ref.read(csvSaverProvider)(file, bytes)) {
-      messenger.showSnackBar(SnackBar(content: Text(l.packExportSaved(file))));
-    }
+    await _work(() async {
+      if (await ref.read(csvSaverProvider)(file, bytes)) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(l.packExportSaved(file))),
+        );
+      }
+    });
   }
 
   @override

@@ -57,6 +57,29 @@ pub(crate) fn origin(info: &DocumentTemplateInfo) -> String {
     }
 }
 
+/// Text of a template that was changed and not stored when the section closed, so it is there
+/// again when the user comes back: the sign-in it belongs to (the session epoch), the template,
+/// and the text. Another sign-in starts without it.
+#[derive(Clone, Debug, PartialEq)]
+struct Draft {
+    epoch: u64,
+    name: String,
+    source: String,
+}
+
+thread_local! {
+    static DRAFT: std::cell::RefCell<Option<Draft>> = const { std::cell::RefCell::new(None) };
+}
+
+/// The draft kept for the sign-in `epoch`, taken out of the store.
+fn take_draft(epoch: u64) -> Option<Draft> {
+    DRAFT.with(|d| d.borrow_mut().take()).filter(|d| d.epoch == epoch)
+}
+
+fn keep_draft(draft: Option<Draft>) {
+    DRAFT.with(|d| *d.borrow_mut() = draft);
+}
+
 #[component]
 pub fn DocumentTemplatesSection() -> impl IntoView {
     let ctx = expect_context::<AppContext>();
@@ -108,7 +131,9 @@ pub fn DocumentTemplatesSection() -> impl IntoView {
     };
 
     let open_seq = StoredValue::new(0_u64);
-    let open_template = move |name: String| {
+    // Opens the template `name`; with `restore`, that text is put in the editor in place of the
+    // stored one.
+    let open_with = move |name: String, restore: Option<String>| {
         let generation = bump(open_seq);
         pending.set(None);
         confirm_reset.set(false);
@@ -122,12 +147,39 @@ pub fn DocumentTemplatesSection() -> impl IntoView {
                     return;
                 }
                 match res {
-                    Ok(t) => show(t),
+                    Ok(t) => {
+                        show(t);
+                        if let Some(source) = restore {
+                            text.set(source);
+                        }
+                    }
                     Err(err) => error.set(Some(err.user_message())),
                 }
             },
         );
     };
+    let open_template = move |name: String| open_with(name, None);
+
+    // Changes not stored survive leaving the section: kept on the way out, brought back here.
+    let epoch = ctx.session_epoch.get_untracked();
+    if let Some(draft) = take_draft(epoch) {
+        open_with(draft.name, Some(draft.source));
+    }
+    on_cleanup(move || {
+        let draft = open
+            .try_with_untracked(|o| {
+                o.as_ref().and_then(|o| {
+                    let source = text.try_get_untracked()?;
+                    (source != o.source).then(|| Draft {
+                        epoch,
+                        name: o.name.clone(),
+                        source,
+                    })
+                })
+            })
+            .flatten();
+        keep_draft(draft);
+    });
 
     let select = move |name: String| {
         if busy.get_untracked() {
@@ -150,6 +202,7 @@ pub fn DocumentTemplatesSection() -> impl IntoView {
             error.set(Some(msg));
             return;
         }
+        pending.set(None);
         fb.clear();
         error.set(None);
         busy.set(true);
@@ -183,6 +236,7 @@ pub fn DocumentTemplatesSection() -> impl IntoView {
             return;
         };
         confirm_reset.set(false);
+        pending.set(None);
         fb.clear();
         error.set(None);
         busy.set(true);
@@ -218,6 +272,7 @@ pub fn DocumentTemplatesSection() -> impl IntoView {
             error.set(Some(msg));
             return;
         }
+        pending.set(None);
         fb.clear();
         error.set(None);
         busy.set(true);
@@ -237,9 +292,7 @@ pub fn DocumentTemplatesSection() -> impl IntoView {
                     .and_then(|bytes| save_pdf(&filename, &bytes))
                 {
                     Ok(()) => {
-                        fb.ok(format!(
-                            "Saved as {filename}: a preview with sample data. Nothing was stored."
-                        ));
+                        fb.ok("Preview saved: a PDF made with sample data. Nothing was stored.");
                     }
                     Err(msg) => error.set(Some(msg)),
                 }
@@ -248,20 +301,24 @@ pub fn DocumentTemplatesSection() -> impl IntoView {
     };
 
     let on_file = move |ev: leptos::ev::Event| {
+        // The editor is locked from the choice on, so nothing typed or saved meanwhile is
+        // overwritten when the file arrives.
+        pending.set(None);
+        fb.clear();
+        error.set(None);
+        busy.set(true);
         begin_file_read(
             ev,
             MAX_SOURCE_BYTES,
             "The file is too large: a template can be up to 256 KiB.",
-            move |res| match res.and_then(|p| file_text(&p.bytes)) {
-                Ok(source) => {
-                    if set_alive(error, None) {
-                        text.set(source);
-                    }
+            move |res| {
+                if !set_alive(busy, false) {
+                    return;
                 }
-                Err(msg) => {
-                    if !msg.is_empty() {
-                        set_alive(error, Some(msg));
-                    }
+                match res.and_then(|p| file_text(&p.bytes)) {
+                    Ok(source) => text.set(source),
+                    Err(msg) if !msg.is_empty() => error.set(Some(msg)),
+                    Err(_) => {}
                 }
             },
         );
@@ -361,6 +418,7 @@ pub fn DocumentTemplatesSection() -> impl IntoView {
                     <div class="tc-toolbar tc-mb-md" role="alert" data-target="admin-templates-discard-row">
                         <span>{format!("Your changes are not saved. Discard them and open {title}?")}</span>
                         <button type="button" class="tc-btn tc-btn-primary tc-btn-sm" data-target="admin-templates-discard"
+                            disabled=move || busy.get()
                             on:click=move |_| open_template(name.clone())>
                             "Discard changes"
                         </button>
@@ -447,7 +505,9 @@ pub fn DocumentTemplatesSection() -> impl IntoView {
                     </div>
                     <Show when=move || confirm_reset.get()>
                         <div class="tc-toolbar tc-mt-sm" role="alert" data-target="admin-templates-reset-confirm-row">
-                            <span>"The company's own template is removed and cannot be brought back from here. Download it first if you may need it again."</span>
+                            <span>"The company's own template is removed and cannot be brought back from here. If you may need it \
+                                   again, download it first. Download takes the text in the editor: to keep the saved \
+                                   template, undo your changes before downloading, which discards them."</span>
                             <button type="button" class="tc-btn tc-btn-primary tc-btn-sm" data-target="admin-templates-reset-confirm"
                                 disabled=move || busy.get()
                                 on:click=on_reset>
@@ -466,6 +526,21 @@ pub fn DocumentTemplatesSection() -> impl IntoView {
 mod tests {
     use super::*;
     use chrono::TimeZone;
+
+    #[test]
+    fn a_kept_draft_comes_back_once_and_only_to_its_sign_in() {
+        let draft = Draft {
+            epoch: 3,
+            name: "quotation".into(),
+            source: "// changed".into(),
+        };
+        keep_draft(Some(draft.clone()));
+        assert_eq!(take_draft(3), Some(draft.clone()));
+        assert_eq!(take_draft(3), None, "taken once");
+        keep_draft(Some(draft));
+        assert_eq!(take_draft(4), None, "another sign-in");
+        assert_eq!(take_draft(3), None, "and it is gone");
+    }
 
     #[test]
     fn a_template_is_called_after_its_document() {

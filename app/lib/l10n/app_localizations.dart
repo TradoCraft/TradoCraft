@@ -22857,7 +22857,7 @@ abstract class AppLocalizations {
   /// No description provided for @tplResetBody.
   ///
   /// In en, this message translates to:
-  /// **'The company\'s own template is removed and cannot be brought back from here. Download it first if you may need it again.'**
+  /// **'The company\'s own template is removed and cannot be brought back from here. If you may need it again, download it first. Download takes the text in the editor: to keep the saved template, undo your changes before downloading, which discards them.'**
   String get tplResetBody;
 
   /// No description provided for @tplResetConfirm.
@@ -22965,8 +22965,8 @@ abstract class AppLocalizations {
   /// No description provided for @tplPreviewSaved.
   ///
   /// In en, this message translates to:
-  /// **'Saved as {file}: a preview with sample data. Nothing was stored.'**
-  String tplPreviewSaved(String file);
+  /// **'Preview saved: a PDF made with sample data. Nothing was stored.'**
+  String get tplPreviewSaved;
 
   /// No description provided for @loginErrInsecure.
   ///

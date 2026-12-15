@@ -13082,7 +13082,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tplResetBody =>
-      'Die eigene Vorlage des Unternehmens wird entfernt und lässt sich von hier nicht zurückholen. Laden Sie sie vorher herunter, falls Sie sie noch brauchen könnten.';
+      'Die eigene Vorlage des Unternehmens wird entfernt und lässt sich von hier nicht zurückholen. Falls Sie sie noch brauchen könnten, laden Sie sie vorher herunter. Heruntergeladen wird der Text im Editor: Um die gespeicherte Vorlage zu sichern, verwerfen Sie vorher Ihre Änderungen, die damit verloren gehen.';
 
   @override
   String get tplResetConfirm => 'Eigene Vorlage entfernen';
@@ -13140,9 +13140,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get tplDocServiceReport => 'Serviceeinsatzbericht';
 
   @override
-  String tplPreviewSaved(String file) {
-    return 'Gespeichert als $file: eine Vorschau mit Beispieldaten. Es wurde nichts gespeichert.';
-  }
+  String get tplPreviewSaved =>
+      'Vorschau gespeichert: ein PDF mit Beispieldaten. Es wurde nichts gespeichert.';
 
   @override
   String get loginErrInsecure =>

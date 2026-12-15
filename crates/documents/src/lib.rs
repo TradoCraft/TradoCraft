@@ -266,7 +266,7 @@ pub async fn render_pdf_with_files<T: Serialize>(
     }
     let out = work.path().join("out.pdf");
 
-    let child = tokio::process::Command::new(&config.typst_bin)
+    let child = tokio::process::Command::new(executable(&config.typst_bin))
         .arg("compile")
         .arg("--root")
         .arg(work.path())
@@ -296,9 +296,39 @@ pub async fn render_pdf_with_files<T: Serialize>(
     Ok(tokio::fs::read(&out).await?)
 }
 
+/// The binary to run from another directory: a relative path with a directory in it
+/// (`bin/typst`) is resolved against the current one first, as the child starts elsewhere; a
+/// bare name (`typst`) stays a lookup in `PATH`.
+fn executable(bin: &std::path::Path) -> std::path::PathBuf {
+    if bin.is_relative()
+        && bin.components().count() > 1
+        && let Ok(here) = std::env::current_dir()
+    {
+        return here.join(bin);
+    }
+    bin.to_path_buf()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_relative_binary_path_is_resolved_and_a_bare_name_is_not() {
+        let here = std::env::current_dir().unwrap();
+        assert_eq!(
+            super::executable(std::path::Path::new("bin/typst")),
+            here.join("bin/typst")
+        );
+        assert_eq!(
+            super::executable(std::path::Path::new("typst")),
+            std::path::PathBuf::from("typst")
+        );
+        assert_eq!(
+            super::executable(std::path::Path::new("/usr/local/bin/typst")),
+            std::path::PathBuf::from("/usr/local/bin/typst")
+        );
+    }
     use rust_decimal_macros::dec;
 
     #[test]

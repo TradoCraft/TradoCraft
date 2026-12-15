@@ -13069,7 +13069,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tplResetBody =>
-      'Le modèle propre à la société est supprimé et ne peut pas être récupéré d\'ici. Téléchargez-le d\'abord si vous pouvez encore en avoir besoin.';
+      'Le modèle propre à la société est supprimé et ne peut pas être récupéré d\'ici. Si vous pouvez encore en avoir besoin, téléchargez-le d\'abord. Le téléchargement prend le texte de l\'éditeur : pour conserver le modèle enregistré, annulez vos modifications avant de télécharger, ce qui les abandonne.';
 
   @override
   String get tplResetConfirm => 'Supprimer le modèle propre';
@@ -13127,9 +13127,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get tplDocServiceReport => 'Rapport d\'intervention';
 
   @override
-  String tplPreviewSaved(String file) {
-    return 'Enregistré sous $file : un aperçu avec des données d\'exemple. Rien n\'a été enregistré.';
-  }
+  String get tplPreviewSaved =>
+      'Aperçu enregistré : un PDF avec des données d\'exemple. Rien n\'a été enregistré.';
 
   @override
   String get loginErrInsecure =>
