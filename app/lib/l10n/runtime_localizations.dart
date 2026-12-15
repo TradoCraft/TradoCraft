@@ -3255,6 +3255,10 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get kbNoArticles => _m('kbNoArticles', const {}) ?? this.base.kbNoArticles;
 
   @override
+  String kbAppLanguage(String language) =>
+      _m('kbAppLanguage', {'language': language}) ?? this.base.kbAppLanguage(language);
+
+  @override
   String get kbNoCategory => _m('kbNoCategory', const {}) ?? this.base.kbNoCategory;
 
   @override
@@ -6599,8 +6603,15 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get purchReceiveLocationNeeded => _m('purchReceiveLocationNeeded', const {}) ?? this.base.purchReceiveLocationNeeded;
 
   @override
+  String get purchReceiveUnsettled => _m('purchReceiveUnsettled', const {}) ?? this.base.purchReceiveUnsettled;
+
+  @override
   String purchReceiptBooked(String number) =>
       _m('purchReceiptBooked', {'number': number}) ?? this.base.purchReceiptBooked(number);
+
+  @override
+  String purchReceiptBookedAsFirstSent(String number) =>
+      _m('purchReceiptBookedAsFirstSent', {'number': number}) ?? this.base.purchReceiptBookedAsFirstSent(number);
 
   @override
   String get purchOpenReceipt => _m('purchOpenReceipt', const {}) ?? this.base.purchOpenReceipt;
@@ -11895,6 +11906,37 @@ class RuntimeAppLocalizations extends AppLocalizations {
   @override
   String tplPreviewSaved(String file) =>
       _m('tplPreviewSaved', {'file': file}) ?? this.base.tplPreviewSaved(file);
+
+  @override
+  String get loginErrInsecure => _m('loginErrInsecure', const {}) ?? this.base.loginErrInsecure;
+
+  @override
+  String get portalSignOutNotForgotten => _m('portalSignOutNotForgotten', const {}) ?? this.base.portalSignOutNotForgotten;
+
+  @override
+  String get portalSessionEnded => _m('portalSessionEnded', const {}) ?? this.base.portalSessionEnded;
+
+  @override
+  String get portalSignOutEverywhere => _m('portalSignOutEverywhere', const {}) ?? this.base.portalSignOutEverywhere;
+
+  @override
+  String get portalSignOutEverywhereHelp => _m('portalSignOutEverywhereHelp', const {}) ?? this.base.portalSignOutEverywhereHelp;
+
+  @override
+  String get signOutNotForgotten => _m('signOutNotForgotten', const {}) ?? this.base.signOutNotForgotten;
+
+  @override
+  String get baselineItemChangedElsewhere => _m('baselineItemChangedElsewhere', const {}) ?? this.base.baselineItemChangedElsewhere;
+
+  @override
+  String get plGenCancelled => _m('plGenCancelled', const {}) ?? this.base.plGenCancelled;
+
+  @override
+  String cbSavedNotRefreshed(String error) =>
+      _m('cbSavedNotRefreshed', {'error': error}) ?? this.base.cbSavedNotRefreshed(error);
+
+  @override
+  String get rsDayOfMonthInvalid => _m('rsDayOfMonthInvalid', const {}) ?? this.base.rsDayOfMonthInvalid;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -12944,6 +12986,7 @@ const runtimeMessageKeys = <String>[
   'kbFeedback',
   'kbViews',
   'kbNoArticles',
+  'kbAppLanguage',
   'kbNoCategory',
   'kbMainCategory',
   'kbSortOrder',
@@ -14006,7 +14049,9 @@ const runtimeMessageKeys = <String>[
   'purchReceiveSerialCount',
   'purchReceiveNothing',
   'purchReceiveLocationNeeded',
+  'purchReceiveUnsettled',
   'purchReceiptBooked',
+  'purchReceiptBookedAsFirstSent',
   'purchOpenReceipt',
   'purchReceipts',
   'purchReceivedDate',
@@ -15705,4 +15750,14 @@ const runtimeMessageKeys = <String>[
   'tplDocReport',
   'tplDocServiceReport',
   'tplPreviewSaved',
+  'loginErrInsecure',
+  'portalSignOutNotForgotten',
+  'portalSessionEnded',
+  'portalSignOutEverywhere',
+  'portalSignOutEverywhereHelp',
+  'signOutNotForgotten',
+  'baselineItemChangedElsewhere',
+  'plGenCancelled',
+  'cbSavedNotRefreshed',
+  'rsDayOfMonthInvalid',
 ];
