@@ -1661,6 +1661,41 @@ async fn signing_out_a_token_that_expires_in_the_far_future(db: PgPool) {
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn signing_out_an_es256_token_also_refuses_its_mirror_signature(db: PgPool) {
+    let provider = MockIdp::start("ec", "key", 0).await;
+    provider.add_ec_key("ec-key");
+    let (app, _) = oidc_app(
+        db.clone(),
+        settings(),
+        Some(ProviderConfig::from_env(&provider.issuer, "staff")),
+    )
+    .await;
+    let claims = user_claims(&provider, "staff", "viewer-sub", "viewer@example.com");
+    let token = provider.es256_token("ec-key", &claims);
+    let mirror = idp::mirror_es256(&token);
+    assert_ne!(token, mirror);
+    // Both signatures verify: anyone holding a copy of the token can make the other one.
+    assert_eq!(me(&app, &token).await.0, StatusCode::OK);
+    assert_eq!(me(&app, &mirror).await.0, StatusCode::OK);
+
+    let (status, _) = bcall(
+        &app,
+        Some(&token),
+        Method::DELETE,
+        "/api/v1/me/session",
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert_eq!(me(&app, &token).await.0, StatusCode::UNAUTHORIZED);
+    assert_eq!(
+        me(&app, &mirror).await.0,
+        StatusCode::UNAUTHORIZED,
+        "the mirror signature is the same token, signed out too"
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn signing_out_works_whatever_the_memberships_and_a_fractional_expiry(db: PgPool) {
     let provider = MockIdp::start("out2", "key", 0).await;
     let (app, _) = oidc_app(

@@ -3,5 +3,5 @@
 useDefault = true
 
 [[allowlists]]
-description = "RSA keys generated for the tests' mock identity provider (apps/api/tests/common/idp.rs). They sign tokens for the test run only and protect nothing."
-paths = ['''^apps/api/tests/common/keys/test_rsa_[0-9]+\.pem$''']
+description = "RSA and EC keys generated for the tests' mock identity provider (apps/api/tests/common/idp.rs). They sign tokens for the test run only and protect nothing."
+paths = ['''^apps/api/tests/common/keys/test_(rsa_[0-9]+|ec_p256)\.pem$''']

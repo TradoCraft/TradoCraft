@@ -69,10 +69,15 @@ async fn sign_out(State(state): State<AppState>, parts: Parts) -> AppResult<Stat
     // The verifier checked `exp`, so a token without a readable one does not get here.
     let expires_at = expiry(token).ok_or(AppError::Unauthorized)?;
     let mut tx = state.db.begin().await?;
-    // Old entries are dropped here: a token past its expiry is refused anyway.
-    sqlx::query("DELETE FROM core.revoked_tokens WHERE expires_at < now() - interval '1 day'")
-        .execute(&mut *tx)
-        .await?;
+    // Old entries are dropped here: a token past its expiry is refused anyway. One kept until
+    // the cap stands for a later expiry, so it is never dropped.
+    sqlx::query(
+        "DELETE FROM core.revoked_tokens
+          WHERE expires_at < now() - interval '1 day' AND expires_at < $1",
+    )
+    .bind(DateTime::<Utc>::from_timestamp(LATEST_EXPIRY, 0))
+    .execute(&mut *tx)
+    .await?;
     let added = sqlx::query(
         "INSERT INTO core.revoked_tokens (token_hash, user_id, expires_at) VALUES ($1, $2, $3)
          ON CONFLICT (token_hash) DO NOTHING",
