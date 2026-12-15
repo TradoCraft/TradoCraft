@@ -291,6 +291,18 @@ void main() {
       );
     });
 
+    test('solution is a name once the definition has solutions', () {
+      final d = DefinitionDraft({'name': 'x'});
+      bool known() =>
+          d.namesFor(const ScopeSel.project()).any((n) => n.name == 'solution');
+      expect(known(), isFalse);
+      d.json['solutions'] = [
+        {'id': 'light'},
+      ];
+      expect(d.solutions().single['id'], 'light');
+      expect(known(), isTrue);
+    });
+
     test('the purchase price option is a property of the document', () {
       final d = DefinitionDraft({'name': 'x'});
       expect(d.purchasePrices, isFalse);

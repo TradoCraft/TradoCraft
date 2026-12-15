@@ -13,6 +13,7 @@ use axum::Json;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
+use tradocraft_core::import::Upsert;
 use tradocraft_core::{audit, new_id, AppError, AppResult, AppState, CurrentUser, Permission};
 use tradocraft_sales::configured::{
     import, ConfiguredImportResult, ConfiguredLineInput, ConfiguredQuotationInput,
@@ -457,6 +458,126 @@ async fn import_model(
     Ok((StatusCode::CREATED, Json(r.into_api())))
 }
 
+/// Installs an export as the active revision of its configurator, for the pack loader
+/// (ADR 0114): a new configurator is created and activated; an existing one gets the name,
+/// description and translations of the export and, when its active definition differs, a new
+/// active revision. Nothing is written when all of it is already in place. The definition must
+/// be valid, and a configurator with a draft revision is refused (409) rather than overwritten.
+pub async fn install_export(
+    conn: &mut sqlx::PgConnection,
+    user: &CurrentUser,
+    input: &ModelExport,
+) -> AppResult<Upsert> {
+    user.require(Permission::ConfiguratorDesign)?;
+    let def = store::parse_export(input)?;
+    require_catalog_access(user, &def)?;
+    compiled(&def)?;
+    let m = &input.model;
+    let code = m.code.trim();
+    let existing: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM configurator.models WHERE company_id = $1 AND code = $2 FOR UPDATE",
+    )
+    .bind(user.company_id)
+    .bind(code)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some(model_id) = existing else {
+        let model_id = store::insert_model(
+            conn,
+            user.company_id,
+            Some(user.user_id),
+            &m.code,
+            &m.name,
+            &m.description,
+            &m.translations,
+            None,
+        )
+        .await?;
+        let (rev, n) =
+            store::insert_draft(conn, model_id, Some(user.user_id), &def, "pack").await?;
+        store::activate(conn, model_id, rev).await?;
+        audit::record(
+            conn,
+            user,
+            "configurator_revision",
+            rev,
+            "installed",
+            serde_json::json!({ "model_id": model_id, "code": code, "revision": n, "new_model": true }),
+        )
+        .await?;
+        return Ok(Upsert::Created);
+    };
+    let model = store::load_model(conn, user.company_id, model_id, false).await?;
+    // A draft is refused even when the pack would change nothing (ADR 0114).
+    store::refuse_draft(conn, model_id).await?;
+    if m.name.trim().is_empty() {
+        return Err(AppError::Validation("name is required".into()));
+    }
+    let translations = if m.translations.is_null() {
+        serde_json::json!({})
+    } else {
+        m.translations.clone()
+    };
+    let same_model = model.name == m.name.trim()
+        && model.description == m.description.trim()
+        && model.translations == translations;
+    // Compared as the engine reads them, so the key order or defaults of the file do not matter.
+    let wanted = to_json(&def)?;
+    let active: Option<serde_json::Value> = sqlx::query_scalar(
+        "SELECT r.definition FROM configurator.model_revisions r
+         JOIN configurator.models m ON m.id = r.model_id
+         WHERE r.model_id = $1 AND m.company_id = $2 AND r.status = 'active'",
+    )
+    .bind(model_id)
+    .bind(user.company_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let same_definition = active
+        .and_then(|v| crate::definition::from_json(&v).ok())
+        .and_then(|d| serde_json::to_value(&d).ok())
+        .is_some_and(|stored| stored == wanted);
+    if same_model && same_definition {
+        return Ok(Upsert::Unchanged);
+    }
+    if !same_model {
+        sqlx::query(
+            "UPDATE configurator.models SET name = $3, description = $4, translations = $5,
+                    updated_at = now() WHERE id = $1 AND company_id = $2",
+        )
+        .bind(model_id)
+        .bind(user.company_id)
+        .bind(m.name.trim())
+        .bind(m.description.trim())
+        .bind(&translations)
+        .execute(&mut *conn)
+        .await?;
+        audit::record(
+            conn,
+            user,
+            "configurator_model",
+            model_id,
+            "updated",
+            serde_json::json!({ "name": m.name.trim(), "active": model.active }),
+        )
+        .await?;
+    }
+    if !same_definition {
+        let (rev, n) =
+            store::insert_draft(conn, model_id, Some(user.user_id), &def, "pack").await?;
+        store::activate(conn, model_id, rev).await?;
+        audit::record(
+            conn,
+            user,
+            "configurator_revision",
+            rev,
+            "installed",
+            serde_json::json!({ "model_id": model_id, "code": code, "revision": n, "new_model": false }),
+        )
+        .await?;
+    }
+    Ok(Upsert::Updated)
+}
+
 // ---------------------------------------------------------------------------------------------
 // Formula editor
 // ---------------------------------------------------------------------------------------------
@@ -608,6 +729,11 @@ fn check_env(
                 names.insert("items".into(), t);
             }
         }
+    }
+    if !def.solutions.is_empty() {
+        names
+            .entry(crate::compile::SOLUTION.into())
+            .or_insert(Type::Str);
     }
     // Locals of output rules (`each`, `each_index`, `parent`) come in `locals`, only for rules.
     Ok(CheckEnv {

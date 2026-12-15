@@ -7,6 +7,76 @@ import '../../../shared/format.dart';
 import '../definition.dart';
 import '../runner_state.dart';
 
+/// The alternative solutions of an evaluation (ADR 0113): one chip each with its score, the
+/// recommended one marked, the one in use selected. A solution that does not fit the inputs can
+/// not be chosen.
+class SolutionsBar extends StatelessWidget {
+  const SolutionsBar({
+    super.key,
+    required this.solutions,
+    required this.definition,
+    required this.onChoose,
+  });
+
+  final List<SolutionResult> solutions;
+  final CfgDefinition definition;
+  final void Function(String id) onChoose;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final lang = Localizations.localeOf(context).languageCode;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(l10n.cfgSolutions, style: theme.textTheme.labelLarge),
+          for (final s in solutions)
+            Tooltip(
+              message: [
+                definition.solution(s.id)?.helpIn(lang) ?? '',
+                if (!s.applicable) l10n.cfgSolutionNotApplicable,
+                if (s.errors > 0) l10n.cfgSolutionErrors(s.errors),
+              ].where((t) => t.isNotEmpty).join('\n'),
+              child: ChoiceChip(
+                key: ValueKey('cfg-solution-${s.id}'),
+                selected: s.selected,
+                onSelected: s.applicable || s.selected
+                    ? (_) => onChoose(s.id)
+                    : null,
+                avatar: s.recommended
+                    ? Icon(
+                        AppIcons.checkCircle,
+                        size: 18,
+                        color: Colors.green.shade700,
+                      )
+                    : s.errors > 0
+                    ? Icon(
+                        AppIcons.error,
+                        size: 18,
+                        color: theme.colorScheme.error,
+                      )
+                    : null,
+                label: Text(
+                  [
+                    definition.solution(s.id)?.labelIn(lang) ?? s.label,
+                    if (s.score != null) '(${number(s.score)})',
+                    if (s.recommended) '· ${l10n.cfgRecommended}',
+                    '· ${l10n.cfgSolutionLines(s.lines.length)}',
+                  ].join(' '),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// The evaluation's issues grouped by severity; tapping one with a field focuses that field.
 class IssuesPanel extends StatelessWidget {
   const IssuesPanel({super.key, required this.issues, required this.onTap});

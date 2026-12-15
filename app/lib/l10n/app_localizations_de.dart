@@ -5219,6 +5219,25 @@ class AppLocalizationsDe extends AppLocalizations {
   String get cfgIssues => 'Hinweise';
 
   @override
+  String get cfgSolutions => 'Lösungen';
+
+  @override
+  String get cfgRecommended => 'empfohlen';
+
+  @override
+  String get cfgSolutionNotApplicable => 'Passt nicht zu diesen Eingaben.';
+
+  @override
+  String cfgSolutionErrors(int count) {
+    return '$count Fehler in dieser Lösung.';
+  }
+
+  @override
+  String cfgSolutionLines(int count) {
+    return '$count Position(en)';
+  }
+
+  @override
   String get cfgLines => 'Positionen';
 
   @override
@@ -5385,6 +5404,30 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get cfgbAddRule => 'Ausgaberegel hinzufügen';
+
+  @override
+  String get cfgbSolutions => 'Alternative Lösungen';
+
+  @override
+  String get cfgbSolutionsHelp =>
+      'Jede Lösung ist eine vollständige Auswertung derselben Eingaben. Formeln unterscheiden sie über den Namen solution, zum Beispiel solution == \'premium\' in der Bedingung einer Ausgaberegel. Unter den passenden Lösungen gehen die ohne Fehler vor, dann die mit der höchsten Bewertung, dann die ohne Bewertung; bei Gleichstand entscheidet die erste in der Liste. Der Benutzer kann eine andere wählen.';
+
+  @override
+  String get cfgbSolutionId => 'Id';
+
+  @override
+  String get cfgbSolutionWhenHelp =>
+      'Ob die Lösung bei diesen Eingaben angeboten werden kann. Leer: immer.';
+
+  @override
+  String get cfgbSolutionScore => 'Bewertung';
+
+  @override
+  String get cfgbSolutionScoreHelp =>
+      'Eine Zahl; höher ist besser. Leer: nach jeder Lösung mit Bewertung eingereiht.';
+
+  @override
+  String get cfgbAddSolution => 'Lösung hinzufügen';
 
   @override
   String get cfgbAddSection => 'Abschnitt hinzufügen';

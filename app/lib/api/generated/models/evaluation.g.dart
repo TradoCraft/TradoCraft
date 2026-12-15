@@ -23,6 +23,10 @@ Evaluation _$EvaluationFromJson(Map<String, dynamic> json) => Evaluation(
       .map((e) => ValueResult.fromJson(e as Map<String, dynamic>))
       .toList(),
   steps: (json['steps'] as num).toInt(),
+  solution: json['solution'] as String?,
+  solutions: (json['solutions'] as List<dynamic>?)
+      ?.map((e) => SolutionResult.fromJson(e as Map<String, dynamic>))
+      .toList(),
 );
 
 Map<String, dynamic> _$EvaluationToJson(Evaluation instance) =>
@@ -32,5 +36,7 @@ Map<String, dynamic> _$EvaluationToJson(Evaluation instance) =>
       'items': instance.items,
       'lines': instance.lines,
       'project': instance.project,
+      'solution': ?instance.solution,
+      'solutions': ?instance.solutions,
       'steps': instance.steps,
     };

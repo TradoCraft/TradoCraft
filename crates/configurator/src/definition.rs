@@ -58,9 +58,37 @@ pub struct Definition {
     pub outputs: Vec<OutputRule>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub validations: Vec<ValidationRule>,
+    /// Alternative solutions (ADR 0113): the definition is evaluated once per solution, with
+    /// its id as `solution` in every formula, and the best one is recommended.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub solutions: Vec<Solution>,
     /// What the definition reads from the product catalogue beyond the products themselves.
     #[serde(default, skip_serializing_if = "CatalogOptions::is_default")]
     pub catalog: CatalogOptions,
+}
+
+/// The most solutions a definition can have: each is a full evaluation.
+pub const MAX_SOLUTIONS: usize = 8;
+
+/// One way to meet the same inputs (ADR 0113). Formulas tell the solutions apart by the name
+/// `solution`, e.g. `when: "solution == 'premium'"` on an output rule.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Solution {
+    pub id: String,
+    #[serde(default)]
+    pub label: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub help: String,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub translations: BTreeMap<String, Text>,
+    /// Project formula: whether the solution can be offered with these inputs. Default: yes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub when: Option<String>,
+    /// Project formula giving a number; the applicable solution with the highest score is
+    /// recommended. Without scores the first applicable solution is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub score: Option<String>,
 }
 
 /// Catalogue data a definition asks for (ADR 0112).

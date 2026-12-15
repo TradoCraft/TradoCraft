@@ -161,7 +161,20 @@ pub struct Compiled {
     pub validations: Vec<CValidation>,
     /// Per item table: the template naming an item.
     pub item_labels: Vec<Option<Template>>,
+    pub solutions: Vec<CSolution>,
 }
+
+/// A checked alternative solution.
+#[derive(Debug, Clone)]
+pub struct CSolution {
+    pub id: String,
+    pub label: String,
+    pub when: Option<Expr>,
+    pub score: Option<Expr>,
+}
+
+/// The name formulas read the id of the solution being evaluated by.
+pub const SOLUTION: &str = "solution";
 
 impl Compiled {
     pub fn node(&self, scope: ScopeKey, name: &str) -> Option<&Node> {
@@ -293,6 +306,21 @@ impl DefEnv<'_> {
 
 impl TypeEnv for DefEnv<'_> {
     fn name(&self, n: &str) -> Option<Type> {
+        self.scoped(n)
+            .or_else(|| (n == SOLUTION && !self.def.solutions.is_empty()).then_some(Type::Str))
+    }
+
+    fn table(&self, n: &str) -> Option<TableInfo> {
+        self.tables.get(n).map(CompiledTable::info)
+    }
+
+    fn purchase_prices(&self) -> bool {
+        self.def.catalog.purchase_prices
+    }
+}
+
+impl DefEnv<'_> {
+    fn scoped(&self, n: &str) -> Option<Type> {
         match self.scope {
             ScopeKey::Item(t) => self
                 .scope_name(ScopeKey::Item(t), n)
@@ -331,14 +359,6 @@ impl TypeEnv for DefEnv<'_> {
                     _ => None,
                 }),
         }
-    }
-
-    fn table(&self, n: &str) -> Option<TableInfo> {
-        self.tables.get(n).map(CompiledTable::info)
-    }
-
-    fn purchase_prices(&self) -> bool {
-        self.def.catalog.purchase_prices
     }
 }
 
@@ -649,7 +669,7 @@ fn add_node(
             format!("{path}.name"),
             format!("'{name}' is not a valid name (letters, digits, _; not starting with a digit)"),
         );
-    } else if RESERVED.contains(&name) {
+    } else if RESERVED.contains(&name) || (name == SOLUTION && !st.def.solutions.is_empty()) {
         st.err(
             format!("{path}.name"),
             format!("'{name}' is a reserved name"),
@@ -1073,7 +1093,10 @@ pub fn compile(def: &Definition) -> Result<Compiled, Vec<DefinitionError>> {
     let mut table_names: HashMap<String, String> = HashMap::new();
     for (i, t) in def.item_tables.iter().enumerate() {
         let path = format!("$.item_tables[{i}].name");
-        if !valid_name(&t.name) || RESERVED.contains(&t.name.as_str()) {
+        if !valid_name(&t.name)
+            || RESERVED.contains(&t.name.as_str())
+            || (t.name == SOLUTION && !def.solutions.is_empty())
+        {
             st.err(
                 path.clone(),
                 format!("'{}' is not a valid item table name", t.name),
@@ -1354,6 +1377,69 @@ pub fn compile(def: &Definition) -> Result<Compiled, Vec<DefinitionError>> {
         }
     }
 
+    let mut solutions = Vec::new();
+    let mut sids: HashMap<String, String> = HashMap::new();
+    if def.solutions.len() > crate::definition::MAX_SOLUTIONS {
+        st.err(
+            "$.solutions",
+            format!(
+                "a definition has at most {} solutions",
+                crate::definition::MAX_SOLUTIONS
+            ),
+        );
+    }
+    for (i, s) in def.solutions.iter().enumerate() {
+        let path = format!("$.solutions[{i}]");
+        if !valid_name(&s.id) {
+            st.err(
+                format!("{path}.id"),
+                format!(
+                    "'{}' is not a valid id (letters, digits, _; not starting with a digit)",
+                    s.id
+                ),
+            );
+        } else if let Some(other) = sids.get(&s.id) {
+            st.err(
+                format!("{path}.id"),
+                format!("id {} is already used at {other}", s.id),
+            );
+        } else {
+            sids.insert(s.id.clone(), path.clone());
+        }
+        let when = st.parse(format!("{path}.when"), &s.when);
+        if let Some(e) = &when {
+            check_expr(
+                &mut st,
+                &format!("{path}.when"),
+                e,
+                ScopeKey::Project,
+                &[],
+                "bool",
+            );
+        }
+        let score = st.parse(format!("{path}.score"), &s.score);
+        if let Some(e) = &score {
+            check_expr(
+                &mut st,
+                &format!("{path}.score"),
+                e,
+                ScopeKey::Project,
+                &[],
+                "number",
+            );
+        }
+        solutions.push(CSolution {
+            id: s.id.clone(),
+            label: if s.label.is_empty() {
+                s.id.clone()
+            } else {
+                s.label.clone()
+            },
+            when,
+            score,
+        });
+    }
+
     if !st.errors.is_empty() {
         return Err(st.errors);
     }
@@ -1365,5 +1451,6 @@ pub fn compile(def: &Definition) -> Result<Compiled, Vec<DefinitionError>> {
         rules,
         validations,
         item_labels,
+        solutions,
     })
 }
