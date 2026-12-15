@@ -5398,7 +5398,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get cfgbSolutionsHelp =>
-      'Elke oplossing is een volledige evaluatie van dezelfde invoer. Formules onderscheiden ze met de naam solution, bijvoorbeeld solution == \'premium\' in de voorwaarde van een uitvoerregel. De toepasbare oplossing met de hoogste score wordt aanbevolen; de gebruiker kan een andere kiezen.';
+      'Elke oplossing is een volledige evaluatie van dezelfde invoer. Formules onderscheiden ze met de naam solution, bijvoorbeeld solution == \'premium\' in de voorwaarde van een uitvoerregel. Van de toepasbare oplossingen gaan die zonder fouten voor, dan de hoogste score, dan die zonder score; bij gelijke stand beslist de eerste in de lijst. De gebruiker kan een andere kiezen.';
 
   @override
   String get cfgbSolutionId => 'Id';
@@ -5412,7 +5412,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get cfgbSolutionScoreHelp =>
-      'Een getal; hoger is beter. Leeg: de eerste toepasbare oplossing wordt aanbevolen.';
+      'Een getal; hoger is beter. Leeg: gerangschikt na elke oplossing met een score.';
 
   @override
   String get cfgbAddSolution => 'Oplossing toevoegen';

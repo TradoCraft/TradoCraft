@@ -5406,7 +5406,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get cfgbSolutionsHelp =>
-      'Chaque solution est une évaluation complète des mêmes données. Les formules les distinguent par le nom solution, par exemple solution == \'premium\' dans la condition d\'une règle de sortie. La solution applicable ayant le score le plus élevé est recommandée ; l\'utilisateur peut en choisir une autre.';
+      'Chaque solution est une évaluation complète des mêmes données. Les formules les distinguent par le nom solution, par exemple solution == \'premium\' dans la condition d\'une règle de sortie. Parmi les solutions applicables, celles sans erreur passent en premier, puis le score le plus élevé, puis les solutions sans score ; en cas d\'égalité, la première de la liste l\'emporte. L\'utilisateur peut en choisir une autre.';
 
   @override
   String get cfgbSolutionId => 'Id';
@@ -5420,7 +5420,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get cfgbSolutionScoreHelp =>
-      'Un nombre ; plus il est élevé, mieux c\'est. Vide : la première solution applicable est recommandée.';
+      'Un nombre ; plus il est élevé, mieux c\'est. Vide : classée après toutes les solutions ayant un score.';
 
   @override
   String get cfgbAddSolution => 'Ajouter une solution';

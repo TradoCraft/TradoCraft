@@ -293,14 +293,8 @@ pub async fn insert_model(
     Ok(id)
 }
 
-/// Inserts the next revision of a model as a draft. 409 if the model already has a draft.
-pub async fn insert_draft(
-    conn: &mut PgConnection,
-    model_id: Uuid,
-    user_id: Option<Uuid>,
-    definition: &Definition,
-    notes: &str,
-) -> AppResult<(Uuid, i32)> {
+/// 409 if the model has a draft revision: somebody's unfinished work.
+pub async fn refuse_draft(conn: &mut PgConnection, model_id: Uuid) -> AppResult<()> {
     let has_draft: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM configurator.model_revisions WHERE model_id = $1 AND status = 'draft')",
     )
@@ -312,6 +306,18 @@ pub async fn insert_draft(
             "this configurator already has a draft revision; edit or activate it first".into(),
         ));
     }
+    Ok(())
+}
+
+/// Inserts the next revision of a model as a draft. 409 if the model already has a draft.
+pub async fn insert_draft(
+    conn: &mut PgConnection,
+    model_id: Uuid,
+    user_id: Option<Uuid>,
+    definition: &Definition,
+    notes: &str,
+) -> AppResult<(Uuid, i32)> {
+    refuse_draft(conn, model_id).await?;
     let revision: i32 = sqlx::query_scalar(
         "SELECT coalesce(max(revision), 0) + 1 FROM configurator.model_revisions WHERE model_id = $1",
     )

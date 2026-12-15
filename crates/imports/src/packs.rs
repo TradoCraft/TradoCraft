@@ -5,7 +5,7 @@
 
 use std::collections::HashSet;
 
-use axum::extract::{Query, State};
+use axum::extract::{DefaultBodyLimit, Query, State};
 use axum::http::header;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
@@ -14,6 +14,7 @@ use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use sqlx::{Acquire, FromRow, PgConnection};
 use tradocraft_configurator::store::ModelExport;
+use tradocraft_core::error::RETRY;
 use tradocraft_core::import::{MatchOn, OnDuplicate, RowFilter, Upsert};
 use tradocraft_core::{audit, new_id, AppError, AppResult, AppState, CurrentUser, Permission};
 use tradocraft_crm::baseline_types::{self, BaselineItemTypeInput};
@@ -500,7 +501,9 @@ struct Loader<'a> {
 
 impl Loader<'_> {
     /// Records the outcome of one item. A refusal (validation, conflict, missing permission) is
-    /// an item of the report; anything else is a failure of the load itself.
+    /// an item of the report; anything else is a failure of the load itself, and so is a passing
+    /// conflict with another transaction (a deadlock), which keeps its `retry` code so the client
+    /// can send the whole pack again.
     fn record(
         &mut self,
         kind: PackItemKind,
@@ -511,6 +514,7 @@ impl Loader<'_> {
             Ok(Upsert::Created) => (PackOutcome::Created, None),
             Ok(Upsert::Updated) => (PackOutcome::Updated, None),
             Ok(Upsert::Unchanged) => (PackOutcome::Unchanged, None),
+            Err(e @ AppError::ConflictCode(RETRY, _)) => return Err(e),
             Err(
                 e @ (AppError::Validation(_)
                 | AppError::Conflict(_)
@@ -750,6 +754,7 @@ fn problems(report: &PackReport) -> AppError {
 #[utoipa::path(post, path = "/packs/load", tag = "imports", operation_id = "load_pack",
     params(LoadParams), request_body = Pack,
     responses((status = 200, body = PackReport), (status = 403, body = ErrorBody),
+              (status = 413, description = "The pack is larger than 50 MiB"),
               (status = 422, body = ErrorBody)))]
 async fn load_pack(
     State(state): State<AppState>,
@@ -887,9 +892,18 @@ async fn list_packs(
     ))
 }
 
+/// The largest pack body. Above Axum's default of 2 MiB, because a valid pack (500 items per
+/// section, select attributes with long option lists) can be larger, and splitting it over several
+/// requests would lose its all-or-nothing load.
+const PACK_BYTES: usize = 50 * 1024 * 1024;
+
 pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
-        .routes(routes!(load_pack))
+        .merge(
+            OpenApiRouter::new()
+                .routes(routes!(load_pack))
+                .layer(DefaultBodyLimit::max(PACK_BYTES)),
+        )
         .routes(routes!(list_packs))
         .routes(routes!(export_pack))
 }
