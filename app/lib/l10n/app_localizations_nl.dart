@@ -3423,6 +3423,11 @@ class AppLocalizationsNl extends AppLocalizations {
   String get kbNoArticles => 'Geen artikels gevonden.';
 
   @override
+  String kbAppLanguage(String language) {
+    return '$language (taal van de app)';
+  }
+
+  @override
   String get kbNoCategory => 'Geen categorie';
 
   @override
@@ -7125,8 +7130,17 @@ class AppLocalizationsNl extends AppLocalizations {
   String get purchReceiveLocationNeeded => 'Kies een bestemmingslocatie.';
 
   @override
+  String get purchReceiveUnsettled =>
+      'De ontvangst is mogelijk al geboekt. Boek opnieuw om dezelfde ontvangst te versturen; ze wordt niet twee keer geboekt.';
+
+  @override
   String purchReceiptBooked(String number) {
     return 'Goederenontvangst $number geboekt.';
+  }
+
+  @override
+  String purchReceiptBookedAsFirstSent(String number) {
+    return 'Goederenontvangst $number is geboekt zoals eerst verstuurd; de wijzigingen daarna zijn niet geboekt.';
   }
 
   @override
@@ -12838,4 +12852,43 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get saKeyNeverUsed => 'nooit gebruikt';
+
+  @override
+  String get loginErrInsecure =>
+      'Een toegangstoken wordt niet via een onversleutelde verbinding naar een andere computer gestuurd. Gebruik een https://-adres (gewone http mag alleen voor localhost).';
+
+  @override
+  String get portalSignOutNotForgotten =>
+      'U bent afgemeld, maar dit apparaat kon de aanmelding niet vergeten. Die kan na een herstart terugkomen; wis de sitegegevens van deze browser om zeker te zijn.';
+
+  @override
+  String get portalSessionEnded =>
+      'Uw sessie is beëindigd: u wordt afgemeld na een uur zonder activiteit, en hoogstens na een dag. Vraag een nieuwe aanmeldlink aan om verder te gaan.';
+
+  @override
+  String get portalSignOutEverywhere => 'Overal afmelden';
+
+  @override
+  String get portalSignOutEverywhereHelp =>
+      'Aangemeld op een toestel dat u niet meer gebruikt? Hiermee wordt u afgemeld op elk toestel en in elke browser, ook deze.';
+
+  @override
+  String get signOutNotForgotten =>
+      'U bent afgemeld, maar dit apparaat kon de aanmelding niet vergeten. Die kan terugkomen wanneer de app opnieuw start.';
+
+  @override
+  String get baselineItemChangedElsewhere =>
+      'Iemand anders heeft dit item intussen gewijzigd. Sluit dit venster om die wijziging te zien en breng de uwe daarna opnieuw aan.';
+
+  @override
+  String get plGenCancelled => 'niet opgeslagen (geannuleerd)';
+
+  @override
+  String cbSavedNotRefreshed(String error) {
+    return 'Opgeslagen. De lijst kon niet worden vernieuwd: $error';
+  }
+
+  @override
+  String get rsDayOfMonthInvalid =>
+      'Voer een dag van de maand van 1 tot 28 in.';
 }
