@@ -6374,6 +6374,12 @@ abstract class AppLocalizations {
   /// **'No articles found.'**
   String get kbNoArticles;
 
+  /// The default language choice of the article list, when the same language is also chosen explicitly.
+  ///
+  /// In en, this message translates to:
+  /// **'{language} (app language)'**
+  String kbAppLanguage(String language);
+
   /// No description provided for @kbNoCategory.
   ///
   /// In en, this message translates to:
@@ -12750,11 +12756,23 @@ abstract class AppLocalizations {
   /// **'Choose a destination location.'**
   String get purchReceiveLocationNeeded;
 
+  /// No description provided for @purchReceiveUnsettled.
+  ///
+  /// In en, this message translates to:
+  /// **'The receipt may have been booked. Book again to send the same receipt; it is not booked twice.'**
+  String get purchReceiveUnsettled;
+
   /// No description provided for @purchReceiptBooked.
   ///
   /// In en, this message translates to:
   /// **'Goods receipt {number} booked.'**
   String purchReceiptBooked(String number);
+
+  /// No description provided for @purchReceiptBookedAsFirstSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods receipt {number} was booked as first sent; the changes made since were not booked.'**
+  String purchReceiptBookedAsFirstSent(String number);
 
   /// No description provided for @purchOpenReceipt.
   ///
@@ -22727,6 +22745,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Markups of price zone'**
   String get packKindZoneMarkups;
+
+  /// No description provided for @loginErrInsecure.
+  ///
+  /// In en, this message translates to:
+  /// **'An access token is not sent over an unencrypted connection to another computer. Use an https:// address (plain http is only allowed for localhost).'**
+  String get loginErrInsecure;
+
+  /// No description provided for @portalSignOutNotForgotten.
+  ///
+  /// In en, this message translates to:
+  /// **'You are signed out, but this device could not forget the sign-in. It may come back after a restart; clear the site data of this browser to be sure.'**
+  String get portalSignOutNotForgotten;
+
+  /// No description provided for @portalSessionEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session has ended: you are signed out after an hour without activity, and after a day at most. Request a new login link to continue.'**
+  String get portalSessionEnded;
+
+  /// No description provided for @portalSignOutEverywhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out everywhere'**
+  String get portalSignOutEverywhere;
+
+  /// No description provided for @portalSignOutEverywhereHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in on a device you no longer use? This signs you out on every device and browser, this one included.'**
+  String get portalSignOutEverywhereHelp;
+
+  /// No description provided for @signOutNotForgotten.
+  ///
+  /// In en, this message translates to:
+  /// **'You are signed out, but this device could not forget the sign-in. It may come back the next time the app starts.'**
+  String get signOutNotForgotten;
+
+  /// No description provided for @baselineItemChangedElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone else changed this item meanwhile. Close this window to see their change, then make yours again.'**
+  String get baselineItemChangedElsewhere;
+
+  /// No description provided for @plGenCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'not saved (cancelled)'**
+  String get plGenCancelled;
+
+  /// No description provided for @cbSavedNotRefreshed.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. The list could not be refreshed: {error}'**
+  String cbSavedNotRefreshed(String error);
+
+  /// No description provided for @rsDayOfMonthInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a day of the month from 1 to 28.'**
+  String get rsDayOfMonthInvalid;
 }
 
 class _AppLocalizationsDelegate

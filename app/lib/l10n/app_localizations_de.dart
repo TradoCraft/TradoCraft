@@ -3430,6 +3430,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get kbNoArticles => 'Keine Artikel gefunden.';
 
   @override
+  String kbAppLanguage(String language) {
+    return '$language (App-Sprache)';
+  }
+
+  @override
   String get kbNoCategory => 'Keine Kategorie';
 
   @override
@@ -7144,8 +7149,17 @@ class AppLocalizationsDe extends AppLocalizations {
   String get purchReceiveLocationNeeded => 'Ziellagerplatz wählen.';
 
   @override
+  String get purchReceiveUnsettled =>
+      'Der Wareneingang wurde möglicherweise schon gebucht. Erneut buchen sendet denselben Wareneingang; er wird nicht doppelt gebucht.';
+
+  @override
   String purchReceiptBooked(String number) {
     return 'Wareneingang $number gebucht.';
+  }
+
+  @override
+  String purchReceiptBookedAsFirstSent(String number) {
+    return 'Wareneingang $number wurde wie zuerst gesendet gebucht; die Änderungen danach wurden nicht gebucht.';
   }
 
   @override
@@ -13004,4 +13018,43 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get packKindZoneMarkups => 'Aufschläge der Preiszone';
+
+  @override
+  String get loginErrInsecure =>
+      'Ein Zugriffstoken wird nicht über eine unverschlüsselte Verbindung an einen anderen Rechner gesendet. Verwenden Sie eine https://-Adresse (reines http ist nur für localhost erlaubt).';
+
+  @override
+  String get portalSignOutNotForgotten =>
+      'Sie sind abgemeldet, aber dieses Gerät konnte die Anmeldung nicht vergessen. Sie kann nach einem Neustart zurückkehren; löschen Sie die Websitedaten dieses Browsers, um sicherzugehen.';
+
+  @override
+  String get portalSessionEnded =>
+      'Ihre Sitzung ist beendet: Sie werden nach einer Stunde ohne Aktivität abgemeldet, spätestens nach einem Tag. Fordern Sie einen neuen Anmeldelink an, um fortzufahren.';
+
+  @override
+  String get portalSignOutEverywhere => 'Überall abmelden';
+
+  @override
+  String get portalSignOutEverywhereHelp =>
+      'Auf einem Gerät angemeldet, das Sie nicht mehr verwenden? Damit werden Sie auf jedem Gerät und in jedem Browser abgemeldet, auch in diesem.';
+
+  @override
+  String get signOutNotForgotten =>
+      'Sie sind abgemeldet, aber dieses Gerät konnte die Anmeldung nicht vergessen. Sie kann beim nächsten Start der App zurückkehren.';
+
+  @override
+  String get baselineItemChangedElsewhere =>
+      'Jemand anderes hat dieses Element inzwischen geändert. Schließen Sie dieses Fenster, um die Änderung zu sehen, und nehmen Sie Ihre dann erneut vor.';
+
+  @override
+  String get plGenCancelled => 'nicht gespeichert (abgebrochen)';
+
+  @override
+  String cbSavedNotRefreshed(String error) {
+    return 'Gespeichert. Die Liste konnte nicht aktualisiert werden: $error';
+  }
+
+  @override
+  String get rsDayOfMonthInvalid =>
+      'Geben Sie einen Tag des Monats von 1 bis 28 ein.';
 }

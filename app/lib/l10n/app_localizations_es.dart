@@ -3426,6 +3426,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get kbNoArticles => 'No se encontraron artículos.';
 
   @override
+  String kbAppLanguage(String language) {
+    return '$language (idioma de la aplicación)';
+  }
+
+  @override
   String get kbNoCategory => 'Sin categoría';
 
   @override
@@ -7123,8 +7128,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get purchReceiveLocationNeeded => 'Elija una ubicación de destino.';
 
   @override
+  String get purchReceiveUnsettled =>
+      'Es posible que la recepción ya se haya registrado. Vuelva a registrar para enviar la misma recepción; no se registra dos veces.';
+
+  @override
   String purchReceiptBooked(String number) {
     return 'Recepción $number registrada.';
+  }
+
+  @override
+  String purchReceiptBookedAsFirstSent(String number) {
+    return 'La recepción $number se registró tal como se envió primero; los cambios posteriores no se registraron.';
   }
 
   @override
@@ -12968,4 +12982,42 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get packKindZoneMarkups => 'Márgenes de la zona de precios';
+
+  @override
+  String get loginErrInsecure =>
+      'Un token de acceso no se envía por una conexión sin cifrar a otro equipo. Use una dirección https:// (http simple solo se permite para localhost).';
+
+  @override
+  String get portalSignOutNotForgotten =>
+      'Ha cerrado la sesión, pero este dispositivo no pudo olvidar el inicio de sesión. Puede volver tras un reinicio; borre los datos del sitio en este navegador para estar seguro.';
+
+  @override
+  String get portalSessionEnded =>
+      'Su sesión ha terminado: se cierra tras una hora sin actividad, y como máximo tras un día. Solicite un nuevo enlace de inicio de sesión para continuar.';
+
+  @override
+  String get portalSignOutEverywhere => 'Cerrar sesión en todas partes';
+
+  @override
+  String get portalSignOutEverywhereHelp =>
+      '¿Ha iniciado sesión en un dispositivo que ya no utiliza? Esto cierra su sesión en todos los dispositivos y navegadores, incluido este.';
+
+  @override
+  String get signOutNotForgotten =>
+      'Ha cerrado la sesión, pero este dispositivo no pudo olvidar el inicio de sesión. Puede volver la próxima vez que se inicie la aplicación.';
+
+  @override
+  String get baselineItemChangedElsewhere =>
+      'Otra persona ha cambiado este elemento mientras tanto. Cierre esta ventana para ver su cambio y vuelva a hacer el suyo.';
+
+  @override
+  String get plGenCancelled => 'no guardado (cancelado)';
+
+  @override
+  String cbSavedNotRefreshed(String error) {
+    return 'Guardado. No se pudo actualizar la lista: $error';
+  }
+
+  @override
+  String get rsDayOfMonthInvalid => 'Introduzca un día del mes del 1 al 28.';
 }

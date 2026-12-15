@@ -3416,6 +3416,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kbNoArticles => 'No articles found.';
 
   @override
+  String kbAppLanguage(String language) {
+    return '$language (app language)';
+  }
+
+  @override
   String get kbNoCategory => 'No category';
 
   @override
@@ -7096,8 +7101,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get purchReceiveLocationNeeded => 'Choose a destination location.';
 
   @override
+  String get purchReceiveUnsettled =>
+      'The receipt may have been booked. Book again to send the same receipt; it is not booked twice.';
+
+  @override
   String purchReceiptBooked(String number) {
     return 'Goods receipt $number booked.';
+  }
+
+  @override
+  String purchReceiptBookedAsFirstSent(String number) {
+    return 'Goods receipt $number was booked as first sent; the changes made since were not booked.';
   }
 
   @override
@@ -12900,4 +12914,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get packKindZoneMarkups => 'Markups of price zone';
+
+  @override
+  String get loginErrInsecure =>
+      'An access token is not sent over an unencrypted connection to another computer. Use an https:// address (plain http is only allowed for localhost).';
+
+  @override
+  String get portalSignOutNotForgotten =>
+      'You are signed out, but this device could not forget the sign-in. It may come back after a restart; clear the site data of this browser to be sure.';
+
+  @override
+  String get portalSessionEnded =>
+      'Your session has ended: you are signed out after an hour without activity, and after a day at most. Request a new login link to continue.';
+
+  @override
+  String get portalSignOutEverywhere => 'Sign out everywhere';
+
+  @override
+  String get portalSignOutEverywhereHelp =>
+      'Signed in on a device you no longer use? This signs you out on every device and browser, this one included.';
+
+  @override
+  String get signOutNotForgotten =>
+      'You are signed out, but this device could not forget the sign-in. It may come back the next time the app starts.';
+
+  @override
+  String get baselineItemChangedElsewhere =>
+      'Someone else changed this item meanwhile. Close this window to see their change, then make yours again.';
+
+  @override
+  String get plGenCancelled => 'not saved (cancelled)';
+
+  @override
+  String cbSavedNotRefreshed(String error) {
+    return 'Saved. The list could not be refreshed: $error';
+  }
+
+  @override
+  String get rsDayOfMonthInvalid => 'Enter a day of the month from 1 to 28.';
 }
