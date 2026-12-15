@@ -13,6 +13,7 @@ import 'fake_http.dart';
 
 const _shipped = '#let d = json("data.json")\n// shipped';
 const _own = '#let d = json("data.json")\n// ACME';
+const _pdf = [0x25, 0x50, 0x44, 0x46, 0x2d, 0xe2, 0xe3, 0xcf, 0xd3, 0xff, 0x00];
 
 /// A server that keeps the company's own source of the quotation template.
 class _Server {
@@ -50,8 +51,9 @@ class _Server {
   };
 }
 
-/// What the app saved: file name and text.
+/// What the app saved: file name and text, and file name and bytes.
 final _saved = <String, String>{};
+final _savedBytes = <String, List<int>>{};
 
 Future<void> _pump(
   WidgetTester tester,
@@ -61,6 +63,7 @@ Future<void> _pump(
   ValueNotifier<bool>? shown,
 }) async {
   _saved.clear();
+  _savedBytes.clear();
   tester.view.physicalSize = const Size(1400, 2400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -75,7 +78,8 @@ Future<void> _pump(
               : (name: 'quotation.typ', bytes: Uint8List.fromList(file));
         }),
         csvSaverProvider.overrideWithValue((filename, bytes) async {
-          _saved[filename] = utf8.decode(bytes);
+          _saved[filename] = utf8.decode(bytes, allowMalformed: true);
+          _savedBytes[filename] = List.of(bytes);
           return true;
         }),
       ],
@@ -224,7 +228,7 @@ void main() {
     final server = _Server();
     server.http.routes['POST /api/v1/document-templates/quotation/preview'] = (
       _,
-    ) => Uint8List.fromList(utf8.encode('%PDF-sample'));
+    ) => Uint8List.fromList(_pdf);
     await _pump(tester, server);
     await _tap(tester, 'template-open-quotation');
     await tester.enterText(find.byKey(const ValueKey('template-source')), _own);
@@ -236,7 +240,8 @@ void main() {
     expect(server.http.queries[server.http.requests.indexOf(key)], {
       'language': 'en',
     });
-    expect(_saved, {'quotation-preview.pdf': '%PDF-sample'});
+    // A PDF is not text: the bytes arrive as they were sent.
+    expect(_savedBytes, {'quotation-preview.pdf': _pdf});
     expect(server.own, isNull);
     expect(find.textContaining('Nothing was stored'), findsOneWidget);
     expect(_enabled(tester, 'template-save'), isTrue);

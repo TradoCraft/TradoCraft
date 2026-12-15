@@ -71,10 +71,11 @@ thread_local! {
     static DRAFT: std::cell::RefCell<Option<Draft>> = const { std::cell::RefCell::new(None) };
 }
 
-/// The draft kept for the sign-in `epoch`, taken out of the store.
-fn take_draft(epoch: u64) -> Option<Draft> {
+/// The draft kept for the sign-in `epoch`. It stays in the store until the section has an
+/// opened template to replace it with, so a failed or interrupted restore loses nothing.
+fn kept_draft(epoch: u64) -> Option<Draft> {
     DRAFT
-        .with(|d| d.borrow_mut().take())
+        .with(|d| d.borrow().clone())
         .filter(|d| d.epoch == epoch)
 }
 
@@ -164,23 +165,21 @@ pub fn DocumentTemplatesSection() -> impl IntoView {
 
     // Changes not stored survive leaving the section: kept on the way out, brought back here.
     let epoch = ctx.session_epoch.get_untracked();
-    if let Some(draft) = take_draft(epoch) {
+    if let Some(draft) = kept_draft(epoch) {
         open_with(draft.name, Some(draft.source));
     }
     on_cleanup(move || {
-        let draft = open
-            .try_with_untracked(|o| {
-                o.as_ref().and_then(|o| {
-                    let source = text.try_get_untracked()?;
-                    (source != o.source).then(|| Draft {
-                        epoch,
-                        name: o.name.clone(),
-                        source,
-                    })
-                })
-            })
-            .flatten();
-        keep_draft(draft);
+        // With no template opened (none chosen, or a restore that failed or had not arrived),
+        // whatever draft is kept stays as it is.
+        let Some(Some(o)) = open.try_get_untracked() else {
+            return;
+        };
+        let source = text.try_get_untracked().unwrap_or_default();
+        keep_draft((source != o.source).then_some(Draft {
+            epoch,
+            name: o.name,
+            source,
+        }));
     });
 
     let select = move |name: String| {
@@ -530,18 +529,22 @@ mod tests {
     use chrono::TimeZone;
 
     #[test]
-    fn a_kept_draft_comes_back_once_and_only_to_its_sign_in() {
+    fn a_kept_draft_stays_until_replaced_and_only_for_its_sign_in() {
         let draft = Draft {
             epoch: 3,
             name: "quotation".into(),
             source: "// changed".into(),
         };
         keep_draft(Some(draft.clone()));
-        assert_eq!(take_draft(3), Some(draft.clone()));
-        assert_eq!(take_draft(3), None, "taken once");
-        keep_draft(Some(draft));
-        assert_eq!(take_draft(4), None, "another sign-in");
-        assert_eq!(take_draft(3), None, "and it is gone");
+        assert_eq!(kept_draft(3), Some(draft.clone()));
+        assert_eq!(
+            kept_draft(3),
+            Some(draft),
+            "a restore that fails can try again"
+        );
+        assert_eq!(kept_draft(4), None, "another sign-in");
+        keep_draft(None);
+        assert_eq!(kept_draft(3), None, "saved or undone");
     }
 
     #[test]
