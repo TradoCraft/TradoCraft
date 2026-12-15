@@ -395,72 +395,77 @@ class _KeyDialogState extends ConsumerState<_KeyDialog> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final secret = _secret;
-    return AlertDialog(
-      title: Text('${l.saNewKey}: ${widget.account.name}'),
-      content: SizedBox(
-        width: 520,
-        child: secret == null
-            ? Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    key: const ValueKey('sa-key-label'),
-                    controller: _label,
-                    decoration: InputDecoration(labelText: l.saKeyLabel),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    key: const ValueKey('sa-key-days'),
-                    controller: _days,
-                    keyboardType: TextInputType.number,
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(labelText: l.saKeyDays),
-                  ),
-                ],
-              )
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(l.saKeyShownOnce),
-                  const SizedBox(height: 12),
-                  SelectableText(
-                    secret,
-                    key: const ValueKey('sa-key-value'),
-                    style: const TextStyle(fontFamily: 'monospace'),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    key: const ValueKey('sa-key-copy'),
-                    onPressed: () async {
-                      await Clipboard.setData(ClipboardData(text: secret));
-                      if (mounted) setState(() => _copied = true);
-                    },
-                    icon: const Icon(Icons.copy, size: 18),
-                    label: Text(_copied ? l.saCopied : l.saCopy),
-                  ),
-                ],
-              ),
+    // While the key is being made the dialog stays open: the server stores it before it answers,
+    // and its secret is shown only here.
+    return PopScope(
+      canPop: !_busy,
+      child: AlertDialog(
+        title: Text('${l.saNewKey}: ${widget.account.name}'),
+        content: SizedBox(
+          width: 520,
+          child: secret == null
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      key: const ValueKey('sa-key-label'),
+                      controller: _label,
+                      decoration: InputDecoration(labelText: l.saKeyLabel),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      key: const ValueKey('sa-key-days'),
+                      controller: _days,
+                      keyboardType: TextInputType.number,
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(labelText: l.saKeyDays),
+                    ),
+                  ],
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l.saKeyShownOnce),
+                    const SizedBox(height: 12),
+                    SelectableText(
+                      secret,
+                      key: const ValueKey('sa-key-value'),
+                      style: const TextStyle(fontFamily: 'monospace'),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      key: const ValueKey('sa-key-copy'),
+                      onPressed: () async {
+                        await Clipboard.setData(ClipboardData(text: secret));
+                        if (mounted) setState(() => _copied = true);
+                      },
+                      icon: const Icon(Icons.copy, size: 18),
+                      label: Text(_copied ? l.saCopied : l.saCopy),
+                    ),
+                  ],
+                ),
+        ),
+        actions: secret == null
+            ? [
+                TextButton(
+                  onPressed: _busy ? null : () => Navigator.pop(context),
+                  child: Text(l.cancel),
+                ),
+                FilledButton(
+                  key: const ValueKey('sa-key-create'),
+                  onPressed: _busy || _lifetime == null ? null : _create,
+                  child: Text(l.saKeyCreate),
+                ),
+              ]
+            : [
+                FilledButton(
+                  key: const ValueKey('sa-key-done'),
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(l.close),
+                ),
+              ],
       ),
-      actions: secret == null
-          ? [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(l.cancel),
-              ),
-              FilledButton(
-                key: const ValueKey('sa-key-create'),
-                onPressed: _busy || _lifetime == null ? null : _create,
-                child: Text(l.saKeyCreate),
-              ),
-            ]
-          : [
-              FilledButton(
-                key: const ValueKey('sa-key-done'),
-                onPressed: () => Navigator.pop(context),
-                child: Text(l.close),
-              ),
-            ],
     );
   }
 }
