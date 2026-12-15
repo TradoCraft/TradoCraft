@@ -214,7 +214,7 @@ async fn stream_record_events(
             let Ok(member) = member else { break };
             if let Some(key) = &access_key
                 && !matches!(
-                    crate::auth::access_key_valid(&state.db, key).await,
+                    crate::auth::access_key_valid(&state.db, company_id, key).await,
                     Ok(true)
                 )
             {

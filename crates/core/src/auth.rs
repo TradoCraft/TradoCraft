@@ -1085,13 +1085,19 @@ pub fn request_access_key(headers: &axum::http::HeaderMap) -> Option<Vec<u8>> {
         .map(hash_access_key)
 }
 
-/// Whether an access key (by its stored hash) still signs in: not revoked and not expired. For
-/// work that outlives the request the key came with, such as an event stream.
-pub async fn access_key_valid(db: &sqlx::PgPool, key_hash: &[u8]) -> Result<bool, AppError> {
+/// Whether an access key (by its stored hash) still signs in to the company: not revoked and not
+/// expired. For work that outlives the request the key came with, such as an event stream.
+pub async fn access_key_valid(
+    db: &sqlx::PgPool,
+    company_id: Uuid,
+    key_hash: &[u8],
+) -> Result<bool, AppError> {
     Ok(sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM core.access_keys
-                         WHERE key_hash = $1 AND revoked_at IS NULL AND expires_at > now())",
+                         WHERE company_id = $1 AND key_hash = $2
+                           AND revoked_at IS NULL AND expires_at > now())",
     )
+    .bind(company_id)
     .bind(key_hash)
     .fetch_one(db)
     .await?)
