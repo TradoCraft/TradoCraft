@@ -231,8 +231,12 @@ void main() {
       final http = server(saved: [savedJson('external_id')]);
       await toColumns(tester, http);
       expect(find.byKey(const ValueKey('imp-match-on')), findsOneWidget);
+      // The administration has tabs of its own, also a segmented button.
       final segmented = tester.widget<SegmentedButton<String>>(
-        find.byType(SegmentedButton<String>),
+        find.descendant(
+          of: find.byKey(const ValueKey('imp-match-on')),
+          matching: find.byType(SegmentedButton<String>),
+        ),
       );
       expect(segmented.selected, {matchOnExternalId});
       await tester.tap(checkButton());
