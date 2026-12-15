@@ -136,7 +136,14 @@ pub fn DocumentTemplatesSection() -> impl IntoView {
     let open_seq = StoredValue::new(0_u64);
     // Opens the template `name`; with `restore`, that text is put in the editor in place of the
     // stored one.
+    let epoch = ctx.session_epoch.get_untracked();
     let open_with = move |name: String, restore: Option<String>| {
+        // A draft kept for this template is what the user left it with.
+        let restore = restore.or_else(|| {
+            kept_draft(epoch)
+                .filter(|d| d.name == name)
+                .map(|d| d.source)
+        });
         let generation = bump(open_seq);
         pending.set(None);
         confirm_reset.set(false);
@@ -164,17 +171,17 @@ pub fn DocumentTemplatesSection() -> impl IntoView {
     let open_template = move |name: String| open_with(name, None);
 
     // Changes not stored survive leaving the section: kept on the way out, brought back here.
-    let epoch = ctx.session_epoch.get_untracked();
     if let Some(draft) = kept_draft(epoch) {
         open_with(draft.name, Some(draft.source));
     }
-    on_cleanup(move || {
-        // With no template opened (none chosen, or a restore that failed or had not arrived),
-        // whatever draft is kept stays as it is.
-        let Some(Some(o)) = open.try_get_untracked() else {
+    // The store follows the editor: what is not stored is kept, saved or undone text is not. With
+    // no template opened (none chosen, or a restore that failed or has not arrived), whatever
+    // draft is kept stays as it is.
+    Effect::new(move |_| {
+        let Some(o) = open.get() else {
             return;
         };
-        let source = text.try_get_untracked().unwrap_or_default();
+        let source = text.get();
         keep_draft((source != o.source).then_some(Draft {
             epoch,
             name: o.name,
@@ -187,7 +194,9 @@ pub fn DocumentTemplatesSection() -> impl IntoView {
             return;
         }
         fb.clear();
-        if dirty() {
+        // Changes in the editor, or kept from an earlier visit for another template, are not
+        // given up without asking.
+        if dirty() || kept_draft(epoch).is_some_and(|d| d.name != name) {
             pending.set(Some(name));
         } else {
             open_template(name);
@@ -420,7 +429,10 @@ pub fn DocumentTemplatesSection() -> impl IntoView {
                         <span>{format!("Your changes are not saved. Discard them and open {title}?")}</span>
                         <button type="button" class="tc-btn tc-btn-primary tc-btn-sm" data-target="admin-templates-discard"
                             disabled=move || busy.get()
-                            on:click=move |_| open_template(name.clone())>
+                            on:click=move |_| {
+                                keep_draft(None);
+                                open_template(name.clone());
+                            }>
                             "Discard changes"
                         </button>
                         <button type="button" class="tc-btn tc-btn-sm" on:click=move |_| pending.set(None)>"Keep editing"</button>

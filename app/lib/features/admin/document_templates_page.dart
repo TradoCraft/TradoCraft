@@ -154,12 +154,20 @@ class _DocumentTemplatesPageState extends ConsumerState<DocumentTemplatesPage> {
 
   Future<void> _select(String name) async {
     final l = context.l10n;
-    if (_dirty) {
+    // Changes in the editor, or kept from an earlier visit for another template, are not given
+    // up without asking.
+    final kept = ref.read(templateDraftProvider);
+    final changed = _dirty
+        ? _open!.name
+        : kept != null && kept.name != name
+        ? kept.name
+        : null;
+    if (changed != null) {
       final discard = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(l.tplDiscardTitle),
-          content: Text(l.tplDiscardBody(templateTitle(l, _open!.name))),
+          content: Text(l.tplDiscardBody(templateTitle(l, changed))),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
@@ -174,6 +182,7 @@ class _DocumentTemplatesPageState extends ConsumerState<DocumentTemplatesPage> {
         ),
       );
       if (discard != true || !mounted) return;
+      _drafts.keep(null);
     }
     await _load(name);
   }
@@ -181,6 +190,9 @@ class _DocumentTemplatesPageState extends ConsumerState<DocumentTemplatesPage> {
   /// Opens the template [name]; with [restore], that text is put in the editor in place of the
   /// stored one.
   Future<void> _load(String name, {String? restore}) => _work(() async {
+    // A draft kept for this template is what the user left it with.
+    final kept = ref.read(templateDraftProvider);
+    final text = restore ?? (kept?.name == name ? kept!.source : null);
     final t = await ref
         .read(apiProvider)
         .documents
@@ -188,7 +200,7 @@ class _DocumentTemplatesPageState extends ConsumerState<DocumentTemplatesPage> {
     if (!mounted) return;
     setState(() {
       _show(t);
-      if (restore != null) _source.text = restore;
+      if (text != null) _source.text = text;
     });
   });
 

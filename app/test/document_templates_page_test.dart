@@ -329,4 +329,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('template-title')), findsNothing);
   });
+
+  testWidgets('a draft whose restore failed is not lost on the next open', (
+    tester,
+  ) async {
+    final server = _Server();
+    final shown = ValueNotifier(true);
+    await _pump(tester, server, shown: shown);
+    await _tap(tester, 'template-open-quotation');
+    await tester.enterText(find.byKey(const ValueKey('template-source')), _own);
+    await tester.pumpAndSettle();
+    shown.value = false;
+    await tester.pumpAndSettle();
+
+    const get = 'GET /api/v1/document-templates/quotation';
+    final working = server.http.routes[get]!;
+    server.http.routes[get] = (_) => const FakeStatus(503, {
+      'error': 'unavailable',
+      'message': 'Try again later.',
+    });
+    shown.value = true;
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('template-title')), findsNothing);
+
+    // Another template is not opened over the kept changes without asking.
+    await _tap(tester, 'template-open-delivery_note');
+    expect(find.text('Discard changes?'), findsOneWidget);
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
+
+    server.http.routes[get] = working;
+    await _tap(tester, 'template-open-quotation');
+    expect(find.text(_own), findsOneWidget);
+    expect(_enabled(tester, 'template-save'), isTrue);
+  });
 }
