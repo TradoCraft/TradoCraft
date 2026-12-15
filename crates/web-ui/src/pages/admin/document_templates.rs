@@ -73,7 +73,9 @@ thread_local! {
 
 /// The draft kept for the sign-in `epoch`, taken out of the store.
 fn take_draft(epoch: u64) -> Option<Draft> {
-    DRAFT.with(|d| d.borrow_mut().take()).filter(|d| d.epoch == epoch)
+    DRAFT
+        .with(|d| d.borrow_mut().take())
+        .filter(|d| d.epoch == epoch)
 }
 
 fn keep_draft(draft: Option<Draft>) {
