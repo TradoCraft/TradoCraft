@@ -12855,7 +12855,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get packHelp =>
-      'Un paquete es un archivo de su integrador con familias de productos, zonas de precios y sus márgenes, tipos de situación existente, atributos, reglas de coincidencia, asignaciones de importación, configuradores y plantillas de documentos. Elija el archivo para ver qué haría la carga; no se guarda nada hasta que lo cargue. La carga crea lo que falta y actualiza lo que difiere. No elimina nada, y cargar el mismo paquete de nuevo no cambia nada.';
+      'Un paquete es un archivo de su integrador con familias de productos, zonas de precios y sus márgenes, tipos de situación existente, atributos, reglas de coincidencia, asignaciones de importación, configuradores y plantillas de documentos. Elija el archivo para ver qué haría la carga; no se guarda nada hasta que lo cargue. La carga crea lo que falta y actualiza lo que difiere. Lo que no está en el paquete se conserva, con una excepción: para cada zona de precios del paquete, sus márgenes se sustituyen, de modo que se eliminan los márgenes que la zona no indica. Cargar el mismo paquete de nuevo no cambia nada.';
 
   @override
   String get packChoose => 'Elegir archivo de paquete';
@@ -12872,7 +12872,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get packTooLarge =>
-      'El archivo es demasiado grande: un paquete puede tener hasta 2 MiB.';
+      'El archivo es demasiado grande: un paquete puede tener hasta 50 MiB.';
 
   @override
   String packSubtitle(String code, String version, String file) {
@@ -12952,7 +12952,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get packExportHelp =>
-      'Escribe la configuración de esta empresa en un archivo de paquete: todas las familias de productos, zonas de precios con sus márgenes, tipos de situación existente, atributos, reglas de coincidencia y asignaciones de importación guardadas, la revisión activa de cada configurador en uso y las plantillas de documentos propias de la empresa. Guarde el archivo en un repositorio o cárguelo en otra instalación. Cargarlo aquí de nuevo no cambia nada.';
+      'Escribe la configuración de esta empresa en un archivo de paquete: todas las familias de productos, zonas de precios con sus márgenes, tipos de situación existente, atributos, reglas de coincidencia y asignaciones de importación guardadas, la revisión activa de cada configurador en uso y las plantillas de documentos propias de la empresa. Guarde el archivo en un repositorio o cárguelo en otra instalación. Cargarlo aquí de nuevo no cambia nada, salvo que un configurador del archivo tenga un borrador: entonces la carga se rechaza para no sobrescribir el borrador.';
 
   @override
   String get packExportCode => 'Código (minúsculas, dígitos, . _ -)';

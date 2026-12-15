@@ -229,11 +229,23 @@ pub async fn active_for_scope(
     company_id: Uuid,
     scope: &str,
 ) -> AppResult<Vec<AttributeDefinition>> {
+    for_scope(conn, company_id, scope, false).await
+}
+
+/// The definitions of a scope, the retired ones too when `with_retired`.
+pub async fn for_scope(
+    conn: &mut sqlx::PgConnection,
+    company_id: Uuid,
+    scope: &str,
+    with_retired: bool,
+) -> AppResult<Vec<AttributeDefinition>> {
     let rows: Vec<Row> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "{SELECT} WHERE company_id = $1 AND scope = $2 AND active ORDER BY sort_order, key"
+        "{SELECT} WHERE company_id = $1 AND scope = $2 AND (active OR $3)
+         ORDER BY sort_order, key"
     )))
     .bind(company_id)
     .bind(scope)
+    .bind(with_retired)
     .fetch_all(conn)
     .await?;
     Ok(rows.into_iter().map(Row::into_api).collect())

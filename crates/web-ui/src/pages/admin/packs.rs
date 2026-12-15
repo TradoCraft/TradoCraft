@@ -9,8 +9,8 @@ use super::{begin_file_read, bump, is_current, save_file, spawn_api, Feedback, F
 use crate::pages::set_alive;
 use crate::state::AppContext;
 
-/// The largest request the server takes.
-const MAX_FILE_BYTES: usize = 2 * 1024 * 1024;
+/// The largest pack the server takes (ADR 0114).
+const MAX_FILE_BYTES: usize = 50 * 1024 * 1024;
 
 /// The document in a chosen file. Only "is it a JSON object" is decided here; what a pack may
 /// hold is the server's answer, so the screen never disagrees with the endpoint.
@@ -188,16 +188,19 @@ pub fn PacksSection() -> impl IntoView {
         if busy.get_untracked() {
             return;
         }
+        // Busy from the choice on: a load of the previous file must not overlap the read and the
+        // check of this one.
+        busy.set(true);
         begin_file_read(
             ev,
             MAX_FILE_BYTES,
-            "The file is too large: a pack can be up to 2 MiB.",
+            "The file is too large: a pack can be up to 50 MiB.",
             move |res| {
                 let picked = match res {
                     Ok(p) => p,
                     Err(msg) => {
-                        if !msg.is_empty() {
-                            set_alive(error, Some(msg));
+                        if set_alive(busy, false) && !msg.is_empty() {
+                            error.set(Some(msg));
                         }
                         return;
                     }
@@ -211,6 +214,7 @@ pub fn PacksSection() -> impl IntoView {
                         run(true);
                     }
                     Err(msg) => {
+                        busy.set(false);
                         chosen.set(None);
                         error.set(Some(format!("{}: {msg}", picked.name)));
                     }
@@ -274,7 +278,9 @@ pub fn PacksSection() -> impl IntoView {
                 "A pack is one file from your integrator with product families, price zones and their markups, site baseline \
                  types, attributes, match rules, import mappings, configurators and document templates. Choose the file \
                  to see what loading it would do; nothing is stored until you load it. A load creates what is missing \
-                 and updates what differs. It removes nothing, and loading the same pack again changes nothing."
+                 and updates what differs. Items that are not in the pack are kept, with one exception: for each \
+                 price zone in the pack, its markups are replaced, so markups the zone does not list are removed. \
+                 Loading the same pack again changes nothing."
             </p>
             <FeedbackView fb prefix="admin-packs" />
 
@@ -390,7 +396,8 @@ pub fn PacksSection() -> impl IntoView {
                     "Writes the configuration of this company to a pack file: every product family, price zone with its \
                      markups, site baseline type, attribute, match rule and saved import mapping, the active revision \
                      of every configurator in use, and the company's own document templates. Keep the file in a repository or load it into another \
-                     installation. Loading it back here changes nothing."
+                     installation. Loading it back here changes nothing, unless a configurator in the file has \
+                     a draft revision: then the load is refused, so the draft is not overwritten."
                 </p>
                 <fieldset style="border: none; padding: 0; margin: 0; min-width: 0;" disabled=move || exporting.get()>
                     <div class="tc-form-grid">

@@ -11,8 +11,8 @@ import '../../shared/app_icons.dart';
 import '../../shared/csv_transfer.dart';
 import '../../shared/format.dart';
 
-/// The largest request the server takes.
-const maxPackBytes = 2 * 1024 * 1024;
+/// The largest pack the server takes (ADR 0114).
+const maxPackBytes = 50 * 1024 * 1024;
 
 final loadedPacksProvider = FutureProvider.autoDispose<List<LoadedPack>>(
   (ref) => ref.watch(apiProvider).imports.listPacks(),
@@ -125,6 +125,8 @@ class _PacksPageState extends ConsumerState<PacksPage> {
     final messenger = ScaffoldMessenger.of(context);
     final code = _exportCode.text.trim();
     final version = _exportVersion.text.trim();
+    // Read now: the file is still saved when the page has closed while the export ran.
+    final save = ref.read(csvSaverProvider);
     setState(() {
       _exporting = true;
       _exportError = null;
@@ -137,7 +139,7 @@ class _PacksPageState extends ConsumerState<PacksPage> {
         version: version,
       );
       final file = packFilename(code, version);
-      if (await ref.read(csvSaverProvider)(file, bytes)) {
+      if (await save(file, bytes)) {
         messenger.showSnackBar(
           SnackBar(content: Text(l.packExportSaved(file))),
         );
@@ -151,21 +153,28 @@ class _PacksPageState extends ConsumerState<PacksPage> {
 
   Future<void> _choose() async {
     final l = context.l10n;
-    final picked = await ref.read(jsonPickerProvider)();
+    final PickedFile? picked;
+    try {
+      picked = await ref.read(jsonPickerProvider)();
+    } catch (_) {
+      if (mounted) setState(() => _error = l.csvReadFailed);
+      return;
+    }
     if (picked == null || !mounted) return;
+    final chosen = picked;
     setState(() {
-      _file = picked.name;
+      _file = chosen.name;
       _document = null;
       _report = null;
       _error = null;
     });
-    if (picked.bytes.length > maxPackBytes) {
+    if (chosen.bytes.length > maxPackBytes) {
       setState(() => _error = l.packTooLarge);
       return;
     }
     Object? decoded;
     try {
-      decoded = jsonDecode(utf8.decode(picked.bytes));
+      decoded = jsonDecode(utf8.decode(chosen.bytes));
     } on FormatException {
       setState(() => _error = l.packNotJson);
       return;
@@ -433,9 +442,9 @@ class _Report extends StatelessWidget {
               key: const ValueKey('pack-counts'),
               style: theme.textTheme.bodySmall,
             ),
-            for (final i in items)
+            for (final (n, i) in items.indexed)
               ListTile(
-                key: ValueKey('pack-item-${i.kind.json}-${i.key}'),
+                key: ValueKey('pack-item-$n-${i.kind.json}-${i.key}'),
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(

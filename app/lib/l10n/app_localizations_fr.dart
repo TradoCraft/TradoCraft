@@ -12878,7 +12878,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get packHelp =>
-      'Un pack est un fichier de votre intégrateur contenant des familles de produits, des zones de prix et leurs majorations, des types d\'existant, des attributs, des règles de correspondance, des correspondances d\'import, des configurateurs et des modèles de documents. Choisissez le fichier pour voir ce que ferait le chargement ; rien n\'est enregistré avant le chargement. Le chargement crée ce qui manque et met à jour ce qui diffère. Il ne supprime rien, et recharger le même pack ne change rien.';
+      'Un pack est un fichier de votre intégrateur contenant des familles de produits, des zones de prix et leurs majorations, des types d\'existant, des attributs, des règles de correspondance, des correspondances d\'import, des configurateurs et des modèles de documents. Choisissez le fichier pour voir ce que ferait le chargement ; rien n\'est enregistré avant le chargement. Le chargement crée ce qui manque et met à jour ce qui diffère. Ce qui n\'est pas dans le pack est conservé, à une exception près : pour chaque zone de prix du pack, ses majorations sont remplacées, donc les majorations que la zone n\'indique pas sont supprimées. Recharger le même pack ne change rien.';
 
   @override
   String get packChoose => 'Choisir le fichier du pack';
@@ -12895,7 +12895,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get packTooLarge =>
-      'Le fichier est trop volumineux : un pack peut faire jusqu\'à 2 Mio.';
+      'Le fichier est trop volumineux : un pack peut faire jusqu\'à 50 Mio.';
 
   @override
   String packSubtitle(String code, String version, String file) {
@@ -12975,7 +12975,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get packExportHelp =>
-      'Écrit la configuration de cette société dans un fichier de pack : toutes les familles de produits, les zones de prix avec leurs majorations, les types d\'existant, les attributs, les règles de correspondance et les correspondances d\'import enregistrées, la révision active de chaque configurateur utilisé, ainsi que les modèles de documents propres à la société. Conservez le fichier dans un dépôt ou chargez-le dans une autre installation. Le recharger ici ne change rien.';
+      'Écrit la configuration de cette société dans un fichier de pack : toutes les familles de produits, les zones de prix avec leurs majorations, les types d\'existant, les attributs, les règles de correspondance et les correspondances d\'import enregistrées, la révision active de chaque configurateur utilisé, ainsi que les modèles de documents propres à la société. Conservez le fichier dans un dépôt ou chargez-le dans une autre installation. Le recharger ici ne change rien, sauf si un configurateur du fichier a un brouillon : le chargement est alors refusé, pour ne pas écraser le brouillon.';
 
   @override
   String get packExportCode => 'Code (minuscules, chiffres, . _ -)';
