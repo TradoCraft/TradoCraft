@@ -149,9 +149,8 @@ integrator's configuration; it has to offer one way to load it.
   the company, not the items of one loaded pack: TradoCraft does not record which pack an item
   came from. It needs `imports.admin`, `products.read` and `configurator.design`, plus
   `purchasing.read` when a configurator reads purchase prices, and `prices.write` with
-  `purchasing.read` when the company has zone markups. The role `deployer` has all of these
-  but `prices.write`, so it exports a company without zone markups. The Packs screens have a
-  form for it.
+  `purchasing.read` when the company has zone markups; the role `deployer` has all of them.
+  The Packs screens have a form for it.
 
 **Not decided here.**
 
