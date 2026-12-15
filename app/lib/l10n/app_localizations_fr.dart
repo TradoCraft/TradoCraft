@@ -12878,7 +12878,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get packHelp =>
-      'Un pack est un fichier de votre intégrateur contenant des familles de produits, des zones de prix et leurs majorations, des types d\'existant, des attributs, des règles de correspondance, des correspondances d\'import, des configurateurs et des modèles de documents. Choisissez le fichier pour voir ce que ferait le chargement ; rien n\'est enregistré avant le chargement. Le chargement crée ce qui manque et met à jour ce qui diffère. Ce qui n\'est pas dans le pack est conservé, à une exception près : pour chaque zone de prix du pack, ses majorations sont remplacées, donc les majorations que la zone n\'indique pas sont supprimées. Recharger le même pack ne change rien.';
+      'Un pack est un fichier de votre intégrateur contenant des familles de produits, des zones de prix et leurs majorations, des types d\'existant, des attributs, des règles de correspondance, des correspondances d\'import, des configurateurs et des modèles de documents. Choisissez le fichier pour voir ce que ferait le chargement ; rien n\'est enregistré avant le chargement. Le chargement crée ce qui manque et met à jour ce qui diffère. Ce qui n\'est pas dans le pack est conservé, à une exception près : pour chaque zone de prix que le pack mentionne dans les majorations, ses majorations sont remplacées, donc les majorations que le pack n\'indique pas pour cette zone sont supprimées. Le chargement des majorations ne change aucun prix. Recharger le même pack ne change rien.';
 
   @override
   String get packChoose => 'Choisir le fichier du pack';

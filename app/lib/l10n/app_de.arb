@@ -4322,7 +4322,7 @@
   "saKeyLastUsed": "zuletzt verwendet am {date}",
   "saKeyNeverUsed": "nie verwendet",
   "adminPacks": "Pakete",
-  "packHelp": "Ein Paket ist eine Datei Ihres Integrators mit Produktfamilien, Preiszonen und ihren Aufschlägen, Typen des Ist-Zustands, Attributen, Abgleichregeln, Importzuordnungen, Konfiguratoren und Dokumentvorlagen. Wählen Sie die Datei, um zu sehen, was das Laden bewirken würde; gespeichert wird erst beim Laden. Das Laden legt Fehlendes an und aktualisiert Abweichendes. Was nicht im Paket steht, bleibt erhalten, mit einer Ausnahme: Für jede Preiszone im Paket werden ihre Aufschläge ersetzt, Aufschläge, die die Zone nicht aufführt, werden also entfernt. Ein erneutes Laden desselben Pakets ändert nichts.",
+  "packHelp": "Ein Paket ist eine Datei Ihres Integrators mit Produktfamilien, Preiszonen und ihren Aufschlägen, Typen des Ist-Zustands, Attributen, Abgleichregeln, Importzuordnungen, Konfiguratoren und Dokumentvorlagen. Wählen Sie die Datei, um zu sehen, was das Laden bewirken würde; gespeichert wird erst beim Laden. Das Laden legt Fehlendes an und aktualisiert Abweichendes. Was nicht im Paket steht, bleibt erhalten, mit einer Ausnahme: Für jede Preiszone, die das Paket unter den Aufschlägen aufführt, werden ihre Aufschläge ersetzt, Aufschläge, die das Paket für diese Zone nicht aufführt, werden also entfernt. Das Laden von Aufschlägen ändert keine Preise. Ein erneutes Laden desselben Pakets ändert nichts.",
   "packChoose": "Paketdatei wählen",
   "packChooseOther": "Andere Paketdatei wählen",
   "packNotJson": "Diese Datei ist kein JSON-Dokument.",

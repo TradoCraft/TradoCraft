@@ -12858,7 +12858,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get packHelp =>
-      'Een pakket is één bestand van uw integrator met productfamilies, prijszones en hun opslagen, types uitgangssituatie, attributen, matchregels, importkoppelingen, configurators en documentsjablonen. Kies het bestand om te zien wat laden zou doen; er wordt niets opgeslagen tot u het laadt. Laden maakt aan wat ontbreekt en werkt bij wat afwijkt. Wat niet in het pakket staat, blijft behouden, met één uitzondering: voor elke prijszone in het pakket worden de opslagen vervangen, dus opslagen die de zone niet noemt, worden verwijderd. Hetzelfde pakket opnieuw laden verandert niets.';
+      'Een pakket is één bestand van uw integrator met productfamilies, prijszones en hun opslagen, types uitgangssituatie, attributen, matchregels, importkoppelingen, configurators en documentsjablonen. Kies het bestand om te zien wat laden zou doen; er wordt niets opgeslagen tot u het laadt. Laden maakt aan wat ontbreekt en werkt bij wat afwijkt. Wat niet in het pakket staat, blijft behouden, met één uitzondering: voor elke prijszone die het pakket bij de opslagen noemt, worden de opslagen vervangen, dus opslagen die het pakket voor die zone niet noemt, worden verwijderd. Het laden van opslagen verandert geen prijzen. Hetzelfde pakket opnieuw laden verandert niets.';
 
   @override
   String get packChoose => 'Pakketbestand kiezen';
