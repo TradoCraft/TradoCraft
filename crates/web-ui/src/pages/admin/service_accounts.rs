@@ -170,7 +170,12 @@ pub fn ServiceAccountsSection() -> impl IntoView {
             },
         );
     });
+    // Retry also asks again for the roles, as long as they are missing.
     Effect::new(move |_| {
+        let _ = reload.get();
+        if roles.get_untracked().is_some() {
+            return;
+        }
         spawn_api(
             ctx,
             |c| async move { c.list_roles().await },
@@ -185,7 +190,11 @@ pub fn ServiceAccountsSection() -> impl IntoView {
         );
     });
 
+    // Not while a save is under way: its answer belongs to the editor that started it.
     let open = move |target: Editor, d: AccountDraft| {
+        if saving.get_untracked() {
+            return;
+        }
         draft.set(d);
         editor_error.set(None);
         editor.set(Some(target));
@@ -196,7 +205,10 @@ pub fn ServiceAccountsSection() -> impl IntoView {
         let Some(target) = editor.get_untracked() else {
             return;
         };
-        let catalogue = roles.get_untracked().unwrap_or_default();
+        let Some(catalogue) = roles.get_untracked() else {
+            editor_error.set(Some("The roles have not loaded yet.".into()));
+            return;
+        };
         let input = match draft.with_untracked(|d| d.to_input(&catalogue)) {
             Ok(i) => i,
             Err(msg) => {
@@ -217,19 +229,30 @@ pub fn ServiceAccountsSection() -> impl IntoView {
                 if !set_alive(saving, false) {
                     return;
                 }
+                // The editor may have been closed meanwhile; only the one that saved changes.
+                let still_open = editor.get_untracked() == Some(target);
                 match res {
                     Ok(_) => {
-                        editor.set(None);
+                        if still_open {
+                            editor.set(None);
+                        }
                         fb.ok("Saved");
                         reload.update(|n| *n += 1);
                     }
-                    Err(err) => editor_error.set(Some(err.user_message())),
+                    Err(err) if still_open => editor_error.set(Some(err.user_message())),
+                    Err(err) => {
+                        fb.fail(err.user_message());
+                    }
                 }
             },
         );
     };
 
+    // Not while a key is being made: its secret is shown once, for the account it was made for.
     let open_key_form = move |account: Uuid| {
+        if creating.get_untracked() {
+            return;
+        }
         key_label.set(String::new());
         key_lifetime.set("90".into());
         key_error.set(None);
@@ -263,7 +286,9 @@ pub fn ServiceAccountsSection() -> impl IntoView {
                 }
                 match res {
                     Ok(k) => {
-                        key_form.set(None);
+                        if key_form.get_untracked() == Some(account) {
+                            key_form.set(None);
+                        }
                         copied.set(false);
                         created.set(Some((account, k.key)));
                         reload.update(|n| *n += 1);
@@ -309,6 +334,7 @@ pub fn ServiceAccountsSection() -> impl IntoView {
             <div class="tc-page-header tc-mb-sm">
                 <h2 id="admin-sa-title" class="tc-page-title tc-fs-18">"Service accounts"</h2>
                 <button type="button" data-target="admin-sa-add" class="tc-btn tc-btn-primary"
+                    prop:disabled=move || saving.get()
                     on:click=move |_| open(Editor::New, AccountDraft::new())>
                     "New service account"
                 </button>
@@ -420,11 +446,13 @@ pub fn ServiceAccountsSection() -> impl IntoView {
                                         </div>
                                         <button type="button" class="tc-btn tc-btn-sm" data-target=format!("admin-sa-edit-{id}")
                                             aria-label=format!("Edit {name}")
+                                            prop:disabled=move || saving.get()
                                             on:click=move |_| open(Editor::Edit(id), draft_of.clone())>
                                             "Edit"
                                         </button>
                                         <button type="button" class="tc-btn tc-btn-sm" data-target=format!("admin-sa-key-{id}")
                                             aria-label=format!("New access key for {name}")
+                                            prop:disabled=move || creating.get()
                                             on:click=move |_| open_key_form(id)>
                                             "New access key"
                                         </button>
