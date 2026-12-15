@@ -283,7 +283,7 @@ class _RunnerScreenState extends ConsumerState<RunnerScreen>
                 solutions: solutions,
                 definition: def,
                 onChoose: _notifier.setSolution,
-              ),
+              ).lockRecordEditing(s.busy),
               const Divider(height: 1),
               Expanded(child: panels),
             ],

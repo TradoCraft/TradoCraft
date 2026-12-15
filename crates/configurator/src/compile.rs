@@ -1093,7 +1093,10 @@ pub fn compile(def: &Definition) -> Result<Compiled, Vec<DefinitionError>> {
     let mut table_names: HashMap<String, String> = HashMap::new();
     for (i, t) in def.item_tables.iter().enumerate() {
         let path = format!("$.item_tables[{i}].name");
-        if !valid_name(&t.name) || RESERVED.contains(&t.name.as_str()) {
+        if !valid_name(&t.name)
+            || RESERVED.contains(&t.name.as_str())
+            || (t.name == SOLUTION && !def.solutions.is_empty())
+        {
             st.err(
                 path.clone(),
                 format!("'{}' is not a valid item table name", t.name),
