@@ -101,7 +101,7 @@ abstract class ImportsClient {
     @Query('group_by_label') bool? groupByLabel,
   });
 
-  /// The runs of the company, newest first.
+  /// The runs of the company, newest first: those of the entities the caller may read.
   ///
   /// [status] - Only jobs in this status.
   ///
