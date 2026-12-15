@@ -164,8 +164,8 @@ abstract class ImportsClient {
 
   /// The configuration of the company as a pack file, to keep in a repository or to load into.
   /// another installation: every product family, price zone with its markups on supplier prices,.
-  /// baseline item type, attribute definition, match rule and saved import mapping, and the.
-  /// active revision of every configurator in use. Loading the file back into the same.
+  /// baseline item type, attribute definition, match rule and saved import mapping, the active.
+  /// revision of every configurator in use, and the company's own document templates. Loading the file back into the same.
   /// company changes nothing. The answer is indented JSON with the keys in a fixed order, so two.
   /// exports can be compared line by line. Needs `imports.admin`, `products.read` and.
   /// `configurator.design`, `purchasing.read` when a configurator reads purchase prices, and.

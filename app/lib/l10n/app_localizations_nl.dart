@@ -12858,7 +12858,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get packHelp =>
-      'Een pakket is één bestand van uw integrator met productfamilies, prijszones en hun opslagen, types uitgangssituatie, attributen, matchregels, importkoppelingen en configurators. Kies het bestand om te zien wat laden zou doen; er wordt niets opgeslagen tot u het laadt. Laden maakt aan wat ontbreekt en werkt bij wat afwijkt. Wat niet in het pakket staat, blijft behouden, met één uitzondering: voor elke prijszone die het pakket bij de opslagen noemt, worden de opslagen vervangen, dus opslagen die het pakket voor die zone niet noemt, worden verwijderd. Het laden van opslagen verandert geen prijzen. Hetzelfde pakket opnieuw laden verandert niets.';
+      'Een pakket is één bestand van uw integrator met productfamilies, prijszones en hun opslagen, types uitgangssituatie, attributen, matchregels, importkoppelingen, configurators en documentsjablonen. Kies het bestand om te zien wat laden zou doen; er wordt niets opgeslagen tot u het laadt. Laden maakt aan wat ontbreekt en werkt bij wat afwijkt. Wat niet in het pakket staat, blijft behouden, met één uitzondering: voor elke prijszone die het pakket bij de opslagen noemt, worden de opslagen vervangen, dus opslagen die het pakket voor die zone niet noemt, worden verwijderd. Het laden van opslagen verandert geen prijzen. Hetzelfde pakket opnieuw laden verandert niets.';
 
   @override
   String get packChoose => 'Pakketbestand kiezen';
@@ -12955,7 +12955,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get packExportHelp =>
-      'Schrijft de configuratie van dit bedrijf naar een pakketbestand: elke productfamilie, elke prijszone met haar opslagen, elk type uitgangssituatie, elk attribuut, elke matchregel en elke opgeslagen importkoppeling, en de actieve revisie van elke configurator in gebruik. Bewaar het bestand in een repository of laad het in een andere installatie. Het hier opnieuw laden verandert niets, tenzij een configurator in het bestand een concept heeft: dan wordt het laden geweigerd, zodat het concept niet wordt overschreven.';
+      'Schrijft de configuratie van dit bedrijf naar een pakketbestand: elke productfamilie, elke prijszone met haar opslagen, elk type uitgangssituatie, elk attribuut, elke matchregel en elke opgeslagen importkoppeling, de actieve revisie van elke configurator in gebruik, en de eigen documentsjablonen van het bedrijf. Bewaar het bestand in een repository of laad het in een andere installatie. Het hier opnieuw laden verandert niets, tenzij een configurator in het bestand een concept heeft: dan wordt het laden geweigerd, zodat het concept niet wordt overschreven.';
 
   @override
   String get packExportCode => 'Code (kleine letters, cijfers, . _ -)';
@@ -12985,6 +12985,130 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get packKindZoneMarkups => 'Opslagen van prijszone';
+
+  @override
+  String get packKindDocumentTemplate => 'Documentsjabloon';
+
+  @override
+  String get adminTemplates => 'Documentsjablonen';
+
+  @override
+  String get tplHelp =>
+      'Documenten worden opgemaakt door sjablonen in de taal Typst. Dit bedrijf kan voor elk document een eigen sjabloon hebben; de andere worden gemaakt met het sjabloon dat met TradoCraft wordt meegeleverd. Een sjabloon wordt niet gecontroleerd bij het opslaan. Het voorbeeld maakt een pdf van wat in de editor staat met voorbeeldgegevens, voordat er iets wordt opgeslagen. Een echt document kan gegevens bevatten die het voorbeeld niet heeft; maak er dus ook een na het opslaan. Mislukt dat, verbeter dan het sjabloon of keer terug naar het meegeleverde.';
+
+  @override
+  String get tplShipped => 'Meegeleverd sjabloon';
+
+  @override
+  String get tplOwn => 'Eigen sjabloon';
+
+  @override
+  String tplOwnChanged(String date) {
+    return 'Eigen sjabloon, gewijzigd op $date';
+  }
+
+  @override
+  String get tplEdit => 'Bewerken';
+
+  @override
+  String get tplIsOwn => 'Dit is het eigen sjabloon van het bedrijf.';
+
+  @override
+  String get tplIsOwnDirty =>
+      'Het eigen sjabloon van het bedrijf, met wijzigingen die niet zijn opgeslagen.';
+
+  @override
+  String get tplIsShipped =>
+      'Dit is het meegeleverde sjabloon. Wijzig het en sla op om het bedrijf een eigen sjabloon te geven.';
+
+  @override
+  String get tplIsShippedDirty =>
+      'Het meegeleverde sjabloon, met wijzigingen die niet zijn opgeslagen.';
+
+  @override
+  String get tplSource => 'Typst-broncode';
+
+  @override
+  String get tplSave => 'Opslaan als sjabloon van het bedrijf';
+
+  @override
+  String get tplSaved =>
+      'Opgeslagen. Het volgende document van deze soort wordt met dit sjabloon gemaakt: maak er een om het te controleren.';
+
+  @override
+  String get tplChooseFile => 'Overnemen uit een bestand (.typ)';
+
+  @override
+  String get tplDownload => 'Downloaden';
+
+  @override
+  String get tplUndo => 'Wijzigingen ongedaan maken';
+
+  @override
+  String get tplReset => 'Het meegeleverde sjabloon weer gebruiken';
+
+  @override
+  String get tplResetBody =>
+      'Het eigen sjabloon van het bedrijf wordt verwijderd en kan hier niet worden teruggehaald. Download het eerst als u het nog nodig kunt hebben. Gedownload wordt de tekst in de editor: om het opgeslagen sjabloon te bewaren, maakt u uw wijzigingen eerst ongedaan, waarmee ze verloren gaan.';
+
+  @override
+  String get tplResetConfirm => 'Eigen sjabloon verwijderen';
+
+  @override
+  String get tplResetDone => 'Het meegeleverde sjabloon wordt weer gebruikt.';
+
+  @override
+  String get tplDiscardTitle => 'Wijzigingen verwerpen?';
+
+  @override
+  String tplDiscardBody(String document) {
+    return 'Uw wijzigingen aan het sjabloon van $document zijn niet opgeslagen.';
+  }
+
+  @override
+  String get tplDiscard => 'Wijzigingen verwerpen';
+
+  @override
+  String get tplKeep => 'Verder bewerken';
+
+  @override
+  String get tplEmpty => 'Het sjabloon is leeg.';
+
+  @override
+  String get tplTooLarge =>
+      'Het sjabloon is te groot: het mag tot 256 KiB zijn.';
+
+  @override
+  String get tplNotText =>
+      'Dit bestand is geen platte tekst (UTF-8) en dus geen Typst-sjabloon.';
+
+  @override
+  String get tplDocCustomerInvoice => 'Klantfactuur en creditnota';
+
+  @override
+  String get tplDocDeliveryNote => 'Leveringsbon';
+
+  @override
+  String get tplDocOrderConfirmation => 'Orderbevestiging';
+
+  @override
+  String get tplDocPriceList => 'Prijslijst';
+
+  @override
+  String get tplDocProductionOrder => 'Productieorder';
+
+  @override
+  String get tplDocQuotation => 'Offerte';
+
+  @override
+  String get tplDocReport => 'Rapport';
+
+  @override
+  String get tplDocServiceReport => 'Servicerapport';
+
+  @override
+  String get tplPreviewSaved =>
+      'Voorbeeld opgeslagen: een pdf met voorbeeldgegevens. Er is niets opgeslagen.';
 
   @override
   String get loginErrInsecure =>

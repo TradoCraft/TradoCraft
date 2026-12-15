@@ -29,6 +29,7 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
 
+use crate::document_templates;
 use crate::mapping::{self, ColumnPair};
 use crate::registry;
 use crate::routes::{find_mapping, store_mapping, MappingInput};
@@ -115,9 +116,20 @@ pub struct PackZoneMarkups {
     pub families: Vec<PackFamilyMarkup>,
 }
 
+/// A company's own source for a document template (ADR 0116), as a pack states it.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PackDocumentTemplate {
+    /// The template it replaces: `quotation`, `order_confirmation`, `delivery_note`, ...
+    pub name: String,
+    /// The Typst source, one entry per line, so that a change shows as changed lines in a
+    /// repository. The lines are joined with a line feed.
+    pub lines: Vec<String>,
+}
+
 /// An integrator's pack. Sections are loaded in this order: product families, price zones,
 /// baseline item types, attribute definitions, match rules, zone markups, import mappings,
-/// configurators.
+/// configurators, document templates.
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Pack {
@@ -151,6 +163,9 @@ pub struct Pack {
     /// Each is installed as the active revision.
     #[serde(default)]
     pub configurators: Vec<ModelExport>,
+    /// The company's own document templates, found again by `name`.
+    #[serde(default)]
+    pub document_templates: Vec<PackDocumentTemplate>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, ToSchema)]
@@ -164,6 +179,7 @@ pub enum PackItemKind {
     ZoneMarkups,
     ImportMapping,
     Configurator,
+    DocumentTemplate,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
@@ -180,7 +196,8 @@ pub enum PackOutcome {
 pub struct PackItem {
     pub kind: PackItemKind,
     /// The natural key: the code of a family, zone, baseline type or model, the key of an
-    /// attribute, the name of a match rule, the zone of its markups, `entity/name` of a mapping.
+    /// attribute, the name of a match rule or document template, the zone of its markups,
+    /// `entity/name` of a mapping.
     pub key: String,
     pub outcome: PackOutcome,
     /// Why the item was refused; only with the outcome `error`.
@@ -272,6 +289,7 @@ pub fn check_header(pack: &Pack) -> AppResult<PackInfo> {
         ("zone_markups", pack.zone_markups.len()),
         ("import_mappings", pack.import_mappings.len()),
         ("configurators", pack.configurators.len()),
+        ("document_templates", pack.document_templates.len()),
     ] {
         if len > MAX_ITEMS {
             return Err(invalid(format!(
@@ -663,6 +681,16 @@ pub async fn load(
             |sp| tradocraft_configurator::routes::install_export(sp, user, c)
         );
     }
+    for t in &pack.document_templates {
+        let source = t.lines.join("\n");
+        item!(
+            loader,
+            conn,
+            PackItemKind::DocumentTemplate,
+            t.name.trim().to_string(),
+            |sp| document_templates::upsert(sp, user, &t.name, &source)
+        );
+    }
     let count = |o: PackOutcome| loader.items.iter().filter(|i| i.outcome == o).count() as u32;
     Ok(PackReport {
         pack: info,
@@ -833,6 +861,7 @@ pub async fn export(
         zone_markups: Vec::new(),
         import_mappings: Vec::new(),
         configurators: Vec::new(),
+        document_templates: Vec::new(),
     };
     pack.pack = check_header(&pack)?;
     pack.product_families = families::export_all(conn, user).await?;
@@ -849,6 +878,14 @@ pub async fn export(
     .fetch_all(&mut *conn)
     .await?;
     pack.configurators = tradocraft_configurator::routes::active_exports(conn, user).await?;
+    pack.document_templates = document_templates::own(conn, user.company_id)
+        .await?
+        .into_iter()
+        .map(|(name, source)| PackDocumentTemplate {
+            name,
+            lines: source.split('\n').map(str::to_string).collect(),
+        })
+        .collect();
     // More than a pack takes of one kind: say so now, not when the file is loaded elsewhere.
     check_header(&pack)?;
     Ok(pack)
@@ -856,8 +893,8 @@ pub async fn export(
 
 /// The configuration of the company as a pack file, to keep in a repository or to load into
 /// another installation: every product family, price zone with its markups on supplier prices,
-/// baseline item type, attribute definition, match rule and saved import mapping, and the
-/// active revision of every configurator in use. Loading the file back into the same
+/// baseline item type, attribute definition, match rule and saved import mapping, the active
+/// revision of every configurator in use, and the company's own document templates. Loading the file back into the same
 /// company changes nothing. The answer is indented JSON with the keys in a fixed order, so two
 /// exports can be compared line by line. Needs `imports.admin`, `products.read` and
 /// `configurator.design`, `purchasing.read` when a configurator reads purchase prices, and

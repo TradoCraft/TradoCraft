@@ -22527,7 +22527,7 @@ abstract class AppLocalizations {
   /// No description provided for @packHelp.
   ///
   /// In en, this message translates to:
-  /// **'A pack is one file from your integrator with product families, price zones and their markups, baseline types, attributes, match rules, import mappings and configurators. Choose the file to see what loading it would do; nothing is stored until you load it. A load creates what is missing and updates what differs. Items that are not in the pack are kept, with one exception: for each price zone listed under markups in the pack, its markups are replaced, so markups the pack does not list for that zone are removed. Loading markups does not change any prices. Loading the same pack again changes nothing.'**
+  /// **'A pack is one file from your integrator with product families, price zones and their markups, baseline types, attributes, match rules, import mappings, configurators and document templates. Choose the file to see what loading it would do; nothing is stored until you load it. A load creates what is missing and updates what differs. Items that are not in the pack are kept, with one exception: for each price zone listed under markups in the pack, its markups are replaced, so markups the pack does not list for that zone are removed. Loading markups does not change any prices. Loading the same pack again changes nothing.'**
   String get packHelp;
 
   /// No description provided for @packChoose.
@@ -22689,7 +22689,7 @@ abstract class AppLocalizations {
   /// No description provided for @packExportHelp.
   ///
   /// In en, this message translates to:
-  /// **'Writes the configuration of this company to a pack file: every product family, price zone with its markups, baseline type, attribute, match rule and saved import mapping, and the active revision of every configurator in use. Keep the file in a repository or load it into another installation. Loading it back here changes nothing, unless a configurator in the file has a draft revision: then the load is refused, so the draft is not overwritten.'**
+  /// **'Writes the configuration of this company to a pack file: every product family, price zone with its markups, baseline type, attribute, match rule and saved import mapping, the active revision of every configurator in use, and the company\'s own document templates. Keep the file in a repository or load it into another installation. Loading it back here changes nothing, unless a configurator in the file has a draft revision: then the load is refused, so the draft is not overwritten.'**
   String get packExportHelp;
 
   /// No description provided for @packExportCode.
@@ -22745,6 +22745,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Markups of price zone'**
   String get packKindZoneMarkups;
+
+  /// No description provided for @packKindDocumentTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Document template'**
+  String get packKindDocumentTemplate;
+
+  /// No description provided for @adminTemplates.
+  ///
+  /// In en, this message translates to:
+  /// **'Document templates'**
+  String get adminTemplates;
+
+  /// No description provided for @tplHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents are laid out by templates in the Typst language. This company can have its own template for each document; the others are made with the template that comes with TradoCraft. A template is not checked when you save it. Preview makes a PDF of what is in the editor with sample data, before anything is saved. A real document can hold data the sample lacks, so make one after saving too. If it fails, correct the template or return to the shipped one.'**
+  String get tplHelp;
+
+  /// No description provided for @tplShipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Shipped template'**
+  String get tplShipped;
+
+  /// No description provided for @tplOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Own template'**
+  String get tplOwn;
+
+  /// No description provided for @tplOwnChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Own template, changed {date}'**
+  String tplOwnChanged(String date);
+
+  /// No description provided for @tplEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get tplEdit;
+
+  /// No description provided for @tplIsOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the company\'s own template.'**
+  String get tplIsOwn;
+
+  /// No description provided for @tplIsOwnDirty.
+  ///
+  /// In en, this message translates to:
+  /// **'The company\'s own template, with changes that are not saved.'**
+  String get tplIsOwnDirty;
+
+  /// No description provided for @tplIsShipped.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the shipped template. Change it and save to give the company its own.'**
+  String get tplIsShipped;
+
+  /// No description provided for @tplIsShippedDirty.
+  ///
+  /// In en, this message translates to:
+  /// **'The shipped template, with changes that are not saved.'**
+  String get tplIsShippedDirty;
+
+  /// No description provided for @tplSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Typst source'**
+  String get tplSource;
+
+  /// No description provided for @tplSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as the company\'s template'**
+  String get tplSave;
+
+  /// No description provided for @tplSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. The next document of this kind is made with this template: make one to check it.'**
+  String get tplSaved;
+
+  /// No description provided for @tplChooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Take from a file (.typ)'**
+  String get tplChooseFile;
+
+  /// No description provided for @tplDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get tplDownload;
+
+  /// No description provided for @tplUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo changes'**
+  String get tplUndo;
+
+  /// No description provided for @tplReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the shipped template again'**
+  String get tplReset;
+
+  /// No description provided for @tplResetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The company\'s own template is removed and cannot be brought back from here. If you may need it again, download it first. Download takes the text in the editor: to keep the saved template, undo your changes before downloading, which discards them.'**
+  String get tplResetBody;
+
+  /// No description provided for @tplResetConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove own template'**
+  String get tplResetConfirm;
+
+  /// No description provided for @tplResetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'The shipped template is in use again.'**
+  String get tplResetDone;
+
+  /// No description provided for @tplDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes?'**
+  String get tplDiscardTitle;
+
+  /// No description provided for @tplDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes to the template of {document} are not saved.'**
+  String tplDiscardBody(String document);
+
+  /// No description provided for @tplDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes'**
+  String get tplDiscard;
+
+  /// No description provided for @tplKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get tplKeep;
+
+  /// No description provided for @tplEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The template is empty.'**
+  String get tplEmpty;
+
+  /// No description provided for @tplTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The template is too large: it can be up to 256 KiB.'**
+  String get tplTooLarge;
+
+  /// No description provided for @tplNotText.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not plain text (UTF-8), so it is not a Typst template.'**
+  String get tplNotText;
+
+  /// No description provided for @tplDocCustomerInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer invoice and credit note'**
+  String get tplDocCustomerInvoice;
+
+  /// No description provided for @tplDocDeliveryNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery note'**
+  String get tplDocDeliveryNote;
+
+  /// No description provided for @tplDocOrderConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Order confirmation'**
+  String get tplDocOrderConfirmation;
+
+  /// No description provided for @tplDocPriceList.
+  ///
+  /// In en, this message translates to:
+  /// **'Price list'**
+  String get tplDocPriceList;
+
+  /// No description provided for @tplDocProductionOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Production order'**
+  String get tplDocProductionOrder;
+
+  /// No description provided for @tplDocQuotation.
+  ///
+  /// In en, this message translates to:
+  /// **'Quotation'**
+  String get tplDocQuotation;
+
+  /// No description provided for @tplDocReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get tplDocReport;
+
+  /// No description provided for @tplDocServiceReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Field service report'**
+  String get tplDocServiceReport;
+
+  /// No description provided for @tplPreviewSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview saved: a PDF made with sample data. Nothing was stored.'**
+  String get tplPreviewSaved;
 
   /// No description provided for @loginErrInsecure.
   ///

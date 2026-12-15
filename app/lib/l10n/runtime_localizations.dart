@@ -11794,6 +11794,119 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get packKindZoneMarkups => _m('packKindZoneMarkups', const {}) ?? this.base.packKindZoneMarkups;
 
   @override
+  String get packKindDocumentTemplate => _m('packKindDocumentTemplate', const {}) ?? this.base.packKindDocumentTemplate;
+
+  @override
+  String get adminTemplates => _m('adminTemplates', const {}) ?? this.base.adminTemplates;
+
+  @override
+  String get tplHelp => _m('tplHelp', const {}) ?? this.base.tplHelp;
+
+  @override
+  String get tplShipped => _m('tplShipped', const {}) ?? this.base.tplShipped;
+
+  @override
+  String get tplOwn => _m('tplOwn', const {}) ?? this.base.tplOwn;
+
+  @override
+  String tplOwnChanged(String date) =>
+      _m('tplOwnChanged', {'date': date}) ?? this.base.tplOwnChanged(date);
+
+  @override
+  String get tplEdit => _m('tplEdit', const {}) ?? this.base.tplEdit;
+
+  @override
+  String get tplIsOwn => _m('tplIsOwn', const {}) ?? this.base.tplIsOwn;
+
+  @override
+  String get tplIsOwnDirty => _m('tplIsOwnDirty', const {}) ?? this.base.tplIsOwnDirty;
+
+  @override
+  String get tplIsShipped => _m('tplIsShipped', const {}) ?? this.base.tplIsShipped;
+
+  @override
+  String get tplIsShippedDirty => _m('tplIsShippedDirty', const {}) ?? this.base.tplIsShippedDirty;
+
+  @override
+  String get tplSource => _m('tplSource', const {}) ?? this.base.tplSource;
+
+  @override
+  String get tplSave => _m('tplSave', const {}) ?? this.base.tplSave;
+
+  @override
+  String get tplSaved => _m('tplSaved', const {}) ?? this.base.tplSaved;
+
+  @override
+  String get tplChooseFile => _m('tplChooseFile', const {}) ?? this.base.tplChooseFile;
+
+  @override
+  String get tplDownload => _m('tplDownload', const {}) ?? this.base.tplDownload;
+
+  @override
+  String get tplUndo => _m('tplUndo', const {}) ?? this.base.tplUndo;
+
+  @override
+  String get tplReset => _m('tplReset', const {}) ?? this.base.tplReset;
+
+  @override
+  String get tplResetBody => _m('tplResetBody', const {}) ?? this.base.tplResetBody;
+
+  @override
+  String get tplResetConfirm => _m('tplResetConfirm', const {}) ?? this.base.tplResetConfirm;
+
+  @override
+  String get tplResetDone => _m('tplResetDone', const {}) ?? this.base.tplResetDone;
+
+  @override
+  String get tplDiscardTitle => _m('tplDiscardTitle', const {}) ?? this.base.tplDiscardTitle;
+
+  @override
+  String tplDiscardBody(String document) =>
+      _m('tplDiscardBody', {'document': document}) ?? this.base.tplDiscardBody(document);
+
+  @override
+  String get tplDiscard => _m('tplDiscard', const {}) ?? this.base.tplDiscard;
+
+  @override
+  String get tplKeep => _m('tplKeep', const {}) ?? this.base.tplKeep;
+
+  @override
+  String get tplEmpty => _m('tplEmpty', const {}) ?? this.base.tplEmpty;
+
+  @override
+  String get tplTooLarge => _m('tplTooLarge', const {}) ?? this.base.tplTooLarge;
+
+  @override
+  String get tplNotText => _m('tplNotText', const {}) ?? this.base.tplNotText;
+
+  @override
+  String get tplDocCustomerInvoice => _m('tplDocCustomerInvoice', const {}) ?? this.base.tplDocCustomerInvoice;
+
+  @override
+  String get tplDocDeliveryNote => _m('tplDocDeliveryNote', const {}) ?? this.base.tplDocDeliveryNote;
+
+  @override
+  String get tplDocOrderConfirmation => _m('tplDocOrderConfirmation', const {}) ?? this.base.tplDocOrderConfirmation;
+
+  @override
+  String get tplDocPriceList => _m('tplDocPriceList', const {}) ?? this.base.tplDocPriceList;
+
+  @override
+  String get tplDocProductionOrder => _m('tplDocProductionOrder', const {}) ?? this.base.tplDocProductionOrder;
+
+  @override
+  String get tplDocQuotation => _m('tplDocQuotation', const {}) ?? this.base.tplDocQuotation;
+
+  @override
+  String get tplDocReport => _m('tplDocReport', const {}) ?? this.base.tplDocReport;
+
+  @override
+  String get tplDocServiceReport => _m('tplDocServiceReport', const {}) ?? this.base.tplDocServiceReport;
+
+  @override
+  String get tplPreviewSaved => _m('tplPreviewSaved', const {}) ?? this.base.tplPreviewSaved;
+
+  @override
   String get loginErrInsecure => _m('loginErrInsecure', const {}) ?? this.base.loginErrInsecure;
 
   @override
@@ -15599,6 +15712,43 @@ const runtimeMessageKeys = <String>[
   'packKindBaselineType',
   'packKindMatchRule',
   'packKindZoneMarkups',
+  'packKindDocumentTemplate',
+  'adminTemplates',
+  'tplHelp',
+  'tplShipped',
+  'tplOwn',
+  'tplOwnChanged',
+  'tplEdit',
+  'tplIsOwn',
+  'tplIsOwnDirty',
+  'tplIsShipped',
+  'tplIsShippedDirty',
+  'tplSource',
+  'tplSave',
+  'tplSaved',
+  'tplChooseFile',
+  'tplDownload',
+  'tplUndo',
+  'tplReset',
+  'tplResetBody',
+  'tplResetConfirm',
+  'tplResetDone',
+  'tplDiscardTitle',
+  'tplDiscardBody',
+  'tplDiscard',
+  'tplKeep',
+  'tplEmpty',
+  'tplTooLarge',
+  'tplNotText',
+  'tplDocCustomerInvoice',
+  'tplDocDeliveryNote',
+  'tplDocOrderConfirmation',
+  'tplDocPriceList',
+  'tplDocProductionOrder',
+  'tplDocQuotation',
+  'tplDocReport',
+  'tplDocServiceReport',
+  'tplPreviewSaved',
   'loginErrInsecure',
   'portalSignOutNotForgotten',
   'portalSessionEnded',

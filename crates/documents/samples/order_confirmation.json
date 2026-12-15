@@ -1,0 +1,67 @@
+{
+  "language": "en",
+  "draft": false,
+  "number": "SO2026-00001",
+  "revision": 1,
+  "order_date": "15/03/2027",
+  "customer_reference": "PO-1001",
+  "quotation_number": "Q2026-00001",
+  "currency": "EUR",
+  "company": {
+    "name": "Sample Company BV",
+    "vat_number": "BE0123456749",
+    "street": "Factory Road 1",
+    "city_line": "1000 Sampletown",
+    "country_code": "BE",
+    "contact": "+32 000 00 00 00 · sales@example.com"
+  },
+  "customer": {
+    "name": "Sample Customer NV",
+    "vat_number": "BE0000000097",
+    "street": "Harbour Street 10",
+    "city_line": "2000 Exampleville",
+    "country_code": "BE",
+    "contact": ""
+  },
+  "lines": [
+    {
+      "code": "UNIT-100",
+      "description": "Process unit 100",
+      "quantity": "1",
+      "unit": "pcs",
+      "unit_price": "4.365,00",
+      "discount": "",
+      "net": false,
+      "vat_rate": "21 %",
+      "total": "4.365,00",
+      "customer_remark": "",
+      "image": "sample.png"
+    },
+    {
+      "code": "PUMP-05",
+      "description": "Pump 0.5 kW",
+      "quantity": "1",
+      "unit": "pcs",
+      "unit_price": "576,00",
+      "discount": "",
+      "net": false,
+      "vat_rate": "21 %",
+      "total": "576,00",
+      "customer_remark": "Delivered with a spare seal",
+      "image": null
+    }
+  ],
+  "show_vat": true,
+  "vat_regime": "domestic",
+  "vat_groups": [
+    {
+      "rate": "21 %",
+      "base": "4.941,00",
+      "vat": "1.037,61"
+    }
+  ],
+  "subtotal": "4.941,00",
+  "vat_total": "1.037,61",
+  "total": "5.978,61",
+  "iban": "BE68 5390 0754 7034"
+}

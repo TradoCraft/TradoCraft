@@ -12891,7 +12891,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get packHelp =>
-      'Ein Paket ist eine Datei Ihres Integrators mit Produktfamilien, Preiszonen und ihren Aufschlägen, Typen des Ist-Zustands, Attributen, Abgleichregeln, Importzuordnungen und Konfiguratoren. Wählen Sie die Datei, um zu sehen, was das Laden bewirken würde; gespeichert wird erst beim Laden. Das Laden legt Fehlendes an und aktualisiert Abweichendes. Was nicht im Paket steht, bleibt erhalten, mit einer Ausnahme: Für jede Preiszone, die das Paket unter den Aufschlägen aufführt, werden ihre Aufschläge ersetzt, Aufschläge, die das Paket für diese Zone nicht aufführt, werden also entfernt. Das Laden von Aufschlägen ändert keine Preise. Ein erneutes Laden desselben Pakets ändert nichts.';
+      'Ein Paket ist eine Datei Ihres Integrators mit Produktfamilien, Preiszonen und ihren Aufschlägen, Typen des Ist-Zustands, Attributen, Abgleichregeln, Importzuordnungen, Konfiguratoren und Dokumentvorlagen. Wählen Sie die Datei, um zu sehen, was das Laden bewirken würde; gespeichert wird erst beim Laden. Das Laden legt Fehlendes an und aktualisiert Abweichendes. Was nicht im Paket steht, bleibt erhalten, mit einer Ausnahme: Für jede Preiszone, die das Paket unter den Aufschlägen aufführt, werden ihre Aufschläge ersetzt, Aufschläge, die das Paket für diese Zone nicht aufführt, werden also entfernt. Das Laden von Aufschlägen ändert keine Preise. Ein erneutes Laden desselben Pakets ändert nichts.';
 
   @override
   String get packChoose => 'Paketdatei wählen';
@@ -12988,7 +12988,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get packExportHelp =>
-      'Schreibt die Konfiguration dieses Unternehmens in eine Paketdatei: alle Produktfamilien, Preiszonen mit ihren Aufschlägen, Typen des Ist-Zustands, Attribute, Abgleichregeln und gespeicherten Importzuordnungen sowie die aktive Revision jedes verwendeten Konfigurators. Bewahren Sie die Datei in einem Repository auf oder laden Sie sie in eine andere Installation. Ein erneutes Laden hier ändert nichts, es sei denn, ein Konfigurator in der Datei hat einen Entwurf: Dann wird das Laden abgelehnt, damit der Entwurf nicht überschrieben wird.';
+      'Schreibt die Konfiguration dieses Unternehmens in eine Paketdatei: alle Produktfamilien, Preiszonen mit ihren Aufschlägen, Typen des Ist-Zustands, Attribute, Abgleichregeln und gespeicherten Importzuordnungen die aktive Revision jedes verwendeten Konfigurators sowie die eigenen Dokumentvorlagen des Unternehmens. Bewahren Sie die Datei in einem Repository auf oder laden Sie sie in eine andere Installation. Ein erneutes Laden hier ändert nichts, es sei denn, ein Konfigurator in der Datei hat einen Entwurf: Dann wird das Laden abgelehnt, damit der Entwurf nicht überschrieben wird.';
 
   @override
   String get packExportCode => 'Code (Kleinbuchstaben, Ziffern, . _ -)';
@@ -13018,6 +13018,130 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get packKindZoneMarkups => 'Aufschläge der Preiszone';
+
+  @override
+  String get packKindDocumentTemplate => 'Dokumentvorlage';
+
+  @override
+  String get adminTemplates => 'Dokumentvorlagen';
+
+  @override
+  String get tplHelp =>
+      'Dokumente werden von Vorlagen in der Sprache Typst gestaltet. Dieses Unternehmen kann für jedes Dokument eine eigene Vorlage haben; die übrigen werden mit der Vorlage erstellt, die mit TradoCraft geliefert wird. Eine Vorlage wird beim Speichern nicht geprüft. Die Vorschau erstellt aus dem Text im Editor ein PDF mit Beispieldaten, bevor etwas gespeichert wird. Ein echtes Dokument kann Daten enthalten, die dem Beispiel fehlen; erstellen Sie deshalb nach dem Speichern auch eines. Schlägt es fehl, korrigieren Sie die Vorlage oder kehren Sie zur mitgelieferten zurück.';
+
+  @override
+  String get tplShipped => 'Mitgelieferte Vorlage';
+
+  @override
+  String get tplOwn => 'Eigene Vorlage';
+
+  @override
+  String tplOwnChanged(String date) {
+    return 'Eigene Vorlage, geändert am $date';
+  }
+
+  @override
+  String get tplEdit => 'Bearbeiten';
+
+  @override
+  String get tplIsOwn => 'Dies ist die eigene Vorlage des Unternehmens.';
+
+  @override
+  String get tplIsOwnDirty =>
+      'Die eigene Vorlage des Unternehmens, mit nicht gespeicherten Änderungen.';
+
+  @override
+  String get tplIsShipped =>
+      'Dies ist die mitgelieferte Vorlage. Ändern und speichern Sie sie, um dem Unternehmen eine eigene zu geben.';
+
+  @override
+  String get tplIsShippedDirty =>
+      'Die mitgelieferte Vorlage, mit nicht gespeicherten Änderungen.';
+
+  @override
+  String get tplSource => 'Typst-Quelltext';
+
+  @override
+  String get tplSave => 'Als Vorlage des Unternehmens speichern';
+
+  @override
+  String get tplSaved =>
+      'Gespeichert. Das nächste Dokument dieser Art wird mit dieser Vorlage erstellt: Erstellen Sie eines zur Kontrolle.';
+
+  @override
+  String get tplChooseFile => 'Aus einer Datei übernehmen (.typ)';
+
+  @override
+  String get tplDownload => 'Herunterladen';
+
+  @override
+  String get tplUndo => 'Änderungen verwerfen';
+
+  @override
+  String get tplReset => 'Wieder die mitgelieferte Vorlage verwenden';
+
+  @override
+  String get tplResetBody =>
+      'Die eigene Vorlage des Unternehmens wird entfernt und lässt sich von hier nicht zurückholen. Falls Sie sie noch brauchen könnten, laden Sie sie vorher herunter. Heruntergeladen wird der Text im Editor: Um die gespeicherte Vorlage zu sichern, verwerfen Sie vorher Ihre Änderungen, die damit verloren gehen.';
+
+  @override
+  String get tplResetConfirm => 'Eigene Vorlage entfernen';
+
+  @override
+  String get tplResetDone => 'Die mitgelieferte Vorlage wird wieder verwendet.';
+
+  @override
+  String get tplDiscardTitle => 'Änderungen verwerfen?';
+
+  @override
+  String tplDiscardBody(String document) {
+    return 'Ihre Änderungen an der Vorlage für $document sind nicht gespeichert.';
+  }
+
+  @override
+  String get tplDiscard => 'Änderungen verwerfen';
+
+  @override
+  String get tplKeep => 'Weiter bearbeiten';
+
+  @override
+  String get tplEmpty => 'Die Vorlage ist leer.';
+
+  @override
+  String get tplTooLarge =>
+      'Die Vorlage ist zu groß: Sie darf bis zu 256 KiB groß sein.';
+
+  @override
+  String get tplNotText =>
+      'Diese Datei ist kein reiner Text (UTF-8) und damit keine Typst-Vorlage.';
+
+  @override
+  String get tplDocCustomerInvoice => 'Kundenrechnung und Gutschrift';
+
+  @override
+  String get tplDocDeliveryNote => 'Lieferschein';
+
+  @override
+  String get tplDocOrderConfirmation => 'Auftragsbestätigung';
+
+  @override
+  String get tplDocPriceList => 'Preisliste';
+
+  @override
+  String get tplDocProductionOrder => 'Fertigungsauftrag';
+
+  @override
+  String get tplDocQuotation => 'Angebot';
+
+  @override
+  String get tplDocReport => 'Bericht';
+
+  @override
+  String get tplDocServiceReport => 'Serviceeinsatzbericht';
+
+  @override
+  String get tplPreviewSaved =>
+      'Vorschau gespeichert: ein PDF mit Beispieldaten. Es wurde nichts gespeichert.';
 
   @override
   String get loginErrInsecure =>

@@ -193,9 +193,11 @@ async fn production_order_pdf(
     let labels = document_labels(&mut *conn, user.company_id, &language).await?;
     drop(conn);
     let doc = document(&company, &po, &language);
-    let bytes =
-        tradocraft_documents::render_pdf(&state.documents, "production_order", &doc, &labels)
+    let templates =
+        tradocraft_documents::Templates::for_company(&state.db, &state.documents, user.company_id)
             .await?;
+    let bytes =
+        tradocraft_documents::render_pdf(&templates, "production_order", &doc, &labels).await?;
     Ok((
         [
             (header::CONTENT_TYPE, "application/pdf".to_string()),

@@ -12855,7 +12855,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get packHelp =>
-      'Un paquete es un archivo de su integrador con familias de productos, zonas de precios y sus márgenes, tipos de situación existente, atributos, reglas de coincidencia, asignaciones de importación y configuradores. Elija el archivo para ver qué haría la carga; no se guarda nada hasta que lo cargue. La carga crea lo que falta y actualiza lo que difiere. Lo que no está en el paquete se conserva, con una excepción: para cada zona de precios que el paquete incluye en los márgenes, sus márgenes se sustituyen, de modo que se eliminan los márgenes que el paquete no indica para esa zona. Cargar márgenes no cambia ningún precio. Cargar el mismo paquete de nuevo no cambia nada.';
+      'Un paquete es un archivo de su integrador con familias de productos, zonas de precios y sus márgenes, tipos de situación existente, atributos, reglas de coincidencia, asignaciones de importación, configuradores y plantillas de documentos. Elija el archivo para ver qué haría la carga; no se guarda nada hasta que lo cargue. La carga crea lo que falta y actualiza lo que difiere. Lo que no está en el paquete se conserva, con una excepción: para cada zona de precios que el paquete incluye en los márgenes, sus márgenes se sustituyen, de modo que se eliminan los márgenes que el paquete no indica para esa zona. Cargar márgenes no cambia ningún precio. Cargar el mismo paquete de nuevo no cambia nada.';
 
   @override
   String get packChoose => 'Elegir archivo de paquete';
@@ -12952,7 +12952,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get packExportHelp =>
-      'Escribe la configuración de esta empresa en un archivo de paquete: todas las familias de productos, zonas de precios con sus márgenes, tipos de situación existente, atributos, reglas de coincidencia y asignaciones de importación guardadas, y la revisión activa de cada configurador en uso. Guarde el archivo en un repositorio o cárguelo en otra instalación. Cargarlo aquí de nuevo no cambia nada, salvo que un configurador del archivo tenga un borrador: entonces la carga se rechaza para no sobrescribir el borrador.';
+      'Escribe la configuración de esta empresa en un archivo de paquete: todas las familias de productos, zonas de precios con sus márgenes, tipos de situación existente, atributos, reglas de coincidencia y asignaciones de importación guardadas, la revisión activa de cada configurador en uso y las plantillas de documentos propias de la empresa. Guarde el archivo en un repositorio o cárguelo en otra instalación. Cargarlo aquí de nuevo no cambia nada, salvo que un configurador del archivo tenga un borrador: entonces la carga se rechaza para no sobrescribir el borrador.';
 
   @override
   String get packExportCode => 'Código (minúsculas, dígitos, . _ -)';
@@ -12982,6 +12982,130 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get packKindZoneMarkups => 'Márgenes de la zona de precios';
+
+  @override
+  String get packKindDocumentTemplate => 'Plantilla de documento';
+
+  @override
+  String get adminTemplates => 'Plantillas de documentos';
+
+  @override
+  String get tplHelp =>
+      'Los documentos se componen con plantillas en el lenguaje Typst. Esta empresa puede tener su propia plantilla para cada documento; los demás se crean con la plantilla que viene con TradoCraft. Una plantilla no se comprueba al guardarla. La vista previa crea un PDF de lo que hay en el editor con datos de ejemplo, antes de guardar nada. Un documento real puede contener datos que el ejemplo no tiene, así que cree uno también después de guardar. Si falla, corrija la plantilla o vuelva a la suministrada.';
+
+  @override
+  String get tplShipped => 'Plantilla suministrada';
+
+  @override
+  String get tplOwn => 'Plantilla propia';
+
+  @override
+  String tplOwnChanged(String date) {
+    return 'Plantilla propia, modificada el $date';
+  }
+
+  @override
+  String get tplEdit => 'Editar';
+
+  @override
+  String get tplIsOwn => 'Esta es la plantilla propia de la empresa.';
+
+  @override
+  String get tplIsOwnDirty =>
+      'La plantilla propia de la empresa, con cambios sin guardar.';
+
+  @override
+  String get tplIsShipped =>
+      'Esta es la plantilla suministrada. Modifíquela y guarde para dar a la empresa la suya.';
+
+  @override
+  String get tplIsShippedDirty =>
+      'La plantilla suministrada, con cambios sin guardar.';
+
+  @override
+  String get tplSource => 'Código Typst';
+
+  @override
+  String get tplSave => 'Guardar como plantilla de la empresa';
+
+  @override
+  String get tplSaved =>
+      'Guardado. El próximo documento de este tipo se crea con esta plantilla: cree uno para comprobarla.';
+
+  @override
+  String get tplChooseFile => 'Tomar de un archivo (.typ)';
+
+  @override
+  String get tplDownload => 'Descargar';
+
+  @override
+  String get tplUndo => 'Deshacer cambios';
+
+  @override
+  String get tplReset => 'Volver a usar la plantilla suministrada';
+
+  @override
+  String get tplResetBody =>
+      'La plantilla propia de la empresa se elimina y no se puede recuperar desde aquí. Si puede volver a necesitarla, descárguela antes. Se descarga el texto del editor: para conservar la plantilla guardada, deshaga sus cambios antes de descargar, lo que los descarta.';
+
+  @override
+  String get tplResetConfirm => 'Eliminar plantilla propia';
+
+  @override
+  String get tplResetDone => 'Se vuelve a usar la plantilla suministrada.';
+
+  @override
+  String get tplDiscardTitle => '¿Descartar los cambios?';
+
+  @override
+  String tplDiscardBody(String document) {
+    return 'Sus cambios en la plantilla de $document no están guardados.';
+  }
+
+  @override
+  String get tplDiscard => 'Descartar cambios';
+
+  @override
+  String get tplKeep => 'Seguir editando';
+
+  @override
+  String get tplEmpty => 'La plantilla está vacía.';
+
+  @override
+  String get tplTooLarge =>
+      'La plantilla es demasiado grande: puede tener hasta 256 KiB.';
+
+  @override
+  String get tplNotText =>
+      'Este archivo no es texto sin formato (UTF-8), así que no es una plantilla Typst.';
+
+  @override
+  String get tplDocCustomerInvoice => 'Factura de cliente y nota de crédito';
+
+  @override
+  String get tplDocDeliveryNote => 'Albarán de entrega';
+
+  @override
+  String get tplDocOrderConfirmation => 'Confirmación de pedido';
+
+  @override
+  String get tplDocPriceList => 'Lista de precios';
+
+  @override
+  String get tplDocProductionOrder => 'Orden de producción';
+
+  @override
+  String get tplDocQuotation => 'Presupuesto';
+
+  @override
+  String get tplDocReport => 'Informe';
+
+  @override
+  String get tplDocServiceReport => 'Informe de servicio';
+
+  @override
+  String get tplPreviewSaved =>
+      'Vista previa guardada: un PDF con datos de ejemplo. No se ha guardado nada.';
 
   @override
   String get loginErrInsecure =>

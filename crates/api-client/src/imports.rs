@@ -397,6 +397,7 @@ pub enum PackItemKind {
     ZoneMarkups,
     ImportMapping,
     Configurator,
+    DocumentTemplate,
 }
 
 /// What a load did, or would do, with one item (`PackOutcome`).
@@ -447,6 +448,31 @@ pub struct LoadedPack {
     pub loaded_at: DateTime<Utc>,
 }
 
+/// One document template and whether the company has its own (`DocumentTemplateInfo`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DocumentTemplateInfo {
+    pub name: String,
+    pub custom: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub updated_at: Option<DateTime<Utc>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub updated_by: Option<Uuid>,
+}
+
+/// A document template with the source in use (`DocumentTemplate`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DocumentTemplate {
+    pub name: String,
+    pub custom: bool,
+    pub source: String,
+}
+
+/// The source to store as the company's own (`DocumentTemplateInput`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DocumentTemplateInput {
+    pub source: String,
+}
+
 #[derive(Serialize)]
 struct ExportPackQuery<'a> {
     code: &'a str,
@@ -454,6 +480,12 @@ struct ExportPackQuery<'a> {
     name: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     version: Option<&'a str>,
+}
+
+#[derive(Serialize)]
+struct PreviewQuery<'a> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    language: Option<&'a str>,
 }
 
 #[derive(Serialize)]
@@ -495,6 +527,51 @@ impl Client {
         dry_run: bool,
     ) -> Result<PackReport, ApiError> {
         self.post_json_with_query("/api/v1/packs/load", &DryRunQuery { dry_run }, pack)
+            .await
+    }
+
+    /// The document templates, each with whether the company has its own
+    /// (`GET /api/v1/document-templates`).
+    pub async fn list_document_templates(&self) -> Result<Vec<DocumentTemplateInfo>, ApiError> {
+        self.get_json("/api/v1/document-templates", &()).await
+    }
+
+    /// One template with the source in use: the company's own or the shipped file
+    /// (`GET /api/v1/document-templates/{name}`).
+    pub async fn get_document_template(&self, name: &str) -> Result<DocumentTemplate, ApiError> {
+        self.get_json(&format!("/api/v1/document-templates/{name}"), &())
+            .await
+    }
+
+    /// Stores a source as the company's own (`PUT /api/v1/document-templates/{name}`).
+    pub async fn put_document_template(
+        &self,
+        name: &str,
+        input: &DocumentTemplateInput,
+    ) -> Result<DocumentTemplate, ApiError> {
+        self.put_json(&format!("/api/v1/document-templates/{name}"), input)
+            .await
+    }
+
+    /// A PDF of a sample document made with a source that is not stored
+    /// (`POST /api/v1/document-templates/{name}/preview`).
+    pub async fn preview_document_template(
+        &self,
+        name: &str,
+        input: &DocumentTemplateInput,
+        language: Option<&str>,
+    ) -> Result<Vec<u8>, ApiError> {
+        self.post_json_bytes_with_query(
+            &format!("/api/v1/document-templates/{name}/preview"),
+            &PreviewQuery { language },
+            input,
+        )
+        .await
+    }
+
+    /// Gives the company's own source up (`DELETE /api/v1/document-templates/{name}`).
+    pub async fn delete_document_template(&self, name: &str) -> Result<(), ApiError> {
+        self.delete_empty(&format!("/api/v1/document-templates/{name}"))
             .await
     }
 

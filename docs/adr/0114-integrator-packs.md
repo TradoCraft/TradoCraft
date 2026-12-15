@@ -157,4 +157,5 @@ integrator's configuration; it has to offer one way to load it.
 1. Machine sign-in for external tools. Decided in
    [ADR 0115](0115-service-accounts-and-access-keys.md): a pack is loaded with the access key of a
    service account that has the permissions above.
-2. Still more kinds of items in a pack. Document templates are the next candidate.
+2. Still more kinds of items in a pack. Document templates followed in
+   [ADR 0116](0116-company-document-templates.md) as the section `document_templates`.

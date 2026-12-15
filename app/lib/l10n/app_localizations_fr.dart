@@ -12878,7 +12878,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get packHelp =>
-      'Un pack est un fichier de votre intégrateur contenant des familles de produits, des zones de prix et leurs majorations, des types d\'existant, des attributs, des règles de correspondance, des correspondances d\'import et des configurateurs. Choisissez le fichier pour voir ce que ferait le chargement ; rien n\'est enregistré avant le chargement. Le chargement crée ce qui manque et met à jour ce qui diffère. Ce qui n\'est pas dans le pack est conservé, à une exception près : pour chaque zone de prix que le pack mentionne dans les majorations, ses majorations sont remplacées, donc les majorations que le pack n\'indique pas pour cette zone sont supprimées. Le chargement des majorations ne change aucun prix. Recharger le même pack ne change rien.';
+      'Un pack est un fichier de votre intégrateur contenant des familles de produits, des zones de prix et leurs majorations, des types d\'existant, des attributs, des règles de correspondance, des correspondances d\'import, des configurateurs et des modèles de documents. Choisissez le fichier pour voir ce que ferait le chargement ; rien n\'est enregistré avant le chargement. Le chargement crée ce qui manque et met à jour ce qui diffère. Ce qui n\'est pas dans le pack est conservé, à une exception près : pour chaque zone de prix que le pack mentionne dans les majorations, ses majorations sont remplacées, donc les majorations que le pack n\'indique pas pour cette zone sont supprimées. Le chargement des majorations ne change aucun prix. Recharger le même pack ne change rien.';
 
   @override
   String get packChoose => 'Choisir le fichier du pack';
@@ -12975,7 +12975,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get packExportHelp =>
-      'Écrit la configuration de cette société dans un fichier de pack : toutes les familles de produits, les zones de prix avec leurs majorations, les types d\'existant, les attributs, les règles de correspondance et les correspondances d\'import enregistrées, ainsi que la révision active de chaque configurateur utilisé. Conservez le fichier dans un dépôt ou chargez-le dans une autre installation. Le recharger ici ne change rien, sauf si un configurateur du fichier a un brouillon : le chargement est alors refusé, pour ne pas écraser le brouillon.';
+      'Écrit la configuration de cette société dans un fichier de pack : toutes les familles de produits, les zones de prix avec leurs majorations, les types d\'existant, les attributs, les règles de correspondance et les correspondances d\'import enregistrées, la révision active de chaque configurateur utilisé, ainsi que les modèles de documents propres à la société. Conservez le fichier dans un dépôt ou chargez-le dans une autre installation. Le recharger ici ne change rien, sauf si un configurateur du fichier a un brouillon : le chargement est alors refusé, pour ne pas écraser le brouillon.';
 
   @override
   String get packExportCode => 'Code (minuscules, chiffres, . _ -)';
@@ -13005,6 +13005,130 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get packKindZoneMarkups => 'Majorations de la zone de prix';
+
+  @override
+  String get packKindDocumentTemplate => 'Modèle de document';
+
+  @override
+  String get adminTemplates => 'Modèles de documents';
+
+  @override
+  String get tplHelp =>
+      'Les documents sont mis en page par des modèles écrits en Typst. Cette société peut avoir son propre modèle pour chaque document ; les autres sont créés avec le modèle fourni avec TradoCraft. Un modèle n\'est pas vérifié à l\'enregistrement. L\'aperçu crée un PDF du contenu de l\'éditeur avec des données d\'exemple, avant tout enregistrement. Un vrai document peut contenir des données absentes de l\'exemple : créez-en un aussi après l\'enregistrement. En cas d\'échec, corrigez le modèle ou revenez au modèle fourni.';
+
+  @override
+  String get tplShipped => 'Modèle fourni';
+
+  @override
+  String get tplOwn => 'Modèle propre';
+
+  @override
+  String tplOwnChanged(String date) {
+    return 'Modèle propre, modifié le $date';
+  }
+
+  @override
+  String get tplEdit => 'Modifier';
+
+  @override
+  String get tplIsOwn => 'Ceci est le modèle propre à la société.';
+
+  @override
+  String get tplIsOwnDirty =>
+      'Le modèle propre à la société, avec des modifications non enregistrées.';
+
+  @override
+  String get tplIsShipped =>
+      'Ceci est le modèle fourni. Modifiez-le et enregistrez pour donner à la société le sien.';
+
+  @override
+  String get tplIsShippedDirty =>
+      'Le modèle fourni, avec des modifications non enregistrées.';
+
+  @override
+  String get tplSource => 'Source Typst';
+
+  @override
+  String get tplSave => 'Enregistrer comme modèle de la société';
+
+  @override
+  String get tplSaved =>
+      'Enregistré. Le prochain document de ce type est créé avec ce modèle : créez-en un pour le vérifier.';
+
+  @override
+  String get tplChooseFile => 'Reprendre depuis un fichier (.typ)';
+
+  @override
+  String get tplDownload => 'Télécharger';
+
+  @override
+  String get tplUndo => 'Annuler les modifications';
+
+  @override
+  String get tplReset => 'Utiliser de nouveau le modèle fourni';
+
+  @override
+  String get tplResetBody =>
+      'Le modèle propre à la société est supprimé et ne peut pas être récupéré d\'ici. Si vous pouvez encore en avoir besoin, téléchargez-le d\'abord. Le téléchargement prend le texte de l\'éditeur : pour conserver le modèle enregistré, annulez vos modifications avant de télécharger, ce qui les abandonne.';
+
+  @override
+  String get tplResetConfirm => 'Supprimer le modèle propre';
+
+  @override
+  String get tplResetDone => 'Le modèle fourni est de nouveau utilisé.';
+
+  @override
+  String get tplDiscardTitle => 'Abandonner les modifications ?';
+
+  @override
+  String tplDiscardBody(String document) {
+    return 'Vos modifications du modèle de $document ne sont pas enregistrées.';
+  }
+
+  @override
+  String get tplDiscard => 'Abandonner les modifications';
+
+  @override
+  String get tplKeep => 'Continuer la modification';
+
+  @override
+  String get tplEmpty => 'Le modèle est vide.';
+
+  @override
+  String get tplTooLarge =>
+      'Le modèle est trop volumineux : il peut faire jusqu\'à 256 Kio.';
+
+  @override
+  String get tplNotText =>
+      'Ce fichier n\'est pas du texte brut (UTF-8), ce n\'est donc pas un modèle Typst.';
+
+  @override
+  String get tplDocCustomerInvoice => 'Facture client et note de crédit';
+
+  @override
+  String get tplDocDeliveryNote => 'Bon de livraison';
+
+  @override
+  String get tplDocOrderConfirmation => 'Confirmation de commande';
+
+  @override
+  String get tplDocPriceList => 'Liste de prix';
+
+  @override
+  String get tplDocProductionOrder => 'Ordre de fabrication';
+
+  @override
+  String get tplDocQuotation => 'Devis';
+
+  @override
+  String get tplDocReport => 'Rapport';
+
+  @override
+  String get tplDocServiceReport => 'Rapport d\'intervention';
+
+  @override
+  String get tplPreviewSaved =>
+      'Aperçu enregistré : un PDF avec des données d\'exemple. Rien n\'a été enregistré.';
 
   @override
   String get loginErrInsecure =>
