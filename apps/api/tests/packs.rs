@@ -234,6 +234,47 @@ async fn one_refused_item_stops_the_load(db: PgPool) {
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_refused_item_leaves_no_trace_of_the_valid_ones(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let count = |sql: &'static str| {
+        let db = db.clone();
+        async move {
+            sqlx::query_scalar::<_, i64>(sql)
+                .fetch_one(&db)
+                .await
+                .unwrap()
+        }
+    };
+    let audit_before = count("SELECT count(*) FROM audit.events").await;
+    // Every section is valid; one extra family is not.
+    let mut bad = pack("1", "Shaft", 8);
+    bad["product_families"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({ "code": "ACME-EMPTY", "name": "" }));
+    let (status, body) = post(&app, ADMIN, "/packs/load", bad).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert!(body.to_string().contains("1 problem(s)"), "{body}");
+    for sql in [
+        "SELECT count(*) FROM products.product_families WHERE code LIKE 'ACME-%'",
+        "SELECT count(*) FROM products.attribute_definitions WHERE key LIKE 'acme_%'",
+        "SELECT count(*) FROM core.import_mappings WHERE name = 'Acme catalogue'",
+        "SELECT count(*) FROM configurator.models WHERE code = 'ACME-FRAME'",
+    ] {
+        assert_eq!(count(sql).await, 0, "{sql}");
+    }
+    assert_eq!(
+        count("SELECT count(*) FROM audit.events").await,
+        audit_before
+    );
+
+    // The corrected pack loads in full.
+    let (status, body) = post(&app, ADMIN, "/packs/load", pack("1", "Shaft", 8)).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["created"], 5, "{body}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn a_pack_respects_drafts_headers_and_permissions(db: PgPool) {
     let app = setup(db).await;
     let (status, body) = post(&app, SALES, "/packs/load", pack("1", "Shaft", 8)).await;
@@ -268,6 +309,10 @@ async fn a_pack_respects_drafts_headers_and_permissions(db: PgPool) {
     let (status, body) = post(&app, ADMIN, "/configurator/models/import", draft).await;
     assert_eq!(status, StatusCode::CREATED, "{body}");
     let (status, body) = post(&app, ADMIN, "/packs/load", pack("2", "Shaft", 12)).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert!(body.to_string().contains("draft"), "{body}");
+    // Also when the pack would change nothing.
+    let (status, body) = post(&app, ADMIN, "/packs/load", pack("1", "Shaft", 8)).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
     assert!(body.to_string().contains("draft"), "{body}");
     assert_eq!(get(&app, "/packs").await[0]["version"], "1");

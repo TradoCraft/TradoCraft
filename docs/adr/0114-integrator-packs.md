@@ -19,7 +19,7 @@ integrator's configuration; it has to offer one way to load it.
    `product_families`, `attribute_definitions`, `import_mappings` and `configurators` (exports
    in the format `tradocraft.configurator`, so a file exported from the builder goes in
    unchanged). Unknown sections are refused, so a misspelt name is not silently skipped. A
-   section takes at most 500 items.
+   section takes at most 500 items, and the document at most 50 MiB (413 above).
 
    ```json
    {
