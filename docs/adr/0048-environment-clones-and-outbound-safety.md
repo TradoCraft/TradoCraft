@@ -51,7 +51,8 @@ Peppol calls or other HTTP callbacks yet; a new outbound integration must be gat
 
 *Scrub.* `scripts/envctl.d/scrub_credentials.sql` is always applied to a clone: it deletes portal
 login links and sessions and CSAT survey links, clears `core.users.oidc_subject` (the next OIDC
-sign-in binds by e-mail again) and cancels system mail and ticket replies that were still queued.
+sign-in binds by e-mail again), revokes every access key of a service account (ADR 0115; new
+keys are issued in the clone) and cancels system mail and ticket replies that were still queued.
 Mailbox and SMTP passwords are not in the database (they are worker environment variables), so
 they cannot leak into a clone. With `--anonymize`, `scripts/envctl.d/anonymize.sql` also replaces
 e-mail addresses and phone numbers of customers, suppliers, the company, contacts and ticket mail

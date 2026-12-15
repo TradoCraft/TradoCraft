@@ -15,6 +15,11 @@ DELETE FROM helpdesk.csat_surveys;
 -- Identity-provider bindings: the first OIDC sign-in binds again by e-mail address.
 UPDATE core.users SET oidc_subject = NULL;
 
+-- Access keys of service accounts (ADR 0115) are live credentials: a tool that holds one must not
+-- be able to sign in to the clone with it. Revoked rather than deleted, so the clone still shows
+-- which keys existed; an administrator issues new keys for the test environment.
+UPDATE core.access_keys SET revoked_at = now() WHERE revoked_at IS NULL;
+
 -- Mail that was still waiting to be sent in live must never be sent from the clone.
 UPDATE core.mail_outbox
    SET delivery = 'failed', delivery_error = 'cancelled: environment clone'

@@ -250,6 +250,16 @@ fn admin(user: &CurrentUser) -> AppResult<()> {
     user.require(Permission::ImportsAdmin)
 }
 
+/// The keys of the entities whose runs the caller may see: a run shows the rows and errors of
+/// its entity, so it needs that entity's read permission, not only the import screen's.
+fn readable_entities(user: &CurrentUser) -> Vec<String> {
+    registry::entities()
+        .into_iter()
+        .filter(|e| user.can(e.read_permission()))
+        .map(|e| e.describe().key.clone())
+        .collect()
+}
+
 fn messages(errors: &[RowError]) -> String {
     errors
         .iter()
@@ -344,6 +354,16 @@ fn select_job(with_errors: bool) -> String {
         "'[]'::jsonb".to_string()
     };
     SELECT_JOB.replace("{errors}", &errors)
+}
+
+/// A run the caller may see (see [`readable_entities`]); any other is not found.
+async fn visible_job(db: &PgPool, user: &CurrentUser, id: Uuid) -> AppResult<ImportJob> {
+    let job = fetch_job(db, user.company_id, id).await?;
+    if readable_entities(user).contains(&job.entity) {
+        Ok(job)
+    } else {
+        Err(AppError::NotFound("import job"))
+    }
 }
 
 async fn fetch_job(db: &PgPool, company_id: Uuid, id: Uuid) -> AppResult<ImportJob> {
@@ -933,7 +953,7 @@ async fn create_job(
     Ok((status, Json(fetch_job(&state.db, company_id, id).await?)))
 }
 
-/// The runs of the company, newest first.
+/// The runs of the company, newest first: those of the entities the caller may read.
 #[utoipa::path(get, path = "/imports/jobs", tag = "imports", operation_id = "list_import_jobs",
     params(JobListParams),
     responses((status = 200, body = ImportJobPage), (status = 403, body = ErrorBody),
@@ -950,8 +970,10 @@ async fn list_jobs(
     {
         return Err(AppError::Validation(format!("unknown status '{s}'")));
     }
+    let entities = readable_entities(&user);
     let items = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "{} WHERE j.company_id = $1 AND ($2::text IS NULL OR j.status = $2)
+           AND j.entity = ANY($5)
          ORDER BY j.created_at DESC, j.id DESC LIMIT $3 OFFSET $4",
         select_job(false)
     )))
@@ -959,13 +981,16 @@ async fn list_jobs(
     .bind(status)
     .bind(p.limit.unwrap_or(50).clamp(1, 200))
     .bind(p.offset.unwrap_or(0).max(0))
+    .bind(&entities)
     .fetch_all(&state.db)
     .await?;
     let total = sqlx::query_scalar(
-        "SELECT count(*) FROM core.import_jobs WHERE company_id = $1 AND ($2::text IS NULL OR status = $2)",
+        "SELECT count(*) FROM core.import_jobs
+         WHERE company_id = $1 AND ($2::text IS NULL OR status = $2) AND entity = ANY($3)",
     )
     .bind(user.company_id)
     .bind(status)
+    .bind(&entities)
     .fetch_one(&state.db)
     .await?;
     Ok(Json(ImportJobPage { items, total }))
@@ -982,7 +1007,7 @@ async fn get_job(
     Path(id): Path<Uuid>,
 ) -> AppResult<Json<ImportJob>> {
     admin(&user)?;
-    Ok(Json(fetch_job(&state.db, user.company_id, id).await?))
+    Ok(Json(visible_job(&state.db, &user, id).await?))
 }
 
 /// The errors of a run as CSV (`row`, `column`, `message`).
@@ -996,6 +1021,7 @@ async fn job_errors(
     Path(id): Path<Uuid>,
 ) -> AppResult<(HeaderMap, String)> {
     admin(&user)?;
+    visible_job(&state.db, &user, id).await?;
     let stored: Option<sqlx::types::Json<Vec<StoredError>>> =
         sqlx::query_scalar("SELECT errors FROM core.import_jobs WHERE id = $1 AND company_id = $2")
             .bind(id)
@@ -1027,6 +1053,10 @@ async fn cancel_job(
     Path(id): Path<Uuid>,
 ) -> AppResult<Json<ImportJob>> {
     admin(&user)?;
+    let job = visible_job(&state.db, &user, id).await?;
+    if let Some(entity) = registry::entity(&job.entity) {
+        user.require(entity.write_permission())?;
+    }
     let done = sqlx::query(
         "UPDATE core.import_jobs SET status = 'cancelled', finished_at = now()
          WHERE id = $1 AND company_id = $2 AND status = 'queued'",

@@ -40,6 +40,9 @@ installation should be able to give a tool access by itself.
    have up to five valid keys, so a key is replaced without downtime: create the next one,
    switch the tool over, revoke the old one. `last_used_at` (to the minute) shows whether a key
    is still in use. Unknown, revoked and expired keys answer 401; a deactivated account 403.
+   An event stream (`/events/records`) opened with a key checks the key again before each
+   event and ends once the key is revoked or has expired. A clone of the database revokes
+   every key it copies (ADR 0048).
 
 5. **Roles as for a person, minus the keys to the house.** An administrator gives the account
    any of the existing roles. Two are made for machines: `integration` (ADR 0033) pushes in
@@ -49,7 +52,9 @@ installation should be able to give a tool access by itself.
    (ADR 0114), to import the product catalogue, and to install a configurator that reads
    purchase prices (ADR 0112), and nothing of customers, documents, stock or the
    administration. `prices.write` came with price zones and their markups in packs; it also
-   lets the account change price lists, which is the same kind of master data. Whatever the
+   lets the account change price lists, which is the same kind of master data. The history of
+   imports shows a run only to those who may read its entity, so the deployer sees the runs of
+   the product catalogue and not, say, of customers. Whatever the
    roles, `admin` included, a request signed in with an access key never has `users.admin` or
    `identity.admin`: a machine cannot create users, service accounts or keys, change roles, or
    change who may sign in. A leaked key therefore cannot be turned into a lasting one. The

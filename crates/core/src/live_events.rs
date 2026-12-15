@@ -10,6 +10,7 @@ use std::task::{Context, Poll};
 use std::time::Duration;
 
 use axum::extract::{Query, State};
+use axum::http::HeaderMap;
 use axum::response::sse::{Event, KeepAlive, Sse};
 use chrono::{DateTime, Utc};
 use futures_core::Stream;
@@ -172,9 +173,12 @@ impl Stream for SseStream {
 async fn stream_record_events(
     State(state): State<AppState>,
     user: CurrentUser,
+    headers: HeaderMap,
     Query(query): Query<RecordEventsQuery>,
 ) -> AppResult<Sse<impl Stream<Item = Result<Event, Infallible>>>> {
     user.require(permission_for(&query.entity_type)?)?;
+    // A service account's stream ends with its key (ADR 0115), not only with its membership.
+    let access_key = crate::auth::request_access_key(&headers);
 
     let company_id = user.company_id;
     let entity_type = query.entity_type;
@@ -208,6 +212,14 @@ async fn stream_record_events(
                 member = CurrentUser::for_member(&state.db, user.user_id, company_id) => member,
             };
             let Ok(member) = member else { break };
+            if let Some(key) = &access_key
+                && !matches!(
+                    crate::auth::access_key_valid(&state.db, company_id, key).await,
+                    Ok(true)
+                )
+            {
+                break;
+            }
             if member
                 .require(permission_for(&entity_type).expect("validated selector"))
                 .is_err()
