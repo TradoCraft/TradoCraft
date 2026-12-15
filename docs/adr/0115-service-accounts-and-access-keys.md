@@ -47,10 +47,12 @@ installation should be able to give a tool access by itself.
 5. **Roles as for a person, minus the keys to the house.** An administrator gives the account
    any of the existing roles. Two are made for machines: `integration` (ADR 0033) pushes in
    configured quotations, and `deployer` brings an installation's configuration in. The deployer
-   has `imports.admin`, `products.read`, `products.write`, `configurator.design`,
-   `configurator.use` and `purchasing.read`: enough to load a pack (ADR 0114), to import the
-   product catalogue, and to install a configurator that reads purchase prices (ADR 0112), and
-   nothing of customers, documents, stock, sales prices or the administration. The history of
+   has `imports.admin`, `products.read`, `products.write`, `prices.write`,
+   `configurator.design`, `configurator.use` and `purchasing.read`: enough to load a pack
+   (ADR 0114), to import the product catalogue, and to install a configurator that reads
+   purchase prices (ADR 0112), and nothing of customers, documents, stock or the
+   administration. `prices.write` came with price zones and their markups in packs; it also
+   lets the account change price lists, which is the same kind of master data. The history of
    imports shows a run only to those who may read its entity, so the deployer sees the runs of
    the product catalogue and not, say, of customers. Whatever the
    roles, `admin` included, a request signed in with an access key never has `users.admin` or

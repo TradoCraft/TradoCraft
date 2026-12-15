@@ -12851,6 +12851,139 @@ class AppLocalizationsEs extends AppLocalizations {
   String get saKeyNeverUsed => 'nunca usada';
 
   @override
+  String get adminPacks => 'Paquetes';
+
+  @override
+  String get packHelp =>
+      'Un paquete es un archivo de su integrador con familias de productos, zonas de precios y sus márgenes, tipos de situación existente, atributos, reglas de coincidencia, asignaciones de importación y configuradores. Elija el archivo para ver qué haría la carga; no se guarda nada hasta que lo cargue. La carga crea lo que falta y actualiza lo que difiere. Lo que no está en el paquete se conserva, con una excepción: para cada zona de precios que el paquete incluye en los márgenes, sus márgenes se sustituyen, de modo que se eliminan los márgenes que el paquete no indica para esa zona. Cargar márgenes no cambia ningún precio. Cargar el mismo paquete de nuevo no cambia nada.';
+
+  @override
+  String get packChoose => 'Elegir archivo de paquete';
+
+  @override
+  String get packChooseOther => 'Elegir otro archivo de paquete';
+
+  @override
+  String get packNotJson => 'Este archivo no es un documento JSON.';
+
+  @override
+  String get packNotObject =>
+      'Este archivo no es un paquete: debe contener un objeto JSON.';
+
+  @override
+  String get packTooLarge =>
+      'El archivo es demasiado grande: un paquete puede tener hasta 50 MiB.';
+
+  @override
+  String packSubtitle(String code, String version, String file) {
+    return '$code · versión $version · $file';
+  }
+
+  @override
+  String get packCanLoad =>
+      'El paquete se puede cargar. Aún no se ha guardado nada.';
+
+  @override
+  String get packInPlace =>
+      'Todo lo que contiene este paquete ya está en su sitio. Cargarlo no cambia nada.';
+
+  @override
+  String get packHasProblems =>
+      'El paquete tiene problemas y no se puede cargar. No se ha guardado nada.';
+
+  @override
+  String get packWasLoaded => 'El paquete se ha cargado.';
+
+  @override
+  String packCounts(int created, int updated, int unchanged, int errors) {
+    return 'Nuevos: $created · Modificados: $updated · Sin cambios: $unchanged · Problemas: $errors';
+  }
+
+  @override
+  String packUnchangedHidden(int count) {
+    return 'Los elementos sin cambios no se muestran ($count).';
+  }
+
+  @override
+  String get packLoad => 'Cargar paquete';
+
+  @override
+  String get packKindFamily => 'Familia de productos';
+
+  @override
+  String get packKindAttribute => 'Atributo';
+
+  @override
+  String get packKindMapping => 'Asignación de importación';
+
+  @override
+  String get packKindConfigurator => 'Configurador';
+
+  @override
+  String get packOutcomeCreated => 'Nuevo';
+
+  @override
+  String get packOutcomeUpdated => 'Modificado';
+
+  @override
+  String get packOutcomeUnchanged => 'Sin cambios';
+
+  @override
+  String get packOutcomeError => 'Problema';
+
+  @override
+  String get packLoadedTitle => 'Paquetes cargados';
+
+  @override
+  String get packNoneLoaded => 'Aún no se ha cargado ningún paquete.';
+
+  @override
+  String packLoadedLine(String code, String version, String date) {
+    return '$code · versión $version · cargado el $date';
+  }
+
+  @override
+  String packLastLoad(int created, int updated, int unchanged) {
+    return 'Última carga: $created nuevos, $updated modificados, $unchanged sin cambios';
+  }
+
+  @override
+  String get packExportTitle => 'Exportar como paquete';
+
+  @override
+  String get packExportHelp =>
+      'Escribe la configuración de esta empresa en un archivo de paquete: todas las familias de productos, zonas de precios con sus márgenes, tipos de situación existente, atributos, reglas de coincidencia y asignaciones de importación guardadas, y la revisión activa de cada configurador en uso. Guarde el archivo en un repositorio o cárguelo en otra instalación. Cargarlo aquí de nuevo no cambia nada, salvo que un configurador del archivo tenga un borrador: entonces la carga se rechaza para no sobrescribir el borrador.';
+
+  @override
+  String get packExportCode => 'Código (minúsculas, dígitos, . _ -)';
+
+  @override
+  String get packExportName => 'Nombre (vacío: el código)';
+
+  @override
+  String get packExportVersion => 'Versión (vacío: la fecha de hoy)';
+
+  @override
+  String get packExport => 'Exportar';
+
+  @override
+  String packExportSaved(String file) {
+    return 'Guardado como $file';
+  }
+
+  @override
+  String get packKindZone => 'Zona de precios';
+
+  @override
+  String get packKindBaselineType => 'Tipo de situación existente';
+
+  @override
+  String get packKindMatchRule => 'Regla de coincidencia';
+
+  @override
+  String get packKindZoneMarkups => 'Márgenes de la zona de precios';
+
+  @override
   String get loginErrInsecure =>
       'Un token de acceso no se envía por una conexión sin cifrar a otro equipo. Use una dirección https:// (http simple solo se permite para localhost).';
 

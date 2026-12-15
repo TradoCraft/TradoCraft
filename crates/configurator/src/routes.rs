@@ -458,6 +458,45 @@ async fn import_model(
     Ok((StatusCode::CREATED, Json(r.into_api())))
 }
 
+/// The active revision of every configurator in use as an export, by code, for exporting an
+/// installation as a pack (ADR 0114). A configurator without an active revision, or one that is
+/// switched off, is left out: a pack installs active revisions and cannot say "off". A
+/// definition that reads purchase prices needs `purchasing.read`, as it does when it is loaded.
+pub async fn active_exports(
+    conn: &mut sqlx::PgConnection,
+    user: &CurrentUser,
+) -> AppResult<Vec<ModelExport>> {
+    user.require(Permission::ConfiguratorDesign)?;
+    let rows: Vec<(String, String, String, serde_json::Value, serde_json::Value)> = sqlx::query_as(
+        "SELECT m.code, m.name, m.description, m.translations, r.definition
+         FROM configurator.models m
+         JOIN configurator.model_revisions r ON r.model_id = m.id AND r.status = 'active'
+         WHERE m.company_id = $1 AND m.active
+         ORDER BY m.code",
+    )
+    .bind(user.company_id)
+    .fetch_all(conn)
+    .await?;
+    let mut exports = Vec::with_capacity(rows.len());
+    for (code, name, description, translations, definition) in rows {
+        if let Ok(def) = definition::from_json(&definition) {
+            require_catalog_access(user, &def)?;
+        }
+        exports.push(ModelExport {
+            format: EXPORT_FORMAT.into(),
+            format_version: 1,
+            model: store::ExportedModel {
+                code,
+                name,
+                description,
+                translations,
+            },
+            definition,
+        });
+    }
+    Ok(exports)
+}
+
 /// Installs an export as the active revision of its configurator, for the pack loader
 /// (ADR 0114): a new configurator is created and activated; an existing one gets the name,
 /// description and translations of the export and, when its active definition differs, a new

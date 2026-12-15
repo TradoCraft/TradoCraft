@@ -22518,6 +22518,234 @@ abstract class AppLocalizations {
   /// **'never used'**
   String get saKeyNeverUsed;
 
+  /// No description provided for @adminPacks.
+  ///
+  /// In en, this message translates to:
+  /// **'Packs'**
+  String get adminPacks;
+
+  /// No description provided for @packHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A pack is one file from your integrator with product families, price zones and their markups, baseline types, attributes, match rules, import mappings and configurators. Choose the file to see what loading it would do; nothing is stored until you load it. A load creates what is missing and updates what differs. Items that are not in the pack are kept, with one exception: for each price zone listed under markups in the pack, its markups are replaced, so markups the pack does not list for that zone are removed. Loading markups does not change any prices. Loading the same pack again changes nothing.'**
+  String get packHelp;
+
+  /// No description provided for @packChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose pack file'**
+  String get packChoose;
+
+  /// No description provided for @packChooseOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another pack file'**
+  String get packChooseOther;
+
+  /// No description provided for @packNotJson.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a JSON document.'**
+  String get packNotJson;
+
+  /// No description provided for @packNotObject.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a pack: it must hold one JSON object.'**
+  String get packNotObject;
+
+  /// No description provided for @packTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is too large: a pack can be up to 50 MiB.'**
+  String get packTooLarge;
+
+  /// No description provided for @packSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{code} · version {version} · {file}'**
+  String packSubtitle(String code, String version, String file);
+
+  /// No description provided for @packCanLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'The pack can be loaded. Nothing is stored yet.'**
+  String get packCanLoad;
+
+  /// No description provided for @packInPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything in this pack is already in place. Loading it changes nothing.'**
+  String get packInPlace;
+
+  /// No description provided for @packHasProblems.
+  ///
+  /// In en, this message translates to:
+  /// **'The pack has problems and cannot be loaded. Nothing was stored.'**
+  String get packHasProblems;
+
+  /// No description provided for @packWasLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'The pack was loaded.'**
+  String get packWasLoaded;
+
+  /// No description provided for @packCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'New: {created} · Changed: {updated} · Unchanged: {unchanged} · Problems: {errors}'**
+  String packCounts(int created, int updated, int unchanged, int errors);
+
+  /// No description provided for @packUnchangedHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Unchanged items are not listed ({count}).'**
+  String packUnchangedHidden(int count);
+
+  /// No description provided for @packLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Load pack'**
+  String get packLoad;
+
+  /// No description provided for @packKindFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Product family'**
+  String get packKindFamily;
+
+  /// No description provided for @packKindAttribute.
+  ///
+  /// In en, this message translates to:
+  /// **'Attribute'**
+  String get packKindAttribute;
+
+  /// No description provided for @packKindMapping.
+  ///
+  /// In en, this message translates to:
+  /// **'Import mapping'**
+  String get packKindMapping;
+
+  /// No description provided for @packKindConfigurator.
+  ///
+  /// In en, this message translates to:
+  /// **'Configurator'**
+  String get packKindConfigurator;
+
+  /// No description provided for @packOutcomeCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get packOutcomeCreated;
+
+  /// No description provided for @packOutcomeUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed'**
+  String get packOutcomeUpdated;
+
+  /// No description provided for @packOutcomeUnchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Unchanged'**
+  String get packOutcomeUnchanged;
+
+  /// No description provided for @packOutcomeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Problem'**
+  String get packOutcomeError;
+
+  /// No description provided for @packLoadedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded packs'**
+  String get packLoadedTitle;
+
+  /// No description provided for @packNoneLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'No pack has been loaded yet.'**
+  String get packNoneLoaded;
+
+  /// No description provided for @packLoadedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{code} · version {version} · loaded {date}'**
+  String packLoadedLine(String code, String version, String date);
+
+  /// No description provided for @packLastLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Last load: {created} new, {updated} changed, {unchanged} unchanged'**
+  String packLastLoad(int created, int updated, int unchanged);
+
+  /// No description provided for @packExportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export as a pack'**
+  String get packExportTitle;
+
+  /// No description provided for @packExportHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Writes the configuration of this company to a pack file: every product family, price zone with its markups, baseline type, attribute, match rule and saved import mapping, and the active revision of every configurator in use. Keep the file in a repository or load it into another installation. Loading it back here changes nothing, unless a configurator in the file has a draft revision: then the load is refused, so the draft is not overwritten.'**
+  String get packExportHelp;
+
+  /// No description provided for @packExportCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code (lowercase letters, digits, . _ -)'**
+  String get packExportCode;
+
+  /// No description provided for @packExportName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (the code when empty)'**
+  String get packExportName;
+
+  /// No description provided for @packExportVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version (today\'s date when empty)'**
+  String get packExportVersion;
+
+  /// No description provided for @packExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get packExport;
+
+  /// No description provided for @packExportSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as {file}'**
+  String packExportSaved(String file);
+
+  /// No description provided for @packKindZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Price zone'**
+  String get packKindZone;
+
+  /// No description provided for @packKindBaselineType.
+  ///
+  /// In en, this message translates to:
+  /// **'Baseline type'**
+  String get packKindBaselineType;
+
+  /// No description provided for @packKindMatchRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Match rule'**
+  String get packKindMatchRule;
+
+  /// No description provided for @packKindZoneMarkups.
+  ///
+  /// In en, this message translates to:
+  /// **'Markups of price zone'**
+  String get packKindZoneMarkups;
+
   /// No description provided for @loginErrInsecure.
   ///
   /// In en, this message translates to:
