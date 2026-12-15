@@ -8,8 +8,16 @@ import 'package:json_annotation/json_annotation.dart';
 enum PackItemKind {
   @JsonValue('product_family')
   productFamily('product_family'),
+  @JsonValue('price_zone')
+  priceZone('price_zone'),
+  @JsonValue('baseline_item_type')
+  baselineItemType('baseline_item_type'),
   @JsonValue('attribute_definition')
   attributeDefinition('attribute_definition'),
+  @JsonValue('match_rule')
+  matchRule('match_rule'),
+  @JsonValue('zone_markups')
+  zoneMarkups('zone_markups'),
   @JsonValue('import_mapping')
   importMapping('import_mapping'),
   @JsonValue('configurator')

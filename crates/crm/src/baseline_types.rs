@@ -35,7 +35,7 @@ pub struct BaselineItemType {
     pub active: bool,
 }
 
-#[derive(Debug, Clone, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow, ToSchema)]
 pub struct BaselineItemTypeInput {
     pub code: String,
     pub name: String,
@@ -154,6 +154,18 @@ async fn check_parent_codes_exist(
     own_code: &str,
     codes: &[String],
 ) -> AppResult<()> {
+    check_parent_codes(conn, company_id, own_code, codes, &[]).await
+}
+
+/// Like [`check_parent_codes_exist`], with the codes in `coming` counted as existing: the types
+/// a pack creates in the same load, which is all or nothing.
+async fn check_parent_codes(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    own_code: &str,
+    codes: &[String],
+    coming: &[String],
+) -> AppResult<()> {
     let known: Vec<String> =
         sqlx::query_scalar("SELECT code FROM crm.baseline_item_types WHERE company_id = $1")
             .bind(company_id)
@@ -161,7 +173,7 @@ async fn check_parent_codes_exist(
             .await?;
     match codes
         .iter()
-        .find(|c| c.as_str() != own_code && !known.contains(c))
+        .find(|c| c.as_str() != own_code && !known.contains(c) && !coming.contains(c))
     {
         Some(c) => Err(AppError::Validation(format!(
             "allowed parent type {c} does not exist"
@@ -199,6 +211,181 @@ async fn get_type(
     Ok(Json(load(&mut conn, user.company_id, id).await?))
 }
 
+/// A new type from a checked code, name and parent codes.
+async fn insert_type(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    code: &str,
+    name: &str,
+    parents: &[String],
+    input: &BaselineItemTypeInput,
+) -> AppResult<Uuid> {
+    let id = new_id();
+    sqlx::query(
+        "INSERT INTO crm.baseline_item_types
+            (id, company_id, code, name, allowed_parent_codes, allow_top_level, sort_order, active)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+    )
+    .bind(id)
+    .bind(user.company_id)
+    .bind(code)
+    .bind(name)
+    .bind(parents)
+    .bind(input.allow_top_level)
+    .bind(input.sort_order)
+    .bind(input.active)
+    .execute(&mut *conn)
+    .await?;
+    audit::record(
+        conn,
+        user,
+        "baseline_item_type",
+        id,
+        "created",
+        serde_json::json!({ "code": code }),
+    )
+    .await?;
+    Ok(id)
+}
+
+/// Brings an existing type (locked by the caller) to a checked name and parent codes. Existing
+/// items must stay placeable under the new rules (409).
+async fn replace_type(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    id: Uuid,
+    code: &str,
+    name: &str,
+    parents: &[String],
+    input: &BaselineItemTypeUpdate,
+) -> AppResult<()> {
+    let stranded: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM crm.opportunity_baseline_items i
+         LEFT JOIN crm.opportunity_baseline_items p ON p.id = i.parent_id
+         WHERE i.company_id = $1 AND i.type_code = $2
+           AND ((i.parent_id IS NULL AND NOT $3)
+                OR (i.parent_id IS NOT NULL AND NOT (p.type_code = ANY($4))))",
+    )
+    .bind(user.company_id)
+    .bind(code)
+    .bind(input.allow_top_level)
+    .bind(parents)
+    .fetch_one(&mut *conn)
+    .await?;
+    if stranded > 0 {
+        return Err(AppError::Conflict(format!(
+            "{stranded} existing {code} items would no longer fit these placement rules"
+        )));
+    }
+    sqlx::query(
+        "UPDATE crm.baseline_item_types
+         SET name = $2, allowed_parent_codes = $3, allow_top_level = $4, sort_order = $5,
+             active = $6, updated_at = now()
+         WHERE id = $1 AND company_id = $7",
+    )
+    .bind(id)
+    .bind(name)
+    .bind(parents)
+    .bind(input.allow_top_level)
+    .bind(input.sort_order)
+    .bind(input.active)
+    .bind(user.company_id)
+    .execute(&mut *conn)
+    .await?;
+    audit::record(
+        conn,
+        user,
+        "baseline_item_type",
+        id,
+        "updated",
+        serde_json::json!({ "code": code }),
+    )
+    .await?;
+    Ok(())
+}
+
+/// The code of a new type: a key that is not the scope of the product attributes.
+fn checked_code(code: &str) -> AppResult<String> {
+    let code = code.trim().to_string();
+    validate_key(&code).map_err(AppError::Validation)?;
+    if code == RESERVED_CODE {
+        return Err(AppError::Validation(format!(
+            "the type code {RESERVED_CODE} is reserved for the product attributes"
+        )));
+    }
+    Ok(code)
+}
+
+/// Every type of the company as a pack states it, by code, for exporting an installation
+/// (ADR 0114). Retired types are included with `active: false`.
+pub async fn export_all(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+) -> AppResult<Vec<BaselineItemTypeInput>> {
+    user.require(Permission::ProductsRead)?;
+    Ok(sqlx::query_as(
+        "SELECT code, name, allowed_parent_codes, allow_top_level, sort_order, active
+         FROM crm.baseline_item_types WHERE company_id = $1 ORDER BY code",
+    )
+    .bind(user.company_id)
+    .fetch_all(conn)
+    .await?)
+}
+
+/// Creates the type with this code or brings it to the input, for the pack loader (ADR 0114);
+/// nothing is written when it is already so. `coming` are the codes of the other types of the
+/// pack, which may be named as parents before they exist.
+pub async fn upsert(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    input: &BaselineItemTypeInput,
+    coming: &[String],
+) -> AppResult<tradocraft_core::import::Upsert> {
+    use tradocraft_core::import::Upsert;
+    user.require(Permission::ProductsWrite)?;
+    let code = checked_code(&input.code)?;
+    let (name, parents) = normalise(
+        &input.name,
+        &input.allowed_parent_codes,
+        input.allow_top_level,
+    )
+    .map_err(AppError::Validation)?;
+    let stored: Option<BaselineItemType> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "{SELECT} WHERE company_id = $1 AND code = $2 FOR UPDATE"
+    )))
+    .bind(user.company_id)
+    .bind(&code)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if let Some(t) = &stored
+        && t.name == name
+        && t.allowed_parent_codes == parents
+        && t.allow_top_level == input.allow_top_level
+        && t.sort_order == input.sort_order
+        && t.active == input.active
+    {
+        return Ok(Upsert::Unchanged);
+    }
+    check_parent_codes(conn, user.company_id, &code, &parents, coming).await?;
+    match stored {
+        Some(t) => {
+            let update = BaselineItemTypeUpdate {
+                name: name.clone(),
+                allowed_parent_codes: parents.clone(),
+                allow_top_level: input.allow_top_level,
+                sort_order: input.sort_order,
+                active: input.active,
+            };
+            replace_type(conn, user, t.id, &code, &name, &parents, &update).await?;
+            Ok(Upsert::Updated)
+        }
+        None => {
+            insert_type(conn, user, &code, &name, &parents, input).await?;
+            Ok(Upsert::Created)
+        }
+    }
+}
+
 #[utoipa::path(post, path = "/baseline-item-types", tag = "crm", request_body = BaselineItemTypeInput,
     responses((status = 201, body = BaselineItemType), (status = 409, body = ErrorBody),
         (status = 422, body = ErrorBody)))]
@@ -208,13 +395,7 @@ async fn create_type(
     Json(input): Json<BaselineItemTypeInput>,
 ) -> AppResult<(StatusCode, Json<BaselineItemType>)> {
     user.require(Permission::ProductsWrite)?;
-    let code = input.code.trim().to_string();
-    validate_key(&code).map_err(AppError::Validation)?;
-    if code == RESERVED_CODE {
-        return Err(AppError::Validation(format!(
-            "the type code {RESERVED_CODE} is reserved for the product attributes"
-        )));
-    }
+    let code = checked_code(&input.code)?;
     let (name, parents) = normalise(
         &input.name,
         &input.allowed_parent_codes,
@@ -223,31 +404,7 @@ async fn create_type(
     .map_err(AppError::Validation)?;
     let mut tx = state.db.begin().await?;
     check_parent_codes_exist(&mut tx, user.company_id, &code, &parents).await?;
-    let id = new_id();
-    sqlx::query(
-        "INSERT INTO crm.baseline_item_types
-            (id, company_id, code, name, allowed_parent_codes, allow_top_level, sort_order, active)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
-    )
-    .bind(id)
-    .bind(user.company_id)
-    .bind(&code)
-    .bind(&name)
-    .bind(&parents)
-    .bind(input.allow_top_level)
-    .bind(input.sort_order)
-    .bind(input.active)
-    .execute(&mut *tx)
-    .await?;
-    audit::record(
-        &mut tx,
-        &user,
-        "baseline_item_type",
-        id,
-        "created",
-        serde_json::json!({ "code": code }),
-    )
-    .await?;
+    let id = insert_type(&mut tx, &user, &code, &name, &parents, &input).await?;
     let t = load(&mut tx, user.company_id, id).await?;
     tx.commit().await?;
     Ok((StatusCode::CREATED, Json(t)))
@@ -280,48 +437,7 @@ async fn update_type(
     .await?
     .ok_or(AppError::NotFound("baseline item type"))?;
     check_parent_codes_exist(&mut tx, user.company_id, &code, &parents).await?;
-    // Existing items must stay placeable under the new rules.
-    let stranded: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM crm.opportunity_baseline_items i
-         LEFT JOIN crm.opportunity_baseline_items p ON p.id = i.parent_id
-         WHERE i.company_id = $1 AND i.type_code = $2
-           AND ((i.parent_id IS NULL AND NOT $3)
-                OR (i.parent_id IS NOT NULL AND NOT (p.type_code = ANY($4))))",
-    )
-    .bind(user.company_id)
-    .bind(&code)
-    .bind(input.allow_top_level)
-    .bind(&parents)
-    .fetch_one(&mut *tx)
-    .await?;
-    if stranded > 0 {
-        return Err(AppError::Conflict(format!(
-            "{stranded} existing {code} items would no longer fit these placement rules"
-        )));
-    }
-    sqlx::query(
-        "UPDATE crm.baseline_item_types
-         SET name = $2, allowed_parent_codes = $3, allow_top_level = $4, sort_order = $5,
-             active = $6, updated_at = now()
-         WHERE id = $1",
-    )
-    .bind(id)
-    .bind(&name)
-    .bind(&parents)
-    .bind(input.allow_top_level)
-    .bind(input.sort_order)
-    .bind(input.active)
-    .execute(&mut *tx)
-    .await?;
-    audit::record(
-        &mut tx,
-        &user,
-        "baseline_item_type",
-        id,
-        "updated",
-        serde_json::json!({ "code": code }),
-    )
-    .await?;
+    replace_type(&mut tx, &user, id, &code, &name, &parents, &input).await?;
     let t = load(&mut tx, user.company_id, id).await?;
     tx.commit().await?;
     Ok(Json(t))

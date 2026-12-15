@@ -21,7 +21,8 @@ class PackItem {
   
   factory PackItem.fromJson(Map<String, Object?> json) => _$PackItemFromJson(json);
   
-  /// The natural key: family code, attribute key, `entity/name` of a mapping, model code.
+  /// The natural key: the code of a family, zone, baseline type or model, the key of an.
+  /// attribute, the name of a match rule, the zone of its markups, `entity/name` of a mapping.
   final String key;
   final PackItemKind kind;
 

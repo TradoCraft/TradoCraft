@@ -12784,6 +12784,138 @@ class AppLocalizationsEn extends AppLocalizations {
   String get saKeyNeverUsed => 'never used';
 
   @override
+  String get adminPacks => 'Packs';
+
+  @override
+  String get packHelp =>
+      'A pack is one file from your integrator with product families, price zones and their markups, baseline types, attributes, match rules, import mappings and configurators. Choose the file to see what loading it would do; nothing is stored until you load it. A load creates what is missing and updates what differs. Items that are not in the pack are kept, with one exception: for each price zone listed under markups in the pack, its markups are replaced, so markups the pack does not list for that zone are removed. Loading markups does not change any prices. Loading the same pack again changes nothing.';
+
+  @override
+  String get packChoose => 'Choose pack file';
+
+  @override
+  String get packChooseOther => 'Choose another pack file';
+
+  @override
+  String get packNotJson => 'This file is not a JSON document.';
+
+  @override
+  String get packNotObject =>
+      'This file is not a pack: it must hold one JSON object.';
+
+  @override
+  String get packTooLarge =>
+      'The file is too large: a pack can be up to 50 MiB.';
+
+  @override
+  String packSubtitle(String code, String version, String file) {
+    return '$code · version $version · $file';
+  }
+
+  @override
+  String get packCanLoad => 'The pack can be loaded. Nothing is stored yet.';
+
+  @override
+  String get packInPlace =>
+      'Everything in this pack is already in place. Loading it changes nothing.';
+
+  @override
+  String get packHasProblems =>
+      'The pack has problems and cannot be loaded. Nothing was stored.';
+
+  @override
+  String get packWasLoaded => 'The pack was loaded.';
+
+  @override
+  String packCounts(int created, int updated, int unchanged, int errors) {
+    return 'New: $created · Changed: $updated · Unchanged: $unchanged · Problems: $errors';
+  }
+
+  @override
+  String packUnchangedHidden(int count) {
+    return 'Unchanged items are not listed ($count).';
+  }
+
+  @override
+  String get packLoad => 'Load pack';
+
+  @override
+  String get packKindFamily => 'Product family';
+
+  @override
+  String get packKindAttribute => 'Attribute';
+
+  @override
+  String get packKindMapping => 'Import mapping';
+
+  @override
+  String get packKindConfigurator => 'Configurator';
+
+  @override
+  String get packOutcomeCreated => 'New';
+
+  @override
+  String get packOutcomeUpdated => 'Changed';
+
+  @override
+  String get packOutcomeUnchanged => 'Unchanged';
+
+  @override
+  String get packOutcomeError => 'Problem';
+
+  @override
+  String get packLoadedTitle => 'Loaded packs';
+
+  @override
+  String get packNoneLoaded => 'No pack has been loaded yet.';
+
+  @override
+  String packLoadedLine(String code, String version, String date) {
+    return '$code · version $version · loaded $date';
+  }
+
+  @override
+  String packLastLoad(int created, int updated, int unchanged) {
+    return 'Last load: $created new, $updated changed, $unchanged unchanged';
+  }
+
+  @override
+  String get packExportTitle => 'Export as a pack';
+
+  @override
+  String get packExportHelp =>
+      'Writes the configuration of this company to a pack file: every product family, price zone with its markups, baseline type, attribute, match rule and saved import mapping, and the active revision of every configurator in use. Keep the file in a repository or load it into another installation. Loading it back here changes nothing, unless a configurator in the file has a draft revision: then the load is refused, so the draft is not overwritten.';
+
+  @override
+  String get packExportCode => 'Code (lowercase letters, digits, . _ -)';
+
+  @override
+  String get packExportName => 'Name (the code when empty)';
+
+  @override
+  String get packExportVersion => 'Version (today\'s date when empty)';
+
+  @override
+  String get packExport => 'Export';
+
+  @override
+  String packExportSaved(String file) {
+    return 'Saved as $file';
+  }
+
+  @override
+  String get packKindZone => 'Price zone';
+
+  @override
+  String get packKindBaselineType => 'Baseline type';
+
+  @override
+  String get packKindMatchRule => 'Match rule';
+
+  @override
+  String get packKindZoneMarkups => 'Markups of price zone';
+
+  @override
   String get loginErrInsecure =>
       'An access token is not sent over an unencrypted connection to another computer. Use an https:// address (plain http is only allowed for localhost).';
 

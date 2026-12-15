@@ -12874,6 +12874,139 @@ class AppLocalizationsFr extends AppLocalizations {
   String get saKeyNeverUsed => 'jamais utilisée';
 
   @override
+  String get adminPacks => 'Packs';
+
+  @override
+  String get packHelp =>
+      'Un pack est un fichier de votre intégrateur contenant des familles de produits, des zones de prix et leurs majorations, des types d\'existant, des attributs, des règles de correspondance, des correspondances d\'import et des configurateurs. Choisissez le fichier pour voir ce que ferait le chargement ; rien n\'est enregistré avant le chargement. Le chargement crée ce qui manque et met à jour ce qui diffère. Ce qui n\'est pas dans le pack est conservé, à une exception près : pour chaque zone de prix que le pack mentionne dans les majorations, ses majorations sont remplacées, donc les majorations que le pack n\'indique pas pour cette zone sont supprimées. Le chargement des majorations ne change aucun prix. Recharger le même pack ne change rien.';
+
+  @override
+  String get packChoose => 'Choisir le fichier du pack';
+
+  @override
+  String get packChooseOther => 'Choisir un autre fichier de pack';
+
+  @override
+  String get packNotJson => 'Ce fichier n\'est pas un document JSON.';
+
+  @override
+  String get packNotObject =>
+      'Ce fichier n\'est pas un pack : il doit contenir un objet JSON.';
+
+  @override
+  String get packTooLarge =>
+      'Le fichier est trop volumineux : un pack peut faire jusqu\'à 50 Mio.';
+
+  @override
+  String packSubtitle(String code, String version, String file) {
+    return '$code · version $version · $file';
+  }
+
+  @override
+  String get packCanLoad =>
+      'Le pack peut être chargé. Rien n\'est encore enregistré.';
+
+  @override
+  String get packInPlace =>
+      'Tout ce que contient ce pack est déjà en place. Le charger ne change rien.';
+
+  @override
+  String get packHasProblems =>
+      'Le pack présente des problèmes et ne peut pas être chargé. Rien n\'a été enregistré.';
+
+  @override
+  String get packWasLoaded => 'Le pack a été chargé.';
+
+  @override
+  String packCounts(int created, int updated, int unchanged, int errors) {
+    return 'Nouveaux : $created · Modifiés : $updated · Inchangés : $unchanged · Problèmes : $errors';
+  }
+
+  @override
+  String packUnchangedHidden(int count) {
+    return 'Les éléments inchangés ne sont pas affichés ($count).';
+  }
+
+  @override
+  String get packLoad => 'Charger le pack';
+
+  @override
+  String get packKindFamily => 'Famille de produits';
+
+  @override
+  String get packKindAttribute => 'Attribut';
+
+  @override
+  String get packKindMapping => 'Correspondance d\'import';
+
+  @override
+  String get packKindConfigurator => 'Configurateur';
+
+  @override
+  String get packOutcomeCreated => 'Nouveau';
+
+  @override
+  String get packOutcomeUpdated => 'Modifié';
+
+  @override
+  String get packOutcomeUnchanged => 'Inchangé';
+
+  @override
+  String get packOutcomeError => 'Problème';
+
+  @override
+  String get packLoadedTitle => 'Packs chargés';
+
+  @override
+  String get packNoneLoaded => 'Aucun pack n\'a encore été chargé.';
+
+  @override
+  String packLoadedLine(String code, String version, String date) {
+    return '$code · version $version · chargé le $date';
+  }
+
+  @override
+  String packLastLoad(int created, int updated, int unchanged) {
+    return 'Dernier chargement : $created nouveaux, $updated modifiés, $unchanged inchangés';
+  }
+
+  @override
+  String get packExportTitle => 'Exporter comme pack';
+
+  @override
+  String get packExportHelp =>
+      'Écrit la configuration de cette société dans un fichier de pack : toutes les familles de produits, les zones de prix avec leurs majorations, les types d\'existant, les attributs, les règles de correspondance et les correspondances d\'import enregistrées, ainsi que la révision active de chaque configurateur utilisé. Conservez le fichier dans un dépôt ou chargez-le dans une autre installation. Le recharger ici ne change rien, sauf si un configurateur du fichier a un brouillon : le chargement est alors refusé, pour ne pas écraser le brouillon.';
+
+  @override
+  String get packExportCode => 'Code (minuscules, chiffres, . _ -)';
+
+  @override
+  String get packExportName => 'Nom (vide : le code)';
+
+  @override
+  String get packExportVersion => 'Version (vide : la date du jour)';
+
+  @override
+  String get packExport => 'Exporter';
+
+  @override
+  String packExportSaved(String file) {
+    return 'Enregistré sous $file';
+  }
+
+  @override
+  String get packKindZone => 'Zone de prix';
+
+  @override
+  String get packKindBaselineType => 'Type d\'existant';
+
+  @override
+  String get packKindMatchRule => 'Règle de correspondance';
+
+  @override
+  String get packKindZoneMarkups => 'Majorations de la zone de prix';
+
+  @override
   String get loginErrInsecure =>
       'Un jeton d\'accès n\'est pas envoyé par une connexion non chiffrée vers un autre ordinateur. Utilisez une adresse https:// (http simple n\'est autorisé que pour localhost).';
 

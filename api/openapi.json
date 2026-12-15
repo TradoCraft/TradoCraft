@@ -20620,12 +20620,88 @@
         }
       }
     },
+    "/api/v1/packs/export": {
+      "get": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "The configuration of the company as a pack file, to keep in a repository or to load into\nanother installation: every product family, price zone with its markups on supplier prices,\nbaseline item type, attribute definition, match rule and saved import mapping, and the\nactive revision of every configurator in use. Loading the file back into the same\ncompany changes nothing. The answer is indented JSON with the keys in a fixed order, so two\nexports can be compared line by line. Needs `imports.admin`, `products.read` and\n`configurator.design`, `purchasing.read` when a configurator reads purchase prices, and\n`purchasing.read` with `prices.write` when a zone has markups.",
+        "operationId": "export_pack",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "description": "The code of the pack: lowercase letters, digits, `.`, `_` and `-`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "description": "The name of the pack; the code when absent.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "description": "The version of the pack; today's date (UTC, `2027-03-24`) when absent.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pack"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/packs/load": {
       "post": {
         "tags": [
           "imports"
         ],
-        "summary": "Loads an integrator's pack: creates what is missing, updates what differs and leaves the rest\nalone, so loading the same pack again changes nothing. A load is all or nothing: with one\nrefused item nothing is stored and the answer is 422 naming the problems. `dry_run=true`\nstores nothing and always answers with the full report, problems included. Items that are no\nlonger in a pack are not removed. Needs `imports.admin`, plus `products.write` for families\nand attribute definitions and `configurator.design` for configurators.",
+        "summary": "Loads an integrator's pack: creates what is missing, updates what differs and leaves the rest\nalone, so loading the same pack again changes nothing. A load is all or nothing: with one\nrefused item nothing is stored and the answer is 422 naming the problems. `dry_run=true`\nstores nothing and always answers with the full report, problems included. Items that are no\nlonger in a pack are not removed. Needs `imports.admin`, plus `products.write` for families,\nattribute definitions, baseline item types and match rules, `prices.write` for price zones\n(with `purchasing.read` for their markups) and `configurator.design` for configurators. A\ndocument that is not a pack (a part with an unknown name, a value of the wrong kind) is\nrefused with 422 too.",
         "operationId": "load_pack",
         "parameters": [
           {
@@ -52777,7 +52853,7 @@
       },
       "Pack": {
         "type": "object",
-        "description": "An integrator's pack. Sections are loaded in this order: product families, attribute\ndefinitions, import mappings, configurators.",
+        "description": "An integrator's pack. Sections are loaded in this order: product families, price zones,\nbaseline item types, attribute definitions, match rules, zone markups, import mappings,\nconfigurators.",
         "required": [
           "format",
           "format_version",
@@ -52790,6 +52866,13 @@
               "$ref": "#/components/schemas/AttributeDefinitionInput"
             },
             "description": "Found again by `key`."
+          },
+          "baseline_item_types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BaselineItemTypeInput"
+            },
+            "description": "Site baseline item types (ADR 0068), found again by `code`. A type may name another type\nof the same pack as a parent, whatever their order."
           },
           "configurators": {
             "type": "array",
@@ -52814,8 +52897,22 @@
             },
             "description": "Found again by `entity` and `name`."
           },
+          "match_rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MatchRuleInput"
+            },
+            "description": "Match rules (ADR 0068), found again by `name`."
+          },
           "pack": {
             "$ref": "#/components/schemas/PackInfo"
+          },
+          "price_zones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PriceZoneInput"
+            },
+            "description": "Found again by `code`."
           },
           "product_families": {
             "type": "array",
@@ -52823,6 +52920,39 @@
               "$ref": "#/components/schemas/ProductFamilyInput"
             },
             "description": "Found again by `code`."
+          },
+          "zone_markups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PackZoneMarkups"
+            },
+            "description": "Found again by `zone`."
+          }
+        },
+        "additionalProperties": false
+      },
+      "PackFamilyMarkup": {
+        "type": "object",
+        "description": "The markup of one product family in a zone, as a pack states it.",
+        "required": [
+          "family",
+          "markup_percent"
+        ],
+        "properties": {
+          "family": {
+            "type": "string",
+            "description": "The code of the product family."
+          },
+          "markup_percent": {
+            "type": "string",
+            "example": "60"
+          },
+          "supplier": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The code of a supplier, when the markup is only for the family's products from it."
           }
         },
         "additionalProperties": false
@@ -52861,7 +52991,7 @@
         "properties": {
           "key": {
             "type": "string",
-            "description": "The natural key: family code, attribute key, `entity/name` of a mapping, model code."
+            "description": "The natural key: the code of a family, zone, baseline type or model, the key of an\nattribute, the name of a match rule, the zone of its markups, `entity/name` of a mapping."
           },
           "kind": {
             "$ref": "#/components/schemas/PackItemKind"
@@ -52882,7 +53012,11 @@
         "type": "string",
         "enum": [
           "product_family",
+          "price_zone",
+          "baseline_item_type",
           "attribute_definition",
+          "match_rule",
+          "zone_markups",
           "import_mapping",
           "configurator"
         ]
@@ -52984,6 +53118,58 @@
             "minimum": 0
           }
         }
+      },
+      "PackSupplierMarkup": {
+        "type": "object",
+        "description": "The markup of one supplier in a zone, as a pack states it.",
+        "required": [
+          "supplier",
+          "markup_percent"
+        ],
+        "properties": {
+          "markup_percent": {
+            "type": "string",
+            "example": "35"
+          },
+          "supplier": {
+            "type": "string",
+            "description": "The code of the supplier. Suppliers are data, not configuration: the supplier must\nexist in the company and have a code."
+          }
+        },
+        "additionalProperties": false
+      },
+      "PackZoneMarkups": {
+        "type": "object",
+        "description": "The percentages one price zone adds to supplier prices (ADR 0112, section 6). The pack\nstates all of them: a markup of the zone that is not listed is removed.",
+        "required": [
+          "zone"
+        ],
+        "properties": {
+          "default_percent": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "40"
+          },
+          "families": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PackFamilyMarkup"
+            }
+          },
+          "suppliers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PackSupplierMarkup"
+            }
+          },
+          "zone": {
+            "type": "string",
+            "description": "The code of the price zone, from the pack or already in the company."
+          }
+        },
+        "additionalProperties": false
       },
       "Package": {
         "type": "object",

@@ -11674,6 +11674,126 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get saKeyNeverUsed => _m('saKeyNeverUsed', const {}) ?? this.base.saKeyNeverUsed;
 
   @override
+  String get adminPacks => _m('adminPacks', const {}) ?? this.base.adminPacks;
+
+  @override
+  String get packHelp => _m('packHelp', const {}) ?? this.base.packHelp;
+
+  @override
+  String get packChoose => _m('packChoose', const {}) ?? this.base.packChoose;
+
+  @override
+  String get packChooseOther => _m('packChooseOther', const {}) ?? this.base.packChooseOther;
+
+  @override
+  String get packNotJson => _m('packNotJson', const {}) ?? this.base.packNotJson;
+
+  @override
+  String get packNotObject => _m('packNotObject', const {}) ?? this.base.packNotObject;
+
+  @override
+  String get packTooLarge => _m('packTooLarge', const {}) ?? this.base.packTooLarge;
+
+  @override
+  String packSubtitle(String code, String version, String file) =>
+      _m('packSubtitle', {'code': code, 'version': version, 'file': file}) ?? this.base.packSubtitle(code, version, file);
+
+  @override
+  String get packCanLoad => _m('packCanLoad', const {}) ?? this.base.packCanLoad;
+
+  @override
+  String get packInPlace => _m('packInPlace', const {}) ?? this.base.packInPlace;
+
+  @override
+  String get packHasProblems => _m('packHasProblems', const {}) ?? this.base.packHasProblems;
+
+  @override
+  String get packWasLoaded => _m('packWasLoaded', const {}) ?? this.base.packWasLoaded;
+
+  @override
+  String packCounts(int created, int updated, int unchanged, int errors) =>
+      _m('packCounts', {'created': created, 'updated': updated, 'unchanged': unchanged, 'errors': errors}) ?? this.base.packCounts(created, updated, unchanged, errors);
+
+  @override
+  String packUnchangedHidden(int count) =>
+      _m('packUnchangedHidden', {'count': count}) ?? this.base.packUnchangedHidden(count);
+
+  @override
+  String get packLoad => _m('packLoad', const {}) ?? this.base.packLoad;
+
+  @override
+  String get packKindFamily => _m('packKindFamily', const {}) ?? this.base.packKindFamily;
+
+  @override
+  String get packKindAttribute => _m('packKindAttribute', const {}) ?? this.base.packKindAttribute;
+
+  @override
+  String get packKindMapping => _m('packKindMapping', const {}) ?? this.base.packKindMapping;
+
+  @override
+  String get packKindConfigurator => _m('packKindConfigurator', const {}) ?? this.base.packKindConfigurator;
+
+  @override
+  String get packOutcomeCreated => _m('packOutcomeCreated', const {}) ?? this.base.packOutcomeCreated;
+
+  @override
+  String get packOutcomeUpdated => _m('packOutcomeUpdated', const {}) ?? this.base.packOutcomeUpdated;
+
+  @override
+  String get packOutcomeUnchanged => _m('packOutcomeUnchanged', const {}) ?? this.base.packOutcomeUnchanged;
+
+  @override
+  String get packOutcomeError => _m('packOutcomeError', const {}) ?? this.base.packOutcomeError;
+
+  @override
+  String get packLoadedTitle => _m('packLoadedTitle', const {}) ?? this.base.packLoadedTitle;
+
+  @override
+  String get packNoneLoaded => _m('packNoneLoaded', const {}) ?? this.base.packNoneLoaded;
+
+  @override
+  String packLoadedLine(String code, String version, String date) =>
+      _m('packLoadedLine', {'code': code, 'version': version, 'date': date}) ?? this.base.packLoadedLine(code, version, date);
+
+  @override
+  String packLastLoad(int created, int updated, int unchanged) =>
+      _m('packLastLoad', {'created': created, 'updated': updated, 'unchanged': unchanged}) ?? this.base.packLastLoad(created, updated, unchanged);
+
+  @override
+  String get packExportTitle => _m('packExportTitle', const {}) ?? this.base.packExportTitle;
+
+  @override
+  String get packExportHelp => _m('packExportHelp', const {}) ?? this.base.packExportHelp;
+
+  @override
+  String get packExportCode => _m('packExportCode', const {}) ?? this.base.packExportCode;
+
+  @override
+  String get packExportName => _m('packExportName', const {}) ?? this.base.packExportName;
+
+  @override
+  String get packExportVersion => _m('packExportVersion', const {}) ?? this.base.packExportVersion;
+
+  @override
+  String get packExport => _m('packExport', const {}) ?? this.base.packExport;
+
+  @override
+  String packExportSaved(String file) =>
+      _m('packExportSaved', {'file': file}) ?? this.base.packExportSaved(file);
+
+  @override
+  String get packKindZone => _m('packKindZone', const {}) ?? this.base.packKindZone;
+
+  @override
+  String get packKindBaselineType => _m('packKindBaselineType', const {}) ?? this.base.packKindBaselineType;
+
+  @override
+  String get packKindMatchRule => _m('packKindMatchRule', const {}) ?? this.base.packKindMatchRule;
+
+  @override
+  String get packKindZoneMarkups => _m('packKindZoneMarkups', const {}) ?? this.base.packKindZoneMarkups;
+
+  @override
   String get loginErrInsecure => _m('loginErrInsecure', const {}) ?? this.base.loginErrInsecure;
 
   @override
@@ -15441,6 +15561,44 @@ const runtimeMessageKeys = <String>[
   'saKeyRevoked',
   'saKeyLastUsed',
   'saKeyNeverUsed',
+  'adminPacks',
+  'packHelp',
+  'packChoose',
+  'packChooseOther',
+  'packNotJson',
+  'packNotObject',
+  'packTooLarge',
+  'packSubtitle',
+  'packCanLoad',
+  'packInPlace',
+  'packHasProblems',
+  'packWasLoaded',
+  'packCounts',
+  'packUnchangedHidden',
+  'packLoad',
+  'packKindFamily',
+  'packKindAttribute',
+  'packKindMapping',
+  'packKindConfigurator',
+  'packOutcomeCreated',
+  'packOutcomeUpdated',
+  'packOutcomeUnchanged',
+  'packOutcomeError',
+  'packLoadedTitle',
+  'packNoneLoaded',
+  'packLoadedLine',
+  'packLastLoad',
+  'packExportTitle',
+  'packExportHelp',
+  'packExportCode',
+  'packExportName',
+  'packExportVersion',
+  'packExport',
+  'packExportSaved',
+  'packKindZone',
+  'packKindBaselineType',
+  'packKindMatchRule',
+  'packKindZoneMarkups',
   'loginErrInsecure',
   'portalSignOutNotForgotten',
   'portalSessionEnded',

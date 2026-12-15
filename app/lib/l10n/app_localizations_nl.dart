@@ -12854,6 +12854,139 @@ class AppLocalizationsNl extends AppLocalizations {
   String get saKeyNeverUsed => 'nooit gebruikt';
 
   @override
+  String get adminPacks => 'Pakketten';
+
+  @override
+  String get packHelp =>
+      'Een pakket is één bestand van uw integrator met productfamilies, prijszones en hun opslagen, types uitgangssituatie, attributen, matchregels, importkoppelingen en configurators. Kies het bestand om te zien wat laden zou doen; er wordt niets opgeslagen tot u het laadt. Laden maakt aan wat ontbreekt en werkt bij wat afwijkt. Wat niet in het pakket staat, blijft behouden, met één uitzondering: voor elke prijszone die het pakket bij de opslagen noemt, worden de opslagen vervangen, dus opslagen die het pakket voor die zone niet noemt, worden verwijderd. Het laden van opslagen verandert geen prijzen. Hetzelfde pakket opnieuw laden verandert niets.';
+
+  @override
+  String get packChoose => 'Pakketbestand kiezen';
+
+  @override
+  String get packChooseOther => 'Ander pakketbestand kiezen';
+
+  @override
+  String get packNotJson => 'Dit bestand is geen JSON-document.';
+
+  @override
+  String get packNotObject =>
+      'Dit bestand is geen pakket: het moet één JSON-object bevatten.';
+
+  @override
+  String get packTooLarge =>
+      'Het bestand is te groot: een pakket mag hoogstens 50 MiB zijn.';
+
+  @override
+  String packSubtitle(String code, String version, String file) {
+    return '$code · versie $version · $file';
+  }
+
+  @override
+  String get packCanLoad =>
+      'Het pakket kan worden geladen. Er is nog niets opgeslagen.';
+
+  @override
+  String get packInPlace =>
+      'Alles in dit pakket is al aanwezig. Laden verandert niets.';
+
+  @override
+  String get packHasProblems =>
+      'Het pakket heeft problemen en kan niet worden geladen. Er is niets opgeslagen.';
+
+  @override
+  String get packWasLoaded => 'Het pakket is geladen.';
+
+  @override
+  String packCounts(int created, int updated, int unchanged, int errors) {
+    return 'Nieuw: $created · Gewijzigd: $updated · Ongewijzigd: $unchanged · Problemen: $errors';
+  }
+
+  @override
+  String packUnchangedHidden(int count) {
+    return 'Ongewijzigde onderdelen worden niet getoond ($count).';
+  }
+
+  @override
+  String get packLoad => 'Pakket laden';
+
+  @override
+  String get packKindFamily => 'Productfamilie';
+
+  @override
+  String get packKindAttribute => 'Attribuut';
+
+  @override
+  String get packKindMapping => 'Importkoppeling';
+
+  @override
+  String get packKindConfigurator => 'Configurator';
+
+  @override
+  String get packOutcomeCreated => 'Nieuw';
+
+  @override
+  String get packOutcomeUpdated => 'Gewijzigd';
+
+  @override
+  String get packOutcomeUnchanged => 'Ongewijzigd';
+
+  @override
+  String get packOutcomeError => 'Probleem';
+
+  @override
+  String get packLoadedTitle => 'Geladen pakketten';
+
+  @override
+  String get packNoneLoaded => 'Er is nog geen pakket geladen.';
+
+  @override
+  String packLoadedLine(String code, String version, String date) {
+    return '$code · versie $version · geladen op $date';
+  }
+
+  @override
+  String packLastLoad(int created, int updated, int unchanged) {
+    return 'Laatste keer: $created nieuw, $updated gewijzigd, $unchanged ongewijzigd';
+  }
+
+  @override
+  String get packExportTitle => 'Als pakket exporteren';
+
+  @override
+  String get packExportHelp =>
+      'Schrijft de configuratie van dit bedrijf naar een pakketbestand: elke productfamilie, elke prijszone met haar opslagen, elk type uitgangssituatie, elk attribuut, elke matchregel en elke opgeslagen importkoppeling, en de actieve revisie van elke configurator in gebruik. Bewaar het bestand in een repository of laad het in een andere installatie. Het hier opnieuw laden verandert niets, tenzij een configurator in het bestand een concept heeft: dan wordt het laden geweigerd, zodat het concept niet wordt overschreven.';
+
+  @override
+  String get packExportCode => 'Code (kleine letters, cijfers, . _ -)';
+
+  @override
+  String get packExportName => 'Naam (leeg: de code)';
+
+  @override
+  String get packExportVersion => 'Versie (leeg: de datum van vandaag)';
+
+  @override
+  String get packExport => 'Exporteren';
+
+  @override
+  String packExportSaved(String file) {
+    return 'Opgeslagen als $file';
+  }
+
+  @override
+  String get packKindZone => 'Prijszone';
+
+  @override
+  String get packKindBaselineType => 'Type uitgangssituatie';
+
+  @override
+  String get packKindMatchRule => 'Matchregel';
+
+  @override
+  String get packKindZoneMarkups => 'Opslagen van prijszone';
+
+  @override
   String get loginErrInsecure =>
       'Een toegangstoken wordt niet via een onversleutelde verbinding naar een andere computer gestuurd. Gebruik een https://-adres (gewone http mag alleen voor localhost).';
 

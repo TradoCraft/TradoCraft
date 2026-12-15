@@ -10,7 +10,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgConnection};
 use tradocraft_core::{audit, new_id, AppError, AppResult, AppState, CurrentUser, Permission};
-use tradocraft_products::attribute_definitions::{active_for_scope, validate_key, DefinitionKind};
+use tradocraft_products::attribute_definitions::{for_scope, validate_key, DefinitionKind};
 use utoipa::ToSchema;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
@@ -58,7 +58,7 @@ impl TryFrom<String> for OperatorColumn {
 }
 
 /// A rule is created and replaced with the same fields.
-#[derive(Debug, Clone, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct MatchRuleInput {
     /// Unique per company.
     pub name: String,
@@ -156,11 +156,14 @@ fn normalise(input: &MatchRuleInput) -> Result<MatchRuleInput, String> {
 }
 
 /// The type must exist, its attribute must be an active `number` definition and the product
-/// attribute an active product definition of the kind the operator needs.
+/// attribute an active product definition of the kind the operator needs. A pack may also name
+/// retired definitions (`with_retired`): an export keeps a rule whose attribute was retired
+/// after it was made, and loading the export elsewhere restores both as they were.
 async fn check_references(
     conn: &mut PgConnection,
     company_id: Uuid,
     rule: &MatchRuleInput,
+    with_retired: bool,
 ) -> AppResult<()> {
     if baseline_types::find_by_code(conn, company_id, &rule.baseline_type_code)
         .await?
@@ -171,7 +174,7 @@ async fn check_references(
             rule.baseline_type_code
         )));
     }
-    let baseline_defs = active_for_scope(conn, company_id, &rule.baseline_type_code).await?;
+    let baseline_defs = for_scope(conn, company_id, &rule.baseline_type_code, with_retired).await?;
     let Some(bdef) = baseline_defs
         .iter()
         .find(|d| d.key == rule.baseline_attribute_key)
@@ -190,7 +193,7 @@ async fn check_references(
             rule.operator.as_str()
         )));
     }
-    let product_defs = active_for_scope(conn, company_id, "product").await?;
+    let product_defs = for_scope(conn, company_id, "product", with_retired).await?;
     let Some(pdef) = product_defs
         .iter()
         .find(|d| d.key == rule.product_attribute_key)
@@ -242,18 +245,11 @@ async fn get(
     Ok(Json(load(&mut conn, user.company_id, id).await?))
 }
 
-#[utoipa::path(post, path = "/match-rules", tag = "crm", request_body = MatchRuleInput,
-    responses((status = 201, body = MatchRule), (status = 409, body = ErrorBody),
-        (status = 422, body = ErrorBody)))]
-async fn create(
-    State(state): State<AppState>,
-    user: CurrentUser,
-    Json(input): Json<MatchRuleInput>,
-) -> AppResult<(StatusCode, Json<MatchRule>)> {
-    user.require(Permission::ProductsWrite)?;
-    let r = normalise(&input).map_err(AppError::Validation)?;
-    let mut tx = state.db.begin().await?;
-    check_references(&mut tx, user.company_id, &r).await?;
+async fn insert_rule(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    r: &MatchRuleInput,
+) -> AppResult<Uuid> {
     let id = new_id();
     sqlx::query(
         "INSERT INTO crm.match_rules
@@ -270,18 +266,135 @@ async fn create(
     .bind(r.operator.as_str())
     .bind(r.active)
     .bind(r.sort_order)
-    .execute(&mut *tx)
+    .execute(&mut *conn)
     .await
     .map_err(name_taken)?;
     audit::record(
-        &mut tx,
-        &user,
+        conn,
+        user,
         "match_rule",
         id,
         "created",
         serde_json::json!({ "name": r.name }),
     )
     .await?;
+    Ok(id)
+}
+
+async fn replace_rule(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    id: Uuid,
+    r: &MatchRuleInput,
+) -> AppResult<()> {
+    sqlx::query(
+        "UPDATE crm.match_rules
+         SET name = $2, baseline_type_code = $3, baseline_attribute_key = $4,
+             product_attribute_key = $5, operator = $6, active = $7, sort_order = $8,
+             updated_at = now()
+         WHERE id = $1 AND company_id = $9",
+    )
+    .bind(id)
+    .bind(&r.name)
+    .bind(&r.baseline_type_code)
+    .bind(&r.baseline_attribute_key)
+    .bind(&r.product_attribute_key)
+    .bind(r.operator.as_str())
+    .bind(r.active)
+    .bind(r.sort_order)
+    .bind(user.company_id)
+    .execute(&mut *conn)
+    .await
+    .map_err(name_taken)?;
+    audit::record(
+        conn,
+        user,
+        "match_rule",
+        id,
+        "updated",
+        serde_json::json!({ "name": r.name }),
+    )
+    .await?;
+    Ok(())
+}
+
+/// Every rule of the company as a pack states it, by name, for exporting an installation
+/// (ADR 0114).
+pub async fn export_all(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+) -> AppResult<Vec<MatchRuleInput>> {
+    user.require(Permission::ProductsRead)?;
+    let mut rules: Vec<MatchRuleInput> = list_rules(conn, user.company_id)
+        .await?
+        .into_iter()
+        .map(|r| MatchRuleInput {
+            name: r.name,
+            baseline_type_code: r.baseline_type_code,
+            baseline_attribute_key: r.baseline_attribute_key,
+            product_attribute_key: r.product_attribute_key,
+            operator: r.operator.0,
+            active: r.active,
+            sort_order: r.sort_order,
+        })
+        .collect();
+    rules.sort_by(|a, b| a.name.cmp(&b.name));
+    Ok(rules)
+}
+
+/// Creates the rule with this name or brings it to the input, for the pack loader (ADR 0114);
+/// nothing is written when it is already so.
+pub async fn upsert(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    input: &MatchRuleInput,
+) -> AppResult<tradocraft_core::import::Upsert> {
+    use tradocraft_core::import::Upsert;
+    user.require(Permission::ProductsWrite)?;
+    let r = normalise(input).map_err(AppError::Validation)?;
+    let stored: Option<MatchRule> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "{SELECT} WHERE company_id = $1 AND name = $2 FOR UPDATE"
+    )))
+    .bind(user.company_id)
+    .bind(&r.name)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if let Some(s) = &stored
+        && s.baseline_type_code == r.baseline_type_code
+        && s.baseline_attribute_key == r.baseline_attribute_key
+        && s.product_attribute_key == r.product_attribute_key
+        && s.operator.0 == r.operator
+        && s.active == r.active
+        && s.sort_order == r.sort_order
+    {
+        return Ok(Upsert::Unchanged);
+    }
+    check_references(conn, user.company_id, &r, true).await?;
+    match stored {
+        Some(s) => {
+            replace_rule(conn, user, s.id, &r).await?;
+            Ok(Upsert::Updated)
+        }
+        None => {
+            insert_rule(conn, user, &r).await?;
+            Ok(Upsert::Created)
+        }
+    }
+}
+
+#[utoipa::path(post, path = "/match-rules", tag = "crm", request_body = MatchRuleInput,
+    responses((status = 201, body = MatchRule), (status = 409, body = ErrorBody),
+        (status = 422, body = ErrorBody)))]
+async fn create(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Json(input): Json<MatchRuleInput>,
+) -> AppResult<(StatusCode, Json<MatchRule>)> {
+    user.require(Permission::ProductsWrite)?;
+    let r = normalise(&input).map_err(AppError::Validation)?;
+    let mut tx = state.db.begin().await?;
+    check_references(&mut tx, user.company_id, &r, false).await?;
+    let id = insert_rule(&mut tx, &user, &r).await?;
     let rule = load(&mut tx, user.company_id, id).await?;
     tx.commit().await?;
     Ok((StatusCode::CREATED, Json(rule)))
@@ -301,34 +414,8 @@ async fn update(
     let r = normalise(&input).map_err(AppError::Validation)?;
     let mut tx = state.db.begin().await?;
     load(&mut tx, user.company_id, id).await?;
-    check_references(&mut tx, user.company_id, &r).await?;
-    sqlx::query(
-        "UPDATE crm.match_rules
-         SET name = $2, baseline_type_code = $3, baseline_attribute_key = $4,
-             product_attribute_key = $5, operator = $6, active = $7, sort_order = $8,
-             updated_at = now()
-         WHERE id = $1",
-    )
-    .bind(id)
-    .bind(&r.name)
-    .bind(&r.baseline_type_code)
-    .bind(&r.baseline_attribute_key)
-    .bind(&r.product_attribute_key)
-    .bind(r.operator.as_str())
-    .bind(r.active)
-    .bind(r.sort_order)
-    .execute(&mut *tx)
-    .await
-    .map_err(name_taken)?;
-    audit::record(
-        &mut tx,
-        &user,
-        "match_rule",
-        id,
-        "updated",
-        serde_json::json!({ "name": r.name }),
-    )
-    .await?;
+    check_references(&mut tx, user.company_id, &r, false).await?;
+    replace_rule(&mut tx, &user, id, &r).await?;
     let rule = load(&mut tx, user.company_id, id).await?;
     tx.commit().await?;
     Ok(Json(rule))
