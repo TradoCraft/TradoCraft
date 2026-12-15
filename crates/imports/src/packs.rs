@@ -5,6 +5,7 @@
 
 use std::collections::HashSet;
 
+use axum::extract::rejection::JsonRejection;
 use axum::extract::{DefaultBodyLimit, Query, State};
 use axum::http::header;
 use axum::response::{IntoResponse, Response};
@@ -788,18 +789,28 @@ async fn load_pack(
     State(state): State<AppState>,
     user: CurrentUser,
     Query(params): Query<LoadParams>,
-    Json(document): Json<serde_json::Value>,
-) -> AppResult<Json<PackReport>> {
+    document: Result<Json<Pack>, JsonRejection>,
+) -> AppResult<Response> {
     user.require(Permission::ImportsAdmin)?;
-    // Read here and not by the extractor, so a file that is not a pack gets the same kind of
-    // answer as a pack with a problem: a sentence a screen can show.
-    let pack: Pack = serde_json::from_value(document)
-        .map_err(|e| AppError::Validation(format!("this is not a pack: {e}")))?;
+    // A file that is not a pack gets the same kind of answer as a pack with a problem: a sentence
+    // a screen can show. Other refusals (not JSON, too large) keep their own status.
+    let pack = match document {
+        Ok(Json(pack)) => pack,
+        Err(JsonRejection::JsonDataError(e)) => {
+            let detail = std::error::Error::source(&e)
+                .map(ToString::to_string)
+                .unwrap_or_else(|| e.body_text());
+            return Err(AppError::Validation(format!(
+                "this is not a pack: {detail}"
+            )));
+        }
+        Err(other) => return Ok(other.into_response()),
+    };
     let mut tx = state.db.begin().await?;
     let mut report = load(&mut tx, &user, &pack, params.dry_run).await?;
     if params.dry_run {
         tx.rollback().await?;
-        return Ok(Json(report));
+        return Ok(Json(report).into_response());
     }
     if report.errors > 0 {
         tx.rollback().await?;
@@ -808,7 +819,7 @@ async fn load_pack(
     remember(&mut tx, &user, &report).await?;
     tx.commit().await?;
     report.applied = true;
-    Ok(Json(report))
+    Ok(Json(report).into_response())
 }
 
 #[derive(Debug, Deserialize, IntoParams)]
