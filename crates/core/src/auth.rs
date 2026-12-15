@@ -1072,6 +1072,31 @@ pub fn hash_access_key(key: &str) -> Vec<u8> {
     Sha256::digest(key.as_bytes()).to_vec()
 }
 
+/// The stored form of the access key a request signs in with, if it signs in with one.
+pub fn request_access_key(headers: &axum::http::HeaderMap) -> Option<Vec<u8>> {
+    headers
+        .get("authorization")?
+        .to_str()
+        .ok()?
+        .trim()
+        .strip_prefix("Bearer ")
+        .map(str::trim)
+        .filter(|t| t.starts_with(ACCESS_KEY_PREFIX))
+        .map(hash_access_key)
+}
+
+/// Whether an access key (by its stored hash) still signs in: not revoked and not expired. For
+/// work that outlives the request the key came with, such as an event stream.
+pub async fn access_key_valid(db: &sqlx::PgPool, key_hash: &[u8]) -> Result<bool, AppError> {
+    Ok(sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM core.access_keys
+                         WHERE key_hash = $1 AND revoked_at IS NULL AND expires_at > now())",
+    )
+    .bind(key_hash)
+    .fetch_one(db)
+    .await?)
+}
+
 /// The service account behind an access key (ADR 0115). The key decides the company; an
 /// `X-Company-Id` naming another one is refused. 401 for a key that is unknown, revoked or
 /// expired, or whose account is gone; 403 when the account is deactivated in the company.

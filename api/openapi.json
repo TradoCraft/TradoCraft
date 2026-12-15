@@ -13665,7 +13665,7 @@
         "tags": [
           "imports"
         ],
-        "summary": "The runs of the company, newest first.",
+        "summary": "The runs of the company, newest first: those of the entities the caller may read.",
         "operationId": "list_import_jobs",
         "parameters": [
           {
