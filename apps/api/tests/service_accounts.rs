@@ -52,7 +52,7 @@ async fn account_with_key(app: &axum::Router, roles: Value) -> (String, String, 
         Some(json!({ "name": "Pack deployer", "roles": roles })),
     )
     .await;
-    assert_eq!(status, StatusCode::CREATED, "{account}");
+    assert_eq!(status, StatusCode::CREATED);
     let id = account["id"].as_str().unwrap().to_string();
     let (status, created) = admin(
         app,
@@ -61,7 +61,7 @@ async fn account_with_key(app: &axum::Router, roles: Value) -> (String, String, 
         Some(json!({ "label": "CI", "expires_in_days": 30 })),
     )
     .await;
-    assert_eq!(status, StatusCode::CREATED, "{created}");
+    assert_eq!(status, StatusCode::CREATED);
     (
         id,
         created["info"]["id"].as_str().unwrap().to_string(),
@@ -109,14 +109,14 @@ async fn a_key_signs_in_with_the_roles_of_its_account(db: PgPool) {
     assert_eq!(stored, 1);
 
     // New roles count from the next request.
-    let (status, account) = admin(
+    let (status, _) = admin(
         &app,
         Method::PUT,
         &format!("/admin/service-accounts/{id}"),
         Some(json!({ "name": "Pack deployer", "roles": ["product_manager"] })),
     )
     .await;
-    assert_eq!(status, StatusCode::OK, "{account}");
+    assert_eq!(status, StatusCode::OK);
     let (status, body) = machine(
         &app,
         &key,
@@ -255,7 +255,7 @@ async fn service_accounts_are_for_administrators_and_are_not_people(db: PgPool) 
         Some(json!({})),
     )
     .await;
-    assert_eq!(status, StatusCode::CREATED, "{created}");
+    assert_eq!(status, StatusCode::CREATED);
     let key = created["key"].as_str().unwrap();
     for uri in ["/admin/users", "/admin/service-accounts"] {
         let (status, _) = machine(&app, key, Method::GET, uri, None).await;
