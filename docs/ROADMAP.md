@@ -83,7 +83,7 @@ v0.7.0 is dated 2026-12-07. Its contents and upgrade notes are in the
   token is revoked when its holder signs out ([ADR 0111](adr/0111-staff-token-revocation.md)); an
   access key that is revoked or expires ends its event stream, and a clone revokes every access key
   (#318). Open:
-  - there is no "sign out everywhere" for staff (deactivating the user ends every token); next up;
+  - there is no "sign out everywhere" for staff (deactivating a member ends access to that company only); next up;
   - the web UI keeps the staff token in `localStorage`, and its CSP allows scripts from
     `cdn.jsdelivr.net` (the 3D viewer of product media loads from there);
   - permission checks are per handler and nothing catches a handler that forgets one; no row-level
