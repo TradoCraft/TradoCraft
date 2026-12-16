@@ -5,7 +5,7 @@ and open-source ERPs (helpdesk, knowledge base, field service, planning, MRP) fo
 service company. Statutory accounting stays in the accounting package ([ADR 0008](adr/0008-accounting-stays-external.md)).
 Module overview: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## Next work as of 2026-12-07 (after v0.7.0)
+## Next work as of 2026-12-16 (after v0.7.0)
 
 v0.7.0 is dated 2026-12-07. Its contents and upgrade notes are in the
 [changelog](../CHANGELOG.md#070---2026-12-07).
@@ -25,6 +25,29 @@ v0.7.0 is dated 2026-12-07. Its contents and upgrade notes are in the
   work and were corrected. Not tried: the packaged-server commands and the restore drill.
 - Open: with Docker, `backupctl` cannot read the `filestorage` volume, so the nightly backup stops the
   API, portal server and worker while it runs.
+
+**Merged since v0.7.0 (not released yet)**
+- Supplier catalogues: dated supplier prices with quantity breaks, supplier discounts, zone prices
+  proposed from supplier prices with markups per zone, supplier and product family, and supply terms in
+  configurator formulas ([ADR 0112](adr/0112-supplier-catalogues.md), #312).
+- Configurators: up to eight alternative solutions per definition; the best one that applies is
+  recommended and the user may choose another
+  ([ADR 0113](adr/0113-configurator-alternative-solutions.md), #313).
+- Integrator packs: one file with product families, price zones and markups, baseline types,
+  attributes, match rules, import mappings, configurators and document templates; loaded with a dry
+  run, and exported from a company ([ADR 0114](adr/0114-integrator-packs.md), #313, #315, #316).
+- Machine sign-in: service accounts with access keys, the `deployer` role, and key checks on live
+  event streams ([ADR 0115](adr/0115-service-accounts-and-access-keys.md), #314, #318).
+- Company document templates: a company's own Typst source per document, edited and previewed in the
+  app and the web UI ([ADR 0116](adr/0116-company-document-templates.md), #316).
+- Manual net-change MRP runs ([ADR 0108](adr/0108-mrp-net-change-and-worker-schedule.md), #280).
+- Security: product media changes stay in their company, cross-company tests, an audited portal
+  logout (#305); a least-privilege database role for the portal server
+  ([ADR 0110](adr/0110-portal-database-role.md), #306); portal sessions end after an hour without
+  activity (#307); portal customers can sign out everywhere (#308); a staff token is revoked when
+  its holder signs out ([ADR 0111](adr/0111-staff-token-revocation.md), #309, #311).
+- QA review of the whole repository, with review reports under `docs/qa/` and their fixes
+  (#276, #278, #282, #283, #289 to #304).
 
 **In v0.7.0**
 - Supplier order days and closures on a Calendar tab in the web app (ADR 0105, #258).
@@ -48,7 +71,7 @@ v0.7.0 is dated 2026-12-07. Its contents and upgrade notes are in the
 - Verify the signed Android AAB as described in [SIGNING.md](../app/android/SIGNING.md#4-verify-that-a-build-is-not-debug-signed).
 
 **Candidates for v0.8.0**
-- Security hardening, the rest. Rechecked against the code on 2026-12-14; done since: product media
+- Security hardening, the rest. Rechecked against the code on 2026-12-16; done since: product media
   can only be renamed or removed by the company that uploaded it, the division delete, ticket merge
   and serial-unit lock have cross-company database tests, a portal logout is audited, the app
   warns when signing out could not delete the stored token, and the portal server can sign in as
@@ -57,10 +80,12 @@ v0.7.0 is dated 2026-12-07. Its contents and upgrade notes are in the
   refused per request once the user or the membership is inactive; portal session and login-link
   tokens are stored hashed, links are single use and expire after 15 minutes; portal sessions end
   after an hour without activity (24 hours at most) and a customer can sign out everywhere; a staff
-  token is revoked when its holder signs out ([ADR 0111](adr/0111-staff-token-revocation.md)). Open:
-  - the web UI keeps the staff token in `localStorage` and its CSP allows scripts from
-    `cdn.jsdelivr.net`; there is no "sign out everywhere" for staff (deactivating the user ends
-    every token);
+  token is revoked when its holder signs out ([ADR 0111](adr/0111-staff-token-revocation.md)); an
+  access key that is revoked or expires ends its event stream, and a clone revokes every access key
+  (#318). Open:
+  - there is no "sign out everywhere" for staff (deactivating the user ends every token); next up;
+  - the web UI keeps the staff token in `localStorage`, and its CSP allows scripts from
+    `cdn.jsdelivr.net` (the 3D viewer of product media loads from there);
   - permission checks are per handler and nothing catches a handler that forgets one; no row-level
     security (ADR 0003 keeps it as defence in depth for later).
 - The MRP supplier and delivery-date fields in the Flutter app.
@@ -157,6 +182,11 @@ The existing [Leptos Helpdesk](../crates/web-ui/src/pages/helpdesk.rs) and
 | UX1 Frontend UX phases 1 to 5 (entity list search clear and responsive header, active group label and top-bar search pill, five-item navigation bar with a More sheet, role-aware home overview, non-blocking tab editing in the product form) | Done (PRs #152 to #156), [ADR 0095](adr/0095-frontend-ux-navigation-and-home.md) |
 | T1 Tutorial chapters 10 and 11 (10: working a helpdesk ticket; 11: custom product properties) and the tutorial tooling (assisted steps, menu guidance, show control, instance-scoped progress, `tutorial-env` update) | Merged (PRs #116, #127, #128, #133, #134, #136 to #138); both chapters are in the e2e walk (`e2e/tests/tutorial.spec.ts`). The chapter 10 text was written without being run: run `flutter gen-l10n`, the tutorial tests and the e2e walk. Open from chapter 10: links and bundles, checklists, watching, hand-over and the call log |
 | W1 Portable Windows demo (tutorial ZIP and per-user setup EXE) and release artifacts | Done (PR #161, `windows-demo.yml`, `release.yml`); published with v0.3.0 |
+| Supplier catalogues, zone markups and supply terms in configurators | Done (PR #312), [ADR 0112](adr/0112-supplier-catalogues.md) |
+| Configurator alternative solutions | Done (PR #313), [ADR 0113](adr/0113-configurator-alternative-solutions.md) |
+| Integrator packs (load with dry run, export, screens in the app and the web UI) | Done (PRs #313, #315, #316), [ADR 0114](adr/0114-integrator-packs.md) |
+| Service accounts and access keys | Done (PRs #314, #318), [ADR 0115](adr/0115-service-accounts-and-access-keys.md) |
+| Company document templates (own Typst source per document, editor and preview) | Done (PR #316), [ADR 0116](adr/0116-company-document-templates.md) |
 | PM1 Product media (pictures, videos, SVG, default selection) and the `.glb` 3D assembly viewer | Done (PRs #132, #148, #158), [ADR 0096](adr/0096-product-media-and-3d-viewer.md) |
 | F1 Customer billing (customer invoices, correction credits, annual rebates) | Done (PR #147; `crates/finance`), [ADR 0097](adr/0097-customer-billing-and-rebates.md) |
 | DL1 Document library and customer mail merge | Done (PR #131; `crates/kb`), [ADR 0098](adr/0098-document-library-and-mail-merge.md) |
