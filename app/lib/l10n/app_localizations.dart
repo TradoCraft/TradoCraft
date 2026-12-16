@@ -23019,7 +23019,7 @@ abstract class AppLocalizations {
   /// No description provided for @signOutEverywhereFailed.
   ///
   /// In en, this message translates to:
-  /// **'You were not signed out anywhere: {error}'**
+  /// **'Could not confirm signing out everywhere: {error}'**
   String signOutEverywhereFailed(String error);
 
   /// No description provided for @baselineItemChangedElsewhere.

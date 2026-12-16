@@ -13139,7 +13139,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String signOutEverywhereFailed(String error) {
-    return 'No se ha cerrado la sesión en ningún sitio: $error';
+    return 'No se ha podido confirmar el cierre de sesión en todas partes: $error';
   }
 
   @override

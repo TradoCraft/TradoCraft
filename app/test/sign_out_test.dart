@@ -121,6 +121,28 @@ void main() {
     },
   );
 
+  testWidgets(
+    'pinning the company while the server answers still signs this sign-in out',
+    (tester) async {
+      final answer = Completer<Object?>();
+      final http = FakeHttp({
+        'DELETE /api/v1/me/sessions': (_) => answer.future,
+      });
+      final c = await _pump(tester, http, _withToken);
+      await tester.tap(find.text('everywhere'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('sign-out-everywhere-confirm')),
+      );
+      await tester.pump();
+      await c.read(sessionProvider.notifier).pinCompany('company-1');
+      expect(c.read(sessionProvider).companyId, 'company-1');
+      answer.complete(null);
+      await tester.pumpAndSettle();
+      expect(c.read(sessionProvider).isSignedIn, isFalse);
+    },
+  );
+
   testWidgets('signing out works when the server cannot revoke the token', (
     tester,
   ) async {
@@ -181,6 +203,6 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('sign-out-everywhere-confirm')));
     await tester.pumpAndSettle();
     expect(c.read(sessionProvider).isSignedIn, isTrue);
-    expect(find.textContaining('not signed out anywhere'), findsOneWidget);
+    expect(find.textContaining('Could not confirm'), findsOneWidget);
   });
 }

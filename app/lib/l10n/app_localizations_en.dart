@@ -13071,7 +13071,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String signOutEverywhereFailed(String error) {
-    return 'You were not signed out anywhere: $error';
+    return 'Could not confirm signing out everywhere: $error';
   }
 
   @override

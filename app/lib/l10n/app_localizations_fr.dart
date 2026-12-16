@@ -13162,7 +13162,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String signOutEverywhereFailed(String error) {
-    return 'Vous n\'avez été déconnecté nulle part : $error';
+    return 'Impossible de confirmer la déconnexion partout : $error';
   }
 
   @override

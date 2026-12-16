@@ -4404,7 +4404,7 @@
   "signOutNotForgotten": "Vous êtes déconnecté, mais cet appareil n'a pas pu oublier la connexion. Elle peut revenir au prochain démarrage de l'application.",
   "signOutEverywhere": "Se déconnecter partout",
   "signOutEverywhereBody": "Se déconnecter sur chaque appareil et navigateur où vous êtes connecté maintenant, celui-ci compris ? Pour continuer à travailler quelque part, reconnectez-vous là-bas.",
-  "signOutEverywhereFailed": "Vous n'avez été déconnecté nulle part : {error}",
+  "signOutEverywhereFailed": "Impossible de confirmer la déconnexion partout : {error}",
   "baselineItemChangedElsewhere": "Quelqu'un d'autre a modifié cet élément entre-temps. Fermez cette fenêtre pour voir sa modification, puis refaites la vôtre.",
   "plGenCancelled": "non enregistré (annulé)",
   "cbSavedNotRefreshed": "Enregistré. La liste n'a pas pu être actualisée : {error}",

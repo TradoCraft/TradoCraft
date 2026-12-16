@@ -160,12 +160,9 @@ async fn sign_out_everywhere(State(state): State<AppState>, parts: Parts) -> App
     .bind(user_id)
     .fetch_one(&mut *tx)
     .await?;
-    // Tokens signed out one by one are covered now; their entries are no longer needed.
-    sqlx::query("DELETE FROM core.revoked_tokens WHERE user_id = $1 AND revoked_at <= $2")
-        .bind(user_id)
-        .bind(at)
-        .execute(&mut *tx)
-        .await?;
+    // Entries of tokens signed out one by one stay until they expire: the time of a revocation
+    // says nothing about when its token was issued, and a token whose `iat` is ahead of the
+    // database clock is not covered by `at`.
     // Under the person's default company: signing out is not tied to one.
     sqlx::query(
         "INSERT INTO audit.events (company_id, user_id, entity, entity_id, action, data)

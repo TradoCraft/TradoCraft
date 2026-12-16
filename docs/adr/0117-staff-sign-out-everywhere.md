@@ -4,9 +4,10 @@
 
 **Context.** Since ADR 0111, signing out ends the one token it is called with. A person who lost a
 laptop or phone, or who signed in on a computer they no longer have at hand, could not end that
-token: only an administrator could, by deactivating the user or the membership, which also locks
-the person out. Customers of the portal can already sign out everywhere (`DELETE /portal/sessions`),
-because the portal keeps its own sessions. Staff tokens come from the identity provider, and the API
+token. An administrator could deactivate the membership, but that only refuses the token in that
+company, not in another company the person belongs to, and the token works there again once the
+membership is reactivated. Customers of the portal can already sign out everywhere
+(`DELETE /portal/sessions`), because the portal keeps its own sessions. Staff tokens come from the identity provider, and the API
 does not keep a list of the tokens it has seen.
 
 Options considered:
@@ -29,8 +30,9 @@ Options considered:
 3. A token issued in the same second as the sign-out is refused too, because `iat` is usually in
    whole seconds; so is a new token whose `iat` lags behind the database clock. Signing in again a
    moment later gives one that works.
-4. Entries of `core.revoked_tokens` for that person, revoked until then, are removed: the time
-   covers them.
+4. Entries of `core.revoked_tokens` for that person are kept until their tokens expire, as before:
+   when a token was revoked says nothing about when it was issued, and a token whose `iat` is ahead
+   of the database clock would otherwise work again.
 5. An open live-event stream of a staff token checks the token before each event and ends once it
    is signed out, by itself or everywhere.
 6. The app (profile menu) and the web UI (top bar) offer **Sign out everywhere** when signed in
@@ -42,6 +44,6 @@ Options considered:
 want to go on working. The session at the identity provider is not ended: a browser or app still
 signed in there can get a new token without a password, so for a lost device the person, or an
 administrator, also ends the sessions at the provider (Entra ID: revoke sessions; Keycloak: sign
-out all sessions). An administrator can still deactivate the user or the membership; an
-administrator action to sign another person out everywhere is not part of this, since a person
+out all sessions). An administrator can still deactivate the membership, which refuses the
+person's tokens in that company only; an administrator action to sign another person out everywhere is not part of this, since a person
 can belong to more than one company.

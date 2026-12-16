@@ -100,6 +100,13 @@ class SessionNotifier extends Notifier<Session> {
   @override
   Session build() => ref.read(initialSessionProvider);
 
+  static bool _sameSignIn(Session a, Session b) =>
+      identical(a, b) ||
+      (a.serverUrl == b.serverUrl &&
+          a.devUser == b.devUser &&
+          a.accessToken == b.accessToken &&
+          (b.companyId == null || a.companyId == b.companyId));
+
   Future<void> signIn(Session s) async {
     clearProductThumbCache();
     state = s;
@@ -125,10 +132,11 @@ class SessionNotifier extends Notifier<Session> {
   /// platform's secure store: the user is signed out for now, but the next start would sign them
   /// in again, so the caller should say so.
   ///
-  /// With [only], nothing happens unless that is still the session: a sign-out that waited for
-  /// the server must not end the session of an environment the user switched to meanwhile.
+  /// With [only], nothing happens unless that is still the same sign-in: a sign-out that waited
+  /// for the server must not end the session of an environment the user switched to meanwhile.
+  /// Pinning the company meanwhile keeps the sign-in, so it does not count as a switch.
   Future<void> signOut({Session? only}) async {
-    if (only != null && !identical(state, only)) return;
+    if (only != null && !_sameSignIn(state, only)) return;
     clearProductThumbCache();
     ShortcutBindings.setOverrides(const {});
     state = Session(serverUrl: state.serverUrl);

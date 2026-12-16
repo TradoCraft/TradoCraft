@@ -23,6 +23,9 @@ use crate::state::{ActiveSession, AppContext, ThemeMode, WorkspaceTab};
 /// How long signing out waits for the server to revoke the token (ADR 0111).
 const REVOKE_WAIT: Duration = Duration::from_secs(3);
 
+/// How long signing out everywhere waits for the server before saying it got no answer (ADR 0117).
+const REVOKE_ALL_WAIT: Duration = Duration::from_secs(10);
+
 const APP_BASE: &str = "/app";
 
 pub fn app_href(path: &str) -> String {
@@ -641,8 +644,32 @@ pub fn AppShell(children: Children) -> impl IntoView {
             everywhere_busy.set(true);
             everywhere_error.set(None);
             let navigate = navigate.clone();
+            // Without an answer in time the prompt can be closed again; a success that still
+            // comes later signs out here all the same, since this browser's token is ended.
+            let gave_up = Arc::new(AtomicBool::new(false));
+            {
+                let gave_up = gave_up.clone();
+                set_timeout(
+                    move || {
+                        if everywhere_busy.try_get_untracked() == Some(true)
+                            && ctx.session_epoch.try_get_untracked() == Some(epoch)
+                            && !gave_up.swap(true, Ordering::SeqCst)
+                        {
+                            set_alive(everywhere_busy, false);
+                            everywhere_error.set(Some(tr(
+                                "shell.no_answer",
+                                "The server did not answer in time.",
+                            )));
+                        }
+                    },
+                    REVOKE_ALL_WAIT,
+                );
+            }
             spawn_local(async move {
                 let result = client.revoke_all_sessions().await;
+                if gave_up.swap(true, Ordering::SeqCst) && result.is_err() {
+                    return;
+                }
                 if !set_alive(everywhere_busy, false)
                     || ctx.session_epoch.try_get_untracked() != Some(epoch)
                 {
@@ -851,7 +878,7 @@ pub fn AppShell(children: Children) -> impl IntoView {
                             <span class="tc-text-error" data-target="sign-out-everywhere-error">
                                 {format!("{} {msg}", tr(
                                     "shell.sign_out_everywhere_failed",
-                                    "You were not signed out anywhere:",
+                                    "Could not confirm signing out everywhere:",
                                 ))}
                             </span>
                         })}

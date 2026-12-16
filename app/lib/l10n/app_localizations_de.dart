@@ -13175,7 +13175,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String signOutEverywhereFailed(String error) {
-    return 'Sie wurden nirgends abgemeldet: $error';
+    return 'Die Abmeldung überall konnte nicht bestätigt werden: $error';
   }
 
   @override

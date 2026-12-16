@@ -1811,16 +1811,14 @@ async fn signing_out_everywhere_ends_every_token_issued_until_then(db: PgPool) {
     for t in [&laptop, &phone, &tablet] {
         assert_eq!(me(&app, t).await.0, StatusCode::OK);
     }
-    // The tablet was signed out on its own before.
-    let (status, _) = bcall(
-        &app,
-        Some(&tablet),
-        Method::DELETE,
-        "/api/v1/me/session",
-        None,
-    )
-    .await;
-    assert_eq!(status, StatusCode::NO_CONTENT);
+    // A watch whose clock runs ahead: its token says it was issued after the sign-out below.
+    let watch = provider.token("key", 0, &viewer_issued(&provider, -30, "watch"));
+    assert_eq!(me(&app, &watch).await.0, StatusCode::OK);
+    // The tablet and the watch were signed out on their own before.
+    for t in [&tablet, &watch] {
+        let (status, _) = bcall(&app, Some(t), Method::DELETE, "/api/v1/me/session", None).await;
+        assert_eq!(status, StatusCode::NO_CONTENT);
+    }
 
     let everywhere = |token: String| {
         let app = app.clone();
@@ -1844,6 +1842,11 @@ async fn signing_out_everywhere_ends_every_token_issued_until_then(db: PgPool) {
         "another device is signed out too"
     );
     assert_eq!(everywhere(laptop).await, StatusCode::UNAUTHORIZED);
+    assert_eq!(
+        me(&app, &watch).await.0,
+        StatusCode::UNAUTHORIZED,
+        "a token signed out on its own stays signed out, whatever it says about its issue time"
+    );
 
     // A sign-in after it works; a token that does not say when it was issued does not.
     let later = provider.token("key", 0, &viewer_issued(&provider, -2, "new"));
@@ -1864,7 +1867,10 @@ async fn signing_out_everywhere_ends_every_token_issued_until_then(db: PgPool) {
         .fetch_one(&db)
         .await
         .unwrap();
-    assert_eq!(kept, 0, "the tablet's own entry is covered and cleared");
+    assert_eq!(
+        kept, 2,
+        "entries of tokens signed out on their own are kept until they expire"
+    );
     let logged: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM audit.events e JOIN core.users u ON u.id = e.user_id
           WHERE e.action = 'sign_out_everywhere' AND e.entity_id = u.id

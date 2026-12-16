@@ -13142,7 +13142,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String signOutEverywhereFailed(String error) {
-    return 'U bent nergens afgemeld: $error';
+    return 'Overal afmelden kon niet worden bevestigd: $error';
   }
 
   @override

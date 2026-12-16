@@ -7107,7 +7107,7 @@
   "signOutNotForgotten": "You are signed out, but this device could not forget the sign-in. It may come back the next time the app starts.",
   "signOutEverywhere": "Sign out everywhere",
   "signOutEverywhereBody": "Sign out on every device and browser where you are signed in now, this one included? To go on working somewhere, sign in there again.",
-  "signOutEverywhereFailed": "You were not signed out anywhere: {error}",
+  "signOutEverywhereFailed": "Could not confirm signing out everywhere: {error}",
   "@signOutEverywhereFailed": {"placeholders": {"error": {"type": "String"}}},
   "baselineItemChangedElsewhere": "Someone else changed this item meanwhile. Close this window to see their change, then make yours again.",
   "plGenCancelled": "not saved (cancelled)",

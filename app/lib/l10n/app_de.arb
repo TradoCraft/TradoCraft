@@ -4404,7 +4404,7 @@
   "signOutNotForgotten": "Sie sind abgemeldet, aber dieses Gerät konnte die Anmeldung nicht vergessen. Sie kann beim nächsten Start der App zurückkehren.",
   "signOutEverywhere": "Überall abmelden",
   "signOutEverywhereBody": "Auf jedem Gerät und in jedem Browser abmelden, wo Sie jetzt angemeldet sind, auch hier? Um irgendwo weiterzuarbeiten, melden Sie sich dort erneut an.",
-  "signOutEverywhereFailed": "Sie wurden nirgends abgemeldet: {error}",
+  "signOutEverywhereFailed": "Die Abmeldung überall konnte nicht bestätigt werden: {error}",
   "baselineItemChangedElsewhere": "Jemand anderes hat dieses Element inzwischen geändert. Schließen Sie dieses Fenster, um die Änderung zu sehen, und nehmen Sie Ihre dann erneut vor.",
   "plGenCancelled": "nicht gespeichert (abgebrochen)",
   "cbSavedNotRefreshed": "Gespeichert. Die Liste konnte nicht aktualisiert werden: {error}",

@@ -25,8 +25,9 @@ pub const SOURCE: &[(&str, &str)] = &[
     ),
     (
         "shell.sign_out_everywhere_failed",
-        "You were not signed out anywhere:",
+        "Could not confirm signing out everywhere:",
     ),
+    ("shell.no_answer", "The server did not answer in time."),
     ("shell.cancel", "Cancel"),
     ("shell.interface_language", "Interface language"),
     ("shell.search", "Search"),
