@@ -122,6 +122,28 @@ void main() {
   );
 
   testWidgets(
+    'signing in again with the same token while the server answers keeps that sign-in',
+    (tester) async {
+      final answer = Completer<Object?>();
+      final http = FakeHttp({
+        'DELETE /api/v1/me/session': (_) => answer.future,
+      });
+      final c = await _pump(tester, http, _withToken);
+      await tester.tap(find.text('out'));
+      await tester.pump();
+      // A new session object with the very same server and token.
+      await c
+          .read(sessionProvider.notifier)
+          .signIn(
+            Session(serverUrl: 'http://test', accessToken: 'staff-token'),
+          );
+      answer.complete(null);
+      await tester.pumpAndSettle();
+      expect(c.read(sessionProvider).isSignedIn, isTrue);
+    },
+  );
+
+  testWidgets(
     'pinning the company while the server answers still signs this sign-in out',
     (tester) async {
       final answer = Completer<Object?>();

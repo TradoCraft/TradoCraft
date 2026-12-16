@@ -16,8 +16,8 @@ Future<void> signOutAndWarn(BuildContext context, WidgetRef ref) async {
   // Read before the call: the page may close while it runs, and the user may switch to another
   // environment, whose session this must then leave alone.
   final sessions = ref.read(sessionProvider.notifier);
-  final started = ref.read(sessionProvider);
-  if (started.accessToken?.isNotEmpty ?? false) {
+  final started = sessions.signInMark;
+  if (ref.read(sessionProvider).accessToken?.isNotEmpty ?? false) {
     try {
       await ref
           .read(apiProvider)
@@ -67,7 +67,7 @@ Future<void> signOutEverywhereAndWarn(
   // Read now: the user may switch to another environment meanwhile, whose session this must
   // leave alone.
   final sessions = ref.read(sessionProvider.notifier);
-  final started = ref.read(sessionProvider);
+  final started = sessions.signInMark;
   try {
     await ref
         .read(apiProvider)
