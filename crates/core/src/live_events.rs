@@ -179,6 +179,15 @@ async fn stream_record_events(
     user.require(permission_for(&query.entity_type)?)?;
     // A service account's stream ends with its key (ADR 0115), not only with its membership.
     let access_key = crate::auth::request_access_key(&headers);
+    // A staff stream ends when its token is signed out, by itself or everywhere (ADRs 0111, 0117).
+    let staff_token = match state.auth.as_ref() {
+        crate::auth::AuthConfig::Oidc(_) if access_key.is_none() => headers
+            .get("authorization")
+            .and_then(|h| h.to_str().ok())
+            .and_then(|h| h.trim().strip_prefix("Bearer "))
+            .map(|t| t.trim().to_string()),
+        _ => None,
+    };
 
     let company_id = user.company_id;
     let entity_type = query.entity_type;
@@ -216,6 +225,14 @@ async fn stream_record_events(
                 && !matches!(
                     crate::auth::access_key_valid(&state.db, company_id, key).await,
                     Ok(true)
+                )
+            {
+                break;
+            }
+            if let Some(token) = &staff_token
+                && !matches!(
+                    crate::staff_session::token_ended(&state.db, user.user_id, token).await,
+                    Ok(false)
                 )
             {
                 break;

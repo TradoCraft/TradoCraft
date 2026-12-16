@@ -203,7 +203,9 @@ final _allDestinations = [
 /// Returns the category and module labels used by the app switcher and rail.
 List<String> moduleMenuPath(AppLocalizations l, String location) {
   final path = Uri.parse(location).path;
-  final destination = _allDestinations.where((d) => d.matches(path)).firstOrNull;
+  final destination = _allDestinations
+      .where((d) => d.matches(path))
+      .firstOrNull;
   if (destination == null) return const [];
   final group = groupOfPath(destination.path);
   return [
@@ -240,7 +242,10 @@ class AppShell extends ConsumerWidget {
     // The section of the focused tab is highlighted, so a ticket tab belongs to Helpdesk.
     final shown = workspace.activeTab?.location ?? location;
     final found = destinations.indexWhere((d) => d.matches(shown));
-    if (found < 0 && shown != '/home' && destinations.isNotEmpty && perms != null) {
+    if (found < 0 &&
+        shown != '/home' &&
+        destinations.isNotEmpty &&
+        perms != null) {
       // The current page is not for this user (e.g. the default start page): go to their first.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (context.mounted) context.go(destinations.first.path);
@@ -286,11 +291,14 @@ class AppShell extends ConsumerWidget {
 
     // The rail and the bar show the destinations of the active group (all of them when the
     // current section is in no group). Menu 1-9 and Home keep using the flat list above.
-    final activeGroup = found < 0 ? null : groupOfPath(destinations[found].path);
+    final activeGroup = found < 0
+        ? null
+        : groupOfPath(destinations[found].path);
     final groups = visibleGroups([for (final d in destinations) d.path]);
     final inGroup = [
       for (var i = 0; i < destinations.length; i++)
-        if (activeGroup == null || activeGroup.contains(destinations[i].path)) i,
+        if (activeGroup == null || activeGroup.contains(destinations[i].path))
+          i,
     ];
     // A rail or bar needs two entries: a group with one permitted entry shows the flat list.
     final shownIdx = inGroup.length >= 2
@@ -316,7 +324,8 @@ class AppShell extends ConsumerWidget {
     final canTodo = perms?.contains('todo.use') ?? false;
     // Global search: "Go to" lists the sections of this user; opening one is like a menu click.
     final searchDestinations = [
-      for (final d in destinations) (path: d.path, label: d.label(context.l10n)),
+      for (final d in destinations)
+        (path: d.path, label: d.label(context.l10n)),
     ];
     void searchGoTo(String path) {
       workspaceNotifier.focusHome();
@@ -422,9 +431,17 @@ class AppShell extends ConsumerWidget {
           ),
         const PopupMenuDivider(),
         PopupMenuItem(value: 'signout', child: Text(context.l10n.signOut)),
+        // Only a token can be ended on every device (ADR 0117); development sign-in has none.
+        if (ref.watch(sessionProvider).accessToken?.isNotEmpty ?? false)
+          PopupMenuItem(
+            key: const ValueKey('sign-out-everywhere'),
+            value: 'signout-everywhere',
+            child: Text(context.l10n.signOutEverywhere),
+          ),
       ],
       onSelected: (v) {
         if (v == 'signout') signOutAndWarn(context, ref);
+        if (v == 'signout-everywhere') signOutEverywhereAndWarn(context, ref);
         if (v == 'env') showEnvironmentSwitcher(context);
         if (v == 'tutorial') context.push('/tutorial');
         if (v == 'preferences') showUserPreferences(context);

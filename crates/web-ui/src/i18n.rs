@@ -17,6 +17,17 @@ pub const SOURCE: &[(&str, &str)] = &[
     ("shell.light_mode", "Light mode"),
     ("shell.dark_mode", "Dark mode"),
     ("shell.sign_out", "Sign out"),
+    ("shell.sign_out_everywhere", "Sign out everywhere"),
+    (
+        "shell.sign_out_everywhere_confirm",
+        "Sign out on every device and browser where you are signed in now, this one included? \
+         To go on working somewhere, sign in there again.",
+    ),
+    (
+        "shell.sign_out_everywhere_failed",
+        "You were not signed out anywhere:",
+    ),
+    ("shell.cancel", "Cancel"),
     ("shell.interface_language", "Interface language"),
     ("shell.search", "Search"),
     ("shell.inbox", "Inbox"),

@@ -13134,6 +13134,18 @@ class AppLocalizationsNl extends AppLocalizations {
       'U bent afgemeld, maar dit apparaat kon de aanmelding niet vergeten. Die kan terugkomen wanneer de app opnieuw start.';
 
   @override
+  String get signOutEverywhere => 'Overal afmelden';
+
+  @override
+  String get signOutEverywhereBody =>
+      'Afmelden op elk apparaat en in elke browser waar u nu bent aangemeld, ook hier? Om ergens verder te werken, meldt u zich daar opnieuw aan.';
+
+  @override
+  String signOutEverywhereFailed(String error) {
+    return 'U bent nergens afgemeld: $error';
+  }
+
+  @override
   String get baselineItemChangedElsewhere =>
       'Iemand anders heeft dit item intussen gewijzigd. Sluit dit venster om die wijziging te zien en breng de uwe daarna opnieuw aan.';
 

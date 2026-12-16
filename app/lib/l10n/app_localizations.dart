@@ -23004,6 +23004,24 @@ abstract class AppLocalizations {
   /// **'You are signed out, but this device could not forget the sign-in. It may come back the next time the app starts.'**
   String get signOutNotForgotten;
 
+  /// No description provided for @signOutEverywhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out everywhere'**
+  String get signOutEverywhere;
+
+  /// No description provided for @signOutEverywhereBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out on every device and browser where you are signed in now, this one included? To go on working somewhere, sign in there again.'**
+  String get signOutEverywhereBody;
+
+  /// No description provided for @signOutEverywhereFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'You were not signed out anywhere: {error}'**
+  String signOutEverywhereFailed(String error);
+
   /// No description provided for @baselineItemChangedElsewhere.
   ///
   /// In en, this message translates to:

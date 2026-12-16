@@ -72,7 +72,11 @@ Click your profile badge (top right). The menu has:
 - **User preferences** (including keyboard shortcuts),
 - **Language**: **Device language**, or one of the available languages,
 - **Theme**: **System**, **Light** or **Dark**,
-- **Sign out**.
+- **Sign out**,
+- **Sign out everywhere**: signs you out on every device and browser where you are signed in now,
+  this one included, for example when you lost a laptop or phone. Sign in again where you want to
+  go on working. A device that is still signed in at your organisation's sign-in page can get back
+  in without a password, so also end your sessions there (your administrator knows how).
 
 #### How do I change the language?
 

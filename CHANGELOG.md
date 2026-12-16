@@ -108,6 +108,10 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   ends, on every device. The audit trail records it with the number of sessions ended.
 - Signing out of the app or the web UI revokes the staff token on the server, so a copy of it left
   behind stops working before it expires (ADR 0111). The audit trail records the sign-out.
+- Staff can sign out everywhere: **Sign out everywhere** in the app's profile menu and the web UI's
+  top bar (`DELETE /api/v1/me/sessions`) ends every token of that person issued until then, on
+  every device, and ends their open live-update streams (ADR 0117). The session at the identity
+  provider is not ended. The audit trail records it.
 
 ## [0.7.0] - 2026-12-07
 

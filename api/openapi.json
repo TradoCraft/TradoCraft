@@ -17990,6 +17990,30 @@
         }
       }
     },
+    "/api/v1/me/sessions": {
+      "delete": {
+        "tags": [
+          "core"
+        ],
+        "summary": "Signs out everywhere: every token of this person issued until now stops working, on every\ndevice, this one included. Tokens issued afterwards work. Like signing out, it needs only a\nvalid token, whatever the company memberships and roles. It does not end the person's session\nat the identity provider: a device still signed in there can get a new token.\nWith development sign-in there are no tokens, so there is nothing to end.",
+        "operationId": "sign_out_everywhere",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/meta/environment": {
       "get": {
         "tags": [

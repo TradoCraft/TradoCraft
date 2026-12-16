@@ -13131,6 +13131,18 @@ class AppLocalizationsEs extends AppLocalizations {
       'Ha cerrado la sesión, pero este dispositivo no pudo olvidar el inicio de sesión. Puede volver la próxima vez que se inicie la aplicación.';
 
   @override
+  String get signOutEverywhere => 'Cerrar sesión en todas partes';
+
+  @override
+  String get signOutEverywhereBody =>
+      '¿Cerrar la sesión en todos los dispositivos y navegadores donde la tiene abierta ahora, también en este? Para seguir trabajando en alguno, vuelva a iniciar sesión allí.';
+
+  @override
+  String signOutEverywhereFailed(String error) {
+    return 'No se ha cerrado la sesión en ningún sitio: $error';
+  }
+
+  @override
   String get baselineItemChangedElsewhere =>
       'Otra persona ha cambiado este elemento mientras tanto. Cierre esta ventana para ver su cambio y vuelva a hacer el suyo.';
 

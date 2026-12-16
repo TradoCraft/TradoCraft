@@ -43,5 +43,5 @@ Options considered:
 
 **Consequences.** One primary-key lookup is added to every staff request. A stolen token can be
 ended by signing out with it; ending every token of a person, for a lost device whose token is not
-at hand, is still done by deactivating the user or the membership until "sign out everywhere"
-for staff follows.
+at hand, is done by signing out everywhere ([ADR 0117](0117-staff-sign-out-everywhere.md)) or by
+deactivating the user or the membership.

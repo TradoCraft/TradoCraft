@@ -317,6 +317,13 @@ impl Client {
         self.delete_empty("/api/v1/me/session").await
     }
 
+    /// Signs this person out everywhere (`DELETE /api/v1/me/sessions`, ADR 0117): every token of
+    /// theirs issued until now stops working, this session's included. Call [`Self::sign_out`]
+    /// once it has succeeded.
+    pub async fn revoke_all_sessions(&self) -> Result<(), ApiError> {
+        self.delete_empty("/api/v1/me/sessions").await
+    }
+
     /// Clears credentials and company selection while retaining the configured server URL.
     pub fn sign_out(&mut self) {
         let signed_out = self.session().signed_out();

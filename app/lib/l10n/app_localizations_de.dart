@@ -13167,6 +13167,18 @@ class AppLocalizationsDe extends AppLocalizations {
       'Sie sind abgemeldet, aber dieses Gerät konnte die Anmeldung nicht vergessen. Sie kann beim nächsten Start der App zurückkehren.';
 
   @override
+  String get signOutEverywhere => 'Überall abmelden';
+
+  @override
+  String get signOutEverywhereBody =>
+      'Auf jedem Gerät und in jedem Browser abmelden, wo Sie jetzt angemeldet sind, auch hier? Um irgendwo weiterzuarbeiten, melden Sie sich dort erneut an.';
+
+  @override
+  String signOutEverywhereFailed(String error) {
+    return 'Sie wurden nirgends abgemeldet: $error';
+  }
+
+  @override
   String get baselineItemChangedElsewhere =>
       'Jemand anderes hat dieses Element inzwischen geändert. Schließen Sie dieses Fenster, um die Änderung zu sehen, und nehmen Sie Ihre dann erneut vor.';
 
