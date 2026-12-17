@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -85,6 +86,8 @@ FakeHttp server({
   List<Object?> saved = const [],
   List<Object?>? defs,
   bool defsFail = false,
+  bool Function()? defsFailWhen,
+  Future<void>? defsGate,
 }) => FakeHttp({
   'GET /api/v1/me': (_) => meJson(['imports.admin']),
   'GET /api/v1/imports/entities': (_) => [entityJson(custom: custom)],
@@ -107,14 +110,17 @@ FakeHttp server({
     'sheets': ['Sheet1'],
   },
   'GET /api/v1/imports/mappings': (_) => saved,
-  'GET /api/v1/custom-field-definitions': (_) => defsFail
-      ? const FakeStatus(500, {'error': 'internal', 'message': 'boom'})
-      : defs ??
-            [
-              defJson('service_region', 'text', sort: 2),
-              defJson('valid_until', 'date', sort: 1),
-              defJson('retired', 'text', active: false),
-            ],
+  'GET /api/v1/custom-field-definitions': (_) async {
+    await defsGate;
+    return defsFail || (defsFailWhen?.call() ?? false)
+        ? const FakeStatus(500, {'error': 'internal', 'message': 'boom'})
+        : defs ??
+              [
+                defJson('service_region', 'text', sort: 2),
+                defJson('valid_until', 'date', sort: 1),
+                defJson('retired', 'text', active: false),
+              ];
+  },
   'POST /api/v1/imports/jobs': (_) => jobJson(),
 });
 
@@ -313,6 +319,38 @@ void main() {
       },
     );
 
+    test('without loaded definitions a saved mapping keeps its fields', () {
+      final e = entity();
+      final m = mapping([
+        {'column': 'Nr', 'field': 'code'},
+        {'column': 'Region', 'field': 'cf_service_region'},
+        {'value': 'North', 'field': 'cf_valid_until'},
+      ]);
+      final header = ['Nr', 'Region'];
+      expect(fieldsFromMapping(header, e, m, keepUnknownCustom: true), [
+        'code',
+        'cf_service_region',
+      ]);
+      expect(fixedFromMapping(e, m, keepUnknownCustom: true), {
+        'cf_valid_until': 'North',
+      });
+      expect(
+        proposeMapping(
+          header: header,
+          entity: e,
+          saved: [m],
+          keepUnknownCustom: true,
+        ).fields,
+        ['code', 'cf_service_region'],
+      );
+      // Not knowing the definitions is not "unknown field".
+      expect(
+        checkMapping(['code', 'cf_x'], e, customKnown: false).unknownCustom,
+        isEmpty,
+      );
+      expect(checkMapping(['code', 'cf_x'], e).unknownCustom, ['cf_x']);
+    });
+
     test('the pairs sent name the field; the check signature follows them', () {
       final pairs = columnsToSend(
         ['code', 'Region'],
@@ -451,6 +489,96 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('imp-field-2-null')));
       await tester.pumpAndSettle();
       expect(find.textContaining('cf_'), findsNothing);
+    });
+
+    testWidgets('a failed load keeps the saved pairs and blocks the check', (
+      tester,
+    ) async {
+      var failing = true;
+      final http = server(
+        header: ['code', 'name', 'Region'],
+        defsFailWhen: () => failing,
+        saved: [
+          mapping([
+            {'column': 'code', 'field': 'code'},
+            {'column': 'name', 'field': 'name'},
+            {'column': 'Region', 'field': 'cf_service_region'},
+            {'value': 'North', 'field': 'cf_valid_until'},
+          ]).toJson(),
+        ],
+      );
+      await toColumns(tester, http);
+      expect(
+        find.byKey(const ValueKey('imp-custom-load-failed')),
+        findsOneWidget,
+      );
+      // Nothing is declared gone, the pair stays, and no run can omit the column.
+      expect(find.byKey(const ValueKey('imp-custom-dropped')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('imp-field-2-cf_service_region')),
+        findsOneWidget,
+      );
+      // The step with the check stays closed until the definitions are known.
+      expect(checkButton(), findsNothing);
+      failing = false;
+      await tester.tap(find.byKey(const ValueKey('imp-custom-retry')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('imp-custom-load-failed')),
+        findsNothing,
+      );
+      expect(find.byKey(const ValueKey('imp-custom-dropped')), findsNothing);
+      expect(tester.widget<FilledButton>(checkButton()).onPressed, isNotNull);
+      await tester.tap(checkButton());
+      await tester.pumpAndSettle();
+      expect(
+        jobBody(http)['columns'],
+        contains(equals({'value': 'North', 'field': 'cf_valid_until'})),
+      );
+    });
+
+    testWidgets(
+      'a retry pairs the untouched columns and keeps the edited one',
+      (tester) async {
+        var failing = true;
+        final http = server(
+          header: ['code', 'name', 'cf_service_region'],
+          defsFailWhen: () => failing,
+        );
+        await toColumns(tester, http);
+        expect(find.byKey(const ValueKey('imp-field-2-null')), findsOneWidget);
+        // The person ignores the name column while the definitions are missing.
+        await tester.tap(find.byKey(const ValueKey('imp-field-1-name')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Ignore').last);
+        await tester.pumpAndSettle();
+        failing = false;
+        await tester.tap(find.byKey(const ValueKey('imp-custom-retry')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('imp-field-2-cf_service_region')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('imp-field-1-null')), findsOneWidget);
+        expect(find.byKey(const ValueKey('imp-field-0-code')), findsOneWidget);
+      },
+    );
+
+    testWidgets('the first proposal waits for the definitions', (tester) async {
+      final gate = Completer<void>();
+      final http = server(
+        header: ['code', 'name', 'cf_service_region'],
+        defsGate: gate.future,
+      );
+      await toColumns(tester, http);
+      // Controls are not shown yet: the proposal would lack the additional fields.
+      expect(find.byKey(const ValueKey('imp-field-0-code')), findsNothing);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('imp-field-2-cf_service_region')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('definitions that cannot be read are reported', (tester) async {
