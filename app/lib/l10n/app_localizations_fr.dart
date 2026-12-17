@@ -13179,4 +13179,156 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get rsDayOfMonthInvalid => 'Saisissez un jour du mois de 1 à 28.';
+
+  @override
+  String get adminCustomFields => 'Champs supplémentaires';
+
+  @override
+  String get cfEntityCustomer => 'Clients';
+
+  @override
+  String get cfEntityContact => 'Contacts';
+
+  @override
+  String get cfEntitySupplier => 'Fournisseurs';
+
+  @override
+  String get cfEntityProduct => 'Produits';
+
+  @override
+  String get cfEntityLabel => 'Champs de';
+
+  @override
+  String get cfKindText => 'Texte';
+
+  @override
+  String get cfKindNumber => 'Nombre';
+
+  @override
+  String get cfKindBoolean => 'Oui/Non';
+
+  @override
+  String get cfKindDate => 'Date';
+
+  @override
+  String get cfKindChoice => 'Choix';
+
+  @override
+  String get cfNew => 'Nouveau champ';
+
+  @override
+  String get cfEdit => 'Modifier le champ supplémentaire';
+
+  @override
+  String get cfEmpty => 'Aucun champ supplémentaire défini pour le moment.';
+
+  @override
+  String get cfKey => 'Clé';
+
+  @override
+  String get cfKeyInvalid =>
+      'La clé se compose de minuscules, de chiffres et de tirets bas, commence par une lettre et compte au plus 64 caractères.';
+
+  @override
+  String cfLabelIn(String language) {
+    return 'Libellé ($language)';
+  }
+
+  @override
+  String get cfLabelRequired =>
+      'Donnez au champ un libellé dans au moins une langue.';
+
+  @override
+  String get cfOptionsNeeded => 'Un choix demande entre 1 et 200 options.';
+
+  @override
+  String get cfOptionValueBlank => 'Chaque option a besoin d\'une valeur.';
+
+  @override
+  String get cfOptionDuplicate =>
+      'Les valeurs des options doivent être uniques.';
+
+  @override
+  String get cfOptionsTooMany => 'Un choix peut avoir au plus 200 options.';
+
+  @override
+  String cfDeleteConfirm(String key) {
+    return 'Supprimer le champ supplémentaire « $key » ? Si des enregistrements ont déjà une valeur, désactivez-le plutôt (décochez Actif).';
+  }
+
+  @override
+  String get cfDeleted => 'Champ supplémentaire supprimé.';
+
+  @override
+  String cfLoadFailed(String error) {
+    return 'Les champs supplémentaires n\'ont pas pu être chargés : $error';
+  }
+
+  @override
+  String get cfSection => 'Champs supplémentaires';
+
+  @override
+  String cfSectionFor(String name) {
+    return 'Champs supplémentaires · $name';
+  }
+
+  @override
+  String get cfLoading => 'Chargement des champs supplémentaires...';
+
+  @override
+  String get cfSave => 'Enregistrer les champs supplémentaires';
+
+  @override
+  String get cfSaved => 'Champs supplémentaires enregistrés.';
+
+  @override
+  String get cfChanged =>
+      'Ces champs ont été modifiés par quelqu\'un d\'autre. Les dernières valeurs sont affichées ; refaites votre modification.';
+
+  @override
+  String get cfFix => 'Corrigez les champs signalés et enregistrez à nouveau.';
+
+  @override
+  String get cfErrNumber => 'Saisissez un nombre, par exemple 12,5.';
+
+  @override
+  String get cfErrText => 'Utilisez au plus 2000 caractères.';
+
+  @override
+  String get cfErrDate => 'Saisissez une date au format AAAA-MM-JJ.';
+
+  @override
+  String get cfUnset => 'Non défini';
+
+  @override
+  String get cfYes => 'Oui';
+
+  @override
+  String get cfNo => 'Non';
+
+  @override
+  String cfInactiveLabel(String label) {
+    return '$label (inactif)';
+  }
+
+  @override
+  String get cfPickDate => 'Choisir une date';
+
+  @override
+  String get cfClear => 'Effacer';
+
+  @override
+  String impCustomMissing(String fields) {
+    return 'Le mappage enregistré utilise des champs supplémentaires qui n\'existent plus ou sont inactifs : $fields. Ces colonnes sont réglées sur Ignorer.';
+  }
+
+  @override
+  String impCustomUnknown(String fields) {
+    return 'Champ supplémentaire inconnu : $fields. Choisissez un autre champ ou Ignorer.';
+  }
+
+  @override
+  String impCustomLoadFailed(String error) {
+    return 'Les champs supplémentaires n\'ont pas pu être chargés et ne peuvent donc pas être associés : $error';
+  }
 }

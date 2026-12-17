@@ -18,7 +18,7 @@ use crate::csv_io::ImportReport;
 use crate::error::AppResult;
 use crate::import::engine::{self, RunOptions};
 use crate::import::external_refs::RESERVED_FIELDS;
-use crate::import::importable::{ColumnFamily, ImportDescription, Importable};
+use crate::import::importable::{ColumnFamily, ImportDescription, Importable, CUSTOM_FIELD_FIELD};
 use crate::import::{ExportTable, Table};
 
 /// A boxed, sendable future.
@@ -110,14 +110,24 @@ impl ImportEntity {
         self.description.columns.iter().map(|c| c.field()).collect()
     }
 
-    /// The fields a file or a mapping may name: [`ImportEntity::header`] and, for an entity with
-    /// external references, the reserved fields `external_id` and `external_source` (ADR 0103).
+    /// The fields a file or a mapping may name: [`ImportEntity::header`], for an entity with
+    /// external references the reserved fields `external_id` and `external_source` (ADR 0103),
+    /// and for an entity with custom fields `cf_<key>` (ADR 0118; see
+    /// [`crate::import::is_known_field`]).
     pub fn fields(&self) -> Vec<String> {
         let mut fields = self.header();
         if self.description.external_refs {
             fields.extend(RESERVED_FIELDS.iter().map(|f| f.to_string()));
         }
+        if self.description.custom_fields.is_some() {
+            fields.push(CUSTOM_FIELD_FIELD.to_string());
+        }
         fields
+    }
+
+    /// Whether the entity has custom fields (ADR 0118).
+    pub fn has_custom_fields(&self) -> bool {
+        self.description.custom_fields.is_some()
     }
 
     /// Whether the entity keeps external references (ADR 0103).
@@ -234,6 +244,81 @@ mod tests {
         }
     }
 
+    /// [`Dummy`] with custom fields.
+    struct Custom;
+
+    impl Importable for Custom {
+        type Stored = ();
+        type Change = ();
+        type Context = ();
+        const KEY: &'static str = "customs";
+        const AUDIT_ENTITY: &'static str = "custom";
+        const READ: Permission = Permission::CustomersRead;
+        const WRITE: Permission = Permission::CustomersWrite;
+        const FILE_STEM: &'static str = "customs";
+        const COLUMNS: &'static [Column] = &[Column::new("code", ColumnKind::Code, true)];
+        const CUSTOM_FIELDS: Option<&'static str> = Some("customer");
+
+        async fn context(_: &mut PgConnection, _: &CurrentUser, _: &Table) -> AppResult<()> {
+            unsupported()
+        }
+        async fn load(
+            _: &mut PgConnection,
+            _: &CurrentUser,
+            _: &[String],
+        ) -> AppResult<Vec<(String, ())>> {
+            unsupported()
+        }
+        fn stored_id(_: &()) -> Uuid {
+            Uuid::nil()
+        }
+        async fn plan_row(
+            _: &mut PgConnection,
+            _: &CurrentUser,
+            _: &mut (),
+            _: &str,
+            _: Option<&()>,
+            _: &Row,
+            _: &mut Cells<'_>,
+        ) -> AppResult<()> {
+            unsupported()
+        }
+        fn unchanged(_: &(), _: &()) -> bool {
+            false
+        }
+        async fn create(_: &mut PgConnection, _: &CurrentUser, _: Uuid, _: &()) -> AppResult<()> {
+            unsupported()
+        }
+        async fn update(_: &mut PgConnection, _: &CurrentUser, _: Uuid, _: &()) -> AppResult<()> {
+            unsupported()
+        }
+        async fn export(_: &PgPool, _: &CurrentUser) -> AppResult<ExportTable> {
+            unsupported()
+        }
+    }
+
+    #[test]
+    fn an_entity_with_custom_fields_knows_the_cf_family_and_others_do_not() {
+        use crate::import::is_known_field;
+        let with = ImportEntity::of::<Custom>();
+        assert!(with.has_custom_fields());
+        assert_eq!(with.describe().custom_fields.as_deref(), Some("customer"));
+        assert_eq!(with.header(), ["code"]);
+        let fields = with.fields();
+        let known: Vec<&str> = fields.iter().map(String::as_str).collect();
+        assert!(is_known_field(&known, "cf_service_region"));
+        assert!(is_known_field(&known, "cf_x1"));
+        assert!(is_known_field(&known, "code"));
+        // The key must have the shape of a custom field key.
+        for bad in ["cf_", "cf_Region", "cf_1", "cf__x", "cf_a-b", "cf", "xcf_a"] {
+            assert!(!is_known_field(&known, bad), "{bad}");
+        }
+        let without = ImportEntity::of::<Dummy>();
+        let fields = without.fields();
+        let known: Vec<&str> = fields.iter().map(String::as_str).collect();
+        assert!(!is_known_field(&known, "cf_service_region"));
+    }
+
     #[test]
     fn the_handle_describes_the_entity() {
         let entity = ImportEntity::of::<Dummy>();
@@ -256,9 +341,11 @@ mod tests {
                 "required_any": [],
                 "external_refs": false,
                 "families": [],
+                "custom_fields": null,
             })
         );
         assert_eq!(entity.fields(), entity.header());
+        assert!(!entity.has_custom_fields());
         assert!(!entity.external_refs());
         assert_eq!(format!("{entity:?}"), "ImportEntity { key: \"dummies\" }");
     }

@@ -1,5 +1,6 @@
 use leptos::prelude::*;
 use serde_json::{json, Value};
+use tradocraft_api_client::custom_fields::CustomFieldEntity;
 use tradocraft_api_client::products::*;
 use tradocraft_api_client::{DefinitionKind, Product};
 use uuid::Uuid;
@@ -7,6 +8,7 @@ use uuid::Uuid;
 use super::phase2::{self as ui, Field, FieldType, Lookup, Mutation, Status};
 use super::product_engineering::{BomsTab, SerialsTab};
 use super::product_media::MediaTab;
+use crate::components::custom_fields_section::CustomFieldsSection;
 use crate::components::files::{begin_file_read, save_file};
 
 #[component]
@@ -107,6 +109,7 @@ fn OverviewTab(product: Product) -> impl IntoView {
             let packaging = packaging_management(mutation, packaging);
             view! {<div class="tc-phase-actions">{edit}{family}{packaging}</div>}.into_any()
         })}
+        <CustomFieldsSection entity=CustomFieldEntity::Product record_id=Some(id) />
     }
 }
 

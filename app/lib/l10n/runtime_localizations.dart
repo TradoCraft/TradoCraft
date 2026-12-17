@@ -11946,6 +11946,146 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get rsDayOfMonthInvalid => _m('rsDayOfMonthInvalid', const {}) ?? this.base.rsDayOfMonthInvalid;
+
+  @override
+  String get adminCustomFields => _m('adminCustomFields', const {}) ?? this.base.adminCustomFields;
+
+  @override
+  String get cfEntityCustomer => _m('cfEntityCustomer', const {}) ?? this.base.cfEntityCustomer;
+
+  @override
+  String get cfEntityContact => _m('cfEntityContact', const {}) ?? this.base.cfEntityContact;
+
+  @override
+  String get cfEntitySupplier => _m('cfEntitySupplier', const {}) ?? this.base.cfEntitySupplier;
+
+  @override
+  String get cfEntityProduct => _m('cfEntityProduct', const {}) ?? this.base.cfEntityProduct;
+
+  @override
+  String get cfEntityLabel => _m('cfEntityLabel', const {}) ?? this.base.cfEntityLabel;
+
+  @override
+  String get cfKindText => _m('cfKindText', const {}) ?? this.base.cfKindText;
+
+  @override
+  String get cfKindNumber => _m('cfKindNumber', const {}) ?? this.base.cfKindNumber;
+
+  @override
+  String get cfKindBoolean => _m('cfKindBoolean', const {}) ?? this.base.cfKindBoolean;
+
+  @override
+  String get cfKindDate => _m('cfKindDate', const {}) ?? this.base.cfKindDate;
+
+  @override
+  String get cfKindChoice => _m('cfKindChoice', const {}) ?? this.base.cfKindChoice;
+
+  @override
+  String get cfNew => _m('cfNew', const {}) ?? this.base.cfNew;
+
+  @override
+  String get cfEdit => _m('cfEdit', const {}) ?? this.base.cfEdit;
+
+  @override
+  String get cfEmpty => _m('cfEmpty', const {}) ?? this.base.cfEmpty;
+
+  @override
+  String get cfKey => _m('cfKey', const {}) ?? this.base.cfKey;
+
+  @override
+  String get cfKeyInvalid => _m('cfKeyInvalid', const {}) ?? this.base.cfKeyInvalid;
+
+  @override
+  String cfLabelIn(String language) =>
+      _m('cfLabelIn', {'language': language}) ?? this.base.cfLabelIn(language);
+
+  @override
+  String get cfLabelRequired => _m('cfLabelRequired', const {}) ?? this.base.cfLabelRequired;
+
+  @override
+  String get cfOptionsNeeded => _m('cfOptionsNeeded', const {}) ?? this.base.cfOptionsNeeded;
+
+  @override
+  String get cfOptionValueBlank => _m('cfOptionValueBlank', const {}) ?? this.base.cfOptionValueBlank;
+
+  @override
+  String get cfOptionDuplicate => _m('cfOptionDuplicate', const {}) ?? this.base.cfOptionDuplicate;
+
+  @override
+  String get cfOptionsTooMany => _m('cfOptionsTooMany', const {}) ?? this.base.cfOptionsTooMany;
+
+  @override
+  String cfDeleteConfirm(String key) =>
+      _m('cfDeleteConfirm', {'key': key}) ?? this.base.cfDeleteConfirm(key);
+
+  @override
+  String get cfDeleted => _m('cfDeleted', const {}) ?? this.base.cfDeleted;
+
+  @override
+  String cfLoadFailed(String error) =>
+      _m('cfLoadFailed', {'error': error}) ?? this.base.cfLoadFailed(error);
+
+  @override
+  String get cfSection => _m('cfSection', const {}) ?? this.base.cfSection;
+
+  @override
+  String cfSectionFor(String name) =>
+      _m('cfSectionFor', {'name': name}) ?? this.base.cfSectionFor(name);
+
+  @override
+  String get cfLoading => _m('cfLoading', const {}) ?? this.base.cfLoading;
+
+  @override
+  String get cfSave => _m('cfSave', const {}) ?? this.base.cfSave;
+
+  @override
+  String get cfSaved => _m('cfSaved', const {}) ?? this.base.cfSaved;
+
+  @override
+  String get cfChanged => _m('cfChanged', const {}) ?? this.base.cfChanged;
+
+  @override
+  String get cfFix => _m('cfFix', const {}) ?? this.base.cfFix;
+
+  @override
+  String get cfErrNumber => _m('cfErrNumber', const {}) ?? this.base.cfErrNumber;
+
+  @override
+  String get cfErrText => _m('cfErrText', const {}) ?? this.base.cfErrText;
+
+  @override
+  String get cfErrDate => _m('cfErrDate', const {}) ?? this.base.cfErrDate;
+
+  @override
+  String get cfUnset => _m('cfUnset', const {}) ?? this.base.cfUnset;
+
+  @override
+  String get cfYes => _m('cfYes', const {}) ?? this.base.cfYes;
+
+  @override
+  String get cfNo => _m('cfNo', const {}) ?? this.base.cfNo;
+
+  @override
+  String cfInactiveLabel(String label) =>
+      _m('cfInactiveLabel', {'label': label}) ?? this.base.cfInactiveLabel(label);
+
+  @override
+  String get cfPickDate => _m('cfPickDate', const {}) ?? this.base.cfPickDate;
+
+  @override
+  String get cfClear => _m('cfClear', const {}) ?? this.base.cfClear;
+
+  @override
+  String impCustomMissing(String fields) =>
+      _m('impCustomMissing', {'fields': fields}) ?? this.base.impCustomMissing(fields);
+
+  @override
+  String impCustomUnknown(String fields) =>
+      _m('impCustomUnknown', {'fields': fields}) ?? this.base.impCustomUnknown(fields);
+
+  @override
+  String impCustomLoadFailed(String error) =>
+      _m('impCustomLoadFailed', {'error': error}) ?? this.base.impCustomLoadFailed(error);
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -15772,4 +15912,48 @@ const runtimeMessageKeys = <String>[
   'plGenCancelled',
   'cbSavedNotRefreshed',
   'rsDayOfMonthInvalid',
+  'adminCustomFields',
+  'cfEntityCustomer',
+  'cfEntityContact',
+  'cfEntitySupplier',
+  'cfEntityProduct',
+  'cfEntityLabel',
+  'cfKindText',
+  'cfKindNumber',
+  'cfKindBoolean',
+  'cfKindDate',
+  'cfKindChoice',
+  'cfNew',
+  'cfEdit',
+  'cfEmpty',
+  'cfKey',
+  'cfKeyInvalid',
+  'cfLabelIn',
+  'cfLabelRequired',
+  'cfOptionsNeeded',
+  'cfOptionValueBlank',
+  'cfOptionDuplicate',
+  'cfOptionsTooMany',
+  'cfDeleteConfirm',
+  'cfDeleted',
+  'cfLoadFailed',
+  'cfSection',
+  'cfSectionFor',
+  'cfLoading',
+  'cfSave',
+  'cfSaved',
+  'cfChanged',
+  'cfFix',
+  'cfErrNumber',
+  'cfErrText',
+  'cfErrDate',
+  'cfUnset',
+  'cfYes',
+  'cfNo',
+  'cfInactiveLabel',
+  'cfPickDate',
+  'cfClear',
+  'impCustomMissing',
+  'impCustomUnknown',
+  'impCustomLoadFailed',
 ];

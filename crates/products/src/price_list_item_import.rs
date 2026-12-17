@@ -906,6 +906,7 @@ impl Importable for PriceListItems {
         Ok(ExportTable {
             header,
             rows: rows.into_iter().map(|r| r.3).collect(),
+            record_ids: Vec::new(),
         })
     }
 }

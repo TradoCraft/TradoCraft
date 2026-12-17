@@ -5,9 +5,25 @@ import '../../../app/api.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/actions.dart';
 import '../../../shared/app_icons.dart';
+import '../../../shared/custom_fields_logic.dart' show fieldLabel;
 import 'import_wizard.dart';
 import 'mapping_logic.dart';
 import 'missing_zones.dart' show importColumnValuesProvider;
+
+/// How a field is named for a person: an additional field as `Label (cf_key)` in the language
+/// of the screen, any other field by its name.
+String importFieldTitle(
+  String field,
+  List<CustomFieldDefinition> custom,
+  String lang,
+) {
+  for (final d in custom) {
+    if (customFieldName(d.key) == field) {
+      return '${fieldLabel(d, lang)} ($field)';
+    }
+  }
+  return field;
+}
 
 /// Step 3: one row per file column with the field it fills, saved mappings and the rules that
 /// block continuing (the key column must be mapped, a field only once).
@@ -77,8 +93,13 @@ class MappingEditor extends ConsumerWidget {
     // The field already chosen for the column (e.g. `name_fr` from a saved mapping for a file
     // column named otherwise) is always offered, so the list shows what will be applied.
     final hints = keyedMembers(entity);
+    final lang = Localizations.localeOf(context).languageCode;
     List<String> fieldOptions(int i) {
-      final options = columnFieldOptions(entity, preview.columns[i]);
+      final options = columnFieldOptions(
+        entity,
+        preview.columns[i],
+        custom: s.custom,
+      );
       final chosen = s.fields[i];
       return [
         ...options,
@@ -112,7 +133,7 @@ class MappingEditor extends ConsumerWidget {
               value: name,
               child: Text(
                 [
-                  name,
+                  importFieldTitle(name, s.custom, lang),
                   if (hints[name] case final hint?) '· $hint',
                   if (keys.contains(name)) '(${l.impKeyBadge})',
                   if (required.contains(name)) '*',
@@ -233,7 +254,7 @@ class MappingEditor extends ConsumerWidget {
             text: l.impExtRefsHint,
           ),
         const SizedBox(height: 8),
-        _FixedValues(entity: entity, fixed: s.fixed),
+        _FixedValues(entity: entity, fixed: s.fixed, custom: s.custom),
         const SizedBox(height: 16),
         _SkipRows(header: preview.columns, filters: s.filters),
         const SizedBox(height: 16),
@@ -242,6 +263,27 @@ class MappingEditor extends ConsumerWidget {
         if (s.fields.contains(externalIdField) ||
             s.fixed.containsKey(externalIdField))
           _MatchOnChoice(value: s.matchOn),
+        if (s.customError != null)
+          _Note(
+            key: const ValueKey('imp-custom-load-failed'),
+            icon: AppIcons.warningAmber,
+            color: scheme.tertiary,
+            text: l.impCustomLoadFailed(errorMessage(s.customError!)),
+          ),
+        if (s.droppedCustom.isNotEmpty)
+          _Note(
+            key: const ValueKey('imp-custom-dropped'),
+            icon: AppIcons.warningAmber,
+            color: scheme.tertiary,
+            text: l.impCustomMissing(s.droppedCustom.join(', ')),
+          ),
+        if (check.unknownCustom.isNotEmpty)
+          _Note(
+            key: const ValueKey('imp-custom-unknown'),
+            icon: AppIcons.error,
+            color: scheme.error,
+            text: l.impCustomUnknown(check.unknownCustom.join(', ')),
+          ),
         if (check.externalSourceMissing)
           _Note(
             icon: AppIcons.error,
@@ -291,16 +333,22 @@ class MappingEditor extends ConsumerWidget {
 
 /// Fields that get one value in every row instead of a file column (ADR 0100).
 class _FixedValues extends ConsumerWidget {
-  const _FixedValues({required this.entity, required this.fixed});
+  const _FixedValues({
+    required this.entity,
+    required this.fixed,
+    required this.custom,
+  });
   final ImportDescription entity;
   final Map<String, String> fixed;
+  final List<CustomFieldDefinition> custom;
 
   Future<void> _add(BuildContext context, WidgetRef ref) async {
     final result = await showDialog<(String, String)>(
       context: context,
       builder: (_) => _FixedValueDialog(
+        custom: custom,
         fields: [
-          for (final c in fixableColumns(entity))
+          for (final c in fixableColumns(entity, custom: custom))
             if (!fixed.containsKey(c.name)) c,
         ],
       ),
@@ -313,6 +361,7 @@ class _FixedValues extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final theme = Theme.of(context);
+    final lang = Localizations.localeOf(context).languageCode;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -328,7 +377,7 @@ class _FixedValues extends ConsumerWidget {
             key: ValueKey('imp-fixed-${e.key}'),
             contentPadding: EdgeInsets.zero,
             dense: true,
-            title: Text(e.key),
+            title: Text(importFieldTitle(e.key, custom, lang)),
             subtitle: Text(e.value, overflow: TextOverflow.ellipsis),
             trailing: IconButton(
               key: ValueKey('imp-fixed-remove-${e.key}'),
@@ -353,8 +402,9 @@ class _FixedValues extends ConsumerWidget {
 /// Asks for a field and the value it gets in every row. A date field takes a typed `YYYY-MM-DD`
 /// date or one from a date picker, and only a date the server reads.
 class _FixedValueDialog extends StatefulWidget {
-  const _FixedValueDialog({required this.fields});
+  const _FixedValueDialog({required this.fields, this.custom = const []});
   final List<ImportColumn> fields;
+  final List<CustomFieldDefinition> custom;
 
   @override
   State<_FixedValueDialog> createState() => _FixedValueDialogState();
@@ -412,7 +462,16 @@ class _FixedValueDialogState extends State<_FixedValueDialog> {
             decoration: InputDecoration(labelText: l.impColField),
             items: [
               for (final f in widget.fields)
-                DropdownMenuItem(value: f.name, child: Text(f.name)),
+                DropdownMenuItem(
+                  value: f.name,
+                  child: Text(
+                    importFieldTitle(
+                      f.name,
+                      widget.custom,
+                      Localizations.localeOf(context).languageCode,
+                    ),
+                  ),
+                ),
             ],
             onChanged: (v) => setState(() {
               final next = widget.fields.firstWhere((f) => f.name == v);

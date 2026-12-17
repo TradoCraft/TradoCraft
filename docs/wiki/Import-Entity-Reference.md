@@ -10,6 +10,8 @@ General rules for all entities: dates are written `YYYY-MM-DD` (date cells of a 
 
 Entities that can keep the old system's id (`external_id`, `external_source`, see [[Importing-Data]]): customers, products, contacts, suppliers.
 
+Entities that can have custom fields (`cf_<key>` columns, one per custom field the company defined): customers, contacts, suppliers, products. The column is written `cf_` and the key of the field (`cf_service_region`), is accepted in a file and in a mapping like any column of the entity, and is part of the export. The cell rules follow the kind of the field and are listed in [[Importing-Data]]. A `cf_` column of a field that is not defined (or is retired) is a header error, and the other entities refuse `cf_` columns.
+
 ## customers
 
 Key: `code`. Permission: `customers.write`. Terms (price zone, discount, payment terms) belong to the **active company**.

@@ -1,6 +1,7 @@
 pub mod async_ops;
 pub mod banners;
 pub mod chatter;
+pub mod custom_fields_section;
 pub(crate) mod editor_drafts;
 pub mod feedback;
 pub mod files;

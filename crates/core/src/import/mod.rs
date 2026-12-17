@@ -39,7 +39,8 @@ pub use format::{detect, download, BinaryFile, Format};
 pub use importable::{
     composite_key, family_key, family_keys, family_language, family_languages, is_known_field,
     key_parts, key_width, AuditEvent, Column, ColumnFamily, ColumnKind, ExportTable, FamilyMember,
-    ImportDescription, Importable, NoProgress, Phase, Progress, FAMILY_SUFFIX, KEYED_SUFFIX,
+    ImportDescription, Importable, NoProgress, Phase, Progress, CUSTOM_FIELD_FIELD, FAMILY_SUFFIX,
+    KEYED_SUFFIX,
 };
 pub use limits::Limits;
 pub use raw::{RawRow, RawTable};

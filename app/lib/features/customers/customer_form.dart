@@ -18,6 +18,7 @@ import 'customer_repository.dart';
 import 'rebates_dialog.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
+import '../../shared/custom_fields_section.dart';
 import '../../shared/external_refs_section.dart';
 import '../tutorial/targets.dart';
 
@@ -650,7 +651,7 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
           ? _fields(context)
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [_fields(context), _externalRefs(c)],
+              children: [_fields(context), _externalRefs(c), _customFields(c)],
             ),
     );
   }
@@ -661,6 +662,10 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
     recordId: c.id,
     canWrite: !widget.readOnly,
   );
+
+  /// The additional fields of the company (ADR 0118); nothing while it defines none.
+  Widget _customFields(Customer c) =>
+      CustomFieldsSection(entity: CustomFieldEntity.customer, recordId: c.id);
 
   Widget _dialog(BuildContext context, Customer? c) {
     const gap = SizedBox(width: 12, height: 12);
@@ -681,6 +686,7 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
             ],
             _fields(context),
             if (c != null) _externalRefs(c),
+            if (c != null) _customFields(c),
             if (_form.error != null) ...[
               gap,
               Text(

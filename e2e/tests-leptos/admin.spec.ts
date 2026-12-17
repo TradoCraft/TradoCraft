@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { api, asAdmin, attachErrorCollector, openModule, signInAsAdmin, unique } from './support';
+import { api, asAdmin, attachErrorCollector, openModule, reloadAndReturn, signInAsAdmin, unique } from './support';
 
 // Administration in the Leptos web UI, against the real API and the dev seed: users (create and edit),
 // VAT rates, a company module switch, a CSV import (dry run with per-row errors, saved mapping, clean
@@ -264,6 +264,91 @@ test('Admin import: dry run with row errors, map columns, save the mapping, chec
   });
 
   errors.assertClean();
+});
+
+test('Admin additional fields: define a field, fill it on a customer and see it after a reload', async ({
+  page,
+  request,
+}) => {
+  const errors = attachErrorCollector(page);
+  const key = `e2e_region_${tag}`;
+  const label = `Service region ${tag}`;
+  const input = page.locator(`#cf-customer-${key}`);
+
+  await signInAsAdmin(page);
+
+  await test.step('define a text field for customers', async () => {
+    await openSection(page, 'custom-fields');
+    await page.locator('[data-target="admin-cf-new"]').click();
+    // Needs a key and a label before the server is asked.
+    await page.locator('[data-target="admin-cf-save"]').click();
+    await expect(page.locator('[data-target="admin-cf-editor-error"]')).toBeVisible();
+    await page.locator('[data-target="admin-cf-key"]').fill(key);
+    await page.locator('[data-target="admin-cf-label-en"]').fill(label);
+    await page.locator('[data-target="admin-cf-save"]').click();
+    await expect(page.locator('[data-target="admin-custom-fields-notice"]')).toHaveText('Saved');
+    await expect(page.locator(`[data-target="admin-cf-${key}"]`)).toContainText(label);
+  });
+
+  const openCustomer = async () => {
+    await openModule(page, 'nav-customers', /\/app\/customers$/);
+    await page.locator('[data-target="customer-row-C0001"]').click();
+    await expect(page.locator('[data-target="custom-fields-customer"]')).toBeVisible();
+  };
+
+  await test.step('set the value on an existing customer', async () => {
+    await openCustomer();
+    const save = page.locator('[data-target="custom-fields-save"]');
+    await expect(page.getByLabel(label)).toBeVisible();
+    await expect(save).toBeDisabled();
+    await input.fill('North');
+    await expect(save).toBeEnabled();
+    await save.click();
+    await expect(page.locator('[data-target="custom-fields-notice"]')).toBeVisible();
+  });
+
+  await test.step('after a reload the value is still there', async () => {
+    await reloadAndReturn(page, 'nav-customers', /\/app\/customers$/);
+    await page.locator('[data-target="customer-row-C0001"]').click();
+    await expect(input).toHaveValue('North');
+  });
+
+  await test.step('the import wizard offers the field as cf_<key> and pairs the column', async () => {
+    await openSection(page, 'import');
+    await page.locator('[data-target="admin-import-file"]').setInputFiles({
+      name: 'customers-cf.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(`code;${'cf_' + key}\nC0001;South\n`, 'utf8'),
+    });
+    await page.locator('[data-target="admin-import-entity"]').selectOption('customers');
+    const field = page.locator('[data-target="admin-import-field-1"]');
+    await expect(field).toHaveValue(`cf_${key}`);
+    await expect(field.locator('option:checked')).toHaveText(`${label} (cf_${key})`);
+    await expect(page.locator('[data-target="admin-import-unknown-custom"]')).toHaveCount(0);
+  });
+
+  // Checked here: the refused delete below is a 409, which some browsers also log to the console.
+  errors.assertClean();
+
+  await test.step('a key in use is deactivated, not deleted', async () => {
+    await openSection(page, 'custom-fields');
+    await page.locator(`[data-target="admin-cf-delete-${key}"]`).click();
+    await page.locator('[data-target="admin-cf-delete-confirm"]').click();
+    await expect(page.locator('[data-target="admin-custom-fields-error"]')).toContainText('deactivate it instead');
+  });
+
+  // Leave nothing behind for the specs that follow: clear the value, then delete the definition.
+  const customers = await (await request.get(`${api}/customers?q=C0001`, { headers: asAdmin })).json();
+  const id: string = customers.items.find((c: { code: string }) => c.code === 'C0001').id;
+  const cleared = await request.put(`${api}/custom-fields/customer/${id}`, {
+    headers: asAdmin,
+    data: { values: { [key]: null } },
+  });
+  expect(cleared.ok()).toBeTruthy();
+  const defs = await (await request.get(`${api}/custom-field-definitions?entity=customer`, { headers: asAdmin })).json();
+  const def = defs.find((d: { key: string }) => d.key === key);
+  const removed = await request.delete(`${api}/custom-field-definitions/${def.id}`, { headers: asAdmin });
+  expect(removed.ok()).toBeTruthy();
 });
 
 test('Admin audit trail: filter by record type and action', async ({ page }) => {

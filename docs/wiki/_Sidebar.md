@@ -22,6 +22,7 @@
 - [[Company settings|Company-Settings]]
 - [[Prices and price lists|Prices-and-Price-Lists]]
 - [[Attributes and products|Attributes-and-Products]]
+- [[Custom fields|Custom-Fields]]
 - [[Warehouses and numbering|Warehouses-and-Numbering]]
 - [[Helpdesk setup|Helpdesk-Setup]]
 - [[Reports and scheduled mail|Reports-and-Scheduled-Mail]]

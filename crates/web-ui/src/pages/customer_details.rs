@@ -3,6 +3,7 @@
 use chrono::NaiveDate;
 use leptos::ev::SubmitEvent;
 use leptos::prelude::*;
+use tradocraft_api_client::custom_fields::CustomFieldEntity;
 use tradocraft_api_client::{
     Closure, ClosureInput, Contact, ContactInput, Customer, CustomerCounts, CustomerRebate,
     ListClosuresParams, ListContactsParams, PhoneInput, RebateInput, VatCheck, VatCheckParams,
@@ -10,8 +11,10 @@ use tradocraft_api_client::{
 use uuid::Uuid;
 
 use crate::components::async_ops::{set_alive, spawn_api, RequestGuard};
+use crate::components::custom_fields_section::CustomFieldsSection;
 use crate::components::feedback::{Feedback, FeedbackView};
 use crate::components::inputs::parse_decimal_input;
+use crate::i18n::tr;
 use crate::pages::opt_trimmed;
 use crate::state::AppContext;
 
@@ -259,6 +262,22 @@ fn ContactsPanel(customer_id: Uuid, counts_nonce: RwSignal<u64>) -> impl IntoVie
         RwSignal::new(String::new()),
         RwSignal::new(String::new()),
     );
+    // The contact whose additional fields are open (ADR 0118), and whether the company defines
+    // any for contacts: without, the row action and the section stay away.
+    let selected = RwSignal::new(Option::<(Uuid, String)>::None);
+    let has_custom_fields = RwSignal::new(false);
+    spawn_api(
+        ctx,
+        |c| async move {
+            c.list_custom_field_definitions(Some(CustomFieldEntity::Contact))
+                .await
+        },
+        move |res| {
+            if let Ok(list) = res {
+                set_alive(has_custom_fields, !list.is_empty());
+            }
+        },
+    );
 
     Effect::new(move |_| {
         nonce.get();
@@ -362,7 +381,8 @@ fn ContactsPanel(customer_id: Uuid, counts_nonce: RwSignal<u64>) -> impl IntoVie
                 <p class="tc-muted">"Loading contacts…"</p>
             </Show>
             <table class="tc-table" data-target="customer-contacts-table">
-                <thead><tr><th>"Name"</th><th>"Job title"</th><th>"Email"</th><th>"Phone"</th><th>"Portal"</th></tr></thead>
+                <thead><tr><th>"Name"</th><th>"Job title"</th><th>"Email"</th><th>"Phone"</th><th>"Portal"</th>
+                    <Show when=move || has_custom_fields.get()><th>{tr("custom_fields.section", "Additional fields")}</th></Show></tr></thead>
                 <tbody>
                     {move || items.get().into_iter().map(|c| view! {
                         <tr>
@@ -371,6 +391,22 @@ fn ContactsPanel(customer_id: Uuid, counts_nonce: RwSignal<u64>) -> impl IntoVie
                             <td>{c.emails.iter().map(|e| e.email.clone()).collect::<Vec<_>>().join(", ")}</td>
                             <td>{c.phones.iter().map(|p| p.number.clone()).collect::<Vec<_>>().join(", ")}</td>
                             <td>{if c.portal_access { c.portal_scope.clone() } else { "—".to_string() }}</td>
+                            <Show when=move || has_custom_fields.get()>
+                                {
+                                    let (id, name) = (c.id, c.full_name.clone());
+                                    let aria = format!("{} {}", tr("custom_fields.open_for", "Additional fields of"), c.full_name);
+                                    view! {
+                                        <td>
+                                            <button type="button" class="tc-btn tc-btn-sm" data-target=format!("contact-custom-fields-{id}")
+                                                aria-label=aria
+                                                aria-pressed=move || (selected.with(|s| s.as_ref().map(|s| s.0) == Some(id))).to_string()
+                                                on:click=move |_| selected.set(Some((id, name.clone())))>
+                                                {tr("custom_fields.open", "Open")}
+                                            </button>
+                                        </td>
+                                    }
+                                }
+                            </Show>
                         </tr>
                     }).collect_view()}
                 </tbody>
@@ -379,6 +415,11 @@ fn ContactsPanel(customer_id: Uuid, counts_nonce: RwSignal<u64>) -> impl IntoVie
                 <p class="tc-muted" data-target="customer-contacts-empty">"No contacts yet."</p>
             </Show>
             <FeedbackView fb prefix="customer-contacts" />
+            <CustomFieldsSection
+                entity=CustomFieldEntity::Contact
+                record_id=Signal::derive(move || selected.with(|s| s.as_ref().map(|s| s.0)))
+                subject=Signal::derive(move || selected.with(|s| s.as_ref().map(|s| s.1.clone())))
+            />
             <form class="tc-form" data-target="customer-contact-form" on:submit=on_submit>
                 <div class="tc-form-row">
                     <label class="tc-field"><span>"First name"</span>

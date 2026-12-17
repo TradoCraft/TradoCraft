@@ -31,11 +31,12 @@ pub enum Module {
 }
 
 /// Permissions that belong to no module: they cannot be switched off.
-pub const ALWAYS_ON: [Permission; 4] = [
+pub const ALWAYS_ON: [Permission; 5] = [
     Permission::UsersAdmin,
     Permission::IdentityAdmin,
     Permission::AuditView,
     Permission::ImportsAdmin,
+    Permission::CustomFieldsAdmin,
 ];
 
 impl Module {

@@ -2,7 +2,10 @@ use leptos::ev::SubmitEvent;
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 use leptos_router::components::A;
+use tradocraft_api_client::custom_fields::CustomFieldEntity;
 use uuid::Uuid;
+
+use crate::components::custom_fields_section::CustomFieldsSection;
 
 use crate::api::{
     ApiClient, ConnectionMode, CreateProductRequest, ListProductsParams, Product,
@@ -650,6 +653,7 @@ pub fn ProductsPage() -> impl IntoView {
                         let tab_id_for_error = current_tab_id.clone();
                         let tab_id_for_notice = current_tab_id.clone();
                         let tab_id_for_saving = current_tab_id.clone();
+                        let tab_id_for_custom_fields = current_tab_id.clone();
 
                         let on_submit = move |ev: SubmitEvent| {
                             ev.prevent_default();
@@ -915,6 +919,13 @@ pub fn ProductsPage() -> impl IntoView {
                                         </button>
                                     </div>
                                 </form>
+                                <CustomFieldsSection
+                                    entity=CustomFieldEntity::Product
+                                    record_id=Signal::derive({
+                                        let tid = tab_id_for_custom_fields.clone();
+                                        move || read_product_tab(&open_tabs, &tid, |t| t.product_id).flatten()
+                                    })
+                                />
                             </aside>
                         }
                     })}

@@ -13193,4 +13193,158 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get rsDayOfMonthInvalid =>
       'Geben Sie einen Tag des Monats von 1 bis 28 ein.';
+
+  @override
+  String get adminCustomFields => 'Zusatzfelder';
+
+  @override
+  String get cfEntityCustomer => 'Kunden';
+
+  @override
+  String get cfEntityContact => 'Kontakte';
+
+  @override
+  String get cfEntitySupplier => 'Lieferanten';
+
+  @override
+  String get cfEntityProduct => 'Produkte';
+
+  @override
+  String get cfEntityLabel => 'Felder von';
+
+  @override
+  String get cfKindText => 'Text';
+
+  @override
+  String get cfKindNumber => 'Zahl';
+
+  @override
+  String get cfKindBoolean => 'Ja/Nein';
+
+  @override
+  String get cfKindDate => 'Datum';
+
+  @override
+  String get cfKindChoice => 'Auswahl';
+
+  @override
+  String get cfNew => 'Neues Feld';
+
+  @override
+  String get cfEdit => 'Zusatzfeld bearbeiten';
+
+  @override
+  String get cfEmpty => 'Noch keine Zusatzfelder definiert.';
+
+  @override
+  String get cfKey => 'Schlüssel';
+
+  @override
+  String get cfKeyInvalid =>
+      'Der Schlüssel besteht aus Kleinbuchstaben, Ziffern und Unterstrichen, beginnt mit einem Buchstaben und hat höchstens 64 Zeichen.';
+
+  @override
+  String cfLabelIn(String language) {
+    return 'Bezeichnung ($language)';
+  }
+
+  @override
+  String get cfLabelRequired =>
+      'Geben Sie dem Feld in mindestens einer Sprache eine Bezeichnung.';
+
+  @override
+  String get cfOptionsNeeded =>
+      'Eine Auswahl braucht zwischen 1 und 200 Optionen.';
+
+  @override
+  String get cfOptionValueBlank => 'Jede Option braucht einen Wert.';
+
+  @override
+  String get cfOptionDuplicate => 'Optionswerte müssen eindeutig sein.';
+
+  @override
+  String get cfOptionsTooMany =>
+      'Eine Auswahl kann höchstens 200 Optionen haben.';
+
+  @override
+  String cfDeleteConfirm(String key) {
+    return 'Das Zusatzfeld \"$key\" löschen? Haben Datensätze bereits einen Wert dafür, deaktivieren Sie es stattdessen (Aktiv abwählen).';
+  }
+
+  @override
+  String get cfDeleted => 'Zusatzfeld gelöscht.';
+
+  @override
+  String cfLoadFailed(String error) {
+    return 'Die Zusatzfelder konnten nicht geladen werden: $error';
+  }
+
+  @override
+  String get cfSection => 'Zusatzfelder';
+
+  @override
+  String cfSectionFor(String name) {
+    return 'Zusatzfelder · $name';
+  }
+
+  @override
+  String get cfLoading => 'Zusatzfelder werden geladen...';
+
+  @override
+  String get cfSave => 'Zusatzfelder speichern';
+
+  @override
+  String get cfSaved => 'Zusatzfelder gespeichert.';
+
+  @override
+  String get cfChanged =>
+      'Diese Felder wurden von jemand anderem geändert. Die neuesten Werte werden angezeigt; nehmen Sie Ihre Änderung erneut vor.';
+
+  @override
+  String get cfFix =>
+      'Korrigieren Sie die markierten Felder und speichern Sie erneut.';
+
+  @override
+  String get cfErrNumber => 'Geben Sie eine Zahl ein, zum Beispiel 12,5.';
+
+  @override
+  String get cfErrText => 'Verwenden Sie höchstens 2000 Zeichen.';
+
+  @override
+  String get cfErrDate => 'Geben Sie ein Datum als JJJJ-MM-TT ein.';
+
+  @override
+  String get cfUnset => 'Nicht gesetzt';
+
+  @override
+  String get cfYes => 'Ja';
+
+  @override
+  String get cfNo => 'Nein';
+
+  @override
+  String cfInactiveLabel(String label) {
+    return '$label (inaktiv)';
+  }
+
+  @override
+  String get cfPickDate => 'Datum wählen';
+
+  @override
+  String get cfClear => 'Leeren';
+
+  @override
+  String impCustomMissing(String fields) {
+    return 'Die gespeicherte Zuordnung verwendet Zusatzfelder, die nicht mehr existieren oder inaktiv sind: $fields. Diese Spalten sind auf Ignorieren gesetzt.';
+  }
+
+  @override
+  String impCustomUnknown(String fields) {
+    return 'Unbekanntes Zusatzfeld: $fields. Wählen Sie ein anderes Feld oder Ignorieren.';
+  }
+
+  @override
+  String impCustomLoadFailed(String error) {
+    return 'Die Zusatzfelder konnten nicht geladen werden und lassen sich daher nicht zuordnen: $error';
+  }
 }

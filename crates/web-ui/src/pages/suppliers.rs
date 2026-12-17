@@ -3,6 +3,7 @@ use leptos::prelude::*;
 use leptos::task::spawn_local;
 use leptos_router::components::A;
 use rust_decimal::Decimal;
+use tradocraft_api_client::custom_fields::CustomFieldEntity;
 use tradocraft_api_client::suppliers::{
     ListSuppliersParams, Supplier, SupplierClosure, SupplierClosureInput, SupplierInput,
     SupplierProduct, SupplierProductInput, UpdateSupplierInput, VatCheck, VatCheckParams,
@@ -12,6 +13,7 @@ use uuid::Uuid;
 
 use crate::api::{ApiClient, ConnectionMode, ListProductsParams, Product, WebApiClient};
 use crate::components::async_ops::live_client;
+use crate::components::custom_fields_section::CustomFieldsSection;
 use crate::pages::customer_details::parse_opt_date;
 use crate::pages::supplier_price_sets::SupplierPriceSets;
 use crate::pages::{opt_trimmed, parse_i32, parse_opt_decimal, parse_opt_i32, parse_uuid};
@@ -1749,6 +1751,13 @@ pub fn SuppliersPage() -> impl IntoView {
                                                     </button>
                                                 </div>
                                             </form>
+                                            <CustomFieldsSection
+                                                entity=CustomFieldEntity::Supplier
+                                                record_id=Signal::derive({
+                                                    let tid = tab_id_sv.get_value();
+                                                    move || read_supplier_tab(&open_tabs, &tid, |t| t.supplier_id).flatten()
+                                                })
+                                            />
                                         }.into_any(),
                                         DrawerSection::Calendar => {
                                             let tid_cal = tab_id_sv.get_value();

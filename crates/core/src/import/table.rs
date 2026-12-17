@@ -13,6 +13,8 @@ use crate::import::{is_known_field, CellValue, RawTable};
 /// row.
 #[derive(Debug)]
 pub struct Table {
+    /// The line or sheet row of the header, where a problem with a column is reported.
+    pub header_row: usize,
     /// The entity's field names present in the file.
     pub columns: Vec<String>,
     pub rows: Vec<Row>,
@@ -185,6 +187,7 @@ pub fn bind_with_values(
     }
     width_errors.sort_by_key(|e| e.row);
     Ok(Table {
+        header_row,
         columns,
         rows,
         width_errors,

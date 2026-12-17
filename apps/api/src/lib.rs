@@ -112,6 +112,7 @@ pub const DEV_SEED_SQL: &str = include_str!("../../../seed/dev_seed.sql");
         (name = "engineering", description = "Bills of materials and serial numbers"),
         (name = "helpdesk", description = "Tickets, e-mail and prepared answers"),
         (name = "reports", description = "User-defined reports: build, save, share, run and export"),
+        (name = "custom_fields", description = "Integrator-defined custom fields: definitions per company and the values of customers, contacts, suppliers and products"),
         (name = "imports", description = "Data import: upload spreadsheets and CSV files, map their columns, dry-run and apply, with a history of the runs"),
         (name = "todo", description = "To-do items: private checklists with sub-items, hand-over to a colleague and links to records"),
         (name = "kb", description = "Knowledge base: entries in five languages, search, versions, public reading"),

@@ -5204,6 +5204,399 @@
         }
       }
     },
+    "/api/v1/custom-field-definitions": {
+      "get": {
+        "tags": [
+          "custom_fields"
+        ],
+        "summary": "The definitions of the company, retired ones included (a record keeps showing a retired\nfield's stored value). Needs the read permission of the entity: `customers.read` (customers,\ncontacts), `purchasing.read` (suppliers) or `products.read` (products).",
+        "operationId": "list_definitions",
+        "parameters": [
+          {
+            "name": "entity",
+            "in": "query",
+            "description": "Only the definitions of this entity; without it, those of every entity the caller may\nread.",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/CustomFieldEntity"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CustomFieldDefinition"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "custom_fields"
+        ],
+        "operationId": "create_definition",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomFieldDefinitionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomFieldDefinition"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/custom-field-definitions/{id}": {
+      "put": {
+        "tags": [
+          "custom_fields"
+        ],
+        "summary": "Replaces a definition. Its entity, key and kind cannot change once a record holds a value for\nit (409), and an option that a record uses cannot be removed (409).",
+        "operationId": "update_definition",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomFieldDefinitionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomFieldDefinition"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "custom_fields"
+        ],
+        "summary": "Deletes an unused definition. One that a record holds a value for is refused with 409:\ndeactivate it with `active: false` instead, which keeps the values readable.",
+        "operationId": "delete_definition",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/custom-fields/{entity}/{record_id}": {
+      "get": {
+        "tags": [
+          "custom_fields"
+        ],
+        "summary": "The custom values of a record. Needs the read permission of the entity.",
+        "operationId": "get_values",
+        "parameters": [
+          {
+            "name": "entity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/CustomFieldEntity"
+            }
+          },
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomFieldValues"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "custom_fields"
+        ],
+        "summary": "Sets and clears custom values of a record: the keys named are changed, the others keep their\nvalue. A key needs an active definition (422 otherwise); a null or empty string clears it.\nNeeds the write permission of the entity. 409 `record_changed` when `expected_version` is old.",
+        "operationId": "put_values",
+        "parameters": [
+          {
+            "name": "entity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/CustomFieldEntity"
+            }
+          },
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomFieldValuesInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomFieldValues"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/custom-reports": {
       "get": {
         "tags": [
@@ -42297,6 +42690,29 @@
           }
         }
       },
+      "ChoiceOption": {
+        "type": "object",
+        "description": "One option of a `choice`.",
+        "required": [
+          "value"
+        ],
+        "properties": {
+          "labels": {
+            "type": "object",
+            "description": "What a person sees, by ISO 639-1 language code; a client shows `value` when it has none.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "value": {
+            "type": "string",
+            "description": "What is stored and what an import file holds."
+          }
+        }
+      },
       "Closure": {
         "type": "object",
         "required": [
@@ -44370,6 +44786,172 @@
           "responses": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "CustomFieldDefinition": {
+        "type": "object",
+        "required": [
+          "id",
+          "entity",
+          "key",
+          "labels",
+          "kind",
+          "options",
+          "sort_order",
+          "active"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "description": "A retired definition keeps its stored values readable but accepts no new ones."
+          },
+          "entity": {
+            "$ref": "#/components/schemas/CustomFieldEntity"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CustomFieldKind"
+          },
+          "labels": {
+            "type": "object",
+            "description": "What a person sees, by ISO 639-1 language code; at least one.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChoiceOption"
+            },
+            "description": "The options of a `choice`; empty for the other kinds."
+          },
+          "sort_order": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CustomFieldDefinitionInput": {
+        "type": "object",
+        "required": [
+          "entity",
+          "key",
+          "labels",
+          "kind"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "entity": {
+            "$ref": "#/components/schemas/CustomFieldEntity"
+          },
+          "key": {
+            "type": "string",
+            "description": "snake_case: a lowercase letter first, then lowercase letters, digits and `_`; at most 64\ncharacters. The import and export column is `cf_<key>`."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CustomFieldKind"
+          },
+          "labels": {
+            "type": "object",
+            "description": "At least one label, by ISO 639-1 language code.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChoiceOption"
+            },
+            "description": "At least one for `choice`, forbidden for the other kinds."
+          },
+          "sort_order": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CustomFieldEntity": {
+        "type": "string",
+        "description": "The records custom fields can be defined for.",
+        "enum": [
+          "customer",
+          "contact",
+          "supplier",
+          "product"
+        ]
+      },
+      "CustomFieldKind": {
+        "type": "string",
+        "enum": [
+          "text",
+          "number",
+          "boolean",
+          "date",
+          "choice"
+        ]
+      },
+      "CustomFieldValues": {
+        "type": "object",
+        "description": "The custom values of one record for the caller's company.",
+        "required": [
+          "entity",
+          "record_id",
+          "values",
+          "version"
+        ],
+        "properties": {
+          "entity": {
+            "$ref": "#/components/schemas/CustomFieldEntity"
+          },
+          "record_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "values": {
+            "type": "object",
+            "description": "`{key: value}`, the values as stored (see the module documentation of the kinds): text,\ndate and choice as strings, number as a decimal string, boolean as a boolean. Includes\nthe keys of retired definitions."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "0 while the record has no values; send it back as `expected_version`."
+          }
+        }
+      },
+      "CustomFieldValuesInput": {
+        "type": "object",
+        "required": [
+          "values"
+        ],
+        "properties": {
+          "expected_version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The `version` the client read; a save against an older one is refused (409\n`record_changed`). Without it the last write wins."
+          },
+          "values": {
+            "type": "object",
+            "description": "The keys to change: each key of an active definition; a JSON null or an empty string\nclears the key. The keys not named keep their value."
           }
         }
       },
@@ -47809,6 +48391,13 @@
             "items": {
               "$ref": "#/components/schemas/ImportColumn"
             }
+          },
+          "custom_fields": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The record has custom fields (ADR 0118): the name of the entity there (`customer`,\n`contact`, `supplier`, `product`). A mapping or a file may then use the field `cf_<key>`\nfor every custom field the company defined for it (`GET /custom-field-definitions`), and\nan export has one such column per active definition. Null when the entity has none."
           },
           "external_refs": {
             "type": "boolean",
@@ -68497,6 +69086,10 @@
     {
       "name": "reports",
       "description": "User-defined reports: build, save, share, run and export"
+    },
+    {
+      "name": "custom_fields",
+      "description": "Integrator-defined custom fields: definitions per company and the values of customers, contacts, suppliers and products"
     },
     {
       "name": "imports",

@@ -10,6 +10,7 @@ pub mod company;
 pub mod concurrency;
 pub mod cors;
 pub mod csv_io;
+pub mod custom_fields;
 pub mod editor_drafts;
 pub mod environment;
 pub mod error;

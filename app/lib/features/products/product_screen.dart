@@ -19,6 +19,7 @@ import 'related_tab.dart';
 import 'serials_tab.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
+import '../../shared/custom_fields_section.dart';
 import '../../shared/external_refs_section.dart';
 
 final productProvider = FutureProvider.autoDispose.family<Product, String>(
@@ -198,6 +199,10 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                   entity: 'products',
                   recordId: p.id,
                   canWrite: canWrite,
+                ),
+                CustomFieldsSection(
+                  entity: CustomFieldEntity.product,
+                  recordId: p.id,
                 ),
               ],
             ),

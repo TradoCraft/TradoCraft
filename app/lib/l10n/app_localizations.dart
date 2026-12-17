@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_de.dart';
@@ -81,8 +81,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -90,9 +89,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -23045,6 +23042,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a day of the month from 1 to 28.'**
   String get rsDayOfMonthInvalid;
+
+  /// No description provided for @adminCustomFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Additional fields'**
+  String get adminCustomFields;
+
+  /// No description provided for @cfEntityCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers'**
+  String get cfEntityCustomer;
+
+  /// No description provided for @cfEntityContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts'**
+  String get cfEntityContact;
+
+  /// No description provided for @cfEntitySupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Suppliers'**
+  String get cfEntitySupplier;
+
+  /// No description provided for @cfEntityProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get cfEntityProduct;
+
+  /// No description provided for @cfEntityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Fields of'**
+  String get cfEntityLabel;
+
+  /// No description provided for @cfKindText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get cfKindText;
+
+  /// No description provided for @cfKindNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Number'**
+  String get cfKindNumber;
+
+  /// No description provided for @cfKindBoolean.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes/No'**
+  String get cfKindBoolean;
+
+  /// No description provided for @cfKindDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get cfKindDate;
+
+  /// No description provided for @cfKindChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Choice'**
+  String get cfKindChoice;
+
+  /// No description provided for @cfNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New field'**
+  String get cfNew;
+
+  /// No description provided for @cfEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit additional field'**
+  String get cfEdit;
+
+  /// No description provided for @cfEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No additional fields defined yet.'**
+  String get cfEmpty;
+
+  /// No description provided for @cfKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Key'**
+  String get cfKey;
+
+  /// No description provided for @cfKeyInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The key must be lowercase letters, digits and underscores, start with a letter and have at most 64 characters.'**
+  String get cfKeyInvalid;
+
+  /// No description provided for @cfLabelIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Label ({language})'**
+  String cfLabelIn(String language);
+
+  /// No description provided for @cfLabelRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the field a label in at least one language.'**
+  String get cfLabelRequired;
+
+  /// No description provided for @cfOptionsNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'A choice needs between 1 and 200 options.'**
+  String get cfOptionsNeeded;
+
+  /// No description provided for @cfOptionValueBlank.
+  ///
+  /// In en, this message translates to:
+  /// **'Every option needs a value.'**
+  String get cfOptionValueBlank;
+
+  /// No description provided for @cfOptionDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Option values must be unique.'**
+  String get cfOptionDuplicate;
+
+  /// No description provided for @cfOptionsTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'A choice can have at most 200 options.'**
+  String get cfOptionsTooMany;
+
+  /// No description provided for @cfDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the additional field \"{key}\"? If records already have a value for it, deactivate it instead (clear Active).'**
+  String cfDeleteConfirm(String key);
+
+  /// No description provided for @cfDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Additional field deleted.'**
+  String get cfDeleted;
+
+  /// No description provided for @cfLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The additional fields could not be loaded: {error}'**
+  String cfLoadFailed(String error);
+
+  /// No description provided for @cfSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Additional fields'**
+  String get cfSection;
+
+  /// No description provided for @cfSectionFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Additional fields · {name}'**
+  String cfSectionFor(String name);
+
+  /// No description provided for @cfLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading additional fields...'**
+  String get cfLoading;
+
+  /// No description provided for @cfSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save additional fields'**
+  String get cfSave;
+
+  /// No description provided for @cfSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Additional fields saved.'**
+  String get cfSaved;
+
+  /// No description provided for @cfChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'These fields were changed by someone else. The latest values are shown; make your change again.'**
+  String get cfChanged;
+
+  /// No description provided for @cfFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct the marked fields and save again.'**
+  String get cfFix;
+
+  /// No description provided for @cfErrNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number, for example 12.5.'**
+  String get cfErrNumber;
+
+  /// No description provided for @cfErrText.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at most 2000 characters.'**
+  String get cfErrText;
+
+  /// No description provided for @cfErrDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a date as YYYY-MM-DD.'**
+  String get cfErrDate;
+
+  /// No description provided for @cfUnset.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get cfUnset;
+
+  /// No description provided for @cfYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get cfYes;
+
+  /// No description provided for @cfNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get cfNo;
+
+  /// No description provided for @cfInactiveLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} (inactive)'**
+  String cfInactiveLabel(String label);
+
+  /// No description provided for @cfPickDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date'**
+  String get cfPickDate;
+
+  /// No description provided for @cfClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get cfClear;
+
+  /// No description provided for @impCustomMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The saved mapping uses additional fields that no longer exist or are inactive: {fields}. Those columns are set to Ignore.'**
+  String impCustomMissing(String fields);
+
+  /// No description provided for @impCustomUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown additional field: {fields}. Choose another field or Ignore.'**
+  String impCustomUnknown(String fields);
+
+  /// No description provided for @impCustomLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The additional fields could not be loaded, so they cannot be mapped: {error}'**
+  String impCustomLoadFailed(String error);
 }
 
 class _AppLocalizationsDelegate

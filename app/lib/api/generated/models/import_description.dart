@@ -20,6 +20,7 @@ class ImportDescription {
     required this.keyColumn,
     required this.keyColumns,
     required this.requiredAny,
+    this.customFields,
     this.externalRefs,
     this.families,
   });
@@ -30,6 +31,13 @@ class ImportDescription {
   @JsonKey(name: 'audit_entity')
   final String auditEntity;
   final List<ImportColumn> columns;
+
+  /// The record has custom fields (ADR 0118): the name of the entity there (`customer`,.
+  /// `contact`, `supplier`, `product`). A mapping or a file may then use the field `cf_<key>`.
+  /// for every custom field the company defined for it (`GET /custom-field-definitions`), and.
+  /// an export has one such column per active definition. Null when the entity has none.
+  @JsonKey(includeIfNull: false,name: 'custom_fields')
+  final String? customFields;
 
   /// The entity keeps external references (ADR 0103): a mapping may use the reserved fields.
   /// `external_id` and `external_source`, and a run may match rows on `external_id`.

@@ -10,6 +10,7 @@ import 'attribute_definitions_page.dart';
 import 'audit_trail_page.dart';
 import 'baseline_types_page.dart';
 import 'company_logo_page.dart';
+import 'custom_field_definitions_page.dart';
 import 'document_templates_page.dart';
 import 'identity_providers_page.dart';
 import 'imports/imports_page.dart';
@@ -54,6 +55,7 @@ class _AdminPageState extends ConsumerState<AdminPage> {
       if (can(ref, 'prices.write')) 'zones',
       if (can(ref, 'products.write')) 'attributes',
       if (can(ref, 'products.write')) 'baseline',
+      if (can(ref, 'custom_fields.admin')) 'customfields',
       if (can(ref, 'identity.admin')) 'identity',
       if (can(ref, 'audit.view')) 'audit',
       if (can(ref, 'imports.admin')) 'import',
@@ -88,6 +90,7 @@ class _AdminPageState extends ConsumerState<AdminPage> {
                             'vat' => l.adminVatRates,
                             'attributes' => l.adminAttributes,
                             'baseline' => l.adminBaselineTypes,
+                            'customfields' => l.adminCustomFields,
                             'identity' => l.adminIdentityProviders,
                             'audit' => l.adminAuditTrail,
                             'import' => l.adminImport,
@@ -121,6 +124,7 @@ class _AdminPageState extends ConsumerState<AdminPage> {
             'zones' => const PriceZonesPage(),
             'attributes' => const AttributeDefinitionsPage(),
             'baseline' => const BaselineTypesPage(),
+            'customfields' => const CustomFieldDefinitionsPage(),
             'identity' => const IdentityProvidersPage(),
             'audit' => const AuditTrailPage(),
             'import' => ImportsPage(initialEntity: widget.importEntity),

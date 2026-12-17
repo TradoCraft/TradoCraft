@@ -161,6 +161,11 @@ pub fn is_known_field(known: &[&str], field: &str) -> bool {
     })
 }
 
+/// The field of the custom fields of an entity ([`Importable::CUSTOM_FIELDS`]) in the list of
+/// known fields: `cf_<key>` stands for the column of every custom field the company defined
+/// (ADR 0118). A keyed family like the attributes of a product, but handled by the engine.
+pub const CUSTOM_FIELD_FIELD: &str = "cf_<key>";
+
 /// One key of a keyed column family, as a mapping screen offers it.
 #[derive(Debug, Clone, Serialize, ToSchema, PartialEq, Eq)]
 pub struct FamilyMember {
@@ -198,7 +203,16 @@ impl ExportTable {
         ExportTable {
             header: E::COLUMNS.iter().map(|c| c.name.to_string()).collect(),
             rows,
+            record_ids: Vec::new(),
         }
+    }
+
+    /// The ids of the records the rows are, in row order. An entity with custom fields
+    /// ([`Importable::CUSTOM_FIELDS`]) must give them: the engine appends the values of the
+    /// custom fields to every row.
+    pub fn with_record_ids(mut self, ids: Vec<Uuid>) -> Self {
+        self.record_ids = ids;
+        self
     }
 }
 
@@ -208,6 +222,8 @@ impl ExportTable {
 pub struct ExportTable {
     pub header: Vec<String>,
     pub rows: Vec<Vec<CellValue>>,
+    /// The id of the record of each row, for an entity with custom fields; empty otherwise.
+    pub record_ids: Vec<Uuid>,
 }
 
 /// One audit event of an imported record: by default `created`/`updated` of the entity itself,
@@ -246,6 +262,11 @@ pub struct ImportDescription {
     /// static description ([`Importable::describe`]); filled by the listing of entities.
     #[serde(default)]
     pub families: Vec<ColumnFamily>,
+    /// The record has custom fields (ADR 0118): the name of the entity there (`customer`,
+    /// `contact`, `supplier`, `product`). A mapping or a file may then use the field `cf_<key>`
+    /// for every custom field the company defined for it (`GET /custom-field-definitions`), and
+    /// an export has one such column per active definition. Null when the entity has none.
+    pub custom_fields: Option<String>,
 }
 
 /// The key of a record from the trimmed values of its key columns (see
@@ -359,6 +380,11 @@ pub trait Importable: Send + Sync + 'static {
     /// [`EXTERNAL_SOURCE`](crate::import::EXTERNAL_SOURCE), which the engine handles. An entity
     /// that opts in also implements [`Importable::keys_of`].
     const EXTERNAL_REFS: bool = false;
+    /// The entity has integrator-defined custom fields (ADR 0118): the name of the entity in
+    /// [`crate::custom_fields::Entity`]. The engine then handles the columns `cf_<key>` of the
+    /// file and of the export, for every entity alike; the entity needs only
+    /// [`Importable::export`] to supply the record ids (see [`ExportTable::with_record_ids`]).
+    const CUSTOM_FIELDS: Option<&'static str> = None;
 
     /// The keys (as [`Importable::load`] takes them) of the stored records among `ids`; a record
     /// that does not exist is left out. The engine uses it to find the record an external
@@ -470,6 +496,7 @@ pub trait Importable: Send + Sync + 'static {
                 .collect(),
             external_refs: Self::EXTERNAL_REFS,
             families: Vec::new(),
+            custom_fields: Self::CUSTOM_FIELDS.map(str::to_string),
         }
     }
 }

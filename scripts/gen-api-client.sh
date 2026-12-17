@@ -507,6 +507,12 @@ endpoints = [
     ("/api/v1/attribute-definitions", "post", None, "AttributeDefinitionInput", "AttributeDefinition"),
     ("/api/v1/attribute-definitions/{id}", "put", None, "AttributeDefinitionInput", "AttributeDefinition"),
     ("/api/v1/attribute-definitions/{id}", "delete", None, None, ""),
+    ("/api/v1/custom-field-definitions", "get", ["entity"], None, "[CustomFieldDefinition]"),
+    ("/api/v1/custom-field-definitions", "post", None, "CustomFieldDefinitionInput", "CustomFieldDefinition"),
+    ("/api/v1/custom-field-definitions/{id}", "put", None, "CustomFieldDefinitionInput", "CustomFieldDefinition"),
+    ("/api/v1/custom-field-definitions/{id}", "delete", None, None, ""),
+    ("/api/v1/custom-fields/{entity}/{record_id}", "get", None, None, "CustomFieldValues"),
+    ("/api/v1/custom-fields/{entity}/{record_id}", "put", None, "CustomFieldValuesInput", "CustomFieldValues"),
     ("/api/v1/baseline-item-types", "get", None, None, "[BaselineItemType]"),
     (
         "/api/v1/audit/events",
@@ -1264,6 +1270,11 @@ checks = [
     ("crates/api-client/src/attributes.rs", "AttributeDefinition", "AttributeDefinition"),
     ("crates/api-client/src/attributes.rs", "AttributeDefinitionInput", "AttributeDefinitionInput"),
     ("crates/api-client/src/attributes.rs", "BaselineItemType", "BaselineItemType"),
+    ("crates/api-client/src/custom_fields.rs", "ChoiceOption", "ChoiceOption"),
+    ("crates/api-client/src/custom_fields.rs", "CustomFieldDefinition", "CustomFieldDefinition"),
+    ("crates/api-client/src/custom_fields.rs", "CustomFieldDefinitionInput", "CustomFieldDefinitionInput"),
+    ("crates/api-client/src/custom_fields.rs", "CustomFieldValues", "CustomFieldValues"),
+    ("crates/api-client/src/custom_fields.rs", "CustomFieldValuesInput", "CustomFieldValuesInput"),
     ("crates/api-client/src/audit.rs", "AuditEvent", "AuditEvent"),
     ("crates/api-client/src/audit.rs", "AuditPage", "AuditPage"),
     ("crates/api-client/src/audit.rs", "AuditFacets", "AuditFacets"),
@@ -1468,6 +1479,8 @@ rust_to_schema["RenderFormat"] = "RenderFormat"
 rust_to_schema["QuotationStatus"] = "QuotationStatus"
 rust_to_schema["PercentBase"] = "PercentBase"
 rust_to_schema["DefinitionKind"] = "DefinitionKind"
+rust_to_schema["CustomFieldEntity"] = "CustomFieldEntity"
+rust_to_schema["CustomFieldKind"] = "CustomFieldKind"
 rust_to_schema["ColumnKind"] = "ColumnKind"
 rust_to_schema["WorkerState"] = "WorkerState"
 rust_to_schema["ActivityKind"] = "ActivityKind"

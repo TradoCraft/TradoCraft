@@ -13160,4 +13160,156 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get rsDayOfMonthInvalid =>
       'Voer een dag van de maand van 1 tot 28 in.';
+
+  @override
+  String get adminCustomFields => 'Extra velden';
+
+  @override
+  String get cfEntityCustomer => 'Klanten';
+
+  @override
+  String get cfEntityContact => 'Contactpersonen';
+
+  @override
+  String get cfEntitySupplier => 'Leveranciers';
+
+  @override
+  String get cfEntityProduct => 'Producten';
+
+  @override
+  String get cfEntityLabel => 'Velden van';
+
+  @override
+  String get cfKindText => 'Tekst';
+
+  @override
+  String get cfKindNumber => 'Getal';
+
+  @override
+  String get cfKindBoolean => 'Ja/Nee';
+
+  @override
+  String get cfKindDate => 'Datum';
+
+  @override
+  String get cfKindChoice => 'Keuzelijst';
+
+  @override
+  String get cfNew => 'Nieuw veld';
+
+  @override
+  String get cfEdit => 'Extra veld bewerken';
+
+  @override
+  String get cfEmpty => 'Nog geen extra velden gedefinieerd.';
+
+  @override
+  String get cfKey => 'Sleutel';
+
+  @override
+  String get cfKeyInvalid =>
+      'De sleutel bestaat uit kleine letters, cijfers en underscores, begint met een letter en telt hoogstens 64 tekens.';
+
+  @override
+  String cfLabelIn(String language) {
+    return 'Label ($language)';
+  }
+
+  @override
+  String get cfLabelRequired => 'Geef het veld een label in minstens één taal.';
+
+  @override
+  String get cfOptionsNeeded =>
+      'Een keuzelijst heeft tussen 1 en 200 opties nodig.';
+
+  @override
+  String get cfOptionValueBlank => 'Elke optie heeft een waarde nodig.';
+
+  @override
+  String get cfOptionDuplicate => 'Optiewaarden moeten uniek zijn.';
+
+  @override
+  String get cfOptionsTooMany =>
+      'Een keuzelijst kan hoogstens 200 opties hebben.';
+
+  @override
+  String cfDeleteConfirm(String key) {
+    return 'Het extra veld \"$key\" verwijderen? Hebben records er al een waarde voor, deactiveer het dan in plaats daarvan (Actief uitzetten).';
+  }
+
+  @override
+  String get cfDeleted => 'Extra veld verwijderd.';
+
+  @override
+  String cfLoadFailed(String error) {
+    return 'De extra velden konden niet worden geladen: $error';
+  }
+
+  @override
+  String get cfSection => 'Extra velden';
+
+  @override
+  String cfSectionFor(String name) {
+    return 'Extra velden · $name';
+  }
+
+  @override
+  String get cfLoading => 'Extra velden laden...';
+
+  @override
+  String get cfSave => 'Extra velden opslaan';
+
+  @override
+  String get cfSaved => 'Extra velden opgeslagen.';
+
+  @override
+  String get cfChanged =>
+      'Deze velden zijn door iemand anders gewijzigd. De nieuwste waarden staan nu getoond; voer uw wijziging opnieuw in.';
+
+  @override
+  String get cfFix => 'Corrigeer de gemarkeerde velden en sla opnieuw op.';
+
+  @override
+  String get cfErrNumber => 'Voer een getal in, bijvoorbeeld 12,5.';
+
+  @override
+  String get cfErrText => 'Gebruik hoogstens 2000 tekens.';
+
+  @override
+  String get cfErrDate => 'Voer een datum in als JJJJ-MM-DD.';
+
+  @override
+  String get cfUnset => 'Niet ingesteld';
+
+  @override
+  String get cfYes => 'Ja';
+
+  @override
+  String get cfNo => 'Nee';
+
+  @override
+  String cfInactiveLabel(String label) {
+    return '$label (inactief)';
+  }
+
+  @override
+  String get cfPickDate => 'Kies een datum';
+
+  @override
+  String get cfClear => 'Wissen';
+
+  @override
+  String impCustomMissing(String fields) {
+    return 'De opgeslagen mapping gebruikt extra velden die niet meer bestaan of inactief zijn: $fields. Die kolommen staan op Negeren.';
+  }
+
+  @override
+  String impCustomUnknown(String fields) {
+    return 'Onbekend extra veld: $fields. Kies een ander veld of Negeren.';
+  }
+
+  @override
+  String impCustomLoadFailed(String error) {
+    return 'De extra velden konden niet worden geladen en kunnen dus niet worden gekoppeld: $error';
+  }
 }

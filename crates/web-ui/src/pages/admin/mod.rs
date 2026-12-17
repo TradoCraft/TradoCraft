@@ -4,6 +4,7 @@
 pub mod attributes;
 pub mod audit;
 pub mod company;
+pub mod custom_fields;
 mod dart_editor;
 pub mod document_templates;
 pub mod identity;
@@ -41,6 +42,7 @@ pub enum AdminSection {
     Vat,
     Zones,
     Attributes,
+    CustomFields,
     Baseline,
     Identity,
     Audit,
@@ -51,7 +53,7 @@ pub enum AdminSection {
 }
 
 impl AdminSection {
-    pub const ALL: [AdminSection; 14] = [
+    pub const ALL: [AdminSection; 15] = [
         AdminSection::Users,
         AdminSection::ServiceAccounts,
         AdminSection::Modules,
@@ -59,6 +61,7 @@ impl AdminSection {
         AdminSection::Vat,
         AdminSection::Zones,
         AdminSection::Attributes,
+        AdminSection::CustomFields,
         AdminSection::Baseline,
         AdminSection::Identity,
         AdminSection::Audit,
@@ -78,6 +81,7 @@ impl AdminSection {
             Self::Vat => "vat",
             Self::Zones => "zones",
             Self::Attributes => "attributes",
+            Self::CustomFields => "custom-fields",
             Self::Baseline => "baseline",
             Self::Identity => "identity",
             Self::Audit => "audit",
@@ -97,6 +101,7 @@ impl AdminSection {
             Self::Vat => "VAT rates",
             Self::Zones => "Price zones",
             Self::Attributes => "Attributes",
+            Self::CustomFields => "Additional fields",
             Self::Baseline => "Site baseline types",
             Self::Identity => "Identity providers",
             Self::Audit => "Audit trail",
@@ -124,6 +129,7 @@ impl AdminSection {
             | Self::Scripts => can("users.admin"),
             Self::Zones => can("prices.write"),
             Self::Attributes | Self::Baseline => can("products.write"),
+            Self::CustomFields => can("custom_fields.admin"),
             Self::Identity => can("identity.admin"),
             Self::Audit => can("audit.view"),
             Self::Import | Self::Packs | Self::Templates => can("imports.admin"),
@@ -275,6 +281,7 @@ pub fn AdminPage() -> impl IntoView {
                         Some(AdminSection::Zones) => view! { <zones::ZonesSection /> }.into_any(),
                         Some(AdminSection::Baseline) => view! { <super::opportunities::BaselineTypesPage /> }.into_any(),
                         Some(AdminSection::Attributes) => view! { <attributes::AttributesSection /> }.into_any(),
+                        Some(AdminSection::CustomFields) => view! { <custom_fields::CustomFieldsAdminSection /> }.into_any(),
                         Some(AdminSection::Identity) => view! { <identity::IdentitySection /> }.into_any(),
                         Some(AdminSection::Audit) => view! { <audit::AuditSection /> }.into_any(),
                         Some(AdminSection::Import) => view! { <imports::ImportsSection /> }.into_any(),
@@ -316,6 +323,10 @@ mod tests {
         assert_eq!(
             allowed_sections(|p| p == "products.write"),
             vec![AdminSection::Attributes, AdminSection::Baseline]
+        );
+        assert_eq!(
+            allowed_sections(|p| p == "custom_fields.admin"),
+            vec![AdminSection::CustomFields]
         );
         assert_eq!(
             allowed_sections(|p| p == "imports.admin"),
