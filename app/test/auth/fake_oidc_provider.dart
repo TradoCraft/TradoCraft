@@ -29,6 +29,9 @@ class FakeOidcProvider {
 
   // Knobs.
   Duration tokenLifetime = const Duration(minutes: 5);
+
+  /// The ID token's lifetime, when it differs from [tokenLifetime].
+  Duration? idTokenLifetime;
   bool omitIdTokenOnRefresh = false;
 
   /// Answers the next token requests with this status (503: transient; set back to null to heal).
@@ -42,6 +45,9 @@ class FakeOidcProvider {
 
   /// Only the next discovery request waits for this.
   Completer<void>? holdNextDiscovery;
+
+  /// Completes when a discovery request starts waiting for [holdNextDiscovery] or [holdDiscovery].
+  final Completer<void> discoveryHeld = Completer<void>();
 
   /// The next this many discovery requests answer 503.
   int failDiscoveries = 0;
@@ -62,7 +68,13 @@ class FakeOidcProvider {
   final Set<String> _deadFamilies = {};
   int _seq = 0;
 
-  Future<void> close() => _server.close(force: true);
+  Future<void> close() {
+    // Holds a test left pending must not keep a request open.
+    for (final hold in [holdDiscovery, holdNextDiscovery, holdRevocation]) {
+      if (hold != null && !hold.isCompleted) hold.complete();
+    }
+    return _server.close(force: true);
+  }
 
   /// Kills every refresh token, as an administrator revoking the user's sessions would.
   void revokeAll() {
@@ -97,8 +109,12 @@ class FakeOidcProvider {
           holdNextDiscovery = null;
           final fail = failDiscoveries > 0;
           if (fail) failDiscoveries--;
+          final always = holdDiscovery;
+          if ((hold != null || always != null) && !discoveryHeld.isCompleted) {
+            discoveryHeld.complete();
+          }
           await hold?.future;
-          await holdDiscovery?.future;
+          await always?.future;
           final down = fail ? 503 : discoveryStatus;
           if (down != null) return _json(req, down, {'error': 'unavailable'});
           return _json(req, 200, _discovery());
@@ -248,6 +264,11 @@ class FakeOidcProvider {
       if (!(refresh && omitIdTokenOnRefresh))
         'id_token': _sign({
           ...common,
+          'exp':
+              now
+                  .add(idTokenLifetime ?? tokenLifetime)
+                  .millisecondsSinceEpoch ~/
+              1000,
           'aud': clientId,
           'azp': clientId,
           'email': 'alice@example.test',

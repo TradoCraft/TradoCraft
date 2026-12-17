@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tradocraft_app/auth/token_store.dart';
 
@@ -156,13 +157,12 @@ void main() {
     platform.holdRecordWrites = Completer<void>();
     expect(await store.write(tokens), isFalse);
     expect(store.memoryOnly, isTrue);
-    // The write may still land: the sign-out cannot say the tokens are gone.
-    expect(await store.invalidate(), isFalse);
 
+    // Nothing queued behind it: the write takes its own record back once it lands.
     platform.holdRecordWrites!.complete();
     await pumpEventQueue();
     expect(platform.data.containsKey('tradocraft.oidc:$key'), isFalse);
-    expect(await store.invalidate(), isTrue);
+    expect(await TokenStore(platform, key).open(), isNull);
   });
 
   test('two stores of one key take turns', () async {
@@ -201,7 +201,7 @@ void main() {
     expect(await b.invalidate(), isTrue);
   });
 
-  test('a late write whose clean-up fails is not restored, and is cleaned up later', () async {
+  test('a late write that could not be taken back is removed by the next sign-out', () async {
     final platform = FakeTokenPlatform();
     final store = TokenStore(
       platform,
@@ -211,29 +211,53 @@ void main() {
     await store.open();
     platform.holdRecordWrites = Completer<void>();
     expect(await store.write(tokens), isFalse);
-    // The held write already passed the platform's gate; the clean-up after it fails.
+    // The held write already passed the platform's gate; taking it back fails.
     platform.fail = Exception('keyring gone');
     platform.holdRecordWrites!.complete();
     await pumpEventQueue();
     expect(platform.data.containsKey('tradocraft.oidc:$key'), isTrue);
     expect(await store.invalidate(), isFalse);
 
-    // Reads work again but changes still fail: the record is there, yet not restored.
     platform.fail = null;
-    platform.failChanges = Exception('read-only keyring');
-    expect(await TokenStore(platform, key).open(), isNull);
-    expect(platform.data.containsKey('tradocraft.oidc:$key'), isTrue);
-
-    // The platform answers again: the next store neither restores the record nor keeps it.
-    platform.failChanges = null;
-    expect(await TokenStore(platform, key).open(), isNull);
+    expect(await store.invalidate(), isTrue);
     expect(platform.data.containsKey('tradocraft.oidc:$key'), isFalse);
-    expect(await TokenStore(platform, key).invalidate(), isTrue);
+    expect(await TokenStore(platform, key).open(), isNull);
   });
 
   test(
-    'a late write cannot replace a record queued before its timeout',
+    'callers queued behind a write that never settles stop waiting in time',
     () async {
+      final platform = FakeTokenPlatform();
+      final writer = TokenStore(
+        platform,
+        key,
+        timeout: const Duration(hours: 1),
+      );
+      await writer.open();
+      platform.holdRecordWrites = Completer<void>();
+      final writing = writer.write(tokens);
+      await platform.recordWriteHeld.future;
+
+      // Queued before the write timed out (it has an hour): they answer within their own timeout.
+      const short = Duration(milliseconds: 100);
+      final signOut = TokenStore(platform, key, timeout: short);
+      final fresh = TokenStore(platform, key, timeout: short);
+      final ending = signOut.invalidate();
+      final opening = fresh.open();
+      expect(await ending, isFalse);
+      expect(await opening, isNull);
+      expect(fresh.memoryOnly, isTrue);
+
+      // The queue was kept: once the write settles, the queued sign-out removes it.
+      platform.holdRecordWrites!.complete();
+      expect(await writing, isTrue);
+      await pumpEventQueue();
+      expect(platform.data.containsKey('tradocraft.oidc:$key'), isFalse);
+    },
+  );
+
+  test('a late write cannot replace a record queued before its timeout', () {
+    fakeAsync((clock) {
       final platform = FakeTokenPlatform();
       final old = TokenStore(
         platform,
@@ -241,24 +265,40 @@ void main() {
         timeout: const Duration(milliseconds: 100),
       );
       final next = TokenStore(platform, key);
-      await old.open();
-      await next.open();
+      old.open();
+      next.open();
+      clock.flushMicrotasks();
       final late = platform.holdNextRecordWrite = Completer<void>();
-      final oldWrite = old.write(tokens);
-      await pumpEventQueue();
-      // Queued while the old write is still within its timeout.
+      bool? oldWrote;
+      old.write(tokens).then((v) => oldWrote = v);
+      clock.flushMicrotasks();
+      expect(platform.nextRecordWriteHeld.isCompleted, isTrue);
+
+      // Queued while the old write is still within its timeout (no time has passed).
       const newer = {'currentToken': '{"refresh_token":"rt-2"}'};
-      final ending = next.invalidate();
-      final saving = next.write(newer);
-      expect(await oldWrite, isFalse);
-      // Time for the queued operations to run, if anything let them.
-      await Future<void>.delayed(const Duration(milliseconds: 200));
+      bool? ended;
+      bool? saved;
+      next.invalidate().then((v) => ended = v);
+      next.write(newer).then((v) => saved = v);
+      clock.flushMicrotasks();
+      expect(oldWrote, isNull);
+
+      clock.elapse(const Duration(milliseconds: 150));
+      expect(oldWrote, isFalse);
+      // The timeout let the old write's caller go, not the queue.
+      expect(ended, isNull);
+      expect(saved, isNull);
+
       late.complete();
-      await ending;
-      expect(await saving, isTrue);
-      expect(await TokenStore(platform, key).open(), newer);
-    },
-  );
+      clock.flushMicrotasks();
+      expect(ended, isTrue);
+      expect(saved, isTrue);
+      Map<String, String>? restored;
+      TokenStore(platform, key).open().then((v) => restored = v);
+      clock.flushMicrotasks();
+      expect(restored, newer);
+    });
+  });
 
   test('a late write cannot replace the record of a newer store', () async {
     final platform = FakeTokenPlatform();

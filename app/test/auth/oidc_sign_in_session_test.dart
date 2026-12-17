@@ -37,6 +37,7 @@ void main() {
     TokenUse use = TokenUse.idToken,
     Duration flowTimeout = const Duration(seconds: 20),
     Duration revocationTimeout = const Duration(seconds: 10),
+    TokenStore? tokens,
   }) {
     final s = OidcSignInSession(
       provider: SignInProvider(
@@ -45,7 +46,7 @@ void main() {
         scopes: const ['openid', 'email', 'offline_access'],
         tokenUse: use,
       ),
-      tokens: TokenStore(platform, 'env-1/op'),
+      tokens: tokens ?? TokenStore(platform, 'env-1/op'),
       redirectUri: Uri.parse('http://127.0.0.1:0/callback'),
       managerId: 'env-1/op',
       flowTimeout: flowTimeout,
@@ -280,6 +281,8 @@ void main() {
       final s = session();
       await s.restore();
       expect(s.state, isA<SignedIn>());
+      // Only what the stored record tells without the provider.
+      expect((s.state as SignedIn).email, isNull);
       expect(platform.data.containsKey(record), isTrue);
       await expectLater(
         s.bearerToken(),
@@ -288,7 +291,32 @@ void main() {
       op.tokenStatus = null;
       await Future<void>.delayed(const Duration(milliseconds: 1100));
       expect(await s.bearerToken(), isNotEmpty);
-      expect(s.state, isA<SignedIn>());
+      // The recovered user replaces it.
+      expect((s.state as SignedIn).email, 'alice@example.test');
+    },
+  );
+
+  test(
+    'an ID token kept by the renewal at start is not used as the bearer token',
+    () async {
+      op.idTokenLifetime = const Duration(minutes: 10);
+      await signInThenExpire();
+      // The start-up renewal answers without an ID token: the package keeps the old one, which is
+      // still valid for minutes.
+      op.omitIdTokenOnRefresh = true;
+      final s = session();
+      await s.restore();
+      await expectLater(
+        s.bearerToken(),
+        throwsA(
+          isA<SignedOutException>().having(
+            (e) => e.cause,
+            'cause',
+            SignedOutCause.expired,
+          ),
+        ),
+      );
+      expect((s.state as SignedOut).cause, SignedOutCause.expired);
     },
   );
 
@@ -309,7 +337,7 @@ void main() {
     await s.restore();
     op.holdDiscovery = Completer<void>();
     final pending = s.signIn(present: browser);
-    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await op.discoveryHeld.future;
     s.cancelSignIn();
     await expectLater(pending.timeout(const Duration(seconds: 5)), cancelled);
     expect(s.state, isA<SignedOut>());
@@ -356,7 +384,7 @@ void main() {
     final s = session();
     op.holdDiscovery = Completer<void>();
     final restoring = s.restore();
-    await Future<void>.delayed(const Duration(milliseconds: 200));
+    await op.discoveryHeld.future;
     await s.signOut();
     // The provider turns out to be down: that must not bring the stored session back.
     op.discoveryStatus = 503;
@@ -391,7 +419,8 @@ void main() {
       final hold = op.holdNextDiscovery = Completer<void>();
       if (discoveryFails) op.failDiscoveries = 1;
       final restoring = s.restore();
-      await Future<void>.delayed(const Duration(milliseconds: 200));
+      // The restore's request took the hold, so the sign-in's discovery answers.
+      await op.discoveryHeld.future;
       op.subject = 'user-2';
       await s.signIn(present: browser);
       hold.complete();
@@ -416,6 +445,32 @@ void main() {
     expect(next.state, isA<SignedOut>());
   });
 
+  test('a sign-in whose save fails still removes the tokens of one cancelled while saving', () async {
+    final store = _WatchedTokenStore(platform, 'env-1/op');
+    final s = session(tokens: store);
+    await s.restore();
+    final firstWrite = platform.holdRecordWrites = Completer<void>();
+    final first = s.signIn(present: browser);
+    await platform.recordWriteHeld.future;
+    s.cancelSignIn();
+    platform.holdRecordWrites = null;
+    // The next sign-in commits while the cancelled one's write is still pending...
+    op.subject = 'user-2';
+    final committing = store.nextInvalidate();
+    final second = s.signIn(present: browser);
+    await committing;
+    // ...and its own record write fails once the cancelled write has landed.
+    platform.failNextRecordWrite = Exception('keyring gone');
+    firstWrite.complete();
+    await expectLater(first, cancelled);
+    await second;
+    expect(s.state, isA<SignedIn>());
+    expect(platform.data.containsKey(record), isFalse);
+    final next = session();
+    await next.restore();
+    expect(next.state, isA<SignedOut>());
+  });
+
   test('a cancel after the sign-in finished changes nothing', () async {
     op.tokenLifetime = const Duration(seconds: 60); // renewed on the next call
     final s = session();
@@ -429,4 +484,21 @@ void main() {
     // The renewal's rotated refresh token was stored.
     expect(platform.data[record], isNot(saved));
   });
+}
+
+/// Tells a test when the session ends a generation.
+class _WatchedTokenStore extends TokenStore {
+  _WatchedTokenStore(super.platform, super.key);
+
+  Completer<void>? _next;
+
+  /// Completes when [invalidate] is next called.
+  Future<void> nextInvalidate() => (_next = Completer<void>()).future;
+
+  @override
+  Future<bool> invalidate() {
+    _next?.complete();
+    _next = null;
+    return super.invalidate();
+  }
 }

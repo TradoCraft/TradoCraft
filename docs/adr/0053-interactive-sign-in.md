@@ -177,18 +177,19 @@ UI and the HTTP layer will use: `restore`, `signIn(present:)`, `cancelSignIn`,
 signing in with the URL once known, signed in). `OidcSignInSession` implements it on `oidc` 5.0.2
 (exact pins of `oidc` and `oidc_core`; `oidc_default_store` is not used):
 - Tokens go through `TokenStore` (`token_store.dart`), not the package's default store: every
-  platform call has a 3 s timeout, the first failure or timeout switches the session to memory for
+  operation's caller waits at most 3 s, the first failure or timeout switches the session to memory for
   the run (with a callback for the UI's one-time notice), and generations work as described under
   Storage (the platform keeps the highest accepted generation; writes of an older one are refused;
   a delete is conditional). The package gets a bridge store: the token record goes to
   `TokenStore`, everything else the flow keeps (state, nonce, PKCE verifier, discovery) stays in
-  memory, since a native flow completes in-process. A later invalidate removes a record that a
-  write in flight left behind, so the write itself does not undo anything. Every check-and-write
-  runs under one lock per key for the process. A record write that timed out keeps the key's lock until it
-  settles (so neither a newer record nor one queued before the timeout can be overwritten); if it
-  lands, the accepted generation is raised above it and it is deleted, still under that lock. Until
-  that succeeds no store of the key reports the tokens as gone, `open()` ignores the late record,
-  and the next open or invalidate retries the clean-up; sign-out does not wait for it. Two processes on one profile are not coordinated (the platform
+  memory, since a native flow completes in-process. An invalidate removes a record that a write
+  queued before it left behind. Every operation on a key
+  runs alone and in order, in one queue per key for the process: an operation keeps the queue until
+  its platform calls have settled, even after its caller stopped waiting, so nothing can land after
+  an operation queued behind it. A caller waits at most 3 s and then continues in memory (a sign-out
+  then reports the tokens as not removed; its removal still runs once the platform answers). A write
+  that lands after its generation ended takes its record back (best effort; a later sign-out removes
+  it in any case). Two processes on one profile are not coordinated (the platform
   stores have no compare-and-swap; a profile is meant for one window).
 - No `userinfo` request and no background refresh timer; `bearerToken` renews on demand with the
   package's single-flight `getAccessToken(forceRefresh:)`. A terminal failure (`invalid_grant`,
@@ -196,14 +197,17 @@ signing in with the URL once known, signed in). `OidcSignInSession` implements i
   `expired`; a transient one keeps the session and refuses new attempts for 1, 2, 4, ... 60 s
   (`IdentityProviderUnreachable`). With `token_use` = `id_token`, a renewal that returns no new ID
   token (the package marks the old one as kept, `idTokenRetainedFromPriorResponse`) ends the
-  session.
+  session; a kept ID token is never sent, also when the package renewed it at start-up.
 - On start-up the package itself renews an expired stored token and forgets the user on any
   failure. The session reads the package's `OidcTokenRefreshFailedEvent`: on a terminal failure it
   removes the stored tokens (signed out, `expired`); otherwise it keeps them, stays signed in, and
   the next `bearerToken` starts the manager on them again (with the same back-off). A sign-in or
   sign-out while the restore runs wins over it: the restore's manager and store are its own and
   are dropped, and every store writes only for the attempt it belongs to. A cancel while a sign-in
-  is saving its tokens removes them again; a cancel with no sign-in pending changes nothing. Between
+  is saving its tokens removes them again; a sign-in clears whatever is stored before it saves
+  its own tokens, so that record goes even if a newer sign-in's save fails; a cancel with no
+  sign-in pending changes nothing. Once a start-up renewal that failed transiently succeeds, the
+  restored user (with its claims) replaces the subject-only state. Between
   the last check of the attempt and publishing the new state there is no await: the new manager is
   adopted at once and the old one is disposed without waiting for it.
 - The flow always has a timeout (5 minutes) and our own launch hook. Each sign-in runs on a manager

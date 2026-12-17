@@ -330,10 +330,13 @@ class OidcSignInSession implements SignInSession {
         throw const SignInException(SignInFailure.cancelled);
       }
       if (user == null) throw const SignInException(SignInFailure.rejected);
-      // Persisted before the session uses it. A sign-out meanwhile ends the generation, which
-      // drops or removes the write; a cancel does not, so this attempt removes it itself, unless
-      // a newer sign-in has begun to save its own tokens since.
+      // Persisted before the session uses it. A sign-in replaces whatever is stored, so the
+      // record of a sign-in cancelled while saving (queued before this) goes even if this write
+      // fails. A sign-out meanwhile ends the generation, which drops or removes the write; a
+      // cancel does not, so this attempt removes it itself, unless a newer sign-in has begun to
+      // save its own tokens since (and so removes it).
       _committing = attempt;
+      await tokens.invalidate();
       await store.attach(tokens, isCurrent: () => attempt == _attempt);
       if (attempt != _attempt) {
         if (_committing == attempt) await tokens.invalidate();
@@ -455,7 +458,10 @@ class OidcSignInSession implements SignInSession {
       return at;
     }
     final id = token.idToken;
-    if (id == null) return null;
+    // An ID token the package kept from an earlier response is not used (see [_renew]).
+    if (id == null || token.idTokenRetainedFromPriorResponse == true) {
+      return null;
+    }
     final exp = _expiry(id);
     if (exp == null || !exp.isAfter(now.add(minValidity))) return null;
     return id;
@@ -496,6 +502,8 @@ class OidcSignInSession implements SignInSession {
           _unrestored = null;
           _retryAt = null;
           _transientFailures = 0;
+          // Replaces the subject-only state published while the provider was down.
+          _set(_fromUser(_manager?.currentUser));
           final token = _usableToken(minValidity);
           if (token != null) return token;
       }
