@@ -6960,7 +6960,7 @@
           {
             "name": "sort",
             "in": "query",
-            "description": "Sort order: `field` ascending or `-field` descending, comma-separated for several keys (at\nmost 3). Fields: code, name, vat_number, email, phone, city, country_code, active.\nDefault: name.",
+            "description": "Sort order: `field` ascending or `-field` descending, comma-separated for several keys (at\nmost 3). Fields: code, name, vat_number, email, phone, city, country_code, active, blocked.\nDefault: name.",
             "required": false,
             "schema": {
               "type": [
@@ -6973,6 +6973,18 @@
             "name": "active",
             "in": "query",
             "description": "Only active (`true`) or inactive (`false`) customers.",
+            "required": false,
+            "schema": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "blocked",
+            "in": "query",
+            "description": "Only blocked (`true`) or not blocked (`false`) customers.",
             "required": false,
             "schema": {
               "type": [
@@ -7149,7 +7161,7 @@
           {
             "name": "group_by",
             "in": "query",
-            "description": "What to count by: `active` or `country_code`.",
+            "description": "What to count by: `active`, `blocked` or `country_code`.",
             "required": true,
             "schema": {
               "type": "string"
@@ -7169,6 +7181,18 @@
           },
           {
             "name": "active",
+            "in": "query",
+            "description": "Same as the list.",
+            "required": false,
+            "schema": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "blocked",
             "in": "query",
             "description": "Same as the list.",
             "required": false,
@@ -44973,6 +44997,14 @@
           "active": {
             "type": "boolean"
           },
+          "blocked": {
+            "type": "boolean",
+            "description": "A blocked customer gets no new quotations or orders (existing documents, invoicing and the\nportal are not affected). Not the same as inactive. Applies in every company (ADR 0120)."
+          },
+          "blocked_reason": {
+            "type": "string",
+            "description": "Why the customer is blocked; empty when not blocked."
+          },
           "city": {
             "type": "string"
           },
@@ -44981,6 +45013,22 @@
           },
           "country_code": {
             "type": "string"
+          },
+          "delivery_city": {
+            "type": "string"
+          },
+          "delivery_country_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "delivery_postal_code": {
+            "type": "string"
+          },
+          "delivery_street": {
+            "type": "string",
+            "description": "Delivery address, when it differs from the main address. All four empty or null: deliveries\ngo to the main address. When any is set, `delivery_country_code` is set too."
           },
           "discount_percent": {
             "type": [
@@ -44995,11 +45043,17 @@
               "null"
             ]
           },
+          "fax": {
+            "type": "string"
+          },
           "id": {
             "type": "string",
             "format": "uuid"
           },
           "language": {
+            "type": "string"
+          },
+          "mobile": {
             "type": "string"
           },
           "name": {
@@ -45051,6 +45105,9 @@
             "type": "integer",
             "format": "int64",
             "description": "Raised on every change. Send it back as `expected_version` when saving: a customer someone\nelse changed meanwhile is refused (409 `record_changed`)."
+          },
+          "website": {
+            "type": "string"
           }
         }
       },
@@ -45116,6 +45173,20 @@
           "active": {
             "type": "boolean"
           },
+          "blocked": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Blocks new quotations and orders. Left out: the stored value is kept (on create: false)."
+          },
+          "blocked_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the customer is blocked (at most 500 characters). Cleared when the customer is not\nblocked. Left out: the stored value is kept."
+          },
           "city": {
             "type": "string"
           },
@@ -45124,6 +45195,32 @@
           },
           "country_code": {
             "type": "string"
+          },
+          "delivery_city": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "delivery_country_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Two-letter country code, or an empty string to clear. Left out: the stored value is kept."
+          },
+          "delivery_postal_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "delivery_street": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Delivery address when it differs from the main address (all empty: same as the main one).\nLeft out, the stored value is kept (on create: empty). Setting any of the four needs\n`delivery_country_code`. An empty string clears."
           },
           "discount_percent": {
             "type": "string",
@@ -45143,8 +45240,22 @@
             "format": "int64",
             "description": "The `version` the form was loaded with. On an update, a customer that has changed since is\nrefused (409 `record_changed`); left out, the save always goes through. Ignored on create."
           },
+          "fax": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "At most 50 characters. Left out: the stored value is kept."
+          },
           "language": {
             "type": "string"
+          },
+          "mobile": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "At most 50 characters. Left out: the stored value is kept."
           },
           "name": {
             "type": "string"
@@ -45181,6 +45292,13 @@
               "null"
             ],
             "description": "`domestic`, `domestic_reverse_charge`, `intra_eu` or `outside_eu`. When omitted on create,\nderived automatically from the active company's country, the customer's country, and `vat_number`."
+          },
+          "website": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "At most 200 characters, no scheme required. Left out: the stored value is kept."
           }
         }
       },

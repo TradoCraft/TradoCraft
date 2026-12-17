@@ -116,10 +116,12 @@ abstract class CrmClient {
   /// [q] - Searches code, name, VAT number and city, ignoring case and accents ("Liege" finds "Liège").
   ///
   /// [sort] - Sort order: `field` ascending or `-field` descending, comma-separated for several keys (at.
-  /// most 3). Fields: code, name, vat_number, email, phone, city, country_code, active.
+  /// most 3). Fields: code, name, vat_number, email, phone, city, country_code, active, blocked.
   /// Default: name.
   ///
   /// [active] - Only active (`true`) or inactive (`false`) customers.
+  ///
+  /// [blocked] - Only blocked (`true`) or not blocked (`false`) customers.
   ///
   /// [countryCode] - Only customers in these countries: one two-letter code or a comma-separated list.
   /// (`BE,NL`, at most 20), case-insensitive. Values combine with OR.
@@ -128,6 +130,7 @@ abstract class CrmClient {
     @Query('q') String? q,
     @Query('sort') String? sort,
     @Query('active') bool? active,
+    @Query('blocked') bool? blocked,
     @Query('country_code') String? countryCode,
     @Query('limit') int? limit,
     @Query('offset') int? offset,
@@ -146,11 +149,13 @@ abstract class CrmClient {
     @Query('format') Format? format,
   });
 
-  /// [groupBy] - What to count by: `active` or `country_code`.
+  /// [groupBy] - What to count by: `active`, `blocked` or `country_code`.
   ///
   /// [q] - Same as the list.
   ///
   /// [active] - Same as the list.
+  ///
+  /// [blocked] - Same as the list.
   ///
   /// [countryCode] - Same as the list.
   @GET('/api/v1/customers/groups')
@@ -158,6 +163,7 @@ abstract class CrmClient {
     @Query('group_by') required String groupBy,
     @Query('q') String? q,
     @Query('active') bool? active,
+    @Query('blocked') bool? blocked,
     @Query('country_code') String? countryCode,
   });
 

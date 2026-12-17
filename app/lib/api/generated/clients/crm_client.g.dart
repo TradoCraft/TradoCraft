@@ -290,6 +290,7 @@ class _CrmClient implements CrmClient {
     String? q,
     String? sort,
     bool? active,
+    bool? blocked,
     String? countryCode,
     int? limit,
     int? offset,
@@ -299,6 +300,7 @@ class _CrmClient implements CrmClient {
       r'q': q,
       r'sort': sort,
       r'active': active,
+      r'blocked': blocked,
       r'country_code': countryCode,
       r'limit': limit,
       r'offset': offset,
@@ -388,6 +390,7 @@ class _CrmClient implements CrmClient {
     required String groupBy,
     String? q,
     bool? active,
+    bool? blocked,
     String? countryCode,
   }) async {
     final _extra = <String, dynamic>{};
@@ -395,6 +398,7 @@ class _CrmClient implements CrmClient {
       r'group_by': groupBy,
       r'q': q,
       r'active': active,
+      r'blocked': blocked,
       r'country_code': countryCode,
     };
     queryParameters.removeWhere((k, v) => v == null);
