@@ -13239,4 +13239,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String impCustomLoadFailed(String error) {
     return 'The additional fields could not be loaded, so they cannot be mapped: $error';
   }
+
+  @override
+  String get custMobile => 'Mobile';
+
+  @override
+  String get custFax => 'Fax';
+
+  @override
+  String get custWebsite => 'Website';
+
+  @override
+  String get custDeliveryAddress => 'Delivery address';
+
+  @override
+  String get custDeliverySame => 'Same as the main address';
+
+  @override
+  String get custDeliveryCountryRequired =>
+      'A delivery country is required when a delivery address is given.';
+
+  @override
+  String get custBlocked => 'Blocked';
+
+  @override
+  String get custNotBlocked => 'Not blocked';
+
+  @override
+  String get custBlockedReason => 'Reason for blocking';
+
+  @override
+  String get custBlockedHelp =>
+      'No new quotations or orders. Existing documents stay available.';
+
+  @override
+  String custMaxChars(int max) {
+    return 'At most $max characters';
+  }
 }

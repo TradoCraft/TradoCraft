@@ -1088,7 +1088,9 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
               value: _customer,
               idOf: (c) => c.id,
               label: context.l10n.customer,
-              display: (c) => '${c.code} · ${c.name}',
+              display: (c) =>
+                  '${c.code} · ${c.name}'
+                  '${c.blocked == true ? ' (${context.l10n.custBlocked})' : ''}',
               search: (q) async =>
                   (await _api.crm.listCustomers(q: q, limit: 20)).items,
               enabled: !_busy,

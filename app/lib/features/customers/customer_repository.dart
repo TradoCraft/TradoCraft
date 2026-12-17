@@ -19,6 +19,7 @@ class CustomerRepository
       q: query.q,
       sort: query.sort,
       active: query.flag('active'),
+      blocked: query.flag('blocked'),
       countryCode: query.csv('country_code'),
       offset: query.offset,
       limit: query.limit,
@@ -32,6 +33,7 @@ class CustomerRepository
       groupBy: groupBy,
       q: query.q,
       active: query.flag('active'),
+      blocked: query.flag('blocked'),
       countryCode: query.csv('country_code'),
     );
     return [for (final g in page.groups) GroupBucket(g.value, g.count)];

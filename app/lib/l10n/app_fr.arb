@@ -4452,5 +4452,17 @@
   "cfClear": "Effacer",
   "impCustomMissing": "Le mappage enregistré utilise des champs supplémentaires qui n'existent plus ou sont inactifs : {fields}. Ces colonnes sont réglées sur Ignorer.",
   "impCustomUnknown": "Champ supplémentaire inconnu : {fields}. Choisissez un autre champ ou Ignorer.",
-  "impCustomLoadFailed": "Les champs supplémentaires n'ont pas pu être chargés et ne peuvent donc pas être associés : {error}"
+  "impCustomLoadFailed": "Les champs supplémentaires n'ont pas pu être chargés et ne peuvent donc pas être associés : {error}",
+  "custMobile": "Mobile",
+  "custFax": "Fax",
+  "custWebsite": "Site web",
+  "custDeliveryAddress": "Adresse de livraison",
+  "custDeliverySame": "Identique à l'adresse principale",
+  "custDeliveryCountryRequired": "Un pays de livraison est requis lorsqu'une adresse de livraison est renseignée.",
+  "custBlocked": "Bloqué",
+  "custNotBlocked": "Non bloqué",
+  "custBlockedReason": "Motif du blocage",
+  "custBlockedHelp": "Aucune nouvelle offre ni commande. Les documents existants restent accessibles.",
+  "custMaxChars": "{max} caractères au maximum",
+  "@custMaxChars": {"placeholders": {"max": {"type": "int"}}}
 }

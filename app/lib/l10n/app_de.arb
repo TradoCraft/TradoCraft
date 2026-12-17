@@ -4452,5 +4452,17 @@
   "cfClear": "Leeren",
   "impCustomMissing": "Die gespeicherte Zuordnung verwendet Zusatzfelder, die nicht mehr existieren oder inaktiv sind: {fields}. Diese Spalten sind auf Ignorieren gesetzt.",
   "impCustomUnknown": "Unbekanntes Zusatzfeld: {fields}. Wählen Sie ein anderes Feld oder Ignorieren.",
-  "impCustomLoadFailed": "Die Zusatzfelder konnten nicht geladen werden und lassen sich daher nicht zuordnen: {error}"
+  "impCustomLoadFailed": "Die Zusatzfelder konnten nicht geladen werden und lassen sich daher nicht zuordnen: {error}",
+  "custMobile": "Mobil",
+  "custFax": "Fax",
+  "custWebsite": "Website",
+  "custDeliveryAddress": "Lieferadresse",
+  "custDeliverySame": "Wie die Hauptadresse",
+  "custDeliveryCountryRequired": "Ein Lieferland ist erforderlich, wenn eine Lieferadresse angegeben ist.",
+  "custBlocked": "Gesperrt",
+  "custNotBlocked": "Nicht gesperrt",
+  "custBlockedReason": "Grund der Sperre",
+  "custBlockedHelp": "Keine neuen Angebote oder Aufträge. Bestehende Dokumente bleiben verfügbar.",
+  "custMaxChars": "Höchstens {max} Zeichen",
+  "@custMaxChars": {"placeholders": {"max": {"type": "int"}}}
 }

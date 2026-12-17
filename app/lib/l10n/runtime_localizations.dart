@@ -12086,6 +12086,40 @@ class RuntimeAppLocalizations extends AppLocalizations {
   @override
   String impCustomLoadFailed(String error) =>
       _m('impCustomLoadFailed', {'error': error}) ?? this.base.impCustomLoadFailed(error);
+
+  @override
+  String get custMobile => _m('custMobile', const {}) ?? this.base.custMobile;
+
+  @override
+  String get custFax => _m('custFax', const {}) ?? this.base.custFax;
+
+  @override
+  String get custWebsite => _m('custWebsite', const {}) ?? this.base.custWebsite;
+
+  @override
+  String get custDeliveryAddress => _m('custDeliveryAddress', const {}) ?? this.base.custDeliveryAddress;
+
+  @override
+  String get custDeliverySame => _m('custDeliverySame', const {}) ?? this.base.custDeliverySame;
+
+  @override
+  String get custDeliveryCountryRequired => _m('custDeliveryCountryRequired', const {}) ?? this.base.custDeliveryCountryRequired;
+
+  @override
+  String get custBlocked => _m('custBlocked', const {}) ?? this.base.custBlocked;
+
+  @override
+  String get custNotBlocked => _m('custNotBlocked', const {}) ?? this.base.custNotBlocked;
+
+  @override
+  String get custBlockedReason => _m('custBlockedReason', const {}) ?? this.base.custBlockedReason;
+
+  @override
+  String get custBlockedHelp => _m('custBlockedHelp', const {}) ?? this.base.custBlockedHelp;
+
+  @override
+  String custMaxChars(int max) =>
+      _m('custMaxChars', {'max': max}) ?? this.base.custMaxChars(max);
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -15956,4 +15990,15 @@ const runtimeMessageKeys = <String>[
   'impCustomMissing',
   'impCustomUnknown',
   'impCustomLoadFailed',
+  'custMobile',
+  'custFax',
+  'custWebsite',
+  'custDeliveryAddress',
+  'custDeliverySame',
+  'custDeliveryCountryRequired',
+  'custBlocked',
+  'custNotBlocked',
+  'custBlockedReason',
+  'custBlockedHelp',
+  'custMaxChars',
 ];

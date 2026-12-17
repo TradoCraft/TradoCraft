@@ -4452,5 +4452,17 @@
   "cfClear": "Borrar",
   "impCustomMissing": "La asignación guardada usa campos adicionales que ya no existen o están inactivos: {fields}. Esas columnas se han puesto en Ignorar.",
   "impCustomUnknown": "Campo adicional desconocido: {fields}. Elija otro campo o Ignorar.",
-  "impCustomLoadFailed": "No se pudieron cargar los campos adicionales, por lo que no se pueden asignar: {error}"
+  "impCustomLoadFailed": "No se pudieron cargar los campos adicionales, por lo que no se pueden asignar: {error}",
+  "custMobile": "Móvil",
+  "custFax": "Fax",
+  "custWebsite": "Sitio web",
+  "custDeliveryAddress": "Dirección de entrega",
+  "custDeliverySame": "Igual que la dirección principal",
+  "custDeliveryCountryRequired": "El país de entrega es obligatorio cuando se indica una dirección de entrega.",
+  "custBlocked": "Bloqueado",
+  "custNotBlocked": "No bloqueado",
+  "custBlockedReason": "Motivo del bloqueo",
+  "custBlockedHelp": "Sin nuevos presupuestos ni pedidos. Los documentos existentes siguen disponibles.",
+  "custMaxChars": "Máximo {max} caracteres",
+  "@custMaxChars": {"placeholders": {"max": {"type": "int"}}}
 }
