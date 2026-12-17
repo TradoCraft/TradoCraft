@@ -7,6 +7,9 @@ use std::time::Duration;
 
 use leptos::ev::SubmitEvent;
 use leptos::prelude::*;
+use tradocraft_api_client::custom_fields::{
+    CustomFieldDefinition, CustomFieldEntity, CustomFieldKind,
+};
 use tradocraft_api_client::imports::{
     ColumnKind, ColumnPair, CreateJob, FilterOp, ImportColumn, ImportDescription, ImportFile,
     ImportJob, ImportMapping, ImportPreview, ListImportJobsParams, MappingInput, MatchOn,
@@ -142,6 +145,89 @@ fn is_field(entity: &ImportDescription, field: &str) -> bool {
                 .iter()
                 .any(|(name, _)| name == field)
         })
+}
+
+/// The prefix of the field of a custom field in an import file and a mapping (ADR 0118).
+const CUSTOM_PREFIX: &str = "cf_";
+
+/// The custom-field entity of an import entity, when it has custom fields.
+pub(crate) fn custom_entity(entity: &ImportDescription) -> Option<CustomFieldEntity> {
+    let name = entity.custom_fields.as_deref()?;
+    CustomFieldEntity::ALL
+        .into_iter()
+        .find(|e| e.as_str() == name)
+}
+
+/// The entity with one column `cf_<key>` per active definition after its own columns, so the
+/// rules above (is it a field, same-name pairing, the check) treat them as any other field.
+pub(crate) fn with_custom_fields(
+    mut entity: ImportDescription,
+    defs: &[CustomFieldDefinition],
+) -> ImportDescription {
+    let mut active: Vec<&CustomFieldDefinition> = defs.iter().filter(|d| d.active).collect();
+    active.sort_by(|a, b| (a.sort_order, &a.key).cmp(&(b.sort_order, &b.key)));
+    for d in active {
+        let name = format!("{CUSTOM_PREFIX}{}", d.key);
+        if entity.columns.iter().any(|c| c.name == name) {
+            continue;
+        }
+        entity.columns.push(ImportColumn {
+            name,
+            kind: match d.kind {
+                CustomFieldKind::Number => ColumnKind::Decimal,
+                CustomFieldKind::Boolean => ColumnKind::Boolean,
+                CustomFieldKind::Date => ColumnKind::Date,
+                CustomFieldKind::Text | CustomFieldKind::Choice => ColumnKind::Text,
+            },
+            required: false,
+            per_language: false,
+            per_key: false,
+        });
+    }
+    entity
+}
+
+/// `(field, label)` of the active definitions, for the dropdowns: `cf_<key>` and the label in
+/// the interface language.
+pub(crate) fn custom_field_labels(
+    defs: &[CustomFieldDefinition],
+    lang: &str,
+) -> Vec<(String, String)> {
+    defs.iter()
+        .filter(|d| d.active)
+        .map(|d| {
+            (
+                format!("{CUSTOM_PREFIX}{}", d.key),
+                crate::components::custom_fields_section::field_label(d, lang),
+            )
+        })
+        .collect()
+}
+
+/// How a dropdown shows a custom field: `Service region (cf_service_region)`.
+pub(crate) fn custom_option_label(field: &str, labels: &[(String, String)]) -> Option<String> {
+    labels
+        .iter()
+        .find(|(f, _)| f == field)
+        .map(|(f, l)| format!("{l} ({f})"))
+}
+
+/// The custom fields a saved mapping names that the entity does not offer (the definition was
+/// removed or deactivated since): they are left out of the proposal, so say so.
+pub(crate) fn unknown_custom_in_mapping(
+    entity: &ImportDescription,
+    m: &ImportMapping,
+) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for p in &m.columns {
+        if p.field.starts_with(CUSTOM_PREFIX)
+            && !is_field(entity, &p.field)
+            && !out.contains(&p.field)
+        {
+            out.push(p.field.clone());
+        }
+    }
+    out
 }
 
 /// File columns paired with the field of the same name; a repeated header name is paired once.
@@ -332,11 +418,15 @@ pub(crate) struct MappingCheck {
     pub unmapped: Vec<String>,
     /// Fields without a file column that a new record needs.
     pub unmapped_required: Vec<String>,
+    /// Additional fields (`cf_<key>`) chosen that the entity does not offer.
+    pub unknown_custom: Vec<String>,
 }
 
 impl MappingCheck {
     pub fn blocked(&self) -> bool {
-        !self.missing_keys.is_empty() || !self.duplicates.is_empty()
+        !self.missing_keys.is_empty()
+            || !self.duplicates.is_empty()
+            || !self.unknown_custom.is_empty()
     }
 }
 
@@ -373,6 +463,11 @@ pub(crate) fn check_mapping(
         .cloned()
         .collect(),
         duplicates: dup,
+        unknown_custom: seen
+            .iter()
+            .filter(|f| f.starts_with(CUSTOM_PREFIX) && !is_field(entity, f))
+            .map(|f| f.to_string())
+            .collect(),
         unmapped: entity
             .columns
             .iter()
@@ -565,6 +660,10 @@ struct Wizard {
     entities: RwSignal<Option<Result<Vec<ImportDescription>, String>>>,
     languages: RwSignal<Vec<String>>,
     entity: RwSignal<Option<ImportDescription>>,
+    /// `(cf_<key>, label)` of the active custom fields of the chosen entity.
+    custom_labels: RwSignal<Vec<(String, String)>>,
+    /// Additional fields a saved mapping names that no longer exist, left out of the proposal.
+    missing_custom: RwSignal<Vec<String>>,
     sheet: RwSignal<Option<String>>,
     preview: RwSignal<Option<ImportPreview>>,
     preview_loading: RwSignal<bool>,
@@ -605,6 +704,8 @@ impl Wizard {
             entities: RwSignal::new(None),
             languages: RwSignal::new(Vec::new()),
             entity: RwSignal::new(None),
+            custom_labels: RwSignal::new(Vec::new()),
+            missing_custom: RwSignal::new(Vec::new()),
             sheet: RwSignal::new(None),
             preview: RwSignal::new(None),
             preview_loading: RwSignal::new(false),
@@ -868,6 +969,12 @@ impl Wizard {
                 .unwrap_or_default();
             (fields, fixed, rules, from)
         });
+        let missing = self.saved.with_untracked(|s| {
+            best_saved_mapping(&p.columns, s)
+                .map(|m| unknown_custom_in_mapping(&e, m))
+                .unwrap_or_default()
+        });
+        self.missing_custom.set(missing);
         self.proposed_fields.set_value(Some(fields.clone()));
         self.fields.set(fields);
         self.fixed.set(fixed);
@@ -895,7 +1002,10 @@ impl Wizard {
         let seq = bump(self.entity_seq);
         self.restart_all();
         self.proposed_fields.set_value(None);
+        let custom = custom_entity(&e);
         self.entity.set(Some(e));
+        self.custom_labels.set(Vec::new());
+        self.missing_custom.set(Vec::new());
         self.saved.set(Vec::new());
         self.saved_error.set(None);
         self.fields.set(Vec::new());
@@ -907,12 +1017,40 @@ impl Wizard {
         self.proposed_from.set(None);
         self.dry.set(RunState::default());
         self.apply.set(RunState::default());
-        self.refresh_saved(move |w| {
-            // Another entity was chosen meanwhile, or the person already changed the columns.
-            if w.entity_seq.try_get_value() == Some(seq) && !w.edited() {
-                w.propose();
-            }
-        });
+        let proceed = move |w: Wizard| {
+            w.refresh_saved(move |w| {
+                // Another entity was chosen meanwhile, or the person already changed the columns.
+                if w.entity_seq.try_get_value() == Some(seq) && !w.edited() {
+                    w.propose();
+                }
+            });
+        };
+        let Some(custom) = custom else {
+            proceed(self);
+            return;
+        };
+        // The additional fields of the company join the entity's fields before a mapping is
+        // proposed, so a saved mapping or a header naming `cf_<key>` is recognised. Without them
+        // (no permission, an old server) the entity keeps its own fields.
+        spawn_api(
+            self.ctx,
+            move |c| async move { c.list_custom_field_definitions(Some(custom)).await },
+            move |res| {
+                if self.entity_seq.try_get_value() != Some(seq) {
+                    return;
+                }
+                if let Ok(defs) = res {
+                    let lang = crate::i18n::current_language();
+                    set_alive(self.custom_labels, custom_field_labels(&defs, &lang));
+                    self.entity.update(|e| {
+                        if let Some(cur) = e.take() {
+                            *e = Some(with_custom_fields(cur, &defs));
+                        }
+                    });
+                }
+                proceed(self);
+            },
+        );
     }
 
     fn select_sheet(self, sheet: String) {
@@ -965,6 +1103,7 @@ impl Wizard {
         let (Some(e), Some(p)) = (self.entity.get_untracked(), self.preview.get_untracked()) else {
             return;
         };
+        self.missing_custom.set(unknown_custom_in_mapping(&e, m));
         self.fields.set(fields_from_mapping(&p.columns, &e, m));
         self.fixed.set(fixed_from_mapping(&e, m));
         self.rules.set(rules_from_mapping(m, &p.columns));
@@ -1549,6 +1688,17 @@ fn FixedValues(w: Wizard, entity: ImportDescription) -> impl IntoView {
             }
         }
     }
+    // The additional fields are offered in a group of their own, with their labels.
+    let core_columns: Vec<ImportColumn> = columns
+        .iter()
+        .filter(|c| {
+            !c.name.starts_with(CUSTOM_PREFIX)
+                || !w
+                    .custom_labels
+                    .with_untracked(|l| l.iter().any(|(f, _)| *f == c.name))
+        })
+        .cloned()
+        .collect();
     let fields = StoredValue::new(columns.clone());
     let field = RwSignal::new(String::new());
     let input = NodeRef::<leptos::html::Input>::new();
@@ -1602,11 +1752,22 @@ fn FixedValues(w: Wizard, entity: ImportDescription) -> impl IntoView {
                         prop:value=move || field.get()
                         on:change=move |event| field.set(event_target_value(&event))>
                         <option value="">"Choose a field"</option>
-                        {columns.into_iter().map(|column| {
+                        {core_columns.into_iter().map(|column| {
                             let name = column.name;
                             let value = name.clone();
                             view! { <option value=value>{name}</option> }
                         }).collect_view()}
+                        {move || {
+                            let custom = w.custom_labels.get();
+                            (!custom.is_empty()).then(|| view! {
+                                <optgroup label=crate::i18n::tr("custom_fields.section", "Additional fields")>
+                                    {custom.into_iter().map(|(name, label)| {
+                                        let value = name.clone();
+                                        view! { <option value=value>{format!("{label} ({name})")}</option> }
+                                    }).collect_view()}
+                                </optgroup>
+                            })
+                        }}
                     </select>
                 </label>
                 <label class="tc-field">
@@ -1959,6 +2120,7 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                 let Some(entity) = w.entity.get() else { return view! { <span></span> }.into_any() };
                 let Some(preview) = w.preview.get() else { return view! { <span></span> }.into_any() };
                 let languages = w.languages.get();
+                let custom_labels = w.custom_labels.get();
                 preview.columns.iter().enumerate().map(|(i, col)| {
                     let sample = preview
                         .rows
@@ -2020,6 +2182,7 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                                     <option value="" selected=move || w.fields.with(|f| f.get(i).cloned().flatten().is_none())>"Ignore"</option>
                                     {options.into_iter().map(|c| {
                                         let name = c.name.clone();
+                                        let custom_label = custom_option_label(&name, &custom_labels);
                                         let name_sel = name.clone();
                                         let mut label = name.clone();
                                         if name == key_column {
@@ -2030,6 +2193,9 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                                         }
                                         if let Some(hint) = hints.get(&name) {
                                             label = format!("{name}: {hint}");
+                                        }
+                                        if let Some(l) = custom_label {
+                                            label = l;
                                         }
                                         view! {
                                             <option value=name selected=move || w.fields.with(|f| f.get(i).cloned().flatten().as_deref() == Some(name_sel.as_str()))>
@@ -2080,6 +2246,26 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                     {c.duplicates.iter().map(|f| view! {
                         <p class="tc-text-error">{format!("The field {f} is chosen for more than one column.")}</p>
                     }).collect_view()}
+                    {c.unknown_custom.iter().map(|f| view! {
+                        <p class="tc-text-error" data-target="admin-import-unknown-custom">
+                            {format!("{} {f}", crate::i18n::tr("custom_fields.import.unknown", "There is no active additional field for"))}
+                        </p>
+                    }).collect_view()}
+                    {move || {
+                        let missing = w.missing_custom.get();
+                        (!missing.is_empty()).then(|| view! {
+                            <p class="tc-text-error" role="alert" data-target="admin-import-missing-custom">
+                                {format!(
+                                    "{} {}",
+                                    crate::i18n::tr(
+                                        "custom_fields.import.missing",
+                                        "The saved mapping uses additional fields that no longer exist or are inactive, so those columns are set to Ignore:",
+                                    ),
+                                    missing.join(", ")
+                                )}
+                            </p>
+                        })
+                    }}
                     {(!c.unmapped_required.is_empty()).then(|| view! {
                         <p>{format!("Needed to create new records: {}", c.unmapped_required.join(", "))}</p>
                     })}
@@ -2703,6 +2889,94 @@ mod tests {
             fields_from_mapping(&header(&["a", "b"]), &entity(), &m),
             vec![some("code"), None]
         );
+    }
+
+    fn custom_def(key: &str, kind: CustomFieldKind, active: bool) -> CustomFieldDefinition {
+        CustomFieldDefinition {
+            id: Uuid::nil(),
+            entity: CustomFieldEntity::Customer,
+            key: key.into(),
+            labels: std::collections::BTreeMap::from([("en".to_string(), format!("Label {key}"))]),
+            kind,
+            options: Vec::new(),
+            sort_order: 0,
+            active,
+        }
+    }
+
+    fn entity_with_custom() -> ImportDescription {
+        let mut e = entity();
+        e.custom_fields = Some("customer".into());
+        with_custom_fields(
+            e,
+            &[
+                custom_def("service_region", CustomFieldKind::Text, true),
+                custom_def("max_weight", CustomFieldKind::Number, true),
+                custom_def("retired", CustomFieldKind::Text, false),
+            ],
+        )
+    }
+
+    #[test]
+    fn custom_fields_join_the_entity_after_its_own_fields() {
+        assert_eq!(custom_entity(&entity()), None);
+        let e = entity_with_custom();
+        assert_eq!(custom_entity(&e), Some(CustomFieldEntity::Customer));
+        let names: Vec<&str> = e.columns.iter().map(|c| c.name.as_str()).collect();
+        // Ordered by sort order then key; the inactive one is not offered.
+        assert_eq!(
+            names,
+            ["code", "name", "city", "cf_max_weight", "cf_service_region"]
+        );
+        assert_eq!(e.columns[3].kind, ColumnKind::Decimal);
+        assert!(!e.columns[3].required);
+        assert!(is_field(&e, "cf_service_region"));
+        assert!(!is_field(&e, "cf_retired"));
+        assert!(!is_field(&e, "cf_unknown"));
+    }
+
+    #[test]
+    fn headers_naming_a_custom_field_are_paired() {
+        let e = entity_with_custom();
+        let fields = same_name_fields(&header(&["Code", "CF_Service_Region", "cf_retired"]), &e);
+        assert_eq!(fields, vec![some("code"), some("cf_service_region"), None]);
+    }
+
+    #[test]
+    fn dropdown_labels_show_the_label_and_the_field() {
+        let labels = custom_field_labels(
+            &[
+                custom_def("service_region", CustomFieldKind::Text, true),
+                custom_def("retired", CustomFieldKind::Text, false),
+            ],
+            "en",
+        );
+        assert_eq!(labels.len(), 1);
+        assert_eq!(
+            custom_option_label("cf_service_region", &labels).as_deref(),
+            Some("Label service_region (cf_service_region)")
+        );
+        assert_eq!(custom_option_label("code", &labels), None);
+    }
+
+    #[test]
+    fn a_saved_mapping_with_a_removed_custom_field_is_reported() {
+        let e = entity_with_custom();
+        let m = mapping(
+            "m",
+            &[("A", "code"), ("B", "cf_service_region"), ("C", "cf_gone")],
+        );
+        assert_eq!(unknown_custom_in_mapping(&e, &m), vec!["cf_gone"]);
+        // The pair is left out of the fields, and the check refuses one chosen anyway.
+        assert_eq!(
+            fields_from_mapping(&header(&["a", "b", "c"]), &e, &m),
+            vec![some("code"), some("cf_service_region"), None]
+        );
+        let c = check_mapping(&[some("code"), some("cf_gone")], &[], &e);
+        assert_eq!(c.unknown_custom, vec!["cf_gone"]);
+        assert!(c.blocked());
+        let ok = check_mapping(&[some("code"), some("cf_service_region")], &[], &e);
+        assert!(ok.unknown_custom.is_empty() && !ok.blocked());
     }
 
     #[test]
