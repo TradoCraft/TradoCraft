@@ -371,6 +371,7 @@ impl Importable for Products {
         &[&["vat_rate", "vat_category", "vat_rate_override"]];
     const COLUMNS: &'static [Column] = &COLUMNS;
     const EXTERNAL_REFS: bool = true;
+    const CUSTOM_FIELDS: Option<&'static str> = Some("product");
 
     async fn keys_of(
         conn: &mut PgConnection,
@@ -847,7 +848,11 @@ impl Importable for Products {
                 row
             })
             .collect();
-        Ok(ExportTable { header, rows })
+        Ok(ExportTable {
+            header,
+            rows,
+            record_ids: ids,
+        })
     }
 }
 

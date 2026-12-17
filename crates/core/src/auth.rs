@@ -303,10 +303,13 @@ pub enum Permission {
     /// Use the data import screen: upload files, map their columns, run and read import jobs
     /// (ADR 0067). Running an import also needs the write permission of the entity.
     ImportsAdmin,
+    /// Define the custom fields of customers, contacts, suppliers and products (ADR 0118).
+    /// Reading and changing the values needs the permissions of the record itself.
+    CustomFieldsAdmin,
 }
 
 impl Permission {
-    pub const ALL: [Permission; 81] = [
+    pub const ALL: [Permission; 82] = [
         Permission::CustomersRead,
         Permission::CustomersWrite,
         Permission::MailMergeSend,
@@ -388,6 +391,7 @@ impl Permission {
         Permission::AuditView,
         Permission::TodoUse,
         Permission::ImportsAdmin,
+        Permission::CustomFieldsAdmin,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -473,6 +477,7 @@ impl Permission {
             Permission::AuditView => "audit.view",
             Permission::TodoUse => "todo.use",
             Permission::ImportsAdmin => "imports.admin",
+            Permission::CustomFieldsAdmin => "custom_fields.admin",
         }
     }
 }
@@ -796,6 +801,7 @@ pub fn role_grants(role: &str, p: Permission) -> bool {
         "deployer" => matches!(
             p,
             ImportsAdmin
+                | CustomFieldsAdmin
                 | ProductsRead
                 | ProductsWrite
                 | PricesWrite
@@ -1834,6 +1840,21 @@ mod tests {
     }
 
     #[test]
+    fn only_admins_and_the_deployer_define_custom_fields() {
+        for r in ROLES {
+            assert_eq!(
+                role_grants(r, Permission::CustomFieldsAdmin),
+                matches!(r, "admin" | "deployer"),
+                "{r}"
+            );
+        }
+        assert_eq!(
+            Permission::CustomFieldsAdmin.as_str(),
+            "custom_fields.admin"
+        );
+    }
+
+    #[test]
     fn only_admins_and_the_deployer_administer_imports() {
         for r in ROLES {
             assert_eq!(
@@ -1862,6 +1883,7 @@ mod tests {
                 "configurator.design",
                 "configurator.use",
                 "imports.admin",
+                "custom_fields.admin",
             ]
         );
     }

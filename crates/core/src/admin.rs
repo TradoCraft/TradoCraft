@@ -719,6 +719,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(invite_admin_user))
         .merge(crate::service_accounts::router())
         .merge(crate::vat_rates::router())
+        .merge(crate::custom_fields::router())
 }
 
 #[cfg(test)]

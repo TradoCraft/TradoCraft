@@ -73,6 +73,41 @@ mod tests {
         assert_eq!(items.describe().key_column, "price_list");
         assert!(items.header().contains(&"group_title_*".to_string()));
         assert!(entity("nope").is_none());
+    }
+
+    #[test]
+    fn no_column_of_an_entity_can_be_taken_for_a_custom_field() {
+        // `cf_<key>` is the column of a custom field (ADR 0118): an entity's own column or family
+        // with that prefix would be shadowed by it.
+        for e in entities() {
+            for column in &e.describe().columns {
+                assert!(
+                    !column.name.starts_with("cf_"),
+                    "{}: {}",
+                    e.describe().key,
+                    column.name
+                );
+                assert!(
+                    !tradocraft_core::custom_fields::COLUMN_PREFIX.starts_with(column.name),
+                    "{}: {}",
+                    e.describe().key,
+                    column.name
+                );
+            }
+            // Only the entities with custom fields accept the column.
+            let fields = e.fields();
+            let known: Vec<&str> = fields.iter().map(String::as_str).collect();
+            assert_eq!(
+                tradocraft_core::import::is_known_field(&known, "cf_service_region"),
+                e.describe().custom_fields.is_some(),
+                "{}",
+                e.describe().key
+            );
+        }
+        assert_eq!(
+            entities().iter().filter(|e| e.has_custom_fields()).count(),
+            4
+        );
         assert!(entity("").is_none());
     }
 }

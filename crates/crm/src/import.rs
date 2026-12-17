@@ -119,6 +119,7 @@ impl Importable for Customers {
     const FILE_STEM: &'static str = "customers";
     const COLUMNS: &'static [Column] = &COLUMNS;
     const EXTERNAL_REFS: bool = true;
+    const CUSTOM_FIELDS: Option<&'static str> = Some("customer");
 
     async fn keys_of(
         conn: &mut PgConnection,
@@ -369,9 +370,10 @@ impl Importable for Customers {
         .bind(user.company_id)
         .fetch_all(pool)
         .await?;
-        Ok(ExportTable::fixed::<Self>(
-            customers.iter().map(export_row).collect(),
-        ))
+        Ok(
+            ExportTable::fixed::<Self>(customers.iter().map(export_row).collect())
+                .with_record_ids(customers.iter().map(|c| c.id).collect()),
+        )
     }
 }
 

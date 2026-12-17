@@ -80,6 +80,7 @@ impl Importable for Suppliers {
     const FILE_STEM: &'static str = "suppliers";
     const COLUMNS: &'static [Column] = COLUMNS;
     const EXTERNAL_REFS: bool = true;
+    const CUSTOM_FIELDS: Option<&'static str> = Some("supplier");
 
     fn normalize_key(key: String) -> String {
         key.to_uppercase()
@@ -304,7 +305,8 @@ impl Importable for Suppliers {
                     ]
                 })
                 .collect(),
-        ))
+        )
+        .with_record_ids(suppliers.iter().map(|s| s.id).collect()))
     }
 }
 

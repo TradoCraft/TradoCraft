@@ -9,18 +9,22 @@ use std::collections::HashMap;
 use axum::http::{HeaderMap, StatusCode};
 use axum::Json;
 use serde::Deserialize;
+use serde_json::{Map, Value};
 use sqlx::{PgConnection, PgPool};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::auth::CurrentUser;
 use crate::csv_io::{self, ImportParams, ImportReport, RowError};
+use crate::custom_fields::{self, Change, CustomFieldDefinition};
 use crate::error::{AppError, AppResult};
 use crate::import::external_refs::{self, KnownRef, MatchOn, RefKey, EXTERNAL_ID, EXTERNAL_SOURCE};
-use crate::import::importable::{key_width, Importable, NoProgress, Phase, Progress};
+use crate::import::importable::{
+    key_width, Importable, NoProgress, Phase, Progress, CUSTOM_FIELD_FIELD,
+};
 use crate::import::{
-    composite_key, download, key_parts, read_table, write, Cells, ExportTable, Format, Limits, Row,
-    Table,
+    composite_key, download, key_parts, read_table, write, Cell, CellValue, Cells, ExportTable,
+    Format, Limits, Row, Table,
 };
 use crate::{audit, new_id};
 
@@ -121,13 +125,122 @@ enum Action<E: Importable> {
         key: String,
         change: E::Change,
         new_ref: Option<NewRef>,
+        /// The custom values the row sets or clears (ADR 0118).
+        custom: Vec<Change>,
     },
     Update {
         id: Uuid,
         key: String,
         change: E::Change,
         new_ref: Option<NewRef>,
+        custom: Vec<Change>,
     },
+    /// The record itself is as the file says, only its custom values differ: counted as updated,
+    /// nothing but the values is written.
+    CustomOnly { id: Uuid, custom: Vec<Change> },
+}
+
+/// The custom fields of one run (ADR 0118): the company's active definitions, the columns
+/// `cf_<key>` the file has, and the stored values of the records the rows name.
+struct CustomRun {
+    entity: custom_fields::Entity,
+    defs: HashMap<String, CustomFieldDefinition>,
+    /// `(column, key)` of the custom field columns of the file, sorted by key.
+    columns: Vec<(String, String)>,
+    stored: HashMap<Uuid, Map<String, Value>>,
+}
+
+/// The entity of the custom fields of `E`, if it has any.
+fn custom_entity<E: Importable>() -> AppResult<Option<custom_fields::Entity>> {
+    E::CUSTOM_FIELDS
+        .map(|name| {
+            custom_fields::Entity::parse(name).ok_or_else(|| {
+                AppError::Internal(anyhow::anyhow!(
+                    "{} has the unknown custom entity {name}",
+                    E::KEY
+                ))
+            })
+        })
+        .transpose()
+}
+
+/// The columns `cf_<key>` of the file as `(column, key)`, sorted by key.
+fn custom_columns(table: &Table) -> Vec<(String, String)> {
+    let mut columns: Vec<(String, String)> = table
+        .columns
+        .iter()
+        .filter_map(|c| custom_fields::column_key(c).map(|k| (c.clone(), k.to_string())))
+        .collect();
+    columns.sort_by(|a, b| a.1.cmp(&b.1));
+    columns
+}
+
+/// Checks that every `cf_<key>` column of the file names an active custom field of the company
+/// (header errors otherwise) and loads the definitions. None when the file has no such column.
+async fn load_custom<E: Importable>(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    table: &Table,
+) -> AppResult<Result<Option<CustomRun>, Vec<RowError>>> {
+    let Some(entity) = custom_entity::<E>()? else {
+        return Ok(Ok(None));
+    };
+    let columns = custom_columns(table);
+    if columns.is_empty() {
+        return Ok(Ok(None));
+    }
+    let defs = custom_fields::by_key(
+        custom_fields::definitions(conn, user.company_id, entity, false).await?,
+    );
+    let errors: Vec<RowError> = columns
+        .iter()
+        .filter(|(_, key)| !defs.contains_key(key))
+        .map(|(column, key)| RowError {
+            row: table.header_row,
+            column: Some(column.clone()),
+            message: format!(
+                "no active custom field '{key}' is defined for {}; define it first",
+                entity.as_str()
+            ),
+            limit: false,
+        })
+        .collect();
+    if !errors.is_empty() {
+        return Ok(Err(errors));
+    }
+    Ok(Ok(Some(CustomRun {
+        entity,
+        defs,
+        columns,
+        stored: HashMap::new(),
+    })))
+}
+
+/// The custom values a row sets or clears, each checked against its definition (a bad cell is an
+/// error of its column). Like the other optional columns, an empty cell clears the value.
+fn row_custom(custom: &CustomRun, cells: &mut Cells<'_>) -> Vec<Change> {
+    let mut changes = Vec::new();
+    for (column, key) in &custom.columns {
+        let Some(def) = custom.defs.get(key) else {
+            continue;
+        };
+        match cells.text(column) {
+            Cell::Absent => {}
+            Cell::Blank => changes.push((key.clone(), None)),
+            Cell::Value(text) => {
+                let raw = Value::String(text);
+                if custom_fields::is_clear(&raw) {
+                    changes.push((key.clone(), None));
+                } else {
+                    match custom_fields::validate_value(def, &raw) {
+                        Ok(v) => changes.push((key.clone(), Some(v))),
+                        Err(m) => cells.error(Some(column), m),
+                    }
+                }
+            }
+        }
+    }
+    changes
 }
 
 /// The outcome of checking a whole file: what to write and what was found wrong.
@@ -135,7 +248,8 @@ struct Plan<E: Importable> {
     actions: Vec<Action<E>>,
     unchanged: usize,
     skipped: usize,
-    /// Unchanged records that get a new external reference.
+    /// Records that get a new external reference without being written (unchanged ones, and
+    /// those whose only change is in their custom values).
     attach: Vec<(Uuid, NewRef)>,
     errors: Vec<RowError>,
     /// Planning stopped at [`csv_io::MAX_REPORTED_ERRORS`] errors; later rows were not checked.
@@ -287,10 +401,6 @@ async fn plan<E: Importable>(
             Target::Gone => None,
         }));
     }
-    let stored: HashMap<String, E::Stored> =
-        E::load(conn, user, &keys).await?.into_iter().collect();
-    let mut context = E::context(conn, user, table).await?;
-
     let mut plan = Plan {
         actions: Vec::new(),
         unchanged: 0,
@@ -299,6 +409,23 @@ async fn plan<E: Importable>(
         errors: Vec::new(),
         stopped: false,
     };
+    let mut custom = match load_custom::<E>(conn, user, table).await? {
+        Ok(custom) => custom,
+        Err(header_errors) => {
+            // A column of a custom field that does not exist: refused before any row is read.
+            plan.errors = header_errors;
+            return Ok(plan);
+        }
+    };
+    let stored: HashMap<String, E::Stored> =
+        E::load(conn, user, &keys).await?.into_iter().collect();
+    if let Some(custom) = custom.as_mut() {
+        let ids: Vec<Uuid> = stored.values().map(E::stored_id).collect();
+        custom.stored =
+            custom_fields::load_values(conn, user.company_id, custom.entity, &ids, true).await?;
+    }
+    let mut context = E::context(conn, user, table).await?;
+
     let mut seen: HashMap<String, usize> = HashMap::new();
     let total = table.rows.len();
     for (n, row) in table.rows.iter().enumerate() {
@@ -306,6 +433,7 @@ async fn plan<E: Importable>(
             stored: &stored,
             seen: &mut seen,
             refs: refs.as_mut(),
+            custom: custom.as_ref(),
             skip_unmatched_products: options.skip_unmatched_products,
         };
         plan_one::<E>(conn, user, &mut context, state, row, &mut plan).await?;
@@ -325,6 +453,7 @@ struct RowState<'a, E: Importable> {
     stored: &'a HashMap<String, E::Stored>,
     seen: &'a mut HashMap<String, usize>,
     refs: Option<&'a mut Refs>,
+    custom: Option<&'a CustomRun>,
     skip_unmatched_products: bool,
 }
 
@@ -342,6 +471,7 @@ async fn plan_one<E: Importable>(
         stored,
         seen,
         refs,
+        custom,
         skip_unmatched_products,
     } = state;
     let mut cells =
@@ -449,6 +579,14 @@ async fn plan_one<E: Importable>(
         return Ok(());
     }
     let change = E::plan_row(conn, user, context, &key, current, row, &mut cells).await?;
+    // The custom values of the row (ADR 0118): only what differs from the stored ones counts.
+    let custom_changes = match custom {
+        Some(c) => custom_fields::effective_changes(
+            current.and_then(|s| c.stored.get(&E::stored_id(s))),
+            row_custom(c, &mut cells),
+        ),
+        None => Vec::new(),
+    };
     if cells.error_count() > before {
         return Ok(());
     }
@@ -458,9 +596,17 @@ async fn plan_one<E: Importable>(
     }
     match current {
         Some(c) if E::unchanged(c, &change) => {
-            plan.unchanged += 1;
+            let id = E::stored_id(c);
+            if custom_changes.is_empty() {
+                plan.unchanged += 1;
+            } else {
+                plan.actions.push(Action::CustomOnly {
+                    id,
+                    custom: custom_changes,
+                });
+            }
             if let Some(r) = new_ref {
-                plan.attach.push((E::stored_id(c), r));
+                plan.attach.push((id, r));
             }
         }
         Some(c) => plan.actions.push(Action::Update {
@@ -468,11 +614,13 @@ async fn plan_one<E: Importable>(
             key,
             change,
             new_ref,
+            custom: custom_changes,
         }),
         None => plan.actions.push(Action::Create {
             key,
             change,
             new_ref,
+            custom: custom_changes,
         }),
     }
     Ok(())
@@ -506,6 +654,29 @@ fn audit_data(
         data.insert("import_job".into(), job.to_string().into());
     }
     data.into()
+}
+
+/// Writes the custom values a row sets or clears, with their audit event (ADR 0118).
+async fn store_custom<E: Importable>(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    options: &RunOptions<'_>,
+    record_id: Uuid,
+    custom: Vec<Change>,
+) -> AppResult<()> {
+    if custom.is_empty() {
+        return Ok(());
+    }
+    let Some(entity) = custom_entity::<E>()? else {
+        return Ok(());
+    };
+    let mut extra = Map::new();
+    extra.insert("source".into(), options.format.audit_source().into());
+    if let Some(job) = options.import_job {
+        extra.insert("import_job".into(), job.to_string().into());
+    }
+    custom_fields::apply(conn, user, entity, record_id, custom, None, extra).await?;
+    Ok(())
 }
 
 /// Fails when the run belongs to a job that is no longer running under its claim. With `lock` the
@@ -558,7 +729,7 @@ async fn attempt<E: Importable>(
     for a in &plan.actions {
         match a {
             Action::Create { .. } => report.created += 1,
-            Action::Update { .. } => report.updated += 1,
+            Action::Update { .. } | Action::CustomOnly { .. } => report.updated += 1,
         }
     }
     if !report.errors.is_empty() || options.dry_run {
@@ -572,6 +743,7 @@ async fn attempt<E: Importable>(
                 key,
                 change,
                 new_ref,
+                custom,
             } => {
                 let id = new_id();
                 E::create(&mut tx, user, id, &change).await?;
@@ -581,12 +753,14 @@ async fn attempt<E: Importable>(
                 if let Some(r) = &new_ref {
                     store_ref::<E>(&mut tx, user, options, id, r).await?;
                 }
+                store_custom::<E>(&mut tx, user, options, id, custom).await?;
             }
             Action::Update {
                 id,
                 key,
                 change,
                 new_ref,
+                custom,
             } => {
                 E::update(&mut tx, user, id, &change).await?;
                 let event = E::audit_event(id, &key, &change, false);
@@ -595,6 +769,10 @@ async fn attempt<E: Importable>(
                 if let Some(r) = &new_ref {
                     store_ref::<E>(&mut tx, user, options, id, r).await?;
                 }
+                store_custom::<E>(&mut tx, user, options, id, custom).await?;
+            }
+            Action::CustomOnly { id, custom } => {
+                store_custom::<E>(&mut tx, user, options, id, custom).await?;
             }
         }
         tick(options.progress, Phase::Writing, n + 1, total);
@@ -626,7 +804,12 @@ pub async fn run_import<E: Importable>(
 /// The fields a file of the entity is bound against, in export order: the column names, and
 /// `<prefix>_*` for a per-language family (see [`crate::import::is_known_field`]).
 pub fn column_names<E: Importable>() -> Vec<String> {
-    E::COLUMNS.iter().map(|c| c.field()).collect()
+    let mut names: Vec<String> = E::COLUMNS.iter().map(|c| c.field()).collect();
+    // The columns of the custom fields (ADR 0118): any `cf_<key>`; the engine checks the keys.
+    if E::CUSTOM_FIELDS.is_some() {
+        names.push(CUSTOM_FIELD_FIELD.to_string());
+    }
+    names
 }
 
 /// The HTTP side of an import: checks the write permission, reads `body` (any of the three
@@ -699,7 +882,61 @@ pub async fn export_rows<E: Importable>(
     user: &CurrentUser,
 ) -> AppResult<ExportTable> {
     user.require(E::READ)?;
-    E::export(pool, user).await
+    let mut table = E::export(pool, user).await?;
+    if let Some(entity) = custom_entity::<E>()? {
+        append_custom_columns(pool, user, entity, &mut table).await?;
+    }
+    Ok(table)
+}
+
+/// Appends one column `cf_<key>` per active custom field of the company, ordered by sort order
+/// and key, with the stored values of the record of each row (ADR 0118). Numbers and booleans
+/// are typed cells, the rest text, so an export imports back as unchanged.
+async fn append_custom_columns(
+    pool: &PgPool,
+    user: &CurrentUser,
+    entity: custom_fields::Entity,
+    table: &mut ExportTable,
+) -> AppResult<()> {
+    if table.record_ids.len() != table.rows.len() {
+        return Err(AppError::Internal(anyhow::anyhow!(
+            "the export of {entity:?} does not name the record of every row"
+        )));
+    }
+    let mut conn = pool.acquire().await?;
+    let defs = custom_fields::definitions(&mut conn, user.company_id, entity, false).await?;
+    if defs.is_empty() {
+        return Ok(());
+    }
+    let values =
+        custom_fields::load_values(&mut conn, user.company_id, entity, &table.record_ids, false)
+            .await?;
+    table
+        .header
+        .extend(defs.iter().map(|d| custom_fields::column_name(&d.key)));
+    for (row, id) in table.rows.iter_mut().zip(&table.record_ids) {
+        let stored = values.get(id);
+        row.extend(
+            defs.iter()
+                .map(|d| export_cell(d, stored.and_then(|s| s.get(&d.key)))),
+        );
+    }
+    Ok(())
+}
+
+/// The cell of a stored custom value (see the kinds in [`custom_fields`]).
+fn export_cell(def: &CustomFieldDefinition, value: Option<&Value>) -> CellValue {
+    use custom_fields::Kind;
+    let Some(value) = value else {
+        return CellValue::Empty;
+    };
+    match (def.kind, value) {
+        (Kind::Number, Value::String(s)) => csv_io::parse_decimal(s)
+            .map(CellValue::Number)
+            .unwrap_or_else(|_| CellValue::text(s.clone())),
+        (Kind::Boolean, Value::Bool(b)) => CellValue::Bool(*b),
+        _ => CellValue::text(custom_fields::value_text(value)),
+    }
 }
 
 /// An export as a download in `format`: one sheet named after the entity for the spreadsheet

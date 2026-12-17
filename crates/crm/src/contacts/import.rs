@@ -70,6 +70,7 @@ impl Importable for Contacts {
     const COLUMNS: &'static [Column] = COLUMNS;
     const KEY_COLUMN: &'static str = "email";
     const EXTERNAL_REFS: bool = true;
+    const CUSTOM_FIELDS: Option<&'static str> = Some("contact");
 
     fn normalize_key(key: String) -> String {
         key.to_lowercase()
@@ -382,7 +383,8 @@ impl Importable for Contacts {
                     ]
                 })
                 .collect(),
-        ))
+        )
+        .with_record_ids(contacts.iter().map(|c| c.id).collect()))
     }
 }
 
