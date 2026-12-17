@@ -26,6 +26,16 @@ Tips:
 - The **Language** you choose here is the language of documents and e-mails to this customer.
 - The customer also has a general rebate percentage and payment days. They are used on quotations and invoices.
 
+## Delivery address, blocked customers, website, mobile and fax
+
+A customer can have a **delivery address** next to its main (invoice) address. Leave it empty when goods go to the main address. When you fill in any part of it, the delivery country is required. New delivery notes ship to the delivery address, and a new quotation starts with the delivery country of the customer. Invoices and the address printed on quotations keep the main address.
+
+A customer can be **blocked**, with an optional reason. A blocked customer gets no new quotations, no new orders (also not from a quotation made earlier or from an order import), until you unblock it. Existing quotations and orders stay visible, deliveries and invoicing go on, and the customer keeps its portal access. Blocking is not the same as unticking **Active**. The block counts in every company, because customers are shared.
+
+**Website**, **mobile** and **fax** are plain text.
+
+These fields can be set through the import (see [[Import-Entity-Reference]]) and the API. The screens for them follow.
+
 ## How do I check a VAT number?
 
 1. Type the number in the **VAT number** field, including the country letters.

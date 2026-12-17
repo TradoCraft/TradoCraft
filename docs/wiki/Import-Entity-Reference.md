@@ -30,10 +30,18 @@ Key: `code`. Permission: `customers.write`. Terms (price zone, discount, payment
 | `discount_percent` | no | -100 to 100, at most 2 decimals; default `0`; needs a price zone |
 | `payment_terms_days` | no | whole number, not negative; default `30`; needs a price zone |
 | `vat_regime` | no | `domestic`, `intra_eu`, `outside_eu` or `domestic_reverse_charge`; default derived from the company's country, the customer's country and VAT number |
+| `delivery_street`, `delivery_postal_code`, `delivery_city` | no | the delivery address, when it differs from the main address; empty means the same. A blank cell clears the value, a missing column keeps it |
+| `delivery_country_code` | no | 2 letters, stored upper case; required as soon as any delivery column of the customer has a value |
+| `blocked` | no | boolean; default `false`. A blocked customer gets no new quotations or orders |
+| `blocked_reason` | no | at most 500 characters; cleared when `blocked` is false |
+| `website` | no | at most 200 characters; no `https://` needed |
+| `mobile`, `fax` | no | at most 50 characters each |
+
+The customer fields are shared by all companies, so a blocked customer is blocked in every company.
 
 ```csv
-code,name,vat_number,email,phone,street,postal_code,city,country_code,language,active,price_zone_code,discount_percent,payment_terms_days,vat_regime
-C0001,Acme Works,,info@acme.example,,Main Street 1,1000,Brussels,BE,en,true,STANDARD,5,30,domestic
+code,name,vat_number,email,phone,street,postal_code,city,country_code,language,active,price_zone_code,discount_percent,payment_terms_days,vat_regime,delivery_street,delivery_postal_code,delivery_city,delivery_country_code,blocked,blocked_reason,website,mobile,fax
+C0001,Acme Works,,info@acme.example,,Main Street 1,1000,Brussels,BE,en,true,STANDARD,5,30,domestic,Dock 4,6211,Maastricht,NL,false,,www.acme.example,+32 470 00 00 00,
 ```
 
 ## products
