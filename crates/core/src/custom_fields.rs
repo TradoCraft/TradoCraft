@@ -603,18 +603,14 @@ async fn list_definitions(
     Ok(Json(out))
 }
 
-#[utoipa::path(post, path = "/custom-field-definitions", tag = "custom_fields",
-    request_body = CustomFieldDefinitionInput,
-    responses((status = 201, body = CustomFieldDefinition), (status = 403, body = ErrorBody),
-        (status = 409, body = ErrorBody), (status = 422, body = ErrorBody)))]
-async fn create_definition(
-    State(state): State<AppState>,
-    user: CurrentUser,
-    Json(input): Json<CustomFieldDefinitionInput>,
-) -> AppResult<(StatusCode, Json<CustomFieldDefinition>)> {
-    user.require(Permission::CustomFieldsAdmin)?;
-    let input = checked(&input)?;
-    let mut tx = state.db.begin().await?;
+/// Stores a new definition in the caller's transaction and records its audit event; a definition
+/// with the same entity and key is a 409. `input` has been through [`validate_input`] and the
+/// caller has checked `custom_fields.admin`. Returns the id of the definition.
+pub async fn create(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    input: &CustomFieldDefinitionInput,
+) -> AppResult<Uuid> {
     let id = new_id();
     let inserted = sqlx::query(
         "INSERT INTO core.custom_field_definitions
@@ -632,7 +628,7 @@ async fn create_definition(
     .bind(input.sort_order)
     .bind(input.active)
     .bind(user.user_id)
-    .execute(&mut *tx)
+    .execute(&mut *conn)
     .await?
     .rows_affected();
     if inserted == 0 {
@@ -643,14 +639,30 @@ async fn create_definition(
         )));
     }
     audit::record(
-        &mut tx,
-        &user,
+        conn,
+        user,
         "custom_field_definition",
         id,
         "created",
         serde_json::json!({ "entity": input.entity.as_str(), "key": input.key }),
     )
     .await?;
+    Ok(id)
+}
+
+#[utoipa::path(post, path = "/custom-field-definitions", tag = "custom_fields",
+    request_body = CustomFieldDefinitionInput,
+    responses((status = 201, body = CustomFieldDefinition), (status = 403, body = ErrorBody),
+        (status = 409, body = ErrorBody), (status = 422, body = ErrorBody)))]
+async fn create_definition(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Json(input): Json<CustomFieldDefinitionInput>,
+) -> AppResult<(StatusCode, Json<CustomFieldDefinition>)> {
+    user.require(Permission::CustomFieldsAdmin)?;
+    let input = checked(&input)?;
+    let mut tx = state.db.begin().await?;
+    let id = create(&mut tx, &user, &input).await?;
     let created = load(&mut tx, user.company_id, id).await?;
     tx.commit().await?;
     Ok((StatusCode::CREATED, Json(created)))
