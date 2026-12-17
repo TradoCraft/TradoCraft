@@ -13292,4 +13292,199 @@ class AppLocalizationsEn extends AppLocalizations {
   String custMaxChars(int max) {
     return 'At most $max characters';
   }
+
+  @override
+  String get impChangeValues => 'Change values';
+
+  @override
+  String impChangeTranslate(int count) {
+    return 'Translate ($count)';
+  }
+
+  @override
+  String impChangeDate(String pattern) {
+    return 'Date $pattern';
+  }
+
+  @override
+  String impChangeLookup(String entity) {
+    return 'Look up $entity';
+  }
+
+  @override
+  String impChangeTitle(String column) {
+    return 'Change values of $column';
+  }
+
+  @override
+  String get impChangeKind => 'What to do with the values';
+
+  @override
+  String get impChangeNone => 'Leave the values as they are';
+
+  @override
+  String get impChangeKindTranslate => 'Translate values';
+
+  @override
+  String get impChangeKindDate => 'Date format';
+
+  @override
+  String get impChangeKindLookup => 'Look up another record';
+
+  @override
+  String get impChangeSuggestDate =>
+      'This field is a date, so a date format is suggested.';
+
+  @override
+  String get impTrFrom => 'In the file';
+
+  @override
+  String get impTrTo => 'Becomes';
+
+  @override
+  String get impTrAdd => 'Add value';
+
+  @override
+  String impTrRemove(int n) {
+    return 'Remove row $n';
+  }
+
+  @override
+  String get impTrLoad => 'Load values from file';
+
+  @override
+  String impTrLoaded(int count) {
+    return '$count values from the file added.';
+  }
+
+  @override
+  String get impTrTruncated =>
+      'The file has more than 500 different values: only the first 500 were loaded.';
+
+  @override
+  String impTrRowCount(int count) {
+    return '$count rows';
+  }
+
+  @override
+  String get impTrCompareHelp =>
+      'Values are compared without spaces around them and without regard to capitals. Leave the first box empty to give empty cells a default.';
+
+  @override
+  String get impTrOtherwise => 'Other values';
+
+  @override
+  String get impTrKeep => 'Keep as they are';
+
+  @override
+  String get impTrMakeEmpty => 'Make empty';
+
+  @override
+  String get impTrReportError => 'Report an error';
+
+  @override
+  String get impTrOtherwiseHelp =>
+      'What happens to a value that is not in the list. An error names the column and the value.';
+
+  @override
+  String get impTrNoEntries => 'Add at least one value.';
+
+  @override
+  String impTrTooMany(int max) {
+    return 'At most $max values.';
+  }
+
+  @override
+  String impTrFromLong(int max) {
+    return 'At most $max characters.';
+  }
+
+  @override
+  String impTrToLong(int max) {
+    return 'At most $max characters.';
+  }
+
+  @override
+  String get impTrDuplicate =>
+      'This value is in the list twice (spaces and capitals are ignored).';
+
+  @override
+  String get impDateHelp =>
+      'Choose how the file writes dates, for example 31/01/2026 is DD/MM/YYYY. The cells become YYYY-MM-DD. Spreadsheet date cells need no format.';
+
+  @override
+  String get impDatePattern => 'Date pattern';
+
+  @override
+  String get impDateOther => 'Other pattern';
+
+  @override
+  String get impDateCustom => 'Your pattern';
+
+  @override
+  String get impDateCustomHelp =>
+      'Use YYYY or YY, MM or M, DD or D, and separators.';
+
+  @override
+  String get impDateTime => 'Values may include a time';
+
+  @override
+  String get impDateTimeHelp => 'The time of day is checked and dropped.';
+
+  @override
+  String get impDatePreview => 'Preview';
+
+  @override
+  String get impDateNotRecognised => 'not recognised';
+
+  @override
+  String get impDateNoSamples => 'No sample values to preview.';
+
+  @override
+  String get impDateErrEmpty => 'Enter a date pattern.';
+
+  @override
+  String impDateErrTooLong(int max) {
+    return 'At most $max characters.';
+  }
+
+  @override
+  String impDateErrToken(String token) {
+    return 'Unknown part \"$token\" in the pattern.';
+  }
+
+  @override
+  String get impDateErrParts =>
+      'A pattern needs a year (YYYY or YY), a month (MM or M) and a day (DD or D), each once.';
+
+  @override
+  String get impDateErrAdjacent =>
+      'M and D must be separated from the next number by a separator, for example D/M/YYYY.';
+
+  @override
+  String get impLkHelp =>
+      'The cells hold the id that another system gave to a record. They become that record\'s key. Import those records first, with their external ids and the same source, and you need permission to read them.';
+
+  @override
+  String get impLkEntity => 'Look up in';
+
+  @override
+  String get impLkSource => 'Source';
+
+  @override
+  String get impLkSourceHelp =>
+      'The label of the other system, as given when those records were imported.';
+
+  @override
+  String get impLkNoEntities =>
+      'No entity that you may read keeps external references.';
+
+  @override
+  String impLkNamesLong(int max) {
+    return 'The source is at most $max characters.';
+  }
+
+  @override
+  String get impSkipRaw =>
+      'Conditions look at the values as they are in the file, before any change of values.';
 }

@@ -23402,6 +23402,318 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'At most {max} characters'**
   String custMaxChars(int max);
+
+  /// No description provided for @impChangeValues.
+  ///
+  /// In en, this message translates to:
+  /// **'Change values'**
+  String get impChangeValues;
+
+  /// No description provided for @impChangeTranslate.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate ({count})'**
+  String impChangeTranslate(int count);
+
+  /// No description provided for @impChangeDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date {pattern}'**
+  String impChangeDate(String pattern);
+
+  /// No description provided for @impChangeLookup.
+  ///
+  /// In en, this message translates to:
+  /// **'Look up {entity}'**
+  String impChangeLookup(String entity);
+
+  /// No description provided for @impChangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change values of {column}'**
+  String impChangeTitle(String column);
+
+  /// No description provided for @impChangeKind.
+  ///
+  /// In en, this message translates to:
+  /// **'What to do with the values'**
+  String get impChangeKind;
+
+  /// No description provided for @impChangeNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the values as they are'**
+  String get impChangeNone;
+
+  /// No description provided for @impChangeKindTranslate.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate values'**
+  String get impChangeKindTranslate;
+
+  /// No description provided for @impChangeKindDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date format'**
+  String get impChangeKindDate;
+
+  /// No description provided for @impChangeKindLookup.
+  ///
+  /// In en, this message translates to:
+  /// **'Look up another record'**
+  String get impChangeKindLookup;
+
+  /// No description provided for @impChangeSuggestDate.
+  ///
+  /// In en, this message translates to:
+  /// **'This field is a date, so a date format is suggested.'**
+  String get impChangeSuggestDate;
+
+  /// No description provided for @impTrFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'In the file'**
+  String get impTrFrom;
+
+  /// No description provided for @impTrTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Becomes'**
+  String get impTrTo;
+
+  /// No description provided for @impTrAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add value'**
+  String get impTrAdd;
+
+  /// No description provided for @impTrRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove row {n}'**
+  String impTrRemove(int n);
+
+  /// No description provided for @impTrLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Load values from file'**
+  String get impTrLoad;
+
+  /// No description provided for @impTrLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} values from the file added.'**
+  String impTrLoaded(int count);
+
+  /// No description provided for @impTrTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'The file has more than 500 different values: only the first 500 were loaded.'**
+  String get impTrTruncated;
+
+  /// No description provided for @impTrRowCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} rows'**
+  String impTrRowCount(int count);
+
+  /// No description provided for @impTrCompareHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Values are compared without spaces around them and without regard to capitals. Leave the first box empty to give empty cells a default.'**
+  String get impTrCompareHelp;
+
+  /// No description provided for @impTrOtherwise.
+  ///
+  /// In en, this message translates to:
+  /// **'Other values'**
+  String get impTrOtherwise;
+
+  /// No description provided for @impTrKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep as they are'**
+  String get impTrKeep;
+
+  /// No description provided for @impTrMakeEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Make empty'**
+  String get impTrMakeEmpty;
+
+  /// No description provided for @impTrReportError.
+  ///
+  /// In en, this message translates to:
+  /// **'Report an error'**
+  String get impTrReportError;
+
+  /// No description provided for @impTrOtherwiseHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'What happens to a value that is not in the list. An error names the column and the value.'**
+  String get impTrOtherwiseHelp;
+
+  /// No description provided for @impTrNoEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one value.'**
+  String get impTrNoEntries;
+
+  /// No description provided for @impTrTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {max} values.'**
+  String impTrTooMany(int max);
+
+  /// No description provided for @impTrFromLong.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {max} characters.'**
+  String impTrFromLong(int max);
+
+  /// No description provided for @impTrToLong.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {max} characters.'**
+  String impTrToLong(int max);
+
+  /// No description provided for @impTrDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'This value is in the list twice (spaces and capitals are ignored).'**
+  String get impTrDuplicate;
+
+  /// No description provided for @impDateHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how the file writes dates, for example 31/01/2026 is DD/MM/YYYY. The cells become YYYY-MM-DD. Spreadsheet date cells need no format.'**
+  String get impDateHelp;
+
+  /// No description provided for @impDatePattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Date pattern'**
+  String get impDatePattern;
+
+  /// No description provided for @impDateOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other pattern'**
+  String get impDateOther;
+
+  /// No description provided for @impDateCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pattern'**
+  String get impDateCustom;
+
+  /// No description provided for @impDateCustomHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Use YYYY or YY, MM or M, DD or D, and separators.'**
+  String get impDateCustomHelp;
+
+  /// No description provided for @impDateTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Values may include a time'**
+  String get impDateTime;
+
+  /// No description provided for @impDateTimeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The time of day is checked and dropped.'**
+  String get impDateTimeHelp;
+
+  /// No description provided for @impDatePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get impDatePreview;
+
+  /// No description provided for @impDateNotRecognised.
+  ///
+  /// In en, this message translates to:
+  /// **'not recognised'**
+  String get impDateNotRecognised;
+
+  /// No description provided for @impDateNoSamples.
+  ///
+  /// In en, this message translates to:
+  /// **'No sample values to preview.'**
+  String get impDateNoSamples;
+
+  /// No description provided for @impDateErrEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a date pattern.'**
+  String get impDateErrEmpty;
+
+  /// No description provided for @impDateErrTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {max} characters.'**
+  String impDateErrTooLong(int max);
+
+  /// No description provided for @impDateErrToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown part \"{token}\" in the pattern.'**
+  String impDateErrToken(String token);
+
+  /// No description provided for @impDateErrParts.
+  ///
+  /// In en, this message translates to:
+  /// **'A pattern needs a year (YYYY or YY), a month (MM or M) and a day (DD or D), each once.'**
+  String get impDateErrParts;
+
+  /// No description provided for @impDateErrAdjacent.
+  ///
+  /// In en, this message translates to:
+  /// **'M and D must be separated from the next number by a separator, for example D/M/YYYY.'**
+  String get impDateErrAdjacent;
+
+  /// No description provided for @impLkHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The cells hold the id that another system gave to a record. They become that record\'s key. Import those records first, with their external ids and the same source, and you need permission to read them.'**
+  String get impLkHelp;
+
+  /// No description provided for @impLkEntity.
+  ///
+  /// In en, this message translates to:
+  /// **'Look up in'**
+  String get impLkEntity;
+
+  /// No description provided for @impLkSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get impLkSource;
+
+  /// No description provided for @impLkSourceHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The label of the other system, as given when those records were imported.'**
+  String get impLkSourceHelp;
+
+  /// No description provided for @impLkNoEntities.
+  ///
+  /// In en, this message translates to:
+  /// **'No entity that you may read keeps external references.'**
+  String get impLkNoEntities;
+
+  /// No description provided for @impLkNamesLong.
+  ///
+  /// In en, this message translates to:
+  /// **'The source is at most {max} characters.'**
+  String impLkNamesLong(int max);
+
+  /// No description provided for @impSkipRaw.
+  ///
+  /// In en, this message translates to:
+  /// **'Conditions look at the values as they are in the file, before any change of values.'**
+  String get impSkipRaw;
 }
 
 class _AppLocalizationsDelegate

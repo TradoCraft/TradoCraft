@@ -13365,4 +13365,200 @@ class AppLocalizationsNl extends AppLocalizations {
   String custMaxChars(int max) {
     return 'Maximaal $max tekens';
   }
+
+  @override
+  String get impChangeValues => 'Waarden wijzigen';
+
+  @override
+  String impChangeTranslate(int count) {
+    return 'Vertalen ($count)';
+  }
+
+  @override
+  String impChangeDate(String pattern) {
+    return 'Datum $pattern';
+  }
+
+  @override
+  String impChangeLookup(String entity) {
+    return '$entity opzoeken';
+  }
+
+  @override
+  String impChangeTitle(String column) {
+    return 'Waarden van $column wijzigen';
+  }
+
+  @override
+  String get impChangeKind => 'Wat te doen met de waarden';
+
+  @override
+  String get impChangeNone => 'Waarden laten zoals ze zijn';
+
+  @override
+  String get impChangeKindTranslate => 'Waarden vertalen';
+
+  @override
+  String get impChangeKindDate => 'Datumnotatie';
+
+  @override
+  String get impChangeKindLookup => 'Ander record opzoeken';
+
+  @override
+  String get impChangeSuggestDate =>
+      'Dit veld is een datum, daarom wordt een datumnotatie voorgesteld.';
+
+  @override
+  String get impTrFrom => 'In het bestand';
+
+  @override
+  String get impTrTo => 'Wordt';
+
+  @override
+  String get impTrAdd => 'Waarde toevoegen';
+
+  @override
+  String impTrRemove(int n) {
+    return 'Rij $n verwijderen';
+  }
+
+  @override
+  String get impTrLoad => 'Waarden uit bestand laden';
+
+  @override
+  String impTrLoaded(int count) {
+    return '$count waarden uit het bestand toegevoegd.';
+  }
+
+  @override
+  String get impTrTruncated =>
+      'Het bestand heeft meer dan 500 verschillende waarden: alleen de eerste 500 zijn geladen.';
+
+  @override
+  String impTrRowCount(int count) {
+    return '$count rijen';
+  }
+
+  @override
+  String get impTrCompareHelp =>
+      'Waarden worden vergeleken zonder spaties eromheen en zonder op hoofdletters te letten. Laat het eerste vak leeg om lege cellen een standaardwaarde te geven.';
+
+  @override
+  String get impTrOtherwise => 'Andere waarden';
+
+  @override
+  String get impTrKeep => 'Laten zoals ze zijn';
+
+  @override
+  String get impTrMakeEmpty => 'Leegmaken';
+
+  @override
+  String get impTrReportError => 'Als fout melden';
+
+  @override
+  String get impTrOtherwiseHelp =>
+      'Wat er gebeurt met een waarde die niet in de lijst staat. Een fout noemt de kolom en de waarde.';
+
+  @override
+  String get impTrNoEntries => 'Voeg minstens één waarde toe.';
+
+  @override
+  String impTrTooMany(int max) {
+    return 'Hoogstens $max waarden.';
+  }
+
+  @override
+  String impTrFromLong(int max) {
+    return 'Hoogstens $max tekens.';
+  }
+
+  @override
+  String impTrToLong(int max) {
+    return 'Hoogstens $max tekens.';
+  }
+
+  @override
+  String get impTrDuplicate =>
+      'Deze waarde staat twee keer in de lijst (spaties en hoofdletters tellen niet mee).';
+
+  @override
+  String get impDateHelp =>
+      'Kies hoe het bestand datums schrijft, bijvoorbeeld 31/01/2026 is DD/MM/YYYY. De cellen worden YYYY-MM-DD. Datumcellen van een spreadsheet hebben geen notatie nodig.';
+
+  @override
+  String get impDatePattern => 'Datumpatroon';
+
+  @override
+  String get impDateOther => 'Ander patroon';
+
+  @override
+  String get impDateCustom => 'Uw patroon';
+
+  @override
+  String get impDateCustomHelp =>
+      'Gebruik YYYY of YY, MM of M, DD of D, en scheidingstekens.';
+
+  @override
+  String get impDateTime => 'Waarden kunnen een tijdstip bevatten';
+
+  @override
+  String get impDateTimeHelp =>
+      'Het tijdstip wordt gecontroleerd en weggelaten.';
+
+  @override
+  String get impDatePreview => 'Voorbeeld';
+
+  @override
+  String get impDateNotRecognised => 'niet herkend';
+
+  @override
+  String get impDateNoSamples => 'Geen voorbeeldwaarden om te tonen.';
+
+  @override
+  String get impDateErrEmpty => 'Voer een datumpatroon in.';
+
+  @override
+  String impDateErrTooLong(int max) {
+    return 'Hoogstens $max tekens.';
+  }
+
+  @override
+  String impDateErrToken(String token) {
+    return 'Onbekend onderdeel \"$token\" in het patroon.';
+  }
+
+  @override
+  String get impDateErrParts =>
+      'Een patroon heeft een jaar (YYYY of YY), een maand (MM of M) en een dag (DD of D) nodig, elk één keer.';
+
+  @override
+  String get impDateErrAdjacent =>
+      'M en D moeten van het volgende getal gescheiden zijn door een scheidingsteken, bijvoorbeeld D/M/YYYY.';
+
+  @override
+  String get impLkHelp =>
+      'De cellen bevatten het id dat een ander systeem aan een record gaf. Ze worden de sleutel van dat record. Importeer die records eerst, met hun externe id\'s en dezelfde bron, en u hebt leesrechten nodig.';
+
+  @override
+  String get impLkEntity => 'Opzoeken in';
+
+  @override
+  String get impLkSource => 'Bron';
+
+  @override
+  String get impLkSourceHelp =>
+      'Het label van het andere systeem, zoals opgegeven bij het importeren van die records.';
+
+  @override
+  String get impLkNoEntities =>
+      'Geen entiteit die u mag lezen bewaart externe verwijzingen.';
+
+  @override
+  String impLkNamesLong(int max) {
+    return 'De bron is hoogstens $max tekens.';
+  }
+
+  @override
+  String get impSkipRaw =>
+      'Voorwaarden kijken naar de waarden zoals ze in het bestand staan, vóór een eventuele wijziging van waarden.';
 }

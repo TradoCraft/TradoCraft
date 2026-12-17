@@ -12135,6 +12135,175 @@ class RuntimeAppLocalizations extends AppLocalizations {
   @override
   String custMaxChars(int max) =>
       _m('custMaxChars', {'max': max}) ?? this.base.custMaxChars(max);
+
+  @override
+  String get impChangeValues => _m('impChangeValues', const {}) ?? this.base.impChangeValues;
+
+  @override
+  String impChangeTranslate(int count) =>
+      _m('impChangeTranslate', {'count': count}) ?? this.base.impChangeTranslate(count);
+
+  @override
+  String impChangeDate(String pattern) =>
+      _m('impChangeDate', {'pattern': pattern}) ?? this.base.impChangeDate(pattern);
+
+  @override
+  String impChangeLookup(String entity) =>
+      _m('impChangeLookup', {'entity': entity}) ?? this.base.impChangeLookup(entity);
+
+  @override
+  String impChangeTitle(String column) =>
+      _m('impChangeTitle', {'column': column}) ?? this.base.impChangeTitle(column);
+
+  @override
+  String get impChangeKind => _m('impChangeKind', const {}) ?? this.base.impChangeKind;
+
+  @override
+  String get impChangeNone => _m('impChangeNone', const {}) ?? this.base.impChangeNone;
+
+  @override
+  String get impChangeKindTranslate => _m('impChangeKindTranslate', const {}) ?? this.base.impChangeKindTranslate;
+
+  @override
+  String get impChangeKindDate => _m('impChangeKindDate', const {}) ?? this.base.impChangeKindDate;
+
+  @override
+  String get impChangeKindLookup => _m('impChangeKindLookup', const {}) ?? this.base.impChangeKindLookup;
+
+  @override
+  String get impChangeSuggestDate => _m('impChangeSuggestDate', const {}) ?? this.base.impChangeSuggestDate;
+
+  @override
+  String get impTrFrom => _m('impTrFrom', const {}) ?? this.base.impTrFrom;
+
+  @override
+  String get impTrTo => _m('impTrTo', const {}) ?? this.base.impTrTo;
+
+  @override
+  String get impTrAdd => _m('impTrAdd', const {}) ?? this.base.impTrAdd;
+
+  @override
+  String impTrRemove(int n) =>
+      _m('impTrRemove', {'n': n}) ?? this.base.impTrRemove(n);
+
+  @override
+  String get impTrLoad => _m('impTrLoad', const {}) ?? this.base.impTrLoad;
+
+  @override
+  String impTrLoaded(int count) =>
+      _m('impTrLoaded', {'count': count}) ?? this.base.impTrLoaded(count);
+
+  @override
+  String get impTrTruncated => _m('impTrTruncated', const {}) ?? this.base.impTrTruncated;
+
+  @override
+  String impTrRowCount(int count) =>
+      _m('impTrRowCount', {'count': count}) ?? this.base.impTrRowCount(count);
+
+  @override
+  String get impTrCompareHelp => _m('impTrCompareHelp', const {}) ?? this.base.impTrCompareHelp;
+
+  @override
+  String get impTrOtherwise => _m('impTrOtherwise', const {}) ?? this.base.impTrOtherwise;
+
+  @override
+  String get impTrKeep => _m('impTrKeep', const {}) ?? this.base.impTrKeep;
+
+  @override
+  String get impTrMakeEmpty => _m('impTrMakeEmpty', const {}) ?? this.base.impTrMakeEmpty;
+
+  @override
+  String get impTrReportError => _m('impTrReportError', const {}) ?? this.base.impTrReportError;
+
+  @override
+  String get impTrOtherwiseHelp => _m('impTrOtherwiseHelp', const {}) ?? this.base.impTrOtherwiseHelp;
+
+  @override
+  String get impTrNoEntries => _m('impTrNoEntries', const {}) ?? this.base.impTrNoEntries;
+
+  @override
+  String impTrTooMany(int max) =>
+      _m('impTrTooMany', {'max': max}) ?? this.base.impTrTooMany(max);
+
+  @override
+  String impTrFromLong(int max) =>
+      _m('impTrFromLong', {'max': max}) ?? this.base.impTrFromLong(max);
+
+  @override
+  String impTrToLong(int max) =>
+      _m('impTrToLong', {'max': max}) ?? this.base.impTrToLong(max);
+
+  @override
+  String get impTrDuplicate => _m('impTrDuplicate', const {}) ?? this.base.impTrDuplicate;
+
+  @override
+  String get impDateHelp => _m('impDateHelp', const {}) ?? this.base.impDateHelp;
+
+  @override
+  String get impDatePattern => _m('impDatePattern', const {}) ?? this.base.impDatePattern;
+
+  @override
+  String get impDateOther => _m('impDateOther', const {}) ?? this.base.impDateOther;
+
+  @override
+  String get impDateCustom => _m('impDateCustom', const {}) ?? this.base.impDateCustom;
+
+  @override
+  String get impDateCustomHelp => _m('impDateCustomHelp', const {}) ?? this.base.impDateCustomHelp;
+
+  @override
+  String get impDateTime => _m('impDateTime', const {}) ?? this.base.impDateTime;
+
+  @override
+  String get impDateTimeHelp => _m('impDateTimeHelp', const {}) ?? this.base.impDateTimeHelp;
+
+  @override
+  String get impDatePreview => _m('impDatePreview', const {}) ?? this.base.impDatePreview;
+
+  @override
+  String get impDateNotRecognised => _m('impDateNotRecognised', const {}) ?? this.base.impDateNotRecognised;
+
+  @override
+  String get impDateNoSamples => _m('impDateNoSamples', const {}) ?? this.base.impDateNoSamples;
+
+  @override
+  String get impDateErrEmpty => _m('impDateErrEmpty', const {}) ?? this.base.impDateErrEmpty;
+
+  @override
+  String impDateErrTooLong(int max) =>
+      _m('impDateErrTooLong', {'max': max}) ?? this.base.impDateErrTooLong(max);
+
+  @override
+  String impDateErrToken(String token) =>
+      _m('impDateErrToken', {'token': token}) ?? this.base.impDateErrToken(token);
+
+  @override
+  String get impDateErrParts => _m('impDateErrParts', const {}) ?? this.base.impDateErrParts;
+
+  @override
+  String get impDateErrAdjacent => _m('impDateErrAdjacent', const {}) ?? this.base.impDateErrAdjacent;
+
+  @override
+  String get impLkHelp => _m('impLkHelp', const {}) ?? this.base.impLkHelp;
+
+  @override
+  String get impLkEntity => _m('impLkEntity', const {}) ?? this.base.impLkEntity;
+
+  @override
+  String get impLkSource => _m('impLkSource', const {}) ?? this.base.impLkSource;
+
+  @override
+  String get impLkSourceHelp => _m('impLkSourceHelp', const {}) ?? this.base.impLkSourceHelp;
+
+  @override
+  String get impLkNoEntities => _m('impLkNoEntities', const {}) ?? this.base.impLkNoEntities;
+
+  @override
+  String impLkNamesLong(int max) =>
+      _m('impLkNamesLong', {'max': max}) ?? this.base.impLkNamesLong(max);
+
+  @override
+  String get impSkipRaw => _m('impSkipRaw', const {}) ?? this.base.impSkipRaw;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -16021,4 +16190,56 @@ const runtimeMessageKeys = <String>[
   'custBlockedReason',
   'custBlockedHelp',
   'custMaxChars',
+  'impChangeValues',
+  'impChangeTranslate',
+  'impChangeDate',
+  'impChangeLookup',
+  'impChangeTitle',
+  'impChangeKind',
+  'impChangeNone',
+  'impChangeKindTranslate',
+  'impChangeKindDate',
+  'impChangeKindLookup',
+  'impChangeSuggestDate',
+  'impTrFrom',
+  'impTrTo',
+  'impTrAdd',
+  'impTrRemove',
+  'impTrLoad',
+  'impTrLoaded',
+  'impTrTruncated',
+  'impTrRowCount',
+  'impTrCompareHelp',
+  'impTrOtherwise',
+  'impTrKeep',
+  'impTrMakeEmpty',
+  'impTrReportError',
+  'impTrOtherwiseHelp',
+  'impTrNoEntries',
+  'impTrTooMany',
+  'impTrFromLong',
+  'impTrToLong',
+  'impTrDuplicate',
+  'impDateHelp',
+  'impDatePattern',
+  'impDateOther',
+  'impDateCustom',
+  'impDateCustomHelp',
+  'impDateTime',
+  'impDateTimeHelp',
+  'impDatePreview',
+  'impDateNotRecognised',
+  'impDateNoSamples',
+  'impDateErrEmpty',
+  'impDateErrTooLong',
+  'impDateErrToken',
+  'impDateErrParts',
+  'impDateErrAdjacent',
+  'impLkHelp',
+  'impLkEntity',
+  'impLkSource',
+  'impLkSourceHelp',
+  'impLkNoEntities',
+  'impLkNamesLong',
+  'impSkipRaw',
 ];

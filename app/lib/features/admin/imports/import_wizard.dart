@@ -8,6 +8,7 @@ import '../../../l10n/l10n.dart';
 import '../../../shared/csv_transfer.dart';
 import 'imports_api.dart';
 import 'mapping_logic.dart';
+import 'transform_logic.dart';
 
 /// The chosen file has no bytes.
 class EmptyFileError implements Exception {
@@ -67,6 +68,7 @@ class WizardState {
     this.customLoaded = false,
     this.droppedCustom = const [],
     this.fields = const [],
+    this.changes = const [],
     this.fixed = const {},
     this.filters = const [],
     this.onDuplicate = OnDuplicate.error,
@@ -110,6 +112,13 @@ class WizardState {
 
   /// The field chosen for each file column (null = ignore), in header order.
   final List<String?> fields;
+
+  /// What each file column does to its cells (ADR 0119), parallel to [fields]; null = nothing.
+  /// May be shorter than [fields]: a missing entry is nothing.
+  final List<ColumnChange?> changes;
+
+  /// The change of file column [i], if any.
+  ColumnChange? changeAt(int i) => i < changes.length ? changes[i] : null;
 
   /// Fields that get a fixed value in every row instead of a file column: field -> value.
   final Map<String, String> fixed;
@@ -165,8 +174,9 @@ class WizardState {
   bool get mappingOk =>
       mappable && customReady && !check!.blocked && staleFilters.isEmpty;
 
-  List<ColumnPair>? get columns =>
-      mappable ? columnsToSend(header, fields, fixed: fixed) : null;
+  List<ColumnPair>? get columns => mappable
+      ? columnsToSend(header, fields, fixed: fixed, changes: changes)
+      : null;
 
   /// What a run started now would be for.
   String? get signature => mappable
@@ -208,6 +218,7 @@ class WizardState {
     bool? customLoaded,
     List<String>? droppedCustom,
     List<String?>? fields,
+    List<ColumnChange?>? changes,
     Map<String, String>? fixed,
     List<RowFilter>? filters,
     OnDuplicate? onDuplicate,
@@ -238,6 +249,7 @@ class WizardState {
     customLoaded: customLoaded ?? this.customLoaded,
     droppedCustom: droppedCustom ?? this.droppedCustom,
     fields: fields ?? this.fields,
+    changes: changes ?? this.changes,
     fixed: fixed ?? this.fixed,
     filters: filters ?? this.filters,
     onDuplicate: onDuplicate ?? this.onDuplicate,
@@ -279,6 +291,8 @@ class ImportWizard extends Notifier<WizardState> {
   int _entitySeq = 0;
   // The fields of the last proposal: other fields in the state were edited by the person.
   List<String?>? _proposedFields;
+  // The value changes of the last proposal, by their text (see [ColumnChange.key]).
+  List<String?> _proposedChanges = const [];
   // The fixed values of the last proposal: other fixed values were entered by the person.
   Map<String, String> _proposedFixed = const {};
   // The conditions and duplicate rule of the last proposal: others were chosen by the person.
@@ -422,6 +436,7 @@ class ImportWizard extends Notifier<WizardState> {
       customLoaded: false,
       droppedCustom: const [],
       fields: const [],
+      changes: const [],
       fixed: const {},
       filters: const [],
       onDuplicate: OnDuplicate.error,
@@ -464,6 +479,7 @@ class ImportWizard extends Notifier<WizardState> {
       previewLoading: true,
       previewError: null,
       fields: const [],
+      changes: const [],
     );
     try {
       final p = await _api.previewImportFile(id: file.id, sheet: state.sheet);
@@ -564,6 +580,8 @@ class ImportWizard extends Notifier<WizardState> {
     if (p == null || p.length != f.length) return true;
     for (var i = 0; i < f.length; i++) {
       if (f[i] != p[i]) return true;
+      final proposed = i < _proposedChanges.length ? _proposedChanges[i] : null;
+      if (state.changeAt(i)?.key != proposed) return true;
     }
     return false;
   }
@@ -656,6 +674,7 @@ class ImportWizard extends Notifier<WizardState> {
       keepUnknownCustom: !state.customReady,
     );
     _proposedFields = proposal.fields;
+    _proposedChanges = [for (final c in proposal.changes) c?.key];
     final from = proposal.from;
     _mappingSource = from;
     // Fixed values the person entered stay; only proposed ones are replaced.
@@ -689,6 +708,7 @@ class ImportWizard extends Notifier<WizardState> {
     // as such and block the check (see [WizardState.staleFilters]) until removed.
     state = state.copyWith(
       fields: proposal.fields,
+      changes: proposal.changes,
       fixed: keepFixed ? state.fixed : _proposedFixed,
       filters: keepRules ? state.filters : _proposedFilters,
       onDuplicate: keepRules ? state.onDuplicate : _proposedOnDuplicate,
@@ -707,14 +727,10 @@ class ImportWizard extends Notifier<WizardState> {
     final p = state.preview;
     if (e == null || p == null) return;
     _mappingSource = m;
+    final c = columnsFromMapping(p.columns, e, m, custom: state.custom, keepUnknownCustom: !state.customReady);
     state = state.copyWith(
-      fields: fieldsFromMapping(
-        p.columns,
-        e,
-        m,
-        custom: state.custom,
-        keepUnknownCustom: !state.customReady,
-      ),
+      fields: c.fields,
+      changes: c.changes,
       fixed: fixedFromMapping(
         e,
         m,
@@ -756,10 +772,30 @@ class ImportWizard extends Notifier<WizardState> {
     state = state.copyWith(matchOn: matchOn, proposedFrom: null);
   }
 
+  /// Gives file column [index] the field [field] (null = ignore). A value change stays with the
+  /// column when its field changes, and is dropped when the column is ignored.
   void setField(int index, String? field) {
     final f = [...state.fields];
     f[index] = field;
-    state = state.copyWith(fields: f, proposedFrom: null);
+    final changes = _changesList();
+    if (field == null) changes[index] = null;
+    state = state.copyWith(fields: f, changes: changes, proposedFrom: null);
+  }
+
+  /// The changes padded to one per file column, to be edited.
+  List<ColumnChange?> _changesList() => [
+    for (var i = 0; i < state.fields.length; i++) state.changeAt(i),
+  ];
+
+  /// Sets what file column [index] does to its cells (null = nothing). A check run before is
+  /// out of date then: the run signature covers the change.
+  void setChange(int index, ColumnChange? change) {
+    if (index < 0 || index >= state.fields.length) return;
+    if (state.fields[index] == null) return;
+    final changes = _changesList();
+    if (changes[index] == change) return;
+    changes[index] = change;
+    state = state.copyWith(changes: changes, proposedFrom: null);
   }
 
   /// Gives [field] the fixed [value] in every row (replacing an earlier one).
@@ -783,7 +819,8 @@ class ImportWizard extends Notifier<WizardState> {
     final pairs = [
       for (var i = 0; i < state.header.length; i++)
         if (state.fields[i] != null)
-          ColumnPair(column: state.header[i], field: state.fields[i]!),
+          state.changeAt(i)?.pair(state.header[i], state.fields[i]!) ??
+              ColumnPair(column: state.header[i], field: state.fields[i]!),
       for (final e in state.fixed.entries)
         ColumnPair(value: e.value, field: e.key),
     ];
