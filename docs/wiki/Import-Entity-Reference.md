@@ -131,11 +131,11 @@ PL-2027,UNIT-100,1.1,Pumps,false,false,false,false
 
 ## contacts
 
-Key: `email` (the contact's primary e-mail address, compared in lower case). Permission: `contacts.write`.
+Key: `email` (the contact's primary e-mail address, compared in lower case). The key may be empty, or the column left out of the mapping, when rows are matched on `external_id` and the row has one: a person without an e-mail address is then identified by the id they have in the old system (see below). Permission: `contacts.write`.
 
 | Column | New needs value | Rules and default |
 |---|---|---|
-| `email` | yes (key) | a valid address |
+| `email` | yes (key), unless the row is matched on an external id | a valid address; a contact that has no address gets it from the file, one that has an address keeps it (an empty cell or another address changes nothing) |
 | `customer_code` | yes | an existing customer; a contact whose e-mail belongs to another customer is an error |
 | `first_name` | no | |
 | `last_name` | yes | |
@@ -144,13 +144,14 @@ Key: `email` (the contact's primary e-mail address, compared in lower case). Per
 | `address_form` | no | `formal` or `informal`; default `formal` |
 | `language` | no | an ISO 639-1 code |
 | `phone` | no | the contact's work phone; write it with the country code (`+32 ...`); blank removes it |
+| `mobile` | no | the contact's mobile phone, written like `phone`; blank removes it |
 | `active` | no | boolean; default `true` |
 
-New contacts get no portal access from an import. The export lists only contacts with a primary e-mail address: a contact without one has no key, so its row could not be imported back. Such contacts are edited on their customer.
+New contacts get no portal access from an import. The export lists every contact; a contact without an e-mail address has an empty `email` cell. A file without e-mail addresses is imported by mapping the old system's id to `external_id` (with `external_source`) and matching rows on the external id: each row creates a contact, or updates the one that id names, and two rows without an address are two people. The same id twice in one file follows the duplicate rule of the run. A row with neither an address nor an external id is an error (`email is required unless the row is matched on an external id`), and so is an exported row without an address imported back matched on the key: add the old id as `external_id` to such a file. A later import of the same id with an address adds it to the contact.
 
 ```csv
-email,customer_code,first_name,last_name,job_title,title,address_form,language,phone,notes,active
-ada@example.com,C0001,Ada,Lovelace,Buyer,ms,formal,en,+32 475 12 34 56,,true
+email,customer_code,first_name,last_name,job_title,title,address_form,language,phone,mobile,notes,active
+ada@example.com,C0001,Ada,Lovelace,Buyer,ms,formal,en,+32 475 12 34 56,,,true
 ```
 
 ## suppliers
