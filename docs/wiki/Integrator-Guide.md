@@ -16,7 +16,7 @@ TradoCraft is pre-1.0. Interfaces, configuration and the database schema can sti
 6. **Connect mail.** Outgoing mail and helpdesk mailboxes (Microsoft 365 or IMAP/SMTP): [[Mail-and-Mailboxes]].
 7. **Publish the customer portal** if the customer wants one: [[Customer-Portal-Setup]].
 8. **Adapt the document templates** (quotations, order confirmations): [[Document-Templates]]. A company's own templates can be stored through the API and travel in a pack.
-9. **Import the customer's data.** Customers, contacts, suppliers, products, stock, open orders: [[Importing-Data]] and [[Import-Entity-Reference]].
+9. **Import the customer's data.** Customers, contacts, suppliers, products, stock, open orders: [[Importing-Data]] and [[Import-Entity-Reference]]. Coming from another system: see *Migrating from another system* below, with additional fields for the columns only this company has ([[Custom-Fields]]).
 10. **Set up a test environment** to rehearse imports and upgrades: [[Environments-and-Testing]].
 11. **Set up backups and test a restore** before go-live: [[Backup-and-Restore]].
 12. **Go live** (see the list below).
@@ -62,6 +62,40 @@ The file holds every product family, price zone with its markups, site baseline 
 - Markups name suppliers and product families by their codes. Suppliers are not part of a pack: import them first and give each one a code, or the markups are refused. A zone's entry lists all its markups; one you leave out is removed. Loading markups changes no price until somebody applies the proposal on the zone.
 - A document template in a pack is its `name` and its Typst source as `lines` ([[Document-Templates]]). It is not checked until a document is made with it, so make one after the load. To return to the shipped layout, delete the company's template; taking it out of the pack does not.
 - An item you remove from the pack stays in the installation. Set `"active": false` to retire a family or an attribute definition.
+
+## Migrating from another system
+
+The customer's previous system gives you files: one for customers, one for contact persons, one for products, one or more for prices. Its columns are not ours. This is how to bring them in without editing the files by hand, and how to keep that work as a file of your own.
+
+**1. Sort the columns of each file into three groups.** Do this on paper or in a spreadsheet first.
+
+- *General fields* that every company has: a name, an address, a delivery address, a VAT number, a telephone number, a blocked flag, payment terms, a product code and description. These map to fields of the standard records. [[Import-Entity-Reference]] lists the fields of each entity.
+- *Company-specific fields* that mean something to this company only: a service region, a maximum weight, a "price on request" flag. These become **additional fields** (step 2), so they are stored, shown, imported and exported without becoming part of the standard records.
+- *Columns to leave out*: the old system's bookkeeping (who created or last changed the row and when, deletion and archive flags, sync timestamps and logs), values the old system calculated from other columns, and columns that are empty in practice. A column you do not map is ignored. An archive or deletion flag is not imported but is useful as a condition to skip rows (step 3).
+
+When in doubt, ask whether somebody will look at the value or search on it next year. If not, leave it out; the old export remains with the project files.
+
+**2. Define the additional fields.** Under Administration, Additional fields, for customers, contacts, suppliers or products: a key (`service_region`), a type (text, number, yes/no, date or choice) and a label per language ([[Custom-Fields]]). For a choice, enter the option values as you want them stored, not necessarily as the old system writes them: step 3 can translate.
+
+**3. Build one saved mapping per file.** In the import wizard ([[Importing-Data]]), on a test environment ([[Environments-and-Testing]]):
+
+- Map each general column to its field and each company-specific column to its additional field (`cf_<key>`).
+- *Translate codes.* The old system writes `A`, `B`, `C` in a column `Payment code` where we want a number of days: map the column to `payment_terms_days` and translate `A` to `30`, `B` to `60`, with "report an error" for anything else, so a code you did not know about stops the check instead of slipping in.
+- *Read dates* as the old system writes them (`DD/MM/YYYY`, with or without a time).
+- *Look up the other system's ids.* A contacts file names its customer by the old system's customer id. Map that column to `customer_code` with a lookup in customers and the source name you chose (below). The same goes for a prices file that names products by the old id.
+- *Fixed values* fill a field the file does not have: the price zone of a price file, a starting date, the source name.
+- *Skip rows* by condition, for example the rows the old system marked as archived or deleted.
+- *Keep the old system's id.* Map its id column to `external_id` and give `external_source` a fixed value, one short name for that system that you use in every mapping (for example `legacy`). The id is stored with the record as an external reference. That is what the lookups of the later files use, and it lets you import a corrected file again and match on the id even where codes changed.
+
+Save each mapping under a name that says which file it is for.
+
+**4. Import in order: customers, then contacts, then products, then prices.** A lookup can only find a record that exists and has its external id, so the files that others refer to go first: contacts refer to customers, prices refer to products. Reference data the mappings name (price zones, product families, VAT regimes) must be there before the first file; configure it or load it with a pack (above). The complete order, with stock and open documents, is in [[Importing-Data]], section *Cutover procedure*.
+
+**5. Check before you import.** Every file: run the check (a dry run stores nothing), read the counts and the error report, correct the mapping or the file, and check again until it is clean. Then import. Do the whole sequence on the test environment first.
+
+**6. Export the profile and take it to the live installation.** When the mappings are right, choose **Export profile…** in the wizard, tick the mappings of this migration and save the file. Keep it with the customer's project files, outside the application: in your own repository or project folder, next to the notes of step 1. On the live installation choose **Import profile…**, read what it would do (which additional fields and mappings it creates, what exists already and is kept, any problem) and import it. Then run the files there with the same mappings, in the same order, each with a check first. The profile is also your starting point for the next customer who comes from the same system. Details and the script version: [[Importing-Data]], section *Import profiles*.
+
+**7. What a profile does not carry.** Only the set-up travels: the mappings and the definitions of the additional fields they use. Not the data, not the external ids already stored, not price zones, price lists, product families or other reference data (a pack carries configuration; data is imported), and not users or permissions. An additional field that already exists on the target is never changed by an import, so if the live company defined a field differently, align it by hand before you rely on the mapping.
 
 ## Go-live checks
 
