@@ -1,10 +1,15 @@
-//! Keeps the signed-in session across page loads, so a link opened from another application (for
-//! example a 3CX call pop) does not start signed out.
+//! Keeps the signed-in session across page loads of one browser tab, so a reload does not sign out.
 //!
-//! Security: the credential (dev e-mail or bearer token) is stored in this browser's
-//! `localStorage`, readable by any script running on the origin. That is the same exposure the
-//! Flutter web build accepts for its tokens. Mock-demo sessions are never stored, and
-//! [`clear`] runs on sign-out and whenever the server rejects the stored credential.
+//! Security: the credential (dev e-mail or bearer token) is stored in the tab's `sessionStorage`,
+//! not `localStorage`: tabs and windows opened separately do not see it, and it does not outlive the
+//! browser session. It is not guaranteed gone when the tab closes: browsers bring `sessionStorage`
+//! back when they reopen a closed tab or restore the last session, and a tab opened from this one
+//! (with an opener) starts with a copy. Only signing out, or the server rejecting the credential,
+//! removes it. A tab opened separately or a link opened from another application (for example a
+//! 3CX call pop) starts signed out; the call page sends the user to sign-in and back. Scripts on the origin can still read it, which the CSP limits to the web
+//! UI's own scripts. Mock-demo sessions are never stored, and [`clear`] runs on sign-out and
+//! whenever the server rejects the stored credential. Earlier versions kept the session in
+//! `localStorage` under the same key; [`load`] and [`clear`] delete that copy.
 
 use tradocraft_api_client::Session;
 
@@ -26,7 +31,15 @@ pub fn decode(raw: &str) -> Option<Session> {
 
 #[cfg(target_arch = "wasm32")]
 fn storage() -> Option<web_sys::Storage> {
-    web_sys::window()?.local_storage().ok().flatten()
+    web_sys::window()?.session_storage().ok().flatten()
+}
+
+/// Deletes the session earlier versions kept in `localStorage`, so no token stays there.
+#[cfg(target_arch = "wasm32")]
+fn forget_legacy() {
+    if let Some(local) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) {
+        let _ = local.remove_item(KEY);
+    }
 }
 
 /// Remembers `session` for the next page load.
@@ -43,12 +56,14 @@ pub fn save(session: &Session) {
 /// The remembered session, if any.
 #[cfg(target_arch = "wasm32")]
 pub fn load() -> Option<Session> {
+    forget_legacy();
     decode(&storage()?.get_item(KEY).ok()??)
 }
 
 /// Forgets the remembered session.
 #[cfg(target_arch = "wasm32")]
 pub fn clear() {
+    forget_legacy();
     if let Some(storage) = storage() {
         let _ = storage.remove_item(KEY);
     }

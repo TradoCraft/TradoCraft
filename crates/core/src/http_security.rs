@@ -6,7 +6,7 @@ use axum::http::header::{HeaderMap, HeaderName, HeaderValue};
 use base64::Engine as _;
 use sha2::{Digest, Sha256};
 
-const WEB_UI_SCRIPT_SRC_BASE: &str = "'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net";
+const WEB_UI_SCRIPT_SRC_BASE: &str = "'self' 'wasm-unsafe-eval'";
 const WEB_UI_CSP_TAIL: &str = "style-src 'self' 'unsafe-inline'; \
     img-src 'self' data: blob:; \
     media-src 'self' blob:; \
@@ -18,7 +18,7 @@ const WEB_UI_CSP_TAIL: &str = "style-src 'self' 'unsafe-inline'; \
 
 /// Base Content-Security-Policy for the built Leptos WebAssembly UI served under `/app/`.
 pub const WEB_UI_CSP: &str = "default-src 'self'; \
-    script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; \
+    script-src 'self' 'wasm-unsafe-eval'; \
     style-src 'self' 'unsafe-inline'; \
     img-src 'self' data: blob:; \
     media-src 'self' blob:; \
@@ -138,5 +138,13 @@ mod tests {
         assert!(csp.contains("'wasm-unsafe-eval'"));
         assert!(csp.contains("connect-src 'self' blob:"));
         assert!(!csp.contains("script-src 'self' 'unsafe-inline'"));
+        for policy in [csp.as_str(), WEB_UI_CSP] {
+            let script_src = policy
+                .split(';')
+                .find(|directive| directive.trim_start().starts_with("script-src"))
+                .expect("script-src");
+            assert!(!script_src.contains("https:"), "{script_src}");
+            assert!(!script_src.contains("http:"), "{script_src}");
+        }
     }
 }

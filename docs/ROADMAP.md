@@ -86,9 +86,8 @@ v0.7.0 is dated 2026-12-07. Its contents and upgrade notes are in the
   token is revoked when its holder signs out ([ADR 0111](adr/0111-staff-token-revocation.md)), and
   staff can sign out everywhere ([ADR 0117](adr/0117-staff-sign-out-everywhere.md); the session at
   the identity provider stays open); an access key that is revoked or expires ends its event stream,
-  and a clone revokes every access key (#318). Open:
-  - the web UI keeps the staff token in `localStorage`, and its CSP allows scripts from
-    `cdn.jsdelivr.net` (the 3D viewer of product media loads from there);
+  and a clone revokes every access key (#318); the web UI keeps the staff token for one browser tab
+  (`sessionStorage`) and runs only scripts it serves itself. Open:
   - permission checks are per handler and nothing catches a handler that forgets one; no row-level
     security (ADR 0003 keeps it as defence in depth for later).
 - The MRP supplier and delivery-date fields in the Flutter app.

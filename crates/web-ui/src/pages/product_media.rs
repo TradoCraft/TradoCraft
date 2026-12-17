@@ -156,15 +156,12 @@ fn load_model_viewer() -> Result<(), wasm_bindgen::JsValue> {
         .ok_or_else(|| JsValue::from_str("Document unavailable"))?;
     const SCRIPT_ID: &str = "product-model-viewer";
     if document.get_element_by_id(SCRIPT_ID).is_none() {
-        // The browser verifies the pinned bundle before it can execute in the app.
+        // Served from this origin (vendor/model-viewer, copied by Trunk), so the CSP allows scripts
+        // from 'self' only; the browser still checks the pinned hash before it runs the bundle.
         let script = document.create_element("script")?;
         script.set_id(SCRIPT_ID);
         script.set_attribute("type", "module")?;
-        script.set_attribute("crossorigin", "anonymous")?;
-        script.set_attribute(
-            "src",
-            "https://cdn.jsdelivr.net/npm/@google/model-viewer@4.1.0/dist/model-viewer.min.js",
-        )?;
+        script.set_attribute("src", "/app/model-viewer/model-viewer.min.js")?;
         script.set_attribute(
             "integrity",
             "sha384-T4vc5AP9W2o3EVVQC6Is5mbKqFE2eysxg1XHwaZLquK0SjtY+4cLHoN3j1mK/MmB",
