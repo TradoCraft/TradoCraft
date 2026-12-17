@@ -114,6 +114,16 @@ Columns that only your company has (a service region, a maximum weight) are not 
 - A row whose standard columns are unchanged but whose custom values differ counts as `updated`; a row where nothing differs is `unchanged`. A check (dry run) gives the same counts and writes nothing.
 - An export has one `cf_<key>` column for each active custom field of the company, after the standard columns.
 
+## Changing values while importing (transforms)
+
+A file from another system rarely uses our codes. A mapped file column can change its cells before the entity reads them, so the file does not have to be edited first. Each pair of a mapping takes at most one of the three below (not a fixed value). Saved mappings keep them. See [ADR 0119](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0119-import-value-transforms-and-lookups.md).
+
+- **Translate**: a list of `from` to `to`. A cell is compared trimmed and without regard to case. An empty `from` gives empty cells a default. For a value that is not in the list choose to keep it, clear it, or report an error naming the column and the value. Example: the column `Terms` holds `NET30` and `NET60`; map it to `payment_terms_days` with `NET30` to `30`, `NET60` to `60`, empty to `14`, and "report an error" for anything else.
+- **Date format**: tell how the column writes dates, with `YYYY`, `YY`, `MM`, `M`, `DD`, `D` and separators, for example `DD/MM/YYYY` or `D-M-YYYY`. Add `[time]` at the end if the cells also carry a time of day (`DD/MM/YYYY[time]`); the time is dropped. Two-digit years 00 to 69 mean 2000 to 2069, 70 to 99 mean 1970 to 1999. A date that does not exist (31/02) or does not match is an error of that row. Spreadsheet date cells need no format.
+- **Lookup**: the cell holds the other system's id of another record, for example the customer id in a contacts file. Choose the entity (customers, products, contacts, suppliers) and the source label you gave when you imported those records with `external_id`. The cell becomes that record's key, so a contacts file maps to `customer_code` without knowing our codes. An unknown id is an error of the row; an empty cell stays empty. Import the referenced records first, with their external ids, and you need permission to read them.
+
+The order is fixed: skip-row conditions look at the raw file first, then translate or date format, then lookup, then the usual checks and the duplicate-key rule. A row refused by a transform is reported like any other row error, and then nothing is written.
+
 ## Re-running safely
 
 - Customers, products, prices, contacts, suppliers and price list items: a corrected file can be imported again. Changed rows update, identical rows are `unchanged`.
