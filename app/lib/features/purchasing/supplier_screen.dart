@@ -8,6 +8,7 @@ import '../../framework/form/record_form_view.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
 import '../../shared/app_icons.dart';
+import '../../shared/custom_fields_section.dart';
 import '../../shared/format.dart';
 import '../../shared/record_history.dart';
 import '../tutorial/controller.dart';
@@ -255,6 +256,10 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
             )
           else
             _Facts(supplier: s),
+          CustomFieldsSection(
+            entity: CustomFieldEntity.supplier,
+            recordId: widget.id,
+          ),
           const Divider(height: 32),
           Row(
             children: [

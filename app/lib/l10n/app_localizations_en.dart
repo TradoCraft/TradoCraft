@@ -13088,4 +13088,155 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rsDayOfMonthInvalid => 'Enter a day of the month from 1 to 28.';
+
+  @override
+  String get adminCustomFields => 'Additional fields';
+
+  @override
+  String get cfEntityCustomer => 'Customers';
+
+  @override
+  String get cfEntityContact => 'Contacts';
+
+  @override
+  String get cfEntitySupplier => 'Suppliers';
+
+  @override
+  String get cfEntityProduct => 'Products';
+
+  @override
+  String get cfEntityLabel => 'Fields of';
+
+  @override
+  String get cfKindText => 'Text';
+
+  @override
+  String get cfKindNumber => 'Number';
+
+  @override
+  String get cfKindBoolean => 'Yes/No';
+
+  @override
+  String get cfKindDate => 'Date';
+
+  @override
+  String get cfKindChoice => 'Choice';
+
+  @override
+  String get cfNew => 'New field';
+
+  @override
+  String get cfEdit => 'Edit additional field';
+
+  @override
+  String get cfEmpty => 'No additional fields defined yet.';
+
+  @override
+  String get cfKey => 'Key';
+
+  @override
+  String get cfKeyInvalid =>
+      'The key must be lowercase letters, digits and underscores, start with a letter and have at most 64 characters.';
+
+  @override
+  String cfLabelIn(String language) {
+    return 'Label ($language)';
+  }
+
+  @override
+  String get cfLabelRequired =>
+      'Give the field a label in at least one language.';
+
+  @override
+  String get cfOptionsNeeded => 'A choice needs between 1 and 200 options.';
+
+  @override
+  String get cfOptionValueBlank => 'Every option needs a value.';
+
+  @override
+  String get cfOptionDuplicate => 'Option values must be unique.';
+
+  @override
+  String get cfOptionsTooMany => 'A choice can have at most 200 options.';
+
+  @override
+  String cfDeleteConfirm(String key) {
+    return 'Delete the additional field \"$key\"? If records already have a value for it, deactivate it instead (clear Active).';
+  }
+
+  @override
+  String get cfDeleted => 'Additional field deleted.';
+
+  @override
+  String cfLoadFailed(String error) {
+    return 'The additional fields could not be loaded: $error';
+  }
+
+  @override
+  String get cfSection => 'Additional fields';
+
+  @override
+  String cfSectionFor(String name) {
+    return 'Additional fields · $name';
+  }
+
+  @override
+  String get cfLoading => 'Loading additional fields...';
+
+  @override
+  String get cfSave => 'Save additional fields';
+
+  @override
+  String get cfSaved => 'Additional fields saved.';
+
+  @override
+  String get cfChanged =>
+      'These fields were changed by someone else. The latest values are shown; make your change again.';
+
+  @override
+  String get cfFix => 'Correct the marked fields and save again.';
+
+  @override
+  String get cfErrNumber => 'Enter a number, for example 12.5.';
+
+  @override
+  String get cfErrText => 'Use at most 2000 characters.';
+
+  @override
+  String get cfErrDate => 'Enter a date as YYYY-MM-DD.';
+
+  @override
+  String get cfUnset => 'Not set';
+
+  @override
+  String get cfYes => 'Yes';
+
+  @override
+  String get cfNo => 'No';
+
+  @override
+  String cfInactiveLabel(String label) {
+    return '$label (inactive)';
+  }
+
+  @override
+  String get cfPickDate => 'Pick a date';
+
+  @override
+  String get cfClear => 'Clear';
+
+  @override
+  String impCustomMissing(String fields) {
+    return 'The saved mapping uses additional fields that no longer exist or are inactive: $fields. Those columns are set to Ignore.';
+  }
+
+  @override
+  String impCustomUnknown(String fields) {
+    return 'Unknown additional field: $fields. Choose another field or Ignore.';
+  }
+
+  @override
+  String impCustomLoadFailed(String error) {
+    return 'The additional fields could not be loaded, so they cannot be mapped: $error';
+  }
 }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
+import '../../shared/custom_fields_section.dart';
 import '../../shared/live_record_watcher.dart';
 
 /// Shows the form for a person at [customer]; returns the saved contact.
@@ -384,6 +385,12 @@ class _ContactFormState extends ConsumerState<ContactForm> {
                     subtitle: _active ? null : Text(l.inactiveContact),
                     value: _active,
                     onChanged: (v) => setState(() => _active = v),
+                  ),
+                // The additional fields of the company (ADR 0118), with their own Save.
+                if (c != null)
+                  CustomFieldsSection(
+                    entity: CustomFieldEntity.contact,
+                    recordId: c.id,
                   ),
                 if (_conflict) ...[
                   gap,

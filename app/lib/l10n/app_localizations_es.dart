@@ -13156,4 +13156,157 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get rsDayOfMonthInvalid => 'Introduzca un día del mes del 1 al 28.';
+
+  @override
+  String get adminCustomFields => 'Campos adicionales';
+
+  @override
+  String get cfEntityCustomer => 'Clientes';
+
+  @override
+  String get cfEntityContact => 'Contactos';
+
+  @override
+  String get cfEntitySupplier => 'Proveedores';
+
+  @override
+  String get cfEntityProduct => 'Productos';
+
+  @override
+  String get cfEntityLabel => 'Campos de';
+
+  @override
+  String get cfKindText => 'Texto';
+
+  @override
+  String get cfKindNumber => 'Número';
+
+  @override
+  String get cfKindBoolean => 'Sí/No';
+
+  @override
+  String get cfKindDate => 'Fecha';
+
+  @override
+  String get cfKindChoice => 'Opción';
+
+  @override
+  String get cfNew => 'Nuevo campo';
+
+  @override
+  String get cfEdit => 'Editar campo adicional';
+
+  @override
+  String get cfEmpty => 'Aún no hay campos adicionales definidos.';
+
+  @override
+  String get cfKey => 'Clave';
+
+  @override
+  String get cfKeyInvalid =>
+      'La clave se compone de minúsculas, dígitos y guiones bajos, empieza por una letra y tiene como máximo 64 caracteres.';
+
+  @override
+  String cfLabelIn(String language) {
+    return 'Etiqueta ($language)';
+  }
+
+  @override
+  String get cfLabelRequired =>
+      'Dé al campo una etiqueta en al menos un idioma.';
+
+  @override
+  String get cfOptionsNeeded => 'Una opción necesita entre 1 y 200 valores.';
+
+  @override
+  String get cfOptionValueBlank => 'Cada opción necesita un valor.';
+
+  @override
+  String get cfOptionDuplicate =>
+      'Los valores de las opciones deben ser únicos.';
+
+  @override
+  String get cfOptionsTooMany =>
+      'Una opción puede tener como máximo 200 valores.';
+
+  @override
+  String cfDeleteConfirm(String key) {
+    return '¿Eliminar el campo adicional \"$key\"? Si ya hay registros con un valor, desactívelo en su lugar (desmarque Activo).';
+  }
+
+  @override
+  String get cfDeleted => 'Campo adicional eliminado.';
+
+  @override
+  String cfLoadFailed(String error) {
+    return 'No se pudieron cargar los campos adicionales: $error';
+  }
+
+  @override
+  String get cfSection => 'Campos adicionales';
+
+  @override
+  String cfSectionFor(String name) {
+    return 'Campos adicionales · $name';
+  }
+
+  @override
+  String get cfLoading => 'Cargando campos adicionales...';
+
+  @override
+  String get cfSave => 'Guardar campos adicionales';
+
+  @override
+  String get cfSaved => 'Campos adicionales guardados.';
+
+  @override
+  String get cfChanged =>
+      'Otra persona ha modificado estos campos. Se muestran los últimos valores; vuelva a hacer su cambio.';
+
+  @override
+  String get cfFix => 'Corrija los campos marcados y guarde de nuevo.';
+
+  @override
+  String get cfErrNumber => 'Introduzca un número, por ejemplo 12,5.';
+
+  @override
+  String get cfErrText => 'Use como máximo 2000 caracteres.';
+
+  @override
+  String get cfErrDate => 'Introduzca una fecha como AAAA-MM-DD.';
+
+  @override
+  String get cfUnset => 'Sin definir';
+
+  @override
+  String get cfYes => 'Sí';
+
+  @override
+  String get cfNo => 'No';
+
+  @override
+  String cfInactiveLabel(String label) {
+    return '$label (inactivo)';
+  }
+
+  @override
+  String get cfPickDate => 'Elegir una fecha';
+
+  @override
+  String get cfClear => 'Borrar';
+
+  @override
+  String impCustomMissing(String fields) {
+    return 'La asignación guardada usa campos adicionales que ya no existen o están inactivos: $fields. Esas columnas se han puesto en Ignorar.';
+  }
+
+  @override
+  String impCustomUnknown(String fields) {
+    return 'Campo adicional desconocido: $fields. Elija otro campo o Ignorar.';
+  }
+
+  @override
+  String impCustomLoadFailed(String error) {
+    return 'No se pudieron cargar los campos adicionales, por lo que no se pueden asignar: $error';
+  }
 }
