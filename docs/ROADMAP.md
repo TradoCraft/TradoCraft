@@ -5,7 +5,7 @@ and open-source ERPs (helpdesk, knowledge base, field service, planning, MRP) fo
 service company. Statutory accounting stays in the accounting package ([ADR 0008](adr/0008-accounting-stays-external.md)).
 Module overview: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## Next work as of 2026-12-16 (after v0.7.0)
+## Next work as of 2026-12-17 (after v0.7.0)
 
 v0.7.0 is dated 2026-12-07. Its contents and upgrade notes are in the
 [changelog](../CHANGELOG.md#070---2026-12-07).
@@ -45,7 +45,10 @@ v0.7.0 is dated 2026-12-07. Its contents and upgrade notes are in the
   logout (#305); a least-privilege database role for the portal server
   ([ADR 0110](adr/0110-portal-database-role.md), #306); portal sessions end after an hour without
   activity (#307); portal customers can sign out everywhere (#308); a staff token is revoked when
-  its holder signs out ([ADR 0111](adr/0111-staff-token-revocation.md), #309, #311).
+  its holder signs out ([ADR 0111](adr/0111-staff-token-revocation.md), #309, #311); staff can
+  sign out everywhere, which ends every token issued until then, also in open live event streams,
+  except one issued in the moments before whose `iat` is ahead of the database clock (identity
+  provider clock skew) ([ADR 0117](adr/0117-staff-sign-out-everywhere.md), #320).
 - QA review of the whole repository, with review reports under `docs/qa/` and their fixes
   (#276, #278, #282, #283, #289 to #304).
 
@@ -71,7 +74,7 @@ v0.7.0 is dated 2026-12-07. Its contents and upgrade notes are in the
 - Verify the signed Android AAB as described in [SIGNING.md](../app/android/SIGNING.md#4-verify-that-a-build-is-not-debug-signed).
 
 **Candidates for v0.8.0**
-- Security hardening, the rest. Rechecked against the code on 2026-12-16; done since: product media
+- Security hardening, the rest. Rechecked against the code on 2026-12-17; done since: product media
   can only be renamed or removed by the company that uploaded it, the division delete, ticket merge
   and serial-unit lock have cross-company database tests, a portal logout is audited, the app
   warns when signing out could not delete the stored token, and the portal server can sign in as
@@ -80,10 +83,10 @@ v0.7.0 is dated 2026-12-07. Its contents and upgrade notes are in the
   refused per request once the user or the membership is inactive; portal session and login-link
   tokens are stored hashed, links are single use and expire after 15 minutes; portal sessions end
   after an hour without activity (24 hours at most) and a customer can sign out everywhere; a staff
-  token is revoked when its holder signs out ([ADR 0111](adr/0111-staff-token-revocation.md)); an
-  access key that is revoked or expires ends its event stream, and a clone revokes every access key
-  (#318). Open:
-  - there is no "sign out everywhere" for staff (deactivating a member ends access to that company only); next up;
+  token is revoked when its holder signs out ([ADR 0111](adr/0111-staff-token-revocation.md)), and
+  staff can sign out everywhere ([ADR 0117](adr/0117-staff-sign-out-everywhere.md); the session at
+  the identity provider stays open); an access key that is revoked or expires ends its event stream,
+  and a clone revokes every access key (#318). Open:
   - the web UI keeps the staff token in `localStorage`, and its CSP allows scripts from
     `cdn.jsdelivr.net` (the 3D viewer of product media loads from there);
   - permission checks are per handler and nothing catches a handler that forgets one; no row-level

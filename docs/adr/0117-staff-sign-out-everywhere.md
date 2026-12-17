@@ -29,7 +29,12 @@ Options considered:
    adds no round-trip.
 3. A token issued in the same second as the sign-out is refused too, because `iat` is usually in
    whole seconds; so is a new token whose `iat` lags behind the database clock. Signing in again a
-   moment later gives one that works.
+   moment later gives one that works. The other way round, when the identity provider's clock runs
+   ahead of the database's, a token issued in that margin just before the sign-out has an `iat`
+   after the time set and keeps working until it expires; the margin is the clock difference,
+   usually a few seconds at most. The time set is also when the sign-out's transaction began
+   (`now()`), so a token issued while that transaction runs, a few milliseconds, keeps working too
+   if a second boundary falls inside it: it was issued during the sign-out, not before it.
 4. Entries of `core.revoked_tokens` for that person are kept until their tokens expire, as before:
    when a token was revoked says nothing about when it was issued, and a token whose `iat` is ahead
    of the database clock would otherwise work again.
