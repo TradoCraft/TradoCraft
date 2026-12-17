@@ -42872,7 +42872,7 @@
       },
       "ColumnPair": {
         "type": "object",
-        "description": "One field of a mapping, fed by a file column (`column`) or by a fixed value that every row\ngets (`value`, read like a text cell of the file): exactly one of the two. File columns are\ncompared trimmed and case-insensitively. The old shape `{column, field}` is a pair with a\ncolumn.",
+        "description": "One field of a mapping, fed by a file column (`column`) or by a fixed value that every row\ngets (`value`, read like a text cell of the file): exactly one of the two. File columns are\ncompared trimmed and case-insensitively. The old shape `{column, field}` is a pair with a\ncolumn.\n\nA pair with a `column` may change the cells before the entity reads them (ADR 0119): at most\none of `translate`, `date_format` and `lookup`. A pair with a fixed `value` takes none. Keys\nthis server does not know are refused rather than dropped, so a client that is older than the\nserver cannot silently strip a transform by saving the mapping again.",
         "required": [
           "field"
         ],
@@ -42884,9 +42884,38 @@
             ],
             "description": "The column as the file names it."
           },
+          "date_format": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "How `column` writes dates, e.g. `DD/MM/YYYY`; the cells are rewritten as `YYYY-MM-DD`.\nTokens: `YYYY`, `YY` (00-69 is 20xx, 70-99 is 19xx), `MM`, `M`, `DD`, `D`, separators, and\n`[time]` at the end to allow and drop a time of day."
+          },
           "field": {
             "type": "string",
             "description": "The entity's field it feeds."
+          },
+          "lookup": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Lookup",
+                "description": "The cells of `column` are ids another system gave to records of `entity`; they become the\nkeys of those records."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "translate": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Translate",
+                "description": "Replaces the cells of `column` that match an entry (e.g. a code by a number of days)."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "value": {
             "type": [
@@ -42895,7 +42924,8 @@
             ],
             "description": "A fixed value for the field in every row, e.g. a date or the code of a list."
           }
-        }
+        },
+        "additionalProperties": false
       },
       "ColumnValue": {
         "type": "object",
@@ -50902,6 +50932,25 @@
           }
         }
       },
+      "Lookup": {
+        "type": "object",
+        "description": "The cell holds the id another system gave to a record; it becomes that record's key.",
+        "required": [
+          "entity",
+          "source"
+        ],
+        "properties": {
+          "entity": {
+            "type": "string",
+            "description": "The import entity of the record, e.g. `customers`; it must keep external references."
+          },
+          "source": {
+            "type": "string",
+            "description": "The label of the other system the ids belong to (`external_source` of the references)."
+          }
+        },
+        "additionalProperties": false
+      },
       "LookupResult": {
         "type": "object",
         "required": [
@@ -53914,6 +53963,15 @@
             "description": "`domestic`, `domestic_reverse_charge`, `intra_eu`, or `outside_eu`."
           }
         }
+      },
+      "Otherwise": {
+        "type": "string",
+        "description": "What happens to a non-empty cell that no entry of a translation matches.",
+        "enum": [
+          "keep",
+          "empty",
+          "error"
+        ]
       },
       "Outage": {
         "type": "object",
@@ -67506,6 +67564,45 @@
             ]
           }
         }
+      },
+      "Translate": {
+        "type": "object",
+        "description": "Replaces the value of a cell by another one.",
+        "required": [
+          "values"
+        ],
+        "properties": {
+          "otherwise": {
+            "$ref": "#/components/schemas/Otherwise",
+            "description": "What happens to a non-empty cell that matches no entry; `keep` when absent."
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TranslateEntry"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "TranslateEntry": {
+        "type": "object",
+        "description": "One entry of a translation.",
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "The cell to match, compared trimmed and without regard to case; empty matches an empty\ncell."
+          },
+          "to": {
+            "type": "string",
+            "description": "What the cell becomes, exactly as written (empty makes the cell empty)."
+          }
+        },
+        "additionalProperties": false
       },
       "UnmappedField": {
         "type": "object",

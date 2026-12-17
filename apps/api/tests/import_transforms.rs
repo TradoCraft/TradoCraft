@@ -151,7 +151,13 @@ async fn a_value_without_a_translation_follows_otherwise(db: PgPool) {
     .await;
     assert!(has_error(&job, 3, "Betaling", "\"Weird\""), "{job}");
     assert_eq!(job["created"], 0);
+    // All or nothing: the valid first row is not written either.
     assert_eq!(terms_of(&db, "T-1").await, None);
+    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM crm.customers WHERE code LIKE 'T-%'")
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert_eq!(n, 0);
     // keep: the cell stays, and "Weird" is then not a number: the entity says so.
     let job = run(
         &app,
@@ -355,10 +361,10 @@ async fn the_references_of_another_company_are_not_visible_to_a_lookup(db: PgPoo
     assert_eq!(errors(&job), vec![]);
     assert_eq!(counts(&job), (1, 0, 0));
     // Another source label is another system.
-    let other = csv.replace("X-777", "X-777");
+    let other = csv;
     let mut mapping = contact_mapping();
     mapping[1]["lookup"]["source"] = json!("elsewhere");
-    let job = run(&app, "contacts", &other, mapping, true).await;
+    let job = run(&app, "contacts", other, mapping, true).await;
     assert!(has_error(&job, 2, "Klant", "\"X-777\""), "{job}");
 }
 
@@ -581,4 +587,30 @@ async fn invalid_transforms_are_refused_when_saving_and_when_starting(db: PgPool
     }
     let (_, list) = call(&app, ADMIN, Method::GET, "/api/v1/imports/mappings", None).await;
     assert_eq!(list, json!([]));
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_lookup_needs_the_read_permission_of_the_target_entity(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let mapping = json!([
+        {"column": "Mail", "field": "email"},
+        {"column": "Klant", "field": "customer_code",
+         "lookup": {"entity": "suppliers", "source": "legacy"}},
+        {"column": "Naam", "field": "last_name"}
+    ]);
+    let csv = "Mail,Klant,Naam\na@example.com,S-1,Person 1\n";
+    // The administrator may import contacts but has the purchasing module switched off.
+    sqlx::query(
+        "UPDATE core.user_companies SET disabled_modules = '{purchasing}' WHERE user_id = $1",
+    )
+    .bind(uuid::Uuid::parse_str("00000000-0000-7000-8000-000000000101").unwrap())
+    .execute(&db)
+    .await
+    .unwrap();
+    let (status, job) = start_with(&app, "contacts", csv, mapping, true, Value::Null).await;
+    let refused = status == StatusCode::FORBIDDEN
+        || job["message"]
+            .as_str()
+            .is_some_and(|m| m.contains("not allowed"));
+    assert!(refused, "{status} {job}");
 }

@@ -409,14 +409,14 @@ async fn resolve_lookups(
 ) -> Result<(), Failure> {
     for n in 0..table.lookups().len() {
         let lookup = table.lookups()[n].clone();
-        let ids = table.lookup_ids(n);
-        if ids.is_empty() {
-            continue;
-        }
         let target = registry::entity(&lookup.entity).ok_or_else(|| {
             Failure::Terminal(format!("'{}' is not an importable entity", lookup.entity))
         })?;
         user.require(target.read_permission())?;
+        let ids = table.lookup_ids(n);
+        if ids.is_empty() {
+            continue;
+        }
         let mut conn = pool.acquire().await?;
         let found = tradocraft_core::import::external_refs::resolve(
             &mut conn,
