@@ -105,7 +105,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   from `cdn.jsdelivr.net`, and its Content-Security-Policy no longer allows scripts from there: only
   from the web UI's own origin. The file is unchanged and still checked against its pinned hash.
 - The web UI keeps the signed-in session in the browser tab's `sessionStorage` instead of
-  `localStorage`: other tabs and windows do not see it, and it does not outlive the browser session
+  `localStorage`: each tab has its own copy (a tab the web UI opens starts with a copy of the
+  opener's, after which they are independent), and it does not outlive the browser session
   (the browser may still bring it back when it reopens a closed tab or restores the last session;
   signing out removes it). A copy left in `localStorage` by an earlier version is deleted at start.
 - The portal database role may use only the tables the customer portal, public knowledge base,
