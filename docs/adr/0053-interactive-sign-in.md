@@ -184,9 +184,10 @@ signing in with the URL once known, signed in). `OidcSignInSession` implements i
   `TokenStore`, everything else the flow keeps (state, nonce, PKCE verifier, discovery) stays in
   memory, since a native flow completes in-process. A later invalidate removes a record that a
   write in flight left behind, so the write itself does not undo anything. Every check-and-write
-  runs under one lock per key for the process. A record write that timed out and lands later is
-  removed again (a conditional delete for its own generation), and until then sign-out does not
-  report the tokens as gone. Two processes on one profile are not coordinated (the platform
+  runs under one lock per key for the process. A record write that timed out keeps the key's lock until it
+  settles (so it cannot overwrite a newer record); if it lands, the accepted generation is raised
+  above it and it is deleted. Until that succeeds no store of the key reports the tokens as gone,
+  and sign-out does not wait for it. Two processes on one profile are not coordinated (the platform
   stores have no compare-and-swap; a profile is meant for one window).
 - No `userinfo` request and no background refresh timer; `bearerToken` renews on demand with the
   package's single-flight `getAccessToken(forceRefresh:)`. A terminal failure (`invalid_grant`,
@@ -199,7 +200,9 @@ signing in with the URL once known, signed in). `OidcSignInSession` implements i
   failure. The session reads the package's `OidcTokenRefreshFailedEvent`: on a terminal failure it
   removes the stored tokens (signed out, `expired`); otherwise it keeps them, stays signed in, and
   the next `bearerToken` starts the manager on them again (with the same back-off). A sign-in or
-  sign-out while the restore runs wins over it.
+  sign-out while the restore runs wins over it: the restore's manager and store are its own and
+  are dropped, and every store writes only for the attempt it belongs to. A cancel while a sign-in
+  is saving its tokens removes them again.
 - The flow always has a timeout (5 minutes) and our own launch hook. Each sign-in runs on a manager
   of its own whose store keeps the tokens in memory; only when the attempt is still the current
   one at the end are they written to `TokenStore` and the manager becomes the session's. Cancel

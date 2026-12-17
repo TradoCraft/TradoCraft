@@ -182,4 +182,68 @@ void main() {
     expect(await ending, isTrue);
     expect(platform.data.containsKey('tradocraft.oidc:$key'), isFalse);
   });
+
+  test('another store of the key does not report the tokens gone while a late write is pending', () async {
+    final platform = FakeTokenPlatform();
+    final a = TokenStore(
+      platform,
+      key,
+      timeout: const Duration(milliseconds: 100),
+    );
+    await a.open();
+    platform.holdRecordWrites = Completer<void>();
+    expect(await a.write(tokens), isFalse);
+    final b = TokenStore(platform, key);
+    expect(await b.invalidate(), isFalse);
+
+    platform.holdRecordWrites!.complete();
+    await pumpEventQueue();
+    expect(await b.invalidate(), isTrue);
+  });
+
+  test('a late write whose clean-up fails is never reported as gone', () async {
+    final platform = FakeTokenPlatform();
+    final store = TokenStore(
+      platform,
+      key,
+      timeout: const Duration(milliseconds: 100),
+    );
+    await store.open();
+    platform.holdRecordWrites = Completer<void>();
+    expect(await store.write(tokens), isFalse);
+    // The held write already passed the platform's gate; the clean-up after it fails.
+    platform.fail = Exception('keyring gone');
+    platform.holdRecordWrites!.complete();
+    await pumpEventQueue();
+    platform.fail = null;
+    expect(await store.invalidate(), isFalse);
+    expect(await TokenStore(platform, key).invalidate(), isFalse);
+  });
+
+  test('a late write cannot replace the record of a newer store', () async {
+    final platform = FakeTokenPlatform();
+    final old = TokenStore(
+      platform,
+      key,
+      timeout: const Duration(milliseconds: 100),
+    );
+    await old.open();
+    final late = platform.holdNextRecordWrite = Completer<void>();
+    expect(await old.write(tokens), isFalse);
+
+    const newer = {'currentToken': '{"refresh_token":"rt-2"}'};
+    final next = TokenStore(platform, key);
+    var committed = false;
+    final saving = () async {
+      await next.open();
+      await next.write(newer);
+      committed = true;
+    }();
+    await pumpEventQueue();
+    // Waits for the late write to settle instead of writing before it.
+    expect(committed, isFalse);
+    late.complete();
+    await saving;
+    expect(await TokenStore(platform, key).open(), newer);
+  });
 }

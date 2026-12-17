@@ -40,6 +40,12 @@ class FakeOidcProvider {
   /// Discovery answers with this status instead (503: the provider is down).
   int? discoveryStatus;
 
+  /// Only the next discovery request waits for this.
+  Completer<void>? holdNextDiscovery;
+
+  /// The next this many discovery requests answer 503.
+  int failDiscoveries = 0;
+
   /// The revocation endpoint answers only once this completes (or never).
   Completer<void>? holdRevocation;
 
@@ -87,8 +93,13 @@ class FakeOidcProvider {
     try {
       switch (path) {
         case '/.well-known/openid-configuration':
+          final hold = holdNextDiscovery;
+          holdNextDiscovery = null;
+          final fail = failDiscoveries > 0;
+          if (fail) failDiscoveries--;
+          await hold?.future;
           await holdDiscovery?.future;
-          final down = discoveryStatus;
+          final down = fail ? 503 : discoveryStatus;
           if (down != null) return _json(req, down, {'error': 'unavailable'});
           return _json(req, 200, _discovery());
         case '/jwks':

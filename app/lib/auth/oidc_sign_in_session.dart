@@ -58,6 +58,9 @@ class OidcSignInSession implements SignInSession {
   /// Managers of sign-in flows that have not finished (disposed when they do, or with the session).
   final Set<OidcUserManager> _flows = {};
 
+  /// The sign-in attempt that last began to save its tokens.
+  int? _committing;
+
   /// Stored tokens the package has not taken up yet: its start-up renewal failed transiently.
   /// The next [bearerToken] starts the manager on them again.
   Map<String, String>? _unrestored;
@@ -207,18 +210,26 @@ class OidcSignInSession implements SignInSession {
     }();
   }
 
-  /// How starting the manager on stored tokens went.
-  Future<_Resumed> _resume(Map<String, String> stored) async {
-    final old = _manager;
-    _manager = null;
-    await old?.dispose();
-    _store = _BridgeStore(tokens)..seed(stored);
+  /// Starts a manager on stored tokens for [attempt]. Its store writes (a renewal at start-up
+  /// rotates the refresh token) only while [attempt] is current, and the manager becomes the
+  /// session's only then: a sign-in or sign-out meanwhile makes it [_Resumed.stale], and it is
+  /// dropped without touching the session's own manager.
+  Future<_Resumed> _resume(Map<String, String> stored, int attempt) async {
+    final store = _BridgeStore(tokens, () => attempt == _attempt)..seed(stored);
     final OidcUserManager manager;
     try {
-      manager = await _ready();
+      manager = await _start(store, _noBrowser);
     } on SignInException {
-      return _Resumed.unreachable;
+      return attempt == _attempt ? _Resumed.unreachable : _Resumed.stale;
     }
+    if (attempt != _attempt) {
+      await manager.dispose();
+      return _Resumed.stale;
+    }
+    final old = _manager;
+    _manager = manager;
+    _store = store;
+    await old?.dispose();
     if (manager.currentUser != null) return _Resumed.signedIn;
     // The package dropped the stored user: it could not renew it (`terminal`: the provider ended
     // the session; anything else is retried), or the stored tokens are not valid any more.
@@ -249,12 +260,10 @@ class OidcSignInSession implements SignInSession {
       _set(const SignedOut());
       return;
     }
-    final resumed = await _resume(stored);
-    if (attempt != _attempt) {
-      await _forgetUser();
-      return;
-    }
+    final resumed = await _resume(stored, attempt);
     switch (resumed) {
+      case _Resumed.stale:
+        return;
       case _Resumed.signedIn:
         _unrestored = null;
         _set(_fromUser(_manager?.currentUser));
@@ -319,10 +328,13 @@ class OidcSignInSession implements SignInSession {
         throw const SignInException(SignInFailure.cancelled);
       }
       if (user == null) throw const SignInException(SignInFailure.rejected);
-      // Persisted before the session uses it (a sign-out meanwhile ends its generation, so the
-      // write is dropped or removed again).
-      await store.attach(tokens);
+      // Persisted before the session uses it. A sign-out meanwhile ends the generation, which
+      // drops or removes the write; a cancel does not, so this attempt removes it itself, unless
+      // a newer sign-in has begun to save its own tokens since.
+      _committing = attempt;
+      await store.attach(tokens, isCurrent: () => attempt == _attempt);
       if (attempt != _attempt) {
+        if (_committing == attempt) await tokens.invalidate();
         throw const SignInException(SignInFailure.cancelled);
       }
       final old = _manager;
@@ -462,9 +474,10 @@ class OidcSignInSession implements SignInSession {
     if (unrestored != null) {
       // The start-up renewal failed transiently: start the manager on the stored tokens again
       // (which renews them).
-      final resumed = await _resume(unrestored);
-      if (attempt != _attempt) throw SignedOutException(_cause);
+      final resumed = await _resume(unrestored, attempt);
       switch (resumed) {
+        case _Resumed.stale:
+          throw SignedOutException(_cause);
         case _Resumed.unreachable:
           throw _transient();
         case _Resumed.ended:
@@ -639,15 +652,30 @@ class JoseClaimsReader {
 /// them) go to [TokenStore]; everything else the flow keeps (state, nonce, PKCE verifier,
 /// discovery document) stays in memory for this run, since a native flow completes in-process.
 class _BridgeStore implements OidcStore {
-  _BridgeStore(this._tokens);
+  _BridgeStore(this._tokens, [this._isCurrent]);
 
   /// Null for the store of a sign-in flow until the session adopts it ([attach]).
   TokenStore? _tokens;
 
+  /// Whether the attempt this store belongs to is still the session's: a store of an earlier
+  /// attempt (restore, sign-in) writes nothing any more.
+  bool Function()? _isCurrent;
+
   /// Writes the tokens kept so far to [tokens], and every later change too.
-  Future<void> attach(TokenStore tokens) async {
+  Future<void> attach(
+    TokenStore tokens, {
+    required bool Function() isCurrent,
+  }) async {
     _tokens = tokens;
-    if (_saved.containsKey(currentToken)) await tokens.write(Map.of(_saved));
+    _isCurrent = isCurrent;
+    await _write();
+  }
+
+  Future<void> _write() async {
+    final tokens = _tokens;
+    if (tokens == null || !_saved.containsKey(currentToken)) return;
+    if (!(_isCurrent?.call() ?? true)) return;
+    await tokens.write(Map.of(_saved));
   }
 
   static const currentToken = OidcConstants_Store.currentToken;
@@ -720,7 +748,7 @@ class _BridgeStore implements OidcStore {
     }
     // Persisted before the manager hands out the new token (rotation: a lost write means the old
     // refresh token is reused and the provider revokes the whole family).
-    if (changed) await _tokens?.write(Map.of(_saved));
+    if (changed) await _write();
   }
 
   @override
@@ -742,10 +770,8 @@ class _BridgeStore implements OidcStore {
     // stored user at start-up: the session ends the generation itself for the first two
     // (TokenStore.invalidate), and decides for the last whether the stored tokens are kept for a
     // retry or removed (`_resume`). Only a partial removal is written here.
-    if (changed && _saved.containsKey(currentToken)) {
-      await _tokens?.write(Map.of(_saved));
-    }
+    if (changed) await _write();
   }
 }
 
-enum _Resumed { signedIn, unreachable, ended }
+enum _Resumed { signedIn, unreachable, ended, stale }

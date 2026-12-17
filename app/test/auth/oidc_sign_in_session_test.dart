@@ -376,4 +376,43 @@ void main() {
     expect(result.endSessionUrl, isNotNull);
     op.holdRevocation!.complete();
   });
+
+  for (final discoveryFails in [true, false]) {
+    test('a start-up that ends late leaves a newer sign-in alone '
+        '(discovery ${discoveryFails ? 'fails' : 'answers'})', () async {
+      final first = session();
+      await first.restore();
+      await first.signIn(present: browser);
+      await first.dispose();
+      sessions.remove(first);
+
+      final s = session();
+      // The restore's discovery waits; the sign-in's own discovery answers at once.
+      final hold = op.holdNextDiscovery = Completer<void>();
+      if (discoveryFails) op.failDiscoveries = 1;
+      final restoring = s.restore();
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      op.subject = 'user-2';
+      await s.signIn(present: browser);
+      hold.complete();
+      await restoring;
+      expect((s.state as SignedIn).subject, 'user-2');
+      expect(claims(await s.bearerToken())['sub'], 'user-2');
+    });
+  }
+
+  test('a cancel while the tokens are being saved removes them', () async {
+    final s = session();
+    await s.restore();
+    platform.holdRecordWrites = Completer<void>();
+    final pending = s.signIn(present: browser);
+    await platform.recordWriteHeld.future;
+    s.cancelSignIn();
+    platform.holdRecordWrites!.complete();
+    await expectLater(pending, cancelled);
+    expect(platform.data.containsKey(record), isFalse);
+    final next = session();
+    await next.restore();
+    expect(next.state, isA<SignedOut>());
+  });
 }
