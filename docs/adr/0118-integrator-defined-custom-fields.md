@@ -27,8 +27,16 @@ false`: its stored values stay readable, no new ones are accepted. The entity, k
 change once a record of the company holds a value for the key; an option that a record uses cannot
 be removed; a definition in use cannot be deleted (409, deactivate it instead). Endpoints
 `GET /custom-field-definitions?entity=` (whoever may read the entity, because the record screens
-need the definitions), `POST`, `PUT /{id}`, `DELETE /{id}` with the new permission
+need the definitions; `custom_fields.admin` is enough for every entity, so an administrator
+without, say, `customers.read` can still list what they administer), `POST`, `PUT /{id}`, `DELETE /{id}` with the new permission
 `custom_fields.admin` (roles `admin` and `deployer`, always on like `imports.admin`).
+
+Value writes and definition changes are serialised by one transaction-level advisory lock per
+company: a transaction that writes values (the API `PUT`, an import) takes it shared before it
+reads the definitions and keeps it to the commit, a change or delete of a definition takes it
+exclusively before it looks at what is stored, so whoever commits first is seen by the other (the
+change finds the field in use, or the writer validates against the changed definition); it is the
+first lock of every transaction, so it cannot deadlock.
 
 **2. Values in a side table.** `core.custom_field_values (company_id, entity, record_id, values,
 version, updated_by, updated_at)`, primary key `(company_id, entity, record_id)`, modelled on the
@@ -54,8 +62,17 @@ active definition is refused (422) with every other problem of the body. Each ch
 value; the API hands it typed JSON, the importer the text of a cell. Stored form: `text` a trimmed
 string (at most 2000 characters); `number` a **string** with the normalised decimal (`"12.5"`, `,`
 or `.` accepted on the way in, so no precision is lost between JSON, the database and a
-spreadsheet); `boolean` a JSON boolean (the words of the importer: `true/false/1/0/yes/no/y/n`);
-`date` a string `YYYY-MM-DD`; `choice` the `value` of an option.
+spreadsheet; an unquoted JSON number is accepted only when it is a whole number or a fraction of
+at most 15 significant digits without exponent, otherwise 422 asks for a string, because JSON
+parsing would have rounded it); `boolean` a JSON boolean (the words of the importer: `true/false/1/0/yes/no/y/n`);
+`date` a string in exactly the canonical form `YYYY-MM-DD`; `choice` the `value` of an option.
+Labels, option values and text values must not contain a NUL character (Postgres jsonb cannot
+store it). A record holds at most 200 values; an import checks the merged count while planning
+(a replacement or a cleared value does not add to it) and reports the row. The `version` of the
+values is 0 while the record has no stored row, which differs from an empty object: a client
+echoes the returned version as `expected_version` even when `values` is empty; a lost race for
+the first values is `record_changed` (409) when the request sent a version, and an import plans
+again.
 
 **5. The importer: the `cf_<key>` family, handled by the engine.** `Importable::CUSTOM_FIELDS`
 (default none) names the custom-field entity; customers, contacts, suppliers and products set it.

@@ -243,6 +243,15 @@ pub fn column_name(key: &str) -> String {
     format!("{COLUMN_PREFIX}{key}")
 }
 
+/// Refuses a NUL character: Postgres cannot store `\u0000` in a jsonb value.
+fn no_nul(s: &str, what: &str) -> Result<(), String> {
+    if s.contains('\0') {
+        Err(format!("{what} must not contain a NUL character"))
+    } else {
+        Ok(())
+    }
+}
+
 fn clean_labels(
     what: &str,
     labels: &BTreeMap<String, String>,
@@ -258,6 +267,7 @@ fn clean_labels(
                 "'{language}' is not an ISO 639-1 language code (a label of {what})"
             ));
         }
+        no_nul(label, &format!("a label of {what}"))?;
         let label = label.trim();
         if label.is_empty() || label.chars().count() > MAX_LABEL {
             return Err(format!(
@@ -283,6 +293,7 @@ pub fn validate_input(
             let mut seen = HashSet::new();
             let mut out = Vec::new();
             for o in &input.options {
+                no_nul(&o.value, "an option value")?;
                 let value = o.value.trim();
                 if value.is_empty() || value.chars().count() > MAX_LABEL {
                     return Err(format!(
@@ -331,6 +342,25 @@ pub fn is_clear(raw: &Value) -> bool {
     }
 }
 
+/// The decimal text of an unquoted JSON number. JSON parsing turns a fraction into an `f64`, which
+/// silently rounds digits beyond about 15, so a fraction is accepted only when it has at most 15
+/// significant digits and no exponent (then the shortest decimal of the `f64` is what was sent);
+/// whole numbers are exact. Anything else must be sent as a string.
+fn json_number_text(n: &serde_json::Number) -> Result<String, String> {
+    if n.is_i64() || n.is_u64() {
+        return Ok(n.to_string());
+    }
+    let text = n.to_string();
+    let digits = text.trim_start_matches('-').replace('.', "");
+    let significant = digits.trim_matches('0').len();
+    if text.contains(['e', 'E']) || significant > 15 {
+        return Err(format!(
+            "{text} cannot be read as an exact number from JSON; send it as a string"
+        ));
+    }
+    Ok(text)
+}
+
 /// Checks `raw` against the definition and returns what is stored (see the table in the module
 /// documentation). `raw` is typed JSON from the API or the text of a cell of an import file
 /// (`Value::String`); a value that [`is_clear`] is not a value and is refused here. The error
@@ -338,7 +368,10 @@ pub fn is_clear(raw: &Value) -> bool {
 pub fn validate_value(def: &CustomFieldDefinition, raw: &Value) -> Result<Value, String> {
     let text = |raw: &Value| -> Result<String, String> {
         match raw {
-            Value::String(s) => Ok(s.trim().to_string()),
+            Value::String(s) => {
+                no_nul(s, "a value")?;
+                Ok(s.trim().to_string())
+            }
             other => Err(format!("{other} is not text")),
         }
     };
@@ -355,7 +388,7 @@ pub fn validate_value(def: &CustomFieldDefinition, raw: &Value) -> Result<Value,
         }
         Kind::Number => {
             let s = match raw {
-                Value::Number(n) => n.to_string(),
+                Value::Number(n) => json_number_text(n)?,
                 Value::String(s) => s.trim().to_string(),
                 other => return Err(format!("{other} is not a number")),
             };
@@ -369,7 +402,9 @@ pub fn validate_value(def: &CustomFieldDefinition, raw: &Value) -> Result<Value,
         },
         Kind::Date => {
             let s = text(raw)?;
-            let ok = s.len() == 10 && NaiveDate::parse_from_str(&s, "%Y-%m-%d").is_ok();
+            let ok = s.len() == 10
+                && NaiveDate::parse_from_str(&s, "%Y-%m-%d")
+                    .is_ok_and(|d| d.format("%Y-%m-%d").to_string() == s);
             if ok {
                 Ok(Value::String(s))
             } else {
@@ -472,6 +507,40 @@ async fn load(
     .ok_or(AppError::NotFound("custom field definition"))
 }
 
+/// Locking protocol between value writes and definition changes (ADR 0118). A transaction that
+/// writes values takes the company's custom-field lock in shared mode ([`definitions_for_write`])
+/// BEFORE it reads the definitions, and keeps it to the commit, so it validates against definitions
+/// nobody can change meanwhile. An administrator's change or delete of a definition takes the same
+/// lock exclusively before it looks at what is stored, so it waits for writers in flight and sees
+/// their values as in use; one that commits first is seen by the writer, who validates against it.
+/// It is one transaction-level advisory lock per company, always the first lock of a transaction,
+/// so it cannot take part in a deadlock.
+pub async fn lock_definitions(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    exclusive: bool,
+) -> AppResult<()> {
+    let sql = if exclusive {
+        "SELECT pg_advisory_xact_lock(hashtextextended('custom_fields:' || $1::text, 0))"
+    } else {
+        "SELECT pg_advisory_xact_lock_shared(hashtextextended('custom_fields:' || $1::text, 0))"
+    };
+    sqlx::query(sql).bind(company_id).execute(conn).await?;
+    Ok(())
+}
+
+/// The active definitions of `entity` for a transaction that writes values: takes the shared lock
+/// of the protocol above, then reads them. Every writer of values ([`apply`]) gets its definitions
+/// here, in the transaction that writes.
+pub async fn definitions_for_write(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    entity: Entity,
+) -> AppResult<Vec<CustomFieldDefinition>> {
+    lock_definitions(conn, company_id, false).await?;
+    definitions(conn, company_id, entity, false).await
+}
+
 /// How many records of the company hold a value for `key`, and, with `option`, that option.
 async fn stored_uses(
     conn: &mut PgConnection,
@@ -502,7 +571,8 @@ pub struct ListQuery {
 
 /// The definitions of the company, retired ones included (a record keeps showing a retired
 /// field's stored value). Needs the read permission of the entity: `customers.read` (customers,
-/// contacts), `purchasing.read` (suppliers) or `products.read` (products).
+/// contacts), `purchasing.read` (suppliers) or `products.read` (products); `custom_fields.admin`
+/// is enough for every entity, so an administrator can list what they administer.
 #[utoipa::path(get, path = "/custom-field-definitions", tag = "custom_fields", params(ListQuery),
     responses((status = 200, body = Vec<CustomFieldDefinition>), (status = 403, body = ErrorBody)))]
 async fn list_definitions(
@@ -510,14 +580,17 @@ async fn list_definitions(
     user: CurrentUser,
     Query(q): Query<ListQuery>,
 ) -> AppResult<Json<Vec<CustomFieldDefinition>>> {
+    let admin = user.can(Permission::CustomFieldsAdmin);
     let entities: Vec<Entity> = match q.entity {
         Some(e) => {
-            user.require(e.read_permission())?;
+            if !admin {
+                user.require(e.read_permission())?;
+            }
             vec![e]
         }
         None => Entity::ALL
             .into_iter()
-            .filter(|e| user.can(e.read_permission()))
+            .filter(|e| admin || user.can(e.read_permission()))
             .collect(),
     };
     let mut conn = state.db.acquire().await?;
@@ -597,6 +670,7 @@ async fn update_definition(
     user.require(Permission::CustomFieldsAdmin)?;
     let input = checked(&input)?;
     let mut tx = state.db.begin().await?;
+    lock_definitions(&mut tx, user.company_id, true).await?;
     let old: CustomFieldDefinition = {
         let row: Row = sqlx::query_as(sqlx::AssertSqlSafe(format!(
             "{SELECT} WHERE id = $1 AND company_id = $2 FOR UPDATE"
@@ -690,6 +764,7 @@ async fn delete_definition(
 ) -> AppResult<StatusCode> {
     user.require(Permission::CustomFieldsAdmin)?;
     let mut tx = state.db.begin().await?;
+    lock_definitions(&mut tx, user.company_id, true).await?;
     let (entity, key): (String, String) = sqlx::query_as(
         "SELECT entity, key FROM core.custom_field_definitions
          WHERE id = $1 AND company_id = $2 FOR UPDATE",
@@ -738,7 +813,8 @@ pub struct CustomFieldValues {
     /// the keys of retired definitions.
     #[schema(value_type = Object)]
     pub values: Map<String, Value>,
-    /// 0 while the record has no values; send it back as `expected_version`.
+    /// 0 means the record has no stored row, which is not the same as an empty `values` object:
+    /// send the `version` you read back as `expected_version` even when `values` is empty.
     pub version: i64,
 }
 
@@ -748,8 +824,9 @@ pub struct CustomFieldValuesInput {
     /// clears the key. The keys not named keep their value.
     #[schema(value_type = Object)]
     pub values: Map<String, Value>,
-    /// The `version` the client read; a save against an older one is refused (409
-    /// `record_changed`). Without it the last write wins.
+    /// The `version` the client read, echoed back as it was returned (0 for a record with no
+    /// stored row, also when `values` came back empty); a save against another one is refused
+    /// (409 `record_changed`). Without it the last write wins.
     #[serde(default)]
     pub expected_version: Option<i64>,
 }
@@ -821,10 +898,31 @@ pub fn effective_changes(
         .collect()
 }
 
+/// The message of the per-record limit, for the plan of an import and the write.
+pub fn too_many_values() -> String {
+    format!("a record holds at most {MAX_VALUES} custom values")
+}
+
+/// How many values a record would hold after `changes` (already reduced by [`effective_changes`])
+/// are applied to `current`: removals count, so a replacement at the limit stays valid.
+pub fn merged_len(current: Option<&Map<String, Value>>, changes: &[Change]) -> usize {
+    let mut len = current.map_or(0, Map::len);
+    for (key, value) in changes {
+        let stored = current.is_some_and(|c| c.contains_key(key));
+        match (value, stored) {
+            (Some(_), false) => len += 1,
+            (None, true) => len -= 1,
+            _ => {}
+        }
+    }
+    len
+}
+
 /// Applies `changes` to the stored values of a record in the caller's transaction: merges them,
 /// writes the row and records one audit event naming the changed keys. Nothing is written when
 /// nothing differs. `expected_version` is the optimistic lock (0 stands for a record without
-/// values). `extra` is added to the data of the audit event (the source of an import). The caller
+/// values). The transaction must have read its definitions with [`definitions_for_write`]
+/// (see the locking protocol at [`lock_definitions`]). `extra` is added to the data of the audit event (the source of an import). The caller
 /// has checked the permission and the record. Returns the values and version now stored.
 pub async fn apply(
     conn: &mut PgConnection,
@@ -855,9 +953,7 @@ pub async fn apply(
         };
     }
     if values.len() > MAX_VALUES {
-        return Err(AppError::Validation(format!(
-            "a record holds at most {MAX_VALUES} custom values"
-        )));
+        return Err(AppError::Validation(too_many_values()));
     }
     let new_version = if current.is_some() {
         sqlx::query_scalar(
@@ -886,12 +982,23 @@ pub async fn apply(
         .bind(user.user_id)
         .fetch_optional(&mut *conn)
         .await?;
-        // Another transaction stored the first values meanwhile: the caller starts again.
+        // Another transaction stored the first values meanwhile. A request that read a version
+        // is told its version is stale; one that did not (an import) plans again.
         inserted.ok_or_else(|| {
-            AppError::ConflictCode(
-                crate::error::RETRY,
-                "the custom fields were changed by someone else; try again".into(),
-            )
+            if expected_version.is_some() {
+                AppError::ConflictCode(
+                    crate::concurrency::RECORD_CHANGED,
+                    format!(
+                        "the custom fields of this {} were changed by someone else; reload it before saving",
+                        entity.as_str()
+                    ),
+                )
+            } else {
+                AppError::ConflictCode(
+                    crate::error::RETRY,
+                    "the custom fields were changed by someone else; try again".into(),
+                )
+            }
         })?
     };
     let keys: Vec<&str> = changes.iter().map(|(k, _)| k.as_str()).collect();
@@ -1005,7 +1112,7 @@ async fn put_values(
     user.require(entity.write_permission())?;
     let mut tx = state.db.begin().await?;
     require_record(&mut tx, &user, entity, record_id).await?;
-    let defs = by_key(definitions(&mut tx, user.company_id, entity, false).await?);
+    let defs = by_key(definitions_for_write(&mut tx, user.company_id, entity).await?);
     let changes = changes_of(&defs, &input.values)?;
     let mut extra = Map::new();
     extra.insert("source".into(), "api".into());
@@ -1110,6 +1217,73 @@ mod tests {
     }
 
     #[test]
+    fn json_numbers_keep_their_digits_or_are_refused() {
+        let d = def(Kind::Number, &[]);
+        let body = |raw: &str| serde_json::from_str::<Value>(raw).unwrap();
+        assert_eq!(
+            validate_value(&d, &body("12345678901234567")),
+            Ok(json!("12345678901234567"))
+        );
+        assert_eq!(validate_value(&d, &body("-0.125")), Ok(json!("-0.125")));
+        assert_eq!(validate_value(&d, &body("100.0")), Ok(json!("100")));
+        for rounded in [
+            "0.12345678901234567890",
+            "1e300",
+            "1.5e-7",
+            "123456789012.3456789",
+        ] {
+            let e = validate_value(&d, &body(rounded)).unwrap_err();
+            assert!(e.contains("send it as a string"), "{rounded}: {e}");
+        }
+        // The same digits as a string are exact.
+        assert_eq!(
+            validate_value(&d, &json!("0.12345678901234567890")),
+            Ok(json!("0.1234567890123456789"))
+        );
+    }
+
+    #[test]
+    fn nul_characters_are_refused_everywhere() {
+        let text = def(Kind::Text, &[]);
+        assert!(validate_value(&text, &json!("a\u{0}b")).is_err());
+        assert_eq!(
+            validate_value(&text, &json!("é 日本 😀")),
+            Ok(json!("é 日本 😀"))
+        );
+        let choice = def(Kind::Choice, &["a"]);
+        assert!(validate_value(&choice, &json!("a\u{0}")).is_err());
+        let mut i = input(Kind::Number);
+        i.labels.insert("en".into(), "Max\u{0}".into());
+        assert!(validate_input(&i).is_err());
+        let mut c = input(Kind::Choice);
+        c.options = vec![ChoiceOption {
+            value: "x\u{0}".into(),
+            labels: BTreeMap::new(),
+        }];
+        assert!(validate_input(&c).is_err());
+        c.options[0].value = "x".into();
+        c.options[0].labels.insert("en".into(), "X\u{0}".into());
+        assert!(validate_input(&c).is_err());
+    }
+
+    #[test]
+    fn merged_length_counts_removals() {
+        let current: Map<String, Value> = (0..MAX_VALUES)
+            .map(|i| (format!("k{i}"), json!("v")))
+            .collect();
+        let replace = vec![("k0".to_string(), Some(json!("w")))];
+        assert_eq!(merged_len(Some(&current), &replace), MAX_VALUES);
+        let add = vec![("new".to_string(), Some(json!("w")))];
+        assert_eq!(merged_len(Some(&current), &add), MAX_VALUES + 1);
+        let swap = vec![
+            ("k0".to_string(), None),
+            ("new".to_string(), Some(json!("w"))),
+        ];
+        assert_eq!(merged_len(Some(&current), &swap), MAX_VALUES);
+        assert_eq!(merged_len(None, &add), 1);
+    }
+
+    #[test]
     fn dates_are_iso_calendar_dates() {
         let d = def(Kind::Date, &[]);
         assert_eq!(
@@ -1119,6 +1293,10 @@ mod tests {
         assert!(validate_value(&d, &json!("2027-02-30")).is_err());
         assert!(validate_value(&d, &json!("28/02/2027")).is_err());
         assert!(validate_value(&d, &json!("2027-2-8")).is_err());
+        // chrono accepts a signed or padded year; only the canonical form is stored.
+        for odd in ["+2027-02-28", "2027-02-+8", "2027- 2-28", "20270-2-28"] {
+            assert!(validate_value(&d, &json!(odd)).is_err(), "{odd}");
+        }
         assert!(validate_value(&d, &json!("2027-02-28T10:00:00")).is_err());
     }
 

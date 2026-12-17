@@ -224,8 +224,9 @@ async fn only_administrators_define_and_readers_of_the_entity_list(db: PgPool) {
         assert_eq!(status, StatusCode::OK, "{list}");
         assert_eq!(list.as_array().unwrap().len(), 1);
     }
-    // support has no purchasing access: the supplier list is refused, and left out of the
-    // unfiltered one.
+    // An active supplier definition: the administrator sees it unfiltered, support (no
+    // purchasing access) does not.
+    define(&app, ADMIN, def_body("supplier", "rating", "number")).await;
     let (status, _) = call(
         &app,
         "support@example.com",
@@ -242,6 +243,15 @@ async fn only_administrators_define_and_readers_of_the_entity_list(db: PgPool) {
         .unwrap()
         .iter()
         .all(|d| d["entity"] != "supplier"));
+    let (status, list) = call(&app, ADMIN, Method::GET, DEFS, None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(
+        list.as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["entity"] == "supplier" && d["key"] == "rating" && d["active"] == true),
+        "{list}"
+    );
     let perms = call(&app, ADMIN, Method::GET, "/api/v1/me", None).await.1;
     assert!(perms["permissions"]
         .as_array()
@@ -508,6 +518,8 @@ async fn values_are_validated_by_kind_stored_and_merged(db: PgPool) {
         json!({"values": {"contract_start": "01/03/2027"}}),
         json!({"values": {"service_region": "east"}}),
         json!({"values": {"remark": 5}}),
+        json!({"values": {"remark": "a\u{0}b"}}),
+        json!({"values": {"credit_limit": 0.12345678901234568}}),
         json!({"values": {"nope": "x"}}),
         json!({"values": {"remark": "ok", "credit_limit": "x", "nope": 1}}),
     ] {
@@ -536,9 +548,17 @@ async fn values_are_validated_by_kind_stored_and_merged(db: PgPool) {
     .fetch_one(&db)
     .await
     .unwrap();
-    assert_eq!(data["entity"], "customer");
-    assert_eq!(data["source"], "api");
-    assert_eq!(data["keys"].as_array().unwrap().len(), 5);
+    // Exactly the metadata and the sorted key names: a payload holding the values object (or
+    // any other key) would differ.
+    assert_eq!(
+        data,
+        json!({
+            "entity": "customer",
+            "source": "api",
+            "keys": ["contract_start", "credit_limit", "remark", "service_region", "vip"],
+        })
+    );
+    assert!(!data.to_string().contains("call first"), "{data}");
     let events: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM audit.events WHERE entity = 'custom_field_values'",
     )
@@ -1599,4 +1619,278 @@ async fn an_export_has_a_column_per_active_definition_and_imports_back_unchanged
     // An entity without custom fields exports as before.
     let zone_prices = export_csv(&app, ADMIN, "/api/v1/imports/entities/zone_prices/export").await;
     assert!(!zone_prices.contains("cf_"));
+}
+
+/// A user of the main company with only the `deployer` role: `custom_fields.admin` but no read
+/// permission of customers or suppliers.
+async fn deployer(db: &PgPool) -> &'static str {
+    let user = Uuid::now_v7();
+    sqlx::query("INSERT INTO core.users (id, email, display_name) VALUES ($1, 'deployer@example.com', 'Deployer')")
+        .bind(user)
+        .execute(db)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO core.user_companies (user_id, company_id, roles, is_default)
+         VALUES ($1, $2::uuid, '{deployer}', true)",
+    )
+    .bind(user)
+    .bind(MAIN_COMPANY)
+    .execute(db)
+    .await
+    .unwrap();
+    "deployer@example.com"
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_administrator_without_entity_read_lists_the_definitions(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let who = deployer(&db).await;
+    define(&app, ADMIN, def_body("customer", "remark", "text")).await;
+    define(&app, ADMIN, def_body("supplier", "rating", "number")).await;
+    let (status, list) = call(&app, who, Method::GET, DEFS, None).await;
+    assert_eq!(status, StatusCode::OK, "{list}");
+    assert_eq!(list.as_array().unwrap().len(), 2, "{list}");
+    for entity in ["customer", "supplier"] {
+        let (status, list) = call(
+            &app,
+            who,
+            Method::GET,
+            &format!("{DEFS}?entity={entity}"),
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{list}");
+        assert_eq!(list.as_array().unwrap().len(), 1, "{list}");
+    }
+    // Neither administrator nor reader of the entity: refused.
+    let (status, _) = call(
+        &app,
+        "support@example.com",
+        Method::GET,
+        &format!("{DEFS}?entity=supplier"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Locking between value writes and definition changes
+// ---------------------------------------------------------------------------------------------
+
+const MAIN_COMPANY: &str = "00000000-0000-7000-8000-000000000001";
+
+fn main_company() -> Uuid {
+    MAIN_COMPANY.parse().unwrap()
+}
+
+/// Whether a spawned request is still waiting: it must be blocked on the lock the test holds.
+async fn still_waiting<T>(task: &tokio::task::JoinHandle<T>) -> bool {
+    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    !task.is_finished()
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_writer_that_commits_first_makes_the_definition_change_see_the_field_in_use(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let d = define(&app, ADMIN, def_body("customer", "remark", "text")).await;
+    let id = d["id"].as_str().unwrap().to_string();
+    let record = customer_id(&db, "C0001").await;
+
+    // The writer validated against the definition and stored its value, not committed yet.
+    let mut writer = db.begin().await.unwrap();
+    let defs = tradocraft_core::custom_fields::definitions_for_write(
+        &mut writer,
+        main_company(),
+        tradocraft_core::custom_fields::Entity::Customer,
+    )
+    .await
+    .unwrap();
+    assert_eq!(defs.len(), 1);
+    sqlx::query(
+        "INSERT INTO core.custom_field_values (company_id, entity, record_id, \"values\")
+         VALUES ($1, 'customer', $2, '{\"remark\": \"x\"}')",
+    )
+    .bind(main_company())
+    .bind(record)
+    .execute(&mut *writer)
+    .await
+    .unwrap();
+
+    // The administrator changes the kind meanwhile: it waits for the writer ...
+    let admin = {
+        let app = app.clone();
+        let url = format!("{DEFS}/{id}");
+        tokio::spawn(async move {
+            call(
+                &app,
+                ADMIN,
+                Method::PUT,
+                &url,
+                Some(def_body("customer", "remark", "number")),
+            )
+            .await
+        })
+    };
+    common::wait_for_blocked(&db, 1).await;
+    assert!(still_waiting(&admin).await);
+    writer.commit().await.unwrap();
+    // ... and then finds the field in use.
+    let (status, e) = admin.await.unwrap();
+    assert_eq!(status, StatusCode::CONFLICT, "{e}");
+    assert!(e["message"].as_str().unwrap().contains("in use"), "{e}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_administrator_that_commits_first_makes_the_writer_validate_against_the_new_definition(
+    db: PgPool,
+) {
+    let app = setup(db.clone()).await;
+    let d = define(&app, ADMIN, def_body("customer", "remark", "text")).await;
+    let id: Uuid = d["id"].as_str().unwrap().parse().unwrap();
+
+    // The administrator holds the exclusive lock and has changed the kind, not committed yet.
+    let mut admin = db.begin().await.unwrap();
+    tradocraft_core::custom_fields::lock_definitions(&mut admin, main_company(), true)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE core.custom_field_definitions SET kind = 'number' WHERE id = $1")
+        .bind(id)
+        .execute(&mut *admin)
+        .await
+        .unwrap();
+
+    // A text value was valid before; the writer waits and then meets a number field.
+    let writer = {
+        let app = app.clone();
+        tokio::spawn(async move {
+            put_values(
+                &app,
+                ADMIN,
+                "customer",
+                ALPHA,
+                json!({"values": {"remark": "not a number"}}),
+            )
+            .await
+        })
+    };
+    common::wait_for_blocked(&db, 1).await;
+    assert!(still_waiting(&writer).await);
+    admin.commit().await.unwrap();
+    let (status, e) = writer.await.unwrap();
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{e}");
+    assert!(stored_values(&db, "customer", ALPHA.parse().unwrap())
+        .await
+        .is_none());
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_lost_race_for_the_first_values_is_record_changed_with_a_version_and_retry_without(
+    db: PgPool,
+) {
+    let app = setup(db.clone()).await;
+    define(&app, ADMIN, def_body("customer", "remark", "text")).await;
+    for (record, body, code) in [
+        (
+            ALPHA.parse::<Uuid>().unwrap(),
+            json!({"values": {"remark": "late"}, "expected_version": 0}),
+            "record_changed",
+        ),
+        (
+            customer_id(&db, "C0002").await,
+            json!({"values": {"remark": "late"}}),
+            "retry",
+        ),
+    ] {
+        // The winner inserts the first row and has not committed when the loser starts.
+        let mut winner = db.begin().await.unwrap();
+        sqlx::query(
+            "INSERT INTO core.custom_field_values (company_id, entity, record_id, \"values\")
+             VALUES ($1, 'customer', $2, '{\"remark\": \"first\"}')",
+        )
+        .bind(main_company())
+        .bind(record)
+        .execute(&mut *winner)
+        .await
+        .unwrap();
+        let loser = {
+            let app = app.clone();
+            tokio::spawn(async move { put_values(&app, ADMIN, "customer", record, body).await })
+        };
+        common::wait_for_blocked(&db, 1).await;
+        winner.commit().await.unwrap();
+        let (status, e) = loser.await.unwrap();
+        assert_eq!(status, StatusCode::CONFLICT, "{e}");
+        assert_eq!(e["code"], code, "{e}");
+        // The winner's value was not overwritten.
+        assert_eq!(
+            stored_values(&db, "customer", record).await.unwrap(),
+            json!({"remark": "first"})
+        );
+    }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_import_checks_the_merged_value_count_and_a_replacement_at_the_limit_is_valid(
+    db: PgPool,
+) {
+    let app = setup(db.clone()).await;
+    define_standard(&app).await;
+    let record = customer_id(&db, "C0001").await;
+    // The record holds the maximum: `remark` and 199 values of keys without a definition.
+    let mut full = serde_json::Map::new();
+    full.insert("remark".into(), json!("old"));
+    for i in 0..199 {
+        full.insert(format!("legacy_{i}"), json!("v"));
+    }
+    sqlx::query(
+        "INSERT INTO core.custom_field_values (company_id, entity, record_id, \"values\")
+         VALUES ($1, 'customer', $2, $3)",
+    )
+    .bind(main_company())
+    .bind(record)
+    .bind(Value::Object(full))
+    .execute(&db)
+    .await
+    .unwrap();
+    let mapping = json!([
+        {"column": "Klantnr", "field": "code"},
+        {"column": "R", "field": "cf_remark"},
+        {"column": "V", "field": "cf_vip"}
+    ]);
+    // A new key on top of the maximum is a row error at plan time.
+    let job = run(
+        &app,
+        "customers",
+        "Klantnr,R,V\nC0001,old,yes\n",
+        mapping.clone(),
+        false,
+    )
+    .await;
+    assert_eq!(counts(&job), (0, 0, 0));
+    assert!(has_error(&job, 2, "", "at most 200"), "{job}");
+    // Replacing a value is fine, and so is a new key that takes the place of a cleared one.
+    let job = run(
+        &app,
+        "customers",
+        "Klantnr,R,V\nC0001,new,\n",
+        mapping.clone(),
+        false,
+    )
+    .await;
+    assert_eq!(counts(&job), (0, 1, 0), "{job}");
+    let job = run(
+        &app,
+        "customers",
+        "Klantnr,R,V\nC0001,,yes\n",
+        mapping,
+        false,
+    )
+    .await;
+    assert_eq!(counts(&job), (0, 1, 0), "{job}");
+    let stored = stored_values(&db, "customer", record).await.unwrap();
+    assert_eq!(stored.as_object().unwrap().len(), 200);
+    assert_eq!(stored["vip"], true);
+    assert!(stored.get("remark").is_none());
 }
