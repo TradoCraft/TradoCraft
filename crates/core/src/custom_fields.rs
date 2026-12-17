@@ -281,7 +281,7 @@ pub fn validate_input(
                 return Err(format!("a choice needs 1 to {MAX_OPTIONS} options"));
             }
             let mut seen = HashSet::new();
-            let mut out = Vec::with_capacity(input.options.len());
+            let mut out = Vec::new();
             for o in &input.options {
                 let value = o.value.trim();
                 if value.is_empty() || value.chars().count() > MAX_LABEL {
