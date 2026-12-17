@@ -1,10 +1,12 @@
 //! Keeps the signed-in session across page loads of one browser tab, so a reload does not sign out.
 //!
 //! Security: the credential (dev e-mail or bearer token) is stored in the tab's `sessionStorage`,
-//! not `localStorage`: it is gone when the tab closes and is not shared with other tabs or windows,
-//! so a token does not outlive the work it was pasted in for. A new tab or a link opened from
-//! another application (for example a 3CX call pop) starts signed out; the call page sends the user
-//! to sign-in and back. Scripts on the origin can still read it, which the CSP limits to the web
+//! not `localStorage`: tabs and windows opened separately do not see it, and it does not outlive the
+//! browser session. It is not guaranteed gone when the tab closes: browsers bring `sessionStorage`
+//! back when they reopen a closed tab or restore the last session, and a tab opened from this one
+//! (with an opener) starts with a copy. Only signing out, or the server rejecting the credential,
+//! removes it. A tab opened separately or a link opened from another application (for example a
+//! 3CX call pop) starts signed out; the call page sends the user to sign-in and back. Scripts on the origin can still read it, which the CSP limits to the web
 //! UI's own scripts. Mock-demo sessions are never stored, and [`clear`] runs on sign-out and
 //! whenever the server rejects the stored credential. Earlier versions kept the session in
 //! `localStorage` under the same key; [`load`] and [`clear`] delete that copy.
