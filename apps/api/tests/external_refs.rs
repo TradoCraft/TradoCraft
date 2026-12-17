@@ -374,8 +374,16 @@ async fn contact_reference_updates_contact_without_primary_email(db: PgPool) {
         .await
         .unwrap();
         assert_eq!(last_name, if dry_run { "Original" } else { "Updated" });
-        assert_eq!(email_count, 0);
+        // A contact without an address takes the one of the file (ADR 0121).
+        assert_eq!(email_count, if dry_run { 0 } else { 1 });
     }
+    let email: String =
+        sqlx::query_scalar("SELECT email FROM crm.contact_emails WHERE contact_id = $1")
+            .bind(contact_id)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert_eq!(email, "replacement-i1@example.com");
     let reference: (Uuid, Uuid) = sqlx::query_as(
         "SELECT id, record_id FROM core.external_refs
          WHERE entity = 'contacts' AND source = 'legacy' AND external_id = 'I1-1'",
