@@ -14646,4 +14646,50 @@ class AppLocalizationsNl extends AppLocalizations {
   String accOutOfBalance(String amount) {
     return 'Niet in evenwicht, verschil $amount';
   }
+
+  @override
+  String signInWith(String name) {
+    return 'Aanmelden met $name';
+  }
+
+  @override
+  String get signInOrOther => 'of';
+
+  @override
+  String get signInWaiting =>
+      'Ga verder in uw browser. Dit venster wacht tot u zich daar hebt aangemeld.';
+
+  @override
+  String get signInNoBrowserHint =>
+      'Opende er geen browser? Kopieer de link en open hem zelf.';
+
+  @override
+  String get signInCopyLink => 'Link kopiëren';
+
+  @override
+  String get signInLinkCopied => 'Link gekopieerd';
+
+  @override
+  String get signInErrNoBrowserAnswer =>
+      'Er kwam geen antwoord van de browser. De identiteitsprovider accepteert het aanmeldadres van deze app mogelijk niet; vraag het uw beheerder.';
+
+  @override
+  String get signInErrRejected =>
+      'De identiteitsprovider heeft de aanmelding geweigerd.';
+
+  @override
+  String get signInErrUnreachable =>
+      'De identiteitsprovider is niet bereikbaar. Controleer de verbinding en probeer het opnieuw.';
+
+  @override
+  String get signInErrInsecure =>
+      'Aanmeldtokens worden niet via een onversleutelde verbinding naar een andere computer gestuurd. Gebruik een https://-adres (gewoon http mag alleen voor localhost).';
+
+  @override
+  String get signInExpired =>
+      'Uw aanmelding is beëindigd. Meld u opnieuw aan om verder te gaan.';
+
+  @override
+  String get signInMemoryOnly =>
+      'De aanmelding kon niet veilig op dit apparaat worden opgeslagen en geldt daarom alleen tot de app sluit.';
 }

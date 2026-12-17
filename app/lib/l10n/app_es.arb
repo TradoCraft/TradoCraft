@@ -4840,5 +4840,17 @@
   "accClosing": "Saldo final",
   "accLedgerEmpty": "No hay líneas contabilizadas.",
   "accLedgerTruncated": "Solo se muestran las primeras líneas; acote el período para ver el resto.",
-  "accOutOfBalance": "Descuadre de {amount}"
+  "accOutOfBalance": "Descuadre de {amount}",
+  "signInWith": "Iniciar sesión con {name}",
+  "signInOrOther": "o",
+  "signInWaiting": "Continúe en su navegador. Esta ventana espera hasta que haya iniciado sesión allí.",
+  "signInNoBrowserHint": "¿No se abrió ningún navegador? Copie el enlace y ábralo usted mismo.",
+  "signInCopyLink": "Copiar enlace",
+  "signInLinkCopied": "Enlace copiado",
+  "signInErrNoBrowserAnswer": "No llegó respuesta del navegador. Es posible que el proveedor de identidad no acepte la dirección de inicio de sesión de esta aplicación; consulte a su administrador.",
+  "signInErrRejected": "El proveedor de identidad rechazó el inicio de sesión.",
+  "signInErrUnreachable": "No se puede contactar con el proveedor de identidad. Compruebe la conexión e inténtelo de nuevo.",
+  "signInErrInsecure": "Los tokens de inicio de sesión no se envían por una conexión sin cifrar a otro equipo. Use una dirección https:// (http simple solo se permite para localhost).",
+  "signInExpired": "Su sesión ha finalizado. Vuelva a iniciar sesión para continuar.",
+  "signInMemoryOnly": "El inicio de sesión no se pudo guardar de forma segura en este dispositivo, así que solo dura hasta que se cierre la aplicación."
 }

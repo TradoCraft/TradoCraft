@@ -25631,6 +25631,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Out of balance by {amount}'**
   String accOutOfBalance(String amount);
+
+  /// No description provided for @signInWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with {name}'**
+  String signInWith(String name);
+
+  /// No description provided for @signInOrOther.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get signInOrOther;
+
+  /// No description provided for @signInWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue in your browser. This window waits until you have signed in there.'**
+  String get signInWaiting;
+
+  /// No description provided for @signInNoBrowserHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No browser opened? Copy the link and open it yourself.'**
+  String get signInNoBrowserHint;
+
+  /// No description provided for @signInCopyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get signInCopyLink;
+
+  /// No description provided for @signInLinkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get signInLinkCopied;
+
+  /// No description provided for @signInErrNoBrowserAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer came back from the browser. The identity provider may not accept this app\'s sign-in address; ask your administrator.'**
+  String get signInErrNoBrowserAnswer;
+
+  /// No description provided for @signInErrRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The identity provider refused the sign-in.'**
+  String get signInErrRejected;
+
+  /// No description provided for @signInErrUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The identity provider cannot be reached. Check the connection and try again.'**
+  String get signInErrUnreachable;
+
+  /// No description provided for @signInErrInsecure.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in tokens are not sent over an unencrypted connection to another computer. Use an https:// address (plain http is only allowed for localhost).'**
+  String get signInErrInsecure;
+
+  /// No description provided for @signInExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sign-in has ended. Sign in again to continue.'**
+  String get signInExpired;
+
+  /// No description provided for @signInMemoryOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in could not be stored securely on this device, so it lasts only until the app closes.'**
+  String get signInMemoryOnly;
 }
 
 class _AppLocalizationsDelegate

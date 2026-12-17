@@ -14683,4 +14683,50 @@ class AppLocalizationsDe extends AppLocalizations {
   String accOutOfBalance(String amount) {
     return 'Nicht ausgeglichen, Differenz $amount';
   }
+
+  @override
+  String signInWith(String name) {
+    return 'Anmelden mit $name';
+  }
+
+  @override
+  String get signInOrOther => 'oder';
+
+  @override
+  String get signInWaiting =>
+      'Fahren Sie im Browser fort. Dieses Fenster wartet, bis Sie sich dort angemeldet haben.';
+
+  @override
+  String get signInNoBrowserHint =>
+      'Kein Browser geöffnet? Kopieren Sie den Link und öffnen Sie ihn selbst.';
+
+  @override
+  String get signInCopyLink => 'Link kopieren';
+
+  @override
+  String get signInLinkCopied => 'Link kopiert';
+
+  @override
+  String get signInErrNoBrowserAnswer =>
+      'Vom Browser kam keine Antwort. Der Identitätsanbieter akzeptiert die Anmeldeadresse dieser App möglicherweise nicht; wenden Sie sich an Ihre Administration.';
+
+  @override
+  String get signInErrRejected =>
+      'Der Identitätsanbieter hat die Anmeldung abgelehnt.';
+
+  @override
+  String get signInErrUnreachable =>
+      'Der Identitätsanbieter ist nicht erreichbar. Prüfen Sie die Verbindung und versuchen Sie es erneut.';
+
+  @override
+  String get signInErrInsecure =>
+      'Anmeldetoken werden nicht über eine unverschlüsselte Verbindung an einen anderen Rechner gesendet. Verwenden Sie eine https://-Adresse (reines http ist nur für localhost erlaubt).';
+
+  @override
+  String get signInExpired =>
+      'Ihre Anmeldung ist abgelaufen. Melden Sie sich erneut an, um fortzufahren.';
+
+  @override
+  String get signInMemoryOnly =>
+      'Die Anmeldung konnte auf diesem Gerät nicht sicher gespeichert werden; sie gilt daher nur, bis die App geschlossen wird.';
 }
