@@ -96,11 +96,16 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   rights after every migration, and set `PORTAL_DATABASE_URL` to it (see the
   [customer portal runbook](docs/runbooks/customer-portal.md)). Nothing changes until you do; the
   portal server then warns at start that it connects with full rights.
+- Web UI users sign in once more after the upgrade, and again in each new tab, including tabs a
+  3CX call pop opens; the call page returns to the caller after sign-in.
 
 ### Security
 - The web UI serves the 3D viewer of product media (model-viewer 4.1.0) itself instead of loading it
   from `cdn.jsdelivr.net`, and its Content-Security-Policy no longer allows scripts from there: only
   from the web UI's own origin. The file is unchanged and still checked against its pinned hash.
+- The web UI keeps the signed-in session in the browser tab's `sessionStorage` instead of
+  `localStorage`: it ends when the tab closes and is not shared with other tabs. A copy left in
+  `localStorage` by an earlier version is deleted at start.
 - The portal database role may use only the tables the customer portal, public knowledge base,
   surveys and unsubscribe links touch: no finance, purchasing, pricing, quotations or staff
   sign-in settings (ADR 0110). The portal server refuses to start with the role before the API has
