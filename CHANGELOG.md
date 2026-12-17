@@ -98,6 +98,9 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   portal server then warns at start that it connects with full rights.
 
 ### Security
+- The web UI serves the 3D viewer of product media (model-viewer 4.1.0) itself instead of loading it
+  from `cdn.jsdelivr.net`, and its Content-Security-Policy no longer allows scripts from there: only
+  from the web UI's own origin. The file is unchanged and still checked against its pinned hash.
 - The portal database role may use only the tables the customer portal, public knowledge base,
   surveys and unsubscribe links touch: no finance, purchasing, pricing, quotations or staff
   sign-in settings (ADR 0110). The portal server refuses to start with the role before the API has

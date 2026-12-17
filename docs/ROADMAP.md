@@ -84,8 +84,8 @@ v0.7.0 is dated 2026-12-07. Its contents and upgrade notes are in the
   access key that is revoked or expires ends its event stream, and a clone revokes every access key
   (#318). Open:
   - there is no "sign out everywhere" for staff (deactivating a member ends access to that company only); next up;
-  - the web UI keeps the staff token in `localStorage`, and its CSP allows scripts from
-    `cdn.jsdelivr.net` (the 3D viewer of product media loads from there);
+  - the web UI keeps the staff token in `localStorage` (its CSP allows scripts from its own origin
+    only: the 3D viewer is served by the web UI itself);
   - permission checks are per handler and nothing catches a handler that forgets one; no row-level
     security (ADR 0003 keeps it as defence in depth for later).
 - The MRP supplier and delivery-date fields in the Flutter app.
