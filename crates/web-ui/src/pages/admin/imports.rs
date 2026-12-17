@@ -430,12 +430,16 @@ impl MappingCheck {
     }
 }
 
-/// Checks the fields chosen for the file columns together with the `fixed` values.
+/// Checks the fields chosen for the file columns together with the `fixed` values. `match_on` is
+/// how the run is sent ([`rules_to_send`]): an entity that allows rows without a key
+/// (`key_optional_with_external_id`) needs none while rows are matched on their external id.
 pub(crate) fn check_mapping(
     fields: &[Option<String>],
     fixed: &[ColumnPair],
     entity: &ImportDescription,
+    match_on: MatchOn,
 ) -> MappingCheck {
+    let by_reference = entity.key_optional_with_external_id && match_on == MatchOn::ExternalId;
     let mut seen: Vec<&str> = Vec::new();
     let mut dup: Vec<String> = Vec::new();
     for f in fields
@@ -459,7 +463,7 @@ pub(crate) fn check_mapping(
             entity.key_columns.as_slice()
         }
         .iter()
-        .filter(|k| !seen.contains(&k.as_str()))
+        .filter(|k| !by_reference && !seen.contains(&k.as_str()))
         .cloned()
         .collect(),
         duplicates: dup,
@@ -803,8 +807,12 @@ impl Wizard {
         }
         self.entity.with(|e| {
             e.as_ref().map(|e| {
-                self.fields
-                    .with(|f| self.fixed.with(|x| check_mapping(f, x, e)))
+                self.fields.with(|f| {
+                    self.fixed.with(|x| {
+                        let match_on = self.rules.with(|r| rules_to_send(r, f, x)).match_on;
+                        check_mapping(f, x, e, match_on)
+                    })
+                })
             })
         })
     }
@@ -2892,6 +2900,7 @@ mod tests {
             columns: vec![col("code", true), col("name", true), col("city", false)],
             required_any: vec![],
             external_refs: false,
+            key_optional_with_external_id: false,
             families: Vec::new(),
             custom_fields: None,
         }
@@ -3034,22 +3043,37 @@ mod tests {
             fields_from_mapping(&header(&["a", "b", "c"]), &e, &m),
             vec![some("code"), some("cf_service_region"), None]
         );
-        let c = check_mapping(&[some("code"), some("cf_gone")], &[], &e);
+        let c = check_mapping(&[some("code"), some("cf_gone")], &[], &e, MatchOn::Key);
         assert_eq!(c.unknown_custom, vec!["cf_gone"]);
         assert!(c.blocked());
-        let ok = check_mapping(&[some("code"), some("cf_service_region")], &[], &e);
+        let ok = check_mapping(
+            &[some("code"), some("cf_service_region")],
+            &[],
+            &e,
+            MatchOn::Key,
+        );
         assert!(ok.unknown_custom.is_empty() && !ok.blocked());
     }
 
     #[test]
     fn check_finds_missing_key_duplicates_and_unmapped() {
-        let c = check_mapping(&[some("name"), some("name"), None], &[], &entity());
+        let c = check_mapping(
+            &[some("name"), some("name"), None],
+            &[],
+            &entity(),
+            MatchOn::Key,
+        );
         assert_eq!(c.missing_keys, ["code"]);
         assert_eq!(c.duplicates, vec!["name"]);
         assert_eq!(c.unmapped, vec!["code", "city"]);
         assert_eq!(c.unmapped_required, vec!["code"]);
         assert!(c.blocked());
-        let ok = check_mapping(&[some("code"), some("name"), some("city")], &[], &entity());
+        let ok = check_mapping(
+            &[some("code"), some("name"), some("city")],
+            &[],
+            &entity(),
+            MatchOn::Key,
+        );
         assert!(!ok.blocked() && ok.unmapped.is_empty());
     }
 
@@ -3299,7 +3323,7 @@ mod tests {
                 Some("name".into())
             ]
         );
-        let check = check_mapping(&[Some("code".into())], &[], &e);
+        let check = check_mapping(&[Some("code".into())], &[], &e, MatchOn::Key);
         assert!(check.missing_keys.is_empty());
         // The family is never "unmapped": a file has any number of its members.
         assert_eq!(check.unmapped, ["name", "city"]);
@@ -3335,9 +3359,9 @@ mod tests {
             run_signature(id, "customers", None, Some(&sent[..1]), &none, false)
         );
         // A fixed key counts as mapped; a field with both a column and a value is doubled.
-        let c = check_mapping(&[some("name")], &[value("C1", "code")], &e);
+        let c = check_mapping(&[some("name")], &[value("C1", "code")], &e, MatchOn::Key);
         assert!(c.missing_keys.is_empty());
-        let c = check_mapping(&[some("city")], &fixed, &e);
+        let c = check_mapping(&[some("city")], &fixed, &e, MatchOn::Key);
         assert_eq!(c.duplicates, ["city"]);
     }
 
@@ -3345,10 +3369,39 @@ mod tests {
     fn the_missing_key_parts_are_named() {
         let mut e = entity();
         e.key_columns = vec!["code".into(), "zone".into(), "valid_from".into()];
-        let c = check_mapping(&[some("code"), some("zone")], &[], &e);
+        let c = check_mapping(&[some("code"), some("zone")], &[], &e, MatchOn::Key);
         assert_eq!(c.missing_keys, ["valid_from"]);
         e.key_columns.clear();
-        let c = check_mapping(&[some("name")], &[], &e);
+        let c = check_mapping(&[some("name")], &[], &e, MatchOn::Key);
         assert_eq!(c.missing_keys, ["code"], "falls back to key_column");
+    }
+
+    #[test]
+    fn an_entity_that_allows_it_needs_no_key_when_rows_are_matched_on_external_ids() {
+        let mut e = entity();
+        let fields = [some("name"), some("external_id"), some("external_source")];
+        // Matched on the key, the key is needed whatever the entity says.
+        e.key_optional_with_external_id = true;
+        let c = check_mapping(&fields, &[], &e, MatchOn::Key);
+        assert_eq!(c.missing_keys, ["code"]);
+        assert!(c.blocked());
+        // Matched on external ids it is not, and the run is not blocked.
+        let c = check_mapping(&fields, &[], &e, MatchOn::ExternalId);
+        assert!(c.missing_keys.is_empty());
+        assert!(!c.blocked());
+        // An entity that does not allow it still needs its key.
+        e.key_optional_with_external_id = false;
+        let c = check_mapping(&fields, &[], &e, MatchOn::ExternalId);
+        assert_eq!(c.missing_keys, ["code"]);
+        // The wizard sends external ids only while `external_id` is mapped: the page checks
+        // the rules as they are sent.
+        e.key_optional_with_external_id = true;
+        let rules = RowRules {
+            match_on: MatchOn::ExternalId,
+            ..RowRules::default()
+        };
+        let sent = rules_to_send(&rules, &[some("name")], &[]);
+        let c = check_mapping(&[some("name")], &[], &e, sent.match_on);
+        assert_eq!(c.missing_keys, ["code"]);
     }
 }

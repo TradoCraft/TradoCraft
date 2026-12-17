@@ -67,6 +67,11 @@ const matchOnExternalId = 'external_id';
 bool keepsExternalRefs(ImportDescription entity) =>
     entity.externalRefs ?? false;
 
+/// Whether a row of [entity] with an external id may leave out its key when rows are matched on
+/// their external id (ADR 0121).
+bool keyOptionalWithExternalId(ImportDescription entity) =>
+    entity.keyOptionalWithExternalId ?? false;
+
 /// The prefix of the field of an additional field (ADR 0118): `cf_<key>`.
 const customFieldPrefix = 'cf_';
 
@@ -401,7 +406,12 @@ MappingCheck checkMapping(
   Map<String, String> fixed = const {},
   List<CustomFieldDefinition> custom = const [],
   bool customKnown = true,
+  String matchOn = matchOnKey,
 }) {
+  // An entity that allows rows without a key needs none while rows are matched on their
+  // external id ([matchOn] is the way a run is sent, see [effectiveMatchOn]).
+  final byReference =
+      keyOptionalWithExternalId(entity) && matchOn == matchOnExternalId;
   final seen = <String>{};
   final dup = <String>{};
   for (final f in fields) {
@@ -417,7 +427,7 @@ MappingCheck checkMapping(
   return MappingCheck(
     missingKeys: [
       for (final k in keyColumns(entity))
-        if (!seen.contains(k)) k,
+        if (!byReference && !seen.contains(k)) k,
     ],
     duplicates: dup,
     unmapped: unmapped,

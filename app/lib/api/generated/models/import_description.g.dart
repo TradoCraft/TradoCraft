@@ -26,6 +26,7 @@ ImportDescription _$ImportDescriptionFromJson(Map<String, dynamic> json) =>
       families: (json['families'] as List<dynamic>?)
           ?.map((e) => ColumnFamily.fromJson(e as Map<String, dynamic>))
           .toList(),
+      keyOptionalWithExternalId: json['key_optional_with_external_id'] as bool?,
     );
 
 Map<String, dynamic> _$ImportDescriptionToJson(ImportDescription instance) =>
@@ -39,5 +40,6 @@ Map<String, dynamic> _$ImportDescriptionToJson(ImportDescription instance) =>
       'key': instance.key,
       'key_column': instance.keyColumn,
       'key_columns': instance.keyColumns,
+      'key_optional_with_external_id': ?instance.keyOptionalWithExternalId,
       'required_any': instance.requiredAny,
     };
