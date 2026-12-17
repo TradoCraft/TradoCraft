@@ -101,6 +101,17 @@ An export of an entity imports back as everything `unchanged`, which makes expor
 5. Spot-check in the app: counts, a few customers, products with prices, stock per location, an open order and a ticket.
 6. Keep the files and reports with the project notes.
 
+## Custom fields (`cf_<key>` columns)
+
+Columns that only your company has (a service region, a maximum weight) are not columns of the standard entities. An administrator defines them first as **custom fields** for customers, contacts, suppliers or products (`custom_fields.admin`, the Custom fields section of the administration or `POST /custom-field-definitions`, [ADR 0118](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0118-integrator-defined-custom-fields.md)). Each has a key (`service_region`), a kind (text, number, yes/no, date or choice) and a label per language. After that:
+
+- In a file, or as a field in a mapping, the column is `cf_<key>`, for example `cf_service_region`. `GET /imports/entities` shows `custom_fields` (the name of the record kind) for the entities that have them; the other entities refuse `cf_` columns.
+- A `cf_` column whose key is not defined, or has been retired, is refused before any row is read, and the message names the column.
+- Cells follow the kind: numbers accept `,` or `.`, yes/no accepts `true/false/1/0/yes/no/y/n`, dates are `YYYY-MM-DD`, a choice must equal one of its option values. A bad cell is an error of its row and column, and nothing is written.
+- An empty cell clears the stored value; a column that is not in the file leaves the values alone.
+- A row whose standard columns are unchanged but whose custom values differ counts as `updated`; a row where nothing differs is `unchanged`. A check (dry run) gives the same counts and writes nothing.
+- An export has one `cf_<key>` column for each active custom field of the company, after the standard columns, and imports back as `unchanged`.
+
 ## Re-running safely
 
 - Customers, products, prices, contacts, suppliers and price list items: a corrected file can be imported again. Changed rows update, identical rows are `unchanged`.
