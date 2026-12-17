@@ -16,8 +16,8 @@ Future<void> signOutAndWarn(BuildContext context, WidgetRef ref) async {
   // Read before the call: the page may close while it runs, and the user may switch to another
   // environment, whose session this must then leave alone.
   final sessions = ref.read(sessionProvider.notifier);
-  final started = ref.read(sessionProvider);
-  if (started.accessToken?.isNotEmpty ?? false) {
+  final started = sessions.signInMark;
+  if (ref.read(sessionProvider).accessToken?.isNotEmpty ?? false) {
     try {
       await ref
           .read(apiProvider)
@@ -32,5 +32,57 @@ Future<void> signOutAndWarn(BuildContext context, WidgetRef ref) async {
     await sessions.signOut(only: started);
   } on StateError {
     messenger?.showSnackBar(SnackBar(content: Text(notForgotten)));
+  }
+}
+
+/// Signs out everywhere (ADR 0117): every token of this person issued until now stops working,
+/// on every device, this one included. Asked first. This device is only signed out once the
+/// server has done it; otherwise the person stays signed in here and is told, so they can try
+/// again rather than believe their other devices are signed out.
+Future<void> signOutEverywhereAndWarn(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  final l = context.l10n;
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final sure = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(l.signOutEverywhere),
+      content: Text(l.signOutEverywhereBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(l.cancel),
+        ),
+        FilledButton(
+          key: const ValueKey('sign-out-everywhere-confirm'),
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(l.signOutEverywhere),
+        ),
+      ],
+    ),
+  );
+  if (sure != true) return;
+  // Read now: the user may switch to another environment meanwhile, whose session this must
+  // leave alone.
+  final sessions = ref.read(sessionProvider.notifier);
+  final started = sessions.signInMark;
+  try {
+    await ref
+        .read(apiProvider)
+        .core
+        .signOutEverywhere()
+        .timeout(const Duration(seconds: 10));
+  } catch (e) {
+    messenger?.showSnackBar(
+      SnackBar(content: Text(l.signOutEverywhereFailed(errorMessage(e)))),
+    );
+    return;
+  }
+  try {
+    await sessions.signOut(only: started);
+  } on StateError {
+    messenger?.showSnackBar(SnackBar(content: Text(l.signOutNotForgotten)));
   }
 }

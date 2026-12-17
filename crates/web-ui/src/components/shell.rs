@@ -11,7 +11,7 @@ use leptos_router::NavigateOptions;
 use tradocraft_api_client::Auth;
 
 use crate::api::ConnectionMode;
-use crate::components::async_ops::live_client_for;
+use crate::components::async_ops::{live_client_for, set_alive};
 use crate::components::banners::{EnvironmentBanner, WorkerBanner};
 use crate::components::chatter::{ChatterInboxButton, ChatterInboxDrawer};
 use crate::components::global_search::GlobalSearchModal;
@@ -22,6 +22,9 @@ use crate::state::{ActiveSession, AppContext, ThemeMode, WorkspaceTab};
 
 /// How long signing out waits for the server to revoke the token (ADR 0111).
 const REVOKE_WAIT: Duration = Duration::from_secs(3);
+
+/// How long signing out everywhere waits for the server before saying it got no answer (ADR 0117).
+const REVOKE_ALL_WAIT: Duration = Duration::from_secs(10);
 
 const APP_BASE: &str = "/app";
 
@@ -602,6 +605,93 @@ pub fn AppShell(children: Children) -> impl IntoView {
         }
     };
 
+    // A client for the signed-in session when it signs in with a token: only a token can be
+    // revoked on the server (ADRs 0111 and 0117).
+    let bearer_client = move || {
+        ctx.session.get_untracked().and_then(|active| {
+            let bearer = matches!(
+                &active.connection,
+                ConnectionMode::Live(session) if matches!(session.auth, Some(Auth::BearerToken(_)))
+            );
+            bearer
+                .then(|| live_client_for(&active.connection, "Sign out").ok())
+                .flatten()
+        })
+    };
+    let has_token = move || {
+        ctx.session.with(|s| {
+            s.as_ref().is_some_and(|active| {
+                matches!(
+                    &active.connection,
+                    ConnectionMode::Live(session) if matches!(session.auth, Some(Auth::BearerToken(_)))
+                )
+            })
+        })
+    };
+
+    // Sign out everywhere (ADR 0117): asked first, and only signed out here once the server has
+    // ended every token; otherwise the person stays signed in and is told, so they can try again.
+    let confirm_everywhere = RwSignal::new(false);
+    let everywhere_busy = RwSignal::new(false);
+    let everywhere_error = RwSignal::new(Option::<String>::None);
+    let on_sign_out_everywhere = {
+        let navigate = navigate.clone();
+        move |_| {
+            let Some(client) = bearer_client() else {
+                return;
+            };
+            let epoch = ctx.session_epoch.get_untracked();
+            everywhere_busy.set(true);
+            everywhere_error.set(None);
+            let navigate = navigate.clone();
+            // Without an answer in time the prompt can be closed again; a success that still
+            // comes later signs out here all the same, since this browser's token is ended.
+            let gave_up = Arc::new(AtomicBool::new(false));
+            {
+                let gave_up = gave_up.clone();
+                set_timeout(
+                    move || {
+                        if everywhere_busy.try_get_untracked() == Some(true)
+                            && ctx.session_epoch.try_get_untracked() == Some(epoch)
+                            && !gave_up.swap(true, Ordering::SeqCst)
+                        {
+                            set_alive(everywhere_busy, false);
+                            everywhere_error.set(Some(tr(
+                                "shell.no_answer",
+                                "The server did not answer in time.",
+                            )));
+                        }
+                    },
+                    REVOKE_ALL_WAIT,
+                );
+            }
+            spawn_local(async move {
+                let result = client.revoke_all_sessions().await;
+                if gave_up.swap(true, Ordering::SeqCst) && result.is_err() {
+                    return;
+                }
+                if !set_alive(everywhere_busy, false)
+                    || ctx.session_epoch.try_get_untracked() != Some(epoch)
+                {
+                    return;
+                }
+                match result {
+                    Ok(()) => {
+                        confirm_everywhere.set(false);
+                        ctx.draft_connection.update(|mode| {
+                            if let ConnectionMode::Live(session) = mode {
+                                *session = session.signed_out();
+                            }
+                        });
+                        ctx.sign_out();
+                        navigate("/login", NavigateOptions::default());
+                    }
+                    Err(err) => everywhere_error.set(Some(err.user_message())),
+                }
+            });
+        }
+    };
+
     let on_sign_out = {
         let navigate = navigate.clone();
         move |_| {
@@ -628,16 +718,7 @@ pub fn AppShell(children: Children) -> impl IntoView {
             // A token is revoked on the server first, so a copy of it stops working too (ADR 0111).
             // The page waits for that at most a few seconds: a request still running when the tab
             // goes away can be cancelled. Without an answer it signs out here all the same.
-            let client = ctx.session.get_untracked().and_then(|active| {
-                let bearer = matches!(
-                    &active.connection,
-                    ConnectionMode::Live(session) if matches!(session.auth, Some(Auth::BearerToken(_)))
-                );
-                bearer
-                    .then(|| live_client_for(&active.connection, "Sign out").ok())
-                    .flatten()
-            });
-            match client {
+            match bearer_client() {
                 Some(client) => {
                     let answered = finish.clone();
                     spawn_local(async move {
@@ -723,6 +804,20 @@ pub fn AppShell(children: Children) -> impl IntoView {
                                 >
                                     {move || tr("shell.sign_out", "Sign out")}
                                 </button>
+                                <Show when=has_token>
+                                    <button
+                                        type="button"
+                                        data-target="sign-out-everywhere"
+                                        class="tc-btn tc-btn-ghost tc-btn-sm"
+                                        disabled=move || everywhere_busy.get()
+                                        on:click=move |_| {
+                                            everywhere_error.set(None);
+                                            confirm_everywhere.set(true);
+                                        }
+                                    >
+                                        {move || tr("shell.sign_out_everywhere", "Sign out everywhere")}
+                                    </button>
+                                </Show>
                                 <InterfaceLanguagePicker />
                             }.into_any(),
                             None => view! {
@@ -752,6 +847,43 @@ pub fn AppShell(children: Children) -> impl IntoView {
                         }}
                     </div>
                 </header>
+                <Show when=move || confirm_everywhere.get()>
+                    <div class="tc-toolbar tc-mb-sm" role="alert" data-target="sign-out-everywhere-confirm">
+                        <span>{move || tr(
+                            "shell.sign_out_everywhere_confirm",
+                            "Sign out on every device and browser where you are signed in now, this one included? \
+                             To go on working somewhere, sign in there again.",
+                        )}</span>
+                        <button
+                            type="button"
+                            class="tc-btn tc-btn-primary tc-btn-sm"
+                            data-target="sign-out-everywhere-yes"
+                            disabled=move || everywhere_busy.get()
+                            on:click=on_sign_out_everywhere.clone()
+                        >
+                            {move || tr("shell.sign_out_everywhere", "Sign out everywhere")}
+                        </button>
+                        <button
+                            type="button"
+                            class="tc-btn tc-btn-sm"
+                            disabled=move || everywhere_busy.get()
+                            on:click=move |_| {
+                                everywhere_error.set(None);
+                                confirm_everywhere.set(false);
+                            }
+                        >
+                            {move || tr("shell.cancel", "Cancel")}
+                        </button>
+                        {move || everywhere_error.get().map(|msg| view! {
+                            <span class="tc-text-error" data-target="sign-out-everywhere-error">
+                                {format!("{} {msg}", tr(
+                                    "shell.sign_out_everywhere_failed",
+                                    "Could not confirm signing out everywhere:",
+                                ))}
+                            </span>
+                        })}
+                    </div>
+                </Show>
 
                 <nav class="tc-tabbar" aria-label="Workspace tabs" data-target="workspace-tabbar">
                     <button

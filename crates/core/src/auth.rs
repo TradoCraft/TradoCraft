@@ -1046,11 +1046,12 @@ async fn token_user(
     token: &str,
 ) -> Result<(UserRow, Claims, Option<String>), AppError> {
     let verified = verifier.verify(token).await?;
-    if crate::staff_session::is_revoked(&state.db, token).await? {
-        return Err(AppError::Unauthorized);
-    }
     let decision = decide(state, &verified.provider, &verified.claims).await?;
     let user = decision.user.ok_or(AppError::Unauthorized)?;
+    // Signed out, by itself or everywhere (ADRs 0111 and 0117).
+    if crate::staff_session::token_ended(&state.db, user.id, token).await? {
+        return Err(AppError::Unauthorized);
+    }
     let binding = decision.bind.then_some(decision.subject);
     Ok((user, verified.claims, binding))
 }

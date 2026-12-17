@@ -13063,6 +13063,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'You are signed out, but this device could not forget the sign-in. It may come back the next time the app starts.';
 
   @override
+  String get signOutEverywhere => 'Sign out everywhere';
+
+  @override
+  String get signOutEverywhereBody =>
+      'Sign out on every device and browser where you are signed in now, this one included? To go on working somewhere, sign in there again.';
+
+  @override
+  String signOutEverywhereFailed(String error) {
+    return 'Could not confirm signing out everywhere: $error';
+  }
+
+  @override
   String get baselineItemChangedElsewhere =>
       'Someone else changed this item meanwhile. Close this window to see their change, then make yours again.';
 

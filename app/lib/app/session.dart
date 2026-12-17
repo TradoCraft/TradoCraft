@@ -98,10 +98,19 @@ final initialSessionProvider = Provider<Session>((ref) => Session.signedOut);
 
 class SessionNotifier extends Notifier<Session> {
   @override
-  Session build() => ref.read(initialSessionProvider);
+  Session build() {
+    _signIn = Object();
+    return ref.read(initialSessionProvider);
+  }
+
+  /// Stands for the current sign-in: a new one on every sign-in and sign-out, kept when the
+  /// company is pinned. A sign-out that waits for the server passes it as `only`.
+  Object get signInMark => _signIn;
+  Object _signIn = Object();
 
   Future<void> signIn(Session s) async {
     clearProductThumbCache();
+    _signIn = Object();
     state = s;
     await SessionStore.save(s, ref.read(kvStoreProvider));
   }
@@ -125,10 +134,12 @@ class SessionNotifier extends Notifier<Session> {
   /// platform's secure store: the user is signed out for now, but the next start would sign them
   /// in again, so the caller should say so.
   ///
-  /// With [only], nothing happens unless that is still the session: a sign-out that waited for
-  /// the server must not end the session of an environment the user switched to meanwhile.
-  Future<void> signOut({Session? only}) async {
-    if (only != null && !identical(state, only)) return;
+  /// With [only] (a [signInMark]), nothing happens unless that is still the sign-in: a sign-out
+  /// that waited for the server must not end a sign-in made meanwhile, to another environment or
+  /// again to this one. Pinning the company meanwhile keeps the sign-in.
+  Future<void> signOut({Object? only}) async {
+    if (only != null && !identical(only, _signIn)) return;
+    _signIn = Object();
     clearProductThumbCache();
     ShortcutBindings.setOverrides(const {});
     state = Session(serverUrl: state.serverUrl);

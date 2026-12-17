@@ -13154,6 +13154,18 @@ class AppLocalizationsFr extends AppLocalizations {
       'Vous êtes déconnecté, mais cet appareil n\'a pas pu oublier la connexion. Elle peut revenir au prochain démarrage de l\'application.';
 
   @override
+  String get signOutEverywhere => 'Se déconnecter partout';
+
+  @override
+  String get signOutEverywhereBody =>
+      'Se déconnecter sur chaque appareil et navigateur où vous êtes connecté maintenant, celui-ci compris ? Pour continuer à travailler quelque part, reconnectez-vous là-bas.';
+
+  @override
+  String signOutEverywhereFailed(String error) {
+    return 'Impossible de confirmer la déconnexion partout : $error';
+  }
+
+  @override
   String get baselineItemChangedElsewhere =>
       'Quelqu\'un d\'autre a modifié cet élément entre-temps. Fermez cette fenêtre pour voir sa modification, puis refaites la vôtre.';
 

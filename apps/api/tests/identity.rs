@@ -1787,3 +1787,200 @@ async fn signing_out_works_whatever_the_memberships_and_a_fractional_expiry(db: 
         "recorded under a company still active"
     );
 }
+
+/// Claims of the seed viewer, issued `ago` seconds ago (or later, for a negative `ago`).
+fn viewer_issued(idp: &MockIdp, ago: i64, device: &str) -> Value {
+    let mut c = user_claims(idp, "staff", "viewer-sub", "viewer@example.com");
+    c["iat"] = json!(chrono::Utc::now().timestamp() - ago);
+    c["jti"] = json!(device);
+    c
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn signing_out_everywhere_ends_every_token_issued_until_then(db: PgPool) {
+    let provider = MockIdp::start("all", "key", 0).await;
+    let (app, _) = oidc_app(
+        db.clone(),
+        settings(),
+        Some(ProviderConfig::from_env(&provider.issuer, "staff")),
+    )
+    .await;
+    let laptop = provider.token("key", 0, &viewer_issued(&provider, 60, "laptop"));
+    let phone = provider.token("key", 0, &viewer_issued(&provider, 30, "phone"));
+    let tablet = provider.token("key", 0, &viewer_issued(&provider, 20, "tablet"));
+    for t in [&laptop, &phone, &tablet] {
+        assert_eq!(me(&app, t).await.0, StatusCode::OK);
+    }
+    // A watch whose clock runs ahead: its token says it was issued after the sign-out below.
+    let watch = provider.token("key", 0, &viewer_issued(&provider, -30, "watch"));
+    assert_eq!(me(&app, &watch).await.0, StatusCode::OK);
+    // The tablet and the watch were signed out on their own before.
+    for t in [&tablet, &watch] {
+        let (status, _) = bcall(&app, Some(t), Method::DELETE, "/api/v1/me/session", None).await;
+        assert_eq!(status, StatusCode::NO_CONTENT);
+    }
+
+    let everywhere = |token: String| {
+        let app = app.clone();
+        async move {
+            bcall(
+                &app,
+                Some(&token),
+                Method::DELETE,
+                "/api/v1/me/sessions",
+                None,
+            )
+            .await
+            .0
+        }
+    };
+    assert_eq!(everywhere(phone.clone()).await, StatusCode::NO_CONTENT);
+    assert_eq!(me(&app, &phone).await.0, StatusCode::UNAUTHORIZED);
+    assert_eq!(
+        me(&app, &laptop).await.0,
+        StatusCode::UNAUTHORIZED,
+        "another device is signed out too"
+    );
+    assert_eq!(everywhere(laptop).await, StatusCode::UNAUTHORIZED);
+    assert_eq!(
+        me(&app, &watch).await.0,
+        StatusCode::UNAUTHORIZED,
+        "a token signed out on its own stays signed out, whatever it says about its issue time"
+    );
+
+    // A sign-in after it works; a token that does not say when it was issued does not.
+    let later = provider.token("key", 0, &viewer_issued(&provider, -2, "new"));
+    assert_eq!(me(&app, &later).await.0, StatusCode::OK);
+    let mut undated = user_claims(&provider, "staff", "viewer-sub", "viewer@example.com");
+    undated["jti"] = json!("undated");
+    let undated = provider.token("key", 0, &undated);
+    assert_eq!(me(&app, &undated).await.0, StatusCode::UNAUTHORIZED);
+
+    // Other people are not affected.
+    let other = user_claims(&provider, "staff", "admin-sub", "admin@example.com");
+    assert_eq!(
+        me(&app, &provider.token("key", 0, &other)).await.0,
+        StatusCode::OK
+    );
+
+    let kept: i64 = sqlx::query_scalar("SELECT count(*) FROM core.revoked_tokens")
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert_eq!(
+        kept, 2,
+        "entries of tokens signed out on their own are kept until they expire"
+    );
+    let logged: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM audit.events e JOIN core.users u ON u.id = e.user_id
+          WHERE e.action = 'sign_out_everywhere' AND e.entity_id = u.id
+            AND u.email = 'viewer@example.com'",
+    )
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!(logged, 1);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn signing_out_everywhere_with_development_sign_in_has_nothing_to_end(db: PgPool) {
+    let app = common::setup(db.clone()).await;
+    let (status, _) = call(
+        &app,
+        "admin@example.com",
+        Method::DELETE,
+        "/api/v1/me/sessions",
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let set: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM core.users WHERE tokens_valid_after IS NOT NULL")
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert_eq!(set, 0);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn signing_out_everywhere_ends_an_open_event_stream(db: PgPool) {
+    let provider = MockIdp::start("live", "key", 0).await;
+    let (app, state) = oidc_app(
+        db.clone(),
+        settings(),
+        Some(ProviderConfig::from_env(&provider.issuer, "staff")),
+    )
+    .await;
+    let laptop = provider.token("key", 0, &viewer_issued(&provider, 60, "laptop"));
+    let phone = provider.token("key", 0, &viewer_issued(&provider, 30, "phone"));
+    let (company_id, user_id): (uuid::Uuid, uuid::Uuid) = sqlx::query_as(
+        "SELECT uc.company_id, u.id FROM core.user_companies uc JOIN core.users u ON u.id = uc.user_id
+          WHERE u.email = 'viewer@example.com' AND uc.active
+          ORDER BY uc.is_default DESC, uc.company_id LIMIT 1",
+    )
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    let record_id = uuid::Uuid::now_v7();
+    let publish = || {
+        state
+            .live_events
+            .publish(tradocraft_core::live_events::RecordEvent {
+                company_id,
+                shared: false,
+                entity_type: "customer".into(),
+                record_id,
+                version: 1,
+                changed_by_id: user_id,
+                changed_by_name: "Someone".into(),
+                kind: "updated".into(),
+                summary: None,
+                at: chrono::Utc::now(),
+            })
+    };
+    // Next change frame, skipping keep-alives; None once the stream has ended.
+    async fn next_event(body: &mut Body) -> Option<String> {
+        loop {
+            let frame = tokio::time::timeout(Duration::from_secs(3), body.frame())
+                .await
+                .expect("the stream answers in time")?
+                .expect("valid frame");
+            if let Ok(data) = frame.into_data() {
+                let text = String::from_utf8(data.to_vec()).unwrap();
+                if text.contains("record_changed") {
+                    return Some(text);
+                }
+            }
+        }
+    }
+    let req = Request::builder()
+        .uri(format!(
+            "/api/v1/events/records?entity_type=customer&record_id={record_id}"
+        ))
+        .header("authorization", format!("Bearer {laptop}"))
+        .body(Body::empty())
+        .unwrap();
+    let res = app.clone().oneshot(req).await.unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let mut live = res.into_body();
+    // Let the stream subscribe before the first change.
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    publish();
+    assert!(next_event(&mut live).await.is_some());
+
+    let (status, _) = bcall(
+        &app,
+        Some(&phone),
+        Method::DELETE,
+        "/api/v1/me/sessions",
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    publish();
+    assert_eq!(
+        next_event(&mut live).await,
+        None,
+        "the laptop's stream ends with its token"
+    );
+}

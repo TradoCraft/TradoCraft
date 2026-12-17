@@ -41,9 +41,17 @@ Future<ProviderContainer> _pump(
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: Consumer(
-            builder: (context, ref, _) => TextButton(
-              onPressed: () => signOutAndWarn(context, ref),
-              child: const Text('out'),
+            builder: (context, ref, _) => Column(
+              children: [
+                TextButton(
+                  onPressed: () => signOutAndWarn(context, ref),
+                  child: const Text('out'),
+                ),
+                TextButton(
+                  onPressed: () => signOutEverywhereAndWarn(context, ref),
+                  child: const Text('everywhere'),
+                ),
+              ],
             ),
           ),
         ),
@@ -113,6 +121,50 @@ void main() {
     },
   );
 
+  testWidgets(
+    'signing in again with the same token while the server answers keeps that sign-in',
+    (tester) async {
+      final answer = Completer<Object?>();
+      final http = FakeHttp({
+        'DELETE /api/v1/me/session': (_) => answer.future,
+      });
+      final c = await _pump(tester, http, _withToken);
+      await tester.tap(find.text('out'));
+      await tester.pump();
+      // A new session object with the very same server and token.
+      await c
+          .read(sessionProvider.notifier)
+          .signIn(
+            Session(serverUrl: 'http://test', accessToken: 'staff-token'),
+          );
+      answer.complete(null);
+      await tester.pumpAndSettle();
+      expect(c.read(sessionProvider).isSignedIn, isTrue);
+    },
+  );
+
+  testWidgets(
+    'pinning the company while the server answers still signs this sign-in out',
+    (tester) async {
+      final answer = Completer<Object?>();
+      final http = FakeHttp({
+        'DELETE /api/v1/me/sessions': (_) => answer.future,
+      });
+      final c = await _pump(tester, http, _withToken);
+      await tester.tap(find.text('everywhere'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('sign-out-everywhere-confirm')),
+      );
+      await tester.pump();
+      await c.read(sessionProvider.notifier).pinCompany('company-1');
+      expect(c.read(sessionProvider).companyId, 'company-1');
+      answer.complete(null);
+      await tester.pumpAndSettle();
+      expect(c.read(sessionProvider).isSignedIn, isFalse);
+    },
+  );
+
   testWidgets('signing out works when the server cannot revoke the token', (
     tester,
   ) async {
@@ -134,5 +186,45 @@ void main() {
     await tester.pumpAndSettle();
     expect(http.requests, isEmpty);
     expect(c.read(sessionProvider).isSignedIn, isFalse);
+  });
+
+  testWidgets('signing out everywhere asks first and then ends every token', (
+    tester,
+  ) async {
+    final answer = Completer<Object?>();
+    final http = FakeHttp({'DELETE /api/v1/me/sessions': (_) => answer.future});
+    final c = await _pump(tester, http, _withToken);
+    await tester.tap(find.text('everywhere'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(http.requests, isEmpty, reason: 'cancelled: nothing is sent');
+
+    await tester.tap(find.text('everywhere'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sign-out-everywhere-confirm')));
+    await tester.pumpAndSettle();
+    expect(http.requests, ['DELETE /api/v1/me/sessions']);
+    expect(c.read(sessionProvider).isSignedIn, isTrue);
+    answer.complete(null);
+    await tester.pumpAndSettle();
+    expect(c.read(sessionProvider).isSignedIn, isFalse);
+  });
+
+  testWidgets('when the server cannot sign out everywhere, this device stays '
+      'signed in and is told', (tester) async {
+    final http = FakeHttp({
+      'DELETE /api/v1/me/sessions': (_) => const FakeStatus(503, {
+        'error': 'unavailable',
+        'message': 'Try again later.',
+      }),
+    });
+    final c = await _pump(tester, http, _withToken);
+    await tester.tap(find.text('everywhere'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sign-out-everywhere-confirm')));
+    await tester.pumpAndSettle();
+    expect(c.read(sessionProvider).isSignedIn, isTrue);
+    expect(find.textContaining('Could not confirm'), findsOneWidget);
   });
 }

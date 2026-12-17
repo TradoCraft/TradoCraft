@@ -245,6 +245,14 @@ abstract class CoreClient {
   @DELETE('/api/v1/me/session')
   Future<void> signOut();
 
+  /// Signs out everywhere: every token of this person issued until now stops working, on every.
+  /// device, this one included. Tokens issued afterwards work. Like signing out, it needs only a.
+  /// valid token, whatever the company memberships and roles. It does not end the person's session.
+  /// at the identity provider: a device still signed in there can get a new token.
+  /// With development sign-in there are no tokens, so there is nothing to end.
+  @DELETE('/api/v1/me/sessions')
+  Future<void> signOutEverywhere();
+
   /// Describes this instance: the configured name and kind, plus the database it is connected to.
   @GET('/api/v1/meta/environment')
   Future<EnvironmentInfo> getEnvironment();
