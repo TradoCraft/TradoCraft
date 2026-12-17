@@ -14885,6 +14885,131 @@
         }
       }
     },
+    "/api/v1/imports/profiles/export": {
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "The chosen saved mappings as an import profile: one JSON document with the mappings in full\n(columns with their transforms and fixed values, row conditions, duplicate rule, matching) and\nthe definitions of exactly the custom fields their columns name (`cf_<key>`). It holds no ids,\nno company, no user and no rows, so it can be kept with a project's files and imported into\nanother installation or company. A column that names a custom field without a definition is\nlisted under `warnings`. The answer is indented JSON, offered as a download. Needs\n`imports.admin`, and for the definitions `custom_fields.admin` or the read permission of their\nentity. A mapping of another company is a 404.",
+        "operationId": "export_import_profile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileExportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportProfile"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports/profiles/import": {
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Imports a profile into the caller's company, or with `dry_run` reports what an import would\ndo (the actions `would_create` and `would_replace`). All or nothing: when a custom field or a\nmapping has the action `conflict`, nothing is stored, `applied` is false and the report says\nwhy. A missing custom field is created; an existing one is never altered (another kind, or an\ninactive field that a mapping uses, is a conflict; other differences are noted). A mapping is\nchecked as when it is saved here; one that is stored already and differs is replaced, skipped\nor a conflict, as `on_existing_mapping` says. Needs `imports.admin`, and `custom_fields.admin`\nwhen a custom field would be created (for a dry run too). A document that is not a profile, or\none of a newer version, is refused with 422.",
+        "operationId": "import_import_profile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileImportReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The profile is larger than 8 MiB"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/inventory/adjustments": {
       "post": {
         "tags": [
@@ -49236,6 +49361,61 @@
           }
         }
       },
+      "ImportProfile": {
+        "type": "object",
+        "description": "An import profile: the mappings of a migration and the custom fields they use.",
+        "required": [
+          "format",
+          "version",
+          "name"
+        ],
+        "properties": {
+          "custom_fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProfileCustomField"
+            },
+            "description": "The definitions of the custom fields the mappings use (`cf_<key>`)."
+          },
+          "exported_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the profile was exported."
+          },
+          "format": {
+            "type": "string",
+            "description": "Always `tradocraft-import-profile`."
+          },
+          "mappings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PackMapping"
+            },
+            "description": "The saved mappings, each stated in full: columns with their transforms and fixed values,\nrow conditions, the duplicate rule and how rows are matched."
+          },
+          "name": {
+            "type": "string",
+            "description": "What the profile is called, e.g. the name of the migration."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The version of the format; this server writes and reads 1.",
+            "minimum": 0
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What the export noticed, e.g. a mapping that uses a custom field that is not defined.\nInformative: an import ignores it."
+          }
+        },
+        "additionalProperties": false
+      },
       "ImportReport": {
         "type": "object",
         "description": "Outcome of an import (or of its dry run). `errors` is empty on success; with errors nothing was\nwritten and the counts are 0.",
@@ -53527,6 +53707,15 @@
           "error",
           "first",
           "last"
+        ]
+      },
+      "OnExistingMapping": {
+        "type": "string",
+        "description": "What happens to existing mappings of the same entity and name that differ from the profile's.",
+        "enum": [
+          "replace",
+          "skip",
+          "error"
         ]
       },
       "Operator": {
@@ -59542,6 +59731,186 @@
           }
         }
       },
+      "ProfileCustomField": {
+        "type": "object",
+        "description": "A custom-field definition in a profile: the body that creates a definition\n(`CustomFieldDefinitionInput`), with unknown keys refused.",
+        "required": [
+          "entity",
+          "key",
+          "labels",
+          "kind"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "entity": {
+            "$ref": "#/components/schemas/CustomFieldEntity"
+          },
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CustomFieldKind"
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProfileOption"
+            }
+          },
+          "sort_order": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProfileExportRequest": {
+        "type": "object",
+        "description": "The body of an export of a profile.",
+        "required": [
+          "mapping_ids"
+        ],
+        "properties": {
+          "mapping_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The saved mappings to put in the profile: 1 to 100, of any entities."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What the profile is called; `Import profile` when absent."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProfileFieldAction": {
+        "type": "string",
+        "description": "What an import did, or would do, with one custom field.",
+        "enum": [
+          "created",
+          "unchanged",
+          "conflict",
+          "would_create"
+        ]
+      },
+      "ProfileFieldReport": {
+        "type": "object",
+        "description": "One custom field of a profile in the report of an import.",
+        "required": [
+          "entity",
+          "key",
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/ProfileFieldAction"
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why there is a conflict, or what differs from the definition that was kept."
+          },
+          "entity": {
+            "$ref": "#/components/schemas/CustomFieldEntity"
+          },
+          "key": {
+            "type": "string"
+          }
+        }
+      },
+      "ProfileImportReport": {
+        "type": "object",
+        "description": "The report of an import of a profile, or of its dry run.",
+        "required": [
+          "name",
+          "dry_run",
+          "applied",
+          "conflicts",
+          "custom_fields",
+          "mappings",
+          "warnings"
+        ],
+        "properties": {
+          "applied": {
+            "type": "boolean",
+            "description": "Whether the profile was stored. False for a dry run and whenever `conflicts` is not 0:\nthen nothing was stored at all."
+          },
+          "conflicts": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many custom fields and mappings have the action `conflict`.",
+            "minimum": 0
+          },
+          "custom_fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProfileFieldReport"
+            }
+          },
+          "dry_run": {
+            "type": "boolean"
+          },
+          "mappings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProfileMappingReport"
+            }
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the profile."
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What does not stop the import but is worth reading, e.g. options of a choice that the\nexisting definition lacks."
+          }
+        }
+      },
+      "ProfileImportRequest": {
+        "type": "object",
+        "description": "The body of an import of a profile.",
+        "required": [
+          "profile",
+          "dry_run"
+        ],
+        "properties": {
+          "dry_run": {
+            "type": "boolean",
+            "description": "Check the profile and report what an import would do, without storing anything."
+          },
+          "on_existing_mapping": {
+            "$ref": "#/components/schemas/OnExistingMapping",
+            "description": "What to do with a stored mapping of the same entity and name that differs; `error` when\nabsent."
+          },
+          "profile": {
+            "type": "object",
+            "description": "The profile as it was exported (`ImportProfile`). It is taken as a plain JSON object:\nthe server reads its format and version before its shape, so a profile of a newer version\nis refused by name."
+          }
+        },
+        "additionalProperties": false
+      },
       "ProfileInput": {
         "type": "object",
         "description": "What a customer may change about themselves: how they want to be addressed.",
@@ -59566,6 +59935,74 @@
             "description": "mr | ms | none"
           }
         }
+      },
+      "ProfileMappingAction": {
+        "type": "string",
+        "description": "What an import did, or would do, with one mapping.",
+        "enum": [
+          "created",
+          "replaced",
+          "skipped",
+          "unchanged",
+          "conflict",
+          "would_create",
+          "would_replace"
+        ]
+      },
+      "ProfileMappingReport": {
+        "type": "object",
+        "description": "One mapping of a profile in the report of an import.",
+        "required": [
+          "entity",
+          "name",
+          "action",
+          "exists",
+          "problems"
+        ],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/ProfileMappingAction"
+          },
+          "entity": {
+            "type": "string"
+          },
+          "exists": {
+            "type": "boolean",
+            "description": "A mapping with this entity and name is stored in the company."
+          },
+          "name": {
+            "type": "string"
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Why the mapping cannot be imported; empty unless `action` is `conflict`."
+          }
+        }
+      },
+      "ProfileOption": {
+        "type": "object",
+        "description": "One option of a `choice` field in a profile: [`ChoiceOption`], with unknown keys refused.",
+        "required": [
+          "value"
+        ],
+        "properties": {
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       },
       "ProofreadingInput": {
         "type": "object",
