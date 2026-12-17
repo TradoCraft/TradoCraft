@@ -9,6 +9,7 @@ mod dart_editor;
 pub mod document_templates;
 pub mod identity;
 mod import_price_books;
+mod import_profiles;
 mod import_scripts;
 mod import_transforms;
 pub mod imports;
