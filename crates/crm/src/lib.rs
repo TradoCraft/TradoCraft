@@ -56,6 +56,31 @@ pub struct Customer {
     pub country_code: String,
     pub language: String,
     pub active: bool,
+    // The general fields are not marked required in the schema (like `version`), so that clients
+    // built before them keep reading customers.
+    /// Delivery address, when it differs from the main address. All four empty or null: deliveries
+    /// go to the main address. When any is set, `delivery_country_code` is set too.
+    #[schema(required = false)]
+    pub delivery_street: String,
+    #[schema(required = false)]
+    pub delivery_postal_code: String,
+    #[schema(required = false)]
+    pub delivery_city: String,
+    #[schema(required = false)]
+    pub delivery_country_code: Option<String>,
+    /// A blocked customer gets no new quotations or orders (existing documents, invoicing and the
+    /// portal are not affected). Not the same as inactive. Applies in every company (ADR 0120).
+    #[schema(required = false)]
+    pub blocked: bool,
+    /// Why the customer is blocked; empty when not blocked.
+    #[schema(required = false)]
+    pub blocked_reason: String,
+    #[schema(required = false)]
+    pub website: String,
+    #[schema(required = false)]
+    pub mobile: String,
+    #[schema(required = false)]
+    pub fax: String,
     // Commercial terms in the active company (null if the customer has none there).
     pub price_zone_id: Option<Uuid>,
     pub price_zone_code: Option<String>,
@@ -88,6 +113,43 @@ pub struct CustomerInput {
     pub language: String,
     #[serde(default = "default_true")]
     pub active: bool,
+    /// Delivery address when it differs from the main address (all empty: same as the main one).
+    /// Left out, the stored value is kept (on create: empty). Setting any of the four needs
+    /// `delivery_country_code`. An empty string clears.
+    #[serde(default)]
+    #[schema(required = false)]
+    pub delivery_street: Option<String>,
+    #[serde(default)]
+    #[schema(required = false)]
+    pub delivery_postal_code: Option<String>,
+    #[serde(default)]
+    #[schema(required = false)]
+    pub delivery_city: Option<String>,
+    /// Two-letter country code, or an empty string to clear. Left out: the stored value is kept.
+    #[serde(default)]
+    #[schema(required = false)]
+    pub delivery_country_code: Option<String>,
+    /// Blocks new quotations and orders. Left out: the stored value is kept (on create: false).
+    #[serde(default)]
+    #[schema(required = false)]
+    pub blocked: Option<bool>,
+    /// Why the customer is blocked (at most 500 characters). Cleared when the customer is not
+    /// blocked. Left out: the stored value is kept.
+    #[serde(default)]
+    #[schema(required = false)]
+    pub blocked_reason: Option<String>,
+    /// At most 200 characters, no scheme required. Left out: the stored value is kept.
+    #[serde(default)]
+    #[schema(required = false)]
+    pub website: Option<String>,
+    /// At most 50 characters. Left out: the stored value is kept.
+    #[serde(default)]
+    #[schema(required = false)]
+    pub mobile: Option<String>,
+    /// At most 50 characters. Left out: the stored value is kept.
+    #[serde(default)]
+    #[schema(required = false)]
+    pub fax: Option<String>,
     pub price_zone_id: Uuid,
     #[serde(default)]
     #[schema(value_type = String, example = "0")]
@@ -113,7 +175,133 @@ fn default_payment_terms() -> i32 {
     30
 }
 
+/// The longest values of the general customer fields, in characters.
+const MAX_DELIVERY_STREET: usize = 200;
+const MAX_DELIVERY_POSTAL_CODE: usize = 30;
+const MAX_DELIVERY_CITY: usize = 100;
+const MAX_BLOCKED_REASON: usize = 500;
+const MAX_WEBSITE: usize = 200;
+const MAX_PHONE_LIKE: usize = 50;
+
+impl Customer {
+    /// Whether the customer has a delivery address of its own.
+    pub fn has_delivery_address(&self) -> bool {
+        !self.delivery_street.is_empty()
+            || !self.delivery_postal_code.is_empty()
+            || !self.delivery_city.is_empty()
+            || self.delivery_country_code.is_some()
+    }
+
+    /// The general fields as stored, for comparing with an input.
+    pub(crate) fn general(&self) -> GeneralFields {
+        GeneralFields {
+            delivery_street: self.delivery_street.clone(),
+            delivery_postal_code: self.delivery_postal_code.clone(),
+            delivery_city: self.delivery_city.clone(),
+            delivery_country_code: self.delivery_country_code.clone(),
+            blocked: self.blocked,
+            blocked_reason: self.blocked_reason.clone(),
+            website: self.website.clone(),
+            mobile: self.mobile.clone(),
+            fax: self.fax.clone(),
+        }
+    }
+
+    /// Where goods go: the delivery address when there is one, else the main address.
+    /// Street, postal code, city and country code.
+    pub fn shipping_address(&self) -> (&str, &str, &str, &str) {
+        match (&self.delivery_country_code, self.has_delivery_address()) {
+            (Some(country), true) => (
+                &self.delivery_street,
+                &self.delivery_postal_code,
+                &self.delivery_city,
+                country,
+            ),
+            _ => (
+                &self.street,
+                &self.postal_code,
+                &self.city,
+                &self.country_code,
+            ),
+        }
+    }
+}
+
+/// The general fields of a customer with every default resolved (see
+/// [`CustomerInput::resolve_general`]); what is written to the row.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct GeneralFields {
+    pub delivery_street: String,
+    pub delivery_postal_code: String,
+    pub delivery_city: String,
+    pub delivery_country_code: Option<String>,
+    pub blocked: bool,
+    pub blocked_reason: String,
+    pub website: String,
+    pub mobile: String,
+    pub fax: String,
+}
+
 impl CustomerInput {
+    /// Fills the general fields that were left out (`None`) from the stored customer, or with
+    /// empty values for a new one, and trims and normalises the rest. Afterwards every general
+    /// field is `Some`, so a whole-record save from a client that does not know them keeps them.
+    pub(crate) fn resolve_general(&mut self, current: Option<&Customer>) {
+        fn text(given: &mut Option<String>, stored: Option<&str>) {
+            *given = Some(match given.take() {
+                Some(v) => v.trim().to_string(),
+                None => stored.unwrap_or_default().to_string(),
+            });
+        }
+        text(
+            &mut self.delivery_street,
+            current.map(|c| c.delivery_street.as_str()),
+        );
+        text(
+            &mut self.delivery_postal_code,
+            current.map(|c| c.delivery_postal_code.as_str()),
+        );
+        text(
+            &mut self.delivery_city,
+            current.map(|c| c.delivery_city.as_str()),
+        );
+        text(&mut self.website, current.map(|c| c.website.as_str()));
+        text(&mut self.mobile, current.map(|c| c.mobile.as_str()));
+        text(&mut self.fax, current.map(|c| c.fax.as_str()));
+        text(
+            &mut self.delivery_country_code,
+            current.and_then(|c| c.delivery_country_code.as_deref()),
+        );
+        self.delivery_country_code = self.delivery_country_code.take().map(|c| c.to_uppercase());
+        let blocked = self
+            .blocked
+            .unwrap_or_else(|| current.is_some_and(|c| c.blocked));
+        self.blocked = Some(blocked);
+        text(
+            &mut self.blocked_reason,
+            current.map(|c| c.blocked_reason.as_str()),
+        );
+        if !blocked {
+            self.blocked_reason = Some(String::new());
+        }
+    }
+
+    /// The general fields as they are stored. Call [`Self::resolve_general`] first.
+    pub(crate) fn general(&self) -> GeneralFields {
+        let s = |v: &Option<String>| v.clone().unwrap_or_default();
+        GeneralFields {
+            delivery_street: s(&self.delivery_street),
+            delivery_postal_code: s(&self.delivery_postal_code),
+            delivery_city: s(&self.delivery_city),
+            delivery_country_code: self.delivery_country_code.clone().filter(|c| !c.is_empty()),
+            blocked: self.blocked.unwrap_or(false),
+            blocked_reason: s(&self.blocked_reason),
+            website: s(&self.website),
+            mobile: s(&self.mobile),
+            fax: s(&self.fax),
+        }
+    }
+
     /// Every rule the input breaks, each as the message of a validation error.
     pub(crate) fn problems(&self) -> Vec<String> {
         let mut out = Vec::new();
@@ -142,6 +330,60 @@ impl CustomerInput {
         }
         if self.payment_terms_days < 0 {
             out.push("payment_terms_days cannot be negative".to_string());
+        }
+        out.extend(self.general_problems());
+        out
+    }
+
+    /// The rules of the general fields. Values left out count as empty.
+    fn general_problems(&self) -> Vec<String> {
+        let g = self.general();
+        let mut out = Vec::new();
+        let too_long = |value: &str, max: usize, name: &str, out: &mut Vec<String>| {
+            if value.chars().count() > max {
+                out.push(format!("{name} can have at most {max} characters"));
+            }
+        };
+        too_long(
+            &g.delivery_street,
+            MAX_DELIVERY_STREET,
+            "delivery_street",
+            &mut out,
+        );
+        too_long(
+            &g.delivery_postal_code,
+            MAX_DELIVERY_POSTAL_CODE,
+            "delivery_postal_code",
+            &mut out,
+        );
+        too_long(
+            &g.delivery_city,
+            MAX_DELIVERY_CITY,
+            "delivery_city",
+            &mut out,
+        );
+        too_long(
+            &g.blocked_reason,
+            MAX_BLOCKED_REASON,
+            "blocked_reason",
+            &mut out,
+        );
+        too_long(&g.website, MAX_WEBSITE, "website", &mut out);
+        too_long(&g.mobile, MAX_PHONE_LIKE, "mobile", &mut out);
+        too_long(&g.fax, MAX_PHONE_LIKE, "fax", &mut out);
+        let any_delivery = !g.delivery_street.is_empty()
+            || !g.delivery_postal_code.is_empty()
+            || !g.delivery_city.is_empty();
+        match &self.delivery_country_code {
+            Some(c) if !c.is_empty() => {
+                if tradocraft_core::filter::country_code(c).is_none() {
+                    out.push("delivery_country_code must be a 2-letter code".to_string());
+                }
+            }
+            _ if any_delivery => out.push(
+                "delivery_country_code is required when a delivery address is given".to_string(),
+            ),
+            _ => {}
         }
         out
     }
@@ -178,11 +420,13 @@ pub struct ListParams {
     /// Searches code, name, VAT number and city, ignoring case and accents ("Liege" finds "Liège").
     pub q: Option<String>,
     /// Sort order: `field` ascending or `-field` descending, comma-separated for several keys (at
-    /// most 3). Fields: code, name, vat_number, email, phone, city, country_code, active.
+    /// most 3). Fields: code, name, vat_number, email, phone, city, country_code, active, blocked.
     /// Default: name.
     pub sort: Option<String>,
     /// Only active (`true`) or inactive (`false`) customers.
     pub active: Option<bool>,
+    /// Only blocked (`true`) or not blocked (`false`) customers.
+    pub blocked: Option<bool>,
     /// Only customers in these countries: one two-letter code or a comma-separated list
     /// (`BE,NL`, at most 20), case-insensitive. Values combine with OR.
     pub country_code: Option<String>,
@@ -200,12 +444,16 @@ const CUSTOMER_SORT: &[(&str, &str)] = &[
     ("city", "c.city"),
     ("country_code", "c.country_code"),
     ("active", "c.active"),
+    ("blocked", "c.blocked"),
 ];
 
 pub(crate) const SELECT_CUSTOMER: &str = r#"
     SELECT c.id, c.version, c.code, c.name, c.vat_number, COALESCE(t.vat_regime, c.vat_regime) AS vat_regime,
            c.email, c.phone, c.street, c.postal_code, c.city,
            c.country_code::text AS country_code, c.language::text AS language, c.active,
+           c.delivery_street, c.delivery_postal_code, c.delivery_city,
+           c.delivery_country_code::text AS delivery_country_code,
+           c.blocked, c.blocked_reason, c.website, c.mobile, c.fax,
            t.price_zone_id, z.code AS price_zone_code, t.discount_percent, t.payment_terms_days
     FROM crm.customers c
     LEFT JOIN crm.customer_terms t ON t.customer_id = c.id AND t.company_id = $1
@@ -269,6 +517,9 @@ pub async fn get_customer_for_quoting<'e>(
             customer.code
         )));
     }
+    if customer.blocked {
+        return Err(blocked_error(&customer));
+    }
     match (
         customer.price_zone_id,
         customer.price_zone_code.clone(),
@@ -287,6 +538,16 @@ pub async fn get_customer_for_quoting<'e>(
     }
 }
 
+/// The refusal of a new document for a blocked customer, with the reason when there is one.
+pub fn blocked_error(customer: &Customer) -> AppError {
+    let reason = customer.blocked_reason.trim();
+    AppError::Validation(if reason.is_empty() {
+        format!("customer {} is blocked", customer.code)
+    } else {
+        format!("customer {} is blocked: {reason}", customer.code)
+    })
+}
+
 /// The parsed search pattern and country filter shared by the customer list and its groups.
 fn customer_filter_values(
     q: Option<&str>,
@@ -302,13 +563,14 @@ fn customer_filter_values(
 }
 
 /// The `WHERE` clause of the customer list (alias `c`). The arguments are the numbers of the
-/// parameters that carry the search pattern, the `active` flag and the country list.
-fn customer_where(q: usize, active: usize, countries: usize) -> String {
+/// parameters that carry the search pattern, the `active` flag, the country list and the `blocked` flag.
+fn customer_where(q: usize, active: usize, countries: usize, blocked: usize) -> String {
     let qp = format!("${q}");
     format!(
         "WHERE (${q}::text IS NULL OR {} OR {} OR {} OR {})
                   AND (${active}::boolean IS NULL OR c.active = ${active})
-                  AND (${countries}::text[] IS NULL OR c.country_code::text = ANY(${countries}))",
+                  AND (${countries}::text[] IS NULL OR c.country_code::text = ANY(${countries}))
+                  AND (${blocked}::boolean IS NULL OR c.blocked = ${blocked})",
         search::matches("c.code", &qp),
         search::matches("c.name", &qp),
         search::matches("c.vat_number", &qp),
@@ -317,18 +579,23 @@ fn customer_where(q: usize, active: usize, countries: usize) -> String {
 }
 
 /// API group keys of `GET /customers/groups` and the SQL (text) they stand for. Never NULL.
-const CUSTOMER_GROUPS: &[(&str, &str)] =
-    &[("active", "c.active"), ("country_code", "c.country_code")];
+const CUSTOMER_GROUPS: &[(&str, &str)] = &[
+    ("active", "c.active"),
+    ("blocked", "c.blocked"),
+    ("country_code", "c.country_code"),
+];
 
 #[derive(Debug, Deserialize, IntoParams)]
 pub struct GroupParams {
-    /// What to count by: `active` or `country_code`.
+    /// What to count by: `active`, `blocked` or `country_code`.
     #[param(required = true, nullable = false)]
     pub group_by: Option<String>,
     /// Same as the list.
     pub q: Option<String>,
     /// Same as the list.
     pub active: Option<bool>,
+    /// Same as the list.
+    pub blocked: Option<bool>,
     /// Same as the list.
     pub country_code: Option<String>,
 }
@@ -345,12 +612,13 @@ async fn customer_groups(
     let (pattern, countries) = customer_filter_values(p.q.as_deref(), p.country_code.as_deref())?;
     let sql = tradocraft_core::group::count_sql(
         expr,
-        &format!("crm.customers c {}", customer_where(1, 2, 3)),
+        &format!("crm.customers c {}", customer_where(1, 2, 3, 4)),
     );
     let rows: Vec<(String, i64)> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(&pattern)
         .bind(p.active)
         .bind(&countries)
+        .bind(p.blocked)
         .fetch_all(&state.db)
         .await?;
     Ok(Json(tradocraft_core::group::page(
@@ -368,7 +636,7 @@ async fn list_customers(
 ) -> AppResult<Json<CustomerPage>> {
     user.require(Permission::CustomersRead)?;
     let (pattern, countries) = customer_filter_values(p.q.as_deref(), p.country_code.as_deref())?;
-    let filter = customer_where(2, 5, 6);
+    let filter = customer_where(2, 5, 6, 7);
     let order =
         tradocraft_core::sort::order_by(p.sort.as_deref(), CUSTOMER_SORT, "c.id", "c.name")?;
     let items = sqlx::query_as(sqlx::AssertSqlSafe(format!(
@@ -380,16 +648,18 @@ async fn list_customers(
     .bind(p.offset.unwrap_or(0).max(0))
     .bind(p.active)
     .bind(&countries)
+    .bind(p.blocked)
     .fetch_all(&state.db)
     .await?;
-    // The count query has no company or paging binds: the filter uses $1, $2 and $3.
+    // The count query has no company or paging binds: the filter uses $1 to $4.
     let total = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
         "SELECT count(*) FROM crm.customers c {}",
-        customer_where(1, 2, 3)
+        customer_where(1, 2, 3, 4)
     )))
     .bind(&pattern)
     .bind(p.active)
     .bind(&countries)
+    .bind(p.blocked)
     .fetch_one(&state.db)
     .await?;
     Ok(Json(CustomerPage { items, total }))
@@ -534,10 +804,15 @@ pub(crate) async fn insert_customer(
     input: &CustomerInput,
     vat_regime: &str,
 ) -> AppResult<()> {
+    let g = input.general();
     sqlx::query(
         "INSERT INTO crm.customers (id, code, name, vat_number, email, phone, street, postal_code, city,
-                                    country_code, language, active, vat_regime)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
+                                    country_code, language, active, vat_regime,
+                                    delivery_street, delivery_postal_code, delivery_city,
+                                    delivery_country_code, blocked, blocked_reason, website,
+                                    mobile, fax)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
+                 $14, $15, $16, $17, $18, $19, $20, $21, $22)",
     )
     .bind(id)
     .bind(input.code.trim())
@@ -552,6 +827,15 @@ pub(crate) async fn insert_customer(
     .bind(input.language.to_lowercase())
     .bind(input.active)
     .bind(vat_regime)
+    .bind(&g.delivery_street)
+    .bind(&g.delivery_postal_code)
+    .bind(&g.delivery_city)
+    .bind(&g.delivery_country_code)
+    .bind(g.blocked)
+    .bind(&g.blocked_reason)
+    .bind(&g.website)
+    .bind(&g.mobile)
+    .bind(&g.fax)
     .execute(conn)
     .await?;
     Ok(())
@@ -565,10 +849,14 @@ pub(crate) async fn update_customer_row(
     input: &CustomerInput,
     global_regime: Option<&str>,
 ) -> AppResult<()> {
+    let g = input.general();
     let updated = sqlx::query(
         "UPDATE crm.customers SET code = $2, name = $3, vat_number = $4, email = $5, phone = $6, street = $7,
                 postal_code = $8, city = $9, country_code = $10, language = $11, active = $12,
-                vat_regime = COALESCE($13, vat_regime), updated_at = now()
+                vat_regime = COALESCE($13, vat_regime),
+                delivery_street = $14, delivery_postal_code = $15, delivery_city = $16,
+                delivery_country_code = $17, blocked = $18, blocked_reason = $19,
+                website = $20, mobile = $21, fax = $22, updated_at = now()
          WHERE id = $1",
     )
     .bind(id)
@@ -584,6 +872,15 @@ pub(crate) async fn update_customer_row(
     .bind(input.language.to_lowercase())
     .bind(input.active)
     .bind(global_regime)
+    .bind(&g.delivery_street)
+    .bind(&g.delivery_postal_code)
+    .bind(&g.delivery_city)
+    .bind(&g.delivery_country_code)
+    .bind(g.blocked)
+    .bind(&g.blocked_reason)
+    .bind(&g.website)
+    .bind(&g.mobile)
+    .bind(&g.fax)
     .execute(&mut *conn)
     .await?;
     if updated.rows_affected() == 0 {
@@ -609,9 +906,10 @@ pub(crate) async fn update_customer_row(
 async fn create_customer(
     State(state): State<AppState>,
     user: CurrentUser,
-    Json(input): Json<CustomerInput>,
+    Json(mut input): Json<CustomerInput>,
 ) -> AppResult<(StatusCode, Json<Customer>)> {
     user.require(Permission::CustomersWrite)?;
+    input.resolve_general(None);
     input.validate()?;
     if let Some(m) = input.vat_problem(None) {
         return Err(AppError::Validation(m));
@@ -658,12 +956,14 @@ async fn update_customer(
     State(state): State<AppState>,
     user: CurrentUser,
     Path(id): Path<Uuid>,
-    Json(input): Json<CustomerInput>,
+    Json(mut input): Json<CustomerInput>,
 ) -> AppResult<Json<Customer>> {
     user.require(Permission::CustomersWrite)?;
-    input.validate()?;
     let mut tx = state.db.begin().await?;
     let before = get_customer_for_update(&mut tx, user.company_id, id).await?;
+    // Fields the client left out keep their stored value, so validate the merged record.
+    input.resolve_general(Some(&before));
+    input.validate()?;
     tradocraft_core::concurrency::check_version(
         input.expected_version,
         before.version,
@@ -684,6 +984,7 @@ async fn update_customer(
     .await?;
     upsert_terms(&mut tx, user.company_id, id, &input, &vat_regime).await?;
     // What changed, field by field, for the audit viewer (ADR 0059).
+    let general = input.general();
     let changes = audit::Changes::new()
         .field("code", before.code.as_str(), input.code.trim())
         .field("name", before.name.as_str(), input.name.trim())
@@ -705,6 +1006,35 @@ async fn update_customer(
             input.language.to_lowercase().as_str(),
         )
         .field("active", &before.active, &input.active)
+        .field(
+            "delivery_street",
+            before.delivery_street.as_str(),
+            general.delivery_street.as_str(),
+        )
+        .field(
+            "delivery_postal_code",
+            before.delivery_postal_code.as_str(),
+            general.delivery_postal_code.as_str(),
+        )
+        .field(
+            "delivery_city",
+            before.delivery_city.as_str(),
+            general.delivery_city.as_str(),
+        )
+        .field(
+            "delivery_country_code",
+            &before.delivery_country_code,
+            &general.delivery_country_code,
+        )
+        .field("blocked", &before.blocked, &general.blocked)
+        .field(
+            "blocked_reason",
+            before.blocked_reason.as_str(),
+            general.blocked_reason.as_str(),
+        )
+        .field("website", before.website.as_str(), general.website.as_str())
+        .field("mobile", before.mobile.as_str(), general.mobile.as_str())
+        .field("fax", before.fax.as_str(), general.fax.as_str())
         .field(
             "price_zone_id",
             &before.price_zone_id,

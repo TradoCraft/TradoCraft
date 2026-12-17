@@ -176,6 +176,7 @@ impl CustomerTab {
             discount_percent: parse_decimal("Discount %", &self.discount_percent, Decimal::ZERO)?,
             payment_terms_days: parse_i32("Payment terms (days)", &self.payment_terms_days, 30)?,
             expected_version: self.version,
+            ..UpdateCustomerRequest::default()
         })
     }
 }

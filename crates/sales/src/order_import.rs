@@ -232,19 +232,33 @@ impl Importable for OpenOrders {
                 );
                 return Ok(change);
             }
-            let customer: Option<(Uuid, String, Value)> = sqlx::query_as(
+            let customer: Option<(Uuid, String, Value, bool, String)> = sqlx::query_as(
                 "SELECT id, name, jsonb_build_object('code', code, 'vat_number', vat_number,
                     'street', street, 'postal_code', postal_code, 'city', city,
-                    'country_code', country_code, 'language', language)
+                    'country_code', country_code, 'language', language),
+                    blocked, blocked_reason
                  FROM crm.customers WHERE code = $1 AND active FOR SHARE",
             )
             .bind(&header.customer_code)
             .fetch_optional(&mut *conn)
             .await?;
-            let Some((customer_id, customer_name, snapshot)) = customer else {
+            let Some((customer_id, customer_name, snapshot, blocked, blocked_reason)) = customer
+            else {
                 cells.error(Some("customer_code"), "Use an active customer code.");
                 return Ok(change);
             };
+            if blocked {
+                let reason = blocked_reason.trim();
+                cells.error(
+                    Some("customer_code"),
+                    if reason.is_empty() {
+                        "The customer is blocked: no new orders.".to_string()
+                    } else {
+                        format!("The customer is blocked: no new orders ({reason}).")
+                    },
+                );
+                return Ok(change);
+            }
             // Only register a new group when this row has passed all remaining checks.
             change.first = true;
             Arc::new(Mutex::new(Group {

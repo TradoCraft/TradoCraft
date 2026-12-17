@@ -647,6 +647,11 @@ pub async fn convert_quotation(
             q.number
         )));
     }
+    // A blocked customer gets no new orders; the quotation stays as it is (ADR 0120).
+    let customer = tradocraft_crm::get_customer(&mut *conn, user.company_id, q.customer_id).await?;
+    if customer.blocked {
+        return Err(tradocraft_crm::blocked_error(&customer));
+    }
     match service::status_of(&q) {
         QuotationStatus::Sent => {
             sqlx::query(

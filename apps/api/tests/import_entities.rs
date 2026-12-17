@@ -1600,3 +1600,32 @@ async fn open_helpdesk_tickets_import_without_notifications_and_retry(db: PgPool
     .await;
     assert!(has_error(&changed, 2, "", "different values"), "{changed}");
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn open_sales_orders_of_a_blocked_customer_are_refused(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let file = "source_order_number,line_number,customer_code,order_date,currency,customer_reference,vat_regime,product_code,quantity,unit_price,vat_rate\n\
+                LEGACY-18,1,C0001,2026-12-01,EUR,PO-42,domestic,UNIT-100,2,12.34,21\n";
+    sqlx::query("UPDATE crm.customers SET blocked = true, blocked_reason = 'Credit stop' WHERE code = 'C0001'")
+        .execute(&db)
+        .await
+        .unwrap();
+    let job = run(&app, "open_sales_orders", file, Value::Null, true).await;
+    assert!(
+        has_error(
+            &job,
+            2,
+            "customer_code",
+            "blocked: no new orders (Credit stop)"
+        ),
+        "{job}"
+    );
+    sqlx::query(
+        "UPDATE crm.customers SET blocked = false, blocked_reason = '' WHERE code = 'C0001'",
+    )
+    .execute(&db)
+    .await
+    .unwrap();
+    let job = run(&app, "open_sales_orders", file, Value::Null, true).await;
+    assert_eq!(counts(&job), (1, 0, 0), "{job}");
+}

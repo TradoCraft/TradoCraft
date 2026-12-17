@@ -776,6 +776,8 @@ async fn create_note(
     .await?;
     let customer =
         tradocraft_crm::get_customer(&mut *tx, user.company_id, head.customer_id).await?;
+    // The delivery address of the customer when it has one, else the main address.
+    let (ship_street, ship_postal_code, ship_city, ship_country) = customer.shipping_address();
     let year = Utc::now().year();
     let seq = numbering::next_number(&mut tx, user.company_id, "DN", year).await?;
     let number = format!("DN{year}-{seq:05}");
@@ -795,10 +797,10 @@ async fn create_note(
     .bind(head.customer_id)
     .bind(input.planned_date)
     .bind(&customer.name)
-    .bind(&customer.street)
-    .bind(&customer.postal_code)
-    .bind(&customer.city)
-    .bind(&customer.country_code)
+    .bind(ship_street)
+    .bind(ship_postal_code)
+    .bind(ship_city)
+    .bind(ship_country)
     .bind(input.carrier.trim())
     .bind(input.notes.trim())
     .bind(gate.closed)

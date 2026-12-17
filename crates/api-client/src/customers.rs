@@ -31,6 +31,26 @@ pub struct Customer {
     pub country_code: String,
     pub language: String,
     pub active: bool,
+    /// Delivery address when it differs from the main address (all empty: same as the main one).
+    #[serde(default)]
+    pub delivery_street: String,
+    #[serde(default)]
+    pub delivery_postal_code: String,
+    #[serde(default)]
+    pub delivery_city: String,
+    #[serde(default)]
+    pub delivery_country_code: Option<String>,
+    /// A blocked customer gets no new quotations or orders.
+    #[serde(default)]
+    pub blocked: bool,
+    #[serde(default)]
+    pub blocked_reason: String,
+    #[serde(default)]
+    pub website: String,
+    #[serde(default)]
+    pub mobile: String,
+    #[serde(default)]
+    pub fax: String,
     #[serde(default)]
     pub price_zone_id: Option<Uuid>,
     #[serde(default)]
@@ -70,6 +90,26 @@ pub struct CustomerInput {
     pub language: String,
     #[serde(default = "default_true")]
     pub active: bool,
+    /// Left out: the stored value is kept (on create: empty). An empty string clears.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub delivery_street: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub delivery_postal_code: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub delivery_city: Option<String>,
+    /// Required when any delivery field is set; an empty string clears.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub delivery_country_code: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blocked: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blocked_reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub website: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mobile: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fax: Option<String>,
     pub price_zone_id: Uuid,
     #[serde(default)]
     pub discount_percent: Decimal,
@@ -117,6 +157,15 @@ impl Default for CustomerInput {
             country_code: default_country(),
             language: default_language(),
             active: true,
+            delivery_street: None,
+            delivery_postal_code: None,
+            delivery_city: None,
+            delivery_country_code: None,
+            blocked: None,
+            blocked_reason: None,
+            website: None,
+            mobile: None,
+            fax: None,
             price_zone_id: Uuid::nil(),
             discount_percent: Decimal::ZERO,
             payment_terms_days: default_payment_terms(),
@@ -142,6 +191,15 @@ impl CustomerInput {
             country_code: customer.country_code.clone(),
             language: customer.language.clone(),
             active: customer.active,
+            delivery_street: Some(customer.delivery_street.clone()),
+            delivery_postal_code: Some(customer.delivery_postal_code.clone()),
+            delivery_city: Some(customer.delivery_city.clone()),
+            delivery_country_code: customer.delivery_country_code.clone(),
+            blocked: Some(customer.blocked),
+            blocked_reason: Some(customer.blocked_reason.clone()),
+            website: Some(customer.website.clone()),
+            mobile: Some(customer.mobile.clone()),
+            fax: Some(customer.fax.clone()),
             price_zone_id: customer.price_zone_id.unwrap_or(fallback_price_zone_id),
             discount_percent: customer.discount_percent.unwrap_or(Decimal::ZERO),
             payment_terms_days: customer.payment_terms_days.unwrap_or(30),
@@ -168,6 +226,9 @@ pub struct ListCustomersParams {
     pub sort: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub active: Option<bool>,
+    /// Only blocked (`true`) or not blocked (`false`) customers.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub blocked: Option<bool>,
     /// Comma-separated ISO alpha-2 country codes (`BE,NL`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub country_code: Option<String>,
@@ -340,6 +401,15 @@ mod tests {
             country_code: "BE".to_string(),
             language: "nl".to_string(),
             active: true,
+            delivery_street: String::new(),
+            delivery_postal_code: String::new(),
+            delivery_city: String::new(),
+            delivery_country_code: None,
+            blocked: false,
+            blocked_reason: String::new(),
+            website: String::new(),
+            mobile: String::new(),
+            fax: String::new(),
             price_zone_id: Some(zone_id),
             price_zone_code: Some("Z2".to_string()),
             discount_percent: Some(Decimal::from_str("5.00").unwrap()),

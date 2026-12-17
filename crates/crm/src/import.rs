@@ -29,7 +29,7 @@ use crate::{
 
 /// The columns, in export order. `code` is the key; the others are optional in an import file.
 /// `required` means a new customer needs a value.
-const COLUMNS: [Column; 15] = [
+const COLUMNS: [Column; 24] = [
     Column::new("code", ColumnKind::Code, true),
     Column::new("name", ColumnKind::Text, true),
     Column::new("vat_number", ColumnKind::Text, false),
@@ -45,6 +45,15 @@ const COLUMNS: [Column; 15] = [
     Column::new("discount_percent", ColumnKind::Decimal, false),
     Column::new("payment_terms_days", ColumnKind::Integer, false),
     Column::new("vat_regime", ColumnKind::Code, false),
+    Column::new("delivery_street", ColumnKind::Text, false),
+    Column::new("delivery_postal_code", ColumnKind::Text, false),
+    Column::new("delivery_city", ColumnKind::Text, false),
+    Column::new("delivery_country_code", ColumnKind::Code, false),
+    Column::new("blocked", ColumnKind::Boolean, false),
+    Column::new("blocked_reason", ColumnKind::Text, false),
+    Column::new("website", ColumnKind::Text, false),
+    Column::new("mobile", ColumnKind::Text, false),
+    Column::new("fax", ColumnKind::Text, false),
 ];
 
 /// One customer as the cells of an export row, in [`COLUMNS`] order.
@@ -68,6 +77,15 @@ fn export_row(c: &Customer) -> Vec<CellValue> {
         c.payment_terms_days
             .map_or(CellValue::Empty, |d| CellValue::int(d.into())),
         CellValue::text(&c.vat_regime),
+        CellValue::text(&c.delivery_street),
+        CellValue::text(&c.delivery_postal_code),
+        CellValue::text(&c.delivery_city),
+        CellValue::text(c.delivery_country_code.clone().unwrap_or_default()),
+        CellValue::Bool(c.blocked),
+        CellValue::text(&c.blocked_reason),
+        CellValue::text(&c.website),
+        CellValue::text(&c.mobile),
+        CellValue::text(&c.fax),
     ]
 }
 
@@ -97,10 +115,42 @@ fn same(existing: &Customer, i: &CustomerInput, zone: Option<Uuid>) -> bool {
         && existing.country_code == i.country_code
         && existing.language == i.language
         && existing.active == i.active
+        && existing.general() == i.general()
         && existing.price_zone_id == zone
         && (zone.is_none()
             || (existing.discount_percent == Some(i.discount_percent)
                 && existing.payment_terms_days == Some(i.payment_terms_days)))
+}
+
+/// Overlays the general columns of the file on the input. A value sets the field, a blank cell
+/// clears it and a missing column keeps it.
+fn apply_general(cells: &mut Cells<'_>, input: &mut CustomerInput) {
+    fn text(cells: &mut Cells<'_>, column: &str, target: &mut Option<String>) {
+        match cells.text(column) {
+            Cell::Value(v) => *target = Some(v),
+            Cell::Blank => *target = Some(String::new()),
+            Cell::Absent => {}
+        }
+    }
+    text(cells, "delivery_street", &mut input.delivery_street);
+    text(
+        cells,
+        "delivery_postal_code",
+        &mut input.delivery_postal_code,
+    );
+    text(cells, "delivery_city", &mut input.delivery_city);
+    match cells.trimmed("delivery_country_code") {
+        Cell::Value(v) => input.delivery_country_code = Some(v),
+        Cell::Blank => input.delivery_country_code = Some(String::new()),
+        Cell::Absent => {}
+    }
+    let mut blocked = input.blocked.unwrap_or(false);
+    cells.boolean("blocked").apply(&mut blocked);
+    input.blocked = Some(blocked);
+    text(cells, "blocked_reason", &mut input.blocked_reason);
+    text(cells, "website", &mut input.website);
+    text(cells, "mobile", &mut input.mobile);
+    text(cells, "fax", &mut input.fax);
 }
 
 /// The customers as an importable entity.
@@ -213,6 +263,15 @@ impl Importable for Customers {
                 discount_percent: c.discount_percent.unwrap_or_default(),
                 payment_terms_days: c.payment_terms_days.unwrap_or(30),
                 expected_version: None,
+                delivery_street: Some(c.delivery_street.clone()),
+                delivery_postal_code: Some(c.delivery_postal_code.clone()),
+                delivery_city: Some(c.delivery_city.clone()),
+                delivery_country_code: c.delivery_country_code.clone(),
+                blocked: Some(c.blocked),
+                blocked_reason: Some(c.blocked_reason.clone()),
+                website: Some(c.website.clone()),
+                mobile: Some(c.mobile.clone()),
+                fax: Some(c.fax.clone()),
             },
             None => CustomerInput {
                 code: key.to_string(),
@@ -231,6 +290,15 @@ impl Importable for Customers {
                 discount_percent: Decimal::ZERO,
                 payment_terms_days: 30,
                 expected_version: None,
+                delivery_street: None,
+                delivery_postal_code: None,
+                delivery_city: None,
+                delivery_country_code: None,
+                blocked: None,
+                blocked_reason: None,
+                website: None,
+                mobile: None,
+                fax: None,
             },
         };
         cells.text("name").apply(&mut input.name);
@@ -246,6 +314,7 @@ impl Importable for Customers {
         cells.trimmed("country_code").apply(&mut input.country_code);
         cells.trimmed("language").apply(&mut input.language);
         cells.boolean("active").apply(&mut input.active);
+        apply_general(cells, &mut input);
         let terms = cells.int("payment_terms_days");
         // Normalised first (7,500 is 7.5), so that only real excess decimals are an error.
         let discount = match cells.decimal("discount_percent") {
@@ -298,6 +367,7 @@ impl Importable for Customers {
             );
         }
         input.price_zone_id = zone.unwrap_or_default();
+        input.resolve_general(current);
 
         if input.name.is_empty() {
             let message = if current.is_none() {
