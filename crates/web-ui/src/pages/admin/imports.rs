@@ -1219,11 +1219,7 @@ impl Wizard {
     fn set_fixed(self, field: &str, value: Option<&str>) {
         self.fixed.update(|fixed| {
             let index = fixed.iter().position(|p| p.field == field);
-            let pair = value.map(|value| ColumnPair {
-                column: None,
-                value: Some(value.into()),
-                field: field.into(),
-            });
+            let pair = value.map(|value| ColumnPair::value(value, field));
             match (index, pair) {
                 (Some(index), Some(pair)) => fixed[index] = pair,
                 (None, Some(pair)) => fixed.push(pair),
@@ -3378,11 +3374,7 @@ mod tests {
     }
 
     fn value(value: &str, field: &str) -> ColumnPair {
-        ColumnPair {
-            column: None,
-            value: Some(value.into()),
-            field: field.into(),
-        }
+        ColumnPair::value(value, field)
     }
 
     #[test]

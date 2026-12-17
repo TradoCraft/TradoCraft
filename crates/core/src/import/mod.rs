@@ -22,6 +22,7 @@ mod ods_writer;
 mod raw;
 pub mod sheet;
 mod table;
+pub mod transform;
 mod writer;
 
 pub use cell::CellValue;
@@ -44,7 +45,13 @@ pub use importable::{
 };
 pub use limits::Limits;
 pub use raw::{RawRow, RawTable};
-pub use table::{bind, bind_with_values, Cell, Cells, Row, Table};
+pub use table::{
+    bind, bind_with_transforms, bind_with_values, Cell, Cells, PendingLookup, Row, Table,
+};
+pub use transform::{
+    clean_date_format, clean_lookup, clean_translate, ColumnTransform, DatePattern, Lookup,
+    Otherwise, Transform, Translate, TranslateEntry,
+};
 pub use writer::write;
 
 use crate::csv_io::{format_error, limit_error, RowError};

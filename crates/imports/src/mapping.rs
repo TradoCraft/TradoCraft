@@ -5,7 +5,9 @@ use std::collections::HashSet;
 
 use serde::{Deserialize, Serialize};
 use tradocraft_core::import::{
-    clean_filters, is_known_field, ImportEntity, MatchOn, RowFilter, EXTERNAL_ID, EXTERNAL_SOURCE,
+    clean_date_format, clean_filters, clean_lookup, clean_translate, is_known_field,
+    ColumnTransform, ImportEntity, Lookup, MatchOn, RowFilter, Transform, Translate, EXTERNAL_ID,
+    EXTERNAL_SOURCE,
 };
 use tradocraft_core::AppError;
 use utoipa::ToSchema;
@@ -22,7 +24,13 @@ pub const MAX_VALUE: usize = 1000;
 /// gets (`value`, read like a text cell of the file): exactly one of the two. File columns are
 /// compared trimmed and case-insensitively. The old shape `{column, field}` is a pair with a
 /// column.
+///
+/// A pair with a `column` may change the cells before the entity reads them (ADR 0119): at most
+/// one of `translate`, `date_format` and `lookup`. A pair with a fixed `value` takes none. Keys
+/// this server does not know are refused rather than dropped, so a client that is older than the
+/// server cannot silently strip a transform by saving the mapping again.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct ColumnPair {
     /// The column as the file names it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -32,6 +40,18 @@ pub struct ColumnPair {
     pub value: Option<String>,
     /// The entity's field it feeds.
     pub field: String,
+    /// Replaces the cells of `column` that match an entry (e.g. a code by a number of days).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub translate: Option<Translate>,
+    /// How `column` writes dates, e.g. `DD/MM/YYYY`; the cells are rewritten as `YYYY-MM-DD`.
+    /// Tokens: `YYYY`, `YY` (00-69 is 20xx, 70-99 is 19xx), `MM`, `M`, `DD`, `D`, separators, and
+    /// `[time]` at the end to allow and drop a time of day.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub date_format: Option<String>,
+    /// The cells of `column` are ids another system gave to records of `entity`; they become the
+    /// keys of those records.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lookup: Option<Lookup>,
 }
 
 impl ColumnPair {
@@ -41,6 +61,9 @@ impl ColumnPair {
             column: Some(column.into()),
             value: None,
             field: field.into(),
+            translate: None,
+            date_format: None,
+            lookup: None,
         }
     }
 
@@ -50,6 +73,9 @@ impl ColumnPair {
             column: None,
             value: Some(value.into()),
             field: field.into(),
+            translate: None,
+            date_format: None,
+            lookup: None,
         }
     }
 }
@@ -105,9 +131,17 @@ pub fn validate(
                         "the file column '{column}' is mapped twice"
                     )));
                 }
-                clean.push(ColumnPair::column(column, pair.field.clone()));
+                let mut cleaned = ColumnPair::column(column, pair.field.clone());
+                clean_transform(pair, &mut cleaned)?;
+                clean.push(cleaned);
             }
             (None, Some(value)) => {
+                if pair.translate.is_some() || pair.date_format.is_some() || pair.lookup.is_some() {
+                    return Err(AppError::Validation(format!(
+                        "the fixed value of '{}' cannot be transformed; transforms belong to file columns",
+                        pair.field
+                    )));
+                }
                 if value.trim().is_empty() {
                     return Err(AppError::Validation(format!(
                         "the fixed value of '{}' must not be blank",
@@ -142,6 +176,72 @@ pub fn validate(
         ))),
         _ => Ok(clean),
     }
+}
+
+/// Checks the transform of a pair and copies the cleaned one to `into`: at most one of
+/// `translate`/`lookup`, `date_format` alone, a valid translation, pattern or lookup, and a lookup
+/// into an entity that keeps external references.
+fn clean_transform(pair: &ColumnPair, into: &mut ColumnPair) -> Result<(), AppError> {
+    let field = &pair.field;
+    let invalid = |what: &str, message: String| {
+        AppError::Validation(format!("the {what} of '{field}': {message}"))
+    };
+    let count = [
+        pair.translate.is_some(),
+        pair.date_format.is_some(),
+        pair.lookup.is_some(),
+    ]
+    .iter()
+    .filter(|b| **b)
+    .count();
+    if count > 1 {
+        return Err(AppError::Validation(format!(
+            "the field '{field}' has more than one of translate, date_format and lookup; use one"
+        )));
+    }
+    if let Some(t) = &pair.translate {
+        into.translate = Some(clean_translate(t).map_err(|m| invalid("translation", m))?);
+    }
+    if let Some(p) = &pair.date_format {
+        into.date_format = Some(clean_date_format(p).map_err(|m| invalid("date format", m))?);
+    }
+    if let Some(l) = &pair.lookup {
+        let l = clean_lookup(l).map_err(|m| invalid("lookup", m))?;
+        match crate::registry::entity(&l.entity) {
+            None => {
+                return Err(invalid(
+                    "lookup",
+                    format!("'{}' is not an importable entity", l.entity),
+                ))
+            }
+            Some(target) if !target.external_refs() => {
+                return Err(invalid(
+                    "lookup",
+                    format!("{} does not keep external references", l.entity),
+                ))
+            }
+            Some(_) => {}
+        }
+        into.lookup = Some(l);
+    }
+    Ok(())
+}
+
+/// The value transforms of a validated mapping, for [`tradocraft_core::import::bind_with_transforms`].
+pub fn to_transforms(columns: &[ColumnPair]) -> Vec<ColumnTransform> {
+    columns
+        .iter()
+        .filter_map(|c| {
+            let column = c.column.clone()?;
+            let transform = match (&c.translate, &c.date_format, &c.lookup) {
+                (Some(t), _, _) => Transform::Translate(t.clone()),
+                (_, Some(p), _) => Transform::Date(p.clone()),
+                (_, _, Some(l)) => Transform::Lookup(l.clone()),
+                _ => return None,
+            };
+            Some(ColumnTransform { column, transform })
+        })
+        .collect()
 }
 
 /// Checks how a run or a saved mapping matches rows (ADR 0103): matching on external ids needs an
@@ -269,12 +369,14 @@ mod tests {
             column: None,
             value: None,
             field: "zone".into(),
+            ..pair("", "zone")
         };
         assert!(message(validate(&prices, &[neither])).contains("either"));
         let both = ColumnPair {
             column: Some("Zone".into()),
             value: Some("Z1".into()),
             field: "zone".into(),
+            ..pair("", "zone")
         };
         assert!(message(validate(&prices, &[both])).contains("either"));
         assert!(message(validate(&prices, &[ColumnPair::value("  ", "zone")])).contains("blank"));
@@ -374,5 +476,112 @@ mod tests {
         assert!(clean_name("   ").is_err());
         assert!(clean_name(&"n".repeat(MAX_NAME + 1)).is_err());
         assert!(clean_name(&"n".repeat(MAX_NAME)).is_ok());
+    }
+
+    fn with(mut p: ColumnPair, f: impl FnOnce(&mut ColumnPair)) -> ColumnPair {
+        f(&mut p);
+        p
+    }
+
+    fn translation() -> Translate {
+        Translate {
+            values: vec![tradocraft_core::import::TranslateEntry {
+                from: " A ".into(),
+                to: "30".into(),
+            }],
+            otherwise: Default::default(),
+        }
+    }
+
+    fn lookup(entity: &str) -> Lookup {
+        Lookup {
+            entity: entity.into(),
+            source: " legacy ".into(),
+        }
+    }
+
+    #[test]
+    fn transforms_are_checked_and_cleaned() {
+        let customers = entity("customers").unwrap();
+        let ok = validate(
+            &customers,
+            &[
+                with(pair("Terms", "payment_terms_days"), |p| {
+                    p.translate = Some(translation())
+                }),
+                with(pair("Since", "vat_number"), |p| {
+                    p.date_format = Some(" DD/MM/YYYY ".into())
+                }),
+                with(pair("Parent", "city"), |p| {
+                    p.lookup = Some(lookup(" customers "))
+                }),
+            ],
+        )
+        .unwrap();
+        assert_eq!(ok[0].translate.as_ref().unwrap().values[0].from, "A");
+        assert_eq!(ok[1].date_format.as_deref(), Some("DD/MM/YYYY"));
+        let l = ok[2].lookup.as_ref().unwrap();
+        assert_eq!(
+            (l.entity.as_str(), l.source.as_str()),
+            ("customers", "legacy")
+        );
+        assert_eq!(to_transforms(&ok).len(), 3);
+        // Pairs without a transform write the old shape.
+        assert_eq!(
+            serde_json::to_value(pair("A", "code")).unwrap(),
+            serde_json::json!({"column": "A", "field": "code"})
+        );
+    }
+
+    #[test]
+    fn transforms_are_refused_where_they_make_no_sense() {
+        let contacts = entity("contacts").unwrap();
+        let two = with(pair("A", "customer_code"), |p| {
+            p.translate = Some(translation());
+            p.lookup = Some(lookup("customers"));
+        });
+        assert!(message(validate(&contacts, &[two])).contains("more than one"));
+        let two = with(pair("A", "customer_code"), |p| {
+            p.translate = Some(translation());
+            p.date_format = Some("DD/MM/YYYY".into());
+        });
+        assert!(message(validate(&contacts, &[two])).contains("more than one"));
+        let bad = with(pair("A", "customer_code"), |p| {
+            p.date_format = Some("dd/mm".into())
+        });
+        assert!(message(validate(&contacts, &[bad])).contains("date format"));
+        let fixed = with(ColumnPair::value("x", "customer_code"), |p| {
+            p.translate = Some(translation())
+        });
+        assert!(message(validate(&contacts, &[fixed])).contains("cannot be transformed"));
+        let no_refs = with(pair("A", "customer_code"), |p| {
+            p.lookup = Some(lookup("zone_prices"))
+        });
+        assert!(message(validate(&contacts, &[no_refs])).contains("external references"));
+        let unknown = with(pair("A", "customer_code"), |p| {
+            p.lookup = Some(lookup("nope"))
+        });
+        assert!(message(validate(&contacts, &[unknown])).contains("not an importable entity"));
+        let empty = with(pair("A", "customer_code"), |p| {
+            p.translate = Some(Translate {
+                values: vec![],
+                otherwise: Default::default(),
+            })
+        });
+        assert!(message(validate(&contacts, &[empty])).contains("at least one entry"));
+    }
+
+    #[test]
+    fn unknown_keys_of_a_pair_are_refused() {
+        let r = serde_json::from_value::<ColumnPair>(
+            serde_json::json!({"column": "A", "field": "code", "translte": {}}),
+        );
+        assert!(r.is_err());
+        let ok: ColumnPair = serde_json::from_value(serde_json::json!({
+            "column": "A", "field": "code",
+            "translate": {"values": [{"from": "a", "to": "b"}], "otherwise": "error"},
+        }))
+        .unwrap();
+        assert!(ok.translate.is_some());
     }
 }

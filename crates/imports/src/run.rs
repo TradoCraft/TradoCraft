@@ -23,7 +23,7 @@ use tokio::sync::watch;
 use tokio::task::JoinHandle;
 use tradocraft_core::csv_io::{ImportReport, RowError};
 use tradocraft_core::import::{
-    bind_with_values, exceeds_limits, keep_one_keyless_per_reference, keep_one_per_normalized_key,
+    bind_with_transforms, exceeds_limits, keep_one_keyless_per_reference, keep_one_per_normalized_key,
     read_raw, skip_filtered, BoxFuture, JobCompletion, Limits, MatchOn, OnDuplicate, Phase,
     Progress, RowFilter, RunOptions,
 };
@@ -274,16 +274,15 @@ async fn execute(
     })?;
 
     // Reading is CPU work on up to 50 MiB: keep it off the async threads.
-    let (pairs, fixed) = match job.columns.as_deref() {
+    let (pairs, fixed, transforms) = match job.columns.as_deref() {
         Some(columns) => {
             let (pairs, fixed) = mapping::to_pairs(columns);
-            (Some(pairs), fixed)
+            (Some(pairs), fixed, mapping::to_transforms(columns))
         }
-        None => (None, Vec::new()),
+        None => (None, Vec::new(), Vec::new()),
     };
     let sheet = job.sheet.clone();
     let filters = job.filters.clone();
-    let on_duplicate = job.on_duplicate;
     let match_on = job.match_on;
     let limits = *limits;
     let reader = entity.clone();
@@ -314,16 +313,15 @@ async fn execute(
         };
         // Skipped rows are left out before binding: they are neither checked nor counted.
         let filtered = skip_filtered(&mut raw, &filters)?;
-        let mut table = bind_with_values(raw, &known, &required, pairs.as_deref(), &fixed)?;
-        let mut duplicates =
-            keep_one_per_normalized_key(&mut table, &key_columns, on_duplicate, |key| {
-                reader.normalize_key(key)
-            });
-        if required.is_empty() {
-            // Rows without a key are the record their external reference names.
-            duplicates += keep_one_keyless_per_reference(&mut table, &key_columns, on_duplicate);
-        }
-        Ok((format, table, filtered + duplicates))
+        let table = bind_with_transforms(
+            raw,
+            &known,
+            &required,
+            pairs.as_deref(),
+            &fixed,
+            &transforms,
+        )?;
+        Ok((format, table, filtered))
     })
     .await
     .map_err(|e| {
@@ -331,7 +329,7 @@ async fn execute(
         Failure::Terminal("internal error while reading the file".into())
     })?;
     // Problems of the header or the file as a whole are the result of the run, not a failure.
-    let (format, table, skipped) = match read {
+    let (format, mut table, filtered) = match read {
         Ok(read) => read,
         Err(errors) => {
             return Ok(Finished {
@@ -341,6 +339,23 @@ async fn execute(
             })
         }
     };
+
+    // Ids of another system become keys (one query per lookup column) before the duplicate rule,
+    // which must see the keys the engine will see.
+    resolve_lookups(pool, user, &mut table).await?;
+    let required: Vec<&str> = entity
+        .describe()
+        .key_columns
+        .iter()
+        .map(String::as_str)
+        .collect();
+    let mut duplicates = keep_one_per_normalized_key(&mut table, &required, job.on_duplicate, |key| {
+        entity.normalize_key(key)
+    });
+    if entity.key_optional_with_external_id() && match_on == MatchOn::ExternalId {
+        duplicates += keep_one_keyless_per_reference(&mut table, &required, job.on_duplicate);
+    }
+    let skipped = filtered + duplicates;
 
     let total_rows = table.rows.len() + table.failed_rows;
     sqlx::query(
@@ -382,6 +397,38 @@ fn field_is_external_id(field: &str) -> bool {
     field
         .trim()
         .eq_ignore_ascii_case(tradocraft_core::import::EXTERNAL_ID)
+    }
+
+/// Replaces the ids of the lookup columns of `table` by the keys of the records they name
+/// (ADR 0119): one non-locking query per column. A row with an unknown id is left out of the
+/// table and reported with the other rows the binding could not use.
+async fn resolve_lookups(
+    pool: &PgPool,
+    user: &CurrentUser,
+    table: &mut tradocraft_core::import::Table,
+) -> Result<(), Failure> {
+    for n in 0..table.lookups().len() {
+        let lookup = table.lookups()[n].clone();
+        let ids = table.lookup_ids(n);
+        if ids.is_empty() {
+            continue;
+        }
+        let target = registry::entity(&lookup.entity).ok_or_else(|| {
+            Failure::Terminal(format!("'{}' is not an importable entity", lookup.entity))
+        })?;
+        user.require(target.read_permission())?;
+        let mut conn = pool.acquire().await?;
+        let found = tradocraft_core::import::external_refs::resolve(
+            &mut conn,
+            user,
+            &target,
+            &lookup.source,
+            &ids,
+        )
+        .await?;
+        table.apply_lookup(n, &found);
+    }
+    Ok(())
 }
 
 fn clamp(n: usize) -> i32 {

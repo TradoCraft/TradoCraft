@@ -141,8 +141,8 @@ pub use imports::{
     ColumnKind, ColumnPair, CreateJob, DocumentTemplate, DocumentTemplateInfo,
     DocumentTemplateInput, ExternalRef, FilterOp, ImportColumn, ImportDescription, ImportFile,
     ImportJob, ImportJobPage, ImportMapping, ImportPreview, ListImportJobsParams, LoadedPack,
-    MappingInput, MatchOn, OnDuplicate, PackInfo, PackItem, PackItemKind, PackOutcome, PackReport,
-    RowFilter, StoredError,
+    Lookup, MappingInput, MatchOn, OnDuplicate, Otherwise, PackInfo, PackItem, PackItemKind,
+    PackOutcome, PackReport, RowFilter, StoredError, Translate, TranslateEntry,
 };
 pub use inventory::{
     AdjustmentInput, Allocation, BalanceDifference, Count, CountDetail, CountEntries, CountEntry,

@@ -36,7 +36,7 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
 
-/// Chapter, group, sub-group, sub-sub-group (the Salesforce sort order has four levels).
+/// Chapter, group, sub-group, sub-sub-group (a source sort order with four levels).
 pub const MAX_DEPTH: usize = 4;
 const MAX_TEXT: usize = 300;
 

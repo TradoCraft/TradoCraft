@@ -11,7 +11,8 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
+use uuid::Uuid;
 
 use crate::auth::{CurrentUser, Permission};
 use crate::csv_io::ImportReport;
@@ -52,6 +53,20 @@ fn families_erased<'a, E: Importable>(
     Box::pin(E::family_members(pool, user))
 }
 
+type KeysOfFn = for<'a> fn(
+    &'a mut PgConnection,
+    &'a CurrentUser,
+    &'a [Uuid],
+) -> BoxFuture<'a, AppResult<Option<Vec<(Uuid, String)>>>>;
+
+fn keys_of_erased<'a, E: Importable>(
+    conn: &'a mut PgConnection,
+    user: &'a CurrentUser,
+    ids: &'a [Uuid],
+) -> BoxFuture<'a, AppResult<Option<Vec<(Uuid, String)>>>> {
+    Box::pin(E::keys_of(conn, user, ids))
+}
+
 fn export_erased<'a, E: Importable>(
     pool: &'a PgPool,
     user: &'a CurrentUser,
@@ -69,6 +84,7 @@ pub struct ImportEntity {
     run: RunFn,
     export: ExportFn,
     families: FamiliesFn,
+    keys_of: KeysOfFn,
     normalize_key: fn(String) -> String,
 }
 
@@ -82,6 +98,7 @@ impl ImportEntity {
             run: run_erased::<E>,
             export: export_erased::<E>,
             families: families_erased::<E>,
+            keys_of: keys_of_erased::<E>,
             normalize_key: E::normalize_key,
         }
     }
@@ -139,6 +156,17 @@ impl ImportEntity {
     /// `external_id` (ADR 0121).
     pub fn key_optional_with_external_id(&self) -> bool {
         self.description.key_optional_with_external_id
+    }
+
+    /// The keys of the stored records among `ids` ([`Importable::keys_of`]); None when the entity
+    /// cannot tell.
+    pub async fn keys_of(
+        &self,
+        conn: &mut PgConnection,
+        user: &CurrentUser,
+        ids: &[Uuid],
+    ) -> AppResult<Option<Vec<(Uuid, String)>>> {
+        (self.keys_of)(conn, user, ids).await
     }
 
     /// Canonicalises the key from a file before comparing records.

@@ -228,6 +228,16 @@ pub struct ColumnPair {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub value: Option<String>,
     pub field: String,
+    /// Replaces the cells of `column` that match an entry (ADR 0119).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub translate: Option<Translate>,
+    /// How `column` writes dates (`YYYY`, `YY`, `MM`, `M`, `DD`, `D`, separators, `[time]` at
+    /// the end); the cells are rewritten as `YYYY-MM-DD`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub date_format: Option<String>,
+    /// The cells of `column` are ids of another system; they become the keys of the records.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lookup: Option<Lookup>,
 }
 
 impl ColumnPair {
@@ -237,8 +247,59 @@ impl ColumnPair {
             column: Some(column.into()),
             value: None,
             field: field.into(),
+            translate: None,
+            date_format: None,
+            lookup: None,
         }
     }
+
+    /// A pair that gives `field` the fixed `value` in every row.
+    pub fn value(value: impl Into<String>, field: impl Into<String>) -> Self {
+        ColumnPair {
+            column: None,
+            value: Some(value.into()),
+            field: field.into(),
+            translate: None,
+            date_format: None,
+            lookup: None,
+        }
+    }
+}
+
+/// What happens to a non-empty cell that no entry matches (OpenAPI schema `Otherwise`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Otherwise {
+    #[default]
+    Keep,
+    Empty,
+    Error,
+}
+
+/// One entry of a translation (OpenAPI schema `TranslateEntry`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TranslateEntry {
+    /// The cell to match, trimmed and without regard to case; empty matches an empty cell.
+    pub from: String,
+    /// What the cell becomes, exactly as written.
+    pub to: String,
+}
+
+/// Replaces cell values by others (OpenAPI schema `Translate`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Translate {
+    pub values: Vec<TranslateEntry>,
+    #[serde(default)]
+    pub otherwise: Otherwise,
+}
+
+/// Replaces the id another system gave to a record by its key (OpenAPI schema `Lookup`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Lookup {
+    /// The import entity of the record, e.g. `customers`; it must keep external references.
+    pub entity: String,
+    /// The label of the other system (`external_source` of the references).
+    pub source: String,
 }
 
 /// How a condition compares the cell of its column (OpenAPI schema `FilterOp`).
