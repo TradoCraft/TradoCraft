@@ -1,0 +1,47 @@
+import 'dart:async';
+
+import 'package:tradocraft_app/auth/token_store.dart';
+
+/// An in-memory [TokenPlatform] that a test can make hang, fail or hold a write.
+class FakeTokenPlatform implements TokenPlatform {
+  final Map<String, String> data = {};
+
+  /// Every call fails with this.
+  Object? fail;
+
+  /// Every call waits for this before it answers (a locked keyring).
+  Completer<void>? hang;
+
+  /// Writes of the record wait for this (a slow write that completes late).
+  Completer<void>? holdRecordWrites;
+
+  int writes = 0;
+
+  Future<void> _gate() async {
+    final f = fail;
+    if (f != null) throw f;
+    final h = hang;
+    if (h != null) await h.future;
+  }
+
+  @override
+  Future<String?> read(String key) async {
+    await _gate();
+    return data[key];
+  }
+
+  @override
+  Future<void> write(String key, String value) async {
+    await _gate();
+    final hold = holdRecordWrites;
+    if (hold != null && !key.endsWith('#gen')) await hold.future;
+    writes++;
+    data[key] = value;
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    await _gate();
+    data.remove(key);
+  }
+}

@@ -1,0 +1,215 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+/// The platform's secure storage as the token store sees it: unlike `PlatformSecretStore`, a
+/// failure is thrown, not hidden, so the store can tell a hang or an error from a missing value.
+abstract class TokenPlatform {
+  Future<String?> read(String key);
+  Future<void> write(String key, String value);
+  Future<void> delete(String key);
+}
+
+/// `flutter_secure_storage`: Keychain, Keystore-backed preferences, libsecret, Credential Manager.
+class SecureTokenPlatform implements TokenPlatform {
+  SecureTokenPlatform([FlutterSecureStorage? storage])
+    : _storage = storage ?? const FlutterSecureStorage();
+
+  final FlutterSecureStorage _storage;
+
+  @override
+  Future<String?> read(String key) => _storage.read(key: key);
+
+  @override
+  Future<void> write(String key, String value) =>
+      _storage.write(key: key, value: value);
+
+  @override
+  Future<void> delete(String key) => _storage.delete(key: key);
+}
+
+/// The platform store did not answer in time or failed; the session continues in memory.
+class TokenStoreUnavailable implements Exception {
+  const TokenStoreUnavailable(this.cause);
+  final Object cause;
+  @override
+  String toString() => 'secure storage unavailable: $cause';
+}
+
+/// What a session keeps between runs: its token record, under the generation it was written in.
+typedef TokenRecord = ({int generation, Map<String, String> values});
+
+/// The tokens of one sign-in session (one environment and provider), ADR 0053 "Storage".
+///
+/// * Every platform call has a [timeout] (3 s): a locked keyring without a prompter never answers.
+///   The first failure or timeout switches the session to memory for the rest of the run
+///   ([memoryOnly], [onMemoryFallback]); nothing is written to a plain file.
+/// * Generations: [generation] goes up on sign-out ([invalidate]), on a terminal refresh failure and
+///   on the switch to memory. A write captures the generation it started in and is dropped if the
+///   generation changed before it reaches the platform or before it reports success, so a late
+///   write cannot bring tokens back after a sign-out.
+/// * The platform keeps the highest generation it has accepted (`<key>#gen`). A write in a lower
+///   one is refused there, and a delete is conditional ([invalidate] removes the record only if it
+///   was written in a generation at most the one being ended), so a late write of an older attempt
+///   can neither overwrite nor delete the tokens of a newer sign-in.
+class TokenStore {
+  TokenStore(
+    this._platform,
+    this.key, {
+    this.timeout = const Duration(seconds: 3),
+    this.onMemoryFallback,
+  });
+
+  final TokenPlatform _platform;
+
+  /// The session id: `<environment id>/<provider id>`.
+  final String key;
+  final Duration timeout;
+
+  /// Called once when the session switches to memory, so the UI can say so.
+  final void Function(Object cause)? onMemoryFallback;
+
+  String get _recordKey => 'tradocraft.oidc:$key';
+  String get _genKey => 'tradocraft.oidc:$key#gen';
+
+  bool _memoryOnly = false;
+  int _generation = 0;
+  Map<String, String>? _memory;
+
+  /// False only while this run knows the platform holds no record of this session (read none, wrote
+  /// none since): then a sign-out in memory-only mode has nothing left to remove.
+  bool _platformMayHoldRecord = true;
+  Future<void> _lock = Future.value();
+
+  /// True once the platform store failed or timed out in this run.
+  bool get memoryOnly => _memoryOnly;
+
+  /// The current generation.
+  int get generation => _generation;
+
+  /// Runs [body] after every earlier operation of this store has finished.
+  Future<T> _locked<T>(Future<T> Function() body) {
+    final run = _lock.then((_) => body());
+    _lock = run.then((_) {}, onError: (_) {});
+    return run;
+  }
+
+  Future<T> _call<T>(Future<T> Function() op) async {
+    try {
+      return await op().timeout(timeout);
+    } catch (e) {
+      _fallBack(e);
+      throw TokenStoreUnavailable(e);
+    }
+  }
+
+  void _fallBack(Object cause) {
+    if (_memoryOnly) return;
+    _memoryOnly = true;
+    // Writes started before the switch belong to the platform era: they must not land.
+    _generation++;
+    onMemoryFallback?.call(cause);
+  }
+
+  Future<int> _storedGeneration() async =>
+      int.tryParse(await _call(() => _platform.read(_genKey)) ?? '') ?? 0;
+
+  TokenRecord? _decode(String? raw) {
+    if (raw == null) return null;
+    try {
+      final json = jsonDecode(raw);
+      if (json is! Map) return null;
+      final gen = json['generation'];
+      final values = json['values'];
+      if (gen is! int || values is! Map) return null;
+      return (
+        generation: gen,
+        values: {
+          for (final e in values.entries)
+            if (e.value is String) '${e.key}': e.value as String,
+        },
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Reads the stored tokens on start-up and takes over the stored generation. Null when there are
+  /// none, when they are from an older generation than the store has accepted since, or when the
+  /// platform store is unavailable (the session is then memory-only and empty).
+  Future<Map<String, String>?> open() => _locked(() async {
+    if (_memoryOnly) return _memory;
+    try {
+      final accepted = await _storedGeneration();
+      final record = _decode(await _call(() => _platform.read(_recordKey)));
+      _generation = [
+        accepted,
+        record?.generation ?? 0,
+        _generation,
+      ].reduce((a, b) => a > b ? a : b);
+      _platformMayHoldRecord = record != null;
+      if (record == null || record.generation < accepted) return null;
+      return record.values;
+    } on TokenStoreUnavailable {
+      return _memory;
+    }
+  });
+
+  /// Stores [values] for the current generation. Returns false when the write was dropped (the
+  /// generation moved on, or the platform has accepted a newer one) or went to memory only.
+  Future<bool> write(Map<String, String> values) {
+    final started = _generation;
+    return _locked(() async {
+      if (started != _generation) return false;
+      if (_memoryOnly) {
+        _memory = Map.of(values);
+        return false;
+      }
+      try {
+        final accepted = await _storedGeneration();
+        if (started < accepted || started != _generation) return false;
+        final record = jsonEncode({'generation': started, 'values': values});
+        await _call(() => _platform.write(_genKey, '$started'));
+        _platformMayHoldRecord = true;
+        await _call(() => _platform.write(_recordKey, record));
+        // Ended while the write ran: the invalidate that ended it is queued behind this write and
+        // removes the record (written in an older generation) when it runs.
+        return started == _generation;
+      } on TokenStoreUnavailable {
+        if (started == _generation - 1) _memory = Map.of(values);
+        return false;
+      }
+    });
+  }
+
+  /// Ends the current generation (sign-out, terminal refresh failure): pending writes are dropped
+  /// and the stored record goes if it was written in this generation or an earlier one. Returns
+  /// whether nothing of it is known to be left (false when the platform store did not answer).
+  Future<bool> invalidate() {
+    final ending = _generation;
+    _generation++;
+    _memory = null;
+    return _locked(() async {
+      if (_memoryOnly && !_platformMayHoldRecord) return true;
+      try {
+        final accepted = await _storedGeneration();
+        if (_generation > accepted) {
+          await _call(() => _platform.write(_genKey, '$_generation'));
+        }
+        await _deleteUpTo(ending);
+        _platformMayHoldRecord = false;
+        return true;
+      } on TokenStoreUnavailable {
+        return false;
+      }
+    });
+  }
+
+  Future<void> _deleteUpTo(int generation) async {
+    final record = _decode(await _call(() => _platform.read(_recordKey)));
+    if (record != null && record.generation <= generation) {
+      await _call(() => _platform.delete(_recordKey));
+    }
+  }
+}

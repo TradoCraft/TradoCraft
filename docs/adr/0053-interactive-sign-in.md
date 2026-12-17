@@ -1,6 +1,8 @@
 # 0053 — Interactive sign-in (OIDC authorization code with PKCE in the app)
 
-**Status:** Proposed (phase 1, the `token_use` server setting and admin form, is implemented)
+**Status:** Accepted. Implemented: phase 1 (the `token_use` server setting and admin form) and
+phase 2 (the core auth layer in `app/lib/auth/`, see "Phase 2 as built" below). Phases 3 to 5 are
+open.
 
 **Context.** The API verifies bearer tokens against the identity providers an administrator
 configures (ADR 0004, ADR 0055). Today the app gets a token by pasting it, which is fine for
@@ -168,6 +170,36 @@ on the login screen, "waiting for the browser" with cancel and copy-URL, signed-
 medium. (4) Dio interceptor and 401 handling, replacing the pasted token for providers that have
 a `client_id`; small to medium. (5) Platforms in order: Linux, Windows, Android (each mostly
 configuration plus the manual checklist), web last; small each.
+
+*Phase 2 as built.* `SignInSession` (`app/lib/auth/sign_in_session.dart`) is the interface the
+UI and the HTTP layer will use: `restore`, `signIn(present:)`, `cancelSignIn`,
+`bearerToken(minValidity:, forceRefresh:)`, `signOut`, and a state stream (signed out with a cause,
+signing in with the URL once known, signed in). `OidcSignInSession` implements it on `oidc` 5.0.2
+(exact pins of `oidc` and `oidc_core`; `oidc_default_store` is not used):
+- Tokens go through `TokenStore` (`token_store.dart`), not the package's default store: every
+  platform call has a 3 s timeout, the first failure or timeout switches the session to memory for
+  the run (with a callback for the UI's one-time notice), and generations work as described under
+  Storage (the platform keeps the highest accepted generation; writes of an older one are refused;
+  a delete is conditional). The package gets a bridge store: the token record goes to
+  `TokenStore`, everything else the flow keeps (state, nonce, PKCE verifier, discovery) stays in
+  memory, since a native flow completes in-process. A later invalidate removes a record that a
+  write in flight left behind, so the write itself does not undo anything.
+- No `userinfo` request and no background refresh timer; `bearerToken` renews on demand with the
+  package's single-flight `getAccessToken(forceRefresh:)`. A terminal failure (`invalid_grant`,
+  `OidcInteractionRequiredException`) clears the stored tokens and signs out with the cause
+  `expired`; a transient one keeps the session and refuses new attempts for 1, 2, 4, ... 60 s
+  (`IdentityProviderUnreachable`). With `token_use` = `id_token`, a renewal that returns no new ID
+  token (the package keeps the old one) ends the session.
+- The flow always has a timeout (5 minutes) and our own launch hook; cancel abandons the flow
+  (its late result is ignored). Package errors are logged with the provider's own answer and
+  mapped to `cancelled`, `noBrowserAnswer`, `rejected` or `unreachable`; their text is never shown.
+- Sign-out deletes the local tokens first, then revokes the refresh token where the provider has a
+  revocation endpoint, then returns the end-session URL with `id_token_hint` for the caller to open.
+- Tests (`app/test/auth/`) run the real package against an in-process fake provider (discovery,
+  RS256 JWKS, code with PKCE S256, refresh rotation with family revocation on reuse, revocation,
+  end-session) with the loopback listener of `oidc_linux`: sign-in, `token_use`, restore after a
+  restart, renewal with 8 parallel calls and 1 refresh, revocation, a provider that is down, a
+  renewal without an ID token, sign-out, cancel, no browser (copy the URL), and no answer.
 
 **Consequences.** Staff sign in with their company account and never handle tokens. The paste
 path stays for development. The server learns one setting; it stays free of client secrets.

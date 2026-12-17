@@ -1,0 +1,252 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:oidc/oidc.dart';
+import 'package:oidc_linux/oidc_linux.dart';
+import 'package:tradocraft_app/auth/oidc_sign_in_session.dart';
+import 'package:tradocraft_app/auth/sign_in_session.dart';
+import 'package:tradocraft_app/auth/token_store.dart';
+
+import 'fake_oidc_provider.dart';
+import 'fake_token_platform.dart';
+
+void main() {
+  setUpAll(() {
+    // The desktop loopback flow, as on Linux and Windows.
+    OidcPlatform.instance = OidcLinux();
+  });
+
+  late FakeOidcProvider op;
+  late FakeTokenPlatform platform;
+  final sessions = <OidcSignInSession>[];
+
+  setUp(() async {
+    op = await FakeOidcProvider.start();
+    platform = FakeTokenPlatform();
+  });
+
+  tearDown(() async {
+    for (final s in sessions) {
+      await s.dispose();
+    }
+    sessions.clear();
+    await op.close();
+  });
+
+  OidcSignInSession session({
+    TokenUse use = TokenUse.idToken,
+    Duration flowTimeout = const Duration(seconds: 20),
+  }) {
+    final s = OidcSignInSession(
+      provider: SignInProvider(
+        issuer: op.issuer,
+        clientId: FakeOidcProvider.clientId,
+        scopes: const ['openid', 'email', 'offline_access'],
+        tokenUse: use,
+      ),
+      tokens: TokenStore(platform, 'env-1/op'),
+      redirectUri: Uri.parse('http://127.0.0.1:0/callback'),
+      managerId: 'env-1/op',
+      flowTimeout: flowTimeout,
+    );
+    sessions.add(s);
+    return s;
+  }
+
+  Future<bool> browser(Uri url) async {
+    unawaited(FakeOidcProvider.browse(url));
+    return true;
+  }
+
+  Map<String, Object?> claims(String jwt) => JoseClaimsReader.of(jwt);
+
+  test(
+    'signs in with code and PKCE and sends the ID token by default',
+    () async {
+      final s = session();
+      await s.restore();
+      expect(s.state, isA<SignedOut>());
+      await s.signIn(present: browser);
+      final state = s.state as SignedIn;
+      expect(state.subject, 'user-1');
+      expect(state.email, 'alice@example.test');
+      final token = await s.bearerToken();
+      expect(claims(token)['aud'], FakeOidcProvider.clientId);
+      expect(op.refreshRequests, 0);
+    },
+  );
+
+  test('sends the access token when the provider says so', () async {
+    final s = session(use: TokenUse.accessToken);
+    await s.restore();
+    await s.signIn(present: browser);
+    expect(claims(await s.bearerToken())['aud'], contains('account'));
+  });
+
+  test('a restart restores the session without a new sign-in', () async {
+    final first = session();
+    await first.restore();
+    await first.signIn(present: browser);
+    final before = await first.bearerToken();
+    await first.dispose();
+    sessions.remove(first);
+
+    final next = session();
+    await next.restore();
+    expect(next.state, isA<SignedIn>());
+    expect(await next.bearerToken(), before);
+  });
+
+  test('renews when the token expires within the margin; parallel calls share one renewal', () async {
+    op.tokenLifetime = const Duration(seconds: 60); // within the 120 s margin
+    final s = session();
+    await s.restore();
+    await s.signIn(present: browser);
+    final first = await s.bearerToken(minValidity: Duration.zero);
+    final renewed = await Future.wait(List.generate(8, (_) => s.bearerToken()));
+    expect(op.refreshRequests, 1);
+    expect(renewed.toSet(), hasLength(1));
+    expect(renewed.first, isNot(first));
+    // The rotated refresh token was stored before it was used.
+    expect(platform.data.values.any((v) => v.contains('"rt-')), isTrue);
+  });
+
+  test(
+    'a revoked session signs out with the cause and clears the stored tokens',
+    () async {
+      op.tokenLifetime = const Duration(seconds: 60);
+      final s = session();
+      await s.restore();
+      await s.signIn(present: browser);
+      op.revokeAll();
+      await expectLater(
+        s.bearerToken(),
+        throwsA(
+          isA<SignedOutException>().having(
+            (e) => e.cause,
+            'cause',
+            SignedOutCause.expired,
+          ),
+        ),
+      );
+      expect((s.state as SignedOut).cause, SignedOutCause.expired);
+      expect(platform.data.containsKey('tradocraft.oidc:env-1/op'), isFalse);
+      await expectLater(s.bearerToken(), throwsA(isA<SignedOutException>()));
+    },
+  );
+
+  test('an unreachable provider keeps the session and backs off', () async {
+    op.tokenLifetime = const Duration(seconds: 60);
+    final s = session();
+    await s.restore();
+    await s.signIn(present: browser);
+    op.tokenStatus = 503;
+    await expectLater(
+      s.bearerToken(),
+      throwsA(isA<IdentityProviderUnreachable>()),
+    );
+    final requests = op.tokenRequests;
+    // Within the back-off: no new request.
+    await expectLater(
+      s.bearerToken(),
+      throwsA(isA<IdentityProviderUnreachable>()),
+    );
+    expect(op.tokenRequests, requests);
+    expect(s.state, isA<SignedIn>());
+    op.tokenStatus = null;
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    expect(await s.bearerToken(), isNotEmpty);
+  });
+
+  test(
+    'ID token use: a renewal without a new ID token ends the session',
+    () async {
+      op.tokenLifetime = const Duration(seconds: 60);
+      op.omitIdTokenOnRefresh = true;
+      final s = session();
+      await s.restore();
+      await s.signIn(present: browser);
+      await expectLater(s.bearerToken(), throwsA(isA<SignedOutException>()));
+      expect((s.state as SignedOut).cause, SignedOutCause.expired);
+    },
+  );
+
+  test(
+    'sign-out: local first, then revocation, and the end-session URL',
+    () async {
+      final s = session();
+      await s.restore();
+      await s.signIn(present: browser);
+      final idToken = await s.bearerToken();
+      final result = await s.signOut();
+      expect(s.state, isA<SignedOut>());
+      expect(result.removedFromDevice, isTrue);
+      expect(platform.data.containsKey('tradocraft.oidc:env-1/op'), isFalse);
+      expect(op.revoked.single, startsWith('rt-'));
+      expect(result.endSessionUrl!.path, endsWith('/logout'));
+      expect(result.endSessionUrl!.queryParameters['id_token_hint'], idToken);
+
+      final next = session();
+      await next.restore();
+      expect(next.state, isA<SignedOut>());
+    },
+  );
+
+  test('cancel ends a pending sign-in', () async {
+    final s = session();
+    await s.restore();
+    final seen = Completer<Uri>();
+    final pending = s.signIn(
+      present: (url) async {
+        seen.complete(url);
+        return true; // the user never finishes in the browser
+      },
+    );
+    await seen.future;
+    s.cancelSignIn();
+    await expectLater(
+      pending,
+      throwsA(
+        isA<SignInException>().having(
+          (e) => e.failure,
+          'failure',
+          SignInFailure.cancelled,
+        ),
+      ),
+    );
+    expect(s.state, isA<SignedOut>());
+  });
+
+  test('no browser: the URL is shown and the flow keeps waiting', () async {
+    final s = session();
+    await s.restore();
+    final shown = Completer<Uri>();
+    final sub = s.states.listen((st) {
+      if (st is SigningIn && st.url != null && !shown.isCompleted) {
+        shown.complete(st.url);
+      }
+    });
+    final pending = s.signIn(present: (_) async => false);
+    // The user copies the URL into a browser on this machine.
+    await FakeOidcProvider.browse(await shown.future);
+    await pending;
+    expect(s.state, isA<SignedIn>());
+    await sub.cancel();
+  });
+
+  test('no answer from the browser ends with a clear failure', () async {
+    final s = session(flowTimeout: const Duration(seconds: 1));
+    await s.restore();
+    await expectLater(
+      s.signIn(present: (_) async => true),
+      throwsA(
+        isA<SignInException>().having(
+          (e) => e.failure,
+          'failure',
+          SignInFailure.noBrowserAnswer,
+        ),
+      ),
+    );
+    expect(s.state, isA<SignedOut>());
+  });
+}
