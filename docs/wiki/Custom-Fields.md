@@ -24,7 +24,7 @@ Changes to the key, the type or the entity are refused with a message once a rec
 
 ## Where the fields show
 
-Open an existing customer, supplier or product: below its details is a section **Additional fields** with one input per active field: a text box, a number box, a date picker, a Yes/No/Not set list, or a list of the options. For contacts, open the customer, go to **Contacts** and click **Open** on the contact's row (the column is there only when the company has contact fields).
+Open an existing customer, supplier or product: below its details is a section **Additional fields** with one input per active field: a text box, a number box, a date picker, a Yes/No/Not set list, or a list of the options. For contacts, open the customer and go to **Contacts**: in the web interface click **Open** on the contact's row (the column is there only when the company has contact fields); in the app, open the contact, and the section is below its details.
 
 - The section is not there at all while the company has no field for that kind of record, and not on the form for a new record: save the record first.
 - The section has its own **Save additional fields** button. It sends only what you changed. Clearing an input removes the value.

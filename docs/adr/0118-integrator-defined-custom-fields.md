@@ -1,7 +1,7 @@
 # 0118 — Integrator-defined custom fields
 
-**Status:** Accepted (the API, the importer, the exporter and the screens of the web UI are
-implemented; the screens of the app follow in the same change set by a later commit). Extends
+**Status:** Accepted (the API, the importer, the exporter and the screens of the web UI and of the
+app are implemented). Extends
 [ADR 0067](0067-data-import-framework.md), [ADR 0073](0073-concurrent-edit-protection.md) and
 [ADR 0103](0103-import-external-references.md).
 
@@ -90,7 +90,10 @@ values of retired ones, read-only), saved through the values endpoint with the v
 mapping screen offers `cf_<key>` for each active definition of an entity whose description has
 `custom_fields`. The web UI has no contact editor, so a contact row of the customer's Contacts panel
 gets an action that opens the section for that contact (shown only when the company defines contact
-fields).
+fields). The app shows the section below the details of a contact in its contact form
+(an existing contact only), below a customer, a supplier (screen) and a product (screen), and offers
+the `cf_<key>` fields in the field list and the fixed-value dialog of its import wizard, where a saved
+mapping that names a field no longer defined is told so and sets that column to Ignore.
 
 **Consequences.** Company-specific columns have a home that is generic, per company, validated
 and audited, and they survive re-imports. The cost is that a custom value is not a column of the
