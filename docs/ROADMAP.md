@@ -46,8 +46,9 @@ v0.7.0 is dated 2026-12-07. Its contents and upgrade notes are in the
   ([ADR 0110](adr/0110-portal-database-role.md), #306); portal sessions end after an hour without
   activity (#307); portal customers can sign out everywhere (#308); a staff token is revoked when
   its holder signs out ([ADR 0111](adr/0111-staff-token-revocation.md), #309, #311); staff can
-  sign out everywhere, which ends every token issued until then, also in open live event streams
-  ([ADR 0117](adr/0117-staff-sign-out-everywhere.md), #320).
+  sign out everywhere, which ends every token issued until then, also in open live event streams,
+  except one issued in the moments before whose `iat` is ahead of the database clock (identity
+  provider clock skew) ([ADR 0117](adr/0117-staff-sign-out-everywhere.md), #320).
 - QA review of the whole repository, with review reports under `docs/qa/` and their fixes
   (#276, #278, #282, #283, #289 to #304).
 
