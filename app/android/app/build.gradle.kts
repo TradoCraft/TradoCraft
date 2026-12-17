@@ -47,6 +47,9 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // The custom scheme of the OIDC sign-in redirect (ADR 0053): be.tradocraft.app:/oauth2redirect,
+        // registered as a redirect URI at the identity provider. Required by the oidc plugin.
+        manifestPlaceholders["oidcRedirectScheme"] = "be.tradocraft.app"
     }
 
     signingConfigs {
