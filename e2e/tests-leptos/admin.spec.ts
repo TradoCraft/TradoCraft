@@ -327,6 +327,9 @@ test('Admin additional fields: define a field, fill it on a customer and see it 
     await expect(page.locator('[data-target="admin-import-unknown-custom"]')).toHaveCount(0);
   });
 
+  // Checked here: the refused delete below is a 409, which some browsers also log to the console.
+  errors.assertClean();
+
   await test.step('a key in use is deactivated, not deleted', async () => {
     await openSection(page, 'custom-fields');
     await page.locator(`[data-target="admin-cf-delete-${key}"]`).click();
@@ -346,8 +349,6 @@ test('Admin additional fields: define a field, fill it on a customer and see it 
   const def = defs.find((d: { key: string }) => d.key === key);
   const removed = await request.delete(`${api}/custom-field-definitions/${def.id}`, { headers: asAdmin });
   expect(removed.ok()).toBeTruthy();
-
-  errors.assertClean();
 });
 
 test('Admin audit trail: filter by record type and action', async ({ page }) => {
