@@ -13605,4 +13605,120 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get impSkipRaw =>
       'Bedingungen betrachten die Werte so, wie sie in der Datei stehen, vor jeder Änderung der Werte.';
+
+  @override
+  String get impProfExport => 'Profil exportieren…';
+
+  @override
+  String get impProfImport => 'Profil importieren…';
+
+  @override
+  String get impProfExportTitle => 'Ein Importprofil exportieren';
+
+  @override
+  String get impProfExportHelp =>
+      'Ein Profil ist eine Datei mit den gespeicherten Zuordnungen, die Sie auswählen (Spalten, Änderungen von Werten, feste Werte, Bedingungen und Regeln), und den Zusatzfeldern, die sie verwenden. Es enthält keine Daten und nichts über dieses Unternehmen, sodass Sie es bei einem Projekt aufbewahren und in eine andere Installation importieren können.';
+
+  @override
+  String get impProfName => 'Name des Profils';
+
+  @override
+  String get impProfChoose => 'Gespeicherte Zuordnungen für das Profil';
+
+  @override
+  String get impProfNoMappings =>
+      'Es gibt noch keine gespeicherten Zuordnungen. Speichern Sie zuerst eine Zuordnung im Schritt Spalten.';
+
+  @override
+  String impProfTooMany(int max) {
+    return 'Ein Profil enthält höchstens $max Zuordnungen.';
+  }
+
+  @override
+  String get impProfExportAction => 'Exportieren';
+
+  @override
+  String impProfSavedAs(String file) {
+    return 'Gespeichert als $file';
+  }
+
+  @override
+  String get impProfWarnings => 'Gut zu wissen:';
+
+  @override
+  String get impProfImportTitle => 'Ein Importprofil importieren';
+
+  @override
+  String get impProfImportHelp =>
+      'Wählen Sie eine Profildatei, um zu sehen, was ihr Import bewirken würde. Es wird nichts gespeichert, bis Sie Importieren wählen. Fehlende Zusatzfelder werden angelegt; vorhandene Felder und Zuordnungen werden nie ohne Ihre Zustimmung geändert.';
+
+  @override
+  String get impProfChooseFile => 'Profildatei wählen';
+
+  @override
+  String get impProfNotJson => 'Diese Datei ist kein JSON-Dokument.';
+
+  @override
+  String get impProfNotObject =>
+      'Diese Datei ist kein Importprofil: Sie muss ein JSON-Objekt enthalten.';
+
+  @override
+  String get impProfApply => 'Importieren';
+
+  @override
+  String get impProfExisting =>
+      'Gespeicherte Zuordnungen gleichen Namens, die abweichen';
+
+  @override
+  String get impProfExistingSkip =>
+      'Die Zuordnungen dieses Unternehmens behalten';
+
+  @override
+  String get impProfExistingReplace =>
+      'Durch die Zuordnungen des Profils ersetzen';
+
+  @override
+  String get impProfFields => 'Zusatzfelder';
+
+  @override
+  String get impProfMappings => 'Gespeicherte Zuordnungen';
+
+  @override
+  String get impProfCreated => 'Angelegt';
+
+  @override
+  String get impProfReplaced => 'Ersetzt';
+
+  @override
+  String get impProfSkipped => 'Behalten (weicht vom Profil ab)';
+
+  @override
+  String get impProfUnchanged => 'Bereits gleich';
+
+  @override
+  String get impProfExists => 'Besteht bereits, bleibt unverändert';
+
+  @override
+  String get impProfConflict => 'Problem';
+
+  @override
+  String get impProfWouldCreate => 'Wird angelegt';
+
+  @override
+  String get impProfWouldReplace => 'Wird ersetzt';
+
+  @override
+  String get impProfVerdictApplied => 'Das Profil wurde importiert.';
+
+  @override
+  String get impProfVerdictConflicts =>
+      'Das Profil hat Probleme und kann nicht importiert werden. Es wurde nichts gespeichert.';
+
+  @override
+  String get impProfVerdictReady =>
+      'Das Profil kann importiert werden. Es ist noch nichts gespeichert.';
+
+  @override
+  String get impProfVerdictNothing =>
+      'Alles aus diesem Profil ist bereits vorhanden. Der Import ändert nichts.';
 }

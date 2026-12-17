@@ -13589,4 +13589,121 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get impSkipRaw =>
       'Les conditions regardent les valeurs telles qu\'elles sont dans le fichier, avant tout changement de valeurs.';
+
+  @override
+  String get impProfExport => 'Exporter un profil…';
+
+  @override
+  String get impProfImport => 'Importer un profil…';
+
+  @override
+  String get impProfExportTitle => 'Exporter un profil d\'importation';
+
+  @override
+  String get impProfExportHelp =>
+      'Un profil est un seul fichier avec les correspondances enregistrées que vous choisissez (colonnes, modifications de valeurs, valeurs fixes, conditions et règles) et les champs supplémentaires qu\'elles utilisent. Il ne contient aucune donnée et rien sur cette société : vous pouvez le conserver avec un projet et l\'importer dans une autre installation.';
+
+  @override
+  String get impProfName => 'Nom du profil';
+
+  @override
+  String get impProfChoose =>
+      'Correspondances enregistrées à mettre dans le profil';
+
+  @override
+  String get impProfNoMappings =>
+      'Il n\'y a pas encore de correspondance enregistrée. Enregistrez d\'abord une correspondance à l\'étape Colonnes.';
+
+  @override
+  String impProfTooMany(int max) {
+    return 'Un profil contient au plus $max correspondances.';
+  }
+
+  @override
+  String get impProfExportAction => 'Exporter';
+
+  @override
+  String impProfSavedAs(String file) {
+    return 'Enregistré sous $file';
+  }
+
+  @override
+  String get impProfWarnings => 'Bon à savoir :';
+
+  @override
+  String get impProfImportTitle => 'Importer un profil d\'importation';
+
+  @override
+  String get impProfImportHelp =>
+      'Choisissez un fichier de profil pour voir ce que son importation ferait. Rien n\'est enregistré tant que vous n\'avez pas choisi Importer. Les champs supplémentaires manquants sont créés ; les champs et correspondances existants ne sont jamais modifiés sans votre accord.';
+
+  @override
+  String get impProfChooseFile => 'Choisir le fichier de profil';
+
+  @override
+  String get impProfNotJson => 'Ce fichier n\'est pas un document JSON.';
+
+  @override
+  String get impProfNotObject =>
+      'Ce fichier n\'est pas un profil d\'importation : il doit contenir un seul objet JSON.';
+
+  @override
+  String get impProfApply => 'Importer';
+
+  @override
+  String get impProfExisting =>
+      'Correspondances enregistrées du même nom qui diffèrent';
+
+  @override
+  String get impProfExistingSkip =>
+      'Conserver les correspondances de cette société';
+
+  @override
+  String get impProfExistingReplace =>
+      'Les remplacer par les correspondances du profil';
+
+  @override
+  String get impProfFields => 'Champs supplémentaires';
+
+  @override
+  String get impProfMappings => 'Correspondances enregistrées';
+
+  @override
+  String get impProfCreated => 'Créé';
+
+  @override
+  String get impProfReplaced => 'Remplacé';
+
+  @override
+  String get impProfSkipped => 'Conservé (diffère du profil)';
+
+  @override
+  String get impProfUnchanged => 'Déjà identique';
+
+  @override
+  String get impProfExists => 'Existe déjà, conservé tel quel';
+
+  @override
+  String get impProfConflict => 'Problème';
+
+  @override
+  String get impProfWouldCreate => 'Sera créé';
+
+  @override
+  String get impProfWouldReplace => 'Sera remplacé';
+
+  @override
+  String get impProfVerdictApplied => 'Le profil a été importé.';
+
+  @override
+  String get impProfVerdictConflicts =>
+      'Le profil présente des problèmes et ne peut pas être importé. Rien n\'a été enregistré.';
+
+  @override
+  String get impProfVerdictReady =>
+      'Le profil peut être importé. Rien n\'est encore enregistré.';
+
+  @override
+  String get impProfVerdictNothing =>
+      'Tout le contenu de ce profil est déjà en place. L\'importer ne change rien.';
 }

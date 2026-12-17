@@ -12311,6 +12311,110 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get impSkipRaw => _m('impSkipRaw', const {}) ?? this.base.impSkipRaw;
+
+  @override
+  String get impProfExport => _m('impProfExport', const {}) ?? this.base.impProfExport;
+
+  @override
+  String get impProfImport => _m('impProfImport', const {}) ?? this.base.impProfImport;
+
+  @override
+  String get impProfExportTitle => _m('impProfExportTitle', const {}) ?? this.base.impProfExportTitle;
+
+  @override
+  String get impProfExportHelp => _m('impProfExportHelp', const {}) ?? this.base.impProfExportHelp;
+
+  @override
+  String get impProfName => _m('impProfName', const {}) ?? this.base.impProfName;
+
+  @override
+  String get impProfChoose => _m('impProfChoose', const {}) ?? this.base.impProfChoose;
+
+  @override
+  String get impProfNoMappings => _m('impProfNoMappings', const {}) ?? this.base.impProfNoMappings;
+
+  @override
+  String impProfTooMany(int max) =>
+      _m('impProfTooMany', {'max': max}) ?? this.base.impProfTooMany(max);
+
+  @override
+  String get impProfExportAction => _m('impProfExportAction', const {}) ?? this.base.impProfExportAction;
+
+  @override
+  String impProfSavedAs(String file) =>
+      _m('impProfSavedAs', {'file': file}) ?? this.base.impProfSavedAs(file);
+
+  @override
+  String get impProfWarnings => _m('impProfWarnings', const {}) ?? this.base.impProfWarnings;
+
+  @override
+  String get impProfImportTitle => _m('impProfImportTitle', const {}) ?? this.base.impProfImportTitle;
+
+  @override
+  String get impProfImportHelp => _m('impProfImportHelp', const {}) ?? this.base.impProfImportHelp;
+
+  @override
+  String get impProfChooseFile => _m('impProfChooseFile', const {}) ?? this.base.impProfChooseFile;
+
+  @override
+  String get impProfNotJson => _m('impProfNotJson', const {}) ?? this.base.impProfNotJson;
+
+  @override
+  String get impProfNotObject => _m('impProfNotObject', const {}) ?? this.base.impProfNotObject;
+
+  @override
+  String get impProfApply => _m('impProfApply', const {}) ?? this.base.impProfApply;
+
+  @override
+  String get impProfExisting => _m('impProfExisting', const {}) ?? this.base.impProfExisting;
+
+  @override
+  String get impProfExistingSkip => _m('impProfExistingSkip', const {}) ?? this.base.impProfExistingSkip;
+
+  @override
+  String get impProfExistingReplace => _m('impProfExistingReplace', const {}) ?? this.base.impProfExistingReplace;
+
+  @override
+  String get impProfFields => _m('impProfFields', const {}) ?? this.base.impProfFields;
+
+  @override
+  String get impProfMappings => _m('impProfMappings', const {}) ?? this.base.impProfMappings;
+
+  @override
+  String get impProfCreated => _m('impProfCreated', const {}) ?? this.base.impProfCreated;
+
+  @override
+  String get impProfReplaced => _m('impProfReplaced', const {}) ?? this.base.impProfReplaced;
+
+  @override
+  String get impProfSkipped => _m('impProfSkipped', const {}) ?? this.base.impProfSkipped;
+
+  @override
+  String get impProfUnchanged => _m('impProfUnchanged', const {}) ?? this.base.impProfUnchanged;
+
+  @override
+  String get impProfExists => _m('impProfExists', const {}) ?? this.base.impProfExists;
+
+  @override
+  String get impProfConflict => _m('impProfConflict', const {}) ?? this.base.impProfConflict;
+
+  @override
+  String get impProfWouldCreate => _m('impProfWouldCreate', const {}) ?? this.base.impProfWouldCreate;
+
+  @override
+  String get impProfWouldReplace => _m('impProfWouldReplace', const {}) ?? this.base.impProfWouldReplace;
+
+  @override
+  String get impProfVerdictApplied => _m('impProfVerdictApplied', const {}) ?? this.base.impProfVerdictApplied;
+
+  @override
+  String get impProfVerdictConflicts => _m('impProfVerdictConflicts', const {}) ?? this.base.impProfVerdictConflicts;
+
+  @override
+  String get impProfVerdictReady => _m('impProfVerdictReady', const {}) ?? this.base.impProfVerdictReady;
+
+  @override
+  String get impProfVerdictNothing => _m('impProfVerdictNothing', const {}) ?? this.base.impProfVerdictNothing;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -16251,4 +16355,38 @@ const runtimeMessageKeys = <String>[
   'impLkSourcesInUse',
   'impLkNamesLong',
   'impSkipRaw',
+  'impProfExport',
+  'impProfImport',
+  'impProfExportTitle',
+  'impProfExportHelp',
+  'impProfName',
+  'impProfChoose',
+  'impProfNoMappings',
+  'impProfTooMany',
+  'impProfExportAction',
+  'impProfSavedAs',
+  'impProfWarnings',
+  'impProfImportTitle',
+  'impProfImportHelp',
+  'impProfChooseFile',
+  'impProfNotJson',
+  'impProfNotObject',
+  'impProfApply',
+  'impProfExisting',
+  'impProfExistingSkip',
+  'impProfExistingReplace',
+  'impProfFields',
+  'impProfMappings',
+  'impProfCreated',
+  'impProfReplaced',
+  'impProfSkipped',
+  'impProfUnchanged',
+  'impProfExists',
+  'impProfConflict',
+  'impProfWouldCreate',
+  'impProfWouldReplace',
+  'impProfVerdictApplied',
+  'impProfVerdictConflicts',
+  'impProfVerdictReady',
+  'impProfVerdictNothing',
 ];

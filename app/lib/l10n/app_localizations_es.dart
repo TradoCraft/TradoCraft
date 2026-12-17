@@ -13567,4 +13567,121 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get impSkipRaw =>
       'Las condiciones miran los valores tal como están en el archivo, antes de cualquier cambio de valores.';
+
+  @override
+  String get impProfExport => 'Exportar perfil…';
+
+  @override
+  String get impProfImport => 'Importar perfil…';
+
+  @override
+  String get impProfExportTitle => 'Exportar un perfil de importación';
+
+  @override
+  String get impProfExportHelp =>
+      'Un perfil es un único archivo con las asignaciones guardadas que elija (columnas, cambios de valores, valores fijos, condiciones y reglas) y los campos adicionales que utilizan. No contiene datos ni nada sobre esta empresa, por lo que puede guardarlo con un proyecto e importarlo en otra instalación.';
+
+  @override
+  String get impProfName => 'Nombre del perfil';
+
+  @override
+  String get impProfChoose =>
+      'Asignaciones guardadas que se incluyen en el perfil';
+
+  @override
+  String get impProfNoMappings =>
+      'Todavía no hay asignaciones guardadas. Guarde primero una asignación en el paso Columnas.';
+
+  @override
+  String impProfTooMany(int max) {
+    return 'Un perfil admite como máximo $max asignaciones.';
+  }
+
+  @override
+  String get impProfExportAction => 'Exportar';
+
+  @override
+  String impProfSavedAs(String file) {
+    return 'Guardado como $file';
+  }
+
+  @override
+  String get impProfWarnings => 'Conviene saber:';
+
+  @override
+  String get impProfImportTitle => 'Importar un perfil de importación';
+
+  @override
+  String get impProfImportHelp =>
+      'Elija un archivo de perfil para ver qué haría su importación. No se guarda nada hasta que elija Importar. Los campos adicionales que faltan se crean; los campos y asignaciones existentes nunca se cambian sin su consentimiento.';
+
+  @override
+  String get impProfChooseFile => 'Elegir archivo de perfil';
+
+  @override
+  String get impProfNotJson => 'Este archivo no es un documento JSON.';
+
+  @override
+  String get impProfNotObject =>
+      'Este archivo no es un perfil de importación: debe contener un único objeto JSON.';
+
+  @override
+  String get impProfApply => 'Importar';
+
+  @override
+  String get impProfExisting =>
+      'Asignaciones guardadas con el mismo nombre que difieren';
+
+  @override
+  String get impProfExistingSkip =>
+      'Conservar las asignaciones de esta empresa';
+
+  @override
+  String get impProfExistingReplace =>
+      'Sustituirlas por las asignaciones del perfil';
+
+  @override
+  String get impProfFields => 'Campos adicionales';
+
+  @override
+  String get impProfMappings => 'Asignaciones guardadas';
+
+  @override
+  String get impProfCreated => 'Creado';
+
+  @override
+  String get impProfReplaced => 'Sustituido';
+
+  @override
+  String get impProfSkipped => 'Conservado (difiere del perfil)';
+
+  @override
+  String get impProfUnchanged => 'Ya es igual';
+
+  @override
+  String get impProfExists => 'Ya existe, se conserva tal cual';
+
+  @override
+  String get impProfConflict => 'Problema';
+
+  @override
+  String get impProfWouldCreate => 'Se creará';
+
+  @override
+  String get impProfWouldReplace => 'Se sustituirá';
+
+  @override
+  String get impProfVerdictApplied => 'El perfil se ha importado.';
+
+  @override
+  String get impProfVerdictConflicts =>
+      'El perfil tiene problemas y no se puede importar. No se ha guardado nada.';
+
+  @override
+  String get impProfVerdictReady =>
+      'El perfil se puede importar. Todavía no se ha guardado nada.';
+
+  @override
+  String get impProfVerdictNothing =>
+      'Todo el contenido de este perfil ya está presente. Importarlo no cambia nada.';
 }
