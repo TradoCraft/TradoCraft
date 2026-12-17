@@ -516,7 +516,12 @@ pub fn QuotationsPage() -> impl IntoView {
 
     let on_create_click = move |_| {
         let default_customer = customers
-            .with_untracked(|list| list.first().map(|c| c.id.to_string()))
+            .with_untracked(|list| {
+                list.iter()
+                    .find(|c| !c.blocked)
+                    .or_else(|| list.first())
+                    .map(|c| c.id.to_string())
+            })
             .unwrap_or_default();
         let default_product = products
             .with_untracked(|list| list.first().map(|p| p.id.to_string()))
@@ -1218,7 +1223,11 @@ pub fn QuotationsPage() -> impl IntoView {
                                                     <option value="">"Select customer..."</option>
                                                     {move || customers.get().into_iter().map(|c| {
                                                         let id = c.id.to_string();
-                                                        let label = format!("{} · {}", c.code, c.name);
+                                                        let label = if c.blocked {
+                                                            format!("{} · {} ({})", c.code, c.name, crate::i18n::tr("customers.blocked_lower", "blocked"))
+                                                        } else {
+                                                            format!("{} · {}", c.code, c.name)
+                                                        };
                                                         view! { <option value=id>{label}</option> }
                                                     }).collect_view()}
                                                 </select>

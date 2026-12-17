@@ -16,6 +16,7 @@ use crate::components::files::format_file_size;
 use crate::components::shell::app_href;
 use crate::components::ticket_checklist::TicketChecklist;
 use crate::components::todo_widgets::ObjectTodosButton;
+use crate::i18n::tr;
 use crate::state::AppContext;
 use crate::state::WorkspaceTab;
 
@@ -170,8 +171,34 @@ impl LoadedRecord {
     }
 }
 
-fn kv_row(label: &'static str, value: impl Into<String>) -> impl IntoView {
+/// The delivery address on one line, or `None` when it is the main address.
+pub(crate) fn delivery_address_text(c: &Customer) -> Option<String> {
+    let country = c.delivery_country_code.as_deref().unwrap_or("").trim();
+    let parts: Vec<&str> = [
+        c.delivery_street.trim(),
+        c.delivery_postal_code.trim(),
+        c.delivery_city.trim(),
+        country,
+    ]
+    .into_iter()
+    .filter(|p| !p.is_empty())
+    .collect();
+    (!parts.is_empty()).then(|| parts.join(", "))
+}
+
+/// "No", or "Yes" with the reason when there is one.
+fn blocked_text(c: &Customer) -> String {
+    let reason = c.blocked_reason.trim();
+    match (c.blocked, reason.is_empty()) {
+        (false, _) => tr("customers.not_blocked", "No"),
+        (true, true) => tr("customers.blocked_yes", "Yes"),
+        (true, false) => format!("{}: {reason}", tr("customers.blocked_yes", "Yes")),
+    }
+}
+
+fn kv_row(label: impl Into<String>, value: impl Into<String>) -> impl IntoView {
     let val = value.into();
+    let label: String = label.into();
     view! {
         <div class="tc-detail-kv">
             <span class="tc-label">{label}</span>
@@ -360,6 +387,9 @@ pub fn RecordDetailView(
                             match rec {
                                 LoadedRecord::Customer(c) => {
                                     let panel_customer = c.clone();
+                                    let delivery_text = delivery_address_text(&c)
+                                        .unwrap_or_else(|| tr("customers.delivery_same", "Same as the main address"));
+                                    let blocked_value = blocked_text(&c);
                                     view! {
                                     <div class="tc-detail-grid">
                                         {kv_row("Code", c.code)}
@@ -368,9 +398,14 @@ pub fn RecordDetailView(
                                         {kv_row("VAT regime", c.vat_regime)}
                                         {kv_row("Email", c.email.unwrap_or_default())}
                                         {kv_row("Phone", c.phone.unwrap_or_default())}
+                                        {kv_row(tr("customers.mobile", "Mobile"), c.mobile.clone())}
+                                        {kv_row(tr("customers.fax", "Fax"), c.fax.clone())}
+                                        {kv_row(tr("customers.website", "Website"), c.website.clone())}
                                         {kv_row("Address", format!("{}, {} {} {}", c.street, c.postal_code, c.city, c.country_code))}
+                                        {kv_row(tr("customers.delivery_address", "Delivery address"), delivery_text)}
                                         {kv_row("Language", c.language)}
                                         {kv_row("Active", if c.active { "Yes" } else { "No" })}
+                                        {kv_row(tr("customers.blocked", "Blocked"), blocked_value)}
                                     </div>
                                     <super::customer_details::CustomerSubPanels customer=panel_customer />
                                 }
@@ -605,6 +640,28 @@ pub fn RecordDetailPage(kind: DetailKind) -> impl IntoView {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn customer_with_delivery(street: &str, city: &str, country: Option<&str>) -> Customer {
+        serde_json::from_value(serde_json::json!({
+            "id": "00000000-0000-7000-8000-000000000001",
+            "code": "C1", "name": "N", "vat_regime": "domestic", "street": "", "postal_code": "",
+            "city": "", "country_code": "BE", "language": "nl", "active": true,
+            "delivery_street": street, "delivery_city": city, "delivery_country_code": country
+        }))
+        .expect("customer json")
+    }
+
+    #[test]
+    fn the_delivery_address_reads_on_one_line() {
+        assert_eq!(
+            delivery_address_text(&customer_with_delivery("", "", None)),
+            None
+        );
+        assert_eq!(
+            delivery_address_text(&customer_with_delivery("Dock 5", "Gent", Some("BE"))).as_deref(),
+            Some("Dock 5, Gent, BE")
+        );
+    }
 
     #[test]
     fn parses_deep_link_routes() {
