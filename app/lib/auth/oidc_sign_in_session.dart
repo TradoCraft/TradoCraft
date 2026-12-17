@@ -226,10 +226,11 @@ class OidcSignInSession implements SignInSession {
       await manager.dispose();
       return _Resumed.stale;
     }
+    // Nothing waits from the check above to the caller's use of the result.
     final old = _manager;
     _manager = manager;
     _store = store;
-    await old?.dispose();
+    if (old != null) unawaited(old.dispose());
     if (manager.currentUser != null) return _Resumed.signedIn;
     // The package dropped the stored user: it could not renew it (`terminal`: the provider ended
     // the session; anything else is retried), or the stored tokens are not valid any more.
@@ -261,6 +262,7 @@ class OidcSignInSession implements SignInSession {
       return;
     }
     final resumed = await _resume(stored, attempt);
+    if (attempt != _attempt) return;
     switch (resumed) {
       case _Resumed.stale:
         return;
@@ -337,16 +339,19 @@ class OidcSignInSession implements SignInSession {
         if (_committing == attempt) await tokens.invalidate();
         throw const SignInException(SignInFailure.cancelled);
       }
+      // From the last check to the published state nothing waits, so no cancel or sign-out can
+      // fall in between; the replaced manager is disposed afterwards.
+      if (identical(_cancel, cancel)) _cancel = null;
       final old = _manager;
       _manager = started;
       _store = store;
       _flows.remove(started);
       adopted = true;
-      await old?.dispose();
       _unrestored = null;
       _retryAt = null;
       _transientFailures = 0;
       _set(_fromUser(user));
+      if (old != null) unawaited(old.dispose());
     } on SignInException catch (e) {
       if (attempt == _attempt) _set(const SignedOut());
       if (e.failure != SignInFailure.cancelled) _log('sign-in failed: $e');
@@ -406,9 +411,12 @@ class OidcSignInSession implements SignInSession {
 
   @override
   void cancelSignIn() {
-    _attempt++;
+    // Only a sign-in that is still pending: a late cancel (a page closing after the sign-in
+    // finished) must not end the attempt the session's tokens belong to.
     final c = _cancel;
-    if (c != null && !c.isCompleted) c.complete();
+    if (c == null || c.isCompleted) return;
+    _attempt++;
+    c.complete();
     if (_state is SigningIn) _set(const SignedOut());
   }
 
@@ -475,6 +483,7 @@ class OidcSignInSession implements SignInSession {
       // The start-up renewal failed transiently: start the manager on the stored tokens again
       // (which renews them).
       final resumed = await _resume(unrestored, attempt);
+      if (attempt != _attempt) throw SignedOutException(_cause);
       switch (resumed) {
         case _Resumed.stale:
           throw SignedOutException(_cause);

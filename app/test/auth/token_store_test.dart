@@ -201,7 +201,7 @@ void main() {
     expect(await b.invalidate(), isTrue);
   });
 
-  test('a late write whose clean-up fails is never reported as gone', () async {
+  test('a late write whose clean-up fails is not restored, and is cleaned up later', () async {
     final platform = FakeTokenPlatform();
     final store = TokenStore(
       platform,
@@ -215,10 +215,50 @@ void main() {
     platform.fail = Exception('keyring gone');
     platform.holdRecordWrites!.complete();
     await pumpEventQueue();
-    platform.fail = null;
+    expect(platform.data.containsKey('tradocraft.oidc:$key'), isTrue);
     expect(await store.invalidate(), isFalse);
-    expect(await TokenStore(platform, key).invalidate(), isFalse);
+
+    // Reads work again but changes still fail: the record is there, yet not restored.
+    platform.fail = null;
+    platform.failChanges = Exception('read-only keyring');
+    expect(await TokenStore(platform, key).open(), isNull);
+    expect(platform.data.containsKey('tradocraft.oidc:$key'), isTrue);
+
+    // The platform answers again: the next store neither restores the record nor keeps it.
+    platform.failChanges = null;
+    expect(await TokenStore(platform, key).open(), isNull);
+    expect(platform.data.containsKey('tradocraft.oidc:$key'), isFalse);
+    expect(await TokenStore(platform, key).invalidate(), isTrue);
   });
+
+  test(
+    'a late write cannot replace a record queued before its timeout',
+    () async {
+      final platform = FakeTokenPlatform();
+      final old = TokenStore(
+        platform,
+        key,
+        timeout: const Duration(milliseconds: 100),
+      );
+      final next = TokenStore(platform, key);
+      await old.open();
+      await next.open();
+      final late = platform.holdNextRecordWrite = Completer<void>();
+      final oldWrite = old.write(tokens);
+      await pumpEventQueue();
+      // Queued while the old write is still within its timeout.
+      const newer = {'currentToken': '{"refresh_token":"rt-2"}'};
+      final ending = next.invalidate();
+      final saving = next.write(newer);
+      expect(await oldWrite, isFalse);
+      // Time for the queued operations to run, if anything let them.
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      late.complete();
+      await ending;
+      expect(await saving, isTrue);
+      expect(await TokenStore(platform, key).open(), newer);
+    },
+  );
 
   test('a late write cannot replace the record of a newer store', () async {
     final platform = FakeTokenPlatform();

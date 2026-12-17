@@ -9,6 +9,9 @@ class FakeTokenPlatform implements TokenPlatform {
   /// Every call fails with this.
   Object? fail;
 
+  /// Writes and deletes fail with this (reads still answer).
+  Object? failChanges;
+
   /// Every call waits for this before it answers (a locked keyring).
   Completer<void>? hang;
 
@@ -39,6 +42,8 @@ class FakeTokenPlatform implements TokenPlatform {
   @override
   Future<void> write(String key, String value) async {
     await _gate();
+    final changes = failChanges;
+    if (changes != null) throw changes;
     final next = key.endsWith('#gen') ? null : holdNextRecordWrite;
     if (next != null) {
       holdNextRecordWrite = null;
@@ -56,6 +61,8 @@ class FakeTokenPlatform implements TokenPlatform {
   @override
   Future<void> delete(String key) async {
     await _gate();
+    final changes = failChanges;
+    if (changes != null) throw changes;
     data.remove(key);
   }
 }

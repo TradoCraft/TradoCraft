@@ -415,4 +415,18 @@ void main() {
     await next.restore();
     expect(next.state, isA<SignedOut>());
   });
+
+  test('a cancel after the sign-in finished changes nothing', () async {
+    op.tokenLifetime = const Duration(seconds: 60); // renewed on the next call
+    final s = session();
+    await s.restore();
+    await s.signIn(present: browser);
+    final saved = platform.data[record];
+    // A page that closes after the sign-in cancels "its" sign-in.
+    s.cancelSignIn();
+    expect(s.state, isA<SignedIn>());
+    expect(await s.bearerToken(), isNotEmpty);
+    // The renewal's rotated refresh token was stored.
+    expect(platform.data[record], isNot(saved));
+  });
 }
