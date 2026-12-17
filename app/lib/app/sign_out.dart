@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../auth/sign_in_sessions.dart';
 import '../l10n/l10n.dart';
 import 'api.dart';
 import 'session.dart';
@@ -17,7 +19,9 @@ Future<void> signOutAndWarn(BuildContext context, WidgetRef ref) async {
   // environment, whose session this must then leave alone.
   final sessions = ref.read(sessionProvider.notifier);
   final started = sessions.signInMark;
-  if (ref.read(sessionProvider).accessToken?.isNotEmpty ?? false) {
+  final session = ref.read(sessionProvider);
+  final signIns = ref.read(signInSessionsProvider);
+  if (session.hasToken) {
     try {
       await ref
           .read(apiProvider)
@@ -28,11 +32,42 @@ Future<void> signOutAndWarn(BuildContext context, WidgetRef ref) async {
       // The token then lives until it expires, as before.
     }
   }
+  // A sign-in made meanwhile (to this provider too) is not this one's to end.
+  final current = identical(sessions.signInMark, started);
+  var forgotten = true;
   try {
     await sessions.signOut(only: started);
   } on StateError {
+    forgotten = false;
+  }
+  if (current && !await _endInteractiveSignIn(signIns, session)) {
+    forgotten = false;
+  }
+  if (!forgotten) {
     messenger?.showSnackBar(SnackBar(content: Text(notForgotten)));
   }
+}
+
+/// Ends an interactive sign-in (ADR 0053) on this device: its tokens go first, then the refresh
+/// token is revoked at the identity provider and its end-session page opens in the browser, so
+/// the provider's own session ends too. False when the secure store did not confirm the delete.
+Future<bool> _endInteractiveSignIn(
+  SignInSessions signIns,
+  Session session,
+) async {
+  final provider = session.oidc;
+  if (provider == null) return true;
+  final signIn = signIns.sessionFor(session.serverUrl, provider);
+  final result = await signIn.signOut();
+  final url = result.endSessionUrl;
+  if (url != null) {
+    try {
+      await launchUrl(url, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      // No browser: the provider's session ends when it expires.
+    }
+  }
+  return result.removedFromDevice;
 }
 
 /// Signs out everywhere (ADR 0117): every token of this person issued until now stops working,
@@ -68,6 +103,8 @@ Future<void> signOutEverywhereAndWarn(
   // leave alone.
   final sessions = ref.read(sessionProvider.notifier);
   final started = sessions.signInMark;
+  final session = ref.read(sessionProvider);
+  final signIns = ref.read(signInSessionsProvider);
   try {
     await ref
         .read(apiProvider)
@@ -80,9 +117,18 @@ Future<void> signOutEverywhereAndWarn(
     );
     return;
   }
+  // A sign-in made meanwhile (to this provider too) is not this one's to end.
+  final current = identical(sessions.signInMark, started);
+  var forgotten = true;
   try {
     await sessions.signOut(only: started);
   } on StateError {
+    forgotten = false;
+  }
+  if (current && !await _endInteractiveSignIn(signIns, session)) {
+    forgotten = false;
+  }
+  if (!forgotten) {
     messenger?.showSnackBar(SnackBar(content: Text(l.signOutNotForgotten)));
   }
 }

@@ -7113,5 +7113,18 @@
   "plGenCancelled": "not saved (cancelled)",
   "cbSavedNotRefreshed": "Saved. The list could not be refreshed: {error}",
   "@cbSavedNotRefreshed": {"placeholders": {"error": {"type": "String"}}},
-  "rsDayOfMonthInvalid": "Enter a day of the month from 1 to 28."
+  "rsDayOfMonthInvalid": "Enter a day of the month from 1 to 28.",
+  "signInWith": "Sign in with {name}",
+  "@signInWith": {"placeholders": {"name": {"type": "String"}}},
+  "signInOrOther": "or",
+  "signInWaiting": "Continue in your browser. This window waits until you have signed in there.",
+  "signInNoBrowserHint": "No browser opened? Copy the link and open it yourself.",
+  "signInCopyLink": "Copy link",
+  "signInLinkCopied": "Link copied",
+  "signInErrNoBrowserAnswer": "No answer came back from the browser. The identity provider may not accept this app's sign-in address; ask your administrator.",
+  "signInErrRejected": "The identity provider refused the sign-in.",
+  "signInErrUnreachable": "The identity provider cannot be reached. Check the connection and try again.",
+  "signInErrInsecure": "Sign-in tokens are not sent over an unencrypted connection to another computer. Use an https:// address (plain http is only allowed for localhost).",
+  "signInExpired": "Your sign-in has ended. Sign in again to continue.",
+  "signInMemoryOnly": "The sign-in could not be stored securely on this device, so it lasts only until the app closes."
 }

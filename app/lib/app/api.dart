@@ -2,6 +2,9 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/generated/export.dart';
+import '../auth/bearer_interceptor.dart';
+import '../auth/sign_in_session.dart';
+import '../auth/sign_in_sessions.dart';
 import '../features/tutorial/api_events.dart';
 import 'session.dart';
 import '../l10n/l10n.dart' show companyLanguagesOf, setContentLanguages;
@@ -24,8 +27,28 @@ final Provider<Dio> dioProvider = Provider<Dio>((ref) {
       maxRedirects: 0,
     ),
   );
-  // A client kept by an open screen still names the company pinned after it was made.
   final container = ref.container;
+  // The token of an interactive sign-in (ADR 0053), renewed as needed.
+  if (session.oidc != null) {
+    dio.interceptors.add(
+      BearerInterceptor(
+        session,
+        ref.read(signInSessionsProvider),
+        dio,
+        onSignedOut: (built, cause) {
+          // Only if that sign-in is still the current one.
+          final now = container.read(sessionProvider);
+          if (now.serverUrl != built.serverUrl ||
+              now.credentialKey != built.credentialKey) {
+            return;
+          }
+          container.read(signedOutCauseProvider.notifier).set(cause);
+          container.read(sessionProvider.notifier).signOut().catchError((_) {});
+        },
+      ),
+    );
+  }
+  // A client kept by an open screen still names the company pinned after it was made.
   dio.interceptors.add(
     CompanyPinInterceptor(
       session,
@@ -91,9 +114,35 @@ final vatRatesProvider = FutureProvider<List<CountryVatRate>>(
 );
 
 const _euVatCountries = <String>{
-  'AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'EL', 'ES', 'FI', 'FR',
-  'GR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT',
-  'RO', 'SE', 'SI', 'SK', 'XI',
+  'AT',
+  'BE',
+  'BG',
+  'CY',
+  'CZ',
+  'DE',
+  'DK',
+  'EE',
+  'EL',
+  'ES',
+  'FI',
+  'FR',
+  'GR',
+  'HR',
+  'HU',
+  'IE',
+  'IT',
+  'LT',
+  'LU',
+  'LV',
+  'MT',
+  'NL',
+  'PL',
+  'PT',
+  'RO',
+  'SE',
+  'SI',
+  'SK',
+  'XI',
 };
 
 /// Whether [countryCode] is in the EU VAT area (EU-27 plus XI).
@@ -128,13 +177,16 @@ String? resolveCountryCategoryRate(
   final cc = countryCode.trim().toUpperCase();
   final active = rules.where((r) {
     if (r.countryCode.toUpperCase() != cc) return false;
-    final start = DateTime(r.startDate.year, r.startDate.month, r.startDate.day);
+    final start = DateTime(
+      r.startDate.year,
+      r.startDate.month,
+      r.startDate.day,
+    );
     final end = r.endDate == null
         ? null
         : DateTime(r.endDate!.year, r.endDate!.month, r.endDate!.day);
     return !start.isAfter(day) && (end == null || !day.isAfter(end));
-  }).toList()
-    ..sort((a, b) => b.startDate.compareTo(a.startDate));
+  }).toList()..sort((a, b) => b.startDate.compareTo(a.startDate));
   String? findCat(String cat) {
     for (final r in active) {
       if (r.category == cat) return r.rate;
@@ -166,6 +218,12 @@ int? errorStatus(Object error) =>
 
 /// Turns API errors into a sentence for the user (the server sends `{error, message}`).
 String errorMessage(Object error) {
+  if (error is DioException && error.error is IdentityProviderUnreachable) {
+    return 'Cannot reach the identity provider to renew the sign-in. Try again in a moment.';
+  }
+  if (error is DioException && error.error is SignedOutException) {
+    return 'The sign-in has ended. Sign in again.';
+  }
   if (error is DioException) {
     final data = error.response?.data;
     if (data is Map && data['message'] is String) {
@@ -257,7 +315,7 @@ class CompanyPinInterceptor extends Interceptor {
       now != null &&
       now.serverUrl == built.serverUrl &&
       now.devUser == built.devUser &&
-      now.accessToken == built.accessToken;
+      now.credentialKey == built.credentialKey;
 
   Session? _now() {
     try {

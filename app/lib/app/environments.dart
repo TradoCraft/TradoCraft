@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../auth/sign_in_session.dart' show SignInProvider;
 import '../features/field/offline/kv_store.dart';
 import 'session.dart';
 import 'workspace.dart';
@@ -36,6 +37,8 @@ class AppEnvironment {
     this.devUser,
     this.accessToken,
     this.companyId,
+    this.oidc,
+    this.oidcSubject,
   });
 
   final String id;
@@ -46,6 +49,8 @@ class AppEnvironment {
   final String? devUser;
   final String? accessToken;
   final String? companyId;
+  final SignInProvider? oidc;
+  final String? oidcSubject;
 
   /// The session of this environment (signed out when nobody signed in there yet).
   Session get session => Session(
@@ -53,6 +58,8 @@ class AppEnvironment {
     devUser: devUser,
     accessToken: accessToken,
     companyId: companyId,
+    oidc: oidc,
+    oidcSubject: oidcSubject,
   );
 
   /// A copy with the sign-in of [s] (its server address too).
@@ -65,6 +72,8 @@ class AppEnvironment {
     devUser: s.devUser,
     accessToken: s.accessToken,
     companyId: s.companyId,
+    oidc: s.oidc,
+    oidcSubject: s.oidcSubject,
   );
 
   /// A copy with another name, kind, and/or instance id.
@@ -83,6 +92,8 @@ class AppEnvironment {
     devUser: devUser,
     accessToken: accessToken,
     companyId: companyId,
+    oidc: oidc,
+    oidcSubject: oidcSubject,
   );
 
   /// The stored form of this environment.
@@ -95,6 +106,9 @@ class AppEnvironment {
     'dev': devUser,
     'token': accessToken,
     'company': companyId,
+    // The provider of an interactive sign-in; its tokens are in the secure store (ADR 0053).
+    if (oidc != null) 'oidc': oidc!.toJson(),
+    if (oidc != null) 'oidc_sub': oidcSubject,
   };
 
   /// Reads one stored environment; null when the entry is unusable.
@@ -110,6 +124,8 @@ class AppEnvironment {
       devUser: s('dev'),
       accessToken: s('token'),
       companyId: s('company'),
+      oidc: SignInProvider.fromJson(j['oidc']),
+      oidcSubject: s('oidc_sub'),
     );
   }
 }
@@ -196,6 +212,8 @@ class EnvironmentStore {
       devUser: session.devUser,
       accessToken: session.accessToken,
       companyId: session.companyId,
+      oidc: session.oidc,
+      oidcSubject: session.oidcSubject,
     );
     return EnvironmentsState(items: [first], activeId: first.id);
   }

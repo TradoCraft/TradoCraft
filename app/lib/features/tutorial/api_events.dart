@@ -15,10 +15,9 @@ const tutorialScopeExtra = 'tutorialScope';
 /// environment must not finish a step of this one. A token session is told apart by the token's
 /// user (its `sub`), or by the token itself when it is not a JWT, as tutorial progress is.
 String tutorialSessionId(Session s) {
-  final token = s.accessToken;
-  final who = token == null || token.isEmpty
+  final who = !s.hasToken
       ? ''
-      : 'token:${tokenSubject(token) ?? token.hashCode}';
+      : 'token:${s.subject ?? s.credentialKey.hashCode}';
   return '${s.serverUrl}|${s.devUser ?? ''}|${s.companyId ?? ''}|$who';
 }
 

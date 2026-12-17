@@ -13,6 +13,11 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 ## [Unreleased]
 
 ### Added
+- Interactive sign-in in the app (ADR 0053): on Linux, Windows and Android the login page offers
+  "Sign in with <provider>" for each identity provider the server has a client id for. The browser
+  opens the provider's page; the app waits, with Cancel and Copy link, and renews the token itself
+  afterwards. A session the provider ended signs that environment out with "Your sign-in has
+  ended". Signing out also ends the provider session. Pasted tokens and development sign-in stay.
 - Supplier catalogues (ADR 0112): list prices of a supplier product are dated price sets with quantity
   breaks (`GET`/`PUT /suppliers/{id}/products/{product_id}/prices`, `DELETE .../prices/{valid_from}`), and
   `GET .../price` answers what a quantity costs on a date, before and after the supplier's discount.

@@ -13088,4 +13088,49 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rsDayOfMonthInvalid => 'Enter a day of the month from 1 to 28.';
+
+  @override
+  String signInWith(String name) {
+    return 'Sign in with $name';
+  }
+
+  @override
+  String get signInOrOther => 'or';
+
+  @override
+  String get signInWaiting =>
+      'Continue in your browser. This window waits until you have signed in there.';
+
+  @override
+  String get signInNoBrowserHint =>
+      'No browser opened? Copy the link and open it yourself.';
+
+  @override
+  String get signInCopyLink => 'Copy link';
+
+  @override
+  String get signInLinkCopied => 'Link copied';
+
+  @override
+  String get signInErrNoBrowserAnswer =>
+      'No answer came back from the browser. The identity provider may not accept this app\'s sign-in address; ask your administrator.';
+
+  @override
+  String get signInErrRejected => 'The identity provider refused the sign-in.';
+
+  @override
+  String get signInErrUnreachable =>
+      'The identity provider cannot be reached. Check the connection and try again.';
+
+  @override
+  String get signInErrInsecure =>
+      'Sign-in tokens are not sent over an unencrypted connection to another computer. Use an https:// address (plain http is only allowed for localhost).';
+
+  @override
+  String get signInExpired =>
+      'Your sign-in has ended. Sign in again to continue.';
+
+  @override
+  String get signInMemoryOnly =>
+      'The sign-in could not be stored securely on this device, so it lasts only until the app closes.';
 }
