@@ -17,6 +17,9 @@ class FakeTokenPlatform implements TokenPlatform {
 
   int writes = 0;
 
+  /// Completes when a record write starts waiting for [holdRecordWrites].
+  Completer<void> recordWriteHeld = Completer<void>();
+
   Future<void> _gate() async {
     final f = fail;
     if (f != null) throw f;
@@ -34,7 +37,10 @@ class FakeTokenPlatform implements TokenPlatform {
   Future<void> write(String key, String value) async {
     await _gate();
     final hold = holdRecordWrites;
-    if (hold != null && !key.endsWith('#gen')) await hold.future;
+    if (hold != null && !key.endsWith('#gen')) {
+      if (!recordWriteHeld.isCompleted) recordWriteHeld.complete();
+      await hold.future;
+    }
     writes++;
     data[key] = value;
   }

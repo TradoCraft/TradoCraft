@@ -183,18 +183,31 @@ signing in with the URL once known, signed in). `OidcSignInSession` implements i
   a delete is conditional). The package gets a bridge store: the token record goes to
   `TokenStore`, everything else the flow keeps (state, nonce, PKCE verifier, discovery) stays in
   memory, since a native flow completes in-process. A later invalidate removes a record that a
-  write in flight left behind, so the write itself does not undo anything.
+  write in flight left behind, so the write itself does not undo anything. Every check-and-write
+  runs under one lock per key for the process. A record write that timed out and lands later is
+  removed again (a conditional delete for its own generation), and until then sign-out does not
+  report the tokens as gone. Two processes on one profile are not coordinated (the platform
+  stores have no compare-and-swap; a profile is meant for one window).
 - No `userinfo` request and no background refresh timer; `bearerToken` renews on demand with the
   package's single-flight `getAccessToken(forceRefresh:)`. A terminal failure (`invalid_grant`,
   `OidcInteractionRequiredException`) clears the stored tokens and signs out with the cause
   `expired`; a transient one keeps the session and refuses new attempts for 1, 2, 4, ... 60 s
   (`IdentityProviderUnreachable`). With `token_use` = `id_token`, a renewal that returns no new ID
-  token (the package keeps the old one) ends the session.
-- The flow always has a timeout (5 minutes) and our own launch hook; cancel abandons the flow
-  (its late result is ignored). Package errors are logged with the provider's own answer and
+  token (the package marks the old one as kept, `idTokenRetainedFromPriorResponse`) ends the
+  session.
+- On start-up the package itself renews an expired stored token and forgets the user on any
+  failure. The session reads the package's `OidcTokenRefreshFailedEvent`: on a terminal failure it
+  removes the stored tokens (signed out, `expired`); otherwise it keeps them, stays signed in, and
+  the next `bearerToken` starts the manager on them again (with the same back-off). A sign-in or
+  sign-out while the restore runs wins over it.
+- The flow always has a timeout (5 minutes) and our own launch hook. Each sign-in runs on a manager
+  of its own whose store keeps the tokens in memory; only when the attempt is still the current
+  one at the end are they written to `TokenStore` and the manager becomes the session's. Cancel
+  (also while discovery is still loading) abandons the flow with its manager, so a login finished
+  in the browser after a cancel stores nothing. Package errors are logged with the provider's own answer and
   mapped to `cancelled`, `noBrowserAnswer`, `rejected` or `unreachable`; their text is never shown.
 - Sign-out deletes the local tokens first, then revokes the refresh token where the provider has a
-  revocation endpoint, then returns the end-session URL with `id_token_hint` for the caller to open.
+  revocation endpoint (at most 10 s), then returns the end-session URL with `id_token_hint` for the caller to open.
 - Android: the plugin needs the redirect scheme at build time, so
   `app/android/app/build.gradle.kts` sets `oidcRedirectScheme` = `be.tradocraft.app` (the
   application id without its underscore, which a URI scheme cannot hold): the redirect URI to
@@ -202,8 +215,11 @@ signing in with the URL once known, signed in). `OidcSignInSession` implements i
 - Tests (`app/test/auth/`) run the real package against an in-process fake provider (discovery,
   RS256 JWKS, code with PKCE S256, refresh rotation with family revocation on reuse, revocation,
   end-session) with the loopback listener of `oidc_linux`: sign-in, `token_use`, restore after a
-  restart, renewal with 8 parallel calls and 1 refresh, revocation, a provider that is down, a
-  renewal without an ID token, sign-out, cancel, no browser (copy the URL), and no answer.
+  restart, renewal with 8 parallel calls and 1 refresh, revocation, a provider that is down (also
+  at start-up), a session ended while the app was closed, a renewal without an ID token, sign-out
+  (also during start-up, and with a revocation endpoint that never answers), cancel (also while
+  discovery loads, and a login finished after the cancel), no browser (copy the URL), and no
+  answer.
 
 **Consequences.** Staff sign in with their company account and never handle tokens. The paste
 path stays for development. The server learns one setting; it stays free of client secrets.

@@ -36,6 +36,7 @@ void main() {
   OidcSignInSession session({
     TokenUse use = TokenUse.idToken,
     Duration flowTimeout = const Duration(seconds: 20),
+    Duration revocationTimeout = const Duration(seconds: 10),
   }) {
     final s = OidcSignInSession(
       provider: SignInProvider(
@@ -48,6 +49,7 @@ void main() {
       redirectUri: Uri.parse('http://127.0.0.1:0/callback'),
       managerId: 'env-1/op',
       flowTimeout: flowTimeout,
+      revocationTimeout: revocationTimeout,
     );
     sessions.add(s);
     return s;
@@ -248,5 +250,130 @@ void main() {
       ),
     );
     expect(s.state, isA<SignedOut>());
+  });
+
+  const record = 'tradocraft.oidc:env-1/op';
+  final cancelled = throwsA(
+    isA<SignInException>().having(
+      (e) => e.failure,
+      'failure',
+      SignInFailure.cancelled,
+    ),
+  );
+
+  /// Signs in, ends the run, and waits until the stored ID token has expired.
+  Future<void> signInThenExpire() async {
+    op.tokenLifetime = const Duration(seconds: 2);
+    final first = session();
+    await first.restore();
+    await first.signIn(present: browser);
+    await first.dispose();
+    sessions.remove(first);
+    await Future<void>.delayed(const Duration(seconds: 3));
+  }
+
+  test(
+    'a provider that is down at start keeps the stored session and retries',
+    () async {
+      await signInThenExpire();
+      op.tokenStatus = 503;
+      final s = session();
+      await s.restore();
+      expect(s.state, isA<SignedIn>());
+      expect(platform.data.containsKey(record), isTrue);
+      await expectLater(
+        s.bearerToken(),
+        throwsA(isA<IdentityProviderUnreachable>()),
+      );
+      op.tokenStatus = null;
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      expect(await s.bearerToken(), isNotEmpty);
+      expect(s.state, isA<SignedIn>());
+    },
+  );
+
+  test(
+    'a session the provider ended while the app was closed is removed at start',
+    () async {
+      await signInThenExpire();
+      op.revokeAll();
+      final s = session();
+      await s.restore();
+      expect((s.state as SignedOut).cause, SignedOutCause.expired);
+      expect(platform.data.containsKey(record), isFalse);
+    },
+  );
+
+  test('cancel works while the provider is slow to answer', () async {
+    final s = session();
+    await s.restore();
+    op.holdDiscovery = Completer<void>();
+    final pending = s.signIn(present: browser);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    s.cancelSignIn();
+    await expectLater(pending.timeout(const Duration(seconds: 5)), cancelled);
+    expect(s.state, isA<SignedOut>());
+    op.holdDiscovery!.complete();
+  });
+
+  test(
+    'a login finished in the browser after a cancel stores nothing',
+    () async {
+      final s = session();
+      await s.restore();
+      final seen = Completer<Uri>();
+      final pending = s.signIn(
+        present: (url) async {
+          seen.complete(url);
+          return true;
+        },
+      );
+      final url = await seen.future;
+      s.cancelSignIn();
+      await expectLater(pending, cancelled);
+      // The user completes the login in the browser anyway.
+      await FakeOidcProvider.browse(url);
+      for (var i = 0; i < 50 && op.tokenRequests == 0; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(op.tokenRequests, 1);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(s.state, isA<SignedOut>());
+      expect(platform.data.containsKey(record), isFalse);
+      final next = session();
+      await next.restore();
+      expect(next.state, isA<SignedOut>());
+    },
+  );
+
+  test('a sign-out during start-up is not undone by it', () async {
+    final first = session();
+    await first.restore();
+    await first.signIn(present: browser);
+    await first.dispose();
+    sessions.remove(first);
+
+    final s = session();
+    op.holdDiscovery = Completer<void>();
+    final restoring = s.restore();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    await s.signOut();
+    // The provider turns out to be down: that must not bring the stored session back.
+    op.discoveryStatus = 503;
+    op.holdDiscovery!.complete();
+    await restoring;
+    expect((s.state as SignedOut).cause, SignedOutCause.none);
+    expect(platform.data.containsKey(record), isFalse);
+  });
+
+  test('sign-out does not wait for a revocation that never answers', () async {
+    final s = session(revocationTimeout: const Duration(milliseconds: 300));
+    await s.restore();
+    await s.signIn(present: browser);
+    op.holdRevocation = Completer<void>();
+    final result = await s.signOut().timeout(const Duration(seconds: 5));
+    expect(result.removedFromDevice, isTrue);
+    expect(result.endSessionUrl, isNotNull);
+    op.holdRevocation!.complete();
   });
 }

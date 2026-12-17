@@ -53,6 +53,13 @@ typedef TokenRecord = ({int generation, Map<String, String> values});
 ///   one is refused there, and a delete is conditional ([invalidate] removes the record only if it
 ///   was written in a generation at most the one being ended), so a late write of an older attempt
 ///   can neither overwrite nor delete the tokens of a newer sign-in.
+/// * Every check-and-write runs under one lock per key for the whole process, so two stores of the
+///   same key (there is normally one: `SignInSessions`) cannot interleave. Two processes on the same
+///   profile are not coordinated: the platform stores have no compare-and-swap, and a profile is
+///   meant for one window (see `profile.dart`).
+/// * A record write that times out may still land later. It is then removed again (a conditional
+///   delete for its own generation), and until that has happened [invalidate] does not report the
+///   tokens as gone.
 class TokenStore {
   TokenStore(
     this._platform,
@@ -80,7 +87,12 @@ class TokenStore {
   /// False only while this run knows the platform holds no record of this session (read none, wrote
   /// none since): then a sign-out in memory-only mode has nothing left to remove.
   bool _platformMayHoldRecord = true;
-  Future<void> _lock = Future.value();
+
+  /// Record writes that timed out and have not finished yet.
+  int _lateWrites = 0;
+
+  /// One lock chain per record key in this process.
+  static final Map<String, Future<void>> _locks = {};
 
   /// True once the platform store failed or timed out in this run.
   bool get memoryOnly => _memoryOnly;
@@ -88,10 +100,16 @@ class TokenStore {
   /// The current generation.
   int get generation => _generation;
 
-  /// Runs [body] after every earlier operation of this store has finished.
+  /// Runs [body] after every earlier operation on this key has finished.
   Future<T> _locked<T>(Future<T> Function() body) {
-    final run = _lock.then((_) => body());
-    _lock = run.then((_) {}, onError: (_) {});
+    final key = _recordKey;
+    final run = (_locks[key] ?? Future<void>.value()).then((_) => body());
+    final done = run.then<void>((_) {}, onError: (Object _) {});
+    _locks[key] = done;
+    // Forget the chain once it is idle, so the map does not grow.
+    done.then((_) {
+      if (identical(_locks[key], done)) _locks.remove(key);
+    });
     return run;
   }
 
@@ -172,7 +190,13 @@ class TokenStore {
         final record = jsonEncode({'generation': started, 'values': values});
         await _call(() => _platform.write(_genKey, '$started'));
         _platformMayHoldRecord = true;
-        await _call(() => _platform.write(_recordKey, record));
+        final writing = _platform.write(_recordKey, record);
+        try {
+          await _call(() => writing);
+        } on TokenStoreUnavailable {
+          _removeWhenLanded(writing, started);
+          rethrow;
+        }
         // Ended while the write ran: the invalidate that ended it is queued behind this write and
         // removes the record (written in an older generation) when it runs.
         return started == _generation;
@@ -183,6 +207,26 @@ class TokenStore {
     });
   }
 
+  /// A record write of [generation] that timed out: if it lands after all, it is removed again
+  /// (only a record of that generation or older; a newer sign-in's record stays).
+  void _removeWhenLanded(Future<void> writing, int generation) {
+    _lateWrites++;
+    unawaited(
+      writing
+          .then(
+            (_) => _locked(() async {
+              try {
+                await _deleteUpTo(generation);
+              } on TokenStoreUnavailable {
+                return;
+              }
+            }),
+            onError: (Object _) {},
+          )
+          .whenComplete(() => _lateWrites--),
+    );
+  }
+
   /// Ends the current generation (sign-out, terminal refresh failure): pending writes are dropped
   /// and the stored record goes if it was written in this generation or an earlier one. Returns
   /// whether nothing of it is known to be left (false when the platform store did not answer).
@@ -191,7 +235,9 @@ class TokenStore {
     _generation++;
     _memory = null;
     return _locked(() async {
-      if (_memoryOnly && !_platformMayHoldRecord) return true;
+      if (_memoryOnly && !_platformMayHoldRecord && _lateWrites == 0) {
+        return true;
+      }
       try {
         final accepted = await _storedGeneration();
         if (_generation > accepted) {
@@ -199,7 +245,8 @@ class TokenStore {
         }
         await _deleteUpTo(ending);
         _platformMayHoldRecord = false;
-        return true;
+        // A write that timed out may still land: not gone yet as far as anyone can tell.
+        return _lateWrites == 0;
       } on TokenStoreUnavailable {
         return false;
       }

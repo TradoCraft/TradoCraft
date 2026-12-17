@@ -34,6 +34,15 @@ class FakeOidcProvider {
   /// Answers the next token requests with this status (503: transient; set back to null to heal).
   int? tokenStatus;
 
+  /// Discovery answers only once this completes (a provider that is slow to answer).
+  Completer<void>? holdDiscovery;
+
+  /// Discovery answers with this status instead (503: the provider is down).
+  int? discoveryStatus;
+
+  /// The revocation endpoint answers only once this completes (or never).
+  Completer<void>? holdRevocation;
+
   // What happened.
   int tokenRequests = 0;
   int refreshRequests = 0;
@@ -78,6 +87,9 @@ class FakeOidcProvider {
     try {
       switch (path) {
         case '/.well-known/openid-configuration':
+          await holdDiscovery?.future;
+          final down = discoveryStatus;
+          if (down != null) return _json(req, down, {'error': 'unavailable'});
           return _json(req, 200, _discovery());
         case '/jwks':
           return _json(req, 200, {
@@ -88,6 +100,7 @@ class FakeOidcProvider {
         case '/token':
           return await _token(req);
         case '/revoke':
+          await holdRevocation?.future;
           final form = Uri.splitQueryString(await utf8.decodeStream(req));
           final t = form['token'];
           if (t != null) {

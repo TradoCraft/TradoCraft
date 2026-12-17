@@ -144,4 +144,42 @@ void main() {
     platform.fail = StateError('locked');
     expect(await store.invalidate(), isFalse);
   });
+
+  test('a write that lands after its timeout is removed again', () async {
+    final platform = FakeTokenPlatform();
+    final store = TokenStore(
+      platform,
+      key,
+      timeout: const Duration(milliseconds: 100),
+    );
+    await store.open();
+    platform.holdRecordWrites = Completer<void>();
+    expect(await store.write(tokens), isFalse);
+    expect(store.memoryOnly, isTrue);
+    // The write may still land: the sign-out cannot say the tokens are gone.
+    expect(await store.invalidate(), isFalse);
+
+    platform.holdRecordWrites!.complete();
+    await pumpEventQueue();
+    expect(platform.data.containsKey('tradocraft.oidc:$key'), isFalse);
+    expect(await store.invalidate(), isTrue);
+  });
+
+  test('two stores of one key take turns', () async {
+    final platform = FakeTokenPlatform();
+    final a = TokenStore(platform, key);
+    final b = TokenStore(platform, key);
+    await a.open();
+    await b.open();
+    platform.holdRecordWrites = Completer<void>();
+    final writing = a.write(tokens);
+    await platform.recordWriteHeld.future;
+    // Waits for the write instead of running beside it, so it removes what the write leaves.
+    final ending = b.invalidate();
+    await pumpEventQueue();
+    platform.holdRecordWrites!.complete();
+    await writing;
+    expect(await ending, isTrue);
+    expect(platform.data.containsKey('tradocraft.oidc:$key'), isFalse);
+  });
 }

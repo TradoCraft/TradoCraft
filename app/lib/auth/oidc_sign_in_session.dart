@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:developer' as developer;
 
+import 'package:http/http.dart' as http;
 import 'package:oidc/oidc.dart';
 
 import 'sign_in_session.dart';
@@ -12,8 +13,12 @@ import 'token_store.dart';
 /// this wrapper:
 /// * its error messages can hide the real cause, so failures are logged here and mapped to
 ///   [SignInFailure], never shown as they are;
-/// * a flow has no timeout and no cancel by default: [flowTimeout] is always set, a cancelled flow
-///   is abandoned (its result, if it ever comes, is discarded) and the browser hook is ours;
+/// * a flow has no timeout and no cancel by default: [flowTimeout] is always set, and every
+///   sign-in runs on a manager of its own whose tokens stay in memory until the attempt turns out
+///   to be current; a cancelled flow is abandoned with its manager, so a login finished in the
+///   browser after a cancel stores nothing. The browser hook is ours;
+/// * on start-up the package renews an expired token itself and forgets the user on any failure:
+///   a transient one keeps the stored tokens here and is retried, a terminal one removes them;
 /// * `currentUser` stays set after a terminal refresh failure: this session signs out itself;
 /// * no `userinfo` request (only the tokens are needed) and no background refresh timer: tokens
 ///   are renewed on demand by [bearerToken];
@@ -26,6 +31,7 @@ class OidcSignInSession implements SignInSession {
     required this.redirectUri,
     this.managerId,
     this.flowTimeout = const Duration(minutes: 5),
+    this.revocationTimeout = const Duration(seconds: 10),
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
@@ -39,11 +45,25 @@ class OidcSignInSession implements SignInSession {
   /// Distinguishes managers that share one process (the session key).
   final String? managerId;
   final Duration flowTimeout;
+
+  /// How long sign-out waits for the provider to revoke the refresh token.
+  final Duration revocationTimeout;
   final DateTime Function() _clock;
 
-  late final _BridgeStore _store = _BridgeStore(tokens);
+  /// The store of [_manager]: written through to [tokens].
+  late _BridgeStore _store = _BridgeStore(tokens);
   OidcUserManager? _manager;
   Future<OidcUserManager>? _initialising;
+
+  /// Managers of sign-in flows that have not finished (disposed when they do, or with the session).
+  final Set<OidcUserManager> _flows = {};
+
+  /// Stored tokens the package has not taken up yet: its start-up renewal failed transiently.
+  /// The next [bearerToken] starts the manager on them again.
+  Map<String, String>? _unrestored;
+
+  /// The start-up renewal failure each manager reported, if any.
+  final _startupFailures = Expando<OidcTokenRefreshFailedEvent>();
 
   final _states = StreamController<SignInState>.broadcast();
   SignInState _state = const SignedOut();
@@ -85,14 +105,17 @@ class OidcSignInSession implements SignInSession {
     ].join('; ');
   }
 
-  OidcUserManager _newManager() => OidcUserManager.lazy(
+  OidcUserManager _newManager(
+    _BridgeStore store,
+    Future<bool> Function(Uri url) launch,
+  ) => OidcUserManager.lazy(
     discoveryDocumentUri: OidcUtils.getOpenIdConfigWellKnownUri(
       provider.issuer,
     ),
     clientCredentials: OidcClientAuthentication.none(
       clientId: provider.clientId,
     ),
-    store: _store,
+    store: store,
     id: managerId,
     settings: OidcUserManagerSettings(
       redirectUri: redirectUri,
@@ -104,12 +127,12 @@ class OidcSignInSession implements SignInSession {
       revokeTokensOnLogout: false,
       options: OidcPlatformSpecificOptions(
         linux: OidcPlatformSpecificOptions_Native(
-          launchUrl: _launch,
+          launchUrl: launch,
           flowTimeoutSeconds: flowTimeout.inSeconds,
           successfulPageResponse: _donePage,
         ),
         windows: OidcPlatformSpecificOptions_Native(
-          launchUrl: _launch,
+          launchUrl: launch,
           flowTimeoutSeconds: flowTimeout.inSeconds,
           successfulPageResponse: _donePage,
         ),
@@ -124,36 +147,89 @@ class OidcSignInSession implements SignInSession {
       '<!DOCTYPE html><meta charset="utf-8"><title>TradoCraft</title>'
       '<p>Signed in. You can close this tab and return to TradoCraft.</p>';
 
-  Future<bool> Function(Uri url)? _present;
-
-  Future<bool> _launch(Uri url) async {
-    final present = _present;
+  /// The browser hook of the sign-in [attempt]: only the current attempt shows its URL.
+  Future<bool> Function(Uri url) _launchFor(
+    int attempt,
+    Future<bool> Function(Uri url) present,
+  ) => (url) async {
+    if (attempt != _attempt) return false;
     if (_state is SigningIn) _set(SigningIn(url));
-    if (present == null) return false;
     try {
       return await present(url);
     } catch (e) {
       _log('could not open the browser', e);
       return false;
     }
+  };
+
+  /// The session's own manager (restore, renewal) never opens a browser.
+  static Future<bool> _noBrowser(Uri _) async => false;
+
+  /// A started manager on [store]. Throws [SignInException] (`unreachable`) when discovery fails.
+  Future<OidcUserManager> _start(
+    _BridgeStore store,
+    Future<bool> Function(Uri url) launch,
+  ) async {
+    final manager = _newManager(store, launch);
+    OidcTokenRefreshFailedEvent? failure;
+    final events = manager.events().listen((e) {
+      if (e is OidcTokenRefreshFailedEvent &&
+          e.source == OidcTokenRefreshSource.startupLoad) {
+        failure = e;
+      }
+    });
+    try {
+      await manager.init();
+      // Events are delivered asynchronously.
+      await Future<void>.delayed(Duration.zero);
+    } catch (e) {
+      await manager.dispose();
+      _log('identity provider not reachable at start', e);
+      throw const SignInException(SignInFailure.unreachable);
+    } finally {
+      await events.cancel();
+    }
+    _startupFailures[manager] = failure;
+    return manager;
   }
 
   Future<OidcUserManager> _ready() {
     final m = _manager;
     if (m != null) return Future.value(m);
     return _initialising ??= () async {
-      final manager = _newManager();
       try {
-        await manager.init();
-      } catch (e) {
+        final manager = await _start(_store, _noBrowser);
+        _manager = manager;
+        return manager;
+      } finally {
         _initialising = null;
-        await manager.dispose();
-        _log('identity provider not reachable at start', e);
-        throw const SignInException(SignInFailure.unreachable);
       }
-      _manager = manager;
-      return manager;
     }();
+  }
+
+  /// How starting the manager on stored tokens went.
+  Future<_Resumed> _resume(Map<String, String> stored) async {
+    final old = _manager;
+    _manager = null;
+    await old?.dispose();
+    _store = _BridgeStore(tokens)..seed(stored);
+    final OidcUserManager manager;
+    try {
+      manager = await _ready();
+    } on SignInException {
+      return _Resumed.unreachable;
+    }
+    if (manager.currentUser != null) return _Resumed.signedIn;
+    // The package dropped the stored user: it could not renew it (`terminal`: the provider ended
+    // the session; anything else is retried), or the stored tokens are not valid any more.
+    final failure = _startupFailures[manager];
+    if (failure != null &&
+        failure.kind != OidcTokenRefreshFailureKind.terminal) {
+      _log('could not renew the stored session at start', failure.error);
+      return _Resumed.unreachable;
+    }
+    _log('the stored session is no longer valid', failure?.error);
+    return _Resumed.ended;
   }
 
   SignInState _fromUser(OidcUser? user) {
@@ -165,18 +241,37 @@ class OidcSignInSession implements SignInSession {
 
   @override
   Future<void> restore() async {
+    // A sign-in or sign-out while this runs wins: this restore then publishes nothing.
+    final attempt = _attempt;
     final stored = await tokens.open();
+    if (attempt != _attempt) return;
     if (stored == null || stored.isEmpty) {
       _set(const SignedOut());
       return;
     }
-    _store.seed(stored);
+    final resumed = await _resume(stored);
+    if (attempt != _attempt) {
+      await _forgetUser();
+      return;
+    }
+    switch (resumed) {
+      case _Resumed.signedIn:
+        _unrestored = null;
+        _set(_fromUser(_manager?.currentUser));
+      case _Resumed.unreachable:
+        // Keep the stored tokens; the next request tries again.
+        _unrestored = stored;
+        _set(SignedIn(subject: _subjectOf(stored) ?? ''));
+      case _Resumed.ended:
+        await _expire();
+    }
+  }
+
+  Future<void> _forgetUser() async {
     try {
-      final manager = await _ready();
-      _set(_fromUser(manager.currentUser));
-    } on SignInException {
-      // Unreachable right now: keep the stored tokens; the next request tries again.
-      _set(SignedIn(subject: _subjectOf(stored) ?? ''));
+      await _manager?.forgetUser();
+    } catch (e) {
+      _log('could not clear the package state', e);
     }
   }
 
@@ -198,23 +293,45 @@ class OidcSignInSession implements SignInSession {
     final attempt = ++_attempt;
     final cancel = _cancel = Completer<void>();
     _set(const SigningIn(null));
-    _present = present;
+    // The flow's own manager and store: nothing reaches [tokens] unless this attempt is still the
+    // current one when it ends.
+    final store = _BridgeStore(null);
+    final starting = _start(store, _launchFor(attempt, present));
+    Future<T> orCancel<T>(Future<T> f) => Future.any<T>([
+      f,
+      cancel.future.then(
+        (_) => throw const SignInException(SignInFailure.cancelled),
+      ),
+    ]);
+    OidcUserManager? manager;
+    var adopted = false;
+    Future<OidcUser?>? flow;
     try {
-      final manager = await _ready();
+      final started = await orCancel(starting);
+      manager = started;
+      _flows.add(started);
       if (attempt != _attempt) {
         throw const SignInException(SignInFailure.cancelled);
       }
-      final flow = manager.loginAuthorizationCodeFlow();
-      final user = await Future.any<OidcUser?>([
-        flow,
-        cancel.future.then(
-          (_) => throw const SignInException(SignInFailure.cancelled),
-        ),
-      ]);
+      flow = started.loginAuthorizationCodeFlow();
+      final user = await orCancel(flow);
       if (attempt != _attempt) {
         throw const SignInException(SignInFailure.cancelled);
       }
       if (user == null) throw const SignInException(SignInFailure.rejected);
+      // Persisted before the session uses it (a sign-out meanwhile ends its generation, so the
+      // write is dropped or removed again).
+      await store.attach(tokens);
+      if (attempt != _attempt) {
+        throw const SignInException(SignInFailure.cancelled);
+      }
+      final old = _manager;
+      _manager = started;
+      _store = store;
+      _flows.remove(started);
+      adopted = true;
+      await old?.dispose();
+      _unrestored = null;
       _retryAt = null;
       _transientFailures = 0;
       _set(_fromUser(user));
@@ -236,7 +353,33 @@ class OidcSignInSession implements SignInSession {
       throw SignInException(SignInFailure.unreachable, '$e');
     } finally {
       if (identical(_cancel, cancel)) _cancel = null;
-      _present = null;
+      if (!adopted) _abandon(starting, manager, flow);
+    }
+  }
+
+  /// A flow that is not the session's any more: its manager goes once the flow has ended (a login
+  /// finished in the browser after a cancel only reaches the abandoned manager's memory).
+  void _abandon(
+    Future<OidcUserManager> starting,
+    OidcUserManager? manager,
+    Future<OidcUser?>? flow,
+  ) {
+    Future<void> drop(OidcUserManager m) async {
+      if (!_flows.remove(m) && manager != null) return;
+      await m.dispose();
+    }
+
+    if (manager == null) {
+      // Cancelled while the manager was starting.
+      unawaited(starting.then(drop, onError: (Object _) {}));
+    } else if (flow == null) {
+      unawaited(drop(manager));
+    } else {
+      unawaited(
+        flow
+            .then<void>((_) {}, onError: (Object _) {})
+            .whenComplete(() => drop(manager)),
+      );
     }
   }
 
@@ -315,13 +458,32 @@ class OidcSignInSession implements SignInSession {
       throw IdentityProviderUnreachable(retryAt);
     }
     final attempt = _attempt;
+    final unrestored = _unrestored;
+    if (unrestored != null) {
+      // The start-up renewal failed transiently: start the manager on the stored tokens again
+      // (which renews them).
+      final resumed = await _resume(unrestored);
+      if (attempt != _attempt) throw SignedOutException(_cause);
+      switch (resumed) {
+        case _Resumed.unreachable:
+          throw _transient();
+        case _Resumed.ended:
+          await _expire();
+          throw const SignedOutException(SignedOutCause.expired);
+        case _Resumed.signedIn:
+          _unrestored = null;
+          _retryAt = null;
+          _transientFailures = 0;
+          final token = _usableToken(minValidity);
+          if (token != null) return token;
+      }
+    }
     final OidcUserManager manager;
     try {
       manager = await _ready();
     } on SignInException {
       throw _transient();
     }
-    final idTokenBefore = manager.currentUser?.token.idToken;
     try {
       await manager.getAccessToken(
         minValidity: minValidity,
@@ -350,7 +512,8 @@ class OidcSignInSession implements SignInSession {
     _transientFailures = 0;
     final token = _usableToken(Duration.zero);
     final keptOldIdToken =
-        provider.tokenUse == TokenUse.idToken && token == idTokenBefore;
+        provider.tokenUse == TokenUse.idToken &&
+        manager.currentUser?.token.idTokenRetainedFromPriorResponse == true;
     if (token == null || keptOldIdToken) {
       // With id_token use: the provider renewed the session but returned no new ID token (the
       // package keeps the old one, which is about to expire).
@@ -373,9 +536,10 @@ class OidcSignInSession implements SignInSession {
 
   Future<void> _expire() async {
     _attempt++;
+    _unrestored = null;
     await tokens.invalidate();
     _store.clearTokens();
-    await _manager?.forgetUser();
+    await _forgetUser();
     _set(const SignedOut(SignedOutCause.expired));
   }
 
@@ -401,13 +565,10 @@ class OidcSignInSession implements SignInSession {
     OidcProviderMetadata? doc,
   ) async {
     // 1. Local: the user is signed out even when the network is down.
+    _unrestored = null;
     final removed = await tokens.invalidate();
     _store.clearTokens();
-    try {
-      await manager?.forgetUser();
-    } catch (e) {
-      _log('could not clear the package state', e);
-    }
+    await _forgetUser();
     _retryAt = null;
     _transientFailures = 0;
     _set(const SignedOut());
@@ -415,17 +576,23 @@ class OidcSignInSession implements SignInSession {
     final refresh = user?.token.refreshToken;
     final revocation = doc?.revocationEndpoint;
     if (refresh != null && revocation != null) {
+      // Bounded: a provider that never answers must not hold up the sign-out (closing the client
+      // ends the request).
+      final client = http.Client();
       try {
         await OidcEndpoints.revokeToken(
           revocationEndpoint: revocation,
+          client: client,
           request: OidcRevocationRequest(
             token: refresh,
             tokenTypeHint: 'refresh_token',
             clientId: provider.clientId,
           ),
-        );
+        ).timeout(revocationTimeout);
       } catch (e) {
         _log('could not revoke the refresh token', e);
+      } finally {
+        client.close();
       }
     }
     // 3. The end-session page, for the caller to open.
@@ -444,6 +611,12 @@ class OidcSignInSession implements SignInSession {
   @override
   Future<void> dispose() async {
     _attempt++;
+    final c = _cancel;
+    if (c != null && !c.isCompleted) c.complete();
+    for (final m in _flows.toList()) {
+      _flows.remove(m);
+      await m.dispose();
+    }
     await _manager?.dispose();
     _manager = null;
     await _states.close();
@@ -468,7 +641,14 @@ class JoseClaimsReader {
 class _BridgeStore implements OidcStore {
   _BridgeStore(this._tokens);
 
-  final TokenStore _tokens;
+  /// Null for the store of a sign-in flow until the session adopts it ([attach]).
+  TokenStore? _tokens;
+
+  /// Writes the tokens kept so far to [tokens], and every later change too.
+  Future<void> attach(TokenStore tokens) async {
+    _tokens = tokens;
+    if (_saved.containsKey(currentToken)) await tokens.write(Map.of(_saved));
+  }
 
   static const currentToken = OidcConstants_Store.currentToken;
   static const _persisted = {
@@ -540,7 +720,7 @@ class _BridgeStore implements OidcStore {
     }
     // Persisted before the manager hands out the new token (rotation: a lost write means the old
     // refresh token is reused and the provider revokes the whole family).
-    if (changed) await _tokens.write(Map.of(_saved));
+    if (changed) await _tokens?.write(Map.of(_saved));
   }
 
   @override
@@ -558,10 +738,14 @@ class _BridgeStore implements OidcStore {
         memory.remove(k);
       }
     }
-    // Removing the token itself is a sign-out or an expired session, which end the generation
-    // (TokenStore.invalidate); only a partial removal is written here.
+    // Removing the token itself is a sign-out, an expired session, or the package dropping a
+    // stored user at start-up: the session ends the generation itself for the first two
+    // (TokenStore.invalidate), and decides for the last whether the stored tokens are kept for a
+    // retry or removed (`_resume`). Only a partial removal is written here.
     if (changed && _saved.containsKey(currentToken)) {
-      await _tokens.write(Map.of(_saved));
+      await _tokens?.write(Map.of(_saved));
     }
   }
 }
+
+enum _Resumed { signedIn, unreachable, ended }

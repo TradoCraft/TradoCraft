@@ -28,6 +28,7 @@ dependencies:
   material_ui: ^1.13.0
   oidc: 5.0.2
   oidc_core: 4.0.0
+  http: ^1.6.0
   path: ^1.9.1
   path_provider: ^2.1.5
   printing: ^5.15.1
