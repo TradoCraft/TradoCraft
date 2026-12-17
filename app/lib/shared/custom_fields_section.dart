@@ -43,6 +43,7 @@ class CustomFieldsSection extends ConsumerStatefulWidget {
     required this.entity,
     required this.recordId,
     this.subject,
+    this.dirty,
   });
 
   final CustomFieldEntity entity;
@@ -50,6 +51,10 @@ class CustomFieldsSection extends ConsumerStatefulWidget {
 
   /// Names the record in the heading when a screen shows several (a contact of a customer).
   final String? subject;
+
+  /// Tells the screen around the section whether its draft holds changes that are not saved, so
+  /// the screen can ask before it closes or replaces itself and the draft would be lost.
+  final ValueNotifier<bool>? dirty;
 
   @override
   ConsumerState<CustomFieldsSection> createState() =>
@@ -69,6 +74,8 @@ class _CustomFieldsSectionState extends ConsumerState<CustomFieldsSection> {
   String? _error;
   String? _notice;
   bool _started = false;
+  // The recovery reload after a version conflict failed: the draft stays, Save waits for a reload.
+  bool _reloadNeeded = false;
 
   @override
   void dispose() {
@@ -83,12 +90,14 @@ class _CustomFieldsSectionState extends ConsumerState<CustomFieldsSection> {
     super.didUpdateWidget(old);
     if (old.recordId != widget.recordId || old.entity != widget.entity) {
       _baseline = null;
+      _reloadNeeded = false;
       _started = false;
       _error = _notice = null;
     }
   }
 
-  Future<void> _load({bool keepMessage = false}) async {
+  /// Reads the values; true when they were adopted as the new baseline.
+  Future<bool> _load({bool keepMessage = false}) async {
     final id = widget.recordId;
     final entity = widget.entity;
     try {
@@ -96,13 +105,15 @@ class _CustomFieldsSectionState extends ConsumerState<CustomFieldsSection> {
           .read(apiProvider)
           .customFields
           .getValues(entity: entity, recordId: id);
-      if (!mounted || id != widget.recordId) return;
+      if (!mounted || id != widget.recordId) return false;
       _adopt(v, keepMessage: keepMessage);
+      return true;
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted) return false;
       setState(() {
         _error = context.l10n.cfLoadFailed(errorMessage(e));
       });
+      return false;
     }
   }
 
@@ -122,6 +133,7 @@ class _CustomFieldsSectionState extends ConsumerState<CustomFieldsSection> {
         _controllers[k]!.text = '';
       }
       _generation++;
+      _reloadNeeded = false;
       if (!keepMessage) _error = null;
     });
   }
@@ -177,14 +189,30 @@ class _CustomFieldsSectionState extends ConsumerState<CustomFieldsSection> {
       if (!mounted) return;
       if (isRecordChangedError(e)) {
         // Someone else saved first: show their values and let the person redo the change.
-        await _load(keepMessage: true);
-        if (mounted) setState(() => _error = l.cfChanged);
+        final adopted = await _load(keepMessage: true);
+        if (!mounted) return;
+        // Without the fresh values the draft stays and the load error stays: Reload retries.
+        setState(() {
+          if (adopted) {
+            _error = l.cfChanged;
+          } else {
+            _reloadNeeded = true;
+          }
+        });
       } else {
         setState(() => _error = errorMessage(e));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  void _reportDirty(bool value) {
+    final n = widget.dirty;
+    if (n == null || n.value == value) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (n.value != value) n.value = value;
+    });
   }
 
   TextEditingController _controller(String key) => _controllers.putIfAbsent(
@@ -205,6 +233,7 @@ class _CustomFieldsSectionState extends ConsumerState<CustomFieldsSection> {
       });
     }
     final base = _baseline;
+    _reportDirty(base != null && _dirty(list));
     final l = context.l10n;
     final theme = Theme.of(context);
     final lang = Localizations.localeOf(context).languageCode;
@@ -279,11 +308,24 @@ class _CustomFieldsSectionState extends ConsumerState<CustomFieldsSection> {
                     _field(context, d, lang, canWrite && d.active),
                 ],
               ),
+              if (_reloadNeeded) ...[
+                const SizedBox(height: 8),
+                TextButton(
+                  key: const ValueKey('custom-fields-reload'),
+                  onPressed: _saving
+                      ? null
+                      : () {
+                          setState(() => _error = null);
+                          _load();
+                        },
+                  child: Text(l.cfReload),
+                ),
+              ],
               if (canWrite && list.any((d) => d.active)) ...[
                 const SizedBox(height: 12),
                 FilledButton.icon(
                   key: const ValueKey('custom-fields-save'),
-                  onPressed: _saving || !_dirty(list)
+                  onPressed: _saving || _reloadNeeded || !_dirty(list)
                       ? null
                       : () => _save(list),
                   icon: const Icon(AppIcons.save),
@@ -299,7 +341,7 @@ class _CustomFieldsSectionState extends ConsumerState<CustomFieldsSection> {
 
   /// A stored value as a person reads it: a choice by the label of its option, a Yes/No as words.
   String _display(AppLocalizations l, CustomFieldDefinition d, String lang) {
-    final v = (_drafts[d.key] ?? '').trim();
+    final v = (_baseline?[d.key] ?? '').trim();
     if (v.isEmpty) return '—';
     return switch (d.kind) {
       CustomFieldKind.boolean => v == 'true' ? l.cfYes : l.cfNo,
@@ -424,9 +466,11 @@ class _CustomFieldsSectionState extends ConsumerState<CustomFieldsSection> {
           : null;
       final picked = await showDatePicker(
         context: context,
-        initialDate: current ?? DateTime(now.year, now.month, now.day),
-        firstDate: DateTime(1900),
-        lastDate: DateTime(2200),
+        initialDate: clampPickerDate(
+          current ?? DateTime(now.year, now.month, now.day),
+        ),
+        firstDate: pickerFirstDate,
+        lastDate: pickerLastDate,
       );
       if (picked == null || !mounted) return;
       final text = _iso(picked);
@@ -469,4 +513,48 @@ class _CustomFieldsSectionState extends ConsumerState<CustomFieldsSection> {
 
   static String _iso(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+}
+
+/// The dates the values endpoint accepts: the picker covers all of them.
+final DateTime pickerFirstDate = DateTime(1);
+final DateTime pickerLastDate = DateTime(9999, 12, 31);
+
+/// [d] kept inside the picker range, which `showDatePicker` requires of its initial date.
+DateTime clampPickerDate(DateTime d) => d.isBefore(pickerFirstDate)
+    ? pickerFirstDate
+    : d.isAfter(pickerLastDate)
+    ? pickerLastDate
+    : d;
+
+/// Asks before a screen closes or replaces itself while [dirty] says the additional fields hold
+/// unsaved changes. True when the screen may go on (nothing unsaved, or the person chose to
+/// discard); false to stay and save them with "Save additional fields".
+Future<bool> confirmCustomFieldsLeave(
+  BuildContext context,
+  ValueNotifier<bool> dirty,
+) async {
+  if (!dirty.value) return true;
+  final l = context.l10n;
+  final discard = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(l.cfUnsavedTitle),
+      content: Text(l.cfUnsavedBody),
+      actions: [
+        TextButton(
+          key: const ValueKey('cf-leave-back'),
+          autofocus: true,
+          onPressed: () => Navigator.pop(ctx, false),
+          child: Text(l.cfGoBack),
+        ),
+        TextButton(
+          key: const ValueKey('cf-leave-discard'),
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(l.cfDiscard),
+        ),
+      ],
+    ),
+  );
+  if (discard == true) dirty.value = false;
+  return discard ?? false;
 }

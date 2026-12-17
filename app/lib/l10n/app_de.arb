@@ -4450,7 +4450,12 @@
   "cfInactiveLabel": "{label} (inaktiv)",
   "cfPickDate": "Datum wählen",
   "cfClear": "Leeren",
-  "impCustomMissing": "Die gespeicherte Zuordnung verwendet Zusatzfelder, die nicht mehr existieren oder inaktiv sind: {fields}. Diese Spalten sind auf Ignorieren gesetzt.",
+  "cfReload": "Neu laden",
+  "cfUnsavedTitle": "Nicht gespeicherte Zusatzfelder",
+  "cfUnsavedBody": "Die Zusatzfelder enthalten Änderungen, die nicht gespeichert sind. Gehen Sie zurück, um sie mit \"Zusatzfelder speichern\" zu speichern, oder verwerfen Sie sie.",
+  "cfGoBack": "Zurück",
+  "cfDiscard": "Verwerfen",
+  "impCustomMissing": "Die gespeicherte Zuordnung verwendet Zusatzfelder, die nicht mehr existieren oder inaktiv sind: {fields}. Diese zugeordneten Spalten werden ignoriert, und feste Werte für inaktive Felder werden nicht importiert.",
   "impCustomUnknown": "Unbekanntes Zusatzfeld: {fields}. Wählen Sie ein anderes Feld oder Ignorieren.",
   "impCustomLoadFailed": "Die Zusatzfelder konnten nicht geladen werden und lassen sich daher nicht zuordnen: {error}"
 }

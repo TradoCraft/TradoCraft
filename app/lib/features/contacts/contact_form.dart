@@ -60,9 +60,12 @@ class _ContactFormState extends ConsumerState<ContactForm> {
   bool _saving = false;
   bool _conflict = false;
   String? _error;
+  // Whether the additional fields hold a draft that is not saved: closing would lose it.
+  final _fieldsDirty = ValueNotifier<bool>(false);
 
   @override
   void dispose() {
+    _fieldsDirty.dispose();
     for (final t in [_first, _last, _job, _emails, _notes]) {
       t.dispose();
     }
@@ -117,6 +120,9 @@ class _ContactFormState extends ConsumerState<ContactForm> {
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
+    // The footer Save closes the dialog; the additional fields have their own Save.
+    if (!await confirmCustomFieldsLeave(context, _fieldsDirty)) return;
+    if (!mounted) return;
     setState(() {
       _saving = true;
       _error = null;
@@ -165,9 +171,27 @@ class _ContactFormState extends ConsumerState<ContactForm> {
 
   @override
   Widget build(BuildContext context) {
-    final l = context.l10n;
     final c = _contact;
     const gap = SizedBox(width: 12, height: 12);
+    return ValueListenableBuilder<bool>(
+      valueListenable: _fieldsDirty,
+      builder: (context, dirty, child) => PopScope(
+        canPop: !dirty,
+        onPopInvokedWithResult: (didPop, _) async {
+          if (didPop) return;
+          if (await confirmCustomFieldsLeave(context, _fieldsDirty) &&
+              context.mounted) {
+            Navigator.pop(context);
+          }
+        },
+        child: child!,
+      ),
+      child: _dialog(context, c, gap),
+    );
+  }
+
+  Widget _dialog(BuildContext context, Contact? c, Widget gap) {
+    final l = context.l10n;
     return AlertDialog(
       title: Text(c == null ? l.newContact : l.editContact),
       content: SizedBox(
@@ -391,6 +415,7 @@ class _ContactFormState extends ConsumerState<ContactForm> {
                   CustomFieldsSection(
                     entity: CustomFieldEntity.contact,
                     recordId: c.id,
+                    dirty: _fieldsDirty,
                   ),
                 if (_conflict) ...[
                   gap,
@@ -416,7 +441,7 @@ class _ContactFormState extends ConsumerState<ContactForm> {
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: () => Navigator.maybePop(context),
           child: Text(l.cancel),
         ),
         FilledButton(

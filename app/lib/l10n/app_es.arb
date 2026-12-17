@@ -4450,7 +4450,12 @@
   "cfInactiveLabel": "{label} (inactivo)",
   "cfPickDate": "Elegir una fecha",
   "cfClear": "Borrar",
-  "impCustomMissing": "La asignación guardada usa campos adicionales que ya no existen o están inactivos: {fields}. Esas columnas se han puesto en Ignorar.",
+  "cfReload": "Recargar",
+  "cfUnsavedTitle": "Campos adicionales sin guardar",
+  "cfUnsavedBody": "Los campos adicionales tienen cambios sin guardar. Vuelva atrás para guardarlos con \"Guardar campos adicionales\", o descártelos.",
+  "cfGoBack": "Volver",
+  "cfDiscard": "Descartar",
+  "impCustomMissing": "La asignación guardada usa campos adicionales que ya no existen o están inactivos: {fields}. Esas columnas asignadas se ignoran y los valores fijos de los campos inactivos se omiten en la importación.",
   "impCustomUnknown": "Campo adicional desconocido: {fields}. Elija otro campo o Ignorar.",
   "impCustomLoadFailed": "No se pudieron cargar los campos adicionales, por lo que no se pueden asignar: {error}"
 }

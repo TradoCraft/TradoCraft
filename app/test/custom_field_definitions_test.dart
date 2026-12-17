@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -302,6 +304,105 @@ void main() {
     expect(find.text(msg), findsOneWidget);
     expect(find.byKey(const ValueKey('cfdef-save')), findsOneWidget);
   });
+
+  testWidgets('the draft is locked while saving and kept when the save fails', (
+    tester,
+  ) async {
+    final gate = Completer<void>();
+    final h = FakeHttp({
+      'GET /api/v1/me': (_) => meJson(_admin),
+      'GET /api/v1/custom-field-definitions': (_) => [
+        _def(
+          'zone',
+          'choice',
+          options: [
+            {
+              'value': 'north',
+              'labels': {'en': 'North'},
+            },
+          ],
+        ),
+      ],
+      'PUT /api/v1/custom-field-definitions/id-zone': (_) async {
+        await gate.future;
+        return const FakeStatus(500, {
+          'error': 'internal',
+          'message': 'try later',
+        });
+      },
+    });
+    await _pump(tester, h);
+    await tester.tap(find.byKey(const ValueKey('cfdef-edit-zone')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('cfdef-label-en')),
+      'Zone edited',
+    );
+    await tester.tap(find.byKey(const ValueKey('cfdef-save')));
+    await tester.pump();
+    bool enabled(String key) =>
+        tester.widget<TextField>(find.byKey(ValueKey(key))).enabled ?? true;
+    expect(enabled('cfdef-label-en'), isFalse);
+    expect(enabled('cfdef-sort'), isFalse);
+    expect(enabled('cfdef-option-value-0'), isFalse);
+    expect(
+      tester
+          .widget<SwitchListTile>(find.byKey(const ValueKey('cfdef-active')))
+          .onChanged,
+      isNull,
+    );
+    expect(
+      tester
+          .widget<IconButton>(
+            find.byKey(const ValueKey('cfdef-option-remove-0')),
+          )
+          .onPressed,
+      isNull,
+    );
+    expect(
+      tester
+          .widget<TextButton>(find.byKey(const ValueKey('cfdef-option-add')))
+          .onPressed,
+      isNull,
+    );
+    gate.complete();
+    await tester.pumpAndSettle();
+    // The refusal is shown, the draft is intact and editable again.
+    expect(find.text('try later'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Zone edited'), findsOneWidget);
+    expect(find.byKey(const ValueKey('cfdef-option-value-0')), findsOneWidget);
+    expect(enabled('cfdef-label-en'), isTrue);
+  });
+
+  testWidgets(
+    'a failed refresh after a create shows the error, not an empty list',
+    (tester) async {
+      var reads = 0;
+      final h = FakeHttp({
+        'GET /api/v1/me': (_) => meJson(_admin),
+        'GET /api/v1/custom-field-definitions': (_) {
+          reads++;
+          return reads == 1
+              ? [_def('old', 'text')]
+              : const FakeStatus(500, {'error': 'internal', 'message': 'boom'});
+        },
+        'POST /api/v1/custom-field-definitions': (_) => _def('fresh', 'text'),
+      });
+      await _pump(tester, h);
+      await tester.tap(find.byKey(const ValueKey('cfdef-new')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('cfdef-key')), 'fresh');
+      await tester.enterText(
+        find.byKey(const ValueKey('cfdef-label-en')),
+        'Fresh',
+      );
+      await tester.tap(find.byKey(const ValueKey('cfdef-save')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('boom'), findsOneWidget);
+      expect(find.byKey(const ValueKey('cfdef-retry')), findsOneWidget);
+      expect(find.byKey(const ValueKey('cfdef-empty')), findsNothing);
+    },
+  );
 
   testWidgets('delete asks for confirmation and surfaces the 409 message', (
     tester,

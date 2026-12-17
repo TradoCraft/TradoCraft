@@ -43,6 +43,7 @@ Future<void> _pump(
   FakeHttp http, {
   String record = 'c1',
   Locale locale = const Locale('en'),
+  ValueNotifier<bool>? dirty,
 }) async {
   tester.view.physicalSize = const Size(1000, 2400);
   tester.view.devicePixelRatio = 1;
@@ -65,6 +66,7 @@ Future<void> _pump(
                 child: CustomFieldsSection(
                   entity: CustomFieldEntity.customer,
                   recordId: record,
+                  dirty: dirty,
                 ),
               );
             },
@@ -341,6 +343,115 @@ void main() {
       expect(tester.widget<FilledButton>(_saveButton()).onPressed, isNotNull);
     });
 
+    testWidgets('a failed recovery reload keeps the draft and can be retried', (
+      tester,
+    ) async {
+      var gets = 0;
+      var puts = 0;
+      final h = FakeHttp({
+        'GET /api/v1/me': (_) => meJson(['customers.write']),
+        'GET /api/v1/custom-field-definitions': (_) => [_def('note', 'text')],
+        _valuesRoute: (_) {
+          gets++;
+          if (gets == 2) {
+            return const FakeStatus(500, {
+              'error': 'internal',
+              'message': 'boom',
+            });
+          }
+          return gets == 1
+              ? _values({'note': 'mine'}, 1)
+              : _values({'note': 'theirs'}, 2);
+        },
+        _putRoute: (_) {
+          puts++;
+          return const FakeStatus(409, {
+            'error': 'conflict',
+            'code': 'record_changed',
+            'message': 'changed',
+          });
+        },
+      });
+      await _pump(tester, h);
+      await tester.enterText(
+        find.byKey(const ValueKey('cf-input-note')),
+        'edit',
+      );
+      await tester.pump();
+      await tester.tap(_saveButton());
+      await tester.pumpAndSettle();
+      // The values of the other person were not read: no claim that they are shown.
+      expect(find.textContaining('changed by someone else'), findsNothing);
+      expect(find.textContaining('boom'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'edit'), findsOneWidget);
+      expect(tester.widget<FilledButton>(_saveButton()).onPressed, isNull);
+      await tester.tap(find.byKey(const ValueKey('custom-fields-reload')));
+      await tester.pumpAndSettle();
+      // The reload is a GET only: no second PUT.
+      expect(puts, 1);
+      expect(find.widgetWithText(TextField, 'theirs'), findsOneWidget);
+      expect(find.byKey(const ValueKey('custom-fields-reload')), findsNothing);
+    });
+
+    testWidgets('tells the owner whether the draft is unsaved', (tester) async {
+      final dirty = ValueNotifier(false);
+      final h = _server(
+        defs: [_def('note', 'text')],
+        put: (_) => _values({'note': 'x'}, 1),
+      );
+      await _pump(tester, h, dirty: dirty);
+      expect(dirty.value, isFalse);
+      await tester.enterText(find.byKey(const ValueKey('cf-input-note')), 'x');
+      await tester.pumpAndSettle();
+      expect(dirty.value, isTrue);
+      await tester.tap(_saveButton());
+      await tester.pumpAndSettle();
+      expect(dirty.value, isFalse);
+    });
+
+    testWidgets('a stored value shows even when the draft differs', (
+      tester,
+    ) async {
+      var active = true;
+      final h = FakeHttp({
+        'GET /api/v1/me': (_) => meJson(['customers.write']),
+        'GET /api/v1/custom-field-definitions': (_) => [
+          _def('note', 'text', active: active),
+        ],
+        _valuesRoute: (_) => _values({'note': 'stored'}, 1),
+      });
+      await _pump(tester, h);
+      await tester.enterText(
+        find.byKey(const ValueKey('cf-input-note')),
+        'draft',
+      );
+      await tester.pump();
+      // The field is retired meanwhile: it is read-only and shows what is stored.
+      active = false;
+      ProviderScope.containerOf(
+        tester.element(find.byType(CustomFieldsSection)),
+      ).invalidate(customFieldDefinitionsProvider(CustomFieldEntity.customer));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('cf-view-note')), findsOneWidget);
+      expect(find.text('stored'), findsOneWidget);
+      expect(find.text('draft'), findsNothing);
+    });
+
+    for (final stored in ['1899-12-31', '2200-01-02', '0001-01-01']) {
+      testWidgets('the date picker opens on $stored', (tester) async {
+        final h = _server(
+          defs: [_def('valid_until', 'date')],
+          values: {'valid_until': stored},
+          version: 1,
+        );
+        await _pump(tester, h);
+        await tester.tap(find.byKey(const ValueKey('cf-pick-valid_until')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('OK'), findsOneWidget);
+      });
+    }
+
     testWidgets('another server refusal is shown as it is', (tester) async {
       final h = _server(
         defs: [_def('note', 'text')],
@@ -514,6 +625,29 @@ void main() {
       ]) {
         expect(isDecimal(bad), isFalse, reason: bad);
       }
+    });
+
+    test('the length counts characters, not UTF-16 units', () {
+      // Each emoji is two UTF-16 units but one character.
+      final atLimit = '😀' * maxTextLength;
+      expect(atLimit.length, maxTextLength * 2);
+      expect(draftProblem(CustomFieldKind.text, atLimit), isNull);
+      expect(
+        draftProblem(CustomFieldKind.text, '$atLimit😀'),
+        DraftProblem.tooLong,
+      );
+      expect(
+        draftProblem(CustomFieldKind.text, '${'a' * maxTextLength}b'),
+        DraftProblem.tooLong,
+      );
+    });
+
+    test('the picker range covers the dates the server accepts', () {
+      expect(pickerFirstDate.isAfter(DateTime(1899, 12, 31)), isFalse);
+      expect(pickerLastDate.isBefore(DateTime(2200, 1, 2)), isFalse);
+      expect(clampPickerDate(DateTime(2026, 5, 4)), DateTime(2026, 5, 4));
+      expect(clampPickerDate(DateTime(-5)), pickerFirstDate);
+      expect(clampPickerDate(DateTime(10000)), pickerLastDate);
     });
 
     test('drafts become typed JSON', () {

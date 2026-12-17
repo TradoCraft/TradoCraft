@@ -368,7 +368,7 @@ class _CustomFieldDefinitionDialogState
                 TextField(
                   key: const ValueKey('cfdef-key'),
                   controller: _key,
-                  enabled: !_editing,
+                  enabled: !_editing && !_busy,
                   autofocus: !_editing,
                   decoration: InputDecoration(labelText: l.cfKey),
                 ),
@@ -391,7 +391,7 @@ class _CustomFieldDefinitionDialogState
                         child: Text(customFieldKindLabel(l, k)),
                       ),
                   ],
-                  onChanged: _editing
+                  onChanged: _editing || _busy
                       ? null
                       : (v) => setState(() => _kind = v ?? _kind),
                 ),
@@ -399,6 +399,7 @@ class _CustomFieldDefinitionDialogState
                   TextField(
                     key: ValueKey('cfdef-label-$c'),
                     controller: _labels[c],
+                    enabled: !_busy,
                     decoration: InputDecoration(
                       labelText: l.cfLabelIn(languageName(c)),
                     ),
@@ -406,6 +407,7 @@ class _CustomFieldDefinitionDialogState
                 TextField(
                   key: const ValueKey('cfdef-sort'),
                   controller: _sort,
+                  enabled: !_busy,
                   keyboardType: TextInputType.number,
                   decoration: InputDecoration(labelText: l.sortOrder),
                 ),
@@ -414,7 +416,7 @@ class _CustomFieldDefinitionDialogState
                   contentPadding: EdgeInsets.zero,
                   title: Text(l.active),
                   value: _active,
-                  onChanged: (v) => setState(() => _active = v),
+                  onChanged: _busy ? null : (v) => setState(() => _active = v),
                 ),
                 if (_kind == CustomFieldKind.choice) ...[
                   Semantics(
@@ -438,6 +440,7 @@ class _CustomFieldDefinitionDialogState
                                   child: TextField(
                                     key: ValueKey('cfdef-option-value-$i'),
                                     controller: o.value,
+                                    enabled: !_busy,
                                     decoration: InputDecoration(
                                       labelText: l.attrOptionValue,
                                     ),
@@ -447,9 +450,11 @@ class _CustomFieldDefinitionDialogState
                                   key: ValueKey('cfdef-option-remove-$i'),
                                   tooltip: l.remove,
                                   icon: const Icon(Icons.delete_outline),
-                                  onPressed: () => setState(() {
-                                    _options.removeAt(i).dispose();
-                                  }),
+                                  onPressed: _busy
+                                      ? null
+                                      : () => setState(() {
+                                          _options.removeAt(i).dispose();
+                                        }),
                                 ),
                               ],
                             ),
@@ -457,6 +462,7 @@ class _CustomFieldDefinitionDialogState
                               TextField(
                                 key: ValueKey('cfdef-option-label-$i-$c'),
                                 controller: o.labels[c],
+                                enabled: !_busy,
                                 decoration: InputDecoration(
                                   labelText: l.cfLabelIn(languageName(c)),
                                 ),
@@ -467,8 +473,11 @@ class _CustomFieldDefinitionDialogState
                     ),
                   TextButton.icon(
                     key: const ValueKey('cfdef-option-add'),
-                    onPressed: () =>
-                        setState(() => _options.add(_OptionRow(_languages))),
+                    onPressed: _busy
+                        ? null
+                        : () => setState(
+                            () => _options.add(_OptionRow(_languages)),
+                          ),
                     icon: const Icon(Icons.add),
                     label: Text(l.attrAddOption),
                   ),

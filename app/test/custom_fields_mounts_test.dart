@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tradocraft_app/app/api.dart';
+import 'package:tradocraft_app/app/workspace.dart';
+import 'package:tradocraft_app/features/products/product_form.dart';
 import 'package:tradocraft_app/features/contacts/contact_form.dart';
 import 'package:tradocraft_app/features/customers/customer_screen.dart';
 import 'package:tradocraft_app/features/products/product_screen.dart';
@@ -191,4 +193,133 @@ void main() {
     expect(find.text('Additional fields'), findsOneWidget);
     expect(h.queries.any((q) => q['entity'] == 'product'), isTrue);
   });
+
+  testWidgets(
+    'the contact Save asks before it drops unsaved additional fields',
+    (tester) async {
+      final h = FakeHttp({
+        'GET /api/v1/me': (_) => meJson(['customers.read', 'contacts.write']),
+        'GET /api/v1/custom-field-definitions': (_) => [_def('contact')],
+        'GET /api/v1/custom-fields/contact/p1': (_) => _values('contact', 'p1'),
+        'PUT /api/v1/contacts/p1': (_) => contactJson(),
+      });
+      final customer = Customer.fromJson(customerJson());
+      await _pump(
+        tester,
+        h,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showContactForm(
+              context,
+              customer: customer,
+              contact: Contact.fromJson(contactJson()),
+            ),
+            child: const Text('Open'),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'North'), 'South');
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Unsaved additional fields'), findsOneWidget);
+      expect(h.requests, isNot(contains('PUT /api/v1/contacts/p1')));
+      // Going back keeps the form and the draft.
+      await tester.tap(find.byKey(const ValueKey('cf-leave-back')));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextField, 'South'), findsOneWidget);
+      expect(h.requests, isNot(contains('PUT /api/v1/contacts/p1')));
+      // Discarding goes on with the contact's own save.
+      await tester.tap(find.widgetWithText(FilledButton, 'Save').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('cf-leave-discard')));
+      await tester.pumpAndSettle();
+      expect(h.requests, contains('PUT /api/v1/contacts/p1'));
+      expect(
+        h.requests,
+        isNot(contains('PUT /api/v1/custom-fields/contact/p1')),
+      );
+    },
+  );
+
+  testWidgets(
+    'a product asks before its form replaces unsaved additional fields',
+    (tester) async {
+      final h = FakeHttp({
+        'GET /api/v1/me': (_) => meJson(['products.read', 'products.write']),
+        'GET /api/v1/products/p1': (_) => {
+          'id': 'p1',
+          'code': 'PANEL-1',
+          'name': 'Large panel',
+          'description': '',
+          'unit': 'pcs',
+          'product_type': 'purchased',
+          'tracking': 'none',
+          ...pricingFlags('list'),
+          'vat_rate': '21',
+          'active': true,
+        },
+        'GET /api/v1/products/p1/prices': (_) => [],
+        'GET /api/v1/custom-field-definitions': (_) => [_def('product')],
+        'GET /api/v1/custom-fields/product/p1': (_) => _values('product', 'p1'),
+      });
+      await _pump(
+        tester,
+        h,
+        TabScope(
+          id: 1,
+          active: true,
+          dirty: ValueNotifier(false),
+          setTitle: (_) {},
+          child: const ProductScreen(id: 'p1'),
+        ),
+      );
+      await tester.enterText(find.widgetWithText(TextField, 'North'), 'South');
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Edit'));
+      await tester.pumpAndSettle();
+      expect(find.text('Unsaved additional fields'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('cf-leave-back')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProductForm), findsNothing);
+      expect(find.widgetWithText(TextField, 'South'), findsOneWidget);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Edit'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('cf-leave-discard')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProductForm), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'the customer Save asks before it drops unsaved additional fields',
+    (tester) async {
+      final h = FakeHttp({
+        'GET /api/v1/me': (_) => meJson(['customers.read', 'customers.write']),
+        'GET /api/v1/customers/c2': (_) => customerJson(),
+        'GET /api/v1/customers/c2/counts': (_) => {
+          'contacts': 0,
+          'closures': 0,
+          'product_rebates': 0,
+        },
+        'GET /api/v1/price-zones': (_) => [],
+        'GET /api/v1/custom-field-definitions': (_) => [_def('customer')],
+        'GET /api/v1/custom-fields/customer/c2': (_) =>
+            _values('customer', 'c2'),
+        'PUT /api/v1/customers/c2': (_) => customerJson(),
+      });
+      await _pump(tester, h, const CustomerScreen(id: 'c2'));
+      await tester.enterText(find.widgetWithText(TextField, 'North'), 'South');
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Unsaved additional fields'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('cf-leave-back')));
+      await tester.pumpAndSettle();
+      expect(h.requests, isNot(contains('PUT /api/v1/customers/c2')));
+      expect(find.widgetWithText(TextField, 'South'), findsOneWidget);
+    },
+  );
 }

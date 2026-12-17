@@ -13226,8 +13226,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cfClear => 'Clear';
 
   @override
+  String get cfReload => 'Reload';
+
+  @override
+  String get cfUnsavedTitle => 'Unsaved additional fields';
+
+  @override
+  String get cfUnsavedBody =>
+      'The additional fields have changes that are not saved. Go back to save them with \"Save additional fields\", or discard them.';
+
+  @override
+  String get cfGoBack => 'Go back';
+
+  @override
+  String get cfDiscard => 'Discard them';
+
+  @override
   String impCustomMissing(String fields) {
-    return 'The saved mapping uses additional fields that no longer exist or are inactive: $fields. Those columns are set to Ignore.';
+    return 'The saved mapping uses additional fields that no longer exist or are inactive: $fields. Those mapped columns are ignored, and fixed values for inactive fields are left out of the import.';
   }
 
   @override
