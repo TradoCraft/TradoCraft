@@ -508,6 +508,13 @@ class OidcSignInSession implements SignInSession {
           if (token != null) return token;
       }
     }
+    if (_keptOldIdToken(_manager)) {
+      // The package renewed at start-up but kept the old ID token: the session ends now, not
+      // only once another renewal answers.
+      _log('the provider renewed the session without an ID token');
+      await _expire();
+      throw const SignedOutException(SignedOutCause.expired);
+    }
     final OidcUserManager manager;
     try {
       manager = await _ready();
@@ -541,10 +548,7 @@ class OidcSignInSession implements SignInSession {
     _retryAt = null;
     _transientFailures = 0;
     final token = _usableToken(Duration.zero);
-    final keptOldIdToken =
-        provider.tokenUse == TokenUse.idToken &&
-        manager.currentUser?.token.idTokenRetainedFromPriorResponse == true;
-    if (token == null || keptOldIdToken) {
+    if (token == null || _keptOldIdToken(manager)) {
       // With id_token use: the provider renewed the session but returned no new ID token (the
       // package keeps the old one, which is about to expire).
       _log('no usable ${provider.tokenUse.name} after renewal');
@@ -553,6 +557,11 @@ class OidcSignInSession implements SignInSession {
     }
     return token;
   }
+
+  /// With `id_token` use: the package renewed the session but kept the previous ID token.
+  bool _keptOldIdToken(OidcUserManager? manager) =>
+      provider.tokenUse == TokenUse.idToken &&
+      manager?.currentUser?.token.idTokenRetainedFromPriorResponse == true;
 
   IdentityProviderUnreachable _transient() {
     _transientFailures++;

@@ -306,6 +306,8 @@ void main() {
       op.omitIdTokenOnRefresh = true;
       final s = session();
       await s.restore();
+      // Ends the session even when another renewal would only fail transiently.
+      op.tokenStatus = 503;
       await expectLater(
         s.bearerToken(),
         throwsA(
@@ -470,6 +472,26 @@ void main() {
     await next.restore();
     expect(next.state, isA<SignedOut>());
   });
+
+  test(
+    'a sign-in started while the replaced manager is being disposed is adopted',
+    () async {
+      final s = session();
+      await s.restore();
+      await s.signIn(present: browser);
+      op.subject = 'user-2';
+      // Returns once its manager is adopted; the replaced one is still being disposed.
+      await s.signIn(present: browser);
+      op.subject = 'user-3';
+      await s.signIn(present: browser);
+      expect((s.state as SignedIn).subject, 'user-3');
+      expect(claims(await s.bearerToken())['sub'], 'user-3');
+      // And a restart restores the last one.
+      final next = session();
+      await next.restore();
+      expect((next.state as SignedIn).subject, 'user-3');
+    },
+  );
 
   test('a cancel after the sign-in finished changes nothing', () async {
     op.tokenLifetime = const Duration(seconds: 60); // renewed on the next call
