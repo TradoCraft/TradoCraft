@@ -135,6 +135,12 @@ impl ImportEntity {
         self.description.external_refs
     }
 
+    /// Whether a row with an external id may leave out its key when the run matches on
+    /// `external_id` (ADR 0121).
+    pub fn key_optional_with_external_id(&self) -> bool {
+        self.description.key_optional_with_external_id
+    }
+
     /// Canonicalises the key from a file before comparing records.
     pub fn normalize_key(&self, key: String) -> String {
         (self.normalize_key)(key)
@@ -340,6 +346,7 @@ mod tests {
                 ],
                 "required_any": [],
                 "external_refs": false,
+                "key_optional_with_external_id": false,
                 "families": [],
                 "custom_fields": null,
             })

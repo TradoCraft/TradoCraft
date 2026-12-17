@@ -258,6 +258,11 @@ pub struct ImportDescription {
     /// `external_id` and `external_source`, and a run may match rows on `external_id`.
     #[serde(default)]
     pub external_refs: bool,
+    /// A row without a key value is allowed when the run matches on `external_id` and the row
+    /// has an external id (ADR 0121): the row is then identified by its reference alone. A
+    /// mapping screen need not require the key column for such a run.
+    #[serde(default)]
+    pub key_optional_with_external_id: bool,
     /// The keys of the entity's keyed column families, for the caller's company. Empty in the
     /// static description ([`Importable::describe`]); filled by the listing of entities.
     #[serde(default)]
@@ -381,6 +386,13 @@ pub trait Importable: Send + Sync + 'static {
     /// [`EXTERNAL_SOURCE`](crate::import::EXTERNAL_SOURCE), which the engine handles. An entity
     /// that opts in also implements [`Importable::keys_of`].
     const EXTERNAL_REFS: bool = false;
+    /// Opt-in (ADR 0121, needs [`Importable::EXTERNAL_REFS`] and a single key column): when a run
+    /// matches on `external_id` and a row has an external id, the key column may be empty or left
+    /// out. The row is then identified by its external reference alone and passes the empty text
+    /// as `key` to [`Importable::plan_row`] when the reference is not stored yet (a record that
+    /// is created has no key value); a stored reference gives the key the record has
+    /// ([`Importable::keys_of`]). Any other row still needs its key.
+    const KEY_OPTIONAL_WITH_EXTERNAL_ID: bool = false;
     /// The entity has integrator-defined custom fields (ADR 0118): the name of the entity in
     /// [`crate::custom_fields::Entity`]. The engine then handles the columns `cf_<key>` of the
     /// file and of the export, for every entity alike; the entity needs only
@@ -496,6 +508,7 @@ pub trait Importable: Send + Sync + 'static {
                 .map(|g| g.iter().map(|f| f.to_string()).collect())
                 .collect(),
             external_refs: Self::EXTERNAL_REFS,
+            key_optional_with_external_id: Self::KEY_OPTIONAL_WITH_EXTERNAL_ID,
             families: Vec::new(),
             custom_fields: Self::CUSTOM_FIELDS.map(str::to_string),
         }

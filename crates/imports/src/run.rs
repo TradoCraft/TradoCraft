@@ -23,8 +23,8 @@ use tokio::sync::watch;
 use tokio::task::JoinHandle;
 use tradocraft_core::csv_io::{ImportReport, RowError};
 use tradocraft_core::import::{
-    bind_with_values, exceeds_limits, keep_one_per_normalized_key, read_raw, skip_filtered, Limits,
-    MatchOn, OnDuplicate, Phase, Progress, RowFilter, RunOptions,
+    bind_with_values, exceeds_limits, keep_one_keyless_per_reference, keep_one_per_normalized_key,
+    read_raw, skip_filtered, Limits, MatchOn, OnDuplicate, Phase, Progress, RowFilter, RunOptions,
 };
 use tradocraft_core::{AppError, AppResult, CurrentUser, Permission};
 use utoipa::ToSchema;
@@ -268,25 +268,45 @@ async fn execute(
     let sheet = job.sheet.clone();
     let filters = job.filters.clone();
     let on_duplicate = job.on_duplicate;
+    let match_on = job.match_on;
     let limits = *limits;
     let reader = entity.clone();
     let read = tokio::task::spawn_blocking(move || {
         // The reserved fields of external references (ADR 0103) too.
         let known = reader.fields();
         let known: Vec<&str> = known.iter().map(String::as_str).collect();
-        let required: Vec<&str> = reader
+        let key_columns: Vec<&str> = reader
             .describe()
             .key_columns
             .iter()
             .map(String::as_str)
             .collect();
         let (format, mut raw) = read_raw(&bytes, sheet.as_deref(), &limits)?;
+        // A run that matches on external ids may leave the key out (ADR 0121); each row then
+        // needs its key or its external id, which the import checks row by row.
+        let has_external_id = match pairs.as_deref() {
+            Some(pairs) => pairs.iter().any(|(_, field)| field_is_external_id(field)),
+            None => raw.header.iter().any(|h| field_is_external_id(h)),
+        } || fixed.iter().any(|(field, _)| field_is_external_id(field));
+        let required: Vec<&str> = if reader.key_optional_with_external_id()
+            && match_on == MatchOn::ExternalId
+            && has_external_id
+        {
+            Vec::new()
+        } else {
+            key_columns.clone()
+        };
         // Skipped rows are left out before binding: they are neither checked nor counted.
         let filtered = skip_filtered(&mut raw, &filters)?;
         let mut table = bind_with_values(raw, &known, &required, pairs.as_deref(), &fixed)?;
-        let duplicates = keep_one_per_normalized_key(&mut table, &required, on_duplicate, |key| {
-            reader.normalize_key(key)
-        });
+        let mut duplicates =
+            keep_one_per_normalized_key(&mut table, &key_columns, on_duplicate, |key| {
+                reader.normalize_key(key)
+            });
+        if required.is_empty() {
+            // Rows without a key are the record their external reference names.
+            duplicates += keep_one_keyless_per_reference(&mut table, &key_columns, on_duplicate);
+        }
         Ok((format, table, filtered + duplicates))
     })
     .await
@@ -333,6 +353,12 @@ async fn execute(
         skipped: skipped + report.skipped,
         report,
     })
+}
+
+fn field_is_external_id(field: &str) -> bool {
+    field
+        .trim()
+        .eq_ignore_ascii_case(tradocraft_core::import::EXTERNAL_ID)
 }
 
 fn clamp(n: usize) -> i32 {

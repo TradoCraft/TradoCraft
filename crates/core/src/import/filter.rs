@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::csv_io::{format_error, RowError};
-use crate::import::{composite_key, CellValue, RawTable, Table};
+use crate::import::{composite_key, CellValue, RawTable, Table, EXTERNAL_ID, EXTERNAL_SOURCE};
 
 /// Most conditions one import takes.
 pub const MAX_FILTERS: usize = 50;
@@ -262,6 +262,55 @@ pub fn keep_one_per_normalized_key(
     before - table.rows.len()
 }
 
+/// The duplicate rule for rows that have no key value but an external id (ADR 0121): such a row
+/// is the record its external reference names, so two rows are the same record when they have
+/// the same source and id. Applies `rule` to them like [`keep_one_per_key`] and returns how many
+/// rows were left out. Rows with a key value are left alone (see
+/// [`keep_one_per_normalized_key`]); two rows without a key and without an external id are
+/// different records and are kept (the import reports them).
+pub fn keep_one_keyless_per_reference(
+    table: &mut Table,
+    key_columns: &[&str],
+    rule: OnDuplicate,
+) -> usize {
+    if rule == OnDuplicate::Error {
+        return 0;
+    }
+    let refs: Vec<Option<(&str, &str)>> = table
+        .rows
+        .iter()
+        .map(|row| {
+            let keyless = key_columns.iter().all(|c| row.get_trimmed(c).is_none());
+            let id = row.get_trimmed(EXTERNAL_ID)?;
+            keyless.then(|| (row.get_trimmed(EXTERNAL_SOURCE).unwrap_or_default(), id))
+        })
+        .collect();
+    let mut chosen: HashMap<(&str, &str), usize> = HashMap::new();
+    for (n, key) in refs.iter().enumerate() {
+        let Some(key) = key else { continue };
+        match rule {
+            OnDuplicate::First => {
+                chosen.entry(*key).or_insert(n);
+            }
+            _ => {
+                chosen.insert(*key, n);
+            }
+        }
+    }
+    let keep: Vec<bool> = refs
+        .iter()
+        .enumerate()
+        .map(|(n, key)| key.is_none_or(|k| chosen.get(&k) == Some(&n)))
+        .collect();
+    let before = table.rows.len();
+    let mut n = 0;
+    table.rows.retain(|_| {
+        n += 1;
+        keep[n - 1]
+    });
+    before - table.rows.len()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -475,5 +524,55 @@ mod tests {
             1
         );
         assert_eq!(names(&t), ["2", "3"]);
+    }
+
+    fn by_reference(rows: &[&[&str]]) -> Table {
+        let mut table = raw(rows);
+        table.header = ["code", "external_id", "external_source", "name"]
+            .map(String::from)
+            .to_vec();
+        bind(
+            table,
+            &["code", "external_id", "external_source", "name"],
+            &[],
+            None,
+        )
+        .unwrap()
+    }
+
+    fn row_names(t: &Table) -> Vec<&str> {
+        t.rows.iter().map(|r| r.get("name").unwrap()).collect()
+    }
+
+    #[test]
+    fn rows_without_a_key_are_deduplicated_on_their_reference() {
+        let rows: &[&[&str]] = &[
+            &["", "7", "legacy", "a"],
+            &["", "7", "legacy", "b"],
+            &["", "7", "other", "c"],
+            &["", "8", "legacy", "d"],
+            // Two rows with neither a key nor a reference are two records.
+            &["", "", "legacy", "e"],
+            &["", "", "legacy", "f"],
+            // A row with a key is the business of the key rule.
+            &["K1", "7", "legacy", "g"],
+        ];
+        let mut t = by_reference(rows);
+        assert_eq!(
+            keep_one_keyless_per_reference(&mut t, &["code"], OnDuplicate::Error),
+            0
+        );
+        assert_eq!(t.rows.len(), 7);
+        assert_eq!(
+            keep_one_keyless_per_reference(&mut t, &["code"], OnDuplicate::First),
+            1
+        );
+        assert_eq!(row_names(&t), ["a", "c", "d", "e", "f", "g"]);
+        let mut t = by_reference(rows);
+        assert_eq!(
+            keep_one_keyless_per_reference(&mut t, &["code"], OnDuplicate::Last),
+            1
+        );
+        assert_eq!(row_names(&t), ["b", "c", "d", "e", "f", "g"]);
     }
 }

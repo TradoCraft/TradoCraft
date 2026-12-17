@@ -99,6 +99,9 @@ pub struct ImportDescription {
     /// The entity keeps external references (`external_id`, `external_source`).
     #[serde(default)]
     pub external_refs: bool,
+    /// A row with an external id may leave out its key when the run matches on `external_id`.
+    #[serde(default)]
+    pub key_optional_with_external_id: bool,
     /// The keys of the keyed column families, for the caller's company.
     #[serde(default)]
     pub families: Vec<ColumnFamily>,
