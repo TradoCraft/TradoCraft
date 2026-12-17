@@ -326,4 +326,49 @@ void main() {
     await saving;
     expect(await TokenStore(platform, key).open(), newer);
   });
+
+  for (final held in ['generation marker write', 'delete']) {
+    test('a sign-out whose $held times out cannot undo a later sign-in', () {
+      fakeAsync((clock) {
+        final platform = FakeTokenPlatform();
+        final old = TokenStore(
+          platform,
+          key,
+          timeout: const Duration(milliseconds: 100),
+        );
+        final next = TokenStore(platform, key);
+        old.open();
+        next.open();
+        clock.flushMicrotasks();
+        old.write(tokens);
+        clock.flushMicrotasks();
+
+        final hold = Completer<void>();
+        if (held == 'delete') {
+          platform.holdNextDelete = hold;
+        } else {
+          platform.holdNextGenWrite = hold;
+        }
+        bool? ended;
+        old.invalidate().then((v) => ended = v);
+        clock.flushMicrotasks();
+        // A newer sign-in saves its tokens while the sign-out's platform call hangs.
+        const newer = {'currentToken': '{"refresh_token":"rt-2"}'};
+        bool? saved;
+        next.invalidate().then((_) => next.write(newer)).then((v) => saved = v);
+        clock.elapse(const Duration(milliseconds: 150));
+        expect(ended, isFalse);
+        expect(saved, isNull);
+
+        // The late call lands first; the newer sign-in's tokens are written after it.
+        hold.complete();
+        clock.flushMicrotasks();
+        expect(saved, isTrue);
+        Map<String, String>? restored;
+        TokenStore(platform, key).open().then((v) => restored = v);
+        clock.flushMicrotasks();
+        expect(restored, newer);
+      });
+    });
+  }
 }

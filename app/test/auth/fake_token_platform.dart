@@ -23,6 +23,12 @@ class FakeTokenPlatform implements TokenPlatform {
   /// The next record write fails with this (once).
   Object? failNextRecordWrite;
 
+  /// Only the next write of the generation marker (`#gen`) waits for this.
+  Completer<void>? holdNextGenWrite;
+
+  /// Only the next delete waits for this.
+  Completer<void>? holdNextDelete;
+
   /// Only the next record write waits for this.
   Completer<void>? holdNextRecordWrite;
 
@@ -50,6 +56,11 @@ class FakeTokenPlatform implements TokenPlatform {
     await _gate();
     final changes = failChanges;
     if (changes != null) throw changes;
+    final genHold = key.endsWith('#gen') ? holdNextGenWrite : null;
+    if (genHold != null) {
+      holdNextGenWrite = null;
+      await genHold.future;
+    }
     final failNext = key.endsWith('#gen') ? null : failNextRecordWrite;
     if (failNext != null) {
       failNextRecordWrite = null;
@@ -75,6 +86,11 @@ class FakeTokenPlatform implements TokenPlatform {
     await _gate();
     final changes = failChanges;
     if (changes != null) throw changes;
+    final hold = holdNextDelete;
+    if (hold != null) {
+      holdNextDelete = null;
+      await hold.future;
+    }
     data.remove(key);
   }
 }
