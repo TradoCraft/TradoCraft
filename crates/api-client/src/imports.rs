@@ -102,6 +102,10 @@ pub struct ImportDescription {
     /// The keys of the keyed column families, for the caller's company.
     #[serde(default)]
     pub families: Vec<ColumnFamily>,
+    /// The entity has custom fields (ADR 0118): `customer`, `contact`, `supplier` or `product`.
+    /// A file or mapping may then use `cf_<key>` for each custom field of the company.
+    #[serde(default)]
+    pub custom_fields: Option<String>,
 }
 
 /// An uploaded file (OpenAPI schema `ImportFile`).

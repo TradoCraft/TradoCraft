@@ -14,6 +14,7 @@ import 'clients/production_client.dart';
 import 'clients/chatter_client.dart';
 import 'clients/configurator_client.dart';
 import 'clients/helpdesk_client.dart';
+import 'clients/custom_fields_client.dart';
 import 'clients/reports_client.dart';
 import 'clients/customer_billing_client.dart';
 import 'clients/delivery_client.dart';
@@ -57,6 +58,7 @@ class TradocraftApi {
   ChatterClient? _chatter;
   ConfiguratorClient? _configurator;
   HelpdeskClient? _helpdesk;
+  CustomFieldsClient? _customFields;
   ReportsClient? _reports;
   CustomerBillingClient? _customerBilling;
   DeliveryClient? _delivery;
@@ -94,6 +96,8 @@ class TradocraftApi {
   ConfiguratorClient get configurator => _configurator ??= ConfiguratorClient(_dio, baseUrl: _baseUrl);
 
   HelpdeskClient get helpdesk => _helpdesk ??= HelpdeskClient(_dio, baseUrl: _baseUrl);
+
+  CustomFieldsClient get customFields => _customFields ??= CustomFieldsClient(_dio, baseUrl: _baseUrl);
 
   ReportsClient get reports => _reports ??= ReportsClient(_dio, baseUrl: _baseUrl);
 

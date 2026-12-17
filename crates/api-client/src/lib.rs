@@ -10,6 +10,7 @@ pub mod auth;
 pub mod chatter;
 pub mod client;
 pub mod configurator;
+pub mod custom_fields;
 pub mod customer_billing;
 pub mod customer_details;
 pub mod customers;
@@ -65,6 +66,10 @@ pub use chatter::{
     ListThreadParams, RecordKind, ThreadItem, ThreadPage,
 };
 pub use client::Client;
+pub use custom_fields::{
+    ChoiceOption, CustomFieldDefinition, CustomFieldDefinitionInput, CustomFieldEntity,
+    CustomFieldKind, CustomFieldValues, CustomFieldValuesInput,
+};
 pub use customer_billing::{
     BillingDocument, BillingLine, BillingParty, BillingSummary, CreditDraftInput,
     CreditDraftLineInput, InvoiceDraftInput, InvoiceDraftLineInput, LegacyInvoiceInput,

@@ -2645,6 +2645,7 @@ mod tests {
             required_any: vec![],
             external_refs: false,
             families: Vec::new(),
+            custom_fields: None,
         }
     }
 
