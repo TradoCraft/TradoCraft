@@ -169,13 +169,6 @@ pub fn tr(key: &str, english: &str) -> String {
     }
 }
 
-/// The interface language now chosen, read outside a view (a response handler).
-pub fn current_language() -> String {
-    use_context::<I18n>()
-        .map(|i| i.language.get_untracked())
-        .unwrap_or_else(|| "en".to_string())
-}
-
 /// Every key the web UI translates, with its English text.
 pub fn source_catalogue() -> BTreeMap<String, String> {
     SOURCE

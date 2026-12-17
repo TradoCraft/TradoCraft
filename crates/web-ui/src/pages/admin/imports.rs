@@ -687,6 +687,14 @@ struct Wizard {
     gen_apply: StoredValue<u64>,
     preview_seq: StoredValue<u64>,
     entity_seq: StoredValue<u64>,
+    /// The newest load of the additional-field definitions of the chosen entity. Unlike
+    /// `entity_seq` a file reset leaves it alone, so definitions still wanted are kept.
+    defs_seq: StoredValue<u64>,
+    /// Why the definitions of the chosen entity could not be loaded; the mapping waits for a retry.
+    defs_error: RwSignal<Option<String>>,
+    /// The interface language, captured while the screen is built (a response handler has no
+    /// reactive owner to find it from); `None` outside the app shell.
+    language: Option<RwSignal<String>>,
     /// The newest saved-mappings request.
     saved_seq: StoredValue<u64>,
     /// The newest file choice: a slower read or upload of an earlier choice is ignored.
@@ -726,6 +734,9 @@ impl Wizard {
             gen_apply: StoredValue::new(0),
             preview_seq: StoredValue::new(0),
             entity_seq: StoredValue::new(0),
+            defs_seq: StoredValue::new(0),
+            defs_error: RwSignal::new(None),
+            language: use_context::<crate::i18n::I18n>().map(|i| i.language),
             saved_seq: StoredValue::new(0),
             upload_seq: StoredValue::new(0),
         }
@@ -999,15 +1010,15 @@ impl Wizard {
         {
             return;
         }
-        let seq = bump(self.entity_seq);
+        bump(self.entity_seq);
         self.restart_all();
         self.proposed_fields.set_value(None);
-        let custom = custom_entity(&e);
         self.entity.set(Some(e));
         self.custom_labels.set(Vec::new());
         self.missing_custom.set(Vec::new());
         self.saved.set(Vec::new());
         self.saved_error.set(None);
+        self.defs_error.set(None);
         self.fields.set(Vec::new());
         self.fixed.set(Vec::new());
         self.rules.set(RowRules::default());
@@ -1017,10 +1028,27 @@ impl Wizard {
         self.proposed_from.set(None);
         self.dry.set(RunState::default());
         self.apply.set(RunState::default());
+        self.load_definitions();
+    }
+
+    /// Loads the additional fields of the company for the chosen entity, joins them to its fields
+    /// and only then proposes a mapping, so a saved mapping or a header naming `cf_<key>` is
+    /// recognised. When the request fails the error is shown with a retry: proposing without the
+    /// definitions would mark every `cf_` target of a saved mapping as removed.
+    fn load_definitions(self) {
+        let custom = self
+            .entity
+            .with_untracked(|e| e.as_ref().and_then(custom_entity));
+        let seq = bump(self.defs_seq);
+        self.defs_error.set(None);
         let proceed = move |w: Wizard| {
+            let entity_seq = w.entity_seq.get_value();
             w.refresh_saved(move |w| {
                 // Another entity was chosen meanwhile, or the person already changed the columns.
-                if w.entity_seq.try_get_value() == Some(seq) && !w.edited() {
+                if w.defs_seq.try_get_value() == Some(seq)
+                    && w.entity_seq.try_get_value() == Some(entity_seq)
+                    && !w.edited()
+                {
                     w.propose();
                 }
             });
@@ -1029,26 +1057,31 @@ impl Wizard {
             proceed(self);
             return;
         };
-        // The additional fields of the company join the entity's fields before a mapping is
-        // proposed, so a saved mapping or a header naming `cf_<key>` is recognised. Without them
-        // (no permission, an old server) the entity keeps its own fields.
         spawn_api(
             self.ctx,
             move |c| async move { c.list_custom_field_definitions(Some(custom)).await },
             move |res| {
-                if self.entity_seq.try_get_value() != Some(seq) {
+                if self.defs_seq.try_get_value() != Some(seq) {
                     return;
                 }
-                if let Ok(defs) = res {
-                    let lang = crate::i18n::current_language();
-                    set_alive(self.custom_labels, custom_field_labels(&defs, &lang));
-                    self.entity.update(|e| {
-                        if let Some(cur) = e.take() {
-                            *e = Some(with_custom_fields(cur, &defs));
-                        }
-                    });
+                match res {
+                    Ok(defs) => {
+                        let lang = self
+                            .language
+                            .and_then(|l| l.try_get_untracked())
+                            .unwrap_or_else(|| "en".to_string());
+                        set_alive(self.custom_labels, custom_field_labels(&defs, &lang));
+                        self.entity.update(|e| {
+                            if let Some(cur) = e.take() {
+                                *e = Some(with_custom_fields(cur, &defs));
+                            }
+                        });
+                        proceed(self);
+                    }
+                    Err(err) => {
+                        set_alive(self.defs_error, Some(err.user_message()));
+                    }
                 }
-                proceed(self);
             },
         );
     }
@@ -1103,6 +1136,10 @@ impl Wizard {
         let (Some(e), Some(p)) = (self.entity.get_untracked(), self.preview.get_untracked()) else {
             return;
         };
+        // Without the definitions every additional-field target would count as removed.
+        if self.defs_error.with_untracked(Option::is_some) {
+            return;
+        }
         self.missing_custom.set(unknown_custom_in_mapping(&e, m));
         self.fields.set(fields_from_mapping(&p.columns, &e, m));
         self.fixed.set(fixed_from_mapping(&e, m));
@@ -2029,6 +2066,15 @@ fn MappingStep(w: Wizard) -> impl IntoView {
             </button>
         </div>
         {move || w.saved_error.get().map(|msg| view! { <div class="tc-alert-error" role="alert">{msg}</div> })}
+        {move || w.defs_error.get().map(|msg| view! {
+            <div class="tc-alert-error" role="alert" data-target="admin-import-definitions-error">
+                <p>{format!("The additional fields could not be loaded: {msg}")}</p>
+                <button type="button" class="tc-btn" data-target="admin-import-definitions-retry"
+                    on:click=move |_| w.load_definitions()>
+                    "Retry"
+                </button>
+            </div>
+        })}
         <Show when=move || show_saved.get()>
             <div class="tc-card" data-target="admin-import-mappings" style="margin: var(--space-sm) 0;">
                 {move || {
