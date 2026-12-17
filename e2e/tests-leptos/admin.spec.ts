@@ -313,6 +313,20 @@ test('Admin additional fields: define a field, fill it on a customer and see it 
     await expect(input).toHaveValue('North');
   });
 
+  await test.step('the import wizard offers the field as cf_<key> and pairs the column', async () => {
+    await openSection(page, 'import');
+    await page.locator('[data-target="admin-import-file"]').setInputFiles({
+      name: 'customers-cf.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(`code;${'cf_' + key}\nC0001;South\n`, 'utf8'),
+    });
+    await page.locator('[data-target="admin-import-entity"]').selectOption('customers');
+    const field = page.locator('[data-target="admin-import-field-1"]');
+    await expect(field).toHaveValue(`cf_${key}`);
+    await expect(field.locator('option:checked')).toHaveText(`${label} (cf_${key})`);
+    await expect(page.locator('[data-target="admin-import-unknown-custom"]')).toHaveCount(0);
+  });
+
   await test.step('a key in use is deactivated, not deleted', async () => {
     await openSection(page, 'custom-fields');
     await page.locator(`[data-target="admin-cf-delete-${key}"]`).click();
@@ -322,7 +336,7 @@ test('Admin additional fields: define a field, fill it on a customer and see it 
 
   // Leave nothing behind for the specs that follow: clear the value, then delete the definition.
   const customers = await (await request.get(`${api}/customers?q=C0001`, { headers: asAdmin })).json();
-  const id: string = customers.find((c: { code: string }) => c.code === 'C0001').id;
+  const id: string = customers.items.find((c: { code: string }) => c.code === 'C0001').id;
   const cleared = await request.put(`${api}/custom-fields/customer/${id}`, {
     headers: asAdmin,
     data: { values: { [key]: null } },
