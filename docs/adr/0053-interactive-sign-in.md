@@ -195,6 +195,10 @@ signing in with the URL once known, signed in). `OidcSignInSession` implements i
   mapped to `cancelled`, `noBrowserAnswer`, `rejected` or `unreachable`; their text is never shown.
 - Sign-out deletes the local tokens first, then revokes the refresh token where the provider has a
   revocation endpoint, then returns the end-session URL with `id_token_hint` for the caller to open.
+- Android: the plugin needs the redirect scheme at build time, so
+  `app/android/app/build.gradle.kts` sets `oidcRedirectScheme` = `be.tradocraft.app` (the
+  application id without its underscore, which a URI scheme cannot hold): the redirect URI to
+  register is `be.tradocraft.app:/oauth2redirect`.
 - Tests (`app/test/auth/`) run the real package against an in-process fake provider (discovery,
   RS256 JWKS, code with PKCE S256, refresh rotation with family revocation on reuse, revocation,
   end-session) with the loopback listener of `oidc_linux`: sign-in, `token_use`, restore after a
