@@ -67,6 +67,24 @@ const matchOnExternalId = 'external_id';
 bool keepsExternalRefs(ImportDescription entity) =>
     entity.externalRefs ?? false;
 
+/// The prefix of the field of an additional field (ADR 0118): `cf_<key>`.
+const customFieldPrefix = 'cf_';
+
+/// The shape of the field of an additional field; no column of an entity starts with `cf_`.
+final _customFieldShape = RegExp(r'^cf_[a-z][a-z0-9_]{0,63}$');
+
+/// Whether [field] is named like the field of an additional field, whether it exists or not.
+bool isCustomFieldName(String field) => _customFieldShape.hasMatch(field);
+
+/// The field of the additional field with [key].
+String customFieldName(String key) => '$customFieldPrefix$key';
+
+/// The fields the active [custom] definitions offer, in the order of the definitions.
+List<String> customFieldNames(List<CustomFieldDefinition> custom) => [
+  for (final d in custom)
+    if (d.active) customFieldName(d.key),
+];
+
 /// The reserved fields of [entity]: both external reference fields, or none.
 List<String> reservedFields(ImportDescription entity) =>
     keepsExternalRefs(entity)
@@ -75,8 +93,13 @@ List<String> reservedFields(ImportDescription entity) =>
 
 /// Whether [field] is a field of [entity]: a column name, a member of a per-language family or
 /// one of its reserved fields.
-bool isEntityField(ImportDescription entity, String field) =>
+bool isEntityField(
+  ImportDescription entity,
+  String field, {
+  List<CustomFieldDefinition> custom = const [],
+}) =>
     reservedFields(entity).contains(field) ||
+    customFieldNames(custom).contains(field) ||
     keyedMembers(entity).containsKey(field) ||
     entity.columns.any(
       (c) =>
@@ -98,7 +121,11 @@ String effectiveMatchOn(
 
 /// The fields offered for the file column [header]: the plain columns, and of a per-language
 /// family the member the header names.
-List<String> columnFieldOptions(ImportDescription entity, String header) => [
+List<String> columnFieldOptions(
+  ImportDescription entity,
+  String header, {
+  List<CustomFieldDefinition> custom = const [],
+}) => [
   for (final c in entity.columns)
     if (isKeyed(c))
       ...keyedMembers(entity).keys.where((f) => f.startsWith('${c.name}_'))
@@ -107,6 +134,7 @@ List<String> columnFieldOptions(ImportDescription entity, String header) => [
     else
       ?familyOption(c, header),
   ...reservedFields(entity),
+  ...customFieldNames(custom),
 ];
 
 /// The member of the per-language family [column] that a file column offers: the member it names
@@ -142,7 +170,10 @@ String isoDate(DateTime d) {
 
 /// The fields a fixed value can be given: every column that is not a per-language family, and
 /// the reserved fields.
-List<ImportColumn> fixableColumns(ImportDescription entity) => [
+List<ImportColumn> fixableColumns(
+  ImportDescription entity, {
+  List<CustomFieldDefinition> custom = const [],
+}) => [
   for (final c in entity.columns)
     if (!c.perLanguage && !isKeyed(c)) c,
   for (final f in reservedFields(entity))
@@ -152,6 +183,17 @@ List<ImportColumn> fixableColumns(ImportDescription entity) => [
       requiredValue: false,
       perLanguage: false,
     ),
+  // An additional field takes a fixed value like a column of its kind (a date from the picker).
+  for (final d in custom)
+    if (d.active)
+      ImportColumn(
+        name: customFieldName(d.key),
+        kind: d.kind == CustomFieldKind.date
+            ? ColumnKind.date
+            : ColumnKind.text,
+        requiredValue: false,
+        perLanguage: false,
+      ),
 ];
 
 /// The columns that together identify a record.
@@ -163,12 +205,31 @@ List<String> keyColumns(ImportDescription entity) {
 /// The fixed values of a saved mapping whose fields the entity still has: field -> value.
 Map<String, String> fixedFromMapping(
   ImportDescription entity,
-  ImportMapping m,
-) => {
+  ImportMapping m, {
+  List<CustomFieldDefinition> custom = const [],
+}) => {
   for (final p in m.columns)
-    if (p.column == null && p.value != null && isEntityField(entity, p.field))
+    if (p.column == null &&
+        p.value != null &&
+        isEntityField(entity, p.field, custom: custom))
       p.field: p.value!,
 };
+
+/// The additional fields a saved mapping names that are not active definitions any more (or not
+/// of this entity): they are dropped from the proposal, and the person is told.
+List<String> droppedCustomFields(
+  ImportMapping m,
+  List<CustomFieldDefinition> custom,
+) {
+  final known = customFieldNames(custom);
+  return [
+    for (final f in {
+      for (final p in m.columns)
+        if (isCustomFieldName(p.field)) p.field,
+    })
+      if (!known.contains(f)) f,
+  ];
+}
 
 /// The result of proposing a mapping: one field name (or null = ignore) per file column, and
 /// the saved mapping it came from (null when columns were paired by name).
@@ -201,11 +262,16 @@ ImportMapping? bestSavedMapping(
 
 /// File columns paired with the field of the same name; a repeated header name is paired once,
 /// so the proposal does not start with a conflict.
-List<String?> sameNameFields(List<String> header, ImportDescription entity) {
+List<String?> sameNameFields(
+  List<String> header,
+  ImportDescription entity, {
+  List<CustomFieldDefinition> custom = const [],
+}) {
   final byName = {
     for (final c in entity.columns)
       if (!c.perLanguage && !isKeyed(c)) normalizeName(c.name): c.name,
     for (final f in reservedFields(entity)) f: f,
+    for (final f in customFieldNames(custom)) f: f,
   };
   String? field(String h) =>
       byName[normalizeName(h)] ??
@@ -222,10 +288,19 @@ MappingProposal proposeMapping({
   required List<String> header,
   required ImportDescription entity,
   required List<ImportMapping> saved,
+  List<CustomFieldDefinition> custom = const [],
 }) {
   final m = bestSavedMapping(header, saved);
-  if (m == null) return MappingProposal(sameNameFields(header, entity), null);
-  return MappingProposal(fieldsFromMapping(header, entity, m), m);
+  if (m == null) {
+    return MappingProposal(
+      sameNameFields(header, entity, custom: custom),
+      null,
+    );
+  }
+  return MappingProposal(
+    fieldsFromMapping(header, entity, m, custom: custom),
+    m,
+  );
 }
 
 /// The fields a saved mapping gives to the file columns in [header]; a column it does not name
@@ -233,12 +308,13 @@ MappingProposal proposeMapping({
 List<String?> fieldsFromMapping(
   List<String> header,
   ImportDescription entity,
-  ImportMapping m,
-) {
+  ImportMapping m, {
+  List<CustomFieldDefinition> custom = const [],
+}) {
   final byColumn = <String, String>{};
   for (final p in m.columns) {
     final column = p.column;
-    if (column != null && isEntityField(entity, p.field)) {
+    if (column != null && isEntityField(entity, p.field, custom: custom)) {
       byColumn.putIfAbsent(normalizeName(column), () => p.field);
     }
   }
@@ -261,6 +337,7 @@ class MappingCheck {
     required this.unmappedRequired,
     this.unmetGroups = const [],
     this.externalSourceMissing = false,
+    this.unknownCustom = const [],
   });
 
   /// The key fields that have neither a file column nor a fixed value.
@@ -284,14 +361,22 @@ class MappingCheck {
   /// [externalIdField] is mapped but [externalSourceField] is neither mapped nor fixed.
   final bool externalSourceMissing;
 
+  /// Fields named like an additional field that is no active definition of the entity (a run
+  /// would be refused).
+  final List<String> unknownCustom;
+
   bool get blocked =>
-      keyMissing || duplicates.isNotEmpty || externalSourceMissing;
+      keyMissing ||
+      duplicates.isNotEmpty ||
+      externalSourceMissing ||
+      unknownCustom.isNotEmpty;
 }
 
 MappingCheck checkMapping(
   List<String?> fields,
   ImportDescription entity, {
   Map<String, String> fixed = const {},
+  List<CustomFieldDefinition> custom = const [],
 }) {
   final seen = <String>{};
   final dup = <String>{};
@@ -322,6 +407,10 @@ MappingCheck checkMapping(
     ],
     externalSourceMissing:
         seen.contains(externalIdField) && !seen.contains(externalSourceField),
+    unknownCustom: [
+      for (final f in seen)
+        if (isCustomFieldName(f) && !customFieldNames(custom).contains(f)) f,
+    ],
   );
 }
 
