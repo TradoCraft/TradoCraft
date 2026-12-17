@@ -266,6 +266,96 @@ test('Admin import: dry run with row errors, map columns, save the mapping, chec
   errors.assertClean();
 });
 
+test('Admin import: translate a foreign payment-code column, check, save the mapping and see it again', async ({
+  page,
+  request,
+}) => {
+  const errors = attachErrorCollector(page);
+  const zones = await (await request.get(`${api}/price-zones`, { headers: asAdmin })).json();
+  const zone: string = zones[0].code;
+  const code1 = `E2E-T-${tag}-1`.toUpperCase();
+  const code2 = `E2E-T-${tag}-2`.toUpperCase();
+  const name = `${mappingName} terms`;
+  const file = {
+    name: 'customers-terms-e2e.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(
+      `Klantnr;Naam;Prijszone;Betaling\n${code1};Terms Een ${tag};${zone};NET30\n${code2};Terms Twee ${tag};${zone};NET60\n`,
+      'utf8',
+    ),
+  };
+  const button = page.locator('[data-target="admin-import-transform-3"]');
+  const dialog = page.locator('[data-target="admin-import-transform"]');
+  const check = () => page.locator('[data-target="admin-import-run-check"]').click();
+
+  await signInAsAdmin(page);
+  await openSection(page, 'import');
+
+  await test.step('map the columns; the payment code is not a number of days yet', async () => {
+    await page.locator('[data-target="admin-import-file"]').setInputFiles(file);
+    await page.locator('[data-target="admin-import-entity"]').selectOption('customers');
+    await expect(page.locator('[data-target="admin-import-row-count"]')).toContainText('2 data rows');
+    await page.locator('[data-target="admin-import-field-0"]').selectOption('code');
+    await page.locator('[data-target="admin-import-field-1"]').selectOption('name');
+    await page.locator('[data-target="admin-import-field-2"]').selectOption('price_zone_code');
+    await page.locator('[data-target="admin-import-field-3"]').selectOption('payment_terms_days');
+    await expect(button).toHaveText('As is');
+    await check();
+    await expect(page.locator('[data-target="admin-import-check-errors"]')).toContainText('2 problems found');
+  });
+
+  await test.step('translate the codes with the values of the file', async () => {
+    await button.click();
+    await expect(dialog).toBeVisible();
+    await dialog.locator('[data-target="admin-import-transform-kind"]').selectOption('translate');
+    await dialog.locator('[data-target="admin-import-transform-load"]').click();
+    const rows = dialog.locator('[data-target="admin-import-transform-row"]');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0).locator('[data-target="admin-import-transform-from"]')).toHaveValue('NET30');
+    await expect(rows.nth(0)).toContainText('1 row');
+    await rows.nth(0).locator('[data-target="admin-import-transform-to"]').fill('30');
+    await rows.nth(1).locator('[data-target="admin-import-transform-to"]').fill('60');
+    await dialog.locator('[data-target="admin-import-transform-save"]').click();
+    await expect(dialog).toHaveCount(0);
+    await expect(button).toHaveText('Translate (2)');
+    // The earlier check was for other settings.
+    await expect(page.locator('[data-target="admin-import-outdated"]')).toBeVisible();
+  });
+
+  await test.step('the check finds nothing wrong with the translated values', async () => {
+    await check();
+    await expect(page.locator('[data-target="admin-import-check-done"]')).toContainText('No problems found');
+    await expect(page.locator('[data-target="admin-import-check-count-created"]')).toHaveText('2');
+  });
+
+  await test.step('save the mapping', async () => {
+    await page.locator('[data-target="admin-import-save-mapping"]').click();
+    await page.locator('[data-target="admin-import-mapping-name"]').fill(name);
+    await page.locator('[data-target="admin-import-mapping-name-ok"]').click();
+    await expect(page.locator('[data-target="admin-import-notice"]')).toHaveText(`Mapping ${name} saved`);
+  });
+
+  await test.step('after a reload the saved mapping brings the translation back', async () => {
+    await reloadAndReturn(page, 'nav-admin', /\/app\/admin$/);
+    await page.locator('[data-target="admin-section-import"]').click();
+    await page.locator('[data-target="admin-import-file"]').setInputFiles(file);
+    await page.locator('[data-target="admin-import-entity"]').selectOption('customers');
+    await expect(page.locator('[data-target="admin-import-proposal"]')).toHaveText(
+      `Columns taken from the saved mapping ${name}.`,
+    );
+    await expect(button).toHaveText('Translate (2)');
+    await button.click();
+    const rows = dialog.locator('[data-target="admin-import-transform-row"]');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(1).locator('[data-target="admin-import-transform-to"]')).toHaveValue('60');
+    await dialog.locator('[data-target="admin-import-transform-cancel"]').click();
+    await check();
+    await expect(page.locator('[data-target="admin-import-check-done"]')).toContainText('No problems found');
+  });
+
+  errors.assertClean();
+});
+
 test('Admin additional fields: define a field, fill it on a customer and see it after a reload', async ({
   page,
   request,
