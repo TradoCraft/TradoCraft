@@ -1,7 +1,7 @@
 # 0118 — Integrator-defined custom fields
 
-**Status:** Accepted (the API, the importer and the exporter are implemented; the screens of the web
-and the app follow in the same change set by a later commit). Extends
+**Status:** Accepted (the API, the importer, the exporter and the screens of the web UI are
+implemented; the screens of the app follow in the same change set by a later commit). Extends
 [ADR 0067](0067-data-import-framework.md), [ADR 0073](0073-concurrent-edit-protection.md) and
 [ADR 0103](0103-import-external-references.md).
 
@@ -85,10 +85,12 @@ rows (`ExportTable::with_record_ids`) for this; nothing else. An export imports 
 
 **7. Screens (part of this decision, not of the first commit).** Administration gets a section to
 define the fields (`custom_fields.admin`); the customer, contact, supplier and product screens
-show a "Custom fields" section of the active definitions in the user's language (and the stored
+show an "Additional fields" section of the active definitions in the user's language (and the stored
 values of retired ones, read-only), saved through the values endpoint with the version; the
 mapping screen offers `cf_<key>` for each active definition of an entity whose description has
-`custom_fields`.
+`custom_fields`. The web UI has no contact editor, so a contact row of the customer's Contacts panel
+gets an action that opens the section for that contact (shown only when the company defines contact
+fields).
 
 **Consequences.** Company-specific columns have a home that is generic, per company, validated
 and audited, and they survive re-imports. The cost is that a custom value is not a column of the

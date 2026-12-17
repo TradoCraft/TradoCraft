@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { api, asAdmin, attachErrorCollector, openModule, signInAsAdmin, unique } from './support';
+import { api, asAdmin, attachErrorCollector, openModule, reloadAndReturn, signInAsAdmin, unique } from './support';
 
 // Administration in the Leptos web UI, against the real API and the dev seed: users (create and edit),
 // VAT rates, a company module switch, a CSV import (dry run with per-row errors, saved mapping, clean
@@ -262,6 +262,76 @@ test('Admin import: dry run with row errors, map columns, save the mapping, chec
     await expect(job.filter({ hasText: 'Imported' })).toContainText('2 created, 0 updated, 0 unchanged');
     await expect(job.filter({ hasText: 'Check only' })).toContainText('2 to create');
   });
+
+  errors.assertClean();
+});
+
+test('Admin additional fields: define a field, fill it on a customer and see it after a reload', async ({
+  page,
+  request,
+}) => {
+  const errors = attachErrorCollector(page);
+  const key = `e2e_region_${tag}`;
+  const label = `Service region ${tag}`;
+  const input = page.locator(`#cf-customer-${key}`);
+
+  await signInAsAdmin(page);
+
+  await test.step('define a text field for customers', async () => {
+    await openSection(page, 'custom-fields');
+    await page.locator('[data-target="admin-cf-new"]').click();
+    // Needs a key and a label before the server is asked.
+    await page.locator('[data-target="admin-cf-save"]').click();
+    await expect(page.locator('[data-target="admin-cf-editor-error"]')).toBeVisible();
+    await page.locator('[data-target="admin-cf-key"]').fill(key);
+    await page.locator('[data-target="admin-cf-label-en"]').fill(label);
+    await page.locator('[data-target="admin-cf-save"]').click();
+    await expect(page.locator('[data-target="admin-custom-fields-notice"]')).toHaveText('Saved');
+    await expect(page.locator(`[data-target="admin-cf-${key}"]`)).toContainText(label);
+  });
+
+  const openCustomer = async () => {
+    await openModule(page, 'nav-customers', /\/app\/customers$/);
+    await page.locator('[data-target="customer-row-C0001"]').click();
+    await expect(page.locator('[data-target="custom-fields-customer"]')).toBeVisible();
+  };
+
+  await test.step('set the value on an existing customer', async () => {
+    await openCustomer();
+    const save = page.locator('[data-target="custom-fields-save"]');
+    await expect(page.getByLabel(label)).toBeVisible();
+    await expect(save).toBeDisabled();
+    await input.fill('North');
+    await expect(save).toBeEnabled();
+    await save.click();
+    await expect(page.locator('[data-target="custom-fields-notice"]')).toBeVisible();
+  });
+
+  await test.step('after a reload the value is still there', async () => {
+    await reloadAndReturn(page, 'nav-customers', /\/app\/customers$/);
+    await page.locator('[data-target="customer-row-C0001"]').click();
+    await expect(input).toHaveValue('North');
+  });
+
+  await test.step('a key in use is deactivated, not deleted', async () => {
+    await openSection(page, 'custom-fields');
+    await page.locator(`[data-target="admin-cf-delete-${key}"]`).click();
+    await page.locator('[data-target="admin-cf-delete-confirm"]').click();
+    await expect(page.locator('[data-target="admin-custom-fields-error"]')).toContainText('deactivate it instead');
+  });
+
+  // Leave nothing behind for the specs that follow: clear the value, then delete the definition.
+  const customers = await (await request.get(`${api}/customers?q=C0001`, { headers: asAdmin })).json();
+  const id: string = customers.find((c: { code: string }) => c.code === 'C0001').id;
+  const cleared = await request.put(`${api}/custom-fields/customer/${id}`, {
+    headers: asAdmin,
+    data: { values: { [key]: null } },
+  });
+  expect(cleared.ok()).toBeTruthy();
+  const defs = await (await request.get(`${api}/custom-field-definitions?entity=customer`, { headers: asAdmin })).json();
+  const def = defs.find((d: { key: string }) => d.key === key);
+  const removed = await request.delete(`${api}/custom-field-definitions/${def.id}`, { headers: asAdmin });
+  expect(removed.ok()).toBeTruthy();
 
   errors.assertClean();
 });
