@@ -976,8 +976,8 @@ impl Wizard {
             .with(|r| r.job.is_some() && r.signature != self.signature())
     }
 
-    fn load_entities(self) {
-        self.entities.set(None);
+    /// The entities a lookup can name (those the person may read).
+    fn load_lookup_entities(self) {
         spawn_api(
             self.ctx,
             |c| async move { c.list_lookup_entities().await },
@@ -988,6 +988,11 @@ impl Wizard {
                 );
             },
         );
+    }
+
+    fn load_entities(self) {
+        self.entities.set(None);
+        self.load_lookup_entities();
         spawn_api(
             self.ctx,
             |c| async move { c.list_import_entities().await },
@@ -1401,13 +1406,14 @@ impl Wizard {
                 .then_some(rules.on_duplicate),
             match_on: (is_new || self.match_edited.get_value()).then_some(rules.match_on),
         };
+        let defs_seq = self.defs_seq.get_value();
         spawn_api(
             self.ctx,
             move |c| async move { c.save_import_mapping(&body).await },
             move |res| match res {
                 Ok(_) => {
                     if self.fb.ok(format!("Mapping {name} saved")) {
-                        self.refresh_saved(|_| {});
+                        self.refresh_saved_after_change(defs_seq);
                     }
                 }
                 Err(err) => {
@@ -1417,14 +1423,24 @@ impl Wizard {
         );
     }
 
+    /// After a save or a delete: reloads the saved list, unless the definitions of another entity
+    /// (or a reload of them) were asked for since. That load refreshes the list itself, and a
+    /// refresh here would supersede it and drop the step that makes the definitions ready.
+    fn refresh_saved_after_change(self, defs_seq: u64) {
+        if self.defs_seq.try_get_value() == Some(defs_seq) && self.defs_ready.get_untracked() {
+            self.refresh_saved(|_| {});
+        }
+    }
+
     fn delete_mapping(self, m: ImportMapping) {
+        let defs_seq = self.defs_seq.get_value();
         spawn_api(
             self.ctx,
             move |c| async move { c.delete_import_mapping(m.id).await },
             move |res| match res {
                 Ok(()) => {
                     if self.fb.ok(format!("Mapping {} deleted", m.name)) {
-                        self.refresh_saved(|_| {});
+                        self.refresh_saved_after_change(defs_seq);
                     }
                 }
                 Err(err) => {
@@ -2223,6 +2239,13 @@ fn transform_dialog(w: Wizard, index: usize, editing: RwSignal<Option<usize>>) -
             })
         })
         .collect();
+    // A failed read is said in the dialog and asked again, so opening it again retries.
+    let lookup_error = w
+        .lookup_entities
+        .with_untracked(|l| l.as_ref().and_then(|r| r.as_ref().err().cloned()));
+    if lookup_error.is_some() {
+        w.load_lookup_entities();
+    }
     let lookup_entities: Vec<(String, String)> = w.lookup_entities.with_untracked(|l| {
         l.as_ref()
             .and_then(|r| r.as_ref().ok())
@@ -2243,7 +2266,7 @@ fn transform_dialog(w: Wizard, index: usize, editing: RwSignal<Option<usize>>) -
     });
     Some(
         view! {
-            <TransformDialog ctx=w.ctx column field date_field current samples lookup_entities
+            <TransformDialog ctx=w.ctx column field date_field current samples lookup_entities lookup_error
                 file_id sheet=w.sheet.get_untracked()
                 on_save=Callback::new(move |transform| {
                     if w.fields.with_untracked(|f| f.get(index).and_then(Option::as_ref) == Some(&original_field))
@@ -2283,6 +2306,8 @@ fn MappingStep(w: Wizard) -> impl IntoView {
     let overwrite = RwSignal::new(Option::<String>::None);
     let confirm_delete = RwSignal::new(Option::<Uuid>::None);
     let check = Memo::new(move |_| w.check());
+    // Whether the run matches on external ids, so the key column is not required.
+    let by_reference = Memo::new(move |_| w.sent_rules().match_on == MatchOn::ExternalId);
     // The file column whose "Change values" dialog is open.
     let editing = RwSignal::new(Option::<usize>::None);
     let fixed_date = Signal::derive(move || {
@@ -2450,7 +2475,8 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                 let Some(preview) = w.preview.get() else { return view! { <span></span> }.into_any() };
                 let languages = w.languages.get();
                 let custom_labels = w.custom_labels.get();
-                let by_reference = entity.key_optional_with_external_id && w.sent_rules().match_on == MatchOn::ExternalId;
+                // Through a memo: the rows are rebuilt when it flips, not on every field change.
+                let by_reference = entity.key_optional_with_external_id && by_reference.get();
                 preview.columns.iter().enumerate().map(|(i, col)| {
                     let sample = preview
                         .rows
@@ -2636,7 +2662,7 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                                     "{} {}",
                                     crate::i18n::tr(
                                         "custom_fields.import.missing",
-                                        "The saved mapping uses additional fields that no longer exist or are inactive, so those columns are set to Ignore:",
+                                        "The saved mapping uses additional fields that no longer exist or are inactive, so those columns are set to Ignore and their fixed values are left out:",
                                     ),
                                     missing.join(", ")
                                 )}

@@ -142,7 +142,7 @@ pub const SOURCE: &[(&str, &str)] = &[
     ("custom_fields.err.option_value", "Every option needs a value."),
     ("custom_fields.err.options", "A choice needs between 1 and 200 options."),
     ("custom_fields.err.sort", "Sort order must be a whole number."),
-    ("custom_fields.import.missing", "The saved mapping uses additional fields that no longer exist or are inactive, so those columns are set to Ignore:"),
+    ("custom_fields.import.missing", "The saved mapping uses additional fields that no longer exist or are inactive, so those columns are set to Ignore and their fixed values are left out:"),
     ("custom_fields.import.unknown", "There is no active additional field for"),
     ("custom_fields.inactive", "inactive"),
     ("custom_fields.kind.boolean", "Yes/No"),
@@ -189,7 +189,10 @@ pub const SOURCE: &[(&str, &str)] = &[
     ("imports.transform.add", "Add a row"),
     ("imports.transform.loading", "Loading the values of the file..."),
     ("imports.transform.loaded_a", "Added"),
-    ("imports.transform.loaded_b", "values from the file. Each is kept as it is until you change it."),
+    ("imports.transform.loaded_b", "values from the file. They are not applied until you change them or choose Apply all as they are: until then they follow Other values."),
+    ("imports.transform.draft", "Not applied: follows Other values"),
+    ("imports.transform.lookup_failed", "Look up is not available: the kinds of record it can name could not be read. Close this dialog and open it again to retry."),
+    ("imports.transform.apply_all", "Apply all as they are"),
     ("imports.transform.truncated", "The file has more different values than can be listed; add the others by hand."),
     ("imports.transform.left_out", "values were left out (too long, or over the limit of 500 values)."),
     ("imports.transform.from", "File value"),
@@ -255,6 +258,13 @@ pub fn tr(key: &str, english: &str) -> String {
             .unwrap_or_else(|| english.to_string()),
         None => english.to_string(),
     }
+}
+
+/// [`tr`] through a context captured while the component was built: a response handler runs
+/// without a reactive owner, so `tr` there finds no context and always answers in English.
+pub fn tr_in(i18n: Option<I18n>, key: &str, english: &str) -> String {
+    i18n.and_then(|i| i.catalogue.with_untracked(|c| c.get(key).cloned()))
+        .unwrap_or_else(|| english.to_string())
 }
 
 /// Every key the web UI translates, with its English text.
@@ -415,6 +425,21 @@ mod tests {
     #[test]
     fn falls_back_to_english_without_a_context() {
         assert_eq!(tr("shell.sign_out", "Sign out"), "Sign out");
+    }
+
+    #[test]
+    fn a_captured_context_translates_outside_the_component() {
+        let owner = Owner::new();
+        owner.with(|| {
+            let i18n = I18n::new();
+            i18n.catalogue.set(HashMap::from([(
+                "shell.sign_out".to_string(),
+                "Afmelden".to_string(),
+            )]));
+            assert_eq!(tr_in(Some(i18n), "shell.sign_out", "Sign out"), "Afmelden");
+            assert_eq!(tr_in(Some(i18n), "shell.other", "Other"), "Other");
+            assert_eq!(tr_in(None, "shell.sign_out", "Sign out"), "Sign out");
+        });
     }
 
     #[test]

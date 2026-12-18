@@ -15,7 +15,7 @@ use tradocraft_api_client::custom_fields::{
 use uuid::Uuid;
 
 use crate::components::async_ops::{set_alive, spawn_api, RequestGuard};
-use crate::i18n::{tr, I18n};
+use crate::i18n::{tr, tr_in, I18n};
 use crate::state::AppContext;
 
 /// The text in `lang`, else English, else the first one by language code, else `fallback`. A
@@ -218,6 +218,8 @@ pub fn CustomFieldsSection(
     subject: Option<Signal<Option<String>>>,
 ) -> impl IntoView {
     let ctx = expect_context::<AppContext>();
+    // For texts set from a response handler, which has no context of its own.
+    let i18n = use_context::<I18n>();
     let ent = entity.as_str();
     // Only a real change of the record reloads the values, not every update of the caller's state.
     let record_id = Memo::new(move |_| record_id.get());
@@ -232,6 +234,9 @@ pub fn CustomFieldsSection(
     // The values of the record could not be loaded: the form stays hidden (no stale snapshot
     // comes back) and a Retry loads them again.
     let load_failed = RwSignal::new(false);
+    // The definitions could not be read: the section stays, with the error and a Retry of its own.
+    let defs_failed = RwSignal::new(false);
+    let defs_reload = RwSignal::new(0_u64);
     let guard = RequestGuard::new();
     let can_write = Memo::new(move |_| {
         ctx.session.with(|s| {
@@ -240,20 +245,32 @@ pub fn CustomFieldsSection(
         })
     });
 
-    // The definitions of the company, once.
-    spawn_api(
-        ctx,
-        move |c| async move { c.list_custom_field_definitions(Some(entity)).await },
-        move |res| match res {
-            Ok(list) => {
-                set_alive(defs, Some(list));
-            }
-            Err(err) => {
-                set_alive(error, Some(err.user_message()));
-                set_alive(defs, Some(Vec::new()));
-            }
-        },
-    );
+    // The definitions of the company, once, and again on Retry after a failure.
+    let defs_guard = RequestGuard::new();
+    Effect::new(move |_| {
+        let _ = defs_reload.get();
+        let generation = defs_guard.bump();
+        spawn_api(
+            ctx,
+            move |c| async move { c.list_custom_field_definitions(Some(entity)).await },
+            move |res| {
+                if !defs_guard.is_current(generation) {
+                    return;
+                }
+                match res {
+                    Ok(list) => {
+                        set_alive(defs_failed, false);
+                        set_alive(defs, Some(list));
+                    }
+                    Err(err) => {
+                        set_alive(error, Some(err.user_message()));
+                        set_alive(defs, Some(Vec::new()));
+                        set_alive(defs_failed, true);
+                    }
+                }
+            },
+        );
+    });
 
     // The values of the record, again after a save, a conflict or another record.
     Effect::new(move |_| {
@@ -298,14 +315,15 @@ pub fn CustomFieldsSection(
 
     let visible = Memo::new(move |_| {
         record_id.with(Option::is_some)
-            && defs.with(|d| {
-                d.as_ref().is_some_and(|d| {
-                    loaded.with(|l| match l {
-                        Some(l) => shows_anything(d, &l.baseline),
-                        None => d.iter().any(|x| x.active),
+            && (defs_failed.get()
+                || defs.with(|d| {
+                    d.as_ref().is_some_and(|d| {
+                        loaded.with(|l| match l {
+                            Some(l) => shows_anything(d, &l.baseline),
+                            None => d.iter().any(|x| x.active),
+                        })
                     })
-                })
-            })
+                }))
     });
     let dirty = Memo::new(move |_| {
         defs.with(|d| {
@@ -373,11 +391,16 @@ pub fn CustomFieldsSection(
                             version: v.version,
                             baseline,
                         }));
-                        notice.set(Some(tr("custom_fields.saved", "Additional fields saved.")));
+                        notice.set(Some(tr_in(
+                            i18n,
+                            "custom_fields.saved",
+                            "Additional fields saved.",
+                        )));
                     }
                     Err(err) if err.code() == Some("record_changed") => {
                         reload.update(|n| *n += 1);
-                        error.set(Some(tr(
+                        error.set(Some(tr_in(
+                            i18n,
                             "custom_fields.changed",
                             "These fields were changed by someone else. The latest values are shown; make your change again.",
                         )));
@@ -407,8 +430,22 @@ pub fn CustomFieldsSection(
                     <div class="tc-alert-success tc-mb-sm" role="status" data-target="custom-fields-notice">{msg}</div>
                 })}
                 <Show
-                    when=move || loaded.with(Option::is_some)
-                    fallback=move || if load_failed.get() {
+                    when=move || loaded.with(Option::is_some) && !defs_failed.get()
+                    fallback=move || if defs_failed.get() {
+                        view! {
+                            <div class="tc-form-actions">
+                                <button type="button" class="tc-btn tc-btn-secondary" data-target="custom-fields-defs-retry"
+                                    on:click=move |_| {
+                                        error.set(None);
+                                        notice.set(None);
+                                        defs_reload.update(|n| *n += 1);
+                                    }>
+                                    {tr("custom_fields.retry", "Retry")}
+                                </button>
+                            </div>
+                        }
+                        .into_any()
+                    } else if load_failed.get() {
                         view! {
                             <div class="tc-form-actions">
                                 <button type="button" class="tc-btn tc-btn-secondary" data-target="custom-fields-retry"
@@ -559,7 +596,9 @@ fn field_view(
             .into_any()
         }
         CustomFieldKind::Choice => {
-            let current = get();
+            // Untracked: the grid around this field must not rebuild (and drop the focus of every
+            // input) on each keystroke. A reload rebuilds it through `loaded`.
+            let current = drafts.with_untracked(|dr| dr.get(&key).cloned().unwrap_or_default());
             let mut options: Vec<(String, String)> = d
                 .options
                 .iter()

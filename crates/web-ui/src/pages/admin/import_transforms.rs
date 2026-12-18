@@ -640,6 +640,11 @@ fn from_input_id(row: u32) -> String {
     format!("admin-import-transform-from-{row}")
 }
 
+/// The note of a row that is not applied yet (a value loaded from the file and not changed).
+fn draft_note_id(row: u32) -> String {
+    format!("admin-import-transform-draft-{row}")
+}
+
 fn remove_button_id(row: u32) -> String {
     format!("admin-import-transform-row-remove-{row}")
 }
@@ -672,6 +677,8 @@ pub(crate) fn TransformDialog(
     samples: Vec<(String, bool)>,
     /// `(key, label)` of the entities a lookup can name.
     lookup_entities: Vec<(String, String)>,
+    /// Why they could not be read, when they could not.
+    lookup_error: Option<String>,
     file_id: Uuid,
     sheet: Option<String>,
     on_save: Callback<Option<ColumnTransform>>,
@@ -948,6 +955,11 @@ pub(crate) fn TransformDialog(
                     <option value="lookup" disabled=no_lookup>{t("imports.transform.kind_lookup")}</option>
                 </select>
             </label>
+            {lookup_error.clone().map(|msg| view! {
+                <p class="tc-text-error" role="alert" data-target="admin-import-transform-lookup-error">
+                    {format!("{} {msg}", t("imports.transform.lookup_failed"))}
+                </p>
+            })}
             {date_field.then(|| view! {
                 <p class="tc-label" data-target="admin-import-transform-date-hint">
                     {t("imports.transform.date_hint")}
@@ -961,6 +973,20 @@ pub(crate) fn TransformDialog(
                         on:click=move |_| load_values.run(())>
                         {t("imports.transform.load")}
                     </button>
+                    <Show when=move || rows.with(|r| r.iter().any(|r| !r.active && !r.from.trim().is_empty()))>
+                        <button type="button" class="tc-btn" data-target="admin-import-transform-apply-all"
+                            on:click=move |_| {
+                                // Keeps every listed value as it is (a list of allowed values).
+                                rows.update(|r| {
+                                    for row in r.iter_mut().filter(|r| !r.from.trim().is_empty()) {
+                                        row.active = true;
+                                    }
+                                });
+                                error.set(None);
+                            }>
+                            {t("imports.transform.apply_all")}
+                        </button>
+                    </Show>
                     <button type="button" class="tc-btn" data-target="admin-import-transform-add"
                         id=ADD_ROW_ID
                         on:click=move |_| {
@@ -1001,6 +1027,11 @@ pub(crate) fn TransformDialog(
                                         }
                                     });
                                 };
+                                // A row not applied yet: a loaded value nobody changed follows Other values.
+                                let draft = move || {
+                                    rows.with(|r| r.iter().find(|r| r.id == id).is_some_and(|r| !r.active && !r.from.trim().is_empty()))
+                                        .then_some(())
+                                };
                                 // Each control names its row, so thirty rows do not read alike.
                                 let named = move |key: &'static str| {
                                     move || format!("{} {}", t(key), value(|r| r.from.clone()))
@@ -1022,12 +1053,20 @@ pub(crate) fn TransformDialog(
                                         </td>
                                         <td>
                                             <input class="tc-input" data-target="admin-import-transform-to"
+                                                class:tc-muted=move || draft().is_some()
                                                 aria-label=named("imports.transform.to_for")
+                                                aria-describedby=move || draft().map(|()| draft_note_id(id))
                                                 prop:value=move || value(|r| r.to.clone())
                                                 on:input=move |ev| {
                                                     let v = event_target_value(&ev);
                                                     edit(Box::new(move |r| { r.active=true; r.to = v; }));
                                                 } />
+                                            {move || draft().map(|()| view! {
+                                                <span class="tc-label tc-block tc-muted" id=draft_note_id(id)
+                                                    data-target="admin-import-transform-draft">
+                                                    {t("imports.transform.draft")}
+                                                </span>
+                                            })}
                                         </td>
                                         <td>
                                             <button type="button" class="tc-btn tc-btn-sm"

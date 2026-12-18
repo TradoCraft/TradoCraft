@@ -17,7 +17,7 @@ use uuid::Uuid;
 use super::attributes::valid_key;
 use super::{bump, is_current, spawn_api, Feedback, FeedbackView};
 use crate::components::custom_fields_section::{field_label, kind_label, ui_language};
-use crate::i18n::{language_name, language_options, tr};
+use crate::i18n::{language_name, language_options, tr, tr_in, I18n};
 use crate::pages::set_alive;
 use crate::state::AppContext;
 
@@ -196,6 +196,8 @@ enum Editor {
 #[component]
 pub fn CustomFieldsAdminSection() -> impl IntoView {
     let ctx = expect_context::<AppContext>();
+    // For texts set from a response handler, which has no context of its own.
+    let i18n = use_context::<I18n>();
     let fb = Feedback::new();
     let entity = RwSignal::new(CustomFieldEntity::Customer);
     let defs = RwSignal::new(Option::<Vec<CustomFieldDefinition>>::None);
@@ -284,7 +286,7 @@ pub fn CustomFieldsAdminSection() -> impl IntoView {
                         if still_open {
                             editor.set(None);
                         }
-                        fb.ok(tr("custom_fields.admin.saved", "Saved"));
+                        fb.ok(tr_in(i18n, "custom_fields.admin.saved", "Saved"));
                         reload.update(|n| *n += 1);
                     }
                     Err(err) => {
@@ -306,7 +308,7 @@ pub fn CustomFieldsAdminSection() -> impl IntoView {
             move |c| async move { c.delete_custom_field_definition(id).await },
             move |res| match res {
                 Ok(()) => {
-                    if fb.ok(tr("custom_fields.admin.deleted", "Field deleted.")) {
+                    if fb.ok(tr_in(i18n, "custom_fields.admin.deleted", "Field deleted.")) {
                         reload.update(|n| *n += 1);
                     }
                 }

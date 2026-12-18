@@ -263,7 +263,8 @@ fn ContactsPanel(customer_id: Uuid, counts_nonce: RwSignal<u64>) -> impl IntoVie
         RwSignal::new(String::new()),
     );
     // The contact whose additional fields are open (ADR 0118), and whether the company defines
-    // any for contacts: without, the row action and the section stay away.
+    // active ones for contacts: without, the row action and the section stay away. When the
+    // definitions cannot be read the action stays, so the section can show the error and a Retry.
     let selected = RwSignal::new(Option::<(Uuid, String)>::None);
     let has_custom_fields = RwSignal::new(false);
     spawn_api(
@@ -273,9 +274,8 @@ fn ContactsPanel(customer_id: Uuid, counts_nonce: RwSignal<u64>) -> impl IntoVie
                 .await
         },
         move |res| {
-            if let Ok(list) = res {
-                set_alive(has_custom_fields, !list.is_empty());
-            }
+            let shown = res.map_or(true, |list| list.iter().any(|d| d.active));
+            set_alive(has_custom_fields, shown);
         },
     );
 
