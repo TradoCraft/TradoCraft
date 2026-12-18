@@ -47,7 +47,7 @@ Host ports (all `127.0.0.1`): 8080 API, 8090 portal server, 8088 web. The Leptos
 The image tag is `${TRADOCRAFT_VERSION:-<release>@sha256:...}`: the Compose file of a release has that release, pinned by digest, as its default. To run another release, download that release's matching `docker-compose.yml` (container settings such as the unprivileged `web` listener port `8080` vs. older releases' port `80` must match the image) or set the variable in `.env` when switching between compatible patch releases:
 
 ```bash
-echo "TRADOCRAFT_VERSION=0.7.0" >> .env
+echo "TRADOCRAFT_VERSION=0.8.0" >> .env
 ```
 
 Always name a version: a `latest` tag is not published. A `0.x` minor tag (for example `0.5`) receives patch releases only. For a deployment you can pin the image digest after verifying the signature ([[Upgrading-and-Verifying-Releases]]). Images: `ghcr.io/tradocraft/tradocraft-backend` and `ghcr.io/tradocraft/tradocraft-web`.

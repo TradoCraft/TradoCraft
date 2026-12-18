@@ -34,7 +34,7 @@ services:
       retries: 30
 
   api:
-    image: ghcr.io/tradocraft/tradocraft-backend:${TRADOCRAFT_VERSION:-0.7.0}
+    image: ghcr.io/tradocraft/tradocraft-backend:${TRADOCRAFT_VERSION:-0.8.0}
     networks:
       internal:
         # Fixed, because nginx in `web` resolves `api` once at start: a recreated api container
@@ -74,7 +74,7 @@ services:
       retries: 30
 
   portal-api:
-    image: ghcr.io/tradocraft/tradocraft-backend:${TRADOCRAFT_VERSION:-0.7.0}
+    image: ghcr.io/tradocraft/tradocraft-backend:${TRADOCRAFT_VERSION:-0.8.0}
     command: ["tradocraft-portal-api"]
     networks:
       - internal
@@ -107,7 +107,7 @@ services:
       retries: 3
 
   worker:
-    image: ghcr.io/tradocraft/tradocraft-backend:${TRADOCRAFT_VERSION:-0.7.0}
+    image: ghcr.io/tradocraft/tradocraft-backend:${TRADOCRAFT_VERSION:-0.8.0}
     command: ["tradocraft-worker"]
     networks:
       - internal
@@ -133,7 +133,7 @@ services:
       disable: true             # the worker has no HTTP port
 
   web:
-    image: ghcr.io/tradocraft/tradocraft-web:${TRADOCRAFT_VERSION:-0.7.0}
+    image: ghcr.io/tradocraft/tradocraft-web:${TRADOCRAFT_VERSION:-0.8.0}
     networks:
       internal:
         ipv4_address: 172.30.0.10
