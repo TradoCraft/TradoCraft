@@ -23289,10 +23289,40 @@ abstract class AppLocalizations {
   /// **'Clear'**
   String get cfClear;
 
+  /// No description provided for @cfReload.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload'**
+  String get cfReload;
+
+  /// No description provided for @cfUnsavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved additional fields'**
+  String get cfUnsavedTitle;
+
+  /// No description provided for @cfUnsavedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The additional fields have changes that are not saved. Go back to save them with \"Save additional fields\", or discard them.'**
+  String get cfUnsavedBody;
+
+  /// No description provided for @cfGoBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get cfGoBack;
+
+  /// No description provided for @cfDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard them'**
+  String get cfDiscard;
+
   /// No description provided for @impCustomMissing.
   ///
   /// In en, this message translates to:
-  /// **'The saved mapping uses additional fields that no longer exist or are inactive: {fields}. Those columns are set to Ignore.'**
+  /// **'The saved mapping uses additional fields that no longer exist or are inactive: {fields}. Those mapped columns are ignored, and fixed values for inactive fields are left out of the import.'**
   String impCustomMissing(String fields);
 
   /// No description provided for @impCustomUnknown.

@@ -38,6 +38,9 @@ class ProductScreen extends ConsumerStatefulWidget {
 class _ProductScreenState extends ConsumerState<ProductScreen> {
   final _form = RecordFormController<Product>(versionOf: (p) => p.version);
   bool _editing = false;
+  // Whether the additional fields hold a draft that is not saved. The form replaces the view and
+  // unmounts them, so switching to it asks first.
+  final _fieldsDirty = ValueNotifier<bool>(false);
 
   String get id => widget.id;
 
@@ -51,6 +54,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
 
   @override
   void dispose() {
+    _fieldsDirty.dispose();
     _form.dispose();
     super.dispose();
   }
@@ -111,6 +115,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
               SizedBox(height: tabHeight, child: child);
           return RecordFormView<Product>(
             controller: _form,
+            moreDirty: _fieldsDirty,
             title: '${p.code} · ${p.name}',
             onReload: () async {
               final fresh = await ref.refresh(productProvider(id).future);
@@ -133,7 +138,13 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                   label: Text(context.l10n.edit),
                   onPressed: () async {
                     if (TabScope.maybeOf(context) != null) {
-                      setState(() => _editing = true);
+                      if (!await confirmCustomFieldsLeave(
+                        context,
+                        _fieldsDirty,
+                      )) {
+                        return;
+                      }
+                      if (mounted) setState(() => _editing = true);
                       return;
                     }
                     if (await showProductForm(context, product: p) != null) {
@@ -203,6 +214,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                 CustomFieldsSection(
                   entity: CustomFieldEntity.product,
                   recordId: p.id,
+                  dirty: _fieldsDirty,
                 ),
               ],
             ),

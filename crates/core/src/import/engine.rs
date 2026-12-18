@@ -190,7 +190,7 @@ async fn load_custom<E: Importable>(
         return Ok(Ok(None));
     }
     let defs = custom_fields::by_key(
-        custom_fields::definitions(conn, user.company_id, entity, false).await?,
+        custom_fields::definitions_for_write(conn, user.company_id, entity).await?,
     );
     let errors: Vec<RowError> = columns
         .iter()
@@ -581,10 +581,15 @@ async fn plan_one<E: Importable>(
     let change = E::plan_row(conn, user, context, &key, current, row, &mut cells).await?;
     // The custom values of the row (ADR 0118): only what differs from the stored ones counts.
     let custom_changes = match custom {
-        Some(c) => custom_fields::effective_changes(
-            current.and_then(|s| c.stored.get(&E::stored_id(s))),
-            row_custom(c, &mut cells),
-        ),
+        Some(c) => {
+            let stored = current.and_then(|s| c.stored.get(&E::stored_id(s)));
+            let changes = custom_fields::effective_changes(stored, row_custom(c, &mut cells));
+            // The write checks the limit too; here the row is reported instead of the run failing.
+            if custom_fields::merged_len(stored, &changes) > custom_fields::MAX_VALUES {
+                cells.error(None, custom_fields::too_many_values());
+            }
+            changes
+        }
         None => Vec::new(),
     };
     if cells.error_count() > before {

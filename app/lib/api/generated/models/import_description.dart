@@ -34,8 +34,9 @@ class ImportDescription {
 
   /// The record has custom fields (ADR 0118): the name of the entity there (`customer`,.
   /// `contact`, `supplier`, `product`). A mapping or a file may then use the field `cf_<key>`.
-  /// for every custom field the company defined for it (`GET /custom-field-definitions`), and.
-  /// an export has one such column per active definition. Null when the entity has none.
+  /// for every ACTIVE custom field the company defined for it (`GET /custom-field-definitions`;.
+  /// a retired definition is refused), and an export has one such column per active.
+  /// definition. Null when the entity has none.
   @JsonKey(includeIfNull: false,name: 'custom_fields')
   final String? customFields;
 

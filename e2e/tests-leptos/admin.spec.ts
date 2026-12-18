@@ -337,6 +337,48 @@ test('Admin additional fields: define a field, fill it on a customer and see it 
     await expect(page.locator('[data-target="admin-custom-fields-error"]')).toContainText('deactivate it instead');
   });
 
+  // The failed requests below are made on purpose (after the console check above).
+  const failOnce = (match: (url: URL) => boolean) =>
+    page.route(
+      match,
+      (route) =>
+        route.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: 'internal', message: 'unavailable' }),
+        }),
+      { times: 1 },
+    );
+
+  await test.step('values that cannot be loaded offer a retry', async () => {
+    await failOnce((url) => url.pathname.includes('/api/v1/custom-fields/customer/'));
+    await openCustomer();
+    await expect(page.locator('[data-target="custom-fields-error"]')).toBeVisible();
+    await expect(input).toHaveCount(0);
+    await page.locator('[data-target="custom-fields-retry"]').click();
+    await expect(input).toHaveValue('North');
+    await expect(page.locator('[data-target="custom-fields-error"]')).toHaveCount(0);
+  });
+
+  await test.step('the import columns wait for the definitions; Retry stays reachable', async () => {
+    await failOnce(
+      (url) => url.pathname.endsWith('/api/v1/custom-field-definitions') && url.searchParams.get('entity') === 'customer',
+    );
+    await openSection(page, 'import');
+    await page.locator('[data-target="admin-import-file"]').setInputFiles({
+      name: 'customers-cf-retry.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(`code;${'cf_' + key}\nC0001;South\n`, 'utf8'),
+    });
+    await page.locator('[data-target="admin-import-entity"]').selectOption('customers');
+    await expect(page.locator('[data-target="admin-import-definitions-error"]')).toBeVisible();
+    await expect(page.locator('[data-target="admin-import-field-1"]')).toHaveCount(0);
+    await expect(page.locator('[data-target="admin-import-run-check"]')).toHaveCount(0);
+    await page.locator('[data-target="admin-import-definitions-retry"]').click();
+    await expect(page.locator('[data-target="admin-import-field-1"]')).toHaveValue(`cf_${key}`);
+    await expect(page.locator('[data-target="admin-import-definitions-error"]')).toHaveCount(0);
+  });
+
   // Leave nothing behind for the specs that follow: clear the value, then delete the definition.
   const customers = await (await request.get(`${api}/customers?q=C0001`, { headers: asAdmin })).json();
   const id: string = customers.items.find((c: { code: string }) => c.code === 'C0001').id;

@@ -270,6 +270,15 @@ class MappingEditor extends ConsumerWidget {
             color: scheme.tertiary,
             text: l.impCustomLoadFailed(errorMessage(s.customError!)),
           ),
+        if (s.customError != null)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              key: const ValueKey('imp-custom-retry'),
+              onPressed: wizard.loadCustomFields,
+              child: Text(l.retry),
+            ),
+          ),
         if (s.droppedCustom.isNotEmpty)
           _Note(
             key: const ValueKey('imp-custom-dropped'),

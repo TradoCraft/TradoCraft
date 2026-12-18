@@ -76,7 +76,7 @@ DraftProblem? draftProblem(CustomFieldKind kind, String draft) {
       t == 'true' || t == 'false' ? null : DraftProblem.boolean,
     CustomFieldKind.date => isIsoDate(t) ? null : DraftProblem.date,
     CustomFieldKind.text =>
-      t.length > maxTextLength ? DraftProblem.tooLong : null,
+      t.runes.length > maxTextLength ? DraftProblem.tooLong : null,
     _ => null,
   };
 }

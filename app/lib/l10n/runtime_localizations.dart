@@ -12076,6 +12076,21 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get cfClear => _m('cfClear', const {}) ?? this.base.cfClear;
 
   @override
+  String get cfReload => _m('cfReload', const {}) ?? this.base.cfReload;
+
+  @override
+  String get cfUnsavedTitle => _m('cfUnsavedTitle', const {}) ?? this.base.cfUnsavedTitle;
+
+  @override
+  String get cfUnsavedBody => _m('cfUnsavedBody', const {}) ?? this.base.cfUnsavedBody;
+
+  @override
+  String get cfGoBack => _m('cfGoBack', const {}) ?? this.base.cfGoBack;
+
+  @override
+  String get cfDiscard => _m('cfDiscard', const {}) ?? this.base.cfDiscard;
+
+  @override
   String impCustomMissing(String fields) =>
       _m('impCustomMissing', {'fields': fields}) ?? this.base.impCustomMissing(fields);
 
@@ -15987,6 +16002,11 @@ const runtimeMessageKeys = <String>[
   'cfInactiveLabel',
   'cfPickDate',
   'cfClear',
+  'cfReload',
+  'cfUnsavedTitle',
+  'cfUnsavedBody',
+  'cfGoBack',
+  'cfDiscard',
   'impCustomMissing',
   'impCustomUnknown',
   'impCustomLoadFailed',

@@ -220,8 +220,13 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
     if (mounted) setState(() {});
   }
 
+  // Whether the additional fields hold a draft that is not saved: saving or closing the form
+  // would lose it (a saved customer replaces the form).
+  final _fieldsDirty = ValueNotifier<bool>(false);
+
   @override
   void dispose() {
+    _fieldsDirty.dispose();
     _form.removeListener(_rebuild);
     _form.dispose();
     for (final t in _texts) {
@@ -248,7 +253,17 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
   /// payload was taken would be lost when the saved customer replaces the form.
   bool get _locked => widget.readOnly || _form.busy;
 
+  /// Closes without saving, after asking about unsaved additional fields.
+  Future<void> _leave() async {
+    if (await confirmCustomFieldsLeave(context, _fieldsDirty) && mounted) {
+      _finish(null);
+    }
+  }
+
   Future<void> _save() async {
+    // The additional fields have their own Save; the form's Save must not drop their draft.
+    if (!await confirmCustomFieldsLeave(context, _fieldsDirty)) return;
+    if (!mounted) return;
     final repo = ref.read(customerRepositoryProvider);
     final id = c?.id;
     final saved = await _form.save((version) {
@@ -797,7 +812,7 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
   );
 
   Widget _closeButton() => TextButton(
-    onPressed: () => _finish(null),
+    onPressed: _leave,
     child: Text(widget.readOnly ? context.l10n.close : context.l10n.cancel),
   );
 
@@ -816,12 +831,13 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
     return RecordFormView<Customer>(
       controller: _form,
       title: c?.name ?? context.l10n.newCustomer,
-      onBack: () => _finish(null),
+      onBack: _leave,
       titleExtras: [
         ...widget.titleExtras,
         if (c != null && c.blocked == true) customerBlockedChip(context, c),
       ],
       reportDirty: !widget.readOnly,
+      moreDirty: _fieldsDirty,
       maxSheetWidth: 720,
       chatter: c == null
           ? null
@@ -883,8 +899,11 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
   );
 
   /// The additional fields of the company (ADR 0118); nothing while it defines none.
-  Widget _customFields(Customer c) =>
-      CustomFieldsSection(entity: CustomFieldEntity.customer, recordId: c.id);
+  Widget _customFields(Customer c) => CustomFieldsSection(
+    entity: CustomFieldEntity.customer,
+    recordId: c.id,
+    dirty: _fieldsDirty,
+  );
 
   Widget _dialog(BuildContext context, Customer? c) {
     const gap = SizedBox(width: 12, height: 12);
@@ -917,6 +936,20 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
         ),
       ),
     );
+    return ValueListenableBuilder<bool>(
+      valueListenable: _fieldsDirty,
+      builder: (context, dirty, child) => PopScope(
+        canPop: !dirty,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _leave();
+        },
+        child: child!,
+      ),
+      child: _alert(context, c, content),
+    );
+  }
+
+  Widget _alert(BuildContext context, Customer? c, Widget content) {
     return AlertDialog(
       title: Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,

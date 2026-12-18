@@ -29,7 +29,8 @@ class CustomFieldValues {
   /// the keys of retired definitions.
   final dynamic values;
 
-  /// 0 while the record has no values; send it back as `expected_version`.
+  /// 0 means the record has no stored row, which is not the same as an empty `values` object:.
+  /// send the `version` you read back as `expected_version` even when `values` is empty.
   final int version;
 
   Map<String, Object?> toJson() => _$CustomFieldValuesToJson(this);

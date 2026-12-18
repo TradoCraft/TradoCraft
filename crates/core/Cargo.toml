@@ -21,7 +21,8 @@ jsonwebtoken.workspace = true
 reqwest.workspace = true
 rust_decimal.workspace = true
 serde.workspace = true
-serde_json.workspace = true
+# raw_value: the values endpoint checks the number tokens it was sent (custom_fields).
+serde_json = { workspace = true, features = ["raw_value"] }
 sha2 = "0.11"
 rand = "0.10"
 sqlx.workspace = true

@@ -13299,8 +13299,24 @@ class AppLocalizationsNl extends AppLocalizations {
   String get cfClear => 'Wissen';
 
   @override
+  String get cfReload => 'Opnieuw laden';
+
+  @override
+  String get cfUnsavedTitle => 'Niet-opgeslagen extra velden';
+
+  @override
+  String get cfUnsavedBody =>
+      'De extra velden hebben wijzigingen die niet zijn opgeslagen. Ga terug om ze op te slaan met \"Extra velden opslaan\", of gooi ze weg.';
+
+  @override
+  String get cfGoBack => 'Terug';
+
+  @override
+  String get cfDiscard => 'Weggooien';
+
+  @override
   String impCustomMissing(String fields) {
-    return 'De opgeslagen mapping gebruikt extra velden die niet meer bestaan of inactief zijn: $fields. Die kolommen staan op Negeren.';
+    return 'De opgeslagen mapping gebruikt extra velden die niet meer bestaan of inactief zijn: $fields. Die gekoppelde kolommen worden genegeerd en vaste waarden voor inactieve velden worden niet meegenomen in de import.';
   }
 
   @override

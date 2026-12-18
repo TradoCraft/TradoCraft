@@ -5209,7 +5209,7 @@
         "tags": [
           "custom_fields"
         ],
-        "summary": "The definitions of the company, retired ones included (a record keeps showing a retired\nfield's stored value). Needs the read permission of the entity: `customers.read` (customers,\ncontacts), `purchasing.read` (suppliers) or `products.read` (products).",
+        "summary": "The definitions of the company, retired ones included (a record keeps showing a retired\nfield's stored value). Needs the read permission of the entity: `customers.read` (customers,\ncontacts), `purchasing.read` (suppliers) or `products.read` (products); `custom_fields.admin`\nis enough for every entity, so an administrator can list what they administer.",
         "operationId": "list_definitions",
         "parameters": [
           {
@@ -44955,7 +44955,7 @@
           "version": {
             "type": "integer",
             "format": "int64",
-            "description": "0 while the record has no values; send it back as `expected_version`."
+            "description": "0 means the record has no stored row, which is not the same as an empty `values` object:\nsend the `version` you read back as `expected_version` even when `values` is empty."
           }
         }
       },
@@ -44971,7 +44971,7 @@
               "null"
             ],
             "format": "int64",
-            "description": "The `version` the client read; a save against an older one is refused (409\n`record_changed`). Without it the last write wins."
+            "description": "The `version` the client read, echoed back as it was returned (0 for a record with no\nstored row, also when `values` came back empty); a save against another one is refused\n(409 `record_changed`). Without it the last write wins."
           },
           "values": {
             "type": "object",
@@ -48515,7 +48515,7 @@
               "string",
               "null"
             ],
-            "description": "The record has custom fields (ADR 0118): the name of the entity there (`customer`,\n`contact`, `supplier`, `product`). A mapping or a file may then use the field `cf_<key>`\nfor every custom field the company defined for it (`GET /custom-field-definitions`), and\nan export has one such column per active definition. Null when the entity has none."
+            "description": "The record has custom fields (ADR 0118): the name of the entity there (`customer`,\n`contact`, `supplier`, `product`). A mapping or a file may then use the field `cf_<key>`\nfor every ACTIVE custom field the company defined for it (`GET /custom-field-definitions`;\na retired definition is refused), and an export has one such column per active\ndefinition. Null when the entity has none."
           },
           "external_refs": {
             "type": "boolean",
