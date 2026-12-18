@@ -710,3 +710,35 @@ async fn a_new_delivery_country_reopens_a_quoted_request(db: PgPool) {
     assert_eq!(status, StatusCode::OK, "{saved}");
     assert_eq!(saved["shipping_status"], "quoted");
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn shipping_quote_cannot_change_a_blocked_customers_draft(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let q = quote(&app, PANEL, json!({})).await;
+    let request = &queue(&app).await[0];
+    sqlx::query("UPDATE crm.customers SET blocked = true WHERE id = $1")
+        .bind(ALPHA.parse::<uuid::Uuid>().unwrap())
+        .execute(&db)
+        .await
+        .unwrap();
+    let (status, error) = api(
+        &app,
+        LOGISTICS,
+        Method::POST,
+        &format!("/shipping-requests/{}/quote", id(request)),
+        Some(json!({"amount":"180","currency":"EUR"})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{error}");
+    assert!(error.to_string().contains("is blocked"), "{error}");
+    let (_, after) = api(
+        &app,
+        SALES,
+        Method::GET,
+        &format!("/quotations/{}", id(&q)),
+        None,
+    )
+    .await;
+    assert_eq!(after["total"], q["total"]);
+    assert_eq!(queue(&app).await[0]["status"], request["status"]);
+}
