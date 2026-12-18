@@ -13582,7 +13582,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get impProfExportHelp =>
-      'Een profiel is één bestand met de opgeslagen koppelingen die u kiest (kolommen, wijzigingen van waarden, vaste waarden, voorwaarden en regels) en de aanvullende velden die ze gebruiken. Het bevat geen gegevens en niets over dit bedrijf, zodat u het bij een project kunt bewaren en in een andere installatie kunt importeren.';
+      'Een profiel is één bestand met de opgeslagen koppelingen die u kiest (kolommen, wijzigingen van waarden, vaste waarden, voorwaarden en regels) en de aanvullende velden die ze gebruiken. Het bevat geen geïmporteerde records en geen bedrijfsgegevens, maar vaste waarden, voorwaarden en vertaalde waarden worden ongewijzigd overgenomen: controleer ze voordat u het bestand deelt.';
 
   @override
   String get impProfName => 'Naam van het profiel';
@@ -13603,9 +13603,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get impProfExportAction => 'Exporteren';
 
   @override
-  String impProfSavedAs(String file) {
-    return 'Opgeslagen als $file';
-  }
+  String get impProfSaved => 'Profiel opgeslagen.';
 
   @override
   String get impProfWarnings => 'Goed om te weten:';
@@ -13684,5 +13682,5 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get impProfVerdictNothing =>
-      'Alles uit dit profiel is al aanwezig. Het importeren verandert niets.';
+      'Dit profiel importeren met de gekozen opties verandert niets.';
 }

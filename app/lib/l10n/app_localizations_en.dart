@@ -13509,7 +13509,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get impProfExportHelp =>
-      'A profile is one file with the saved mappings you choose (columns, changes of values, fixed values, conditions and rules) and the additional fields they use. It holds no data and nothing about this company, so you can keep it with a project and import it into another installation.';
+      'A profile is one file with the saved mappings you choose (columns, changes of values, fixed values, conditions and rules) and the additional fields they use. It holds no imported records and no company details, but fixed values, conditions and translated values are copied as they are: check them before you share the file.';
 
   @override
   String get impProfName => 'Name of the profile';
@@ -13530,9 +13530,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get impProfExportAction => 'Export';
 
   @override
-  String impProfSavedAs(String file) {
-    return 'Saved as $file';
-  }
+  String get impProfSaved => 'Profile saved.';
 
   @override
   String get impProfWarnings => 'Worth knowing:';
@@ -13610,5 +13608,5 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get impProfVerdictNothing =>
-      'Everything in this profile is already in place. Importing it changes nothing.';
+      'Importing this profile with the options chosen changes nothing.';
 }

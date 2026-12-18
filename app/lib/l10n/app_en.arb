@@ -7254,15 +7254,14 @@
   "impProfExport": "Export profile…",
   "impProfImport": "Import profile…",
   "impProfExportTitle": "Export an import profile",
-  "impProfExportHelp": "A profile is one file with the saved mappings you choose (columns, changes of values, fixed values, conditions and rules) and the additional fields they use. It holds no data and nothing about this company, so you can keep it with a project and import it into another installation.",
+  "impProfExportHelp": "A profile is one file with the saved mappings you choose (columns, changes of values, fixed values, conditions and rules) and the additional fields they use. It holds no imported records and no company details, but fixed values, conditions and translated values are copied as they are: check them before you share the file.",
   "impProfName": "Name of the profile",
   "impProfChoose": "Saved mappings to put in the profile",
   "impProfNoMappings": "There are no saved mappings yet. Save a mapping in the Columns step first.",
   "impProfTooMany": "A profile takes at most {max} mappings.",
   "@impProfTooMany": {"placeholders": {"max": {"type": "int"}}},
   "impProfExportAction": "Export",
-  "impProfSavedAs": "Saved as {file}",
-  "@impProfSavedAs": {"placeholders": {"file": {"type": "String"}}},
+  "impProfSaved": "Profile saved.",
   "impProfWarnings": "Worth knowing:",
   "impProfImportTitle": "Import an import profile",
   "impProfImportHelp": "Choose a profile file to see what importing it would do. Nothing is stored until you choose Import. Additional fields that are missing are created; fields and mappings that exist are never changed without your say.",
@@ -7286,5 +7285,5 @@
   "impProfVerdictApplied": "The profile was imported.",
   "impProfVerdictConflicts": "The profile has problems and cannot be imported. Nothing was stored.",
   "impProfVerdictReady": "The profile can be imported. Nothing is stored yet.",
-  "impProfVerdictNothing": "Everything in this profile is already in place. Importing it changes nothing."
+  "impProfVerdictNothing": "Importing this profile with the options chosen changes nothing."
 }

@@ -4527,13 +4527,13 @@
   "impProfExport": "Exportar perfil…",
   "impProfImport": "Importar perfil…",
   "impProfExportTitle": "Exportar un perfil de importación",
-  "impProfExportHelp": "Un perfil es un único archivo con las asignaciones guardadas que elija (columnas, cambios de valores, valores fijos, condiciones y reglas) y los campos adicionales que utilizan. No contiene datos ni nada sobre esta empresa, por lo que puede guardarlo con un proyecto e importarlo en otra instalación.",
+  "impProfExportHelp": "Un perfil es un único archivo con las asignaciones guardadas que elija (columnas, cambios de valores, valores fijos, condiciones y reglas) y los campos adicionales que utilizan. No contiene registros importados ni datos de la empresa, pero los valores fijos, las condiciones y los valores traducidos se copian tal cual: revíselos antes de compartir el archivo.",
   "impProfName": "Nombre del perfil",
   "impProfChoose": "Asignaciones guardadas que se incluyen en el perfil",
   "impProfNoMappings": "Todavía no hay asignaciones guardadas. Guarde primero una asignación en el paso Columnas.",
   "impProfTooMany": "Un perfil admite como máximo {max} asignaciones.",
   "impProfExportAction": "Exportar",
-  "impProfSavedAs": "Guardado como {file}",
+  "impProfSaved": "Perfil guardado.",
   "impProfWarnings": "Conviene saber:",
   "impProfImportTitle": "Importar un perfil de importación",
   "impProfImportHelp": "Elija un archivo de perfil para ver qué haría su importación. No se guarda nada hasta que elija Importar. Los campos adicionales que faltan se crean; los campos y asignaciones existentes nunca se cambian sin su consentimiento.",
@@ -4557,5 +4557,5 @@
   "impProfVerdictApplied": "El perfil se ha importado.",
   "impProfVerdictConflicts": "El perfil tiene problemas y no se puede importar. No se ha guardado nada.",
   "impProfVerdictReady": "El perfil se puede importar. Todavía no se ha guardado nada.",
-  "impProfVerdictNothing": "Todo el contenido de este perfil ya está presente. Importarlo no cambia nada."
+  "impProfVerdictNothing": "Importar este perfil con las opciones elegidas no cambia nada."
 }

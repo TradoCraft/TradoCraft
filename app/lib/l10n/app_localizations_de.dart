@@ -13617,7 +13617,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get impProfExportHelp =>
-      'Ein Profil ist eine Datei mit den gespeicherten Zuordnungen, die Sie auswählen (Spalten, Änderungen von Werten, feste Werte, Bedingungen und Regeln), und den Zusatzfeldern, die sie verwenden. Es enthält keine Daten und nichts über dieses Unternehmen, sodass Sie es bei einem Projekt aufbewahren und in eine andere Installation importieren können.';
+      'Ein Profil ist eine Datei mit den gespeicherten Zuordnungen, die Sie auswählen (Spalten, Änderungen von Werten, feste Werte, Bedingungen und Regeln), und den Zusatzfeldern, die sie verwenden. Es enthält keine importierten Datensätze und keine Angaben zum Unternehmen, aber feste Werte, Bedingungen und übersetzte Werte werden unverändert übernommen: Prüfen Sie diese, bevor Sie die Datei weitergeben.';
 
   @override
   String get impProfName => 'Name des Profils';
@@ -13638,9 +13638,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get impProfExportAction => 'Exportieren';
 
   @override
-  String impProfSavedAs(String file) {
-    return 'Gespeichert als $file';
-  }
+  String get impProfSaved => 'Profil gespeichert.';
 
   @override
   String get impProfWarnings => 'Gut zu wissen:';
@@ -13720,5 +13718,5 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get impProfVerdictNothing =>
-      'Alles aus diesem Profil ist bereits vorhanden. Der Import ändert nichts.';
+      'Der Import dieses Profils mit den gewählten Optionen ändert nichts.';
 }

@@ -2357,7 +2357,7 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                 "Save mapping"
             </button>
             <super::import_profiles::ProfileActions ctx=w.ctx fb=w.fb
-                on_imported=Callback::new(move |()| w.refresh_saved(|_| {})) />
+                on_imported=Callback::new(move |()| w.load_definitions()) />
         </div>
         {move || w.saved_error.get().map(|msg| view! { <div class="tc-alert-error" role="alert">{msg}</div> })}
         <Show when=move || show_saved.get()>

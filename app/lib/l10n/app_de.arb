@@ -4527,13 +4527,13 @@
   "impProfExport": "Profil exportieren…",
   "impProfImport": "Profil importieren…",
   "impProfExportTitle": "Ein Importprofil exportieren",
-  "impProfExportHelp": "Ein Profil ist eine Datei mit den gespeicherten Zuordnungen, die Sie auswählen (Spalten, Änderungen von Werten, feste Werte, Bedingungen und Regeln), und den Zusatzfeldern, die sie verwenden. Es enthält keine Daten und nichts über dieses Unternehmen, sodass Sie es bei einem Projekt aufbewahren und in eine andere Installation importieren können.",
+  "impProfExportHelp": "Ein Profil ist eine Datei mit den gespeicherten Zuordnungen, die Sie auswählen (Spalten, Änderungen von Werten, feste Werte, Bedingungen und Regeln), und den Zusatzfeldern, die sie verwenden. Es enthält keine importierten Datensätze und keine Angaben zum Unternehmen, aber feste Werte, Bedingungen und übersetzte Werte werden unverändert übernommen: Prüfen Sie diese, bevor Sie die Datei weitergeben.",
   "impProfName": "Name des Profils",
   "impProfChoose": "Gespeicherte Zuordnungen für das Profil",
   "impProfNoMappings": "Es gibt noch keine gespeicherten Zuordnungen. Speichern Sie zuerst eine Zuordnung im Schritt Spalten.",
   "impProfTooMany": "Ein Profil enthält höchstens {max} Zuordnungen.",
   "impProfExportAction": "Exportieren",
-  "impProfSavedAs": "Gespeichert als {file}",
+  "impProfSaved": "Profil gespeichert.",
   "impProfWarnings": "Gut zu wissen:",
   "impProfImportTitle": "Ein Importprofil importieren",
   "impProfImportHelp": "Wählen Sie eine Profildatei, um zu sehen, was ihr Import bewirken würde. Es wird nichts gespeichert, bis Sie Importieren wählen. Fehlende Zusatzfelder werden angelegt; vorhandene Felder und Zuordnungen werden nie ohne Ihre Zustimmung geändert.",
@@ -4557,5 +4557,5 @@
   "impProfVerdictApplied": "Das Profil wurde importiert.",
   "impProfVerdictConflicts": "Das Profil hat Probleme und kann nicht importiert werden. Es wurde nichts gespeichert.",
   "impProfVerdictReady": "Das Profil kann importiert werden. Es ist noch nichts gespeichert.",
-  "impProfVerdictNothing": "Alles aus diesem Profil ist bereits vorhanden. Der Import ändert nichts."
+  "impProfVerdictNothing": "Der Import dieses Profils mit den gewählten Optionen ändert nichts."
 }

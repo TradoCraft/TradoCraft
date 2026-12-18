@@ -170,14 +170,13 @@ class _ExportProfileDialogState extends ConsumerState<ExportProfileDialog> {
       if (!saved) {
         setState(() => _busy = false);
       } else if (warnings.isEmpty) {
-        messenger.showSnackBar(
-          SnackBar(content: Text(l.impProfSavedAs(filename))),
-        );
+        // The saver may pick another name when the file exists, so none is named here.
+        messenger.showSnackBar(SnackBar(content: Text(l.impProfSaved)));
         navigator.pop();
       } else {
         setState(() {
           _busy = false;
-          _saved = l.impProfSavedAs(filename);
+          _saved = l.impProfSaved;
           _warnings = warnings;
         });
       }
@@ -298,7 +297,23 @@ class _ImportProfileDialogState extends ConsumerState<ImportProfileDialog> {
 
   Future<void> _choose() async {
     final l = context.l10n;
-    final picked = await ref.read(jsonPickerProvider)();
+    final PickedFile? chosen;
+    try {
+      chosen = await ref.read(jsonPickerProvider)();
+    } catch (e) {
+      // The file could not be read: the earlier preview no longer stands for the choice.
+      if (!mounted) return;
+      setState(() {
+        _seq++;
+        _file = null;
+        _profile = null;
+        _report = null;
+        _busy = false;
+        _error = errorMessage(e);
+      });
+      return;
+    }
+    final picked = chosen;
     if (picked == null || !mounted) return;
     final doc = decodeProfile(picked.bytes);
     if (doc is! Map) {
@@ -324,29 +339,34 @@ class _ImportProfileDialogState extends ConsumerState<ImportProfileDialog> {
     final profile = _profile;
     if (profile == null) return;
     final seq = ++_seq;
+    // Read now: the wizard outlives the dialog, which may be closed before the answer.
+    final api = ref.read(apiProvider);
+    final wizard = ref.read(importWizardProvider.notifier);
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final report = await ref
-          .read(apiProvider)
-          .imports
-          .importImportProfile(
+      final report = await api.imports.importImportProfile(
             body: ProfileImportRequest(
               profile: profile,
               dryRun: dryRun,
               onExistingMapping: _choice,
             ),
           );
+      // The saved mappings and the additional fields the profile may have created. The wizard
+      // shows its own load errors; one here must not hide the report.
+      if (report.applied) {
+        Future.wait([
+          wizard.refreshSaved(),
+          wizard.loadCustomFields(),
+        ]).ignore();
+      }
       if (!mounted || seq != _seq) return;
       setState(() {
         _busy = false;
         _report = report;
       });
-      if (report.applied) {
-        await ref.read(importWizardProvider.notifier).refreshSaved();
-      }
     } catch (e) {
       if (!mounted || seq != _seq) return;
       setState(() {

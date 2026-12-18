@@ -12341,8 +12341,7 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get impProfExportAction => _m('impProfExportAction', const {}) ?? this.base.impProfExportAction;
 
   @override
-  String impProfSavedAs(String file) =>
-      _m('impProfSavedAs', {'file': file}) ?? this.base.impProfSavedAs(file);
+  String get impProfSaved => _m('impProfSaved', const {}) ?? this.base.impProfSaved;
 
   @override
   String get impProfWarnings => _m('impProfWarnings', const {}) ?? this.base.impProfWarnings;
@@ -16364,7 +16363,7 @@ const runtimeMessageKeys = <String>[
   'impProfNoMappings',
   'impProfTooMany',
   'impProfExportAction',
-  'impProfSavedAs',
+  'impProfSaved',
   'impProfWarnings',
   'impProfImportTitle',
   'impProfImportHelp',

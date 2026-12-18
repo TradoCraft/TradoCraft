@@ -78,6 +78,7 @@ Future<void> pump(
   FakeHttp http, {
   required Future<void> Function(BuildContext) open,
   PickedFile? picked,
+  CsvPicker? picker,
   CsvSaver? saver,
 }) async {
   tester.view.physicalSize = const Size(1000, 2400);
@@ -87,7 +88,7 @@ Future<void> pump(
     ProviderScope(
       overrides: [
         dioProvider.overrideWithValue(fakeDio(http)),
-        jsonPickerProvider.overrideWithValue(() async => picked),
+        jsonPickerProvider.overrideWithValue(picker ?? () async => picked),
         if (saver != null) csvSaverProvider.overrideWithValue(saver),
       ],
       child: MaterialApp(
@@ -199,12 +200,10 @@ void main() {
       // The file holds what the server wrote, under the name of the profile.
       expect(saved.keys, ['Legacy-2027.import-profile.json']);
       expect(jsonDecode(utf8.decode(saved.values.single)), profileJson());
-      // The dialog is closed and says where the file went.
+      // The dialog is closed and says the file was saved; the saver may have picked another
+      // name, so none is named.
       expect(find.byType(ExportProfileDialog), findsNothing);
-      expect(
-        find.text('Saved as Legacy-2027.import-profile.json'),
-        findsOneWidget,
-      );
+      expect(find.text('Profile saved.'), findsOneWidget);
     });
 
     testWidgets('what the export noticed is shown before the dialog closes', (
@@ -236,7 +235,7 @@ void main() {
       final body = http.bodies['POST /api/v1/imports/profiles/export'] as Map;
       expect(body.containsKey('name'), isFalse);
       expect(find.byType(ExportProfileDialog), findsOneWidget);
-      expect(find.text('Saved as profile.import-profile.json'), findsOneWidget);
+      expect(find.text('Profile saved.'), findsOneWidget);
       expect(find.text('Worth knowing:'), findsOneWidget);
       expect(find.textContaining('cf_ghost'), findsOneWidget);
     });
@@ -467,6 +466,23 @@ void main() {
         find.text('customers.csv: This file is not a JSON document.'),
         findsOneWidget,
       );
+      expect(http.requests, isEmpty);
+      expect(find.byKey(const ValueKey('imp-profile-apply')), findsNothing);
+    });
+
+    testWidgets('a file that cannot be read is an error, not a check', (
+      tester,
+    ) async {
+      final http = FakeHttp({});
+      await pump(
+        tester,
+        http,
+        open: showImportProfileDialog,
+        picker: () async => throw Exception('the file is gone'),
+      );
+      await tester.tap(find.byKey(const ValueKey('imp-profile-choose')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('imp-profile-error')), findsOneWidget);
       expect(http.requests, isEmpty);
       expect(find.byKey(const ValueKey('imp-profile-apply')), findsNothing);
     });

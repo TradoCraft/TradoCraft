@@ -13579,7 +13579,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get impProfExportHelp =>
-      'Un perfil es un único archivo con las asignaciones guardadas que elija (columnas, cambios de valores, valores fijos, condiciones y reglas) y los campos adicionales que utilizan. No contiene datos ni nada sobre esta empresa, por lo que puede guardarlo con un proyecto e importarlo en otra instalación.';
+      'Un perfil es un único archivo con las asignaciones guardadas que elija (columnas, cambios de valores, valores fijos, condiciones y reglas) y los campos adicionales que utilizan. No contiene registros importados ni datos de la empresa, pero los valores fijos, las condiciones y los valores traducidos se copian tal cual: revíselos antes de compartir el archivo.';
 
   @override
   String get impProfName => 'Nombre del perfil';
@@ -13601,9 +13601,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get impProfExportAction => 'Exportar';
 
   @override
-  String impProfSavedAs(String file) {
-    return 'Guardado como $file';
-  }
+  String get impProfSaved => 'Perfil guardado.';
 
   @override
   String get impProfWarnings => 'Conviene saber:';
@@ -13683,5 +13681,5 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get impProfVerdictNothing =>
-      'Todo el contenido de este perfil ya está presente. Importarlo no cambia nada.';
+      'Importar este perfil con las opciones elegidas no cambia nada.';
 }

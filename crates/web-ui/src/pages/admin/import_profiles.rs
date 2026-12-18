@@ -188,7 +188,7 @@ fn ExportDialog(ctx: AppContext, fb: Feedback, on_close: Callback<()>) -> impl I
     let name = RwSignal::new(String::new());
     let busy = RwSignal::new(false);
     let error = RwSignal::new(Option::<String>::None);
-    // What the last export noticed, with the name of the file it saved.
+    // What the last export noticed, with the message that it was saved.
     let saved = RwSignal::new(Option::<(String, Vec<String>)>::None);
 
     spawn_api(
@@ -233,7 +233,8 @@ fn ExportDialog(ctx: AppContext, fb: Feedback, on_close: Callback<()>) -> impl I
                 });
                 match done {
                     Ok(warnings) => {
-                        let message = format!("{} {filename}", t("imports.profile.saved_as"));
+                        // The browser may store the file under another name, so none is named here.
+                        let message = t("imports.profile.saved");
                         if warnings.is_empty() {
                             fb.ok(message);
                             on_close.run(());
@@ -352,17 +353,17 @@ fn ImportDialog(
             ctx,
             move |c| async move { c.import_import_profile(&req).await },
             move |res| {
+                // The wizard outlives the dialog: it hears of a stored profile even when the
+                // dialog was closed before the answer.
+                if res.as_ref().is_ok_and(|r| r.applied) {
+                    fb.ok(t("imports.profile.verdict_applied"));
+                    on_imported.run(());
+                }
                 if !is_current(run_seq, generation) || !set_alive(busy, false) {
                     return;
                 }
                 match res {
-                    Ok(r) => {
-                        if r.applied {
-                            fb.ok(t("imports.profile.verdict_applied"));
-                            on_imported.run(());
-                        }
-                        report.set(Some(r));
-                    }
+                    Ok(r) => report.set(Some(r)),
                     Err(err) => {
                         report.set(None);
                         error.set(Some(err.user_message()));

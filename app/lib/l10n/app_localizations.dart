@@ -23748,7 +23748,7 @@ abstract class AppLocalizations {
   /// No description provided for @impProfExportHelp.
   ///
   /// In en, this message translates to:
-  /// **'A profile is one file with the saved mappings you choose (columns, changes of values, fixed values, conditions and rules) and the additional fields they use. It holds no data and nothing about this company, so you can keep it with a project and import it into another installation.'**
+  /// **'A profile is one file with the saved mappings you choose (columns, changes of values, fixed values, conditions and rules) and the additional fields they use. It holds no imported records and no company details, but fixed values, conditions and translated values are copied as they are: check them before you share the file.'**
   String get impProfExportHelp;
 
   /// No description provided for @impProfName.
@@ -23781,11 +23781,11 @@ abstract class AppLocalizations {
   /// **'Export'**
   String get impProfExportAction;
 
-  /// No description provided for @impProfSavedAs.
+  /// No description provided for @impProfSaved.
   ///
   /// In en, this message translates to:
-  /// **'Saved as {file}'**
-  String impProfSavedAs(String file);
+  /// **'Profile saved.'**
+  String get impProfSaved;
 
   /// No description provided for @impProfWarnings.
   ///
@@ -23928,7 +23928,7 @@ abstract class AppLocalizations {
   /// No description provided for @impProfVerdictNothing.
   ///
   /// In en, this message translates to:
-  /// **'Everything in this profile is already in place. Importing it changes nothing.'**
+  /// **'Importing this profile with the options chosen changes nothing.'**
   String get impProfVerdictNothing;
 }
 
