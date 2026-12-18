@@ -594,3 +594,39 @@ async fn other_entities_still_require_their_key(db: PgPool) {
         );
     }
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn two_references_cannot_claim_the_same_new_email(db: PgPool) {
+    let app = setup(db.clone()).await;
+    run(&app, FILE, false).await;
+    let csv = "Id,Customer,First,Last,Phone,Mobile,Mail\n\
+        P-1,C0001,Ann,Janssens,,,Shared@example.com\n\
+        P-2,C0001,Bob,Peeters,,,shared@example.com\n";
+    for dry_run in [true, false] {
+        let job = run_with(
+            &app,
+            csv,
+            mapping_with_email(),
+            "external_id",
+            "error",
+            dry_run,
+        )
+        .await;
+        assert!(has_error(&job, 3, "email", "appears twice"), "{job}");
+        for reference in ["P-1", "P-2"] {
+            let id = by_ref(&db, reference).await.unwrap();
+            assert!(emails(&db, id).await.is_empty());
+        }
+    }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn mobile_errors_point_to_the_mobile_column(db: PgPool) {
+    let app = setup(db).await;
+    let csv = "Id,Customer,First,Last,Phone,Mobile\n\
+        P-1,C0001,Ann,Janssens,,invalid\n\
+        P-2,C0001,Bob,Peeters,+32 470 44 55 66,+32470445566\n";
+    let job = run(&app, csv, true).await;
+    assert!(has_error(&job, 2, "mobile", "not recognised"), "{job}");
+    assert!(has_error(&job, 3, "mobile", "duplicates"), "{job}");
+}

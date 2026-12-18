@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use sqlx::{PgConnection, PgPool};
 use tradocraft_core::import::{
     AuditEvent, Cell, CellValue, Cells, Column, ColumnKind, ExportTable, ImportEntity, Importable,
@@ -92,7 +94,8 @@ fn overlay_phone(
 impl Importable for Contacts {
     type Stored = Contact;
     type Change = Change;
-    type Context = ();
+    // References can resolve to different pseudo keys while claiming the same new email.
+    type Context = HashMap<String, usize>;
 
     const KEY: &'static str = "contacts";
     const AUDIT_ENTITY: &'static str = "contact";
@@ -149,8 +152,8 @@ impl Importable for Contacts {
         _conn: &mut PgConnection,
         _user: &CurrentUser,
         _table: &Table,
-    ) -> AppResult<()> {
-        Ok(())
+    ) -> AppResult<Self::Context> {
+        Ok(HashMap::new())
     }
 
     async fn load(
@@ -196,10 +199,10 @@ impl Importable for Contacts {
     async fn plan_row(
         conn: &mut PgConnection,
         _user: &CurrentUser,
-        _context: &mut (),
+        claimed_emails: &mut Self::Context,
         key: &str,
         current: Option<&Contact>,
-        _row: &Row,
+        row: &Row,
         cells: &mut Cells<'_>,
     ) -> AppResult<Change> {
         let customer_code = cells.trimmed("customer_code").value();
@@ -207,7 +210,7 @@ impl Importable for Contacts {
             (Some(contact), Some(code)) if code != contact.customer_code => {
                 cells.error(
                     Some("customer_code"),
-                    "the e-mail belongs to another customer",
+                    "the contact belongs to another customer",
                 );
                 None
             }
@@ -307,11 +310,7 @@ impl Importable for Contacts {
         }
         let phone_cell = cells.trimmed("phone");
         let mobile_cell = cells.trimmed("mobile");
-        let phone_column = if phone_cell == Cell::Absent {
-            "mobile"
-        } else {
-            "phone"
-        };
+        let has_mobile = matches!(mobile_cell, Cell::Value(_));
         overlay_phone(phone_cell, &mut input.phones, "work", "phone", cells);
         overlay_phone(mobile_cell, &mut input.phones, "mobile", "mobile", cells);
 
@@ -327,14 +326,22 @@ impl Importable for Contacts {
                 Ok(checked) => {
                     if checked.phones.len() != change.input.phones.len() {
                         cells.error(
-                            Some(phone_column),
+                            Some(if has_mobile { "mobile" } else { "phone" }),
                             "the phone number duplicates another number on this contact",
                         );
                     }
                     if current.is_none() || email_added {
                         match ensure_emails_free(conn, &checked.emails, current.map(|c| c.id)).await
                         {
-                            Ok(()) => {}
+                            Ok(()) => {
+                                for email in &checked.emails {
+                                    let first =
+                                        claimed_emails.entry(email.clone()).or_insert(row.line);
+                                    if *first != row.line {
+                                        cells.error(Some("email"), format!("email {email} appears twice (first on line {first})"));
+                                    }
+                                }
+                            }
                             Err(AppError::Conflict(message)) => cells.error(Some("email"), message),
                             Err(error) => return Err(error),
                         }
@@ -342,6 +349,9 @@ impl Importable for Contacts {
                     change.addresses_changed =
                         email_added || current.is_some_and(|c| !addresses_match(c, &checked));
                     change.checked = Some(checked);
+                }
+                Err(AppError::Validation(message)) if message.starts_with("invalid e-mail") => {
+                    cells.error(Some("email"), message);
                 }
                 Err(AppError::Validation(message)) => cells.problems(
                     [message],
