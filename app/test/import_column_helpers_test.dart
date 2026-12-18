@@ -1,4 +1,7 @@
-import 'dart:typed_data';
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +10,7 @@ import 'package:tradocraft_app/app/api.dart';
 import 'package:tradocraft_app/features/admin/admin_page.dart';
 import 'package:tradocraft_app/features/admin/imports/import_wizard.dart';
 import 'package:tradocraft_app/features/admin/imports/mapping_logic.dart';
+import 'package:tradocraft_app/features/admin/imports/new_field_dialogs.dart';
 import 'package:tradocraft_app/features/admin/imports/new_field_logic.dart';
 import 'package:tradocraft_app/l10n/app_localizations.dart';
 import 'package:tradocraft_app/shared/csv_transfer.dart';
@@ -119,6 +123,15 @@ void main() {
         null,
         null,
       ]);
+      // A column that names two members still competes for each of them.
+      expect(sameNameFields(['ITEM_NAME_EN_OLD', 'item_name_en_fr'], e), [
+        null,
+        null,
+      ]);
+      expect(sameNameFields(['ITEM_NAME_EN_OLD', 'item_name_fr_de'], e), [
+        'name_en',
+        null,
+      ]);
       // A loose match of a plain field is never paired.
       expect(sameNameFields(['ITEM_PRODUCT_TYPE_OLD'], e), [null]);
     });
@@ -229,6 +242,11 @@ void main() {
         CustomFieldKind.text,
       );
       expect(proposeCustomKind([]).kind, CustomFieldKind.text);
+      // A value of several lines would be split into options: text instead.
+      expect(
+        proposeCustomKind([cv('red\nblue', 3), cv('green', 2)]).kind,
+        CustomFieldKind.text,
+      );
     });
 
     test('the body gives the label in one language', () {
@@ -276,6 +294,58 @@ void main() {
     });
   });
 
+  group('a create whose answer was lost', () {
+    CustomFieldDefinitionInput input() => newFieldInput(
+      entity: 'product',
+      key: 'legacy_colour',
+      label: 'Legacy colour',
+      lang: 'en',
+      kind: CustomFieldKind.text,
+    );
+    DioException conflict() => DioException(
+      requestOptions: RequestOptions(),
+      response: Response(requestOptions: RequestOptions(), statusCode: 409),
+    );
+
+    test(
+      'a taken key of the same kind is the definition already made',
+      () async {
+        final r = await createOrFindDefinition(
+          input(),
+          create: () => throw conflict(),
+          list: () async => [def('other'), def('legacy_colour')],
+        );
+        expect(r.definition.key, 'legacy_colour');
+        expect(r.existed, isTrue);
+      },
+    );
+
+    test('else the conflict stands', () async {
+      await expectLater(
+        createOrFindDefinition(
+          input(),
+          create: () => throw conflict(),
+          list: () async => [def('legacy_colour', active: false)],
+        ),
+        throwsA(isA<DioException>()),
+      );
+      await expectLater(
+        createOrFindDefinition(
+          input(),
+          create: () => throw conflict(),
+          list: () => throw StateError('offline'),
+        ),
+        throwsA(isA<DioException>()),
+      );
+    });
+  });
+
+  test('the Spanish summary agrees with the number created', () {
+    final es = lookupAppLocalizations(const Locale('es'));
+    expect(es.impNewFieldsDone(1, 0), '1 creado, 0 con error.');
+    expect(es.impNewFieldsDone(2, 1), '2 creados, 1 con error.');
+  });
+
   group('the column step', () {
     late FakeHttp http;
     final created = <Map<String, Object?>>[];
@@ -283,6 +353,8 @@ void main() {
     FakeHttp server({
       List<String> permissions = const ['imports.admin', 'custom_fields.admin'],
       bool failSecond = false,
+      bool lostAnswer = false,
+      Future<void>? hold,
     }) {
       created.clear();
       return http = FakeHttp({
@@ -324,6 +396,16 @@ void main() {
             'sort_order': 0,
             'active': false,
           },
+          // Made by a create whose answer was lost.
+          if (lostAnswer)
+            for (final b in created)
+              {
+                'id': 'id-${b['key']}',
+                'sort_order': 0,
+                'active': true,
+                'options': b['options'] ?? [],
+                ...b,
+              },
         ],
         'GET /api/v1/imports/files/f1/values': (_) {
           final column = http.queries.last['column'];
@@ -339,9 +421,16 @@ void main() {
                   ],
           };
         },
-        'POST /api/v1/custom-field-definitions': (body) {
+        'POST /api/v1/custom-field-definitions': (body) async {
+          if (hold != null) await hold;
           final b = Map<String, Object?>.from(body! as Map);
           created.add(b);
+          if (lostAnswer) {
+            return const FakeStatus(409, {
+              'error': 'conflict',
+              'message': 'key taken',
+            });
+          }
           if (failSecond && created.length == 2) {
             return const FakeStatus(409, {
               'error': 'conflict',
@@ -543,6 +632,46 @@ void main() {
       final s = state(tester);
       expect(s.fields[3], 'cf_legacy_colour_2');
       expect(s.fields[4], isNull);
+    });
+
+    testWidgets('the dialog stays open while the field is being created', (
+      tester,
+    ) async {
+      final answer = Completer<void>();
+      await toColumns(tester, server(hold: answer.future));
+      await tester.tap(find.byKey(const ValueKey('imp-new-field-3')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('imp-new-field-create')));
+      await tester.pump();
+      // Neither the barrier nor Escape closes it.
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      expect(find.byType(NewFieldDialog), findsOneWidget);
+      answer.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(NewFieldDialog), findsNothing);
+      expect(state(tester).fields[3], 'cf_legacy_colour_2');
+    });
+
+    testWidgets('a field made by an attempt whose answer was lost is chosen', (
+      tester,
+    ) async {
+      await toColumns(tester, server(lostAnswer: true));
+      await tester.tap(find.byKey(const ValueKey('imp-new-field-3')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('imp-new-field-create')));
+      await tester.pumpAndSettle();
+      expect(find.byType(NewFieldDialog), findsNothing);
+      expect(state(tester).fields[3], 'cf_legacy_colour_2');
+      expect(
+        find.text(
+          'Additional field legacy_colour_2 already existed and was chosen '
+          'for LEGACY_COLOUR.',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('without the permission there is no action', (tester) async {

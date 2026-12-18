@@ -4574,11 +4574,15 @@
   "impNewFieldLabelInvalid": "Indiquez un libellé de 1 à 200 caractères.",
   "impNewFieldOptionsInvalid": "Une liste de choix nécessite de 1 à 200 options de 200 caractères au plus chacune.",
   "impNewFieldCreated": "Champ supplémentaire {key} créé et choisi pour {column}.",
+  "impNewFieldExisted": "Le champ supplémentaire {key} existait déjà et a été choisi pour {column}.",
+  "impNewFieldNotPaired": "Le champ supplémentaire {key} existe, mais {column} ne lui a pas été associée : choisissez-le dans la liste de la colonne.",
   "impNewFieldsHelp": "Cochez les colonnes pour lesquelles créer un champ supplémentaire. Chaque champ est créé à son tour et choisi pour sa colonne.",
   "impNewFieldsNone": "Chaque colonne a un champ.",
   "impNewFieldsCreateChecked": "Créer les champs cochés",
   "impNewFieldsSelect": "Créer un champ supplémentaire pour {column}",
   "impNewFieldsRowCreated": "Créé",
+  "impNewFieldsRowExisted": "Existait déjà, choisi pour la colonne",
+  "impNewFieldsRowNotPaired": "Existe, mais pas choisi pour la colonne : choisissez-le dans sa liste",
   "impNewFieldsRowFailed": "Échec : {error}",
-  "impNewFieldsDone": "{created} créé(s), {failed} en échec."
+  "impNewFieldsDone": "{created, plural, =0{0 créé} =1{1 créé} other{{created} créés}}, {failed} en échec."
 }

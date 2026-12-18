@@ -13745,6 +13745,16 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String impNewFieldExisted(String key, String column) {
+    return 'Extra veld $key bestond al en is gekozen voor $column.';
+  }
+
+  @override
+  String impNewFieldNotPaired(String key, String column) {
+    return 'Extra veld $key bestaat, maar $column is er niet aan gekoppeld: kies het in de lijst van de kolom.';
+  }
+
+  @override
   String get impNewFieldsHelp =>
       'Vink de kolommen aan waarvoor een extra veld moet worden aangemaakt. Elk veld wordt na elkaar aangemaakt en gekozen voor zijn kolom.';
 
@@ -13761,6 +13771,13 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get impNewFieldsRowCreated => 'Aangemaakt';
+
+  @override
+  String get impNewFieldsRowExisted => 'Bestond al, gekozen voor de kolom';
+
+  @override
+  String get impNewFieldsRowNotPaired =>
+      'Bestaat, maar niet gekozen voor de kolom: kies het in de lijst';
 
   @override
   String impNewFieldsRowFailed(String error) {

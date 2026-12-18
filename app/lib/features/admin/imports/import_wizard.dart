@@ -795,15 +795,15 @@ class ImportWizard extends Notifier<WizardState> {
   /// A definition created from file column [index] (ADR 0118): it joins the loaded definitions
   /// without reloading them (what was edited stays), and the column takes its field, with the
   /// date pattern its values are written in when they are not `YYYY-MM-DD`. Nothing happens to
-  /// the columns when another entity or file is chosen meanwhile.
-  void addCustomField(
+  /// the columns when another entity or file is chosen meanwhile. Whether the column was paired.
+  bool addCustomField(
     CustomFieldDefinition d, {
     required String entity,
     int? index,
     String? column,
     String? dateFormat,
   }) {
-    if (state.entity?.key != entity) return;
+    if (state.entity?.key != entity) return false;
     final known = state.custom.any((c) => c.key == d.key);
     state = state.copyWith(
       customKeys: {...state.customKeys, d.key},
@@ -815,10 +815,11 @@ class ImportWizard extends Notifier<WizardState> {
         index >= state.header.length ||
         state.header[index] != column ||
         state.fields[index] != null) {
-      return;
+      return false;
     }
     setField(index, customFieldName(d.key));
     if (dateFormat != null) setChange(index, ColumnChange.date(dateFormat));
+    return true;
   }
 
   /// Gives file column [index] the field [field] (null = ignore). A value change stays with the

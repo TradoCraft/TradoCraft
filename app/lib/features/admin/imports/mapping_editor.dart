@@ -132,7 +132,7 @@ class MappingEditor extends ConsumerWidget {
         s.customError == null &&
         can(ref, 'custom_fields.admin');
 
-    void paired(NewFieldResult r) => wizard.addCustomField(
+    bool paired(NewFieldResult r) => wizard.addCustomField(
       r.definition,
       entity: entity.key,
       index: r.index,
@@ -141,7 +141,7 @@ class MappingEditor extends ConsumerWidget {
     );
 
     Future<void> newField(int i) async {
-      final r = await showDialog<NewFieldResult>(
+      final done = await showDialog<({NewFieldResult result, bool paired})>(
         context: context,
         builder: (_) => NewFieldDialog(
           index: i,
@@ -151,13 +151,19 @@ class MappingEditor extends ConsumerWidget {
           entity: entity.customFields!,
           taken: s.customKeys,
           lang: lang,
+          onCreated: paired,
         ),
       );
-      if (r == null || !context.mounted) return;
-      paired(r);
+      if (done == null || !context.mounted) return;
+      final r = done.result;
+      final key = r.definition.key;
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
-          content: Text(l.impNewFieldCreated(r.definition.key, r.column)),
+          content: Text(switch ((done.paired, r.existed)) {
+            (false, _) => l.impNewFieldNotPaired(key, r.column),
+            (true, true) => l.impNewFieldExisted(key, r.column),
+            (true, false) => l.impNewFieldCreated(key, r.column),
+          }),
         ),
       );
     }

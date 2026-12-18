@@ -4574,11 +4574,15 @@
   "impNewFieldLabelInvalid": "Indique una etiqueta de 1 a 200 caracteres.",
   "impNewFieldOptionsInvalid": "Una lista de opciones necesita de 1 a 200 opciones de 200 caracteres como máximo cada una.",
   "impNewFieldCreated": "Campo adicional {key} creado y elegido para {column}.",
+  "impNewFieldExisted": "El campo adicional {key} ya existía y se ha elegido para {column}.",
+  "impNewFieldNotPaired": "El campo adicional {key} existe, pero {column} no se ha emparejado con él: elíjalo en la lista de la columna.",
   "impNewFieldsHelp": "Marque las columnas para las que crear un campo adicional. Cada campo se crea por turno y se elige para su columna.",
   "impNewFieldsNone": "Cada columna tiene un campo.",
   "impNewFieldsCreateChecked": "Crear los campos marcados",
   "impNewFieldsSelect": "Crear un campo adicional para {column}",
   "impNewFieldsRowCreated": "Creado",
+  "impNewFieldsRowExisted": "Ya existía, elegido para la columna",
+  "impNewFieldsRowNotPaired": "Existe, pero no se ha elegido para la columna: elíjalo en su lista",
   "impNewFieldsRowFailed": "Error: {error}",
-  "impNewFieldsDone": "{created} creados, {failed} con error."
+  "impNewFieldsDone": "{created, plural, =1{1 creado} other{{created} creados}}, {failed} con error."
 }

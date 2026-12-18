@@ -12,14 +12,46 @@ class NewFieldResult {
     this.index,
     this.column,
     this.definition,
-    this.dateFormat,
-  );
+    this.dateFormat, {
+    this.existed = false,
+  });
 
   /// The file column, by index and header.
   final int index;
   final String column;
   final CustomFieldDefinition definition;
   final String? dateFormat;
+
+  /// The key was taken (409) by a definition of the same kind, taken as made by an earlier
+  /// attempt whose answer was lost.
+  final bool existed;
+}
+
+/// Hands a definition to the wizard; whether it paired the column with it.
+typedef NewFieldPairing = bool Function(NewFieldResult);
+
+/// Creates the definition of [d], or finds the one an earlier attempt made (see
+/// [createOrFindDefinition]).
+Future<NewFieldResult> _createDefinition(
+  WidgetRef ref,
+  _Draft d,
+  String entity,
+  String lang,
+) async {
+  final api = ref.read(apiProvider).customFields;
+  final input = d.input(entity, lang);
+  final r = await createOrFindDefinition(
+    input,
+    create: () => api.createDefinition(body: input),
+    list: () => api.listDefinitions(entity: input.entity),
+  );
+  return NewFieldResult(
+    d.index,
+    d.column,
+    r.definition,
+    d.sentDateFormat,
+    existed: r.existed,
+  );
 }
 
 /// What is proposed and edited for one file column.
@@ -269,7 +301,9 @@ Future<void> _readValues(
 }
 
 /// Creates an additional field for one file column that has no field: the key, label and kind
-/// are proposed from its header and values, and can be changed. Pops a [NewFieldResult].
+/// are proposed from its header and values, and can be changed. The definition is handed to
+/// [onCreated] at once, which says whether the column was paired; then the dialog pops the result
+/// and that answer. It cannot be closed while the definition is being created.
 class NewFieldDialog extends ConsumerStatefulWidget {
   const NewFieldDialog({
     super.key,
@@ -280,6 +314,7 @@ class NewFieldDialog extends ConsumerStatefulWidget {
     required this.entity,
     required this.taken,
     required this.lang,
+    required this.onCreated,
   });
 
   final int index;
@@ -295,6 +330,7 @@ class NewFieldDialog extends ConsumerStatefulWidget {
 
   /// The language the label is given in.
   final String lang;
+  final NewFieldPairing onCreated;
 
   @override
   ConsumerState<NewFieldDialog> createState() => _NewFieldDialogState();
@@ -332,15 +368,16 @@ class _NewFieldDialogState extends ConsumerState<NewFieldDialog> {
       _error = null;
     });
     try {
-      final d = await ref
-          .read(apiProvider)
-          .customFields
-          .createDefinition(body: _draft.input(widget.entity, widget.lang));
-      if (!mounted) return;
-      Navigator.pop(
-        context,
-        NewFieldResult(widget.index, widget.column, d, _draft.sentDateFormat),
+      final r = await _createDefinition(
+        ref,
+        _draft,
+        widget.entity,
+        widget.lang,
       );
+      // Handed over also when the dialog is gone, so a created field is never lost.
+      final paired = widget.onCreated(r);
+      if (!mounted) return;
+      Navigator.pop(context, (result: r, paired: paired));
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -355,59 +392,64 @@ class _NewFieldDialogState extends ConsumerState<NewFieldDialog> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final issue = _tried ? _draft.issue(widget.taken) : null;
-    return AlertDialog(
-      title: Text(l.impNewFieldFor(widget.column)),
-      content: SizedBox(
-        width: 420,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _DraftFields(
-                draft: _draft,
-                prefix: 'imp-new-field',
-                issue: issue,
-                autofocus: true,
-                enabled: !_busy,
-                onChanged: () => setState(() {}),
-              ),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      _error!,
-                      key: const ValueKey('imp-new-field-error'),
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
+    // The barrier, Escape and Back: not while the definition is being created.
+    return PopScope(
+      canPop: !_busy,
+      child: AlertDialog(
+        title: Text(l.impNewFieldFor(widget.column)),
+        content: SizedBox(
+          width: 420,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _DraftFields(
+                  draft: _draft,
+                  prefix: 'imp-new-field',
+                  issue: issue,
+                  autofocus: true,
+                  enabled: !_busy,
+                  onChanged: () => setState(() {}),
+                ),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        _error!,
+                        key: const ValueKey('imp-new-field-error'),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
+        actions: [
+          TextButton(
+            onPressed: _busy ? null : () => Navigator.pop(context),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            key: const ValueKey('imp-new-field-create'),
+            onPressed: _busy || _draft.reading ? null : _create,
+            child: Text(l.impNewFieldCreate),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.pop(context),
-          child: Text(l.cancel),
-        ),
-        FilledButton(
-          key: const ValueKey('imp-new-field-create'),
-          onPressed: _busy || _draft.reading ? null : _create,
-          child: Text(l.impNewFieldCreate),
-        ),
-      ],
     );
   }
 }
 
 /// Creates additional fields for several file columns that have no field: every such column is
 /// listed with its proposal and a checkbox (unchecked). The checked ones are created one after
-/// another; each one created is handed to [onCreated] at once, and every row says how it went.
+/// another; each one created is handed to [onCreated] at once, and every row says how it went,
+/// also when its column could not be paired. It cannot be closed while fields are being created.
 class NewFieldsDialog extends ConsumerStatefulWidget {
   const NewFieldsDialog({
     super.key,
@@ -427,7 +469,7 @@ class NewFieldsDialog extends ConsumerStatefulWidget {
   final String entity;
   final Set<String> taken;
   final String lang;
-  final void Function(NewFieldResult) onCreated;
+  final NewFieldPairing onCreated;
 
   @override
   ConsumerState<NewFieldsDialog> createState() => _NewFieldsDialogState();
@@ -437,8 +479,8 @@ class _NewFieldsDialogState extends ConsumerState<NewFieldsDialog> {
   late final List<_Draft> _drafts;
   final Set<int> _checked = {};
 
-  /// Per row: null (not tried), `''` (created) or why it failed.
-  final Map<int, String> _outcome = {};
+  /// Per row: null (not tried), done (created or found) or why it failed.
+  final Map<int, _RowOutcome> _outcome = {};
   late final Set<String> _taken = {...widget.taken};
   bool _busy = false;
   bool _tried = false;
@@ -468,7 +510,7 @@ class _NewFieldsDialogState extends ConsumerState<NewFieldsDialog> {
   Set<String> _takenFor(int row) => {
     ..._taken,
     for (final r in _checked)
-      if (r != row && _outcome[r] != '') _drafts[r].key.text.trim(),
+      if (r != row && !(_outcome[r]?.done ?? false)) _drafts[r].key.text.trim(),
   };
 
   void _toggle(int row, bool on) {
@@ -482,7 +524,7 @@ class _NewFieldsDialogState extends ConsumerState<NewFieldsDialog> {
 
   List<int> get _pending => [
     for (final r in _checked.toList()..sort())
-      if (_outcome[r] != '') r,
+      if (!(_outcome[r]?.done ?? false)) r,
   ];
 
   Future<void> _create() async {
@@ -496,17 +538,19 @@ class _NewFieldsDialogState extends ConsumerState<NewFieldsDialog> {
     for (final r in rows) {
       final d = _drafts[r];
       try {
-        final def = await ref
-            .read(apiProvider)
-            .customFields
-            .createDefinition(body: d.input(widget.entity, widget.lang));
-        _taken.add(def.key);
-        widget.onCreated(
-          NewFieldResult(d.index, d.column, def, d.sentDateFormat),
+        final result = await _createDefinition(
+          ref,
+          d,
+          widget.entity,
+          widget.lang,
         );
-        if (mounted) setState(() => _outcome[r] = '');
+        _taken.add(result.definition.key);
+        final paired = widget.onCreated(result);
+        final o = _RowOutcome.done(existed: result.existed, paired: paired);
+        if (mounted) setState(() => _outcome[r] = o);
       } catch (e) {
-        if (mounted) setState(() => _outcome[r] = errorMessage(e));
+        final o = _RowOutcome.failed(errorMessage(e));
+        if (mounted) setState(() => _outcome[r] = o);
       }
       if (!mounted) return;
     }
@@ -519,7 +563,7 @@ class _NewFieldsDialogState extends ConsumerState<NewFieldsDialog> {
     final d = _drafts[r];
     final on = _checked.contains(r);
     final outcome = _outcome[r];
-    final done = outcome == '';
+    final done = outcome?.done ?? false;
     return Padding(
       key: ValueKey('imp-new-fields-row-$r'),
       padding: const EdgeInsets.only(bottom: 8),
@@ -537,12 +581,17 @@ class _NewFieldsDialogState extends ConsumerState<NewFieldsDialog> {
             subtitle: outcome == null
                 ? null
                 : Text(
-                    done
-                        ? l.impNewFieldsRowCreated
-                        : l.impNewFieldsRowFailed(outcome),
+                    switch (outcome) {
+                      _RowOutcome(error: final e?) => l.impNewFieldsRowFailed(
+                        e,
+                      ),
+                      _RowOutcome(paired: false) => l.impNewFieldsRowNotPaired,
+                      _RowOutcome(existed: true) => l.impNewFieldsRowExisted,
+                      _ => l.impNewFieldsRowCreated,
+                    },
                     key: ValueKey('imp-new-fields-outcome-$r'),
                     style: TextStyle(
-                      color: done
+                      color: outcome.paired
                           ? theme.colorScheme.primary
                           : theme.colorScheme.error,
                     ),
@@ -569,57 +618,75 @@ class _NewFieldsDialogState extends ConsumerState<NewFieldsDialog> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final theme = Theme.of(context);
-    final created = _outcome.values.where((o) => o.isEmpty).length;
-    final failed = _outcome.values.where((o) => o.isNotEmpty).length;
+    final created = _outcome.values.where((o) => o.done).length;
+    final failed = _outcome.length - created;
     final reading = _pending.any((r) => _drafts[r].reading);
-    return AlertDialog(
-      title: Text(l.impNewFieldsTitle),
-      content: SizedBox(
-        width: 640,
-        height: 520,
-        child: widget.columns.isEmpty
-            ? Text(l.impNewFieldsNone)
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(l.impNewFieldsHelp, style: theme.textTheme.bodySmall),
-                  const SizedBox(height: 8),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (var r = 0; r < _drafts.length; r++)
-                            _row(context, r),
-                        ],
+    // The barrier, Escape and Back: not while fields are being created.
+    return PopScope(
+      canPop: !_busy,
+      child: AlertDialog(
+        title: Text(l.impNewFieldsTitle),
+        content: SizedBox(
+          width: 640,
+          height: 520,
+          child: widget.columns.isEmpty
+              ? Text(l.impNewFieldsNone)
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(l.impNewFieldsHelp, style: theme.textTheme.bodySmall),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (var r = 0; r < _drafts.length; r++)
+                              _row(context, r),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  if (_outcome.isNotEmpty)
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        l.impNewFieldsDone(created, failed),
-                        key: const ValueKey('imp-new-fields-done'),
+                    if (_outcome.isNotEmpty)
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          l.impNewFieldsDone(created, failed),
+                          key: const ValueKey('imp-new-fields-done'),
+                        ),
                       ),
-                    ),
-                ],
-              ),
+                  ],
+                ),
+        ),
+        actions: [
+          TextButton(
+            key: const ValueKey('imp-new-fields-close'),
+            onPressed: _busy ? null : () => Navigator.pop(context),
+            child: Text(l.close),
+          ),
+          FilledButton(
+            key: const ValueKey('imp-new-fields-create'),
+            onPressed: _busy || reading || _pending.isEmpty ? null : _create,
+            child: Text(l.impNewFieldsCreateChecked),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          key: const ValueKey('imp-new-fields-close'),
-          onPressed: _busy ? null : () => Navigator.pop(context),
-          child: Text(l.close),
-        ),
-        FilledButton(
-          key: const ValueKey('imp-new-fields-create'),
-          onPressed: _busy || reading || _pending.isEmpty ? null : _create,
-          child: Text(l.impNewFieldsCreateChecked),
-        ),
-      ],
     );
   }
+}
+
+/// How the creation of a row of [NewFieldsDialog] went: done (created, or found as made by an
+/// earlier attempt: [existed]), and [paired] when its column was paired; or the [error].
+class _RowOutcome {
+  const _RowOutcome.done({required this.existed, required this.paired})
+    : error = null;
+  const _RowOutcome.failed(String this.error) : existed = false, paired = false;
+
+  final bool existed;
+  final bool paired;
+  final String? error;
+
+  bool get done => error == null;
 }
 
 /// A button that opens a dialog and gets the focus back once it is closed, also when it was

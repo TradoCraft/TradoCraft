@@ -24027,6 +24027,18 @@ abstract class AppLocalizations {
   /// **'Additional field {key} created and chosen for {column}.'**
   String impNewFieldCreated(String key, String column);
 
+  /// No description provided for @impNewFieldExisted.
+  ///
+  /// In en, this message translates to:
+  /// **'Additional field {key} already existed and was chosen for {column}.'**
+  String impNewFieldExisted(String key, String column);
+
+  /// No description provided for @impNewFieldNotPaired.
+  ///
+  /// In en, this message translates to:
+  /// **'Additional field {key} is there, but {column} was not paired with it: choose it in the column\'s list.'**
+  String impNewFieldNotPaired(String key, String column);
+
   /// No description provided for @impNewFieldsHelp.
   ///
   /// In en, this message translates to:
@@ -24056,6 +24068,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Created'**
   String get impNewFieldsRowCreated;
+
+  /// No description provided for @impNewFieldsRowExisted.
+  ///
+  /// In en, this message translates to:
+  /// **'Already existed, chosen for the column'**
+  String get impNewFieldsRowExisted;
+
+  /// No description provided for @impNewFieldsRowNotPaired.
+  ///
+  /// In en, this message translates to:
+  /// **'There, but not chosen for the column: choose it in its list'**
+  String get impNewFieldsRowNotPaired;
 
   /// No description provided for @impNewFieldsRowFailed.
   ///

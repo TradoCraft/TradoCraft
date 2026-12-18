@@ -106,7 +106,8 @@ final _number = RegExp(r'^[+-]?(\d+([.,]\d+)?|[.,]\d+)$');
 /// - every value is a `YYYY-MM-DD` date: date;
 /// - every value is a number: number;
 /// - every value is a date of one of the common patterns: date, with that pattern;
-/// - at most [maxProposedChoices] distinct values, fewer than the rows (values repeat): choice;
+/// - at most [maxProposedChoices] distinct values, fewer than the rows (values repeat), none of
+///   several lines: choice;
 /// - else text (also for a column without values).
 ProposedKind proposeCustomKind(
   List<ColumnValue> values, {
@@ -137,7 +138,9 @@ ProposedKind proposeCustomKind(
   if (!truncated &&
       distinct.length <= maxProposedChoices &&
       distinct.length < rows &&
-      distinct.every((v) => v.length <= maxCustomLabel)) {
+      distinct.every((v) => v.length <= maxCustomLabel) &&
+      // Options are typed one per line: a value of several lines would be split.
+      !distinct.any((v) => v.contains('\n') || v.contains('\r'))) {
     return ProposedKind(CustomFieldKind.choice, options: distinct.toList());
   }
   return const ProposedKind(CustomFieldKind.text);
@@ -192,6 +195,39 @@ CustomFieldDefinitionInput newFieldInput({
       ? [for (final o in options) ChoiceOption(value: o)]
       : null,
 );
+
+/// Creates a definition with [create]. When its key is taken (409), the definitions are read again
+/// with [list]: an active one of the entity, key and kind of [input] is taken as made by an earlier
+/// attempt whose answer was lost (`existed`). Else the error stands.
+Future<({CustomFieldDefinition definition, bool existed})>
+createOrFindDefinition(
+  CustomFieldDefinitionInput input, {
+  required Future<CustomFieldDefinition> Function() create,
+  required Future<List<CustomFieldDefinition>> Function() list,
+}) async {
+  try {
+    return (definition: await create(), existed: false);
+  } catch (e, st) {
+    if (errorStatus(e) != 409) rethrow;
+    List<CustomFieldDefinition> defs;
+    try {
+      defs = await list();
+    } catch (_) {
+      Error.throwWithStackTrace(e, st);
+    }
+    final same = defs
+        .where(
+          (d) =>
+              d.active &&
+              d.entity == input.entity &&
+              d.key == input.key &&
+              d.kind == input.kind,
+        )
+        .firstOrNull;
+    if (same == null) rethrow;
+    return (definition: same, existed: true);
+  }
+}
 
 /// The file columns that no field is chosen for, by index.
 List<int> unpairedColumns(List<String?> fields) => [

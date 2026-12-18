@@ -13767,6 +13767,16 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String impNewFieldExisted(String key, String column) {
+    return 'Le champ supplémentaire $key existait déjà et a été choisi pour $column.';
+  }
+
+  @override
+  String impNewFieldNotPaired(String key, String column) {
+    return 'Le champ supplémentaire $key existe, mais $column ne lui a pas été associée : choisissez-le dans la liste de la colonne.';
+  }
+
+  @override
   String get impNewFieldsHelp =>
       'Cochez les colonnes pour lesquelles créer un champ supplémentaire. Chaque champ est créé à son tour et choisi pour sa colonne.';
 
@@ -13785,12 +13795,26 @@ class AppLocalizationsFr extends AppLocalizations {
   String get impNewFieldsRowCreated => 'Créé';
 
   @override
+  String get impNewFieldsRowExisted => 'Existait déjà, choisi pour la colonne';
+
+  @override
+  String get impNewFieldsRowNotPaired =>
+      'Existe, mais pas choisi pour la colonne : choisissez-le dans sa liste';
+
+  @override
   String impNewFieldsRowFailed(String error) {
     return 'Échec : $error';
   }
 
   @override
   String impNewFieldsDone(int created, int failed) {
-    return '$created créé(s), $failed en échec.';
+    String _temp0 = intl.Intl.pluralLogic(
+      created,
+      locale: localeName,
+      other: '$created créés',
+      one: '1 créé',
+      zero: '0 créé',
+    );
+    return '$_temp0, $failed en échec.';
   }
 }

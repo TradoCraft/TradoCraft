@@ -13781,6 +13781,16 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String impNewFieldExisted(String key, String column) {
+    return 'Zusatzfeld $key gab es schon; es wurde für $column gewählt.';
+  }
+
+  @override
+  String impNewFieldNotPaired(String key, String column) {
+    return 'Zusatzfeld $key ist vorhanden, aber $column wurde ihm nicht zugeordnet: Wählen Sie es in der Liste der Spalte.';
+  }
+
+  @override
   String get impNewFieldsHelp =>
       'Markieren Sie die Spalten, für die ein Zusatzfeld angelegt werden soll. Jedes Feld wird nacheinander angelegt und für seine Spalte gewählt.';
 
@@ -13797,6 +13807,13 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get impNewFieldsRowCreated => 'Angelegt';
+
+  @override
+  String get impNewFieldsRowExisted => 'Gab es schon, für die Spalte gewählt';
+
+  @override
+  String get impNewFieldsRowNotPaired =>
+      'Vorhanden, aber nicht für die Spalte gewählt: Wählen Sie es in der Liste';
 
   @override
   String impNewFieldsRowFailed(String error) {

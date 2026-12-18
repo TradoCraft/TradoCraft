@@ -4574,11 +4574,15 @@
   "impNewFieldLabelInvalid": "Geben Sie eine Bezeichnung mit 1 bis 200 Zeichen an.",
   "impNewFieldOptionsInvalid": "Eine Auswahl braucht 1 bis 200 Optionen mit je höchstens 200 Zeichen.",
   "impNewFieldCreated": "Zusatzfeld {key} angelegt und für {column} gewählt.",
+  "impNewFieldExisted": "Zusatzfeld {key} gab es schon; es wurde für {column} gewählt.",
+  "impNewFieldNotPaired": "Zusatzfeld {key} ist vorhanden, aber {column} wurde ihm nicht zugeordnet: Wählen Sie es in der Liste der Spalte.",
   "impNewFieldsHelp": "Markieren Sie die Spalten, für die ein Zusatzfeld angelegt werden soll. Jedes Feld wird nacheinander angelegt und für seine Spalte gewählt.",
   "impNewFieldsNone": "Jede Spalte hat ein Feld.",
   "impNewFieldsCreateChecked": "Markierte Felder anlegen",
   "impNewFieldsSelect": "Ein Zusatzfeld für {column} anlegen",
   "impNewFieldsRowCreated": "Angelegt",
+  "impNewFieldsRowExisted": "Gab es schon, für die Spalte gewählt",
+  "impNewFieldsRowNotPaired": "Vorhanden, aber nicht für die Spalte gewählt: Wählen Sie es in der Liste",
   "impNewFieldsRowFailed": "Fehlgeschlagen: {error}",
   "impNewFieldsDone": "{created} angelegt, {failed} fehlgeschlagen."
 }

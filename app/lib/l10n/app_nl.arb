@@ -4574,11 +4574,15 @@
   "impNewFieldLabelInvalid": "Geef een label van 1 tot 200 tekens.",
   "impNewFieldOptionsInvalid": "Een keuzelijst heeft 1 tot 200 opties nodig van elk hoogstens 200 tekens.",
   "impNewFieldCreated": "Extra veld {key} aangemaakt en gekozen voor {column}.",
+  "impNewFieldExisted": "Extra veld {key} bestond al en is gekozen voor {column}.",
+  "impNewFieldNotPaired": "Extra veld {key} bestaat, maar {column} is er niet aan gekoppeld: kies het in de lijst van de kolom.",
   "impNewFieldsHelp": "Vink de kolommen aan waarvoor een extra veld moet worden aangemaakt. Elk veld wordt na elkaar aangemaakt en gekozen voor zijn kolom.",
   "impNewFieldsNone": "Elke kolom heeft een veld.",
   "impNewFieldsCreateChecked": "Aangevinkte velden aanmaken",
   "impNewFieldsSelect": "Een extra veld aanmaken voor {column}",
   "impNewFieldsRowCreated": "Aangemaakt",
+  "impNewFieldsRowExisted": "Bestond al, gekozen voor de kolom",
+  "impNewFieldsRowNotPaired": "Bestaat, maar niet gekozen voor de kolom: kies het in de lijst",
   "impNewFieldsRowFailed": "Mislukt: {error}",
   "impNewFieldsDone": "{created} aangemaakt, {failed} mislukt."
 }

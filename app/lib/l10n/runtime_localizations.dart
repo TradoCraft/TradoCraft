@@ -12468,6 +12468,14 @@ class RuntimeAppLocalizations extends AppLocalizations {
       _m('impNewFieldCreated', {'key': key, 'column': column}) ?? this.base.impNewFieldCreated(key, column);
 
   @override
+  String impNewFieldExisted(String key, String column) =>
+      _m('impNewFieldExisted', {'key': key, 'column': column}) ?? this.base.impNewFieldExisted(key, column);
+
+  @override
+  String impNewFieldNotPaired(String key, String column) =>
+      _m('impNewFieldNotPaired', {'key': key, 'column': column}) ?? this.base.impNewFieldNotPaired(key, column);
+
+  @override
   String get impNewFieldsHelp => _m('impNewFieldsHelp', const {}) ?? this.base.impNewFieldsHelp;
 
   @override
@@ -12482,6 +12490,12 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get impNewFieldsRowCreated => _m('impNewFieldsRowCreated', const {}) ?? this.base.impNewFieldsRowCreated;
+
+  @override
+  String get impNewFieldsRowExisted => _m('impNewFieldsRowExisted', const {}) ?? this.base.impNewFieldsRowExisted;
+
+  @override
+  String get impNewFieldsRowNotPaired => _m('impNewFieldsRowNotPaired', const {}) ?? this.base.impNewFieldsRowNotPaired;
 
   @override
   String impNewFieldsRowFailed(String error) =>
@@ -16480,11 +16494,15 @@ const runtimeMessageKeys = <String>[
   'impNewFieldLabelInvalid',
   'impNewFieldOptionsInvalid',
   'impNewFieldCreated',
+  'impNewFieldExisted',
+  'impNewFieldNotPaired',
   'impNewFieldsHelp',
   'impNewFieldsNone',
   'impNewFieldsCreateChecked',
   'impNewFieldsSelect',
   'impNewFieldsRowCreated',
+  'impNewFieldsRowExisted',
+  'impNewFieldsRowNotPaired',
   'impNewFieldsRowFailed',
   'impNewFieldsDone',
 ];

@@ -207,15 +207,24 @@ List<String> familyMembersNamed(ImportColumn column, String header) {
 /// The member of a per-language family that a proposal by name may pair the file column
 /// [header] with: the member it is named exactly, or the one member it names by a part equal to
 /// the family prefix and exactly one language part. Null when it names none or is ambiguous.
-String? familyAutoMember(ImportColumn column, String header) {
-  if (!column.perLanguage) return null;
+String? familyAutoMember(ImportColumn column, String header) =>
+    switch (familyPrefixMembers(column, header)) {
+      [final only] => only,
+      _ => null,
+    };
+
+/// The members of the per-language family [column] that the file column [header] claims for a
+/// proposal by name: the member it is named exactly, or the member of every language part when a
+/// run of its parts is the family prefix. A header that claims two members pairs with neither, but
+/// its claims still compete with every other header's.
+List<String> familyPrefixMembers(ImportColumn column, String header) {
+  if (!column.perLanguage) return const [];
   final exact = familyField(column, header);
-  if (exact != null) return exact;
+  if (exact != null) return [exact];
   final parts = nameParts(header);
   final prefix = nameParts(column.name);
-  if (_runAt(parts, prefix) < 0) return null;
-  final codes = _headerLanguages(parts, prefix);
-  return codes.length == 1 ? '${column.name}_${codes.single}' : null;
+  if (_runAt(parts, prefix) < 0) return const [];
+  return [for (final c in _headerLanguages(parts, prefix)) '${column.name}_$c'];
 }
 
 /// The member of the per-language family [column] that a file column offers first: see
@@ -420,26 +429,28 @@ List<String?> sameNameFields(
     for (final f in named)
       if (f case final f? when used.add(f)) f else null,
   ];
-  // Members named by parts: only one per column, claimed by one column, and not taken.
-  final loose = <String?>[
+  // Members named by parts. Every unpaired column's claims count, also those of a column that
+  // names two members; a column is paired only when it names one member, no other column names
+  // it, and no column is paired with it.
+  final claimed = [
     for (var i = 0; i < header.length; i++)
-      if (named[i] != null)
-        null
-      else
-        switch ([
-          for (final c in entity.columns) ?familyAutoMember(c, header[i]),
-        ]) {
-          [final only] => only,
-          _ => null,
-        },
+      named[i] != null
+          ? const <String>[]
+          : [
+              for (final c in entity.columns)
+                ...familyPrefixMembers(c, header[i]),
+            ],
   ];
   final claims = <String, int>{};
-  for (final m in loose.nonNulls) {
-    claims[m] = (claims[m] ?? 0) + 1;
+  for (final members in claimed) {
+    for (final m in members.toSet()) {
+      claims[m] = (claims[m] ?? 0) + 1;
+    }
   }
   for (var i = 0; i < header.length; i++) {
-    final m = loose[i];
-    if (m != null && claims[m] == 1 && !used.contains(m)) fields[i] = m;
+    if (claimed[i] case [final m] when claims[m] == 1 && !used.contains(m)) {
+      fields[i] = m;
+    }
   }
   return fields;
 }

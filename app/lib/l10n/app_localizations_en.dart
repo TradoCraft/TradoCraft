@@ -13669,6 +13669,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String impNewFieldExisted(String key, String column) {
+    return 'Additional field $key already existed and was chosen for $column.';
+  }
+
+  @override
+  String impNewFieldNotPaired(String key, String column) {
+    return 'Additional field $key is there, but $column was not paired with it: choose it in the column\'s list.';
+  }
+
+  @override
   String get impNewFieldsHelp =>
       'Check the columns to create an additional field for. Each field is created in turn and chosen for its column.';
 
@@ -13685,6 +13695,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get impNewFieldsRowCreated => 'Created';
+
+  @override
+  String get impNewFieldsRowExisted => 'Already existed, chosen for the column';
+
+  @override
+  String get impNewFieldsRowNotPaired =>
+      'There, but not chosen for the column: choose it in its list';
 
   @override
   String impNewFieldsRowFailed(String error) {
