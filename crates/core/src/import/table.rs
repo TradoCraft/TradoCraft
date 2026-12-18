@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 use rust_decimal::prelude::ToPrimitive;
 use rust_decimal::Decimal;
 
-use crate::csv_io::{format_error, parse_bool, parse_decimal, RowError};
+use crate::csv_io::{format_error, parse_bool, parse_decimal, RowError, MAX_REPORTED_ERRORS};
 use crate::import::transform::{
     Applied, ColumnTransform, Compiled, CompiledTranslate, DatePattern,
 };
@@ -76,6 +76,7 @@ impl Table {
             return 0;
         };
         let mut errors = Vec::new();
+        let mut left_out = 0;
         self.rows.retain_mut(|row| {
             let Some(id) = row.get_trimmed(&l.field).map(str::to_string) else {
                 return true;
@@ -86,6 +87,11 @@ impl Table {
                     true
                 }
                 None => {
+                    left_out += 1;
+                    if errors.len() >= MAX_REPORTED_ERRORS {
+                        self.errors_truncated = true;
+                        return false;
+                    }
                     errors.push(RowError {
                         row: row.line,
                         column: Some(l.column.clone()),
@@ -96,10 +102,9 @@ impl Table {
                 }
             }
         });
-        let left_out = errors.len();
         self.failed_rows += left_out;
         self.width_errors.extend(errors);
-        self.width_errors.sort_by_key(|e| e.row);
+        cap_errors(&mut self.width_errors, &mut self.errors_truncated);
         left_out
     }
 }
@@ -250,11 +255,19 @@ pub fn bind_with_transforms(
     let mut columns: Vec<String> = fields.iter().flatten().cloned().collect();
     columns.extend(fixed.iter().map(|(f, _)| f.clone()));
     let mut rows = Vec::with_capacity(raw.rows.len());
-    let mut width_errors = raw.errors;
+    // Keep at most one report per phase until merged in file order. Even a small
+    // file can generate millions of errors when several columns reject every row.
+    let mut width_errors = Vec::new();
+    let mut truncated = raw.errors_truncated;
     let mut failed_rows = raw.failed_rows;
     for r in raw.rows {
         let wrong_width = r.cells.len() < width || r.cells[width..].iter().any(|c| !c.is_blank());
         if wrong_width {
+            if width_errors.len() >= MAX_REPORTED_ERRORS {
+                truncated = true;
+                failed_rows += 1;
+                continue;
+            }
             width_errors.push(format_error(
                 r.row,
                 format!(
@@ -294,7 +307,9 @@ pub fn bind_with_transforms(
             cells.insert(field.clone(), value);
         }
         if !row_errors.is_empty() {
-            width_errors.extend(row_errors);
+            let remaining = MAX_REPORTED_ERRORS - width_errors.len();
+            truncated |= row_errors.len() > remaining;
+            width_errors.extend(row_errors.into_iter().take(remaining));
             failed_rows += 1;
             continue;
         }
@@ -307,16 +322,23 @@ pub fn bind_with_transforms(
             rendered,
         });
     }
-    width_errors.sort_by_key(|e| e.row);
+    width_errors.extend(raw.errors);
+    cap_errors(&mut width_errors, &mut truncated);
     Ok(Table {
         header_row,
         columns,
         rows,
         width_errors,
         failed_rows,
-        errors_truncated: raw.errors_truncated,
+        errors_truncated: truncated,
         lookups,
     })
+}
+
+fn cap_errors(errors: &mut Vec<RowError>, truncated: &mut bool) {
+    errors.sort_by_key(|e| e.row);
+    *truncated |= errors.len() > MAX_REPORTED_ERRORS;
+    errors.truncate(MAX_REPORTED_ERRORS);
 }
 
 /// The transforms of the pure kind per file column (aligned with `fields`, with the column name
@@ -1099,6 +1121,41 @@ mod tests {
             transforms,
         )
         .unwrap()
+    }
+
+    #[test]
+    fn transform_errors_are_bounded_and_keep_earlier_lookup_errors() {
+        let mut rows = vec![vec![
+            CellValue::text("a"),
+            CellValue::text("missing"),
+            CellValue::Empty,
+        ]];
+        rows.extend((0..MAX_REPORTED_ERRORS + 1).map(|_| {
+            vec![
+                CellValue::text("b"),
+                CellValue::Empty,
+                CellValue::text("bad"),
+            ]
+        }));
+        let mut t = bound(
+            rows,
+            &[
+                transform(
+                    "Terms",
+                    Transform::Lookup(Lookup {
+                        entity: "customers".into(),
+                        source: "legacy".into(),
+                    }),
+                ),
+                transform("Since", Transform::Date("DD/MM/YYYY".into())),
+            ],
+        );
+        assert_eq!(t.width_errors.len(), MAX_REPORTED_ERRORS);
+        assert!(t.errors_truncated);
+        assert_eq!(t.apply_lookup(0, &HashMap::new()), 1);
+        assert_eq!(t.failed_rows, MAX_REPORTED_ERRORS + 2);
+        assert_eq!(t.width_errors.len(), MAX_REPORTED_ERRORS);
+        assert_eq!(t.width_errors[0].row, 2);
     }
 
     #[test]
