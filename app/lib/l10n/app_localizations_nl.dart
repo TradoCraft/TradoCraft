@@ -13683,4 +13683,92 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get impProfVerdictNothing =>
       'Dit profiel importeren met de gekozen opties verandert niets.';
+
+  @override
+  String get impSuggested => 'Voorgesteld';
+
+  @override
+  String get impNewField => 'Nieuw extra veld…';
+
+  @override
+  String impNewFieldFor(String column) {
+    return 'Nieuw extra veld voor $column';
+  }
+
+  @override
+  String get impNewFields =>
+      'Nieuwe extra velden voor niet-gekoppelde kolommen…';
+
+  @override
+  String get impNewFieldsTitle =>
+      'Nieuwe extra velden voor niet-gekoppelde kolommen';
+
+  @override
+  String get impNewFieldLabel => 'Label';
+
+  @override
+  String get impNewFieldKind => 'Soort';
+
+  @override
+  String get impNewFieldOptions => 'Opties, één per regel';
+
+  @override
+  String get impNewFieldReading => 'De waarden van de kolom worden gelezen…';
+
+  @override
+  String impNewFieldValuesFailed(String error) {
+    return 'De waarden van de kolom konden niet worden gelezen, dus er wordt geen soort voorgesteld: $error';
+  }
+
+  @override
+  String impNewFieldDateFormat(String pattern) {
+    return 'De datums zijn geschreven als $pattern: de kolom wordt met dat patroon gelezen.';
+  }
+
+  @override
+  String get impNewFieldCreate => 'Aanmaken';
+
+  @override
+  String get impNewFieldKeyTaken =>
+      'Een ander extra veld van deze entiteit heeft deze sleutel.';
+
+  @override
+  String get impNewFieldLabelInvalid => 'Geef een label van 1 tot 200 tekens.';
+
+  @override
+  String get impNewFieldOptionsInvalid =>
+      'Een keuzelijst heeft 1 tot 200 opties nodig van elk hoogstens 200 tekens.';
+
+  @override
+  String impNewFieldCreated(String key, String column) {
+    return 'Extra veld $key aangemaakt en gekozen voor $column.';
+  }
+
+  @override
+  String get impNewFieldsHelp =>
+      'Vink de kolommen aan waarvoor een extra veld moet worden aangemaakt. Elk veld wordt na elkaar aangemaakt en gekozen voor zijn kolom.';
+
+  @override
+  String get impNewFieldsNone => 'Elke kolom heeft een veld.';
+
+  @override
+  String get impNewFieldsCreateChecked => 'Aangevinkte velden aanmaken';
+
+  @override
+  String impNewFieldsSelect(String column) {
+    return 'Een extra veld aanmaken voor $column';
+  }
+
+  @override
+  String get impNewFieldsRowCreated => 'Aangemaakt';
+
+  @override
+  String impNewFieldsRowFailed(String error) {
+    return 'Mislukt: $error';
+  }
+
+  @override
+  String impNewFieldsDone(int created, int failed) {
+    return '$created aangemaakt, $failed mislukt.';
+  }
 }

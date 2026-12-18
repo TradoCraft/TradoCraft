@@ -13682,4 +13682,93 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get impProfVerdictNothing =>
       'Importar este perfil con las opciones elegidas no cambia nada.';
+
+  @override
+  String get impSuggested => 'Sugerido';
+
+  @override
+  String get impNewField => 'Nuevo campo adicional…';
+
+  @override
+  String impNewFieldFor(String column) {
+    return 'Nuevo campo adicional para $column';
+  }
+
+  @override
+  String get impNewFields =>
+      'Nuevos campos adicionales para columnas sin emparejar…';
+
+  @override
+  String get impNewFieldsTitle =>
+      'Nuevos campos adicionales para columnas sin emparejar';
+
+  @override
+  String get impNewFieldLabel => 'Etiqueta';
+
+  @override
+  String get impNewFieldKind => 'Tipo';
+
+  @override
+  String get impNewFieldOptions => 'Opciones, una por línea';
+
+  @override
+  String get impNewFieldReading => 'Leyendo los valores de la columna…';
+
+  @override
+  String impNewFieldValuesFailed(String error) {
+    return 'No se pudieron leer los valores de la columna, así que no se propone un tipo: $error';
+  }
+
+  @override
+  String impNewFieldDateFormat(String pattern) {
+    return 'Las fechas están escritas como $pattern: la columna se leerá con ese patrón.';
+  }
+
+  @override
+  String get impNewFieldCreate => 'Crear';
+
+  @override
+  String get impNewFieldKeyTaken =>
+      'Otro campo adicional de esta entidad tiene esta clave.';
+
+  @override
+  String get impNewFieldLabelInvalid =>
+      'Indique una etiqueta de 1 a 200 caracteres.';
+
+  @override
+  String get impNewFieldOptionsInvalid =>
+      'Una lista de opciones necesita de 1 a 200 opciones de 200 caracteres como máximo cada una.';
+
+  @override
+  String impNewFieldCreated(String key, String column) {
+    return 'Campo adicional $key creado y elegido para $column.';
+  }
+
+  @override
+  String get impNewFieldsHelp =>
+      'Marque las columnas para las que crear un campo adicional. Cada campo se crea por turno y se elige para su columna.';
+
+  @override
+  String get impNewFieldsNone => 'Cada columna tiene un campo.';
+
+  @override
+  String get impNewFieldsCreateChecked => 'Crear los campos marcados';
+
+  @override
+  String impNewFieldsSelect(String column) {
+    return 'Crear un campo adicional para $column';
+  }
+
+  @override
+  String get impNewFieldsRowCreated => 'Creado';
+
+  @override
+  String impNewFieldsRowFailed(String error) {
+    return 'Error: $error';
+  }
+
+  @override
+  String impNewFieldsDone(int created, int failed) {
+    return '$created creados, $failed con error.';
+  }
 }
