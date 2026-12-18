@@ -36,7 +36,10 @@ company: a transaction that writes values (the API `PUT`, an import) takes it sh
 reads the definitions and keeps it to the commit, a change or delete of a definition takes it
 exclusively before it looks at what is stored, so whoever commits first is seen by the other (the
 change finds the field in use, or the writer validates against the changed definition); it is the
-first lock of every transaction, so it cannot deadlock.
+first lock of every transaction, so it cannot deadlock. The guarantee holds only while every
+writer of values takes part; the API and the import worker ship together, and no earlier release
+writes custom values, so no older writer exists. A later change to this protocol must have the
+old workers stopped before the new API takes traffic.
 
 **2. Values in a side table.** `core.custom_field_values (company_id, entity, record_id, values,
 version, updated_by, updated_at)`, primary key `(company_id, entity, record_id)`, modelled on the
@@ -63,8 +66,9 @@ value; the API hands it typed JSON, the importer the text of a cell. Stored form
 string (at most 2000 characters); `number` a **string** with the normalised decimal (`"12.5"`, `,`
 or `.` accepted on the way in, so no precision is lost between JSON, the database and a
 spreadsheet; an unquoted JSON number is accepted only when it is a whole number or a fraction of
-at most 15 significant digits without exponent, otherwise 422 asks for a string, because JSON
-parsing would have rounded it); `boolean` a JSON boolean (the words of the importer: `true/false/1/0/yes/no/y/n`);
+at most 15 significant digits without exponent that is, digit for digit, the token sent (the
+endpoint reads the raw tokens), otherwise 422 asks for a string, because JSON parsing would have
+rounded it); `boolean` a JSON boolean (the words of the importer: `true/false/1/0/yes/no/y/n`);
 `date` a string in exactly the canonical form `YYYY-MM-DD`; `choice` the `value` of an option.
 Labels, option values and text values must not contain a NUL character (Postgres jsonb cannot
 store it). A record holds at most 200 values; an import checks the merged count while planning

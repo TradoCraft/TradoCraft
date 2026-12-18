@@ -26,7 +26,9 @@ use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::Json;
 use chrono::NaiveDate;
+use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
+use serde_json::value::RawValue;
 use serde_json::{Map, Value};
 use sqlx::types::Json as SqlJson;
 use sqlx::{FromRow, PgConnection};
@@ -822,8 +824,9 @@ pub struct CustomFieldValues {
 pub struct CustomFieldValuesInput {
     /// The keys to change: each key of an active definition; a JSON null or an empty string
     /// clears the key. The keys not named keep their value.
+    // Read as the tokens sent, so a number can be checked against what JSON parsing makes of it.
     #[schema(value_type = Object)]
-    pub values: Map<String, Value>,
+    pub values: BTreeMap<String, Box<RawValue>>,
     /// The `version` the client read, echoed back as it was returned (0 for a record with no
     /// stored row, also when `values` came back empty); a save against another one is refused
     /// (409 `record_changed`). Without it the last write wins.
@@ -1022,6 +1025,48 @@ pub fn by_key(defs: Vec<CustomFieldDefinition>) -> HashMap<String, CustomFieldDe
     defs.into_iter().map(|d| (d.key.clone(), d)).collect()
 }
 
+/// The values of a request as typed JSON. JSON parsing turns a fraction into an `f64`, which can
+/// round it to a shorter number (`0.1000000000000000055` becomes `0.1`) that would then pass as
+/// what was sent; so an unquoted number that is not a whole number must be, digit for digit, the
+/// number it was parsed into, without exponent. Anything else must be sent as a string.
+fn typed_values(raw: &BTreeMap<String, Box<RawValue>>) -> AppResult<Map<String, Value>> {
+    let mut problems = Vec::new();
+    let mut values = Map::new();
+    for (key, token) in raw {
+        let token = token.get().trim();
+        let value: Value =
+            serde_json::from_str(token).map_err(|e| AppError::Validation(format!("{key}: {e}")))?;
+        if let Value::Number(n) = &value
+            && !number_token_is_exact(token, n)
+        {
+            problems.push(format!(
+                "{key}: {token} cannot be read as an exact number from JSON; send it as a string"
+            ));
+            continue;
+        }
+        values.insert(key.clone(), value);
+    }
+    if problems.is_empty() {
+        Ok(values)
+    } else {
+        Err(AppError::Validation(problems.join("; ")))
+    }
+}
+
+/// Whether the number JSON parsing made of `token` is exactly the number written there.
+fn number_token_is_exact(token: &str, parsed: &serde_json::Number) -> bool {
+    if parsed.is_i64() || parsed.is_u64() {
+        return true;
+    }
+    match (
+        Decimal::from_str_exact(token),
+        Decimal::from_str_exact(&parsed.to_string()),
+    ) {
+        (Ok(sent), Ok(read)) => sent == read,
+        _ => false,
+    }
+}
+
 /// Turns the body of a request into changes: every key must have an active definition and every
 /// value must be valid for it. All problems are reported together.
 fn changes_of(
@@ -1113,7 +1158,7 @@ async fn put_values(
     let mut tx = state.db.begin().await?;
     require_record(&mut tx, &user, entity, record_id).await?;
     let defs = by_key(definitions_for_write(&mut tx, user.company_id, entity).await?);
-    let changes = changes_of(&defs, &input.values)?;
+    let changes = changes_of(&defs, &typed_values(&input.values)?)?;
     let mut extra = Map::new();
     extra.insert("source".into(), "api".into());
     let (values, version) = apply(
@@ -1414,6 +1459,37 @@ mod tests {
             ]
         );
         assert_eq!(effective_changes(None, changes).len(), 3);
+    }
+
+    #[test]
+    fn a_json_number_is_taken_only_when_parsing_kept_it_exact() {
+        let body: CustomFieldValuesInput = serde_json::from_str(
+            r#"{"values": {"a": 7, "b": 0.25, "c": -12.50, "d": "1.5", "e": null,
+                "f": 18446744073709551615}}"#,
+        )
+        .unwrap();
+        let typed = typed_values(&body.values).unwrap();
+        assert_eq!(typed["a"], json!(7));
+        assert_eq!(typed["b"], json!(0.25));
+        assert_eq!(typed["c"], json!(-12.5));
+        assert_eq!(typed["d"], json!("1.5"));
+        assert_eq!(typed["e"], Value::Null);
+        assert_eq!(typed["f"], json!(u64::MAX));
+        // Rounded by f64 parsing to a short number that would pass the later checks.
+        for lossy in [
+            "0.1000000000000000055511151231257827",
+            "1.00000000000000001",
+            "123456789012345678901234567890",
+            "1e2",
+        ] {
+            let body: CustomFieldValuesInput =
+                serde_json::from_str(&format!(r#"{{"values": {{"n": {lossy}}}}}"#)).unwrap();
+            let err = typed_values(&body.values).unwrap_err();
+            let AppError::Validation(m) = err else {
+                panic!("{err:?}")
+            };
+            assert!(m.contains("send it as a string"), "{lossy}: {m}");
+        }
     }
 
     #[test]

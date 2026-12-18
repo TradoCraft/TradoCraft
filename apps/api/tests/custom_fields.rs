@@ -541,6 +541,28 @@ async fn values_are_validated_by_kind_stored_and_merged(db: PgPool) {
     );
     assert_eq!(get_values(&app, ADMIN, "customer", ALPHA).await, before);
 
+    // A number token that JSON parsing would round to a shorter one is refused, not stored
+    // rounded (the body is sent as written: `json!` would already have rounded it).
+    let (status, _, body) = raw(
+        &app,
+        Who::Staff(ADMIN),
+        Method::PUT,
+        &values_url("customer", ALPHA),
+        Some((
+            "application/json",
+            br#"{"values": {"credit_limit": 0.1000000000000000055511151231257827}}"#.to_vec(),
+        )),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{}",
+        String::from_utf8_lossy(&body)
+    );
+    assert!(String::from_utf8_lossy(&body).contains("send it as a string"));
+    assert_eq!(get_values(&app, ADMIN, "customer", ALPHA).await, before);
+
     // The audit trail names the entity and the keys, not the values.
     let (data,): (Value,) = sqlx::query_as(
         "SELECT data FROM audit.events WHERE entity = 'custom_field_values' ORDER BY id LIMIT 1",
