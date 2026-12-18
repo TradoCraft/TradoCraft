@@ -1,20 +1,23 @@
 //! Creating additional fields (ADR 0118) from the file columns of an import that have no field:
 //! one column at a time, or several at once. The key, label and kind are proposed from the
 //! header and the values of the column (see [`super::import_columns`]) and can be changed; a
-//! created definition is handed back so the wizard adds it and pairs the column with it.
+//! created definition is handed back so the wizard adds it and pairs the column with it. A dialog
+//! cannot be closed while a definition is being created, so none is created without being handed
+//! back; and the wizard says whether it could pair the column.
 //! Mirrors `app/lib/features/admin/imports/new_field_dialogs.dart`.
 
 use std::collections::HashMap;
 
 use leptos::prelude::*;
 use tradocraft_api_client::custom_fields::{
-    CustomFieldDefinition, CustomFieldEntity, CustomFieldKind,
+    CustomFieldDefinition, CustomFieldDefinitionInput, CustomFieldEntity, CustomFieldKind,
 };
+use tradocraft_api_client::{ApiError, Client};
 use uuid::Uuid;
 
 use super::import_columns::{
-    new_field_input, new_field_issue, options_from_text, propose_key, propose_kind, propose_label,
-    NewFieldIssue,
+    existing_definition, new_field_input, new_field_issue, options_from_text, propose_key,
+    propose_kind, propose_label, NewFieldIssue,
 };
 use super::spawn_api;
 use crate::components::modal::Modal;
@@ -30,6 +33,29 @@ pub(crate) struct NewFieldResult {
     pub column: String,
     pub definition: CustomFieldDefinition,
     pub date_format: Option<String>,
+    /// The key was taken (409) by a definition of the same kind, taken as made by an earlier
+    /// attempt whose answer was lost.
+    pub existed: bool,
+}
+
+/// Creates the definition; when the key is taken (409), the definitions are read again and one of
+/// that key and kind is taken as made by an earlier attempt (`true`). Else the error stands.
+async fn create_or_find(
+    c: Client,
+    input: CustomFieldDefinitionInput,
+) -> Result<(CustomFieldDefinition, bool), ApiError> {
+    match c.create_custom_field_definition(&input).await {
+        Ok(d) => Ok((d, false)),
+        Err(err) if err.status() == Some(409) => {
+            match c.list_custom_field_definitions(Some(input.entity)).await {
+                Ok(list) => existing_definition(&list, &input)
+                    .map(|d| (d, true))
+                    .ok_or(err),
+                Err(_) => Err(err),
+            }
+        }
+        Err(err) => Err(err),
+    }
 }
 
 /// Gives the focus to the element with `id` once the view has caught up.
@@ -294,7 +320,8 @@ fn DraftFields(
 }
 
 /// Creates an additional field for one file column that has no field. `on_created` gets the
-/// definition; `on_close` is called after it and for Cancel.
+/// definition (and says whether the column was paired with it); `on_close` is called for Cancel
+/// and every other way to close, but not while the definition is being created.
 #[component]
 pub(crate) fn NewFieldDialog(
     ctx: AppContext,
@@ -307,7 +334,7 @@ pub(crate) fn NewFieldDialog(
     taken: Vec<String>,
     /// The language the label is given in.
     lang: String,
-    on_created: Callback<NewFieldResult>,
+    on_created: Callback<NewFieldResult, bool>,
     on_close: Callback<()>,
 ) -> impl IntoView {
     let draft = Draft::new(index, column.clone(), propose_key(&column, &taken));
@@ -334,18 +361,22 @@ pub(crate) fn NewFieldDialog(
         let input = lang.with_value(|l| draft.input(entity, l));
         spawn_api(
             ctx,
-            move |c| async move { c.create_custom_field_definition(&input).await },
+            move |c| create_or_find(c, input),
             move |res| {
+                // Only when the whole page is gone: the dialog cannot be closed while busy.
                 if busy.try_get_untracked().is_none() {
                     return;
                 }
                 match res {
-                    Ok(definition) => on_created.run(NewFieldResult {
-                        index: draft.index,
-                        column: draft.column.get_value(),
-                        definition,
-                        date_format: draft.sent_date_format(),
-                    }),
+                    Ok((definition, existed)) => {
+                        on_created.run(NewFieldResult {
+                            index: draft.index,
+                            column: draft.column.get_value(),
+                            definition,
+                            date_format: draft.sent_date_format(),
+                            existed,
+                        });
+                    }
                     Err(err) => {
                         busy.set(false);
                         error.set(Some(err.user_message()));
@@ -372,8 +403,14 @@ pub(crate) fn NewFieldDialog(
         "{} {column}",
         tr("imports.new_field.for", "New additional field for")
     );
+    // The header button, the backdrop and Escape: not while the definition is being created.
+    let dismiss = Callback::new(move |()| {
+        if !busy.get_untracked() {
+            on_close.run(());
+        }
+    });
     view! {
-        <Modal open=Signal::derive(|| true) title=title on_close=on_close
+        <Modal open=Signal::derive(|| true) title=title on_close=dismiss
             target="admin-import-new-field" footer=footer>
             <DraftFields draft prefix="admin-import-new-field".to_string() issue
                 disabled=Signal::derive(move || busy.get()) autofocus=true />
@@ -393,9 +430,33 @@ struct Batch {
     lang: StoredValue<String>,
     taken: RwSignal<Vec<String>>,
     /// Per row: Ok (created) or why it failed.
-    outcome: RwSignal<HashMap<usize, Result<(), String>>>,
+    outcome: RwSignal<HashMap<usize, Result<RowDone, String>>>,
     busy: RwSignal<bool>,
-    on_created: Callback<NewFieldResult>,
+    on_created: Callback<NewFieldResult, bool>,
+}
+
+/// A row whose definition is there: it was created, or (`existed`) made by an earlier attempt;
+/// `paired` when the wizard chose it for the column.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct RowDone {
+    existed: bool,
+    paired: bool,
+}
+
+impl RowDone {
+    fn text(self) -> String {
+        match self {
+            RowDone { paired: false, .. } => tr(
+                "imports.new_field.row_not_paired",
+                "The field is there, but it was not chosen for the column: choose it in its list.",
+            ),
+            RowDone { existed: true, .. } => tr(
+                "imports.new_field.row_existed",
+                "The field already existed and was chosen for the column.",
+            ),
+            _ => tr("imports.new_field.row_created", "Created"),
+        }
+    }
 }
 
 impl Batch {
@@ -413,23 +474,24 @@ impl Batch {
         };
         spawn_api(
             self.ctx,
-            move |c| async move { c.create_custom_field_definition(&input).await },
+            move |c| create_or_find(c, input),
             move |res| {
-                // The dialog is gone.
+                // Only when the whole page is gone: the dialog cannot be closed while busy.
                 if self.busy.try_get_untracked().is_none() {
                     return;
                 }
                 match res {
-                    Ok(definition) => {
+                    Ok((definition, existed)) => {
                         self.taken.update(|t| t.push(definition.key.clone()));
-                        self.on_created.run(NewFieldResult {
+                        let paired = self.on_created.run(NewFieldResult {
                             index: d.index,
                             column: d.column.get_value(),
                             definition,
                             date_format: d.sent_date_format(),
+                            existed,
                         });
                         self.outcome.update(|o| {
-                            o.insert(row, Ok(()));
+                            o.insert(row, Ok(RowDone { existed, paired }));
                         });
                     }
                     Err(err) => self.outcome.update(|o| {
@@ -455,7 +517,7 @@ pub(crate) fn NewFieldsDialog(
     entity: CustomFieldEntity,
     taken: Vec<String>,
     lang: String,
-    on_created: Callback<NewFieldResult>,
+    on_created: Callback<NewFieldResult, bool>,
     on_close: Callback<()>,
 ) -> impl IntoView {
     // The keys are unique among the rows too.
@@ -474,10 +536,10 @@ pub(crate) fn NewFieldsDialog(
     let sheet = StoredValue::new(sheet);
     let checked = RwSignal::new(Vec::<usize>::new());
     // Per row: Ok (created) or why it failed.
-    let outcome = RwSignal::new(HashMap::<usize, Result<(), String>>::new());
+    let outcome = RwSignal::new(HashMap::<usize, Result<RowDone, String>>::new());
     let busy = RwSignal::new(false);
     let tried = RwSignal::new(false);
-    let done = move |r: usize| outcome.with(|o| matches!(o.get(&r), Some(Ok(()))));
+    let done = move |r: usize| outcome.with(|o| matches!(o.get(&r), Some(Ok(_))));
     let pending = move || {
         let mut rows: Vec<usize> = checked.get().into_iter().filter(|r| !done(*r)).collect();
         rows.sort_unstable();
@@ -550,10 +612,16 @@ pub(crate) fn NewFieldsDialog(
         }
     });
     let empty = drafts.with_value(Vec::is_empty);
+    // The header button, the backdrop and Escape: not while the fields are being created.
+    let dismiss = Callback::new(move |()| {
+        if !busy.get_untracked() {
+            on_close.run(());
+        }
+    });
     view! {
         <Modal open=Signal::derive(|| true)
             title=tr("imports.new_field.bulk_title", "New additional fields for unpaired columns")
-            on_close=on_close target="admin-import-new-fields" footer=footer>
+            on_close=dismiss target="admin-import-new-fields" footer=footer>
             {if empty {
                 view! { <p>{tr("imports.new_field.bulk_none", "Every column has a field.")}</p> }.into_any()
             } else {
@@ -580,7 +648,7 @@ pub(crate) fn NewFieldsDialog(
                                     <span role="status" data-target=format!("admin-import-new-fields-outcome-{r}")>
                                         {move || outcome.with(|o| match o.get(&r) {
                                             None => String::new(),
-                                            Some(Ok(())) => tr("imports.new_field.row_created", "Created"),
+                                            Some(Ok(done)) => done.text(),
                                             Some(Err(e)) => format!("{} {e}", tr("imports.new_field.row_failed", "Failed:")),
                                         })}
                                     </span>

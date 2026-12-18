@@ -4,7 +4,8 @@
 //! additional field (ADR 0118) created from a column without a field is proposed to be.
 
 use tradocraft_api_client::custom_fields::{
-    ChoiceOption, CustomFieldDefinitionInput, CustomFieldEntity, CustomFieldKind,
+    ChoiceOption, CustomFieldDefinition, CustomFieldDefinitionInput, CustomFieldEntity,
+    CustomFieldKind,
 };
 use tradocraft_api_client::imports::{ColumnValue, ImportColumn, ImportDescription};
 
@@ -71,23 +72,35 @@ pub(crate) fn family_members_named(column: &ImportColumn, header: &str) -> Vec<S
         .collect()
 }
 
-/// The member of a per-language family that a proposal by name may pair the file column `header`
-/// with: the member it is named exactly, or the one member it names by a part equal to the family
-/// prefix and exactly one language part. None when it names none or is ambiguous.
-pub(crate) fn family_auto_member(column: &ImportColumn, header: &str) -> Option<String> {
+/// The members of the per-language family `column` that the file column `header` claims for a
+/// proposal by name: the member it is named exactly, or the member of every language part when a
+/// run of its parts is the family prefix. A header that claims two members pairs with neither, but
+/// its claims still compete with every other header's.
+pub(crate) fn family_prefix_members(column: &ImportColumn, header: &str) -> Vec<String> {
     if !column.per_language {
-        return None;
+        return Vec::new();
     }
     if let Some(exact) = family_field(column, header) {
-        return Some(exact);
+        return vec![exact];
     }
     let parts = name_parts(header);
     let prefix = name_parts(&column.name);
     if !contains_run(&parts, &prefix) {
-        return None;
+        return Vec::new();
     }
-    match header_languages(&parts, &prefix).as_slice() {
-        [only] => Some(format!("{}_{only}", column.name)),
+    header_languages(&parts, &prefix)
+        .into_iter()
+        .map(|c| format!("{}_{c}", column.name))
+        .collect()
+}
+
+/// The member of a per-language family that a proposal by name may pair the file column `header`
+/// with: the member it is named exactly, or the one member it names by a part equal to the family
+/// prefix and exactly one language part. None when it names none or is ambiguous.
+#[cfg(test)]
+pub(crate) fn family_auto_member(column: &ImportColumn, header: &str) -> Option<String> {
+    match family_prefix_members(column, header).as_slice() {
+        [only] => Some(only.clone()),
         _ => None,
     }
 }
@@ -320,8 +333,8 @@ fn number(s: &str) -> bool {
 /// - every value is a `YYYY-MM-DD` date: date;
 /// - every value is a number: number;
 /// - every value is a date of one of the common patterns: date, with that pattern;
-/// - at most [`MAX_PROPOSED_CHOICES`] distinct values, fewer than the rows (values repeat):
-///   choice;
+/// - at most [`MAX_PROPOSED_CHOICES`] distinct values, fewer than the rows (values repeat), none
+///   of several lines: choice;
 /// - else text (also for a column without values).
 pub(crate) fn propose_kind(values: &[ColumnValue], truncated: bool) -> ProposedKind {
     let texts: Vec<&str> = values
@@ -367,6 +380,8 @@ pub(crate) fn propose_kind(values: &[ColumnValue], truncated: bool) -> ProposedK
         && distinct.len() <= MAX_PROPOSED_CHOICES
         && distinct.len() < rows
         && distinct.iter().all(|d| d.chars().count() <= MAX_LABEL)
+        // Options are typed one per line: a value of several lines would be split.
+        && !distinct.iter().any(|d| d.contains(['\n', '\r']))
     {
         return ProposedKind {
             options: distinct,
@@ -478,6 +493,21 @@ pub(crate) fn new_field_input(
         },
         ..CustomFieldDefinitionInput::default()
     }
+}
+
+/// After a create was refused because the key is taken (409): the definition among `list` (read
+/// again) with the key and kind of `input`, taken as made by an earlier attempt whose answer was
+/// lost (it made an active one). None when there is none, or it is inactive or of another entity or
+/// kind: then the conflict stands.
+pub(crate) fn existing_definition(
+    list: &[CustomFieldDefinition],
+    input: &CustomFieldDefinitionInput,
+) -> Option<CustomFieldDefinition> {
+    list.iter()
+        .find(|d| {
+            d.active && d.entity == input.entity && d.key == input.key && d.kind == input.kind
+        })
+        .cloned()
 }
 
 #[cfg(test)]
@@ -673,6 +703,11 @@ mod tests {
             CustomFieldKind::Text
         );
         assert_eq!(kind(&[]).kind, CustomFieldKind::Text);
+        // A value of several lines would be split into options: text instead.
+        assert_eq!(
+            kind(&[cv("red\nblue", 3), cv("green", 2)]).kind,
+            CustomFieldKind::Text
+        );
         assert!(!number("1.2.3") && !number("1,000.5") && !number("") && !number("."));
     }
 
@@ -704,6 +739,46 @@ mod tests {
             }
         }
         assert!(checked > 20, "{checked}");
+    }
+
+    #[test]
+    fn a_taken_key_of_the_same_kind_is_the_definition_already_made() {
+        let input = new_field_input(
+            CustomFieldEntity::Product,
+            "legacy_colour",
+            "Legacy colour",
+            "en",
+            CustomFieldKind::Text,
+            &[],
+        );
+        let def = |key: &str, kind: CustomFieldKind| CustomFieldDefinition {
+            id: uuid::Uuid::nil(),
+            entity: CustomFieldEntity::Product,
+            key: key.to_string(),
+            labels: Default::default(),
+            kind,
+            options: Vec::new(),
+            sort_order: 0,
+            active: true,
+        };
+        let list = [
+            def("other", CustomFieldKind::Text),
+            def("legacy_colour", CustomFieldKind::Text),
+        ];
+        assert_eq!(
+            existing_definition(&list, &input).map(|d| d.key),
+            Some("legacy_colour".to_string())
+        );
+        // Another kind: the conflict stands.
+        assert!(
+            existing_definition(&[def("legacy_colour", CustomFieldKind::Number)], &input).is_none()
+        );
+        assert!(existing_definition(&list[..1], &input).is_none());
+        let inactive = CustomFieldDefinition {
+            active: false,
+            ..def("legacy_colour", CustomFieldKind::Text)
+        };
+        assert!(existing_definition(&[inactive], &input).is_none());
     }
 
     #[test]

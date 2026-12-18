@@ -17,7 +17,7 @@ use tradocraft_api_client::imports::{
 };
 use uuid::Uuid;
 
-use super::import_columns::{family_auto_member, field_options, field_suggestions};
+use super::import_columns::{family_prefix_members, field_options, field_suggestions};
 use super::import_new_fields::{focus_by_id, NewFieldDialog, NewFieldResult, NewFieldsDialog};
 use super::import_transforms::{ColumnTransform, TransformDialog};
 use super::{
@@ -220,7 +220,7 @@ pub(crate) fn unknown_custom_in_mapping(
 
 /// File columns paired with the field of the same name; a repeated header name is paired once.
 /// A column left unpaired then takes the member of a per-language family it names by its parts
-/// ([`family_auto_member`]), when it names exactly one and no other column is paired with, or
+/// ([`family_prefix_members`]), when it names exactly one and no other column is paired with, or
 /// names, that member.
 pub(crate) fn same_name_fields(
     header: &[String],
@@ -258,28 +258,26 @@ pub(crate) fn same_name_fields(
             Some(field)
         })
         .collect();
-    // Members named by parts: only one per column, claimed by one column, and not taken.
-    let loose: Vec<Option<String>> = header
+    // Members named by parts. Every unpaired column's claims count, also those of a column that
+    // names two members; a column is paired only when it names one member, no other column names
+    // it, and no column is paired with it.
+    let claimed: Vec<Vec<String>> = header
         .iter()
         .zip(&named)
         .map(|(h, named)| {
             if named.is_some() {
-                return None;
+                return Vec::new();
             }
-            let members: Vec<String> = entity
+            entity
                 .columns
                 .iter()
-                .filter_map(|c| family_auto_member(c, h))
-                .collect();
-            match members.as_slice() {
-                [only] => Some(only.clone()),
-                _ => None,
-            }
+                .flat_map(|c| family_prefix_members(c, h))
+                .collect()
         })
         .collect();
-    for (i, member) in loose.iter().enumerate() {
-        if let Some(m) = member
-            && loose.iter().flatten().filter(|o| *o == m).count() == 1
+    for (i, members) in claimed.iter().enumerate() {
+        if let [m] = members.as_slice()
+            && claimed.iter().filter(|o| o.contains(m)).count() == 1
             && !used.contains(m)
         {
             fields[i] = Some(m.clone());
@@ -1348,14 +1346,15 @@ impl Wizard {
     /// A definition created from file column `index` (ADR 0118): it joins the fields of the
     /// entity without reloading the definitions (what was edited stays), and the column takes its
     /// field, with the date pattern its values are written in when they are not `YYYY-MM-DD`.
-    /// Nothing happens to the columns when another entity or file was chosen meanwhile.
-    fn add_custom_field(self, entity: &str, created: NewFieldResult) {
+    /// Nothing happens to the columns when another entity or file was chosen meanwhile. Whether
+    /// the column was paired with the field.
+    fn add_custom_field(self, entity: &str, created: NewFieldResult) -> bool {
         if self
             .entity
             .with_untracked(|e| e.as_ref().map(|e| e.key.as_str() != entity))
             .unwrap_or(true)
         {
-            return;
+            return false;
         }
         let def = created.definition;
         let lang = self
@@ -1368,7 +1367,7 @@ impl Wizard {
             }
         });
         if !def.active {
-            return;
+            return false;
         }
         self.custom_labels.update(|labels| {
             for label in custom_field_labels(std::slice::from_ref(&def), &lang) {
@@ -1388,12 +1387,13 @@ impl Wizard {
                 .fields
                 .with_untracked(|f| f.get(created.index).is_some_and(Option::is_none));
         if !still_free {
-            return;
+            return false;
         }
         self.set_field(created.index, Some(field));
         if let Some(pattern) = created.date_format {
             self.set_transform(created.index, Some(ColumnTransform::Date(pattern)));
         }
+        true
     }
 
     /// Chooses the field of a file column. The change to its values stays with the file column
@@ -2422,7 +2422,7 @@ fn new_field_dialog(
     let sheet = w.sheet.get_untracked();
     let entity_key = StoredValue::new(entity_key);
     let on_created = Callback::new(move |created: NewFieldResult| {
-        entity_key.with_value(|k| w.add_custom_field(k, created));
+        entity_key.with_value(|k| w.add_custom_field(k, created))
     });
     Some(match index {
         Some(index) => {
@@ -2432,20 +2432,32 @@ fn new_field_dialog(
                 focus_by_id(format!("admin-import-new-field-{index}"));
             });
             let created = Callback::new(move |r: NewFieldResult| {
-                let message = format!(
-                    "{} {} ({})",
-                    crate::i18n::tr(
-                        "imports.new_field.created",
-                        "Additional field created and chosen for the column:"
+                let (column, key, existed) =
+                    (r.column.clone(), r.definition.key.clone(), r.existed);
+                let paired = on_created.run(r);
+                let what = match (paired, existed) {
+                    (false, _) => crate::i18n::tr(
+                        "imports.new_field.not_paired",
+                        "The additional field is there, but the column was not paired with it; choose it in the column's list:",
                     ),
-                    r.column,
-                    r.definition.key
-                );
-                on_created.run(r);
-                w.fb.ok(message);
+                    (true, true) => crate::i18n::tr(
+                        "imports.new_field.existed",
+                        "The additional field already existed and was chosen for the column:",
+                    ),
+                    (true, false) => crate::i18n::tr(
+                        "imports.new_field.created",
+                        "Additional field created and chosen for the column:",
+                    ),
+                };
+                w.fb.ok(format!("{what} {column} ({key})"));
                 single.set(None);
                 // The button is gone with the pairing: the field's dropdown takes the focus.
-                focus_by_id(format!("admin-import-field-{index}"));
+                focus_by_id(if paired {
+                    format!("admin-import-field-{index}")
+                } else {
+                    format!("admin-import-new-field-{index}")
+                });
+                paired
             });
             view! {
                 <NewFieldDialog ctx=w.ctx index column file_id sheet entity=custom taken lang
@@ -3883,6 +3895,17 @@ mod tests {
             "ITEM_NAME_EN_NEW".to_string(),
         ];
         assert_eq!(same_name_fields(&twice, &e), [None, None]);
+        // A column that names two members still competes for each of them.
+        let competing = [
+            "ITEM_NAME_EN_OLD".to_string(),
+            "item_name_en_fr".to_string(),
+        ];
+        assert_eq!(same_name_fields(&competing, &e), [None, None]);
+        let other = [
+            "ITEM_NAME_EN_OLD".to_string(),
+            "item_name_fr_de".to_string(),
+        ];
+        assert_eq!(same_name_fields(&other, &e), [Some("name_en".into()), None]);
         let exact = ["name_en".to_string(), "ITEM_NAME_EN_OLD".to_string()];
         assert_eq!(same_name_fields(&exact, &e), [Some("name_en".into()), None]);
         let header = [
