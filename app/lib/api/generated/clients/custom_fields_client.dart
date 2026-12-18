@@ -19,7 +19,8 @@ abstract class CustomFieldsClient {
 
   /// The definitions of the company, retired ones included (a record keeps showing a retired.
   /// field's stored value). Needs the read permission of the entity: `customers.read` (customers,.
-  /// contacts), `purchasing.read` (suppliers) or `products.read` (products).
+  /// contacts), `purchasing.read` (suppliers) or `products.read` (products); `custom_fields.admin`.
+  /// is enough for every entity, so an administrator can list what they administer.
   ///
   /// [entity] - Only the definitions of this entity; without it, those of every entity the caller may.
   /// read.

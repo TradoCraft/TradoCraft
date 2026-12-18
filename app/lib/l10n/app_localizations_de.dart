@@ -13334,8 +13334,24 @@ class AppLocalizationsDe extends AppLocalizations {
   String get cfClear => 'Leeren';
 
   @override
+  String get cfReload => 'Neu laden';
+
+  @override
+  String get cfUnsavedTitle => 'Nicht gespeicherte Zusatzfelder';
+
+  @override
+  String get cfUnsavedBody =>
+      'Die Zusatzfelder enthalten Änderungen, die nicht gespeichert sind. Gehen Sie zurück, um sie mit \"Zusatzfelder speichern\" zu speichern, oder verwerfen Sie sie.';
+
+  @override
+  String get cfGoBack => 'Zurück';
+
+  @override
+  String get cfDiscard => 'Verwerfen';
+
+  @override
   String impCustomMissing(String fields) {
-    return 'Die gespeicherte Zuordnung verwendet Zusatzfelder, die nicht mehr existieren oder inaktiv sind: $fields. Diese Spalten sind auf Ignorieren gesetzt.';
+    return 'Die gespeicherte Zuordnung verwendet Zusatzfelder, die nicht mehr existieren oder inaktiv sind: $fields. Diese zugeordneten Spalten werden ignoriert, und feste Werte für inaktive Felder werden nicht importiert.';
   }
 
   @override

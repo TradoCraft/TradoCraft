@@ -1043,6 +1043,15 @@ pub fn SuppliersPage() -> impl IntoView {
 
                     {move || active_tab_id.get().map(move |current_tab_id| {
                         let tab_id_sv = StoredValue::new(current_tab_id.clone());
+                        // Memoized so keystrokes in the form (which update `open_tabs`) do not rebuild
+                        // the section body and its additional fields.
+                        let section_memo = Memo::new({
+                            let tid = current_tab_id.clone();
+                            move |_| {
+                                read_supplier_tab(&open_tabs, &tid, |t| t.section)
+                                    .unwrap_or(DrawerSection::Details)
+                            }
+                        });
 
                         let on_submit = move |ev: SubmitEvent| {
                             ev.prevent_default();
@@ -1492,9 +1501,7 @@ pub fn SuppliersPage() -> impl IntoView {
                                 </div>
 
                                 {move || {
-                                    let section = tab_id_sv
-                                        .with_value(|tid| read_supplier_tab(&open_tabs, tid, |t| t.section))
-                                        .unwrap_or(DrawerSection::Details);
+                                    let section = section_memo.get();
                                     let tid_for_fields = tab_id_sv.get_value();
                                     match section {
                                         DrawerSection::Details => view! {

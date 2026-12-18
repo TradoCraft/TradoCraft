@@ -4450,7 +4450,12 @@
   "cfInactiveLabel": "{label} (inactief)",
   "cfPickDate": "Kies een datum",
   "cfClear": "Wissen",
-  "impCustomMissing": "De opgeslagen mapping gebruikt extra velden die niet meer bestaan of inactief zijn: {fields}. Die kolommen staan op Negeren.",
+  "cfReload": "Opnieuw laden",
+  "cfUnsavedTitle": "Niet-opgeslagen extra velden",
+  "cfUnsavedBody": "De extra velden hebben wijzigingen die niet zijn opgeslagen. Ga terug om ze op te slaan met \"Extra velden opslaan\", of gooi ze weg.",
+  "cfGoBack": "Terug",
+  "cfDiscard": "Weggooien",
+  "impCustomMissing": "De opgeslagen mapping gebruikt extra velden die niet meer bestaan of inactief zijn: {fields}. Die gekoppelde kolommen worden genegeerd en vaste waarden voor inactieve velden worden niet meegenomen in de import.",
   "impCustomUnknown": "Onbekend extra veld: {fields}. Kies een ander veld of Negeren.",
   "impCustomLoadFailed": "De extra velden konden niet worden geladen en kunnen dus niet worden gekoppeld: {error}"
 }

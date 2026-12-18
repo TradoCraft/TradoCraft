@@ -13296,8 +13296,24 @@ class AppLocalizationsEs extends AppLocalizations {
   String get cfClear => 'Borrar';
 
   @override
+  String get cfReload => 'Recargar';
+
+  @override
+  String get cfUnsavedTitle => 'Campos adicionales sin guardar';
+
+  @override
+  String get cfUnsavedBody =>
+      'Los campos adicionales tienen cambios sin guardar. Vuelva atrás para guardarlos con \"Guardar campos adicionales\", o descártelos.';
+
+  @override
+  String get cfGoBack => 'Volver';
+
+  @override
+  String get cfDiscard => 'Descartar';
+
+  @override
   String impCustomMissing(String fields) {
-    return 'La asignación guardada usa campos adicionales que ya no existen o están inactivos: $fields. Esas columnas se han puesto en Ignorar.';
+    return 'La asignación guardada usa campos adicionales que ya no existen o están inactivos: $fields. Esas columnas asignadas se ignoran y los valores fijos de los campos inactivos se omiten en la importación.';
   }
 
   @override

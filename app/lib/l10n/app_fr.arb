@@ -4450,7 +4450,12 @@
   "cfInactiveLabel": "{label} (inactif)",
   "cfPickDate": "Choisir une date",
   "cfClear": "Effacer",
-  "impCustomMissing": "Le mappage enregistré utilise des champs supplémentaires qui n'existent plus ou sont inactifs : {fields}. Ces colonnes sont réglées sur Ignorer.",
+  "cfReload": "Recharger",
+  "cfUnsavedTitle": "Champs supplémentaires non enregistrés",
+  "cfUnsavedBody": "Les champs supplémentaires contiennent des modifications non enregistrées. Revenez en arrière pour les enregistrer avec \"Enregistrer les champs supplémentaires\", ou abandonnez-les.",
+  "cfGoBack": "Revenir",
+  "cfDiscard": "Abandonner",
+  "impCustomMissing": "Le mappage enregistré utilise des champs supplémentaires qui n'existent plus ou sont inactifs : {fields}. Ces colonnes associées sont ignorées et les valeurs fixes des champs inactifs sont exclues de l'import.",
   "impCustomUnknown": "Champ supplémentaire inconnu : {fields}. Choisissez un autre champ ou Ignorer.",
   "impCustomLoadFailed": "Les champs supplémentaires n'ont pas pu être chargés et ne peuvent donc pas être associés : {error}"
 }

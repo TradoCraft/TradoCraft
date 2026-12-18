@@ -3,6 +3,7 @@
 /// fields and optional tabs.
 library;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/workspace.dart' show TabScope;
@@ -35,6 +36,7 @@ class RecordFormView<T extends Object> extends StatefulWidget {
     this.tabs = const [],
     this.onReload,
     this.reportDirty = true,
+    this.moreDirty,
     this.maxSheetWidth,
     this.scrollController,
     this.beforeSheet = const [],
@@ -68,6 +70,10 @@ class RecordFormView<T extends Object> extends StatefulWidget {
 
   /// Reports unsaved edits to the enclosing workspace tab (ADR 0041).
   final bool reportDirty;
+
+  /// Unsaved edits the controller does not hold (an additional-fields draft with its own Save):
+  /// the tab is dirty while either is, so saving one does not hide the other.
+  final ValueListenable<bool>? moreDirty;
 
   /// Caps the sheet width (a short form); null fills the page.
   final double? maxSheetWidth;
@@ -103,6 +109,7 @@ class _RecordFormViewState<T extends Object> extends State<RecordFormView<T>>
   void initState() {
     super.initState();
     widget.controller.addListener(_onController);
+    widget.moreDirty?.addListener(_onController);
     _syncTabs();
   }
 
@@ -112,6 +119,10 @@ class _RecordFormViewState<T extends Object> extends State<RecordFormView<T>>
     if (old.controller != widget.controller) {
       old.controller.removeListener(_onController);
       widget.controller.addListener(_onController);
+    }
+    if (old.moreDirty != widget.moreDirty) {
+      old.moreDirty?.removeListener(_onController);
+      widget.moreDirty?.addListener(_onController);
     }
     _syncTabs();
   }
@@ -131,7 +142,8 @@ class _RecordFormViewState<T extends Object> extends State<RecordFormView<T>>
 
   void _onController() {
     if (!mounted) return;
-    final dirty = widget.controller.dirty;
+    final dirty =
+        widget.controller.dirty || (widget.moreDirty?.value ?? false);
     if (widget.reportDirty && _reportedDirty != dirty) {
       _reportedDirty = dirty;
       TabScope.reportDirty(context, dirty);
@@ -142,6 +154,7 @@ class _RecordFormViewState<T extends Object> extends State<RecordFormView<T>>
   @override
   void dispose() {
     widget.controller.removeListener(_onController);
+    widget.moreDirty?.removeListener(_onController);
     _tabs?.dispose();
     super.dispose();
   }

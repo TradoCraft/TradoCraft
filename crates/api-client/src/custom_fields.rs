@@ -94,7 +94,7 @@ pub struct CustomFieldDefinition {
 }
 
 /// Create/replace body of a definition (OpenAPI schema `CustomFieldDefinitionInput`).
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CustomFieldDefinitionInput {
     pub entity: CustomFieldEntity,
     pub key: String,
@@ -113,6 +113,21 @@ fn default_true() -> bool {
     true
 }
 
+/// Like the server: a definition is active unless said otherwise.
+impl Default for CustomFieldDefinitionInput {
+    fn default() -> Self {
+        Self {
+            entity: CustomFieldEntity::default(),
+            key: String::new(),
+            labels: BTreeMap::new(),
+            kind: CustomFieldKind::default(),
+            options: Vec::new(),
+            sort_order: 0,
+            active: true,
+        }
+    }
+}
+
 /// The custom values of a record (OpenAPI schema `CustomFieldValues`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CustomFieldValues {
@@ -121,7 +136,8 @@ pub struct CustomFieldValues {
     /// `{key: value}`: text, date and choice as strings, number as a decimal string, boolean as
     /// a boolean.
     pub values: serde_json::Value,
-    /// 0 while the record has no values; send it back as `expected_version`.
+    /// 0 means the record has no stored row, which is not the same as empty `values`: send the
+    /// version back as `expected_version` even when `values` is empty.
     pub version: i64,
 }
 
@@ -130,6 +146,8 @@ pub struct CustomFieldValues {
 pub struct CustomFieldValuesInput {
     /// The keys to change; null or an empty string clears a key.
     pub values: serde_json::Value,
+    /// The `version` of the values as read, echoed back (0 for a record with no stored row, also
+    /// when `values` came back empty); a different one is refused with `record_changed`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expected_version: Option<i64>,
 }
@@ -218,6 +236,21 @@ mod tests {
         for k in CustomFieldKind::ALL {
             assert_eq!(serde_json::to_value(k).unwrap(), k.as_str());
         }
+    }
+
+    #[test]
+    fn a_default_input_is_active_like_the_server_default() {
+        assert!(CustomFieldDefinitionInput::default().active);
+        let off = CustomFieldDefinitionInput {
+            active: false,
+            ..Default::default()
+        };
+        assert!(!off.active);
+        let parsed: CustomFieldDefinitionInput = serde_json::from_str(
+            r#"{"entity":"product","key":"k","labels":{},"kind":"text","active":false}"#,
+        )
+        .unwrap();
+        assert!(!parsed.active);
     }
 
     #[test]

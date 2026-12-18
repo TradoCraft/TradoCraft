@@ -13318,8 +13318,24 @@ class AppLocalizationsFr extends AppLocalizations {
   String get cfClear => 'Effacer';
 
   @override
+  String get cfReload => 'Recharger';
+
+  @override
+  String get cfUnsavedTitle => 'Champs supplémentaires non enregistrés';
+
+  @override
+  String get cfUnsavedBody =>
+      'Les champs supplémentaires contiennent des modifications non enregistrées. Revenez en arrière pour les enregistrer avec \"Enregistrer les champs supplémentaires\", ou abandonnez-les.';
+
+  @override
+  String get cfGoBack => 'Revenir';
+
+  @override
+  String get cfDiscard => 'Abandonner';
+
+  @override
   String impCustomMissing(String fields) {
-    return 'Le mappage enregistré utilise des champs supplémentaires qui n\'existent plus ou sont inactifs : $fields. Ces colonnes sont réglées sur Ignorer.';
+    return 'Le mappage enregistré utilise des champs supplémentaires qui n\'existent plus ou sont inactifs : $fields. Ces colonnes associées sont ignorées et les valeurs fixes des champs inactifs sont exclues de l\'import.';
   }
 
   @override

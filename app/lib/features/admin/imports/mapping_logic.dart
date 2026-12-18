@@ -97,9 +97,12 @@ bool isEntityField(
   ImportDescription entity,
   String field, {
   List<CustomFieldDefinition> custom = const [],
+  bool keepUnknownCustom = false,
 }) =>
     reservedFields(entity).contains(field) ||
     customFieldNames(custom).contains(field) ||
+    // The definitions could not be loaded: a saved additional field cannot be judged, so it stays.
+    (keepUnknownCustom && isCustomFieldName(field)) ||
     keyedMembers(entity).containsKey(field) ||
     entity.columns.any(
       (c) =>
@@ -207,11 +210,17 @@ Map<String, String> fixedFromMapping(
   ImportDescription entity,
   ImportMapping m, {
   List<CustomFieldDefinition> custom = const [],
+  bool keepUnknownCustom = false,
 }) => {
   for (final p in m.columns)
     if (p.column == null &&
         p.value != null &&
-        isEntityField(entity, p.field, custom: custom))
+        isEntityField(
+          entity,
+          p.field,
+          custom: custom,
+          keepUnknownCustom: keepUnknownCustom,
+        ))
       p.field: p.value!,
 };
 
@@ -289,6 +298,7 @@ MappingProposal proposeMapping({
   required ImportDescription entity,
   required List<ImportMapping> saved,
   List<CustomFieldDefinition> custom = const [],
+  bool keepUnknownCustom = false,
 }) {
   final m = bestSavedMapping(header, saved);
   if (m == null) {
@@ -298,7 +308,13 @@ MappingProposal proposeMapping({
     );
   }
   return MappingProposal(
-    fieldsFromMapping(header, entity, m, custom: custom),
+    fieldsFromMapping(
+      header,
+      entity,
+      m,
+      custom: custom,
+      keepUnknownCustom: keepUnknownCustom,
+    ),
     m,
   );
 }
@@ -310,11 +326,18 @@ List<String?> fieldsFromMapping(
   ImportDescription entity,
   ImportMapping m, {
   List<CustomFieldDefinition> custom = const [],
+  bool keepUnknownCustom = false,
 }) {
   final byColumn = <String, String>{};
   for (final p in m.columns) {
     final column = p.column;
-    if (column != null && isEntityField(entity, p.field, custom: custom)) {
+    if (column != null &&
+        isEntityField(
+          entity,
+          p.field,
+          custom: custom,
+          keepUnknownCustom: keepUnknownCustom,
+        )) {
       byColumn.putIfAbsent(normalizeName(column), () => p.field);
     }
   }
@@ -377,6 +400,7 @@ MappingCheck checkMapping(
   ImportDescription entity, {
   Map<String, String> fixed = const {},
   List<CustomFieldDefinition> custom = const [],
+  bool customKnown = true,
 }) {
   final seen = <String>{};
   final dup = <String>{};
@@ -409,7 +433,10 @@ MappingCheck checkMapping(
         seen.contains(externalIdField) && !seen.contains(externalSourceField),
     unknownCustom: [
       for (final f in seen)
-        if (isCustomFieldName(f) && !customFieldNames(custom).contains(f)) f,
+        if (customKnown &&
+            isCustomFieldName(f) &&
+            !customFieldNames(custom).contains(f))
+          f,
     ],
   );
 }

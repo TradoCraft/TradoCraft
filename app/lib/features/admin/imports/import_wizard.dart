@@ -64,6 +64,7 @@ class WizardState {
     this.savedError,
     this.custom = const [],
     this.customError,
+    this.customLoaded = false,
     this.droppedCustom = const [],
     this.fields = const [],
     this.fixed = const {},
@@ -95,6 +96,13 @@ class WizardState {
 
   /// Why [custom] could not be loaded.
   final Object? customError;
+
+  /// The definitions of the entity were loaded (the entity has some, or none to load).
+  final bool customLoaded;
+
+  /// The additional fields are known: loaded, or the entity has none. Until then a mapping
+  /// cannot be judged, and none may be checked or run (a run would silently omit the columns).
+  bool get customReady => entity?.customFields == null || customLoaded;
 
   /// Additional fields a saved mapping named that no longer exist or are inactive; they were set
   /// to Ignore and the person is told.
@@ -134,7 +142,13 @@ class WizardState {
       fields.length == preview!.columns.length;
 
   MappingCheck? get check => mappable
-      ? checkMapping(fields, entity!, fixed: fixed, custom: custom)
+      ? checkMapping(
+          fields,
+          entity!,
+          fixed: fixed,
+          custom: custom,
+          customKnown: customReady,
+        )
       : null;
 
   /// Conditions on a column the header does not have (kept from another sheet): a run would be
@@ -147,7 +161,8 @@ class WizardState {
     ];
   }
 
-  bool get mappingOk => mappable && !check!.blocked && staleFilters.isEmpty;
+  bool get mappingOk =>
+      mappable && customReady && !check!.blocked && staleFilters.isEmpty;
 
   List<ColumnPair>? get columns =>
       mappable ? columnsToSend(header, fields, fixed: fixed) : null;
@@ -189,6 +204,7 @@ class WizardState {
     Object? savedError = _keep,
     List<CustomFieldDefinition>? custom,
     Object? customError = _keep,
+    bool? customLoaded,
     List<String>? droppedCustom,
     List<String?>? fields,
     Map<String, String>? fixed,
@@ -218,6 +234,7 @@ class WizardState {
     savedError: identical(savedError, _keep) ? this.savedError : savedError,
     custom: custom ?? this.custom,
     customError: identical(customError, _keep) ? this.customError : customError,
+    customLoaded: customLoaded ?? this.customLoaded,
     droppedCustom: droppedCustom ?? this.droppedCustom,
     fields: fields ?? this.fields,
     fixed: fixed ?? this.fixed,
@@ -268,6 +285,9 @@ class ImportWizard extends Notifier<WizardState> {
   OnDuplicate _proposedOnDuplicate = OnDuplicate.error;
   // The way to match rows of the last proposal: another one was chosen by the person.
   String _proposedMatchOn = matchOnKey;
+  // The saved mapping the columns were last taken from (proposed or chosen); null when they were
+  // paired by name. A column such a mapping leaves out stays out: it is never paired by name.
+  ImportMapping? _mappingSource;
 
   ImportsClient get _api => ref.read(apiProvider).imports;
 
@@ -313,12 +333,14 @@ class ImportWizard extends Notifier<WizardState> {
     _entitySeq++;
     _proposedFields = null;
     _proposedFixed = const {};
+    _mappingSource = null;
     _resetProposedRules();
     state = WizardState(
       entity: state.entity,
       saved: state.saved,
       custom: state.custom,
       customError: state.customError,
+      customLoaded: state.customLoaded,
     );
   }
 
@@ -339,12 +361,14 @@ class ImportWizard extends Notifier<WizardState> {
     _previewSeq++;
     _proposedFields = null;
     _proposedFixed = const {};
+    _mappingSource = null;
     _resetProposedRules();
     state = WizardState(
       entity: state.entity,
       saved: state.saved,
       custom: state.custom,
       customError: state.customError,
+      customLoaded: state.customLoaded,
       uploading: true,
     );
     try {
@@ -386,6 +410,7 @@ class ImportWizard extends Notifier<WizardState> {
     _restartAll();
     _proposedFields = null;
     _proposedFixed = const {};
+    _mappingSource = null;
     _resetProposedRules();
     state = state.copyWith(
       entity: e,
@@ -393,6 +418,7 @@ class ImportWizard extends Notifier<WizardState> {
       savedError: null,
       custom: const [],
       customError: null,
+      customLoaded: false,
       droppedCustom: const [],
       fields: const [],
       fixed: const {},
@@ -405,9 +431,14 @@ class ImportWizard extends Notifier<WizardState> {
     );
     await Future.wait([refreshSaved(), loadCustomFields()]);
     // Another entity was chosen, or the screen left, while the mappings loaded; or the person
-    // already changed the columns: the proposal would overwrite that.
-    if (!ref.mounted || seq != _entitySeq || _edited) return;
-    _propose();
+    // already changed the columns: the proposal would overwrite that (only the additional
+    // fields are paired then).
+    if (!ref.mounted || seq != _entitySeq) return;
+    if (_edited) {
+      _proposeAfterCustom();
+    } else {
+      _propose();
+    }
   }
 
   Future<void> selectSheet(String sheet) async {
@@ -435,6 +466,15 @@ class ImportWizard extends Notifier<WizardState> {
     );
     try {
       final p = await _api.previewImportFile(id: file.id, sheet: state.sheet);
+      // The first proposal and the mapping controls wait for the definitions, so the additional
+      // fields can be paired; a failed load does not block (it is shown, and a run is refused).
+      // Another entity chosen meanwhile replaces the load: the wait moves on to the new one at
+      // once instead of waiting for the old one to settle.
+      Future<void>? waited;
+      while (_customLoad != null && waited != _customLoad) {
+        waited = _customLoad;
+        await Future.any([waited!, _customReplaced.future]);
+      }
       if (!ref.mounted || seq != _previewSeq) return;
       state = state.copyWith(preview: p, previewLoading: false);
       _propose();
@@ -445,13 +485,22 @@ class ImportWizard extends Notifier<WizardState> {
   }
 
   /// Loads the active additional fields of the chosen entity when it has some (its description
-  /// names the entity there); the mapping offers `cf_<key>` for each.
-  Future<void> loadCustomFields() async {
+  /// names the entity there); the mapping offers `cf_<key>` for each. A preview waiting for the
+  /// definitions waits for this load from now on.
+  Future<void> loadCustomFields() {
+    final replaced = _customReplaced;
+    _customReplaced = Completer<void>();
+    final load = _customLoad = _loadCustomFields();
+    replaced.complete();
+    return load;
+  }
+
+  Future<void> _loadCustomFields() async {
     final e = state.entity;
     final name = e?.customFields;
     if (e == null || name == null) return;
     final entity = CustomFieldEntity.fromJson(name);
-    state = state.copyWith(customError: null);
+    state = state.copyWith(customError: null, customLoaded: false);
     try {
       final list = await ref
           .read(apiProvider)
@@ -459,6 +508,7 @@ class ImportWizard extends Notifier<WizardState> {
           .listDefinitions(entity: entity);
       if (!ref.mounted || state.entity?.key != e.key) return;
       state = state.copyWith(
+        customLoaded: true,
         custom:
             [
               for (final d in list)
@@ -468,6 +518,8 @@ class ImportWizard extends Notifier<WizardState> {
               return c != 0 ? c : a.key.compareTo(b.key);
             }),
       );
+      // A retry after a failure: pair what the person has not touched.
+      if (state.fields.isNotEmpty) _proposeAfterCustom();
     } catch (err) {
       if (!ref.mounted || state.entity?.key != e.key) return;
       state = state.copyWith(custom: const [], customError: err);
@@ -488,6 +540,10 @@ class ImportWizard extends Notifier<WizardState> {
       state = state.copyWith(savedLoading: false, savedError: err);
     }
   }
+
+  Future<void>? _customLoad;
+  // Completes when [_customLoad] is replaced by a newer load.
+  Completer<void> _customReplaced = Completer<void>();
 
   bool get _fixedEdited => !mapEquals(state.fixed, _proposedFixed);
 
@@ -511,6 +567,81 @@ class ImportWizard extends Notifier<WizardState> {
     return false;
   }
 
+  /// The definitions arrived after the person began to edit: what they changed stays, saved
+  /// additional fields that turn out to be gone are ignored (and the person is told), and, when
+  /// the columns were paired by name, the columns they did not touch that are named like an
+  /// additional field get paired. Without edits it is the whole proposal.
+  void _proposeAfterCustom() {
+    if (state.preview == null) return;
+    if (!_edited) {
+      _propose();
+      return;
+    }
+    final before = _proposedFields;
+    final current = state.fields;
+    final p = state.preview;
+    final e = state.entity;
+    if (before == null ||
+        e == null ||
+        p == null ||
+        current.length != before.length ||
+        current.length != p.columns.length) {
+      return;
+    }
+    // Saved additional fields were kept while they could not be judged; those that are no active
+    // definition are ignored now, as a proposal with the definitions known does.
+    final known = customFieldNames(state.custom).toSet();
+    bool gone(String? f) =>
+        f != null && isCustomFieldName(f) && !known.contains(f);
+    final dropped = <String>{};
+    final next = [...current];
+    final proposed = [...before];
+    for (var i = 0; i < next.length; i++) {
+      if (gone(next[i])) {
+        dropped.add(next[i]!);
+        next[i] = null;
+      }
+      if (gone(proposed[i])) proposed[i] = null;
+    }
+    final fixed = {...state.fixed};
+    for (final f in fixed.keys.where(gone).toList()) {
+      dropped.add(f);
+      fixed.remove(f);
+    }
+    _proposedFixed = {
+      for (final x in _proposedFixed.entries)
+        if (!gone(x.key)) x.key: x.value,
+    };
+    // A saved mapping's choice to leave a column out stays; only columns paired by name are
+    // completed by name.
+    final source = _mappingSource;
+    if (source == null) {
+      final named = sameNameFields(p.columns, e, custom: state.custom);
+      final used = {...next.nonNulls, ...fixed.keys};
+      for (var i = 0; i < next.length; i++) {
+        final f = named[i];
+        if (f == null || !isCustomFieldName(f)) continue;
+        // An untouched, unpaired column takes the additional field unless it is already used,
+        // by a column or by a fixed value.
+        if (current[i] == before[i] && next[i] == null && used.add(f)) {
+          next[i] = f;
+          proposed[i] = f;
+        }
+      }
+    }
+    _proposedFields = proposed;
+    state = state.copyWith(
+      fields: next,
+      fixed: fixed,
+      droppedCustom: [
+        ...{
+          if (source != null) ...droppedCustomFields(source, state.custom),
+          ...dropped,
+        },
+      ],
+    );
+  }
+
   /// The first proposal for the file and entity chosen.
   void _propose() {
     final e = state.entity;
@@ -521,15 +652,22 @@ class ImportWizard extends Notifier<WizardState> {
       entity: e,
       saved: state.saved,
       custom: state.custom,
+      keepUnknownCustom: !state.customReady,
     );
     _proposedFields = proposal.fields;
     final from = proposal.from;
+    _mappingSource = from;
     // Fixed values the person entered stay; only proposed ones are replaced.
     final keepFixed = _fixedEdited;
     if (!keepFixed) {
       _proposedFixed = from == null
           ? const {}
-          : fixedFromMapping(e, from, custom: state.custom);
+          : fixedFromMapping(
+              e,
+              from,
+              custom: state.custom,
+              keepUnknownCustom: !state.customReady,
+            );
     }
     // So do conditions and a duplicate rule the person chose.
     final keepRules = _rulesEdited;
@@ -555,7 +693,8 @@ class ImportWizard extends Notifier<WizardState> {
       onDuplicate: keepRules ? state.onDuplicate : _proposedOnDuplicate,
       matchOn: keepMatchOn ? state.matchOn : _proposedMatchOn,
       proposedFrom: from?.name,
-      droppedCustom: from == null
+      // Only a loaded list can say that a saved field is gone.
+      droppedCustom: from == null || !state.customReady
           ? const []
           : droppedCustomFields(from, state.custom),
     );
@@ -566,10 +705,24 @@ class ImportWizard extends Notifier<WizardState> {
     final e = state.entity;
     final p = state.preview;
     if (e == null || p == null) return;
+    _mappingSource = m;
     state = state.copyWith(
-      fields: fieldsFromMapping(p.columns, e, m, custom: state.custom),
-      fixed: fixedFromMapping(e, m, custom: state.custom),
-      droppedCustom: droppedCustomFields(m, state.custom),
+      fields: fieldsFromMapping(
+        p.columns,
+        e,
+        m,
+        custom: state.custom,
+        keepUnknownCustom: !state.customReady,
+      ),
+      fixed: fixedFromMapping(
+        e,
+        m,
+        custom: state.custom,
+        keepUnknownCustom: !state.customReady,
+      ),
+      droppedCustom: state.customReady
+          ? droppedCustomFields(m, state.custom)
+          : const [],
       filters: filtersFromMapping(m, p.columns),
       onDuplicate: onDuplicateFromMapping(m),
       matchOn: matchOnOf(m),

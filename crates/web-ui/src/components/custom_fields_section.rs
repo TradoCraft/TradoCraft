@@ -193,8 +193,16 @@ pub(crate) fn shows_anything(
         .any(|d| d.active || baseline.get(&d.key).is_some_and(|v| !v.is_empty()))
 }
 
+/// Whether a loaded snapshot belongs to the record now shown: only then may its version and
+/// baseline be used to save.
+pub(crate) fn snapshot_matches(loaded: Option<Uuid>, current: Option<Uuid>) -> bool {
+    matches!((loaded, current), (Some(a), Some(b)) if a == b)
+}
+
 #[derive(Clone, PartialEq)]
 struct Loaded {
+    /// The record the snapshot was loaded for.
+    record: Uuid,
     version: i64,
     baseline: BTreeMap<String, String>,
 }
@@ -211,6 +219,8 @@ pub fn CustomFieldsSection(
 ) -> impl IntoView {
     let ctx = expect_context::<AppContext>();
     let ent = entity.as_str();
+    // Only a real change of the record reloads the values, not every update of the caller's state.
+    let record_id = Memo::new(move |_| record_id.get());
     let defs = RwSignal::new(Option::<Vec<CustomFieldDefinition>>::None);
     let loaded = RwSignal::new(Option::<Loaded>::None);
     let drafts = RwSignal::new(BTreeMap::<String, String>::new());
@@ -219,6 +229,9 @@ pub fn CustomFieldsSection(
     let notice = RwSignal::new(Option::<String>::None);
     let saving = RwSignal::new(false);
     let reload = RwSignal::new(0_u64);
+    // The values of the record could not be loaded: the form stays hidden (no stale snapshot
+    // comes back) and a Retry loads them again.
+    let load_failed = RwSignal::new(false);
     let guard = RequestGuard::new();
     let can_write = Memo::new(move |_| {
         ctx.session.with(|s| {
@@ -245,8 +258,11 @@ pub fn CustomFieldsSection(
     // The values of the record, again after a save, a conflict or another record.
     Effect::new(move |_| {
         let _ = reload.get();
+        // A snapshot of another record is never kept while this one loads or fails to load.
+        loaded.set(None);
+        load_failed.set(false);
         let Some(id) = record_id.get() else {
-            loaded.set(None);
+            guard.bump();
             return;
         };
         let generation = guard.bump();
@@ -265,6 +281,7 @@ pub fn CustomFieldsSection(
                         set_alive(
                             loaded,
                             Some(Loaded {
+                                record: id,
                                 version: v.version,
                                 baseline,
                             }),
@@ -272,6 +289,7 @@ pub fn CustomFieldsSection(
                     }
                     Err(err) => {
                         set_alive(error, Some(err.user_message()));
+                        set_alive(load_failed, true);
                     }
                 }
             },
@@ -308,6 +326,9 @@ pub fn CustomFieldsSection(
         let (Some(id), Some(l)) = (record_id.get_untracked(), loaded.get_untracked()) else {
             return;
         };
+        if !snapshot_matches(Some(l.record), Some(id)) {
+            return;
+        }
         let changes = defs.with_untracked(|d| {
             let d = d.as_deref().unwrap_or(&[]);
             drafts.with_untracked(|dr| changed_values(d, &l.baseline, dr))
@@ -348,6 +369,7 @@ pub fn CustomFieldsSection(
                         let baseline = drafts_of(&v.values);
                         drafts.set(baseline.clone());
                         loaded.set(Some(Loaded {
+                            record: id,
                             version: v.version,
                             baseline,
                         }));
@@ -386,7 +408,24 @@ pub fn CustomFieldsSection(
                 })}
                 <Show
                     when=move || loaded.with(Option::is_some)
-                    fallback=move || view! { <p class="tc-label">{move || tr("custom_fields.loading", "Loading additional fields...")}</p> }
+                    fallback=move || if load_failed.get() {
+                        view! {
+                            <div class="tc-form-actions">
+                                <button type="button" class="tc-btn tc-btn-secondary" data-target="custom-fields-retry"
+                                    on:click=move |_| {
+                                        error.set(None);
+                                        notice.set(None);
+                                        reload.update(|n| *n += 1);
+                                    }>
+                                    {tr("custom_fields.retry", "Retry")}
+                                </button>
+                            </div>
+                        }
+                        .into_any()
+                    } else {
+                        view! { <p class="tc-label">{move || tr("custom_fields.loading", "Loading additional fields...")}</p> }
+                            .into_any()
+                    }
                 >
                     <form on:submit=on_save class="tc-stack-md" data-target="custom-fields-form">
                         <fieldset style="border: none; padding: 0; margin: 0; min-width: 0;" disabled=move || saving.get()>
@@ -574,6 +613,16 @@ mod tests {
             sort_order: 0,
             active,
         }
+    }
+
+    #[test]
+    fn snapshot_belongs_to_one_record_only() {
+        let a = Uuid::from_u128(1);
+        let b = Uuid::from_u128(2);
+        assert!(snapshot_matches(Some(a), Some(a)));
+        assert!(!snapshot_matches(Some(a), Some(b)));
+        assert!(!snapshot_matches(None, Some(a)));
+        assert!(!snapshot_matches(Some(a), None));
     }
 
     #[test]

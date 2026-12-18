@@ -126,6 +126,7 @@ pub const SOURCE: &[(&str, &str)] = &[
     ("custom_fields.open", "Open"),
     ("custom_fields.open_for", "Additional fields of"),
     ("custom_fields.retired", "inactive"),
+    ("custom_fields.retry", "Retry"),
     ("custom_fields.save", "Save additional fields"),
     ("custom_fields.saved", "Additional fields saved."),
     ("custom_fields.saving", "Saving..."),
@@ -167,13 +168,6 @@ pub fn tr(key: &str, english: &str) -> String {
             .unwrap_or_else(|| english.to_string()),
         None => english.to_string(),
     }
-}
-
-/// The interface language now chosen, read outside a view (a response handler).
-pub fn current_language() -> String {
-    use_context::<I18n>()
-        .map(|i| i.language.get_untracked())
-        .unwrap_or_else(|| "en".to_string())
 }
 
 /// Every key the web UI translates, with its English text.

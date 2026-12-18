@@ -15,8 +15,9 @@ class CustomFieldValuesInput {
   
   factory CustomFieldValuesInput.fromJson(Map<String, Object?> json) => _$CustomFieldValuesInputFromJson(json);
   
-  /// The `version` the client read; a save against an older one is refused (409.
-  /// `record_changed`). Without it the last write wins.
+  /// The `version` the client read, echoed back as it was returned (0 for a record with no.
+  /// stored row, also when `values` came back empty); a save against another one is refused.
+  /// (409 `record_changed`). Without it the last write wins.
   @JsonKey(includeIfNull: false,name: 'expected_version')
   final int? expectedVersion;
 

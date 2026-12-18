@@ -36,6 +36,8 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
   int _priceGeneration = 0;
   SupplierDraft? _draft;
   bool _loading = true;
+  // Whether the additional fields hold a draft that is not saved (the tab says so).
+  final _fieldsDirty = ValueNotifier<bool>(false);
 
   PurchasingClient get _api => ref.read(apiProvider).purchasing;
 
@@ -57,6 +59,7 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
   void dispose() {
     _form.removeListener(_onFormChanged);
     _form.dispose();
+    _fieldsDirty.dispose();
     _draft?.dispose();
     super.dispose();
   }
@@ -211,6 +214,7 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
     final busy = _form.busy || _loading;
     return RecordFormView<Supplier>(
       controller: _form,
+      moreDirty: _fieldsDirty,
       title: s.name,
       onReload: _load,
       titleExtras: [
@@ -259,6 +263,7 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
           CustomFieldsSection(
             entity: CustomFieldEntity.supplier,
             recordId: widget.id,
+            dirty: _fieldsDirty,
           ),
           const Divider(height: 32),
           Row(

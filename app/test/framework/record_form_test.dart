@@ -153,6 +153,46 @@ void main() {
       expect(dirty.value, isFalse);
     });
 
+    testWidgets('the tab stays dirty while either draft is unsaved', (t) async {
+      final c = _controller(const _Rec('1', 'A', 1));
+      final more = ValueNotifier(false);
+      final dirty = ValueNotifier(false);
+      await t.pumpWidget(
+        _app(
+          TabScope(
+            id: 1,
+            active: true,
+            dirty: dirty,
+            setTitle: (_) {},
+            child: RecordFormView<_Rec>(
+              controller: c,
+              title: 'A',
+              body: const Text('fields'),
+              moreDirty: more,
+            ),
+          ),
+        ),
+      );
+      more.value = true;
+      await t.pump();
+      expect(dirty.value, isTrue);
+      c.markDirty();
+      await t.pump();
+      // The record is saved; the other draft is not.
+      c.apply(const _Rec('1', 'A', 2));
+      await t.pump();
+      expect(dirty.value, isTrue);
+      c.markDirty();
+      await t.pump();
+      // The other draft is saved; the record is not.
+      more.value = false;
+      await t.pump();
+      expect(dirty.value, isTrue);
+      c.apply(const _Rec('1', 'A', 3));
+      await t.pump();
+      expect(dirty.value, isFalse);
+    });
+
     testWidgets('shows the live notice with reload and dismiss', (t) async {
       final c = _controller(const _Rec('1', 'A', 1));
       var reloads = 0;
