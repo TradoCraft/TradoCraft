@@ -2,7 +2,7 @@
 
 **Status:** Accepted (extends [ADR 0100](0100-import-translations-zone-prices-price-list-items.md),
 [ADR 0102](0102-import-row-filters-and-duplicate-keys.md) and
-[ADR 0103](0103-external-references.md))
+[ADR 0103](0103-import-external-references.md))
 
 **Context.** A file from another system uses that system's own codes and formats: a payment
 condition code instead of a number of days, a list name instead of a zone code, language names
@@ -40,8 +40,7 @@ creating a job). `ColumnPair` and the transform types refuse unknown keys, so a 
    permission), and both wizards suggest them.
 
 **Order of operations**, for the inline and the worker path alike and for dry runs: row
-conditions on the raw rows (ADR 0102) -> translate / date format while binding -> lookup (one
-non-locking query per lookup column, after the file is read) -> duplicate-key rule -> typed parsing and the entity's
+conditions on the raw rows (ADR 0102) -> translate / date format while binding -> lookup (initial resolution after binding, then identity and key checks under locks during planning) -> duplicate-key rule -> typed parsing and the entity's
 checks in the engine. Transformed values are what the entity, the duplicate
 rule and the keys see, so a looked-up field may be a key column (a prices file by the other
 system's product id), and two ids that name one record are duplicates.
@@ -49,6 +48,12 @@ system's product id), and two ids that name one record are duplicates.
 **Errors.** A row refused by a transform or a lookup is left out of the table and reported with the
 other row errors of the run (row, column = the file column of the mapping, message). As with every
 row error, a run with errors writes nothing.
+
+**Compatibility.** Jobs with transforms start their stored column array with the version marker
+`"transforms-v1"`. Legacy workers cannot decode that array, so they cannot write raw values.
+Upgrade workers first and drain transformed jobs before rollback. Exported packs with transforms
+use format version 2. Editors send `supports_transforms` to explicitly allow removing all rules.
+Job history and error downloads require read access to every lookup target.
 
 **Consequences.** Typical conversions need no spreadsheet editing. The translation list is
 bounded, so a very long code list should be imported as data instead. Conditions still compare

@@ -13492,7 +13492,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get impTrOtherwiseHelp =>
-      'Was mit einem Wert geschieht, der nicht in der Liste steht. Ein Fehler nennt die Spalte und den Wert.';
+      'Gilt für nicht leere Werte außerhalb der Liste. Leere Zellen bleiben ohne Standardwert leer.';
 
   @override
   String get impTrNoEntries => 'Fügen Sie mindestens einen Wert hinzu.';
@@ -13537,7 +13537,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get impDateTime => 'Werte können eine Uhrzeit enthalten';
 
   @override
-  String get impDateTimeHelp => 'Die Uhrzeit wird geprüft und weggelassen.';
+  String get impDateTimeHelp =>
+      'Uhrzeiten im Text werden geprüft und entfernt. Datumszellen mit Uhrzeit behalten ihre Uhrzeit.';
 
   @override
   String get impDatePreview => 'Vorschau';

@@ -23550,7 +23550,7 @@ abstract class AppLocalizations {
   /// No description provided for @impTrOtherwiseHelp.
   ///
   /// In en, this message translates to:
-  /// **'What happens to a value that is not in the list. An error names the column and the value.'**
+  /// **'Applies to unlisted nonblank values. Blank cells stay blank unless you set a default.'**
   String get impTrOtherwiseHelp;
 
   /// No description provided for @impTrNoEntries.
@@ -23622,7 +23622,7 @@ abstract class AppLocalizations {
   /// No description provided for @impDateTimeHelp.
   ///
   /// In en, this message translates to:
-  /// **'The time of day is checked and dropped.'**
+  /// **'Times in text are checked and dropped. Spreadsheet date-time cells keep their time.'**
   String get impDateTimeHelp;
 
   /// No description provided for @impDatePreview.

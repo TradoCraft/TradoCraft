@@ -13454,7 +13454,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get impTrOtherwiseHelp =>
-      'Qué ocurre con un valor que no está en la lista. Un error indica la columna y el valor.';
+      'Se aplica a valores no vacíos que faltan en la lista. Las celdas vacías siguen vacías salvo que se defina un valor predeterminado.';
 
   @override
   String get impTrNoEntries => 'Añada al menos un valor.';
@@ -13499,7 +13499,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get impDateTime => 'Los valores pueden incluir una hora';
 
   @override
-  String get impDateTimeHelp => 'La hora se comprueba y se descarta.';
+  String get impDateTimeHelp =>
+      'Se comprueba y descarta la hora del texto. Las celdas de fecha y hora de la hoja de cálculo conservan la hora.';
 
   @override
   String get impDatePreview => 'Vista previa';

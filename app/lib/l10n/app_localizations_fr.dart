@@ -13476,7 +13476,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get impTrOtherwiseHelp =>
-      'Ce qui arrive à une valeur absente de la liste. Une erreur indique la colonne et la valeur.';
+      'Ce choix concerne les valeurs non vides absentes de la liste. Une cellule vide garde sa valeur vide sauf si une valeur par défaut est définie.';
 
   @override
   String get impTrNoEntries => 'Ajoutez au moins une valeur.';
@@ -13521,7 +13521,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get impDateTime => 'Les valeurs peuvent contenir une heure';
 
   @override
-  String get impDateTimeHelp => 'L\'heure est vérifiée puis ignorée.';
+  String get impDateTimeHelp =>
+      'La conversion vérifie puis ignore l’heure du texte. Les cellules de type date et heure conservent leur heure.';
 
   @override
   String get impDatePreview => 'Aperçu';

@@ -13384,7 +13384,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get impTrOtherwiseHelp =>
-      'What happens to a value that is not in the list. An error names the column and the value.';
+      'Applies to unlisted nonblank values. Blank cells stay blank unless you set a default.';
 
   @override
   String get impTrNoEntries => 'Add at least one value.';
@@ -13429,7 +13429,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get impDateTime => 'Values may include a time';
 
   @override
-  String get impDateTimeHelp => 'The time of day is checked and dropped.';
+  String get impDateTimeHelp =>
+      'Times in text are checked and dropped. Spreadsheet date-time cells keep their time.';
 
   @override
   String get impDatePreview => 'Preview';

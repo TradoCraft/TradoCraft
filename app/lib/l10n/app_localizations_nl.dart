@@ -13457,7 +13457,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get impTrOtherwiseHelp =>
-      'Wat er gebeurt met een waarde die niet in de lijst staat. Een fout noemt de kolom en de waarde.';
+      'Dit geldt voor niet-lege waarden buiten de lijst. Lege cellen blijven leeg tenzij je een standaardwaarde instelt.';
 
   @override
   String get impTrNoEntries => 'Voeg minstens één waarde toe.';
@@ -13503,7 +13503,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get impDateTimeHelp =>
-      'Het tijdstip wordt gecontroleerd en weggelaten.';
+      'De tijd in tekst wordt gecontroleerd en weggelaten. Datum-tijdcellen in spreadsheets behouden hun tijd.';
 
   @override
   String get impDatePreview => 'Voorbeeld';
