@@ -202,6 +202,18 @@ async fn keyless_contacts_are_created_found_again_and_kept_apart(db: PgPool) {
     let ann = by_ref(&db, "P-1").await.unwrap();
     let bob = by_ref(&db, "P-2").await.unwrap();
     assert_ne!(ann, bob);
+    // A worker crash after commit must leave no running job to replay. PostgreSQL's
+    // xmin identifies the transaction that wrote each visible row version.
+    let atomic: bool = sqlx::query_scalar(
+        "SELECT j.xmin = c.xmin FROM core.import_jobs j CROSS JOIN crm.contacts c
+         WHERE j.id = $1 AND c.id = $2 AND j.status = 'done'",
+    )
+    .bind(Uuid::parse_str(job["id"].as_str().unwrap()).unwrap())
+    .bind(ann)
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert!(atomic, "contact and job result must commit together");
     assert!(emails(&db, ann).await.is_empty());
     assert_eq!(
         phones(&db, ann).await,

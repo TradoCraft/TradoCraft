@@ -27,7 +27,7 @@ mod writer;
 pub use cell::CellValue;
 pub use engine::{
     column_names, export_request, export_rows, import_request, run_import, ExportFormat,
-    ExportParams, RunOptions,
+    ExportParams, JobCompletion, RunOptions,
 };
 pub use entity::{BoxFuture, ImportEntity};
 pub use external_refs::{ExternalRef, MatchOn, EXTERNAL_ID, EXTERNAL_SOURCE};

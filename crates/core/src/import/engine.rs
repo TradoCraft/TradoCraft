@@ -31,6 +31,16 @@ use crate::{audit, new_id};
 /// How often (in rows) the progress sink is told how far an import is.
 pub const PROGRESS_EVERY: usize = 500;
 
+/// Records a successful job in the same transaction as its writes. A worker that
+/// dies after commit must never replay a file against potentially changed references.
+pub trait JobCompletion: Send + Sync {
+    fn complete<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        report: &'a ImportReport,
+    ) -> super::BoxFuture<'a, AppResult<()>>;
+}
+
 /// How one run of the engine is carried out.
 pub struct RunOptions<'a> {
     /// The format of the file; it only decides `data.source` of the audit events.
@@ -43,6 +53,8 @@ pub struct RunOptions<'a> {
     /// set, the run checks before it writes and before it commits that the job is still running
     /// under this claim; a run that was reclaimed meanwhile stops and writes nothing.
     pub claim: Option<Uuid>,
+    /// Only called for a clean, non-preview run, after the final claim check.
+    pub completion: Option<&'a dyn JobCompletion>,
     /// Told how far the run is (see [`Progress`]).
     pub progress: &'a dyn Progress,
     /// How a row finds its stored record (ADR 0103); [`MatchOn::Key`] by default.
@@ -59,6 +71,7 @@ impl RunOptions<'static> {
             dry_run: false,
             import_job: None,
             claim: None,
+            completion: None,
             progress: &NoProgress,
             match_on: MatchOn::Key,
             skip_unmatched_products: false,
@@ -82,12 +95,16 @@ impl<'a> RunOptions<'a> {
         self
     }
 
-    pub fn progress<'b>(self, progress: &'b dyn Progress) -> RunOptions<'b> {
+    pub fn progress<'b>(self, progress: &'b dyn Progress) -> RunOptions<'b>
+    where
+        'a: 'b,
+    {
         RunOptions {
             format: self.format,
             dry_run: self.dry_run,
             import_job: self.import_job,
             claim: self.claim,
+            completion: self.completion,
             progress,
             match_on: self.match_on,
             skip_unmatched_products: self.skip_unmatched_products,
@@ -817,6 +834,9 @@ async fn attempt<E: Importable>(
         store_ref::<E>(&mut tx, user, options, *id, r).await?;
     }
     still_claimed(&mut tx, options, true).await?;
+    if let Some(completion) = options.completion {
+        completion.complete(&mut tx, &report).await?;
+    }
     tx.commit().await?;
     Ok(report)
 }

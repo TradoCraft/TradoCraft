@@ -24,7 +24,8 @@ use tokio::task::JoinHandle;
 use tradocraft_core::csv_io::{ImportReport, RowError};
 use tradocraft_core::import::{
     bind_with_values, exceeds_limits, keep_one_keyless_per_reference, keep_one_per_normalized_key,
-    read_raw, skip_filtered, Limits, MatchOn, OnDuplicate, Phase, Progress, RowFilter, RunOptions,
+    read_raw, skip_filtered, BoxFuture, JobCompletion, Limits, MatchOn, OnDuplicate, Phase,
+    Progress, RowFilter, RunOptions,
 };
 use tradocraft_core::{AppError, AppResult, CurrentUser, Permission};
 use utoipa::ToSchema;
@@ -207,7 +208,22 @@ pub async fn run_job(
         ));
     }
     match execute(pool, blobs, job_id, claim, &job, user, limits).await {
-        Ok(finished) => finish_done(pool, job_id, claim, finished).await,
+        // The engine committed the result together with the writes.
+        Ok(finished) if !job.dry_run && finished.report.errors.is_empty() => Ok(()),
+        Ok(finished) => {
+            let mut conn = pool.acquire().await?;
+            let written = finish_done(
+                &mut conn,
+                job_id,
+                claim,
+                finished.total_rows,
+                finished.skipped,
+                &finished.report,
+            )
+            .await?;
+            lost_claim_notice(job_id, written);
+            Ok(())
+        }
         // StopOnDrop ends the heartbeat; the worker's stale-claim recovery retries this job.
         Err(Failure::Retry(error)) => Err(error),
         Err(Failure::Terminal(message)) => fail_job(pool, job_id, claim, &message).await,
@@ -337,15 +353,22 @@ async fn execute(
     .execute(pool)
     .await?;
 
-    let options = RunOptions::new(format)
+    let outcome = JobOutcome {
+        job_id,
+        claim,
+        total_rows,
+        skipped,
+    };
+    let mut options = RunOptions::new(format)
         .dry_run(job.dry_run)
         .import_job(job_id)
         .claim(claim)
         .match_on(job.match_on)
         .skip_unmatched_products(job.skip_unmatched_products)
         .progress(&sink);
+    options.completion = Some(&outcome);
     let result = entity.run(pool, user, &table, &options).await;
-    // Nothing may write the row after the outcome has been written.
+    // Progress updates only match running jobs, so they cannot overwrite a committed result.
     writer.stop().await;
     let report = result?;
     Ok(Finished {
@@ -440,17 +463,48 @@ fn progress_writer(pool: PgPool, job_id: Uuid, claim: Uuid) -> (JobProgress, Joi
     (JobProgress { tx }, task)
 }
 
-async fn finish_done(
-    pool: &PgPool,
+struct JobOutcome {
     job_id: Uuid,
     claim: Uuid,
-    finished: Finished,
-) -> AppResult<()> {
-    let Finished {
-        total_rows,
-        skipped,
-        report,
-    } = finished;
+    total_rows: usize,
+    skipped: usize,
+}
+
+impl JobCompletion for JobOutcome {
+    fn complete<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        report: &'a ImportReport,
+    ) -> BoxFuture<'a, AppResult<()>> {
+        Box::pin(async move {
+            let written = finish_done(
+                conn,
+                self.job_id,
+                self.claim,
+                self.total_rows - report.skipped,
+                self.skipped + report.skipped,
+                report,
+            )
+            .await?;
+            if written != 1 {
+                return Err(AppError::ConflictCode(
+                    "import_claim_lost",
+                    "the import job could not be completed".into(),
+                ));
+            }
+            Ok(())
+        })
+    }
+}
+
+async fn finish_done(
+    conn: &mut sqlx::PgConnection,
+    job_id: Uuid,
+    claim: Uuid,
+    total_rows: usize,
+    skipped: usize,
+    report: &ImportReport,
+) -> AppResult<u64> {
     let (error_count, errors) = cap_errors(&report.errors, MAX_STORED_ERRORS);
     // A run with errors wrote nothing, whatever the engine counted on the way.
     let (created, updated, unchanged) = if error_count > 0 {
@@ -475,10 +529,9 @@ async fn finish_done(
     .bind(sqlx::types::Json(errors))
     .bind(claim)
     .bind(clamp(skipped))
-    .execute(pool)
+    .execute(conn)
     .await?;
-    lost_claim_notice(job_id, written.rows_affected());
-    Ok(())
+    Ok(written.rows_affected())
 }
 
 /// A run whose claim is gone (the job was reclaimed or ended) writes nothing; say so in the log.
