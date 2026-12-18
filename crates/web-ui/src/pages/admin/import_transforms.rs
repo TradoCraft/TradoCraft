@@ -9,7 +9,9 @@
 use std::collections::HashSet;
 
 use leptos::prelude::*;
-use tradocraft_api_client::imports::{ColumnPair, Lookup, Otherwise, Translate, TranslateEntry};
+use tradocraft_api_client::imports::{
+    ColumnPair, ExternalSource, Lookup, Otherwise, Translate, TranslateEntry,
+};
 use uuid::Uuid;
 
 use super::spawn_api;
@@ -20,7 +22,7 @@ use crate::state::AppContext;
 pub(crate) const MAX_TRANSLATE_ENTRIES: usize = 500;
 pub(crate) const MAX_TRANSLATE_FROM: usize = 200;
 pub(crate) const MAX_TRANSLATE_TO: usize = 1000;
-pub(crate) const MAX_LOOKUP_NAME: usize = 200;
+pub(crate) const MAX_LOOKUP_NAME: usize = 64;
 pub(crate) const MAX_DATE_FORMAT: usize = 40;
 const TIME_TOKEN: &str = "[time]";
 
@@ -548,6 +550,34 @@ pub(crate) fn merge_loaded_values(
     (out, added, left_out)
 }
 
+/// What the source of a lookup becomes when the sources in use for the chosen kind of record
+/// arrive: `Some(text)` when the field changes. Only a field that is empty, or that still holds
+/// the earlier suggestion (`suggested`), changes: it takes the one source in use, and is emptied
+/// when there is none or more than one to choose from. What the user typed stays.
+pub(crate) fn suggest_source(
+    current: &str,
+    suggested: Option<&str>,
+    sources: &[ExternalSource],
+) -> Option<String> {
+    if !(current.trim().is_empty() || suggested == Some(current)) {
+        return None;
+    }
+    let next = match sources {
+        [only] => only.source.clone(),
+        _ => String::new(),
+    };
+    (next != current).then_some(next)
+}
+
+/// The sources in use with the number of records of each: `legacy (3), webshop (1)`.
+pub(crate) fn sources_summary(sources: &[ExternalSource]) -> String {
+    sources
+        .iter()
+        .map(|s| format!("{} ({})", s.source, s.count))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 // ---------------------------------------------------------------------------------------------
 // The dialog.
 
@@ -574,6 +604,49 @@ fn otherwise_from_key(key: &str) -> Otherwise {
         "error" => Otherwise::Error,
         _ => Otherwise::Keep,
     }
+}
+
+/// Gives the focus to the element with `id` once the view has caught up with a change of rows.
+fn focus_by_id(id: String) {
+    set_timeout(
+        move || {
+            #[cfg(target_arch = "wasm32")]
+            {
+                use leptos::wasm_bindgen::JsCast;
+                if let Some(el) = document()
+                    .get_element_by_id(&id)
+                    .and_then(|el| el.dyn_into::<leptos::web_sys::HtmlElement>().ok())
+                {
+                    let _ = el.focus();
+                }
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            let _ = id;
+        },
+        std::time::Duration::from_millis(0),
+    );
+}
+
+const ADD_ROW_ID: &str = "admin-import-transform-add";
+
+fn from_input_id(row: u32) -> String {
+    format!("admin-import-transform-from-{row}")
+}
+
+fn remove_button_id(row: u32) -> String {
+    format!("admin-import-transform-row-remove-{row}")
+}
+
+/// Where the focus goes when the row `removed` leaves `rows` (their ids, in order): the remove
+/// button of the row that takes its place, else of the row before it, else the "Add a row"
+/// button.
+pub(crate) fn focus_after_removal(rows: &[u32], removed: u32) -> String {
+    let at = rows.iter().position(|id| *id == removed);
+    let next = at.and_then(|at| {
+        rows.get(at + 1)
+            .or_else(|| at.checked_sub(1).and_then(|i| rows.get(i)))
+    });
+    next.map_or_else(|| ADD_ROW_ID.to_string(), |id| remove_button_id(*id))
 }
 
 /// Edits the transform of one file column. `on_save` gets the new transform (None for "as is");
@@ -640,6 +713,10 @@ pub(crate) fn TransformDialog(
         draft.entity.clone()
     });
     let source = RwSignal::new(draft.source.clone());
+    // The sources in use for the chosen kind of record: None while they are loaded.
+    let sources = RwSignal::new(Option::<Result<Vec<ExternalSource>, String>>::None);
+    let suggested = StoredValue::new(Option::<String>::None);
+    let sources_seq = StoredValue::new(0u64);
     let error = RwSignal::new(Option::<String>::None);
     let loading = RwSignal::new(false);
     let load_note = RwSignal::new(Option::<String>::None);
@@ -756,6 +833,38 @@ pub(crate) fn TransformDialog(
         })
     };
 
+    // The sources are asked for only once the lookup is chosen, and again for another kind of
+    // record: reading them needs that record's read permission.
+    Effect::new(move |_| {
+        if kind.get() != Kind::Lookup {
+            return;
+        }
+        let key = entity.get();
+        let request = super::bump(sources_seq);
+        sources.set(None);
+        if key.is_empty() {
+            return;
+        }
+        spawn_api(
+            ctx,
+            move |client| async move { client.list_external_ref_sources(&key).await },
+            move |result| {
+                if !super::is_current(sources_seq, request) {
+                    return;
+                }
+                if let Ok(list) = &result {
+                    let current = source.try_get_untracked().unwrap_or_default();
+                    let earlier = suggested.try_get_value().flatten();
+                    if let Some(next) = suggest_source(&current, earlier.as_deref(), list) {
+                        let _ = suggested.try_set_value((!next.is_empty()).then(|| next.clone()));
+                        let _ = source.try_set(next);
+                    }
+                }
+                let _ = sources.try_set(Some(result.map_err(|err| err.user_message())));
+            },
+        );
+    });
+
     let samples: Vec<String> = {
         let mut seen = HashSet::new();
         samples
@@ -802,10 +911,11 @@ pub(crate) fn TransformDialog(
     view! {
         <Modal open=Signal::derive(|| true) title=title on_close=on_close
             target="admin-import-transform" footer=footer>
+            <div class="tc-transform">
             <p class="tc-label">{field_note.clone()}</p>
             <label class="tc-field">
                 <span class="tc-label">{t("imports.transform.kind")}</span>
-                <select class="tc-select" data-target="admin-import-transform-kind"
+                <select class="tc-select" data-target="admin-import-transform-kind" autofocus=true
                     prop:value=move || kind.get().key()
                     on:change=move |ev| {
                         kind.set(Kind::from_key(&event_target_value(&ev)));
@@ -831,18 +941,23 @@ pub(crate) fn TransformDialog(
                         {t("imports.transform.load")}
                     </button>
                     <button type="button" class="tc-btn" data-target="admin-import-transform-add"
+                        id=ADD_ROW_ID
                         on:click=move |_| {
                             let row = new_row(String::new(), String::new(), None);
+                            let id = row.id;
                             rows.update(|r| r.push(row));
+                            error.set(None);
+                            // Typing can go on in the new row.
+                            focus_by_id(from_input_id(id));
                         }>
                         {t("imports.transform.add")}
                     </button>
                 </div>
-                <div role="status" aria-live="polite" data-target="admin-import-transform-note">
+                <div class="tc-label" role="status" aria-live="polite" data-target="admin-import-transform-note">
                     {move || loading.get().then(|| t("imports.transform.loading"))}
                     {move || load_note.get()}
                 </div>
-                <table class="tc-table" data-target="admin-import-transform-rows">
+                <table class="tc-table tc-transform-rows" data-target="admin-import-transform-rows">
                     <thead>
                         <tr>
                             <th scope="col">{t("imports.transform.from")}</th>
@@ -858,18 +973,23 @@ pub(crate) fn TransformDialog(
                                     rows.with(|r| r.iter().find(|r| r.id == id).map(pick).unwrap_or_default())
                                 };
                                 let edit = move |apply: Box<dyn FnOnce(&mut Row)>| {
+                                    error.set(None);
                                     rows.update(|r| {
                                         if let Some(r) = r.iter_mut().find(|r| r.id == id) {
                                             apply(r);
                                         }
                                     });
                                 };
-                                let from_label = format!("{} {}", t("imports.transform.from"), row.from);
+                                // Each control names its row, so thirty rows do not read alike.
+                                let named = move |key: &'static str| {
+                                    move || format!("{} {}", t(key), value(|r| r.from.clone()))
+                                };
                                 view! {
                                     <tr data-target="admin-import-transform-row">
                                         <td>
                                             <input class="tc-input" data-target="admin-import-transform-from"
-                                                aria-label=from_label
+                                                id=from_input_id(id)
+                                                aria-label=named("imports.transform.from")
                                                 prop:value=move || value(|r| r.from.clone())
                                                 on:input=move |ev| {
                                                     let v = event_target_value(&ev);
@@ -881,7 +1001,7 @@ pub(crate) fn TransformDialog(
                                         </td>
                                         <td>
                                             <input class="tc-input" data-target="admin-import-transform-to"
-                                                aria-label=t("imports.transform.to")
+                                                aria-label=named("imports.transform.to_for")
                                                 prop:value=move || value(|r| r.to.clone())
                                                 on:input=move |ev| {
                                                     let v = event_target_value(&ev);
@@ -891,7 +1011,15 @@ pub(crate) fn TransformDialog(
                                         <td>
                                             <button type="button" class="tc-btn tc-btn-sm"
                                                 data-target="admin-import-transform-row-remove"
-                                                on:click=move |_| rows.update(|r| r.retain(|r| r.id != id))>
+                                                id=remove_button_id(id)
+                                                aria-label=named("imports.transform.remove_row")
+                                                on:click=move |_| {
+                                                    // The focus stays in the list instead of being lost.
+                                                    let ids: Vec<u32> = rows.with_untracked(|r| r.iter().map(|r| r.id).collect());
+                                                    rows.update(|r| r.retain(|r| r.id != id));
+                                                    error.set(None);
+                                                    focus_by_id(focus_after_removal(&ids, id));
+                                                }>
                                                 {t("imports.transform.remove_row")}
                                             </button>
                                         </td>
@@ -920,7 +1048,10 @@ pub(crate) fn TransformDialog(
                     <span class="tc-label">{t("imports.transform.pattern")}</span>
                     <select class="tc-select" data-target="admin-import-transform-pattern"
                         prop:value=move || choice.get()
-                        on:change=move |ev| choice.set(event_target_value(&ev))>
+                        on:change=move |ev| {
+                            choice.set(event_target_value(&ev));
+                            error.set(None);
+                        }>
                         {COMMON_PATTERNS.into_iter().map(|p| view! { <option value=p>{p}</option> }).collect_view()}
                         <option value="custom">{t("imports.transform.pattern_custom")}</option>
                     </select>
@@ -930,14 +1061,17 @@ pub(crate) fn TransformDialog(
                         <span class="tc-label">{t("imports.transform.pattern_custom_label")}</span>
                         <input class="tc-input" data-target="admin-import-transform-custom"
                             prop:value=move || custom.get()
-                            on:input=move |ev| custom.set(event_target_value(&ev)) />
+                            on:input=move |ev| {
+                                custom.set(event_target_value(&ev));
+                                error.set(None);
+                            } />
                     </label>
                 </Show>
-                <label>
+                <label class="tc-checkbox">
                     <input type="checkbox" data-target="admin-import-transform-time"
                         prop:checked=move || time.get()
                         on:change=move |ev| time.set(event_target_checked(&ev)) />
-                    " "{t("imports.transform.time")}
+                    {t("imports.transform.time")}
                 </label>
                 {
                     move || {
@@ -972,7 +1106,10 @@ pub(crate) fn TransformDialog(
                     <span class="tc-label">{t("imports.transform.lookup_entity")}</span>
                     <select class="tc-select" data-target="admin-import-transform-entity"
                         prop:value=move || entity.get()
-                        on:change=move |ev| entity.set(event_target_value(&ev))>
+                        on:change=move |ev| {
+                            entity.set(event_target_value(&ev));
+                            error.set(None);
+                        }>
                         {lookup_entities_view.get_value().iter().map(|(key, label)| view! {
                             <option value=key.clone()>{label.clone()}</option>
                         }).collect_view()}
@@ -981,15 +1118,43 @@ pub(crate) fn TransformDialog(
                 <label class="tc-field">
                     <span class="tc-label">{t("imports.transform.lookup_source")}</span>
                     <input class="tc-input" data-target="admin-import-transform-source"
-                        placeholder="legacy"
+                        list="admin-import-transform-sources" autocomplete="off"
+                        aria-describedby="admin-import-transform-source-help"
                         prop:value=move || source.get()
-                        on:input=move |ev| source.set(event_target_value(&ev)) />
+                        on:input=move |ev| {
+                            source.set(event_target_value(&ev));
+                            error.set(None);
+                        } />
                 </label>
-                <p class="tc-label">{t("imports.transform.lookup_source_help")}</p>
+                <datalist id="admin-import-transform-sources">
+                    {move || sources.get().and_then(Result::ok).unwrap_or_default().into_iter().map(|s| view! {
+                        <option value=s.source></option>
+                    }).collect_view()}
+                </datalist>
+                <div id="admin-import-transform-source-help">
+                    <p class="tc-label">{t("imports.transform.lookup_source_help")}</p>
+                    <div role="status" aria-live="polite" data-target="admin-import-transform-sources-note">
+                        {move || match sources.get() {
+                            None => view! { <p class="tc-label">{t("imports.transform.sources_loading")}</p> }.into_any(),
+                            Some(Err(message)) => view! { <p class="tc-label">{message}</p> }.into_any(),
+                            Some(Ok(list)) if list.is_empty() => view! {
+                                <p class="tc-label" data-target="admin-import-transform-no-sources">
+                                    {t("imports.transform.sources_none")}
+                                </p>
+                            }.into_any(),
+                            Some(Ok(list)) => view! {
+                                <p class="tc-label" data-target="admin-import-transform-sources-in-use">
+                                    {format!("{} {}", t("imports.transform.sources_in_use"), sources_summary(&list))}
+                                </p>
+                            }.into_any(),
+                        }}
+                    </div>
+                </div>
             </Show>
             {move || error.get().map(|message| view! {
                 <p class="tc-alert-error" role="alert" data-target="admin-import-transform-error">{message}</p>
             })}
+            </div>
         </Modal>
     }
 }
@@ -1273,6 +1438,52 @@ mod tests {
             ColumnTransform::summary(Some(&lookup), &label),
             "Look up CUSTOMERS"
         );
+    }
+
+    #[test]
+    fn the_one_source_in_use_is_suggested_and_typed_text_stays() {
+        let src = |name: &str, count: i64| ExternalSource {
+            source: name.into(),
+            count,
+        };
+        let one = [src("legacy", 3)];
+        let two = [src("legacy", 3), src("webshop", 1)];
+        // An empty field takes the only source; several or none suggest nothing.
+        assert_eq!(suggest_source("", None, &one), Some("legacy".into()));
+        assert_eq!(suggest_source("  ", None, &one), Some("legacy".into()));
+        assert_eq!(suggest_source("", None, &two), None);
+        assert_eq!(suggest_source("", None, &[]), None);
+        // What the user typed (or a saved lookup holds) is never replaced.
+        assert_eq!(suggest_source("other", None, &one), None);
+        assert_eq!(suggest_source("other", Some("legacy"), &[]), None);
+        // An earlier suggestion follows the kind of record: replaced, or emptied.
+        let erp = [src("erp", 1)];
+        assert_eq!(
+            suggest_source("legacy", Some("legacy"), &erp),
+            Some("erp".into())
+        );
+        assert_eq!(
+            suggest_source("legacy", Some("legacy"), &two),
+            Some(String::new())
+        );
+        assert_eq!(
+            suggest_source("legacy", Some("legacy"), &[]),
+            Some(String::new())
+        );
+        assert_eq!(suggest_source("legacy", Some("legacy"), &one), None);
+
+        assert_eq!(sources_summary(&two), "legacy (3), webshop (1)");
+        assert_eq!(sources_summary(&[]), "");
+    }
+
+    #[test]
+    fn the_focus_stays_in_the_list_when_a_row_is_removed() {
+        // The row that takes its place, else the one before, else the button that adds a row.
+        assert_eq!(focus_after_removal(&[4, 7, 9], 7), remove_button_id(9));
+        assert_eq!(focus_after_removal(&[4, 7, 9], 9), remove_button_id(7));
+        assert_eq!(focus_after_removal(&[4, 7, 9], 4), remove_button_id(7));
+        assert_eq!(focus_after_removal(&[4], 4), ADD_ROW_ID);
+        assert_eq!(focus_after_removal(&[], 4), ADD_ROW_ID);
     }
 
     #[test]

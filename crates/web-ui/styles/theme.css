@@ -977,6 +977,49 @@ select {
   border-top: 1px solid var(--outline-variant);
 }
 
+/* Import wizard: the "Change values" dialog of a column (ADR 0119) */
+.tc-transform {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.tc-transform p,
+.tc-transform ul {
+  margin: 0;
+}
+
+.tc-transform .tc-toolbar {
+  margin-bottom: 0;
+}
+
+/* The rows fit the dialog: two equal columns of inputs and a narrow one for the action. */
+.tc-transform-rows {
+  table-layout: fixed;
+}
+
+.tc-transform-rows thead th,
+.tc-transform-rows tbody td {
+  padding-left: var(--space-sm);
+  padding-right: var(--space-sm);
+}
+
+.tc-transform-rows tbody td {
+  height: auto;
+  padding-top: var(--space-xs);
+  padding-bottom: var(--space-xs);
+  vertical-align: top;
+}
+
+.tc-transform-rows th:last-child {
+  width: 6.5rem;
+}
+
+.tc-transform-rows .tc-input {
+  box-sizing: border-box;
+  width: 100%;
+}
+
 /* Async SearchPicker (Many2One) */
 .tc-picker {
   position: relative;

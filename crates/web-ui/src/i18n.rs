@@ -194,6 +194,7 @@ pub const SOURCE: &[(&str, &str)] = &[
     ("imports.transform.left_out", "values were left out (too long, or over the limit of 500 values)."),
     ("imports.transform.from", "File value"),
     ("imports.transform.to", "Becomes"),
+    ("imports.transform.to_for", "Becomes, for file value"),
     ("imports.transform.actions", "Action"),
     ("imports.transform.row", "row"),
     ("imports.transform.rows", "rows"),
@@ -216,6 +217,9 @@ pub const SOURCE: &[(&str, &str)] = &[
     ("imports.transform.lookup_entity", "Kind of record"),
     ("imports.transform.lookup_source", "Name of the other system"),
     ("imports.transform.lookup_source_help", "The name you gave that system when its ids were imported, for example legacy."),
+    ("imports.transform.sources_loading", "Looking up the names in use..."),
+    ("imports.transform.sources_none", "No records of this kind have been imported with an id of another system yet. Import them first, with their external id and a name for the other system."),
+    ("imports.transform.sources_in_use", "In use for this kind of record:"),
 ];
 
 /// The chosen interface language and its loaded catalogue.
