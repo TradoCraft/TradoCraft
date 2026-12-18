@@ -503,7 +503,12 @@ impl ContactInput {
             check_one_of("phone label", &p.label, &PHONE_LABELS)?;
             let normalized = normalize_phone(&p.number, customer_country).ok_or_else(|| {
                 AppError::Validation(format!(
-                    "phone number {} is not recognised: enter it with the country code (+32 ...)",
+                    "{} number {} is not recognised: enter it with the country code (+32 ...)",
+                    if p.label == "mobile" {
+                        "mobile"
+                    } else {
+                        "phone"
+                    },
                     p.number.trim()
                 ))
             })?;

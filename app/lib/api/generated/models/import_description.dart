@@ -23,6 +23,7 @@ class ImportDescription {
     this.customFields,
     this.externalRefs,
     this.families,
+    this.keyOptionalWithExternalId,
   });
   
   factory ImportDescription.fromJson(Map<String, Object?> json) => _$ImportDescriptionFromJson(json);
@@ -64,6 +65,12 @@ class ImportDescription {
   /// The columns that together identify a record, e.g. `product_code`, `zone`, `valid_from`.
   @JsonKey(name: 'key_columns')
   final List<String> keyColumns;
+
+  /// A row without a key value is allowed when the run matches on `external_id` and the row.
+  /// has an external id (ADR 0121): the row is then identified by its reference alone. A.
+  /// mapping screen need not require the key column for such a run.
+  @JsonKey(includeIfNull: false,name: 'key_optional_with_external_id')
+  final bool? keyOptionalWithExternalId;
 
   /// Groups of fields of which a new record needs at least one (e.g. a VAT rate or a VAT.
   /// category): no single field of a group is required on its own.

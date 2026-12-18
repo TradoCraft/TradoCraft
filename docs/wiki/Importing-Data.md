@@ -69,13 +69,15 @@ In the app: Administration, tab **Import**. The screen is in the web UI and in t
 3. Map the file's columns to the entity's fields. Unmapped file columns are ignored. Two file columns on one field, one file column on two fields, an unknown field or a missing key column are errors. A field can also get a **fixed value** that fills it in every row (read like a text cell, so `2027-01-01` is a date). Without a mapping the header must name the columns exactly as in [[Import-Entity-Reference]].
 4. Optional: **Skip rows** by condition on a file column (`is`, `is not`, `empty`, `not empty`); a row is skipped when any condition holds. Skipped rows are not checked and cause no errors. The counts show how many were skipped, so check that a condition did not catch more than you meant.
 5. Optional: **Duplicate keys**: report as error (default), use the first row, or use the last row. This is about repeated keys in the file only.
-6. Optional, entities with external references (customers, products, contacts, suppliers): map `external_id` and `external_source` together to keep the old system's id on the record, and choose to match rows on the external id instead of the key. The record then keeps its own key; renaming through an import is not supported. Do not use `external_id` when the old system has no stable ids.
+6. Optional, entities with external references (customers, products, contacts, suppliers): map `external_id` and `external_source` together to keep the old system's id on the record, and choose to match rows on the external id instead of the key. The record then keeps its own key; renaming through an import is not supported. Do not use `external_id` when the old system has no stable ids. For contacts the e-mail column may then be left out: a person without an e-mail address is identified by the external id alone (a row with neither is an error), see [[Import-Entity-Reference]].
 7. Optional, zone prices only: skip rows whose product does not exist instead of reporting an error.
 8. Run a **dry run** and read the report: counts of created, updated and unchanged records, skipped rows and errors. Download the error report (CSV with the columns `row`, `column`, `message`). Fix the file and run the dry run again. Changing skip rows or duplicate rules asks for a new check before Apply.
 9. **Apply.**
 10. Save the mapping under a name if you will import similar files again. Mappings are saved per company and entity; the screen proposes the saved mapping whose file columns all occur in the header.
 
-An export of an entity imports back as everything `unchanged`, which makes exports a good template for a header: `GET /imports/entities/{key}/export?format=csv|xlsx|ods` needs `imports.admin` and the entity's read permission.
+Use an export as a header template. `GET /imports/entities/{key}/export?format=csv|xlsx|ods` needs `imports.admin` and the entity's read permission.
+
+**Contact exports include everyone, even people without an e-mail address.** The export omits external references. A blank e-mail prevents the whole file from importing by e-mail. Exclude these rows or restore each contact’s existing `external_source` and `external_id` and match by external ID. A new reference can create a duplicate. See [Contacts](Import-Entity-Reference.md#contacts).
 
 ## Cutover procedure
 
@@ -110,7 +112,7 @@ Columns that only your company has (a service region, a maximum weight) are not 
 - Cells follow the kind: numbers accept `,` or `.`, yes/no accepts `true/false/1/0/yes/no/y/n`, dates are `YYYY-MM-DD`, a choice must equal one of its option values. A bad cell is an error of its row and column, and nothing is written.
 - An empty cell clears the stored value; a column that is not in the file leaves the values alone.
 - A row whose standard columns are unchanged but whose custom values differ counts as `updated`; a row where nothing differs is `unchanged`. A check (dry run) gives the same counts and writes nothing.
-- An export has one `cf_<key>` column for each active custom field of the company, after the standard columns, and imports back as `unchanged`.
+- An export has one `cf_<key>` column for each active custom field of the company, after the standard columns.
 
 ## Re-running safely
 

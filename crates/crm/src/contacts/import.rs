@@ -1,6 +1,9 @@
+use std::collections::HashMap;
+
 use sqlx::{PgConnection, PgPool};
 use tradocraft_core::import::{
-    Cell, CellValue, Cells, Column, ColumnKind, ExportTable, ImportEntity, Importable, Row, Table,
+    AuditEvent, Cell, CellValue, Cells, Column, ColumnKind, ExportTable, ImportEntity, Importable,
+    Row, Table,
 };
 use tradocraft_core::{AppError, AppResult, CurrentUser, Permission};
 use uuid::Uuid;
@@ -20,6 +23,7 @@ const COLUMNS: &[Column] = &[
     Column::new("address_form", ColumnKind::Code, false),
     Column::new("language", ColumnKind::Code, false),
     Column::new("phone", ColumnKind::Text, false),
+    Column::new("mobile", ColumnKind::Text, false),
     Column::new("notes", ColumnKind::Text, false),
     Column::new("active", ColumnKind::Boolean, false),
 ];
@@ -37,7 +41,8 @@ struct Change {
     customer_id: Uuid,
     input: ContactInput,
     checked: Option<Checked>,
-    phone_changed: bool,
+    /// The phone numbers or the e-mail addresses are written again.
+    addresses_changed: bool,
 }
 
 fn addresses_match(contact: &Contact, checked: &Checked) -> bool {
@@ -57,10 +62,40 @@ fn overlay_optional(cell: Cell<String>, field: &mut String) {
     }
 }
 
+/// Sets the number of `label` from its cell: a value replaces the number (or adds one), an empty
+/// cell removes it, an absent column keeps it. `column` names the cell in an error.
+fn overlay_phone(
+    cell: Cell<String>,
+    phones: &mut Vec<PhoneInput>,
+    label: &str,
+    column: &str,
+    cells: &mut Cells<'_>,
+) {
+    let position = phones.iter().position(|phone| phone.label == label);
+    let multiple = phones.iter().filter(|phone| phone.label == label).count() > 1;
+    let message = format!("contact has multiple {label} phone numbers");
+    match (cell, position) {
+        (Cell::Value(number), Some(index)) if !multiple => phones[index].number = number,
+        (Cell::Value(number), Some(index)) if number != phones[index].number => {
+            cells.error(Some(column), message);
+        }
+        (Cell::Value(number), None) => phones.push(PhoneInput {
+            label: label.into(),
+            number,
+        }),
+        (Cell::Blank, Some(_)) if multiple => cells.error(Some(column), message),
+        (Cell::Blank, Some(index)) => {
+            phones.remove(index);
+        }
+        _ => {}
+    }
+}
+
 impl Importable for Contacts {
     type Stored = Contact;
     type Change = Change;
-    type Context = ();
+    // References can resolve to different pseudo keys while claiming the same new email.
+    type Context = HashMap<String, usize>;
 
     const KEY: &'static str = "contacts";
     const AUDIT_ENTITY: &'static str = "contact";
@@ -70,10 +105,27 @@ impl Importable for Contacts {
     const COLUMNS: &'static [Column] = COLUMNS;
     const KEY_COLUMN: &'static str = "email";
     const EXTERNAL_REFS: bool = true;
+    // A person without an e-mail address is identified by the reference they have in the other
+    // system (ADR 0121).
+    const KEY_OPTIONAL_WITH_EXTERNAL_ID: bool = true;
     const CUSTOM_FIELDS: Option<&'static str> = Some("contact");
 
     fn normalize_key(key: String) -> String {
         key.to_lowercase()
+    }
+
+    fn audit_event(id: Uuid, key: &str, _change: &Change, created: bool) -> AuditEvent {
+        let mut data = serde_json::Map::new();
+        // A contact created without an e-mail address has no key to record.
+        if created && !key.is_empty() {
+            data.insert("email".to_string(), key.into());
+        }
+        AuditEvent {
+            entity: Self::AUDIT_ENTITY,
+            id,
+            action: if created { "created" } else { "updated" },
+            data,
+        }
     }
 
     async fn keys_of(
@@ -100,8 +152,8 @@ impl Importable for Contacts {
         _conn: &mut PgConnection,
         _user: &CurrentUser,
         _table: &Table,
-    ) -> AppResult<()> {
-        Ok(())
+    ) -> AppResult<Self::Context> {
+        Ok(HashMap::new())
     }
 
     async fn load(
@@ -147,10 +199,10 @@ impl Importable for Contacts {
     async fn plan_row(
         conn: &mut PgConnection,
         _user: &CurrentUser,
-        _context: &mut (),
+        claimed_emails: &mut Self::Context,
         key: &str,
         current: Option<&Contact>,
-        _row: &Row,
+        row: &Row,
         cells: &mut Cells<'_>,
     ) -> AppResult<Change> {
         let customer_code = cells.trimmed("customer_code").value();
@@ -158,7 +210,7 @@ impl Importable for Contacts {
             (Some(contact), Some(code)) if code != contact.customer_code => {
                 cells.error(
                     Some("customer_code"),
-                    "the e-mail belongs to another customer",
+                    "the contact belongs to another customer",
                 );
                 None
             }
@@ -227,7 +279,11 @@ impl Importable for Contacts {
                 active: true,
                 portal_access: false,
                 portal_scope: default_scope(),
-                emails: vec![key.to_string()],
+                emails: if key.is_empty() {
+                    Vec::new()
+                } else {
+                    vec![key.to_string()]
+                },
                 phones: Vec::new(),
                 expected_version: None,
             },
@@ -242,37 +298,27 @@ impl Importable for Contacts {
         overlay_optional(cells.text("notes"), &mut input.notes);
         cells.boolean("active").apply(&mut input.active);
 
-        let phone = cells.trimmed("phone");
-        let work_phone = input.phones.iter().position(|phone| phone.label == "work");
-        let multiple = input
-            .phones
-            .iter()
-            .filter(|phone| phone.label == "work")
-            .count()
-            > 1;
-        match (phone, work_phone) {
-            (Cell::Value(number), Some(index)) if !multiple => input.phones[index].number = number,
-            (Cell::Value(number), Some(index)) if number != input.phones[index].number => {
-                cells.error(Some("phone"), "contact has multiple work phone numbers");
-            }
-            (Cell::Value(number), None) => input.phones.push(PhoneInput {
-                label: "work".into(),
-                number,
-            }),
-            (Cell::Blank, Some(_)) if multiple => {
-                cells.error(Some("phone"), "contact has multiple work phone numbers")
-            }
-            (Cell::Blank, Some(index)) => {
-                input.phones.remove(index);
-            }
-            _ => {}
+        // A contact that has no e-mail address yet takes the one of the row as its primary
+        // address. An address a contact has is never removed or replaced by a row: that is done
+        // on the contact (an empty cell changes nothing).
+        let mut email_added = false;
+        if current.is_some_and(|c| c.emails.is_empty())
+            && let Cell::Value(email) = cells.trimmed("email")
+        {
+            input.emails.push(email);
+            email_added = true;
         }
+        let phone_cell = cells.trimmed("phone");
+        let mobile_cell = cells.trimmed("mobile");
+        let has_mobile = matches!(mobile_cell, Cell::Value(_));
+        overlay_phone(phone_cell, &mut input.phones, "work", "phone", cells);
+        overlay_phone(mobile_cell, &mut input.phones, "mobile", "mobile", cells);
 
         let mut change = Change {
             customer_id: Uuid::nil(),
             input,
             checked: None,
-            phone_changed: false,
+            addresses_changed: false,
         };
         if let Some((id, country)) = customer {
             change.customer_id = id;
@@ -280,19 +326,32 @@ impl Importable for Contacts {
                 Ok(checked) => {
                     if checked.phones.len() != change.input.phones.len() {
                         cells.error(
-                            Some("phone"),
+                            Some(if has_mobile { "mobile" } else { "phone" }),
                             "the phone number duplicates another number on this contact",
                         );
                     }
-                    if current.is_none() {
-                        match ensure_emails_free(conn, &checked.emails, None).await {
-                            Ok(()) => {}
+                    if current.is_none() || email_added {
+                        match ensure_emails_free(conn, &checked.emails, current.map(|c| c.id)).await
+                        {
+                            Ok(()) => {
+                                for email in &checked.emails {
+                                    let first =
+                                        claimed_emails.entry(email.clone()).or_insert(row.line);
+                                    if *first != row.line {
+                                        cells.error(Some("email"), format!("email {email} appears twice (first on line {first})"));
+                                    }
+                                }
+                            }
                             Err(AppError::Conflict(message)) => cells.error(Some("email"), message),
                             Err(error) => return Err(error),
                         }
                     }
-                    change.phone_changed = current.is_some_and(|c| !addresses_match(c, &checked));
+                    change.addresses_changed =
+                        email_added || current.is_some_and(|c| !addresses_match(c, &checked));
                     change.checked = Some(checked);
+                }
+                Err(AppError::Validation(message)) if message.starts_with("invalid e-mail") => {
+                    cells.error(Some("email"), message);
                 }
                 Err(AppError::Validation(message)) => cells.problems(
                     [message],
@@ -303,6 +362,7 @@ impl Importable for Contacts {
                         "language",
                         "email",
                         "phone",
+                        "mobile",
                     ],
                 ),
                 Err(error) => return Err(error),
@@ -322,7 +382,7 @@ impl Importable for Contacts {
                 && contact.language == checked.language
                 && contact.notes == input.notes
                 && contact.active == input.active
-                && !change.phone_changed
+                && !change.addresses_changed
         })
     }
 
@@ -349,16 +409,16 @@ impl Importable for Contacts {
             .checked
             .as_ref()
             .ok_or_else(|| AppError::Validation("contact was not validated".into()))?;
-        write_contact(conn, id, &change.input, checked, change.phone_changed).await
+        write_contact(conn, id, &change.input, checked, change.addresses_changed).await
     }
 
     async fn export(pool: &PgPool, _user: &CurrentUser) -> AppResult<ExportTable> {
         let mut conn = pool.acquire().await?;
-        // Only contacts with a primary e-mail: `email` is the key column, so a row without one
-        // could not be imported back (ADR 0067 §3). The entity reference says so.
+        // Every contact; one without an e-mail address has an empty `email` cell. Such a row can
+        // only be imported back when it is matched on an external id (ADR 0121).
         let rows: Vec<ContactRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-            "{SELECT} JOIN crm.contact_emails e ON e.contact_id = c.id AND e.is_primary
-             ORDER BY e.email"
+            "{SELECT} LEFT JOIN crm.contact_emails e ON e.contact_id = c.id AND e.is_primary
+             ORDER BY e.email NULLS LAST, c.last_name, c.first_name, c.id"
         )))
         .fetch_all(&mut *conn)
         .await?;
@@ -367,7 +427,12 @@ impl Importable for Contacts {
             contacts
                 .iter()
                 .map(|c| {
-                    let number = c.phones.iter().find(|phone| phone.label == "work");
+                    let number = |label: &str| {
+                        c.phones
+                            .iter()
+                            .find(|phone| phone.label == label)
+                            .map_or("", |phone| phone.number.as_str())
+                    };
                     vec![
                         CellValue::text(c.primary_email().unwrap_or_default()),
                         CellValue::text(&c.customer_code),
@@ -377,7 +442,8 @@ impl Importable for Contacts {
                         CellValue::text(&c.title),
                         CellValue::text(&c.address_form),
                         CellValue::text(c.language.as_deref().unwrap_or_default()),
-                        CellValue::text(number.map_or("", |phone| phone.number.as_str())),
+                        CellValue::text(number("work")),
+                        CellValue::text(number("mobile")),
                         CellValue::text(&c.notes),
                         CellValue::Bool(c.active),
                     ]

@@ -148,6 +148,7 @@ class WizardState {
           fixed: fixed,
           custom: custom,
           customKnown: customReady,
+          matchOn: sentMatchOn,
         )
       : null;
 

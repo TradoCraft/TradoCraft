@@ -85,9 +85,11 @@ class MappingEditor extends ConsumerWidget {
     final check = s.check!;
     final scheme = Theme.of(context).colorScheme;
     final keys = keyColumns(entity);
+    final byReference =
+        keyOptionalWithExternalId(entity) && s.sentMatchOn == matchOnExternalId;
     final required = {
       for (final c in entity.columns)
-        if (c.requiredValue) c.name,
+        if (c.requiredValue && !(byReference && keys.contains(c.name))) c.name,
     };
     // The plain columns, and of a per-language family the member this file column names.
     // The field already chosen for the column (e.g. `name_fr` from a saved mapping for a file

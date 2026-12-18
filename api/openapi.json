@@ -14028,7 +14028,7 @@
         "tags": [
           "imports"
         ],
-        "summary": "An export of the entity in the columns of its import (`format` csv, xlsx or ods): what an\nimport of the same file leaves unchanged. Needs the read permission of the entity.",
+        "summary": "Exports the entity in import columns (CSV, XLSX or ODS). Requires read permission.\nContact exports include people without an email and omit external references.\nBefore re-import, omit those rows or supply their existing external source and ID and match by external ID.",
         "operationId": "export_import_entity",
         "parameters": [
           {
@@ -48546,6 +48546,10 @@
               "type": "string"
             },
             "description": "The columns that together identify a record, e.g. `product_code`, `zone`, `valid_from`."
+          },
+          "key_optional_with_external_id": {
+            "type": "boolean",
+            "description": "A row without a key value is allowed when the run matches on `external_id` and the row\nhas an external id (ADR 0121): the row is then identified by its reference alone. A\nmapping screen need not require the key column for such a run."
           },
           "required_any": {
             "type": "array",

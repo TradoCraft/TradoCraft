@@ -131,11 +131,11 @@ PL-2027,UNIT-100,1.1,Pumps,false,false,false,false
 
 ## contacts
 
-Key: `email` (the contact's primary e-mail address, compared in lower case). Permission: `contacts.write`.
+Key: `email` (the contact's primary e-mail address, compared in lower case). The key may be empty, or the column left out of the mapping, when rows are matched on `external_id` and the row has one: a person without an e-mail address is then identified by the id they have in the old system (see below). Permission: `contacts.write`.
 
 | Column | New needs value | Rules and default |
 |---|---|---|
-| `email` | yes (key) | a valid address |
+| `email` | yes (key), unless the row is matched on an external id | a valid address; a contact that has no address gets it from the file, one that has an address keeps it (an empty cell or another address changes nothing) |
 | `customer_code` | yes | an existing customer; a contact whose e-mail belongs to another customer is an error |
 | `first_name` | no | |
 | `last_name` | yes | |
@@ -144,13 +144,16 @@ Key: `email` (the contact's primary e-mail address, compared in lower case). Per
 | `address_form` | no | `formal` or `informal`; default `formal` |
 | `language` | no | an ISO 639-1 code |
 | `phone` | no | the contact's work phone; write it with the country code (`+32 ...`); blank removes it |
+| `mobile` | no | the contact's mobile phone, written like `phone`; blank removes it |
 | `active` | no | boolean; default `true` |
 
-New contacts get no portal access from an import. The export lists only contacts with a primary e-mail address: a contact without one has no key, so its row could not be imported back. Such contacts are edited on their customer.
+New contacts get no portal access from an import. To import people without e-mail, map `external_source` and `external_id` and match by external ID. Each distinct reference identifies one person. Repeated references follow the duplicate rule. A row with neither an address nor a matching method based on an external ID fails validation. A later import with the same reference can add an address.
+
+**Re-importing an export.** The contact export includes every contact and omits external references. A blank `email` cell prevents the whole file from importing by e-mail. Separate those rows and verify that each original source and ID still points to the intended contact in this company before importing by external ID. A new or removed reference can create a duplicate, and a reassigned reference can update someone else. If you cannot verify the reference, leave that row out and edit the contact directly.
 
 ```csv
-email,customer_code,first_name,last_name,job_title,title,address_form,language,phone,notes,active
-ada@example.com,C0001,Ada,Lovelace,Buyer,ms,formal,en,+32 475 12 34 56,,true
+email,customer_code,first_name,last_name,job_title,title,address_form,language,phone,mobile,notes,active
+ada@example.com,C0001,Ada,Lovelace,Buyer,ms,formal,en,+32 475 12 34 56,,,true
 ```
 
 ## suppliers
