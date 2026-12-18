@@ -94,8 +94,35 @@ TranslateIssue? translateListIssue(List<TranslateEntry> entries) {
   return null;
 }
 
+/// Full case foldings that `toLowerCase` leaves apart, so that keys compare as the server folds
+/// them (Unicode case folding): `Straße` and `STRASSE` are one value there.
+const _fullFoldings = {
+  'ß': 'ss',
+  'ς': 'σ',
+  'ŉ': 'ʼn',
+  'ﬀ': 'ff',
+  'ﬁ': 'fi',
+  'ﬂ': 'fl',
+  'ﬃ': 'ffi',
+  'ﬄ': 'ffl',
+  'ﬅ': 'st',
+  'ﬆ': 'st',
+};
+
+/// A translation key as the server compares it: trimmed and case folded.
+String foldValue(String value) {
+  final lower = value.trim().toLowerCase();
+  if (!lower.runes.any((r) => r > 0x7f)) return lower;
+  final out = StringBuffer();
+  for (final r in lower.runes) {
+    final c = String.fromCharCode(r);
+    out.write(_fullFoldings[c] ?? c);
+  }
+  return out.toString();
+}
+
 /// The problem of each entry (null = fine): a `from` or `to` too long, or a `from` that an
-/// earlier entry has too (trimmed, without regard to case).
+/// earlier entry has too (trimmed, case folded as the server does).
 List<TranslateIssue?> translateRowIssues(List<TranslateEntry> entries) {
   final seen = <String>{};
   return [
@@ -104,7 +131,7 @@ List<TranslateIssue?> translateRowIssues(List<TranslateEntry> entries) {
         TranslateIssue.fromTooLong
       else if (_chars(e.to) > maxTranslateTo)
         TranslateIssue.toTooLong
-      else if (!seen.add(e.from.trim().toLowerCase()))
+      else if (!seen.add(foldValue(e.from)))
         TranslateIssue.duplicate
       else
         null,

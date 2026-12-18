@@ -596,10 +596,8 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
   }
 
   String get _defaultDeliveryCountry {
-    final delivery = _customer?.deliveryCountryCode?.trim();
-    return delivery != null && delivery.isNotEmpty
-        ? delivery
-        : _customer?.countryCode ?? '';
+    final c = _customer;
+    return c == null ? '' : defaultDeliveryCountry(c);
   }
 
   int? get _buildingYearOrNull {
@@ -2766,4 +2764,17 @@ class RevisionDialog extends ConsumerWidget {
       fontFeatures: const [FontFeature.tabularFigures()],
     );
   }
+}
+
+/// The country the server defaults an installation quotation of [c] to: the delivery country
+/// only when the customer has a delivery address (a delivery line), else the main country. A
+/// delivery country alone is no delivery address, as for the delivery note (ADR 0120).
+String defaultDeliveryCountry(Customer c) {
+  bool filled(String? v) => (v ?? '').trim().isNotEmpty;
+  final delivery = c.deliveryCountryCode?.trim() ?? '';
+  final hasAddress =
+      filled(c.deliveryStreet) ||
+      filled(c.deliveryPostalCode) ||
+      filled(c.deliveryCity);
+  return hasAddress && delivery.isNotEmpty ? delivery : c.countryCode;
 }

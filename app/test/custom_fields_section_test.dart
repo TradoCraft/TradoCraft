@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -391,6 +393,62 @@ void main() {
       expect(puts, 1);
       expect(find.widgetWithText(TextField, 'theirs'), findsOneWidget);
       expect(find.byKey(const ValueKey('custom-fields-reload')), findsNothing);
+    });
+
+    testWidgets('a reload that answers late does not replace a newer one', (
+      tester,
+    ) async {
+      var gets = 0;
+      final held = Completer<void>();
+      final h = FakeHttp({
+        'GET /api/v1/me': (_) => meJson(['customers.write']),
+        'GET /api/v1/custom-field-definitions': (_) => [_def('note', 'text')],
+        _valuesRoute: (_) async {
+          final n = ++gets;
+          if (n == 2) {
+            return const FakeStatus(500, {
+              'error': 'internal',
+              'message': 'boom',
+            });
+          }
+          if (n == 3) {
+            await held.future;
+            return _values({'note': 'stale'}, 2);
+          }
+          return n == 1
+              ? _values({'note': 'mine'}, 1)
+              : _values({'note': 'theirs'}, 3);
+        },
+        _putRoute: (_) => const FakeStatus(409, {
+          'error': 'conflict',
+          'code': 'record_changed',
+          'message': 'changed',
+        }),
+      });
+      await _pump(tester, h);
+      await tester.enterText(
+        find.byKey(const ValueKey('cf-input-note')),
+        'edit',
+      );
+      await tester.pump();
+      await tester.tap(_saveButton());
+      await tester.pumpAndSettle();
+      // Reload tapped twice: the first answer is held back, the second is adopted.
+      await tester.tap(find.byKey(const ValueKey('custom-fields-reload')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('custom-fields-reload')));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextField, 'theirs'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('cf-input-note')),
+        'newer',
+      );
+      await tester.pump();
+      held.complete();
+      await tester.pumpAndSettle();
+      expect(gets, 4);
+      expect(find.widgetWithText(TextField, 'newer'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'stale'), findsNothing);
     });
 
     testWidgets('tells the owner whether the draft is unsaved', (tester) async {

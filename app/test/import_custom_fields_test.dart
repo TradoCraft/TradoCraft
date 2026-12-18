@@ -422,6 +422,24 @@ void main() {
       expect(jobBody(http).containsKey('columns'), isFalse);
     });
 
+    testWidgets('a date field suggests a date format in Change values', (
+      tester,
+    ) async {
+      final http = server(header: ['code', 'name', 'cf_valid_until']);
+      await toColumns(tester, http);
+      expect(
+        find.byKey(const ValueKey('imp-field-2-cf_valid_until')),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(find.byKey(const ValueKey('imp-change-2')));
+      await tester.tap(find.byKey(const ValueKey('imp-change-2')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('imp-chg-date-suggest')),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('a fixed value can be given to one', (tester) async {
       final http = server();
       await toColumns(tester, http);

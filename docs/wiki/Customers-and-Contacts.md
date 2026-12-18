@@ -32,7 +32,7 @@ Tips:
 
 The form has a **Delivery address** part under the main address. **Same as the main address** is switched on as long as the delivery address is empty: goods go to the main address. To ship somewhere else, switch it off and fill in **Street**, **Postal code**, **City** and **Country** (two letters; it starts as the country of the main address). When you fill in any part of the delivery address, the country is required: otherwise the form says "A delivery country is required when a delivery address is given." and nothing is saved. To go back to the main address, switch **Same as the main address** on again and save; the delivery fields are then cleared.
 
-New delivery notes ship to the delivery address, and a new quotation starts with the delivery country of the customer. Invoices and the address printed on quotations keep the main address. The customer's read-only detail page shows the delivery address on one line, or "Same as the main address".
+New delivery notes ship to the delivery address, and a new installation quotation starts with its country. A country alone, without street, postal code or city, is no delivery address: delivery notes then go to the main address and quotations start with the main country. Invoices and the address printed on quotations keep the main address. The customer's read-only detail page shows the delivery address on one line, or "Same as the main address".
 
 ### Blocking a customer
 

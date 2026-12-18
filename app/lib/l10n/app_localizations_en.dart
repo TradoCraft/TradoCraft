@@ -13243,7 +13243,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String impCustomMissing(String fields) {
-    return 'The saved mapping uses additional fields that no longer exist or are inactive: $fields. Those mapped columns are ignored, and fixed values for inactive fields are left out of the import.';
+    return 'The saved mapping uses additional fields that no longer exist or are inactive: $fields. Those mapped columns are ignored, and fixed values for those fields are left out of the import.';
   }
 
   @override

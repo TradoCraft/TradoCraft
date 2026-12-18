@@ -3,7 +3,7 @@
 use chrono::NaiveDate;
 use leptos::ev::SubmitEvent;
 use leptos::prelude::*;
-use tradocraft_api_client::custom_fields::CustomFieldEntity;
+use tradocraft_api_client::custom_fields::{CustomFieldDefinition, CustomFieldEntity};
 use tradocraft_api_client::{
     Closure, ClosureInput, Contact, ContactInput, Customer, CustomerCounts, CustomerRebate,
     ListClosuresParams, ListContactsParams, PhoneInput, RebateInput, VatCheck, VatCheckParams,
@@ -244,6 +244,14 @@ pub fn CustomerSubPanels(customer: Customer) -> impl IntoView {
     }
 }
 
+/// Whether the contacts offer their additional fields, from the contact definitions (`None` when
+/// they could not be read). Retired definitions count: a contact can hold values of them, which
+/// the section shows read-only, and only loading the values of each contact would tell. When the
+/// definitions cannot be read the action stays, so the section can show the error and a Retry.
+fn contact_fields_action(defs: Option<&[CustomFieldDefinition]>) -> bool {
+    defs.is_none_or(|d| !d.is_empty())
+}
+
 #[component]
 fn ContactsPanel(customer_id: Uuid, counts_nonce: RwSignal<u64>) -> impl IntoView {
     let ctx = expect_context::<AppContext>();
@@ -263,7 +271,8 @@ fn ContactsPanel(customer_id: Uuid, counts_nonce: RwSignal<u64>) -> impl IntoVie
         RwSignal::new(String::new()),
     );
     // The contact whose additional fields are open (ADR 0118), and whether the company defines
-    // any for contacts: without, the row action and the section stay away.
+    // any for contacts: without, the row action and the section stay away. See
+    // `contact_fields_action` for retired fields and a failed read.
     let selected = RwSignal::new(Option::<(Uuid, String)>::None);
     let has_custom_fields = RwSignal::new(false);
     spawn_api(
@@ -273,9 +282,10 @@ fn ContactsPanel(customer_id: Uuid, counts_nonce: RwSignal<u64>) -> impl IntoVie
                 .await
         },
         move |res| {
-            if let Ok(list) = res {
-                set_alive(has_custom_fields, !list.is_empty());
-            }
+            set_alive(
+                has_custom_fields,
+                contact_fields_action(res.as_ref().ok().map(Vec::as_slice)),
+            );
         },
     );
 
@@ -1115,6 +1125,27 @@ fn AnnualRebatePanel(customer_id: Uuid) -> impl IntoView {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn contacts_offer_additional_fields_also_when_all_are_retired() {
+        use tradocraft_api_client::custom_fields::CustomFieldKind;
+        let def = |active| CustomFieldDefinition {
+            id: Uuid::nil(),
+            entity: CustomFieldEntity::Contact,
+            key: "badge".into(),
+            labels: Default::default(),
+            kind: CustomFieldKind::Text,
+            options: Vec::new(),
+            sort_order: 0,
+            active,
+        };
+        assert!(!contact_fields_action(Some(&[])));
+        assert!(contact_fields_action(Some(&[def(true)])));
+        // Stored values of a retired field stay reachable.
+        assert!(contact_fields_action(Some(&[def(false)])));
+        // A failed read keeps the action, for the error and its Retry.
+        assert!(contact_fields_action(None));
+    }
 
     #[test]
     fn splits_lists() {

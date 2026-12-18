@@ -220,18 +220,18 @@ class _ChangeDialogState extends ConsumerState<ChangeDialog> {
     try {
       final answer = await ref.read(importColumnValuesProvider(_ref).future);
       if (!mounted) return;
-      final have = {for (final r in _rows) r.from.text.trim().toLowerCase()};
+      final have = {for (final r in _rows) foldValue(r.from.text)};
       var added = 0;
       setState(() {
         _counts.clear();
         for (final v in answer.values) {
           final text = v.value.trim();
           _counts.update(
-            text.toLowerCase(),
+            foldValue(text),
             (n) => n + v.rows,
             ifAbsent: () => v.rows,
           );
-          if (text.isEmpty || !have.add(text.toLowerCase())) continue;
+          if (text.isEmpty || !have.add(foldValue(text))) continue;
           _rows.add(_Row(text, ''));
 
           added++;
@@ -261,7 +261,7 @@ class _ChangeDialogState extends ConsumerState<ChangeDialog> {
 
   /// How many rows of the file hold the value of translation row [i], when it was loaded.
   String? _rowHelp(AppLocalizations l, int i) {
-    final n = _counts[_rows[i].from.text.trim().toLowerCase()];
+    final n = _counts[foldValue(_rows[i].from.text)];
     return n == null ? null : l.impTrRowCount(n);
   }
 
@@ -517,6 +517,30 @@ class _ChangeDialogState extends ConsumerState<ChangeDialog> {
     final theme = Theme.of(context);
     final keys = _entityKeys();
     if (keys.isEmpty) {
+      // Not knowing the entities yet, or failing to, is not "there are none".
+      final entities = ref.watch(lookupEntitiesProvider);
+      if (entities.isLoading) {
+        return const Center(
+          child: CircularProgressIndicator(key: ValueKey('imp-chg-lk-loading')),
+        );
+      }
+      if (entities.hasError) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              errorMessage(entities.error!),
+              key: const ValueKey('imp-chg-lk-error'),
+              style: TextStyle(color: theme.colorScheme.error),
+            ),
+            TextButton(
+              key: const ValueKey('imp-chg-lk-retry'),
+              onPressed: () => ref.invalidate(lookupEntitiesProvider),
+              child: Text(l.retry),
+            ),
+          ],
+        );
+      }
       return Text(l.impLkNoEntities, key: const ValueKey('imp-chg-lk-none'));
     }
     final entity = keys.contains(_entity) ? _entity : keys.first;

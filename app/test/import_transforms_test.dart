@@ -422,6 +422,29 @@ void main() {
       expect(tester.widget<FilledButton>(key('imp-chg-ok')).onPressed, isNull);
     });
 
+    testWidgets('lookup: entities that cannot be read can be asked again', (
+      tester,
+    ) async {
+      final s = server();
+      var fail = false;
+      s.http.routes['GET /api/v1/imports/entities'] = (_) => fail
+          ? const FakeStatus(500, {'error': 'internal', 'message': 'boom'})
+          : [entity()];
+      await pump(tester, s, picked: _picked);
+      await toColumns(tester);
+      fail = true;
+      await openChange(tester, 2);
+      await chooseKind(tester, 'Look up another record');
+      expect(key('imp-chg-lk-none'), findsNothing);
+      expect(key('imp-chg-lk-error'), findsOneWidget);
+      expect(tester.widget<FilledButton>(key('imp-chg-ok')).onPressed, isNull);
+      fail = false;
+      await tester.tap(key('imp-chg-lk-retry'));
+      await tester.pumpAndSettle();
+      expect(key('imp-chg-lk-error'), findsNothing);
+      expect(key('imp-chg-lk-none'), findsNothing);
+    });
+
     testWidgets('changing a transform makes an earlier check out of date', (
       tester,
     ) async {

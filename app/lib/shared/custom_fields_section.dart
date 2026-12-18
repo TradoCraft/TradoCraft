@@ -76,6 +76,9 @@ class _CustomFieldsSectionState extends ConsumerState<CustomFieldsSection> {
   bool _started = false;
   // The recovery reload after a version conflict failed: the draft stays, Save waits for a reload.
   bool _reloadNeeded = false;
+  // Moves on with every load and every adopted answer: an older load that answers late (a double
+  // tap on Reload) must not replace newer values or an edit made since.
+  int _loadSeq = 0;
 
   @override
   void dispose() {
@@ -90,26 +93,29 @@ class _CustomFieldsSectionState extends ConsumerState<CustomFieldsSection> {
     super.didUpdateWidget(old);
     if (old.recordId != widget.recordId || old.entity != widget.entity) {
       _baseline = null;
+      _loadSeq++;
       _reloadNeeded = false;
       _started = false;
       _error = _notice = null;
     }
   }
 
-  /// Reads the values; true when they were adopted as the new baseline.
-  Future<bool> _load({bool keepMessage = false}) async {
+  /// Reads the values; true when they were adopted as the new baseline, false when they could not
+  /// be read, null when a newer load or save made the answer out of date.
+  Future<bool?> _load({bool keepMessage = false}) async {
     final id = widget.recordId;
     final entity = widget.entity;
+    final seq = ++_loadSeq;
     try {
       final v = await ref
           .read(apiProvider)
           .customFields
           .getValues(entity: entity, recordId: id);
-      if (!mounted || id != widget.recordId) return false;
+      if (!mounted || id != widget.recordId || seq != _loadSeq) return null;
       _adopt(v, keepMessage: keepMessage);
       return true;
     } catch (e) {
-      if (!mounted) return false;
+      if (!mounted || seq != _loadSeq) return null;
       setState(() {
         _error = context.l10n.cfLoadFailed(errorMessage(e));
       });
@@ -119,6 +125,7 @@ class _CustomFieldsSectionState extends ConsumerState<CustomFieldsSection> {
 
   void _adopt(CustomFieldValues v, {bool keepMessage = false}) {
     final base = draftsOf(v.values);
+    _loadSeq++;
     setState(() {
       _baseline = base;
       _version = v.version;
@@ -193,9 +200,9 @@ class _CustomFieldsSectionState extends ConsumerState<CustomFieldsSection> {
         if (!mounted) return;
         // Without the fresh values the draft stays and the load error stays: Reload retries.
         setState(() {
-          if (adopted) {
+          if (adopted == true) {
             _error = l.cfChanged;
-          } else {
+          } else if (adopted == false) {
             _reloadNeeded = true;
           }
         });

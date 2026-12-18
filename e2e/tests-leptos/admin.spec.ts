@@ -455,6 +455,7 @@ test('Admin import: attach contacts to customers by the ids another system gave 
   const zones = await (await request.get(`${api}/price-zones`, { headers: asAdmin })).json();
   const zone: string = zones[0].code;
   const source = `oldsys-${tag}`;
+  let onlySource = true;
   const code1 = `E2E-L-${tag}-1`.toUpperCase();
   const code2 = `E2E-L-${tag}-2`.toUpperCase();
   const mail1 = `anna.${tag}@example.test`;
@@ -492,7 +493,10 @@ test('Admin import: attach contacts to customers by the ids another system gave 
     expect(job.ok(), await job.text()).toBeTruthy();
     expect(await job.json()).toMatchObject({ status: 'done', created: 2 });
     const listed = await request.get(`${api}/external-refs/sources?entity=customers`, { headers: asAdmin });
-    expect(await listed.json()).toEqual([{ source, count: 2 }]);
+    // Earlier runs against the same database leave their own sources behind.
+    const inUse = await listed.json();
+    expect(inUse).toEqual(expect.arrayContaining([{ source, count: 2 }]));
+    onlySource = inUse.length === 1;
   });
 
   await signInAsAdmin(page);
@@ -523,9 +527,14 @@ test('Admin import: attach contacts to customers by the ids another system gave 
     // Without a source the dialog says what is missing and stays open.
     await dialog.locator('[data-target="admin-import-transform-save"]').click();
     await expect(dialog.locator('[data-target="admin-import-transform-error"]')).toBeVisible();
-    // The customers have one source: it is filled in, listed with its count and offered.
+    // The customers' source is listed with its count and offered; when it is the only one in use
+    // (a fresh database) it is filled in.
     await entity.selectOption('customers');
-    await expect(sourceInput).toHaveValue(source);
+    if (onlySource) {
+      await expect(sourceInput).toHaveValue(source);
+    } else {
+      await sourceInput.fill(source);
+    }
     await expect(dialog.locator('[data-target="admin-import-transform-sources-in-use"]')).toContainText(
       `${source} (2)`,
     );

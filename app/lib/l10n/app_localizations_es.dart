@@ -13313,7 +13313,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String impCustomMissing(String fields) {
-    return 'La asignación guardada usa campos adicionales que ya no existen o están inactivos: $fields. Esas columnas asignadas se ignoran y los valores fijos de los campos inactivos se omiten en la importación.';
+    return 'La asignación guardada usa campos adicionales que ya no existen o están inactivos: $fields. Esas columnas asignadas se ignoran y los valores fijos de esos campos se omiten en la importación.';
   }
 
   @override

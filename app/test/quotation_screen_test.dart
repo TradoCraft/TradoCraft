@@ -329,6 +329,8 @@ class FakeApi implements HttpClientAdapter {
           'postal_code': '2000',
           'city': 'Antwerpen',
           'country_code': 'BE',
+          // A delivery country counts only with a delivery line (ADR 0120).
+          'delivery_city': deliveryCountry == null ? null : 'Maastricht',
           'delivery_country_code': deliveryCountry,
           'language': 'nl',
           'active': true,
@@ -685,6 +687,25 @@ bool _isCurrentStep(WidgetTester tester, String value) {
 }
 
 void main() {
+  test('a delivery country alone is no default: the main country applies', () {
+    Customer customer(Map<String, Object?> extra) =>
+        Customer.fromJson({..._otherCustomer('c9'), ...extra});
+    expect(defaultDeliveryCountry(customer({})), 'BE');
+    expect(
+      defaultDeliveryCountry(customer({'delivery_country_code': 'NL'})),
+      'BE',
+    );
+    expect(
+      defaultDeliveryCountry(
+        customer({
+          'delivery_city': 'Maastricht',
+          'delivery_country_code': 'NL',
+        }),
+      ),
+      'NL',
+    );
+  });
+
   testWidgets(
     'the status bar shows the quotation lifecycle and its current step',
     (tester) async {
