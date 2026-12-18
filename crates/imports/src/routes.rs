@@ -369,10 +369,11 @@ async fn visible_job(db: &PgPool, user: &CurrentUser, id: Uuid) -> AppResult<Imp
     let allowed: bool = sqlx::query_scalar(
         "SELECT NOT EXISTS (SELECT 1 FROM jsonb_array_elements(j.columns) c
          WHERE c->'lookup'->>'entity' IS NOT NULL AND NOT (c->'lookup'->>'entity' = ANY($2)))
-         FROM core.import_jobs j WHERE j.id = $1",
+         FROM core.import_jobs j WHERE j.id = $1 AND j.company_id = $3",
     )
     .bind(id)
     .bind(&readable)
+    .bind(user.company_id)
     .fetch_one(db)
     .await?;
     if allowed && readable.contains(&job.entity) {
