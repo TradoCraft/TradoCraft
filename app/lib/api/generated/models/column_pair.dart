@@ -15,9 +15,8 @@ part 'column_pair.g.dart';
 /// column.
 ///
 /// A pair with a `column` may change the cells before the entity reads them (ADR 0119): at most.
-/// one of `translate`, `date_format` and `lookup`. A pair with a fixed `value` takes none. Keys.
-/// this server does not know are refused rather than dropped, so a client that is older than the.
-/// server cannot silently strip a transform by saving the mapping again.
+/// one of `translate`, `date_format` and `lookup`. A pair with a fixed `value` takes none.
+/// Older editors can omit transforms when saving. Upgrade before editing these mappings.
 @JsonSerializable()
 class ColumnPair {
   const ColumnPair({

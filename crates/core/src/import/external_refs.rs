@@ -152,16 +152,18 @@ pub async fn load(
 /// as `id -> key`, for a lookup in an import mapping (ADR 0119). An id without a reference, and
 /// one whose record is gone, is left out. Reads without locking: nothing is written. References
 /// of other companies are never visible.
+pub struct LookupResult {
+    pub values: HashMap<String, String>,
+    pub records: HashMap<String, Uuid>,
+}
+
 pub async fn resolve(
     conn: &mut PgConnection,
     user: &CurrentUser,
     entity: &ImportEntity,
     source: &str,
     ids: &[String],
-) -> AppResult<HashMap<String, String>> {
-    if ids.is_empty() {
-        return Ok(HashMap::new());
-    }
+) -> AppResult<LookupResult> {
     let rows: Vec<(String, Uuid)> = sqlx::query_as(
         "SELECT external_id, record_id FROM core.external_refs
          WHERE company_id = $1 AND entity = $2 AND source = $3 AND external_id = ANY($4)",
@@ -186,10 +188,14 @@ pub async fn resolve(
         })?
         .into_iter()
         .collect();
-    Ok(rows
-        .into_iter()
-        .filter_map(|(id, record)| keys.get(&record).map(|key| (id, key.clone())))
-        .collect())
+    let values = rows
+        .iter()
+        .filter_map(|(id, record)| keys.get(record).map(|key| (id.clone(), key.clone())))
+        .collect();
+    Ok(LookupResult {
+        values,
+        records: rows.into_iter().collect(),
+    })
 }
 
 /// Stores the reference `key -> record_id` of `entity` and returns its id. `stale` is a stored

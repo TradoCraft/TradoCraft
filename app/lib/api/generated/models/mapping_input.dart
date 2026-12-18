@@ -20,6 +20,7 @@ class MappingInput {
     this.filters,
     this.matchOn,
     this.onDuplicate,
+    this.supportsTransforms,
   });
   
   factory MappingInput.fromJson(Map<String, Object?> json) => _$MappingInputFromJson(json);
@@ -41,6 +42,10 @@ class MappingInput {
   /// The rule for duplicate keys; absent keeps that of an existing mapping (`error` if new).
   @JsonKey(includeIfNull: false,name: 'on_duplicate')
   final OnDuplicate? onDuplicate;
+
+  /// Set when the editor understands transforms and can intentionally remove them.
+  @JsonKey(includeIfNull: false,name: 'supports_transforms')
+  final bool? supportsTransforms;
 
   Map<String, Object?> toJson() => _$MappingInputToJson(this);
 }

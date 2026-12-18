@@ -34,6 +34,13 @@ pub const PROGRESS_EVERY: usize = 500;
 /// Records a successful job in the same transaction as its writes. A worker that
 /// dies after commit must never replay a file against potentially changed references.
 pub trait JobCompletion: Send + Sync {
+    /// Recheck the identities used in binding under locks held until the attempt ends.
+    fn verify<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        user: &'a CurrentUser,
+    ) -> super::BoxFuture<'a, AppResult<()>>;
+
     fn complete<'a>(
         &'a self,
         conn: &'a mut PgConnection,
@@ -775,6 +782,9 @@ async fn attempt<E: Importable>(
     options: &RunOptions<'_>,
 ) -> AppResult<ImportReport> {
     let mut tx = pool.begin().await?;
+    if let Some(job) = options.completion {
+        job.verify(&mut tx, user).await?;
+    }
     let plan = plan::<E>(&mut tx, user, table, options).await?;
     let more = plan.stopped || table.errors_truncated;
     let mut report = ImportReport::planned(plan.unchanged, &table.width_errors, plan.errors, more);

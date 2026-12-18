@@ -57,8 +57,12 @@ abstract class ImportsClient {
   });
 
   /// The entities the caller may import, with their columns.
+  ///
+  /// [lookup] - Only list readable external-reference targets for a lookup.
   @GET('/api/v1/imports/entities')
-  Future<List<ImportDescription>> listImportEntities();
+  Future<List<ImportDescription>> listImportEntities({
+    @Query('lookup') bool? lookup,
+  });
 
   /// Exports the entity in import columns (CSV, XLSX or ODS). Requires read permission.
   /// Contact exports include people without an email and omit external references.

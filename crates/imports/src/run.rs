@@ -191,7 +191,9 @@ pub async fn run_job(
     limits: &Limits,
 ) -> AppResult<()> {
     let job: JobToRun = sqlx::query_as(
-        "SELECT entity, file_id, sheet, columns, dry_run, requested_by, filters, on_duplicate,
+        "SELECT entity, file_id, sheet,
+                CASE WHEN columns->>0 = 'transforms-v1' THEN columns - 0 ELSE columns END AS columns,
+                dry_run, requested_by, filters, on_duplicate,
                 match_on, skip_unmatched_products
          FROM core.import_jobs
          WHERE id = $1 AND company_id = $2 AND status = 'running' AND claim_token = $3",
@@ -342,7 +344,7 @@ async fn execute(
 
     // Ids of another system become keys (one query per lookup column) before the duplicate rule,
     // which must see the keys the engine will see.
-    resolve_lookups(pool, user, &mut table).await?;
+    let lookups = resolve_lookups(pool, user, &mut table).await?;
     let required: Vec<&str> = entity
         .describe()
         .key_columns
@@ -370,6 +372,7 @@ async fn execute(
     .await?;
 
     let outcome = JobOutcome {
+        lookups,
         job_id,
         claim,
         total_rows,
@@ -407,7 +410,8 @@ async fn resolve_lookups(
     pool: &PgPool,
     user: &CurrentUser,
     table: &mut tradocraft_core::import::Table,
-) -> Result<(), Failure> {
+) -> Result<Vec<LookupCheck>, Failure> {
+    let mut checks = Vec::new();
     for n in 0..table.lookups().len() {
         let lookup = table.lookups()[n].clone();
         let target = registry::entity(&lookup.entity).ok_or_else(|| {
@@ -427,9 +431,14 @@ async fn resolve_lookups(
             &ids,
         )
         .await?;
-        table.apply_lookup(n, &found);
+        table.apply_lookup(n, &found.values);
+        checks.push(LookupCheck {
+            entity: lookup.entity,
+            source: lookup.source,
+            found,
+        });
     }
-    Ok(())
+    Ok(checks)
 }
 
 fn clamp(n: usize) -> i32 {
@@ -511,7 +520,14 @@ fn progress_writer(pool: PgPool, job_id: Uuid, claim: Uuid) -> (JobProgress, Joi
     (JobProgress { tx }, task)
 }
 
+struct LookupCheck {
+    entity: String,
+    source: String,
+    found: tradocraft_core::import::external_refs::LookupResult,
+}
+
 struct JobOutcome {
+    lookups: Vec<LookupCheck>,
     job_id: Uuid,
     claim: Uuid,
     total_rows: usize,
@@ -519,6 +535,60 @@ struct JobOutcome {
 }
 
 impl JobCompletion for JobOutcome {
+    fn verify<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        user: &'a CurrentUser,
+    ) -> BoxFuture<'a, AppResult<()>> {
+        Box::pin(async move {
+            for check in &self.lookups {
+                // Both the reference and the mutable key must still name the same record.
+                // Lock both so a rename or reassignment cannot race destination planning.
+                let (table, id, key) = match check.entity.as_str() {
+                    "customers" => ("crm.customers", "id", "code"),
+                    "products" => ("products.products", "id", "code"),
+                    "suppliers" => ("purchasing.suppliers", "id", "code"),
+                    "contacts" => ("crm.contact_emails", "contact_id", "email"),
+                    _ => return Err(AppError::Validation("unsupported lookup target".into())),
+                };
+                let ids: Vec<_> = check.found.values.keys().collect();
+                if ids.is_empty() {
+                    continue;
+                }
+                let primary = if check.entity == "contacts" {
+                    "AND t.is_primary"
+                } else {
+                    ""
+                };
+                let rows: Vec<(String, Uuid, String)> =
+                    sqlx::query_as(sqlx::AssertSqlSafe(format!(
+                        "SELECT r.external_id, r.record_id, t.{key} FROM core.external_refs r
+                     JOIN {table} t ON t.{id} = r.record_id
+                     WHERE r.company_id = $1 AND r.entity = $2 AND r.source = $3
+                     AND r.external_id = ANY($4) {primary}
+                     ORDER BY r.id FOR SHARE OF r,t"
+                    )))
+                    .bind(user.company_id)
+                    .bind(&check.entity)
+                    .bind(&check.source)
+                    .bind(&ids)
+                    .fetch_all(&mut *conn)
+                    .await?;
+                if rows.len() != ids.len()
+                    || rows.iter().any(|(id, record, key)| {
+                        check.found.records.get(id) != Some(record)
+                            || check.found.values.get(id) != Some(key)
+                    })
+                {
+                    return Err(AppError::Conflict(
+                        "a lookup changed during import; check the file again".into(),
+                    ));
+                }
+            }
+            Ok(())
+        })
+    }
+
     fn complete<'a>(
         &'a self,
         conn: &'a mut sqlx::PgConnection,

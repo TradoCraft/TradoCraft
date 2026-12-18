@@ -249,7 +249,11 @@ pub fn check_header(pack: &Pack) -> AppResult<PackInfo> {
     if pack.format != PACK_FORMAT {
         return Err(invalid(format!("format must be {PACK_FORMAT}")));
     }
-    if pack.format_version != 1 {
+    let transformed = pack
+        .import_mappings
+        .iter()
+        .any(|m| !mapping::to_transforms(&m.columns).is_empty());
+    if pack.format_version != if transformed { 2 } else { 1 } {
         return Err(invalid(format!(
             "unsupported format_version {}",
             pack.format_version
@@ -349,6 +353,7 @@ async fn upsert_mapping(
         return Ok(Upsert::Unchanged);
     }
     let input = MappingInput {
+        supports_transforms: true,
         entity: key,
         name,
         columns,
@@ -877,6 +882,13 @@ pub async fn export(
     .bind(user.company_id)
     .fetch_all(&mut *conn)
     .await?;
+    if pack
+        .import_mappings
+        .iter()
+        .any(|m| !mapping::to_transforms(&m.columns).is_empty())
+    {
+        pack.format_version = 2;
+    }
     pack.configurators = tradocraft_configurator::routes::active_exports(conn, user).await?;
     pack.document_templates = document_templates::own(conn, user.company_id)
         .await?
@@ -986,6 +998,21 @@ mod tests {
         let mut blank = pack("acme");
         blank.pack.version = " ".into();
         assert!(check_header(&blank).is_err());
+    }
+
+    #[test]
+    fn transformed_mappings_need_pack_version_two() {
+        let mut p = pack("acme");
+        p.import_mappings.push(
+            serde_json::from_value(serde_json::json!({
+                "name":"legacy", "entity":"customers",
+                "columns":[{"column":"When","field":"notes","date_format":"DD/MM/YYYY"}]
+            }))
+            .unwrap(),
+        );
+        assert!(check_header(&p).is_err());
+        p.format_version = 2;
+        assert!(check_header(&p).is_ok());
     }
 
     #[test]

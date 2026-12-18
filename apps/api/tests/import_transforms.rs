@@ -304,6 +304,41 @@ async fn contacts_are_attached_to_customers_by_the_id_of_the_other_system(db: Pg
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_code_reassigned_after_lookup_cannot_redirect_a_contact(db: PgPool) {
+    let app = setup(db.clone()).await;
+    customers_with_external_ids(&app).await;
+    // The validating progress update separates binding from the engine transaction.
+    sqlx::raw_sql(
+        "CREATE FUNCTION reuse_code() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+            UPDATE crm.customers SET code = 'T-OLD' WHERE code = 'T-A';
+            UPDATE crm.customers SET code = 'T-A' WHERE code = 'T-B';
+            RETURN NEW;
+        END $$;
+        CREATE TRIGGER reuse_code AFTER UPDATE ON core.import_jobs FOR EACH ROW
+        WHEN (NEW.phase = 'validating' AND OLD.phase = 'reading') EXECUTE FUNCTION reuse_code()",
+    )
+    .execute(&db)
+    .await
+    .unwrap();
+    let (_, job) = start_with(
+        &app,
+        "contacts",
+        "Mail,Klant,Naam\na@example.com,X-100,Person 1\n",
+        contact_mapping(),
+        false,
+        Value::Null,
+    )
+    .await;
+    assert_eq!(job["status"], "failed", "{job}");
+    assert!(
+        job["message"].as_str().unwrap().contains("lookup changed"),
+        "{job}"
+    );
+    assert!(contact_customers(&db).await.is_empty());
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn an_unknown_id_is_a_row_error_naming_the_column_and_the_id(db: PgPool) {
     let app = setup(db.clone()).await;
     customers_with_external_ids(&app).await;
@@ -492,7 +527,22 @@ async fn a_saved_mapping_and_a_job_keep_their_transforms(db: PgPool) {
             .fetch_one(&db)
             .await
             .unwrap();
-    assert_eq!(stored, m["columns"]);
+    assert_eq!(stored[0], "transforms-v1");
+    assert_eq!(
+        &stored.as_array().unwrap()[1..],
+        m["columns"].as_array().unwrap()
+    );
+    let (status, _) = call(
+        &app,
+        ADMIN,
+        Method::PUT,
+        "/api/v1/imports/mappings",
+        Some(json!({
+            "entity":"contacts","name":"Old system","columns":[{"column":"Mail","field":"email"}]
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT);
     let stored: Value = sqlx::query_scalar("SELECT columns FROM core.import_mappings LIMIT 1")
         .fetch_one(&db)
         .await
@@ -599,6 +649,8 @@ async fn a_lookup_needs_the_read_permission_of_the_target_entity(db: PgPool) {
         {"column": "Naam", "field": "last_name"}
     ]);
     let csv = "Mail,Klant,Naam\na@example.com,S-1,Person 1\n";
+    let original = run(&app, "contacts", csv, mapping.clone(), true).await;
+    let id = original["id"].as_str().unwrap();
     // The administrator may import contacts but has the purchasing module switched off.
     sqlx::query(
         "UPDATE core.user_companies SET disabled_modules = '{purchasing}' WHERE user_id = $1",
@@ -607,6 +659,19 @@ async fn a_lookup_needs_the_read_permission_of_the_target_entity(db: PgPool) {
     .execute(&db)
     .await
     .unwrap();
+    for suffix in ["", "/errors"] {
+        let (status, _, _) = raw(
+            &app,
+            Who::Staff(ADMIN),
+            Method::GET,
+            &format!("/api/v1/imports/jobs/{id}{suffix}"),
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+    }
+    let (_, page) = call(&app, ADMIN, Method::GET, "/api/v1/imports/jobs", None).await;
+    assert_eq!(page["total"], 0, "{page}");
     let (status, job) = start_with(&app, "contacts", csv, mapping, true, Value::Null).await;
     let refused = status == StatusCode::FORBIDDEN
         || job["message"]

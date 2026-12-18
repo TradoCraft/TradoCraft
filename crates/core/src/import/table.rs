@@ -32,6 +32,7 @@ pub struct Table {
     /// Columns whose cells are ids of another system, to be replaced by keys (ADR 0119) once the
     /// caller has resolved them ([`Table::lookup_ids`], [`Table::apply_lookup`]).
     lookups: Vec<PendingLookup>,
+    remaining_bytes: usize,
 }
 
 /// A mapped column whose cells are ids of another system.
@@ -82,7 +83,20 @@ impl Table {
                 return true;
             };
             match found.get(&id) {
+                Some(key) if key.len() > self.remaining_bytes => {
+                    left_out += 1;
+                    if errors.len() < MAX_REPORTED_ERRORS {
+                        errors.push(crate::csv_io::limit_error(
+                            row.line,
+                            "transformed cells exceed 128 MiB",
+                        ));
+                    } else {
+                        self.errors_truncated = true;
+                    }
+                    false
+                }
                 Some(key) => {
+                    self.remaining_bytes -= key.len();
                     row.set_text(&l.field, key);
                     true
                 }
@@ -257,6 +271,8 @@ pub fn bind_with_transforms(
     let mut rows = Vec::with_capacity(raw.rows.len());
     // Keep at most one report per phase until merged in file order. Even a small
     // file can generate millions of errors when several columns reject every row.
+    // Bound the expanded payload independently of the size of the source file.
+    let mut remaining_bytes = 128usize * 1024 * 1024;
     let mut width_errors = Vec::new();
     let mut truncated = raw.errors_truncated;
     let mut failed_rows = raw.failed_rows;
@@ -287,7 +303,16 @@ pub fn bind_with_transforms(
             if let Some((column, transform)) = &compiled[i] {
                 match transform.apply(&value) {
                     Applied::Keep => {}
-                    Applied::Set(text) => value = CellValue::text(text),
+                    Applied::Set(text) => {
+                        remaining_bytes =
+                            remaining_bytes.checked_sub(text.len()).ok_or_else(|| {
+                                vec![crate::csv_io::limit_error(
+                                    r.row,
+                                    "transformed cells exceed 128 MiB",
+                                )]
+                            })?;
+                        value = CellValue::text(text);
+                    }
                     Applied::Error(message) => {
                         row_errors.push(RowError {
                             row: r.row,
@@ -332,6 +357,7 @@ pub fn bind_with_transforms(
         failed_rows,
         errors_truncated: truncated,
         lookups,
+        remaining_bytes,
     })
 }
 
@@ -1124,6 +1150,31 @@ mod tests {
     }
 
     #[test]
+    fn lookup_rejects_expansion_past_remaining_budget() {
+        let mut table = bound(
+            vec![vec![
+                CellValue::text("a"),
+                CellValue::text("id"),
+                CellValue::Empty,
+            ]],
+            &[transform(
+                "Terms",
+                Transform::Lookup(Lookup {
+                    entity: "customers".into(),
+                    source: "legacy".into(),
+                }),
+            )],
+        );
+        table.remaining_bytes = 2;
+        assert_eq!(
+            table.apply_lookup(0, &HashMap::from([("id".into(), "long".into())])),
+            1
+        );
+        assert!(table.width_errors[0].limit);
+        assert!(table.rows.is_empty());
+    }
+
+    #[test]
     fn transform_errors_are_bounded_and_keep_earlier_lookup_errors() {
         let mut rows = vec![vec![
             CellValue::text("a"),
@@ -1287,7 +1338,9 @@ mod tests {
             ("18".to_string(), "C-18".to_string()),
         ]
         .into();
+        let budget = t.remaining_bytes;
         assert_eq!(t.apply_lookup(0, &found), 1);
+        assert_eq!(t.remaining_bytes, budget - 12);
         let terms: Vec<_> = t.rows.iter().map(|r| r.get("terms").unwrap()).collect();
         assert_eq!(terms, ["C-17", "C-18", "", "C-17"]);
         assert_eq!(t.failed_rows, 1);

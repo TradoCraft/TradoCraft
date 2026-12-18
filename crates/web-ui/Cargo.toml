@@ -10,6 +10,7 @@ description = "Leptos CSR web interface for TradoCraft (Phase 1 spike)"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+unicase = "2.10"
 chrono = { version = "0.4", default-features = false }
 leptos = { version = "0.8", features = ["csr"] }
 leptos_router = "0.8"

@@ -114,7 +114,7 @@ pub fn clean_translate(t: &Translate) -> Result<Translate, String> {
                 "a translated value is longer than {MAX_TRANSLATE_TO} characters"
             ));
         }
-        if !seen.insert(from.to_lowercase()) {
+        if !seen.insert(unicase::UniCase::new(from).to_folded_case()) {
             return Err(format!("the value {from:?} is translated twice"));
         }
         values.push(TranslateEntry {
@@ -180,7 +180,7 @@ impl CompiledTranslate {
             map: t
                 .values
                 .into_iter()
-                .map(|e| (e.from.to_lowercase(), e.to))
+                .map(|e| (unicase::UniCase::new(e.from).to_folded_case(), e.to))
                 .collect(),
             otherwise: t.otherwise,
         })
@@ -191,7 +191,7 @@ impl CompiledTranslate {
     /// `otherwise` applies to non-empty cells only.
     pub fn apply(&self, cell: Option<&str>) -> Applied {
         let text = cell.map(str::trim).unwrap_or("");
-        match self.map.get(&text.to_lowercase()) {
+        match self.map.get(&unicase::UniCase::new(text).to_folded_case()) {
             Some(to) => Applied::Set(to.clone()),
             None if text.is_empty() => Applied::Keep,
             None => match self.otherwise {
@@ -374,7 +374,7 @@ fn time_suffix(s: &str) -> bool {
         Some((clock, f)) => (clock, Some(f)),
         None => (t, None),
     };
-    let parts: Vec<&str> = clock.split(':').collect();
+    let parts: Vec<&str> = clock.split(':').take(4).collect();
     if !(2..=3).contains(&parts.len()) || (fraction.is_some() && parts.len() != 3) {
         return false;
     }
@@ -507,6 +507,13 @@ mod tests {
         assert_eq!(date("YYYYMMDD", "20261231").unwrap(), "2026-12-31");
         assert_eq!(date("YYYY-MM-DD", "2026-12-31").unwrap(), "2026-12-31");
         assert_eq!(date("DD MM YYYY", "31 12 2026").unwrap(), "2026-12-31");
+    }
+
+    #[test]
+    fn translation_keys_use_unicode_case_folding() {
+        let t = CompiledTranslate::new(&tr(&[("σ", "yes")], Otherwise::Error)).unwrap();
+        assert_eq!(t.apply(Some("ς")), Applied::Set("yes".into()));
+        assert!(clean_translate(&tr(&[("σ", "yes"), ("ς", "no")], Otherwise::Keep)).is_err());
     }
 
     #[test]

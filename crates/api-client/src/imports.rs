@@ -134,6 +134,8 @@ pub struct ImportFile {
 /// The start of a file (OpenAPI schema `ImportPreview`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ImportPreview {
+    #[serde(default)]
+    pub date_cells: Vec<String>,
     pub format: String,
     pub sheets: Vec<String>,
     #[serde(default)]
@@ -366,6 +368,8 @@ pub struct ImportMapping {
 /// Saves a mapping; an existing one with the same name is replaced (OpenAPI schema `MappingInput`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MappingInput {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supports_transforms: Option<bool>,
     pub entity: String,
     pub name: String,
     pub columns: Vec<ColumnPair>,
@@ -652,6 +656,11 @@ impl Client {
     }
 
     /// The entities the caller may import (`GET /api/v1/imports/entities`).
+    pub async fn list_lookup_entities(&self) -> Result<Vec<ImportDescription>, ApiError> {
+        self.get_json("/api/v1/imports/entities", &[("lookup", "true")])
+            .await
+    }
+
     pub async fn list_import_entities(&self) -> Result<Vec<ImportDescription>, ApiError> {
         self.get_json("/api/v1/imports/entities", &()).await
     }
@@ -848,6 +857,7 @@ mod tests {
     #[test]
     fn mapping_input_leaves_out_only_what_is_not_set() {
         let keep = MappingInput {
+            supports_transforms: None,
             entity: "customers".into(),
             name: "Mine".into(),
             columns: Vec::new(),
