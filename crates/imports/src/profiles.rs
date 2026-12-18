@@ -166,6 +166,9 @@ fn clean_profile_name(name: &str) -> Result<String, String> {
     if name.is_empty() {
         return Err("the profile needs a name".into());
     }
+    if name.chars().any(char::is_control) {
+        return Err("the name of the profile contains a control character".into());
+    }
     if name.chars().count() > mapping::MAX_NAME {
         return Err(format!(
             "the name of the profile is longer than {} characters",
@@ -255,9 +258,10 @@ fn custom_entity(entity: &ImportEntity) -> Option<Entity> {
 /// fixed value), in order and once each.
 fn referenced_keys(columns: &[ColumnPair]) -> Vec<&str> {
     let mut keys: Vec<&str> = Vec::new();
+    let mut seen = HashSet::new();
     for c in columns {
         if let Some(key) = custom_fields::column_key(&c.field)
-            && !keys.contains(&key)
+            && seen.insert(key)
         {
             keys.push(key);
         }
@@ -588,6 +592,11 @@ pub async fn import(
     dry_run: bool,
     on_existing: OnExistingMapping,
 ) -> AppResult<ProfileImportReport> {
+    // The custom-field lock of the company (ADR 0118), shared and first: no definition checked
+    // below can be changed or retired before the commit.
+    if !dry_run {
+        custom_fields::lock_definitions(conn, user.company_id, false).await?;
+    }
     // Which custom fields each mapping uses, and for each field one mapping that uses it.
     let mut used_by: HashMap<(Entity, String), String> = HashMap::new();
     let mut uses: Vec<Vec<(Entity, String)>> = Vec::with_capacity(profile.mappings.len());
@@ -649,17 +658,32 @@ pub async fn import(
         });
     }
 
+    // The stored mappings the profile names, read (and locked) in one stable order so that two
+    // imports at the same time cannot wait for each other; a mapping that does not pass the
+    // checks is still looked up when its entity and name are valid.
+    let identity = |m: &PackMapping| {
+        let entity = registry::entity(m.entity.trim())?.describe().key.clone();
+        Some((entity, mapping::clean_name(&m.name).ok()?))
+    };
+    let names: BTreeSet<(String, String)> = profile.mappings.iter().filter_map(identity).collect();
+    let mut found = HashMap::with_capacity(names.len());
+    for (entity, name) in names {
+        let stored = find_mapping(conn, user.company_id, &entity, &name).await?;
+        found.insert((entity, name), stored);
+    }
+
     let mut mappings = Vec::with_capacity(profile.mappings.len());
     let mut to_store: Vec<Option<CleanMapping>> = Vec::with_capacity(profile.mappings.len());
     for (m, uses) in profile.mappings.iter().zip(&uses) {
         let label = mapping_label(m.entity.trim(), m.name.trim());
-        let mut exists = false;
+        let saved = identity(m)
+            .and_then(|id| found.get(&id))
+            .and_then(Option::as_ref);
+        let exists = saved.is_some();
         let (mut action, mut problems, clean) = match check_mapping(user, m) {
             Err(problems) => (ProfileMappingAction::Conflict, problems, None),
             Ok(clean) => {
-                let found = find_mapping(conn, user.company_id, &clean.entity, &clean.name).await?;
-                exists = found.is_some();
-                let (action, problem) = plan_mapping(found.as_ref(), &clean, on_existing);
+                let (action, problem) = plan_mapping(saved, &clean, on_existing);
                 (action, problem.into_iter().collect(), Some(clean))
             }
         };
@@ -739,6 +763,7 @@ pub async fn import(
     }
     for (entry, clean) in report.mappings.iter_mut().zip(to_store) {
         let Some(clean) = clean else { continue };
+        let planned_create = entry.action == ProfileMappingAction::WouldCreate;
         let input = MappingInput {
             supports_transforms: true,
             entity: clean.entity,
@@ -749,6 +774,14 @@ pub async fn import(
             match_on: Some(clean.match_on),
         };
         let (_, inserted) = store_mapping(conn, user, &input).await?;
+        // Saved by someone else since it was looked up: only an explicit replace may overwrite
+        // it. The error rolls the whole import back.
+        if planned_create && !inserted && on_existing != OnExistingMapping::Replace {
+            return Err(AppError::Conflict(format!(
+                "{} was saved meanwhile; import the profile again",
+                mapping_label(&entry.entity, &entry.name)
+            )));
+        }
         entry.action = if inserted {
             ProfileMappingAction::Created
         } else {
@@ -1314,6 +1347,10 @@ mod tests {
         let mut option = document();
         option["custom_fields"][0]["options"][0]["label"] = json!("North");
         assert!(read_profile(&option).unwrap_err().contains("label"));
+        let mut filter = document();
+        filter["mappings"][0]["filters"] =
+            json!([{"column": "Status", "op": "empty", "colour": "red"}]);
+        assert!(read_profile(&filter).unwrap_err().contains("colour"));
     }
 
     #[test]
@@ -1324,6 +1361,11 @@ mod tests {
         let mut long = document();
         long["name"] = json!("n".repeat(mapping::MAX_NAME + 1));
         assert!(read_profile(&long).unwrap_err().contains("longer"));
+        let mut control = document();
+        control["name"] = json!("Legacy\u{0}migration");
+        assert!(read_profile(&control)
+            .unwrap_err()
+            .contains("control character"));
 
         let one = document()["mappings"][0].clone();
         let mut twice = document();

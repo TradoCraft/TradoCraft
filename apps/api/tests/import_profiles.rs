@@ -848,6 +848,27 @@ async fn a_second_import_changes_nothing_and_a_changed_mapping_follows_the_choic
     assert_eq!(data["mappings_replaced"], 1);
     assert_eq!(data["mappings_unchanged"], 1);
     assert_eq!(data["custom_fields_created"], 0);
+
+    // A stored mapping with transforms is replaced as well: the profile carries them.
+    let mut retranslated = changed.clone();
+    let translate = &mut retranslated["mappings"][0]["columns"][1]["translate"];
+    assert_eq!(translate["values"][0]["to"], "north");
+    translate["values"][0]["to"] = json!("south");
+    let replaced = imported(&app, OTHER_ADMIN, &retranslated, false, Some("replace")).await;
+    assert_eq!(replaced["applied"], true, "{replaced}");
+    assert_eq!(
+        actions(&replaced, "mappings")[0],
+        "customers/Legacy customers replaced"
+    );
+    let (stored,): (Value,) = sqlx::query_as(
+        "SELECT columns FROM core.import_mappings
+         WHERE company_id = $1::uuid AND entity = 'customers'",
+    )
+    .bind(OTHER_COMPANY)
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!(stored[1]["translate"]["values"][0]["to"], "south");
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
@@ -1014,12 +1035,23 @@ async fn a_mapping_that_does_not_fit_this_installation_blocks_the_profile(db: Pg
         {"entity": "zone_prices", "name": "Bad matching", "match_on": "external_id",
          "columns": [{"column": "Article", "field": "product_code"}]}
     ]);
+    // A mapping that does not pass the checks is still reported as existing.
+    save(
+        &app,
+        OTHER_ADMIN,
+        "customers",
+        "Unknown field",
+        json!([{"column": "Number", "field": "code"}]),
+    )
+    .await;
     let before = state(&db, OTHER_COMPANY).await;
     for dry_run in [true, false] {
         let report = imported(&app, OTHER_ADMIN, &profile, dry_run, None).await;
         assert_eq!(report["applied"], false);
         assert_eq!(report["conflicts"], 5, "{report}");
         let mappings = report["mappings"].as_array().unwrap();
+        assert_eq!(mappings[0]["exists"], false);
+        assert_eq!(mappings[1]["exists"], true);
         assert_eq!(mappings[0]["action"], "would_create");
         assert_eq!(mappings[0]["problems"], json!([]));
         let problem = |i: usize| {

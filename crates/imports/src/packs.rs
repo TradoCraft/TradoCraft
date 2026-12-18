@@ -253,7 +253,8 @@ pub fn check_header(pack: &Pack) -> AppResult<PackInfo> {
         .import_mappings
         .iter()
         .any(|m| !mapping::to_transforms(&m.columns).is_empty());
-    if pack.format_version != if transformed { 2 } else { 1 } {
+    // Version 2 adds transforms: a pack with them must say 2, one without may say either.
+    if !matches!((pack.format_version, transformed), (1, false) | (2, _)) {
         return Err(invalid(format!(
             "unsupported format_version {}",
             pack.format_version
@@ -993,8 +994,12 @@ mod tests {
         other.format = "tradocraft.configurator".into();
         assert!(check_header(&other).is_err());
         let mut newer = pack("acme");
-        newer.format_version = 2;
+        newer.format_version = 3;
         assert!(check_header(&newer).is_err());
+        // Version 2 without transforms reads the same as version 1.
+        let mut two = pack("acme");
+        two.format_version = 2;
+        assert!(check_header(&two).is_ok());
         let mut blank = pack("acme");
         blank.pack.version = " ".into();
         assert!(check_header(&blank).is_err());

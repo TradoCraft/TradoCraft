@@ -45,6 +45,7 @@ impl FilterOp {
 /// trimmed and case-insensitively; when both sides read as a boolean (`true`/`1`/`yes`,
 /// `false`/`0`/`no`) they are compared as booleans.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct RowFilter {
     /// The column as the file names it (compared trimmed and case-insensitively).
     pub column: String,

@@ -281,6 +281,11 @@ pub fn clean_name(name: &str) -> Result<String, AppError> {
     if name.is_empty() {
         return Err(AppError::Validation("the mapping needs a name".into()));
     }
+    if name.chars().any(char::is_control) {
+        return Err(AppError::Validation(
+            "the name contains a control character".into(),
+        ));
+    }
     if name.chars().count() > MAX_NAME {
         return Err(AppError::Validation(format!(
             "the name is longer than {MAX_NAME} characters"

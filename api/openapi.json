@@ -64061,7 +64061,8 @@
             ],
             "description": "The value to compare with: required for `equals` and `not_equals`, absent otherwise."
           }
-        }
+        },
+        "additionalProperties": false
       },
       "Rule": {
         "type": "object",
