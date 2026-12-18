@@ -53,17 +53,20 @@ fn families_erased<'a, E: Importable>(
     Box::pin(E::family_members(pool, user))
 }
 
+/// The `(id, import key)` pairs of records; None when the entity cannot tell.
+type RecordKeys = Option<Vec<(Uuid, String)>>;
+
 type KeysOfFn = for<'a> fn(
     &'a mut PgConnection,
     &'a CurrentUser,
     &'a [Uuid],
-) -> BoxFuture<'a, AppResult<Option<Vec<(Uuid, String)>>>>;
+) -> BoxFuture<'a, AppResult<RecordKeys>>;
 
 fn keys_of_erased<'a, E: Importable>(
     conn: &'a mut PgConnection,
     user: &'a CurrentUser,
     ids: &'a [Uuid],
-) -> BoxFuture<'a, AppResult<Option<Vec<(Uuid, String)>>>> {
+) -> BoxFuture<'a, AppResult<RecordKeys>> {
     Box::pin(E::keys_of(conn, user, ids))
 }
 
