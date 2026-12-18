@@ -319,6 +319,7 @@ pub(crate) async fn create_draft(
         input.building_construction_year,
         input.clear_building_construction_year,
     )?;
+    tradocraft_crm::check_sales_hold(tx, user.company_id, input.customer_id).await?;
     if let Some(opp) = input.opportunity_id {
         tradocraft_crm::opportunities::link_quotation(&mut *tx, user, opp, input.customer_id)
             .await?;
@@ -484,6 +485,10 @@ pub(crate) async fn update_draft(
             "quotation {} is {}; only drafts can be changed (create a revision instead)",
             current.number, current.status
         )));
+    }
+    tradocraft_crm::check_sales_hold(tx, user.company_id, current.customer_id).await?;
+    if current.customer_id != input.customer_id {
+        tradocraft_crm::check_sales_hold(tx, user.company_id, input.customer_id).await?;
     }
     if let Some(opp) = input.opportunity_id.filter(|o| {
         relink || Some(*o) != current.opportunity_id || input.customer_id != current.customer_id
@@ -963,6 +968,7 @@ pub(crate) async fn revise(
             from.as_str()
         )));
     }
+    tradocraft_crm::check_sales_hold(tx, user.company_id, old.customer_id).await?;
     if let Some(opp) = old.opportunity_id {
         tradocraft_crm::opportunities::link_quotation(&mut *tx, user, opp, old.customer_id).await?;
     }

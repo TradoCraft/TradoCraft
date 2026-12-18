@@ -242,6 +242,41 @@ pub(crate) struct GeneralFields {
     pub fax: String,
 }
 
+impl GeneralFields {
+    fn audit_changes(&self, changes: audit::Changes, before: &Self) -> audit::Changes {
+        changes
+            .field(
+                "delivery_street",
+                before.delivery_street.as_str(),
+                self.delivery_street.as_str(),
+            )
+            .field(
+                "delivery_postal_code",
+                before.delivery_postal_code.as_str(),
+                self.delivery_postal_code.as_str(),
+            )
+            .field(
+                "delivery_city",
+                before.delivery_city.as_str(),
+                self.delivery_city.as_str(),
+            )
+            .field(
+                "delivery_country_code",
+                &before.delivery_country_code,
+                &self.delivery_country_code,
+            )
+            .field("blocked", &before.blocked, &self.blocked)
+            .field(
+                "blocked_reason",
+                before.blocked_reason.as_str(),
+                self.blocked_reason.as_str(),
+            )
+            .field("website", before.website.as_str(), self.website.as_str())
+            .field("mobile", before.mobile.as_str(), self.mobile.as_str())
+            .field("fax", before.fax.as_str(), self.fax.as_str())
+    }
+}
+
 impl CustomerInput {
     /// Fills the general fields that were left out (`None`) from the stored customer, or with
     /// empty values for a new one, and trims and normalises the rest. Afterwards every general
@@ -494,6 +529,27 @@ async fn get_customer_for_update(
         .await?
         .ok_or(AppError::NotFound("customer"))?;
     get_customer(&mut *conn, company_id, id).await
+}
+
+/// Hold the customer's credit decision through the sales transaction. This does
+/// not require current terms or an active account when copying an existing quote.
+pub async fn check_sales_hold(
+    conn: &mut sqlx::PgConnection,
+    company_id: Uuid,
+    id: Uuid,
+) -> AppResult<()> {
+    let customer: Customer = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "{SELECT_CUSTOMER} WHERE c.id = $2 FOR SHARE OF c"
+    )))
+    .bind(company_id)
+    .bind(id)
+    .fetch_optional(conn)
+    .await?
+    .ok_or(AppError::NotFound("customer"))?;
+    if customer.blocked {
+        return Err(blocked_error(&customer));
+    }
+    Ok(())
 }
 
 /// Everything sales needs to quote a customer in a company.
@@ -1005,36 +1061,9 @@ async fn update_customer(
             before.language.as_str(),
             input.language.to_lowercase().as_str(),
         )
-        .field("active", &before.active, &input.active)
-        .field(
-            "delivery_street",
-            before.delivery_street.as_str(),
-            general.delivery_street.as_str(),
-        )
-        .field(
-            "delivery_postal_code",
-            before.delivery_postal_code.as_str(),
-            general.delivery_postal_code.as_str(),
-        )
-        .field(
-            "delivery_city",
-            before.delivery_city.as_str(),
-            general.delivery_city.as_str(),
-        )
-        .field(
-            "delivery_country_code",
-            &before.delivery_country_code,
-            &general.delivery_country_code,
-        )
-        .field("blocked", &before.blocked, &general.blocked)
-        .field(
-            "blocked_reason",
-            before.blocked_reason.as_str(),
-            general.blocked_reason.as_str(),
-        )
-        .field("website", before.website.as_str(), general.website.as_str())
-        .field("mobile", before.mobile.as_str(), general.mobile.as_str())
-        .field("fax", before.fax.as_str(), general.fax.as_str())
+        .field("active", &before.active, &input.active);
+    let changes = general
+        .audit_changes(changes, &before.general())
         .field(
             "price_zone_id",
             &before.price_zone_id,

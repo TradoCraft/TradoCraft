@@ -245,7 +245,9 @@ impl CustomerTab {
                     "customers.err.delivery_country_required",
                     "A delivery country is required when a delivery address is given.",
                 ));
-            } else if !country.is_empty() && country.chars().count() != 2 {
+            } else if !country.is_empty()
+                && (country.len() != 2 || !country.bytes().all(|b| b.is_ascii_alphabetic()))
+            {
                 errors.push((
                     "customer-form-delivery-country-code",
                     "customers.err.delivery_country_code",
@@ -1560,6 +1562,8 @@ mod tests {
         assert!(t.field_errors().is_empty());
         let req = t.to_request().expect("valid");
         assert_eq!(req.delivery_country_code.as_deref(), Some("BE"));
+        t.delivery_country_code = "12".into();
+        assert_eq!(t.field_errors().len(), 1);
         t.delivery_country_code = "BEL".into();
         assert_eq!(t.field_errors().len(), 1);
     }

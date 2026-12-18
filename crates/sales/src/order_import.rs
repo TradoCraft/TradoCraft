@@ -355,8 +355,9 @@ impl Importable for OpenOrders {
                 "INSERT INTO sales.orders (id, company_id, number, status, customer_id, customer_name,
                     customer_reference, order_date, currency, subtotal, vat_total, total, salesperson_id,
                     created_by, confirmed_at, confirmed_by, confirmed_via, confirmed_revision,
-                    source_order_number, imported_customer, vat_regime)
-                 VALUES ($1,$2,$3,'confirmed',$4,$5,$6,$7,$8,$9,$10,$11,$12,$12,now(),$12,'staff',1,$13,$14,$15)",
+                    source_order_number, imported_customer, vat_regime, delivery_country_code)
+                 VALUES ($1,$2,$3,'confirmed',$4,$5,$6,$7,$8,$9,$10,$11,$12,$12,now(),$12,'staff',1,$13,$14,$15,
+                     (SELECT COALESCE(delivery_country_code, country_code) FROM crm.customers WHERE id = $4))",
             )
             .bind(order).bind(user.company_id).bind(number).bind(customer).bind(name)
             .bind(&h.customer_reference).bind(h.order_date).bind(&h.currency).bind(subtotal).bind(vat)

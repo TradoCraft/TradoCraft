@@ -408,7 +408,22 @@ fn mock_zone_code(zone_id: Uuid) -> Option<String> {
     }
 }
 
-fn apply_customer_input(id: Uuid, version: i64, req: &CustomerInput) -> Customer {
+fn apply_customer_input(
+    id: Uuid,
+    version: i64,
+    req: &CustomerInput,
+    stored: Option<&Customer>,
+) -> Customer {
+    let text = |value: &Option<String>, field: fn(&Customer) -> &String| {
+        value
+            .as_ref()
+            .or_else(|| stored.map(field))
+            .map(|v| v.trim().to_owned())
+            .unwrap_or_default()
+    };
+    let blocked = req
+        .blocked
+        .unwrap_or_else(|| stored.is_some_and(|c| c.blocked));
     let vat_regime = req
         .vat_regime
         .as_deref()
@@ -452,15 +467,24 @@ fn apply_customer_input(id: Uuid, version: i64, req: &CustomerInput) -> Customer
         country_code: req.country_code.trim().to_ascii_uppercase(),
         language: req.language.trim().to_ascii_lowercase(),
         active: req.active,
-        delivery_street: req.delivery_street.clone().unwrap_or_default(),
-        delivery_postal_code: req.delivery_postal_code.clone().unwrap_or_default(),
-        delivery_city: req.delivery_city.clone().unwrap_or_default(),
-        delivery_country_code: req.delivery_country_code.clone().filter(|c| !c.is_empty()),
-        blocked: req.blocked.unwrap_or(false),
-        blocked_reason: req.blocked_reason.clone().unwrap_or_default(),
-        website: req.website.clone().unwrap_or_default(),
-        mobile: req.mobile.clone().unwrap_or_default(),
-        fax: req.fax.clone().unwrap_or_default(),
+        delivery_street: text(&req.delivery_street, |c| &c.delivery_street),
+        delivery_postal_code: text(&req.delivery_postal_code, |c| &c.delivery_postal_code),
+        delivery_city: text(&req.delivery_city, |c| &c.delivery_city),
+        delivery_country_code: req
+            .delivery_country_code
+            .as_ref()
+            .or_else(|| stored.and_then(|c| c.delivery_country_code.as_ref()))
+            .map(|v| v.trim().to_ascii_uppercase())
+            .filter(|v| !v.is_empty()),
+        blocked,
+        blocked_reason: if blocked {
+            text(&req.blocked_reason, |c| &c.blocked_reason)
+        } else {
+            String::new()
+        },
+        website: text(&req.website, |c| &c.website),
+        mobile: text(&req.mobile, |c| &c.mobile),
+        fax: text(&req.fax, |c| &c.fax),
         price_zone_id: Some(req.price_zone_id),
         price_zone_code: mock_zone_code(req.price_zone_id),
         discount_percent: Some(req.discount_percent),
@@ -752,6 +776,9 @@ impl ApiClient for MockApiClient {
             if let Some(active) = params.active {
                 items.retain(|c| c.active == active);
             }
+            if let Some(blocked) = params.blocked {
+                items.retain(|c| c.blocked == blocked);
+            }
             let total = items.len() as i64;
             let offset = params.offset.unwrap_or(0).max(0) as usize;
             let limit = params.limit.unwrap_or(50).clamp(1, 500) as usize;
@@ -798,7 +825,7 @@ impl ApiClient for MockApiClient {
                     ));
                 }
                 let id = store.alloc_id();
-                let created = apply_customer_input(id, 1, &req);
+                let created = apply_customer_input(id, 1, &req, None);
                 store.customers.push(created.clone());
                 Ok(created)
             })
@@ -848,7 +875,12 @@ impl ApiClient for MockApiClient {
                         "Customer was modified by someone else.",
                     ));
                 }
-                let updated = apply_customer_input(id, current_version + 1, &req);
+                let updated = apply_customer_input(
+                    id,
+                    current_version + 1,
+                    &req,
+                    Some(&store.customers[idx]),
+                );
                 store.customers[idx] = updated.clone();
                 Ok(updated)
             })
@@ -1172,6 +1204,9 @@ mod tests {
             &mode,
             &CreateCustomerRequest {
                 code: "C9001".to_string(),
+                blocked: Some(true),
+                blocked_reason: Some("Hold".into()),
+                delivery_country_code: Some("NL".into()),
                 name: "Test Customer BV".to_string(),
                 city: "Gent".to_string(),
                 price_zone_id: zone_id,
@@ -1183,10 +1218,28 @@ mod tests {
 
         let mut update_req = UpdateCustomerRequest::from_customer(&created, zone_id);
         update_req.city = "Brugge".to_string();
+        update_req.blocked = None;
+        update_req.blocked_reason = None;
+        update_req.delivery_country_code = None;
         let updated = block_on_ready(MockApiClient.update_customer(&mode, created.id, &update_req))
             .expect("update_customer succeeds");
         assert_eq!(updated.version, 2);
         assert_eq!(updated.city, "Brugge");
+        assert!(updated.blocked);
+        assert_eq!(updated.blocked_reason, "Hold");
+        assert_eq!(updated.delivery_country_code.as_deref(), Some("NL"));
+        for blocked in [true, false] {
+            let page = block_on_ready(MockApiClient.list_customers(
+                &mode,
+                &ListCustomersParams {
+                    q: Some("C9001".into()),
+                    blocked: Some(blocked),
+                    ..Default::default()
+                },
+            ))
+            .unwrap();
+            assert_eq!(page.total, if blocked { 1 } else { 0 });
+        }
 
         let conflict =
             block_on_ready(MockApiClient.update_customer(&mode, created.id, &update_req))

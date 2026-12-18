@@ -410,7 +410,7 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
 
   /// A length check for [_field], like the server's.
   String? Function(String) _atMost(int max) =>
-      (s) => s.length > max ? context.l10n.custMaxChars(max) : null;
+      (s) => s.runes.length > max ? context.l10n.custMaxChars(max) : null;
 
   /// The delivery address: the switch, and the fields while it is off.
   List<Widget> _deliveryFields(BuildContext context) {
@@ -472,7 +472,9 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
                       ? context.l10n.custDeliveryCountryRequired
                       : null;
                 }
-                return s.length == 2 ? null : context.l10n.twoLetters;
+                return RegExp(r'^[A-Za-z]{2}$').hasMatch(s)
+                    ? null
+                    : context.l10n.twoLetters;
               },
             ),
           );

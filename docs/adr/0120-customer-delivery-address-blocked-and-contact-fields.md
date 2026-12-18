@@ -1,6 +1,6 @@
 # 0120 — Customer delivery address, blocked state and contact fields
 
-**Status:** Accepted (API, importer and exporter implemented; screens follow)
+**Status:** Accepted (implemented in the API, import, export, Flutter and web screens)
 
 **Context.** The customer record had one address, an `active` flag and e-mail and phone. Business
 systems generally also keep a delivery address apart from the invoice address, a way to stop selling
@@ -62,5 +62,4 @@ still be converted from an existing quotation (unchanged, not a decision of this
 
 **Deferred.** Several delivery addresses per customer (a list with a default and a choice per
 order); delivery addresses of suppliers; blocking per company; a block that lets some document types
-through; showing the block and the delivery address on printed documents; the screens in both
-clients; chatter messages for the new fields.
+through; showing the block and the delivery address on printed documents; chatter messages for the new fields.

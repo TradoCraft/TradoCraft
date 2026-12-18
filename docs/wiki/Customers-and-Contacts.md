@@ -15,7 +15,7 @@ The list shows **Code**, **Name**, **City**, **VAT** and **Zone** (the price zon
 
 1. Open **Master data > Customers** and click **New customer**.
 2. Fill in **Code** and **Name**. Both are required.
-3. Fill in **VAT number**, **VAT regime**, **E-mail**, **Phone**, **Mobile**, **Fax**, **Website**, **Street**, **Postal code**, **Country** (two letters, for example BE), **City** and **Language**. Only **Code** and **Name** are needed; the others can stay empty.
+3. Fill in **VAT number**, **VAT regime**, **E-mail**, **Phone**, **Mobile**, **Fax**, **Website**, **Street**, **Postal code**, **Country** (two letters, for example BE), **City** and **Language**. Keep the default **Country** or enter a two-letter country code. **Code**, **Name** and **Country** are required. The other fields listed here may stay empty.
 4. Choose the **Price zone**. It decides which prices the customer gets on quotations. See [[Prices-and-Price-Lists]].
 5. Click **Save**.
 

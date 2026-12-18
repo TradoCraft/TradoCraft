@@ -14,8 +14,8 @@ use sqlx::{PgConnection, PgPool};
 use tradocraft_core::csv_io::{self, ImportParams, ImportReport};
 use tradocraft_core::error::ErrorBody;
 use tradocraft_core::import::{
-    self, BinaryFile, Cell, CellValue, Cells, Column, ColumnKind, ExportParams, ExportTable,
-    ImportEntity, Importable, Row, Table,
+    self, AuditEvent, BinaryFile, Cell, CellValue, Cells, Column, ColumnKind, ExportParams,
+    ExportTable, ImportEntity, Importable, Row, Table,
 };
 use tradocraft_core::{AppResult, AppState, CurrentUser, Permission};
 use utoipa_axum::router::OpenApiRouter;
@@ -91,6 +91,7 @@ fn export_row(c: &Customer) -> Vec<CellValue> {
 
 /// What a valid row would write: the customer and the zone its terms belong to.
 pub struct CustomerChange {
+    before: Option<crate::GeneralFields>,
     input: CustomerInput,
     /// The price zone of the terms; none means the customer has no terms here.
     zone: Option<Uuid>,
@@ -144,9 +145,11 @@ fn apply_general(cells: &mut Cells<'_>, input: &mut CustomerInput) {
         Cell::Blank => input.delivery_country_code = Some(String::new()),
         Cell::Absent => {}
     }
-    let mut blocked = input.blocked.unwrap_or(false);
-    cells.boolean("blocked").apply(&mut blocked);
-    input.blocked = Some(blocked);
+    match cells.boolean("blocked") {
+        Cell::Blank => input.blocked = Some(false),
+        Cell::Value(value) => input.blocked = Some(value),
+        Cell::Absent => {}
+    }
     text(cells, "blocked_reason", &mut input.blocked_reason);
     text(cells, "website", &mut input.website);
     text(cells, "mobile", &mut input.mobile);
@@ -170,6 +173,27 @@ impl Importable for Customers {
     const COLUMNS: &'static [Column] = &COLUMNS;
     const EXTERNAL_REFS: bool = true;
     const CUSTOM_FIELDS: Option<&'static str> = Some("customer");
+
+    fn audit_event(id: Uuid, key: &str, change: &CustomerChange, created: bool) -> AuditEvent {
+        let mut data = serde_json::Map::new();
+        if created {
+            data.insert(Self::KEY_COLUMN.into(), key.into());
+        } else if let Some(before) = &change.before {
+            let changes = change
+                .input
+                .general()
+                .audit_changes(tradocraft_core::audit::Changes::new(), before);
+            if let serde_json::Value::Object(fields) = changes.into_data() {
+                data.extend(fields);
+            }
+        }
+        AuditEvent {
+            entity: Self::AUDIT_ENTITY,
+            id,
+            action: if created { "created" } else { "updated" },
+            data,
+        }
+    }
 
     async fn keys_of(
         conn: &mut PgConnection,
@@ -397,7 +421,11 @@ impl Importable for Customers {
         if let Some(m) = input.vat_problem(current.and_then(|c| c.vat_number.as_deref())) {
             cells.error(Some("vat_number"), m);
         }
-        Ok(CustomerChange { input, zone })
+        Ok(CustomerChange {
+            input,
+            zone,
+            before: current.map(Customer::general),
+        })
     }
 
     fn unchanged(stored: &Customer, change: &CustomerChange) -> bool {

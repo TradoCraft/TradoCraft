@@ -233,6 +233,11 @@ void main() {
       expect(find.text('2 letters'), findsWidgets);
       expect(h.requests, isNot(contains('PUT /api/v1/customers/c2')));
 
+      await t.enterText(inWidget(const ValueKey('delivery-country')), '12');
+      await save(t);
+      expect(find.text('2 letters'), findsWidgets);
+      expect(h.requests, isNot(contains('PUT /api/v1/customers/c2')));
+
       await t.enterText(inWidget(const ValueKey('delivery-country')), 'nl');
       await save(t);
       final body = sent(h, 'PUT /api/v1/customers/c2');
@@ -261,6 +266,10 @@ void main() {
     await save(t);
     expect(find.text('At most 200 characters'), findsOneWidget);
     expect(h.requests, isNot(contains('PUT /api/v1/customers/c2')));
+    final value = '${'w' * 199}🌍';
+    await t.enterText(field('Website'), value);
+    await save(t);
+    expect(sent(h, 'PUT /api/v1/customers/c2')['website'], value);
   });
 
   testWidgets('a new customer is created with the new fields empty', (t) async {

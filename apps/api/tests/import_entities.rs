@@ -1621,11 +1621,13 @@ async fn open_sales_orders_of_a_blocked_customer_are_refused(db: PgPool) {
         "{job}"
     );
     sqlx::query(
-        "UPDATE crm.customers SET blocked = false, blocked_reason = '' WHERE code = 'C0001'",
+        "UPDATE crm.customers SET blocked = false, blocked_reason = '', delivery_country_code = 'NL' WHERE code = 'C0001'",
     )
     .execute(&db)
     .await
     .unwrap();
-    let job = run(&app, "open_sales_orders", file, Value::Null, true).await;
+    let job = run(&app, "open_sales_orders", file, Value::Null, false).await;
     assert_eq!(counts(&job), (1, 0, 0), "{job}");
+    let country: String = sqlx::query_scalar("SELECT delivery_country_code::text FROM sales.orders WHERE source_order_number = 'LEGACY-18'").fetch_one(&db).await.unwrap();
+    assert_eq!(country, "NL");
 }

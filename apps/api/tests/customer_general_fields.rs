@@ -329,6 +329,18 @@ async fn a_blocked_customer_gets_no_new_quotation_and_unblocking_restores_it(db:
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{e}");
     assert!(e.to_string().contains("is blocked"), "{e}");
 
+    // Reassigning the draft must not bypass the hold on the original customer.
+    let (status, e) = api(
+        &app,
+        SALES,
+        Method::PUT,
+        &format!("/quotations/{qid}"),
+        Some(quote_body(GAMMA, json!({}))),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{e}");
+    assert!(e.to_string().contains("is blocked"), "{e}");
+
     // Without a reason the message stands alone.
     set_blocked(&app, ALPHA, true, "").await;
     let (_, e) = quote(&app, ALPHA, json!({})).await;
@@ -359,6 +371,18 @@ async fn a_quotation_of_a_blocked_customer_cannot_become_an_order_until_unblocke
     assert_eq!(status, StatusCode::OK, "{s}");
 
     set_blocked(&app, ALPHA, true, "Credit stop").await;
+    for pricing in ["keep", "current"] {
+        let (status, e) = api(
+            &app,
+            SALES,
+            Method::POST,
+            &format!("/quotations/{qid}/revise"),
+            Some(json!({"pricing": pricing})),
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{e}");
+        assert!(e.to_string().contains("is blocked: Credit stop"), "{e}");
+    }
     let (status, e) = api(
         &app,
         SALES,
@@ -575,7 +599,7 @@ async fn export_csv(app: &axum::Router) -> String {
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn the_general_fields_import_export_and_reimport_unchanged(db: PgPool) {
-    let app = setup(db).await;
+    let app = setup(db.clone()).await;
     let file = "code,name,price_zone_code,delivery_street,delivery_postal_code,delivery_city,delivery_country_code,blocked,blocked_reason,website,mobile,fax\n\
                 N1,New one,Z1,Dock 4,6211,Maastricht,nl,yes,Credit stop,example.com,0470,02\n";
     let (status, r) = csv_post(&app, "/api/v1/customers/import", file).await;
@@ -626,7 +650,7 @@ async fn the_general_fields_import_export_and_reimport_unchanged(db: PgPool) {
     let (status, r) = csv_post(
         &app,
         "/api/v1/customers/import",
-        "code,blocked,blocked_reason,delivery_street,delivery_postal_code,delivery_city,delivery_country_code\nN1,no,,,,,\n",
+        "code,blocked,blocked_reason,delivery_street,delivery_postal_code,delivery_city,delivery_country_code\nN1,,,,,,\n",
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{r}");
@@ -636,6 +660,19 @@ async fn the_general_fields_import_export_and_reimport_unchanged(db: PgPool) {
     assert_eq!(c["blocked_reason"], "");
     assert_eq!(c["delivery_city"], "");
     assert!(c["delivery_country_code"].is_null());
+    let changes: Value = sqlx::query_scalar(
+        "SELECT data->'changes' FROM audit.events WHERE entity = 'customer' AND entity_id = $1
+         AND action = 'updated' AND data->'changes' ? 'blocked' AND data ? 'source'",
+    )
+    .bind(c["id"].as_str().unwrap().parse::<Uuid>().unwrap())
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!(changes["blocked"], json!({"from":true,"to":false}));
+    assert_eq!(
+        changes["blocked_reason"],
+        json!({"from":"Credit stop","to":""})
+    );
     let (status, r) = csv_post(
         &app,
         "/api/v1/customers/import",
@@ -644,4 +681,47 @@ async fn the_general_fields_import_export_and_reimport_unchanged(db: PgPool) {
     .await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
     assert!(r.to_string().contains("delivery_country_code"), "{r}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn conversion_waits_for_a_pending_credit_hold(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let (status, q) = quote(&app, ALPHA, json!({})).await;
+    assert_eq!(status, StatusCode::CREATED, "{q}");
+    let id = q["id"].as_str().unwrap();
+    let path = format!("/quotations/{id}");
+    let (status, sent) = api(
+        &app,
+        SALES,
+        Method::POST,
+        &format!("{path}/send"),
+        Some(json!({})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{sent}");
+    let mut tx = db.begin().await.unwrap();
+    sqlx::query("UPDATE crm.customers SET blocked = true WHERE id = $1")
+        .bind(ALPHA.parse::<Uuid>().unwrap())
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let worker = app.clone();
+    let convert = format!("{path}/convert");
+    let pending = tokio::spawn(async move {
+        api(
+            &worker,
+            SALES,
+            Method::POST,
+            &convert,
+            Some(json!({"customer_reference":"PO"})),
+        )
+        .await
+    });
+    common::wait_for_blocked(&db, 1).await;
+    tx.commit().await.unwrap();
+    let (status, e) = pending.await.unwrap();
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{e}");
+    assert!(e.to_string().contains("is blocked"), "{e}");
+    let (_, after) = api(&app, SALES, Method::GET, &path, None).await;
+    assert_eq!(after["status"], "sent");
 }
