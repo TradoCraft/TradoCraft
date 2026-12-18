@@ -6,6 +6,7 @@ import 'package:tradocraft_app/app/api.dart';
 import 'package:tradocraft_app/app/workspace.dart';
 import 'package:tradocraft_app/features/products/product_form.dart';
 import 'package:tradocraft_app/features/contacts/contact_form.dart';
+import 'package:tradocraft_app/features/customers/customer_form.dart';
 import 'package:tradocraft_app/features/customers/customer_screen.dart';
 import 'package:tradocraft_app/features/products/product_screen.dart';
 import 'package:tradocraft_app/features/purchasing/supplier_screen.dart';
@@ -49,6 +50,10 @@ Future<void> _pump(WidgetTester tester, FakeHttp http, Widget home) async {
               builder: (_, _) => Scaffold(body: home),
             ),
             GoRoute(path: '/customers', builder: (_, _) => const Text('LIST')),
+            GoRoute(
+              path: '/jobs/equipment/:id',
+              builder: (_, _) => const Text('EQUIPMENT'),
+            ),
           ],
         ),
         locale: const Locale('en'),
@@ -320,6 +325,56 @@ void main() {
       await tester.pumpAndSettle();
       expect(h.requests, isNot(contains('PUT /api/v1/customers/c2')));
       expect(find.widgetWithText(TextField, 'South'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'the Equipment button of the customer dialog asks before it drops unsaved additional fields',
+    (tester) async {
+      final h = FakeHttp({
+        'GET /api/v1/me': (_) =>
+            meJson(['customers.read', 'customers.write', 'field.read']),
+        'GET /api/v1/customers/c2/counts': (_) => {
+          'contacts': 0,
+          'closures': 0,
+          'product_rebates': 0,
+        },
+        'GET /api/v1/price-zones': (_) => [],
+        'GET /api/v1/custom-field-definitions': (_) => [_def('customer')],
+        'GET /api/v1/custom-fields/customer/c2': (_) =>
+            _values('customer', 'c2'),
+      });
+      final customer = Customer.fromJson(customerJson());
+      await _pump(
+        tester,
+        h,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showCustomerForm(context, customer: customer),
+            child: const Text('Open'),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'North'), 'South');
+      await tester.pumpAndSettle();
+      final equipment = find.widgetWithText(TextButton, 'Customer equipment');
+      await tester.ensureVisible(equipment);
+      await tester.tap(equipment);
+      await tester.pumpAndSettle();
+      expect(find.text('Unsaved additional fields'), findsOneWidget);
+      // Going back keeps the dialog and the draft.
+      await tester.tap(find.byKey(const ValueKey('cf-leave-back')));
+      await tester.pumpAndSettle();
+      expect(find.text('EQUIPMENT'), findsNothing);
+      expect(find.widgetWithText(TextField, 'South'), findsOneWidget);
+      // Discarding closes the dialog and opens the equipment.
+      await tester.tap(equipment);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('cf-leave-discard')));
+      await tester.pumpAndSettle();
+      expect(find.text('EQUIPMENT'), findsOneWidget);
     },
   );
 }

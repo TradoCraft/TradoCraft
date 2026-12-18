@@ -160,6 +160,13 @@ void main() {
         null,
         TranslateIssue.duplicate,
       ]);
+      // Folded as the server folds: ß is ss, a final sigma is a sigma.
+      expect(translateRowIssues(e([('Straße', '1'), ('STRASSE', '2')])), [
+        null,
+        TranslateIssue.duplicate,
+      ]);
+      expect(foldValue(' ΟΔΟΣ '), foldValue('οδος'));
+      expect(foldValue('Ofﬁce'), 'office');
       final many = e([
         for (var i = 0; i <= maxTranslateEntries; i++) ('$i', 'x'),
       ]);

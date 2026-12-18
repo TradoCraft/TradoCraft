@@ -153,10 +153,17 @@ class MappingEditor extends ConsumerWidget {
     Future<void> openChange(int i) async {
       final field = s.fields[i];
       if (field == null) return;
-      final kind = entity.columns
-          .where((c) => c.name == field)
-          .firstOrNull
-          ?.kind;
+      // An additional field has its kind in its definition (a date field suggests a date format).
+      final kind =
+          entity.columns.where((c) => c.name == field).firstOrNull?.kind ??
+          s.custom
+              .where((d) => customFieldName(d.key) == field)
+              .map(
+                (d) => d.kind == CustomFieldKind.date
+                    ? ColumnKind.date
+                    : ColumnKind.text,
+              )
+              .firstOrNull;
       final r = await showDialog<ChangeResult>(
         context: context,
         builder: (_) => ChangeDialog(

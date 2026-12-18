@@ -13351,7 +13351,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String impCustomMissing(String fields) {
-    return 'Die gespeicherte Zuordnung verwendet Zusatzfelder, die nicht mehr existieren oder inaktiv sind: $fields. Diese zugeordneten Spalten werden ignoriert, und feste Werte für inaktive Felder werden nicht importiert.';
+    return 'Die gespeicherte Zuordnung verwendet Zusatzfelder, die nicht mehr existieren oder inaktiv sind: $fields. Diese zugeordneten Spalten werden ignoriert, und feste Werte für diese Felder werden nicht importiert.';
   }
 
   @override

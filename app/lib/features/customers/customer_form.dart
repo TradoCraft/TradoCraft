@@ -776,9 +776,15 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
   bool get _canSeeEquipment =>
       ref.read(meProvider).value?.permissions.contains('field.read') ?? false;
 
-  void _openEquipment() {
+  Future<void> _openEquipment() async {
     final router = GoRouter.of(context);
-    if (!widget.screen) Navigator.pop(context);
+    if (!widget.screen) {
+      // Closing the dialog drops unsaved additional fields: ask first, as Close does.
+      if (!await confirmCustomFieldsLeave(context, _fieldsDirty) || !mounted) {
+        return;
+      }
+      Navigator.pop(context);
+    }
     router.push('/jobs/equipment/${c!.id}');
   }
 

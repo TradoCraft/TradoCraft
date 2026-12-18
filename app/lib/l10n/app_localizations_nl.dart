@@ -13316,7 +13316,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String impCustomMissing(String fields) {
-    return 'De opgeslagen mapping gebruikt extra velden die niet meer bestaan of inactief zijn: $fields. Die gekoppelde kolommen worden genegeerd en vaste waarden voor inactieve velden worden niet meegenomen in de import.';
+    return 'De opgeslagen mapping gebruikt extra velden die niet meer bestaan of inactief zijn: $fields. Die gekoppelde kolommen worden genegeerd en vaste waarden voor die velden worden niet meegenomen in de import.';
   }
 
   @override

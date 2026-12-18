@@ -7165,7 +7165,7 @@
   "cfUnsavedBody": "The additional fields have changes that are not saved. Go back to save them with \"Save additional fields\", or discard them.",
   "cfGoBack": "Go back",
   "cfDiscard": "Discard them",
-  "impCustomMissing": "The saved mapping uses additional fields that no longer exist or are inactive: {fields}. Those mapped columns are ignored, and fixed values for inactive fields are left out of the import.",
+  "impCustomMissing": "The saved mapping uses additional fields that no longer exist or are inactive: {fields}. Those mapped columns are ignored, and fixed values for those fields are left out of the import.",
   "@impCustomMissing": {"placeholders": {"fields": {"type": "String"}}},
   "impCustomUnknown": "Unknown additional field: {fields}. Choose another field or Ignore.",
   "@impCustomUnknown": {"placeholders": {"fields": {"type": "String"}}},

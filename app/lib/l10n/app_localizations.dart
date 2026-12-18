@@ -23322,7 +23322,7 @@ abstract class AppLocalizations {
   /// No description provided for @impCustomMissing.
   ///
   /// In en, this message translates to:
-  /// **'The saved mapping uses additional fields that no longer exist or are inactive: {fields}. Those mapped columns are ignored, and fixed values for inactive fields are left out of the import.'**
+  /// **'The saved mapping uses additional fields that no longer exist or are inactive: {fields}. Those mapped columns are ignored, and fixed values for those fields are left out of the import.'**
   String impCustomMissing(String fields);
 
   /// No description provided for @impCustomUnknown.

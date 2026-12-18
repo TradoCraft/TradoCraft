@@ -13335,7 +13335,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String impCustomMissing(String fields) {
-    return 'Le mappage enregistré utilise des champs supplémentaires qui n\'existent plus ou sont inactifs : $fields. Ces colonnes associées sont ignorées et les valeurs fixes des champs inactifs sont exclues de l\'import.';
+    return 'Le mappage enregistré utilise des champs supplémentaires qui n\'existent plus ou sont inactifs : $fields. Ces colonnes associées sont ignorées et les valeurs fixes de ces champs sont exclues de l\'import.';
   }
 
   @override
