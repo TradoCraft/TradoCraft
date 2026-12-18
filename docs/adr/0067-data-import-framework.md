@@ -117,7 +117,9 @@ one field, one file column on two fields, an unknown field, or a missing key col
 errors. Without a mapping the header
 must name our columns exactly, as in ADR 0029. The screen proposes the saved mapping whose file
 columns all occur in the header, else it pairs equal names. Mappings are saved per company and
-entity under a name.
+entity under a name. (Later the screens also pair a column with the one per-language member its
+header names by its parts, as `ITEM_NAME_EN_OLD` names `name_en`, when no other column takes it,
+and list first, without pairing them, the fields whose name occurs in the header.)
 
 *Tables* (migration `20270208000001_imports.sql`, schema `core`):
 

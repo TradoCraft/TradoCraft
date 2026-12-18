@@ -114,7 +114,10 @@ gets an action that opens the section for that contact (shown only when the comp
 fields). The app shows the section below the details of a contact in its contact form
 (an existing contact only), below a customer, a supplier (screen) and a product (screen), and offers
 the `cf_<key>` fields in the field list and the fixed-value dialog of its import wizard, where a saved
-mapping that names a field no longer defined is told so and sets that column to Ignore.
+mapping that names a field no longer defined is told so and sets that column to Ignore. Both import wizards also
+create a definition from a column left on Ignore, one or several at a time, through the same
+`POST /custom-field-definitions` (`custom_fields.admin`), with the key, label and kind proposed from
+the header and the column's values, and pair the column with it.
 
 **Consequences.** Company-specific columns have a home that is generic, per company, validated
 and audited, and they survive re-imports. The cost is that a custom value is not a column of the
