@@ -2231,6 +2231,21 @@ fn transform_dialog(w: Wizard, index: usize, editing: RwSignal<Option<usize>>) -
     )
 }
 
+// Price-book creation reads the file directly. Its raw zone codes must agree
+// with the codes the import will actually use.
+fn raw_zone_column(
+    fields: &[Option<String>],
+    transforms: &[Option<ColumnTransform>],
+) -> Option<usize> {
+    let index = fields
+        .iter()
+        .position(|field| field.as_deref() == Some("zone"))?;
+    transforms
+        .get(index)
+        .is_none_or(Option::is_none)
+        .then_some(index)
+}
+
 #[component]
 fn MappingStep(w: Wizard) -> impl IntoView {
     let show_saved = RwSignal::new(false);
@@ -2268,9 +2283,8 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                 .and_then(|pair| pair.value.clone())
         });
         let zone_column = w.fields.with(|fields| {
-            fields
-                .iter()
-                .position(|field| field.as_deref() == Some("zone"))
+            w.transforms
+                .with(|transforms| raw_zone_column(fields, transforms))
                 .and_then(|index| preview.columns.get(index).cloned())
         });
         if fixed_zone.is_some() == zone_column.is_some() {
@@ -3692,6 +3706,14 @@ mod tests {
     }
 
     // ---- changes to values (ADR 0119) ----
+
+    #[test]
+    fn price_books_only_use_untransformed_zone_codes() {
+        let fields = [some("code"), some("zone")];
+        assert_eq!(raw_zone_column(&fields, &[]), Some(1));
+        assert_eq!(raw_zone_column(&fields, &[Some(lookup_t()), None]), Some(1));
+        assert_eq!(raw_zone_column(&fields, &[None, Some(translate_t())]), None);
+    }
 
     fn translate_t() -> ColumnTransform {
         ColumnTransform::Translate(Translate {

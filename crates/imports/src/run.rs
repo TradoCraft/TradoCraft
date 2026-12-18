@@ -23,9 +23,9 @@ use tokio::sync::watch;
 use tokio::task::JoinHandle;
 use tradocraft_core::csv_io::{ImportReport, RowError};
 use tradocraft_core::import::{
-    bind_with_transforms, exceeds_limits, keep_one_keyless_per_reference, keep_one_per_normalized_key,
-    read_raw, skip_filtered, BoxFuture, JobCompletion, Limits, MatchOn, OnDuplicate, Phase,
-    Progress, RowFilter, RunOptions,
+    bind_with_transforms, exceeds_limits, keep_one_keyless_per_reference,
+    keep_one_per_normalized_key, read_raw, skip_filtered, BoxFuture, JobCompletion, Limits,
+    MatchOn, OnDuplicate, Phase, Progress, RowFilter, RunOptions,
 };
 use tradocraft_core::{AppError, AppResult, CurrentUser, Permission};
 use utoipa::ToSchema;
@@ -349,9 +349,10 @@ async fn execute(
         .iter()
         .map(String::as_str)
         .collect();
-    let mut duplicates = keep_one_per_normalized_key(&mut table, &required, job.on_duplicate, |key| {
-        entity.normalize_key(key)
-    });
+    let mut duplicates =
+        keep_one_per_normalized_key(&mut table, &required, job.on_duplicate, |key| {
+            entity.normalize_key(key)
+        });
     if entity.key_optional_with_external_id() && match_on == MatchOn::ExternalId {
         duplicates += keep_one_keyless_per_reference(&mut table, &required, job.on_duplicate);
     }
@@ -397,7 +398,7 @@ fn field_is_external_id(field: &str) -> bool {
     field
         .trim()
         .eq_ignore_ascii_case(tradocraft_core::import::EXTERNAL_ID)
-    }
+}
 
 /// Replaces the ids of the lookup columns of `table` by the keys of the records they name
 /// (ADR 0119): one non-locking query per column. A row with an unknown id is left out of the

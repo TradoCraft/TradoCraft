@@ -613,12 +613,14 @@ class ImportWizard extends Notifier<WizardState> {
     bool gone(String? f) =>
         f != null && isCustomFieldName(f) && !known.contains(f);
     final dropped = <String>{};
+    final changes = _changesList();
     final next = [...current];
     final proposed = [...before];
     for (var i = 0; i < next.length; i++) {
       if (gone(next[i])) {
         dropped.add(next[i]!);
         next[i] = null;
+        changes[i] = null;
       }
       if (gone(proposed[i])) proposed[i] = null;
     }
@@ -651,6 +653,7 @@ class ImportWizard extends Notifier<WizardState> {
     _proposedFields = proposed;
     state = state.copyWith(
       fields: next,
+      changes: changes,
       fixed: fixed,
       droppedCustom: [
         ...{
@@ -727,7 +730,13 @@ class ImportWizard extends Notifier<WizardState> {
     final p = state.preview;
     if (e == null || p == null) return;
     _mappingSource = m;
-    final c = columnsFromMapping(p.columns, e, m, custom: state.custom, keepUnknownCustom: !state.customReady);
+    final c = columnsFromMapping(
+      p.columns,
+      e,
+      m,
+      custom: state.custom,
+      keepUnknownCustom: !state.customReady,
+    );
     state = state.copyWith(
       fields: c.fields,
       changes: c.changes,

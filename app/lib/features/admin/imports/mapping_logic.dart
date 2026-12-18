@@ -316,7 +316,13 @@ MappingProposal proposeMapping({
       null,
     );
   }
-  final c = columnsFromMapping(header, entity, m, custom: custom, keepUnknownCustom: keepUnknownCustom);
+  final c = columnsFromMapping(
+    header,
+    entity,
+    m,
+    custom: custom,
+    keepUnknownCustom: keepUnknownCustom,
+  );
   return MappingProposal(c.fields, m, c.changes);
 }
 
@@ -328,7 +334,13 @@ List<String?> fieldsFromMapping(
   ImportMapping m, {
   List<CustomFieldDefinition> custom = const [],
   bool keepUnknownCustom = false,
-}) => columnsFromMapping(header, entity, m, custom: custom, keepUnknownCustom: keepUnknownCustom).fields;
+}) => columnsFromMapping(
+  header,
+  entity,
+  m,
+  custom: custom,
+  keepUnknownCustom: keepUnknownCustom,
+).fields;
 
 /// The fields and the value changes (ADR 0119) a saved mapping gives to the file columns in
 /// [header], one of each per column. A change stays with its column, so loading a mapping and
