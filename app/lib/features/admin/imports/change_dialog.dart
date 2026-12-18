@@ -102,6 +102,10 @@ class _ChangeDialogState extends ConsumerState<ChangeDialog> {
 
   String? _entity;
   final _source = TextEditingController();
+  final _sourceFocus = FocusNode();
+  // The source the dialog filled in itself, and the entity whose sources were last applied.
+  String? _suggestedSource;
+  String? _sourcesAppliedFor;
 
   bool _suggested = false;
 
@@ -143,6 +147,7 @@ class _ChangeDialogState extends ConsumerState<ChangeDialog> {
     }
     _custom.dispose();
     _source.dispose();
+    _sourceFocus.dispose();
     super.dispose();
   }
 
@@ -489,15 +494,30 @@ class _ChangeDialogState extends ConsumerState<ChangeDialog> {
     // The shown choice is the one that is saved.
     _entity = entity;
     final tooLong = _source.text.trim().runes.length > maxLookupName;
+    final answer = ref.watch(externalSourcesProvider(entity!));
+    final sources = answer.value;
+    final names = [for (final s in sources ?? const <ExternalSource>[]) s.source];
+    if (sources != null && _sourcesAppliedFor != entity) {
+      // Once per entity: the one source in use is filled in, unless something was typed.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _sourcesAppliedFor == entity) return;
+        setState(() {
+          _sourcesAppliedFor = entity;
+          final next = suggestSource(_source.text, _suggestedSource, names);
+          if (next != null) {
+            _source.text = next;
+            _suggestedSource = next.isEmpty ? null : next;
+          }
+        });
+      });
+    }
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l.impLkHelp,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
+        Text(l.impLkHelp, style: muted),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
           key: const ValueKey('imp-chg-lk-entity'),
@@ -511,17 +531,57 @@ class _ChangeDialogState extends ConsumerState<ChangeDialog> {
           onChanged: (v) => setState(() => _entity = v),
         ),
         const SizedBox(height: 8),
-        TextField(
-          key: const ValueKey('imp-chg-lk-source'),
-          controller: _source,
-          decoration: InputDecoration(
-            labelText: l.impLkSource,
-            helperText: l.impLkSourceHelp,
-            helperMaxLines: 3,
-            errorText: tooLong ? l.impLkNamesLong(maxLookupName) : null,
-          ),
-          onChanged: (_) => setState(() {}),
+        Autocomplete<String>(
+          textEditingController: _source,
+          focusNode: _sourceFocus,
+          optionsBuilder: (value) => matchingSources(value.text, names),
+          onSelected: (_) => setState(() {}),
+          fieldViewBuilder: (context, controller, focusNode, onSubmitted) =>
+              TextField(
+                key: const ValueKey('imp-chg-lk-source'),
+                controller: controller,
+                focusNode: focusNode,
+                decoration: InputDecoration(
+                  labelText: l.impLkSource,
+                  helperText: l.impLkSourceHelp,
+                  helperMaxLines: 3,
+                  errorText: tooLong ? l.impLkNamesLong(maxLookupName) : null,
+                ),
+                onChanged: (_) => setState(() {}),
+                onSubmitted: (_) => onSubmitted(),
+              ),
         ),
+        if (answer.hasError && sources == null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              errorMessage(answer.error!),
+              key: const ValueKey('imp-chg-lk-sources-error'),
+              style: muted,
+            ),
+          )
+        else if (sources != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Semantics(
+              liveRegion: true,
+              child: sources.isEmpty
+                  ? Text(
+                      l.impLkNoSources,
+                      key: const ValueKey('imp-chg-lk-nosources'),
+                      style: muted,
+                    )
+                  : Text(
+                      l.impLkSourcesInUse(
+                        [
+                          for (final s in sources) '${s.source} (${s.count})',
+                        ].join(', '),
+                      ),
+                      key: const ValueKey('imp-chg-lk-sources'),
+                      style: muted,
+                    ),
+            ),
+          ),
       ],
     );
   }

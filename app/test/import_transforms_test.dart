@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'fake_http.dart';
 import 'imports_admin_test.dart' hide main;
 
 /// Value transforms in the import wizard (ADR 0119): the "Change values" dialog of a mapped
@@ -32,6 +33,10 @@ Map<String, Object?> values(List<(String, int)> v, {bool truncated = false}) =>
       'truncated': truncated,
     };
 
+List<Object?> sources(List<(String, int)> v) => [
+  for (final (a, n) in v) {'source': a, 'count': n},
+];
+
 final termsMapping = {
   'id': 'm1',
   'name': 'Legacy',
@@ -59,6 +64,7 @@ ImportsServer server({
   bool refs = true,
   Object? Function(Object?)? valuesRoute,
   List<String> columns = const ['code', 'name', 'city'],
+  Object? Function(Object?)? sourcesRoute,
 }) {
   final s = ImportsServer(
     entities: [entity(refs: refs)],
@@ -67,6 +73,8 @@ ImportsServer server({
   );
   s.http.routes['GET /api/v1/imports/files/f1/values'] =
       valuesRoute ?? (_) => values([('NET30', 4), ('NET60', 2)]);
+  s.http.routes['GET /api/v1/external-refs/sources'] =
+      sourcesRoute ?? (_) => sources(const []);
   return s;
 }
 
@@ -276,6 +284,9 @@ void main() {
       await openChange(tester, 2);
       await chooseKind(tester, 'Look up another record');
       expect(tester.widget<FilledButton>(key('imp-chg-ok')).onPressed, isNull);
+      // Nothing was imported with an external id yet: said in one line, typing still works.
+      expect(key('imp-chg-lk-nosources'), findsOneWidget);
+      expect(s.count('GET /api/v1/external-refs/sources'), 1);
       await tester.enterText(key('imp-chg-lk-source'), 'legacy');
       await tester.pumpAndSettle();
       await save(tester);
@@ -286,6 +297,91 @@ void main() {
         (c) => (c as Map)['column'] == 'city',
       ) as Map;
       expect(pair['lookup'], {'entity': 'customers', 'source': 'legacy'});
+    });
+
+    testWidgets('lookup: the one source in use is filled in', (tester) async {
+      final s = server(sourcesRoute: (_) => sources([('legacy', 12)]));
+      await pump(tester, s, picked: _picked);
+      await toColumns(tester);
+      await openChange(tester, 2);
+      await chooseKind(tester, 'Look up another record');
+      expect(find.text('In use: legacy (12)'), findsOneWidget);
+      expect(key('imp-chg-lk-nosources'), findsNothing);
+      expect(
+        tester.widget<TextField>(key('imp-chg-lk-source')).controller!.text,
+        'legacy',
+      );
+      await save(tester);
+      await tester.tap(checkButton());
+      await settle(tester);
+      final pair = (s.jobBody['columns'] as List).firstWhere(
+        (c) => (c as Map)['column'] == 'city',
+      ) as Map;
+      expect(pair['lookup'], {'entity': 'customers', 'source': 'legacy'});
+    });
+
+    testWidgets('lookup: several sources are offered, other text is allowed', (
+      tester,
+    ) async {
+      final s = server(
+        sourcesRoute: (_) => sources([('Webshop', 1), ('legacy', 12)]),
+      );
+      await pump(tester, s, picked: _picked);
+      await toColumns(tester);
+      await openChange(tester, 2);
+      await chooseKind(tester, 'Look up another record');
+      expect(find.text('In use: Webshop (1), legacy (12)'), findsOneWidget);
+      // Nothing is chosen for the user when there is a choice.
+      final field = key('imp-chg-lk-source');
+      expect(tester.widget<TextField>(field).controller!.text, '');
+      expect(tester.widget<FilledButton>(key('imp-chg-ok')).onPressed, isNull);
+      // Focus lists them; typing narrows the list; a tap takes one.
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      expect(find.text('Webshop'), findsOneWidget);
+      expect(find.text('legacy'), findsOneWidget);
+      await tester.enterText(field, 'web');
+      await tester.pumpAndSettle();
+      expect(find.text('legacy'), findsNothing);
+      await tester.tap(find.text('Webshop'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(field).controller!.text, 'Webshop');
+      expect(
+        tester.widget<FilledButton>(key('imp-chg-ok')).onPressed,
+        isNotNull,
+      );
+      // A label that is not in the list is still accepted.
+      await tester.enterText(field, 'old system');
+      await tester.pumpAndSettle();
+      await save(tester);
+      await tester.tap(checkButton());
+      await settle(tester);
+      final pair = (s.jobBody['columns'] as List).firstWhere(
+        (c) => (c as Map)['column'] == 'city',
+      ) as Map;
+      expect(pair['lookup'], {'entity': 'customers', 'source': 'old system'});
+    });
+
+    testWidgets('lookup: sources that cannot be read leave the field usable', (
+      tester,
+    ) async {
+      final s = server(
+        sourcesRoute: (_) => const FakeStatus(403, {
+          'error': 'forbidden',
+          'message': 'Not allowed.',
+        }),
+      );
+      await pump(tester, s, picked: _picked);
+      await toColumns(tester);
+      await openChange(tester, 2);
+      await chooseKind(tester, 'Look up another record');
+      expect(key('imp-chg-lk-sources-error'), findsOneWidget);
+      await tester.enterText(key('imp-chg-lk-source'), 'legacy');
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<FilledButton>(key('imp-chg-ok')).onPressed,
+        isNotNull,
+      );
     });
 
     testWidgets('lookup: without such an entity there is nothing to look up', (

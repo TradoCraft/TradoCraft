@@ -13550,6 +13550,15 @@ class AppLocalizationsEs extends AppLocalizations {
       'Ninguna entidad que pueda leer guarda referencias externas.';
 
   @override
+  String get impLkNoSources =>
+      'Todavía no se ha importado ningún registro de este tipo con un identificador externo. Impórtelos primero, con su identificador externo y una fuente.';
+
+  @override
+  String impLkSourcesInUse(String sources) {
+    return 'En uso: $sources';
+  }
+
+  @override
   String impLkNamesLong(int max) {
     return 'La fuente tiene como máximo $max caracteres.';
   }

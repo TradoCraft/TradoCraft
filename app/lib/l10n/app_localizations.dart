@@ -23703,6 +23703,18 @@ abstract class AppLocalizations {
   /// **'No entity that you may read keeps external references.'**
   String get impLkNoEntities;
 
+  /// No description provided for @impLkNoSources.
+  ///
+  /// In en, this message translates to:
+  /// **'No records of this kind have been imported with an external id yet. Import them first, with their external id and a source.'**
+  String get impLkNoSources;
+
+  /// No description provided for @impLkSourcesInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'In use: {sources}'**
+  String impLkSourcesInUse(String sources);
+
   /// No description provided for @impLkNamesLong.
   ///
   /// In en, this message translates to:

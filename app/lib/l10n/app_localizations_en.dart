@@ -13480,6 +13480,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'No entity that you may read keeps external references.';
 
   @override
+  String get impLkNoSources =>
+      'No records of this kind have been imported with an external id yet. Import them first, with their external id and a source.';
+
+  @override
+  String impLkSourcesInUse(String sources) {
+    return 'In use: $sources';
+  }
+
+  @override
   String impLkNamesLong(int max) {
     return 'The source is at most $max characters.';
   }

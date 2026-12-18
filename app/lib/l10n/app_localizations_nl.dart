@@ -13554,6 +13554,15 @@ class AppLocalizationsNl extends AppLocalizations {
       'Geen entiteit die u mag lezen bewaart externe verwijzingen.';
 
   @override
+  String get impLkNoSources =>
+      'Er zijn nog geen records van deze soort geïmporteerd met een externe id. Importeer ze eerst, met hun externe id en een bron.';
+
+  @override
+  String impLkSourcesInUse(String sources) {
+    return 'In gebruik: $sources';
+  }
+
+  @override
   String impLkNamesLong(int max) {
     return 'De bron is hoogstens $max tekens.';
   }

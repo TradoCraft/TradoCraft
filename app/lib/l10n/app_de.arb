@@ -4520,6 +4520,8 @@
   "impLkSource": "Quelle",
   "impLkSourceHelp": "Die Bezeichnung des anderen Systems, wie beim Import dieser Datensätze angegeben.",
   "impLkNoEntities": "Keine Entität, die Sie lesen dürfen, speichert externe Verweise.",
+  "impLkNoSources": "Es wurden noch keine Datensätze dieser Art mit einer externen ID importiert. Importieren Sie sie zuerst, mit ihrer externen ID und einer Quelle.",
+  "impLkSourcesInUse": "In Verwendung: {sources}",
   "impLkNamesLong": "Die Quelle hat höchstens {max} Zeichen.",
   "impSkipRaw": "Bedingungen betrachten die Werte so, wie sie in der Datei stehen, vor jeder Änderung der Werte."
 }

@@ -4520,6 +4520,8 @@
   "impLkSource": "Source",
   "impLkSourceHelp": "Le libellé de l'autre système, tel que donné lors de l'import de ces enregistrements.",
   "impLkNoEntities": "Aucune entité que vous pouvez lire ne garde de références externes.",
+  "impLkNoSources": "Aucun enregistrement de ce type n'a encore été importé avec un identifiant externe. Importez-les d'abord, avec leur identifiant externe et une source.",
+  "impLkSourcesInUse": "Utilisées : {sources}",
   "impLkNamesLong": "La source fait au plus {max} caractères.",
   "impSkipRaw": "Les conditions regardent les valeurs telles qu'elles sont dans le fichier, avant tout changement de valeurs."
 }

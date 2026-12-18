@@ -12299,6 +12299,13 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get impLkNoEntities => _m('impLkNoEntities', const {}) ?? this.base.impLkNoEntities;
 
   @override
+  String get impLkNoSources => _m('impLkNoSources', const {}) ?? this.base.impLkNoSources;
+
+  @override
+  String impLkSourcesInUse(String sources) =>
+      _m('impLkSourcesInUse', {'sources': sources}) ?? this.base.impLkSourcesInUse(sources);
+
+  @override
   String impLkNamesLong(int max) =>
       _m('impLkNamesLong', {'max': max}) ?? this.base.impLkNamesLong(max);
 
@@ -16240,6 +16247,8 @@ const runtimeMessageKeys = <String>[
   'impLkSource',
   'impLkSourceHelp',
   'impLkNoEntities',
+  'impLkNoSources',
+  'impLkSourcesInUse',
   'impLkNamesLong',
   'impSkipRaw',
 ];

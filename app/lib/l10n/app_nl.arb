@@ -4520,6 +4520,8 @@
   "impLkSource": "Bron",
   "impLkSourceHelp": "Het label van het andere systeem, zoals opgegeven bij het importeren van die records.",
   "impLkNoEntities": "Geen entiteit die u mag lezen bewaart externe verwijzingen.",
+  "impLkNoSources": "Er zijn nog geen records van deze soort geïmporteerd met een externe id. Importeer ze eerst, met hun externe id en een bron.",
+  "impLkSourcesInUse": "In gebruik: {sources}",
   "impLkNamesLong": "De bron is hoogstens {max} tekens.",
   "impSkipRaw": "Voorwaarden kijken naar de waarden zoals ze in het bestand staan, vóór een eventuele wijziging van waarden."
 }

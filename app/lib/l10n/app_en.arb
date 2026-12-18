@@ -7245,6 +7245,9 @@
   "impLkSource": "Source",
   "impLkSourceHelp": "The label of the other system, as given when those records were imported.",
   "impLkNoEntities": "No entity that you may read keeps external references.",
+  "impLkNoSources": "No records of this kind have been imported with an external id yet. Import them first, with their external id and a source.",
+  "impLkSourcesInUse": "In use: {sources}",
+  "@impLkSourcesInUse": {"placeholders": {"sources": {"type": "String"}}},
   "impLkNamesLong": "The source is at most {max} characters.",
   "@impLkNamesLong": {"placeholders": {"max": {"type": "int"}}},
   "impSkipRaw": "Conditions look at the values as they are in the file, before any change of values."

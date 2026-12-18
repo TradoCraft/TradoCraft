@@ -189,6 +189,32 @@ void main() {
       expect(lookupOk('customers', 'x' * 65), isFalse);
       expect(cleanLookup(' customers ', ' legacy ').source, 'legacy');
     });
+
+    test('the one source in use is suggested and typed text stays', () {
+      // An empty field takes the only source; several or none suggest nothing.
+      expect(suggestSource('', null, ['legacy']), 'legacy');
+      expect(suggestSource('  ', null, ['legacy']), 'legacy');
+      expect(suggestSource('', null, ['legacy', 'webshop']), isNull);
+      expect(suggestSource('', null, []), isNull);
+      // What was typed, or what a saved lookup holds, is never replaced.
+      expect(suggestSource('other', null, ['legacy']), isNull);
+      expect(suggestSource('other', 'legacy', []), isNull);
+      // An earlier suggestion follows the entity: replaced, or emptied.
+      expect(suggestSource('legacy', 'legacy', ['erp']), 'erp');
+      expect(suggestSource('legacy', 'legacy', ['erp', 'legacy']), '');
+      expect(suggestSource('legacy', 'legacy', []), '');
+      expect(suggestSource('legacy', 'legacy', ['legacy']), isNull);
+    });
+
+    test('sources are offered by what is typed, without regard to case', () {
+      const all = ['Webshop', 'legacy', 'old ERP'];
+      expect(matchingSources('', all), all);
+      expect(matchingSources(' ', all), all);
+      expect(matchingSources('LEG', all), ['legacy']);
+      expect(matchingSources('e', all), all);
+      expect(matchingSources('erp', all), ['old ERP']);
+      expect(matchingSources('zzz', all), isEmpty);
+    });
   });
 
   group('changes travel with their column', () {

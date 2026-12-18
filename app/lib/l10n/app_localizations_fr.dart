@@ -13572,6 +13572,15 @@ class AppLocalizationsFr extends AppLocalizations {
       'Aucune entité que vous pouvez lire ne garde de références externes.';
 
   @override
+  String get impLkNoSources =>
+      'Aucun enregistrement de ce type n\'a encore été importé avec un identifiant externe. Importez-les d\'abord, avec leur identifiant externe et une source.';
+
+  @override
+  String impLkSourcesInUse(String sources) {
+    return 'Utilisées : $sources';
+  }
+
+  @override
   String impLkNamesLong(int max) {
     return 'La source fait au plus $max caractères.';
   }

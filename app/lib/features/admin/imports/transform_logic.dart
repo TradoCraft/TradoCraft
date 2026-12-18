@@ -135,6 +135,25 @@ bool lookupOk(String entity, String source) =>
 Lookup cleanLookup(String entity, String source) =>
     Lookup(entity: entity.trim(), source: source.trim());
 
+/// What the source of a lookup becomes when the [sources] in use for the chosen entity arrive,
+/// or null when the field stays as it is. Only a field that is empty, or that still holds the
+/// earlier suggestion ([suggested]), changes: it takes the one source in use, and is emptied when
+/// there is none or more than one to choose from. What the user typed stays.
+String? suggestSource(String current, String? suggested, List<String> sources) {
+  if (current.trim().isNotEmpty && current != suggested) return null;
+  final next = sources.length == 1 ? sources.first : '';
+  return next == current ? null : next;
+}
+
+/// The sources that contain what is typed, without regard to case; all of them for nothing typed.
+List<String> matchingSources(String typed, List<String> sources) {
+  final t = typed.trim().toLowerCase();
+  return [
+    for (final s in sources)
+      if (t.isEmpty || s.toLowerCase().contains(t)) s,
+  ];
+}
+
 /// Why a date pattern is refused.
 enum DatePatternIssue { empty, tooLong, unknownToken, parts, adjacent }
 

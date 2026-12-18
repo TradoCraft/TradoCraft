@@ -13588,6 +13588,15 @@ class AppLocalizationsDe extends AppLocalizations {
       'Keine Entität, die Sie lesen dürfen, speichert externe Verweise.';
 
   @override
+  String get impLkNoSources =>
+      'Es wurden noch keine Datensätze dieser Art mit einer externen ID importiert. Importieren Sie sie zuerst, mit ihrer externen ID und einer Quelle.';
+
+  @override
+  String impLkSourcesInUse(String sources) {
+    return 'In Verwendung: $sources';
+  }
+
+  @override
   String impLkNamesLong(int max) {
     return 'Die Quelle hat höchstens $max Zeichen.';
   }

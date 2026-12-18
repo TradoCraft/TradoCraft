@@ -4520,6 +4520,8 @@
   "impLkSource": "Fuente",
   "impLkSourceHelp": "La etiqueta del otro sistema, tal como se dio al importar esos registros.",
   "impLkNoEntities": "Ninguna entidad que pueda leer guarda referencias externas.",
+  "impLkNoSources": "Todavía no se ha importado ningún registro de este tipo con un identificador externo. Impórtelos primero, con su identificador externo y una fuente.",
+  "impLkSourcesInUse": "En uso: {sources}",
   "impLkNamesLong": "La fuente tiene como máximo {max} caracteres.",
   "impSkipRaw": "Las condiciones miran los valores tal como están en el archivo, antes de cualquier cambio de valores."
 }
