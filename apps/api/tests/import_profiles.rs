@@ -614,6 +614,130 @@ async fn a_profile_carries_a_migration_to_another_company_where_it_runs(db: PgPo
     assert_eq!(count(&db, "core.custom_field_values", COMPANY).await, 0);
 }
 
+/// Contacts attached to their customer by the customer's id in the other system (ADR 0119).
+fn contact_columns() -> Value {
+    json!([
+        {"column": "Mail", "field": "email"},
+        {"column": "Customer id", "field": "customer_code",
+         "lookup": {"entity": "customers", "source": "legacy"}},
+        {"column": "Name", "field": "last_name"}
+    ])
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_translation_and_a_lookup_travel_with_the_profile_and_run_in_the_other_company(
+    db: PgPool,
+) {
+    let app = setup(db.clone()).await;
+    let s = source(&app).await;
+    let contacts = save(
+        &app,
+        ADMIN,
+        "contacts",
+        "Legacy contacts",
+        contact_columns(),
+    )
+    .await;
+    second_company(&db).await;
+    let profile = export(&app, ADMIN, &[&s.customers, &contacts], None).await;
+    // The pairs travel in the shape of a saved mapping, transform keys included.
+    let mappings = profile["mappings"].as_array().unwrap();
+    assert_eq!(mappings[0]["entity"], "contacts");
+    assert_eq!(mappings[0]["columns"], contact_columns());
+    assert_eq!(mappings[1]["columns"][1]["translate"], region_codes());
+
+    let report = imported(&app, OTHER_ADMIN, &profile, false, None).await;
+    assert_eq!(report["conflicts"], 0, "{report}");
+    assert_eq!(
+        actions(&report, "mappings"),
+        [
+            "contacts/Legacy contacts created",
+            "customers/Legacy customers created"
+        ]
+    );
+    let stored = |entity: &'static str| {
+        let app = app.clone();
+        async move {
+            let (status, m) = call(
+                &app,
+                OTHER_ADMIN,
+                Method::GET,
+                &format!("{MAPPINGS}?entity={entity}"),
+                None,
+            )
+            .await;
+            assert_eq!(status, StatusCode::OK, "{m}");
+            m[0].clone()
+        }
+    };
+    let customers = stored("customers").await;
+    let contacts = stored("contacts").await;
+    assert_eq!(contacts["columns"], contact_columns());
+
+    // Run both in the other company: the customers first, with the translated region and the
+    // id of the other system, then the contacts, which find their customer by that id.
+    let run = |entity: &'static str, mapping: Value, csv: &'static str| {
+        let app = app.clone();
+        async move {
+            let file = upload(&app, OTHER_ADMIN, csv).await;
+            let (status, job) = call(
+                &app,
+                OTHER_ADMIN,
+                Method::POST,
+                "/api/v1/imports/jobs",
+                Some(json!({
+                    "file_id": file, "entity": entity, "dry_run": false,
+                    "columns": mapping["columns"], "filters": mapping["filters"],
+                    "on_duplicate": mapping["on_duplicate"],
+                })),
+            )
+            .await;
+            assert_eq!(status, StatusCode::OK, "{job}");
+            assert_eq!(job["status"], "done", "{job}");
+            assert_eq!(job["errors"], json!([]), "{job}");
+            job
+        }
+    };
+    run(
+        "customers",
+        customers,
+        "Number,Region code,Old id,Archived\nC0001,N,L-1,no\nC0002,S,L-2,no\n",
+    )
+    .await;
+    let job = run(
+        "contacts",
+        contacts,
+        "Mail,Customer id,Name\na@example.com,L-2,Person 1\nb@example.com,L-1,Person 2\n",
+    )
+    .await;
+    assert_eq!(job["created"], 2, "{job}");
+    let attached: Vec<(String, String)> = sqlx::query_as(
+        "SELECT c.last_name, cu.code FROM crm.contacts c
+         JOIN crm.customers cu ON cu.id = c.customer_id
+         WHERE c.last_name LIKE 'Person%' ORDER BY c.last_name",
+    )
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    assert_eq!(
+        attached,
+        [
+            ("Person 1".to_string(), "C0002".to_string()),
+            ("Person 2".to_string(), "C0001".to_string()),
+        ]
+    );
+    let region: Value = sqlx::query_scalar(
+        "SELECT v.\"values\"->'service_region' FROM core.custom_field_values v
+         JOIN crm.customers c ON c.id = v.record_id
+         WHERE v.company_id = $1::uuid AND v.entity = 'customer' AND c.code = 'C0001'",
+    )
+    .bind(OTHER_COMPANY)
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!(region, "north");
+}
+
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn a_second_import_changes_nothing_and_a_changed_mapping_follows_the_choice(db: PgPool) {
     let app = setup(db.clone()).await;
