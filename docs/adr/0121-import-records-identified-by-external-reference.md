@@ -55,8 +55,10 @@ the same reference are reported by the engine as before.
   error of the row.
 - The export lists every contact, with an empty `email` cell for those without an address, and
   has the `mobile` column. An exported row without an address has no external id in the file, so a
-  plain re-import matched on the key reports the message above; map the old id to `external_id`
-  and match on it to import such rows.
+  plain re-import matched on the key reports the message above; omit these rows or match by external id using the
+  source and id still linked to that contact. A fresh reference can create a duplicate.
+- The worker commits the successful job result with the imported records. Recovery cannot replay
+  a committed file after someone removes or reassigns an external reference.
 
 **5. Screens.** The entity description carries `key_optional_with_external_id`. A wizard does
 not require the key column while the run is sent as matched on `external_id` and the entity has

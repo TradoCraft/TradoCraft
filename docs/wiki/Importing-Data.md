@@ -75,7 +75,9 @@ In the app: Administration, tab **Import**. The screen is in the web UI and in t
 9. **Apply.**
 10. Save the mapping under a name if you will import similar files again. Mappings are saved per company and entity; the screen proposes the saved mapping whose file columns all occur in the header.
 
-An export of an entity imports back as everything `unchanged`, which makes exports a good template for a header: `GET /imports/entities/{key}/export?format=csv|xlsx|ods` needs `imports.admin` and the entity's read permission.
+Use an export as a header template. `GET /imports/entities/{key}/export?format=csv|xlsx|ods` needs `imports.admin` and the entity's read permission.
+
+**Contact exports include everyone, even people without an e-mail address.** The export omits external references. A blank e-mail prevents the whole file from importing by e-mail. Exclude these rows or restore each contact’s existing `external_source` and `external_id` and match by external ID. A new reference can create a duplicate. See [Contacts](Import-Entity-Reference.md#contacts).
 
 ## Cutover procedure
 
@@ -110,7 +112,7 @@ Columns that only your company has (a service region, a maximum weight) are not 
 - Cells follow the kind: numbers accept `,` or `.`, yes/no accepts `true/false/1/0/yes/no/y/n`, dates are `YYYY-MM-DD`, a choice must equal one of its option values. A bad cell is an error of its row and column, and nothing is written.
 - An empty cell clears the stored value; a column that is not in the file leaves the values alone.
 - A row whose standard columns are unchanged but whose custom values differ counts as `updated`; a row where nothing differs is `unchanged`. A check (dry run) gives the same counts and writes nothing.
-- An export has one `cf_<key>` column for each active custom field of the company, after the standard columns, and imports back as `unchanged`.
+- An export has one `cf_<key>` column for each active custom field of the company, after the standard columns.
 
 ## Re-running safely
 

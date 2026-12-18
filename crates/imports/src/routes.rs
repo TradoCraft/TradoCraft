@@ -399,8 +399,9 @@ async fn list_entities(
     Ok(Json(out))
 }
 
-/// An export of the entity in the columns of its import (`format` csv, xlsx or ods): what an
-/// import of the same file leaves unchanged. Needs the read permission of the entity.
+/// Exports the entity in import columns (CSV, XLSX or ODS). Requires read permission.
+/// Contact exports include people without an email and omit external references.
+/// Before re-import, omit those rows or supply their existing external source and ID and match by external ID.
 #[utoipa::path(get, path = "/imports/entities/{key}/export", tag = "imports", operation_id = "export_import_entity",
     params(("key" = String, Path), ExportParams),
     responses((status = 200, content(
