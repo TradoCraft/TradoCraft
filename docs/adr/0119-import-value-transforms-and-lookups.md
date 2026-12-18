@@ -32,7 +32,7 @@ creating a job). `ColumnPair` and the transform types refuse unknown keys, so a 
 3. `lookup: {entity, source}`: the cell holds the id the other system gave to a record of
    `entity` (an import entity that keeps external references) under the label `source`. It is
    replaced by that record's import key through `core.external_refs` of the same company. An
-   unknown id (or one whose record is gone) is a row error on the column naming the id; an empty
+   unknown id (or a record with no usable key, such as a contact without e-mail) is a row error on the column naming the id; an empty
    cell stays empty. The job needs the read permission of the target entity, because the keys of
    its records are exposed to the file. So that `source` need not be remembered,
    `GET /external-refs/sources?entity=` lists the sources in use for an entity in the caller's
@@ -41,8 +41,8 @@ creating a job). `ColumnPair` and the transform types refuse unknown keys, so a 
 
 **Order of operations**, for the inline and the worker path alike and for dry runs: row
 conditions on the raw rows (ADR 0102) -> translate / date format while binding -> lookup (one
-non-locking query per lookup column, after the file is read) -> typed parsing and the entity's
-checks -> duplicate-key rule -> engine. Transformed values are what the entity, the duplicate
+non-locking query per lookup column, after the file is read) -> duplicate-key rule -> typed parsing and the entity's
+checks in the engine. Transformed values are what the entity, the duplicate
 rule and the keys see, so a looked-up field may be a key column (a prices file by the other
 system's product id), and two ids that name one record are duplicates.
 

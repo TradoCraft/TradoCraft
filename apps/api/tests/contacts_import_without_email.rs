@@ -642,3 +642,21 @@ async fn mobile_errors_point_to_the_mobile_column(db: PgPool) {
     assert!(has_error(&job, 2, "mobile", "not recognised"), "{job}");
     assert!(has_error(&job, 3, "mobile", "duplicates"), "{job}");
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn lookup_never_copies_an_internal_contact_key_into_a_cell(db: PgPool) {
+    let app = setup(db).await;
+    let created = run(&app, FILE, false).await;
+    assert_eq!(counts(&created), (2, 0, 0));
+    let mut columns = mapping();
+    columns.as_array_mut().unwrap().push(json!({
+        "column": "Friend", "field": "notes",
+        "lookup": {"entity":"contacts","source":"legacy"}
+    }));
+    let csv = "Id,Customer,First,Last,Phone,Mobile,Friend\nP-2,C0001,Bob,Peeters,,,P-1\n";
+    for dry in [true, false] {
+        let job = run_with(&app, csv, columns.clone(), "external_id", "error", dry).await;
+        assert!(has_error(&job, 2, "Friend", "P-1"), "{job}");
+        assert_eq!(counts(&job), (0, 0, 0));
+    }
+}

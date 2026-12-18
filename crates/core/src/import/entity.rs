@@ -67,7 +67,13 @@ fn keys_of_erased<'a, E: Importable>(
     user: &'a CurrentUser,
     ids: &'a [Uuid],
 ) -> BoxFuture<'a, AppResult<RecordKeys>> {
-    Box::pin(E::keys_of(conn, user, ids))
+    Box::pin(async move {
+        let mut keys = E::keys_of(conn, user, ids).await?;
+        if let Some(keys) = &mut keys {
+            keys.retain(|(_, key)| E::is_lookup_key(key));
+        }
+        Ok(keys)
+    })
 }
 
 fn export_erased<'a, E: Importable>(
