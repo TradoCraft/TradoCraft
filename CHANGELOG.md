@@ -12,6 +12,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-18
+
 ### Added
 - Supplier catalogues (ADR 0112): list prices of a supplier product are dated price sets with quantity
   breaks (`GET`/`PUT /suppliers/{id}/products/{product_id}/prices`, `DELETE .../prices/{valid_from}`), and
@@ -76,6 +78,13 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `prices.write`, `configurator.design`, `configurator.use`, `purchasing.read`) and has no access to customers, sales,
   stock or the administration. Loading a pack no longer needs an account with the Administrator role.
 - An import entity can have optional key columns: part of a record's identity, but not required in a file.
+- Administrators can define company-specific fields for customers, contacts, products and suppliers.
+  Both apps support editing these fields, and imports and exports carry their values (ADR 0118).
+- Customers can have a separate delivery address, website, mobile and fax. Blocking a customer stops
+  new sales documents across all companies that share the record (ADR 0120).
+- Import mappings can transform values and look up references. Contacts with an external ID can be
+  imported without an email address. Portable profiles transfer saved mappings and custom field
+  definitions between companies (ADRs 0119, 0121 and 0122).
 
 ### Changed
 - **Breaking:** `unit_price` of a supplier product is the list price in effect today at the minimum order
@@ -422,7 +431,8 @@ described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and the roadmap status
 - Safer defaults ([ADR 0070](docs/adr/0070-safer-defaults.md)): loopback-only CORS and dev
   authentication, non-root Docker user, `.env*` excluded from the Docker build context.
 
-[Unreleased]: https://github.com/TradoCraft/TradoCraft/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/TradoCraft/TradoCraft/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/TradoCraft/TradoCraft/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/TradoCraft/TradoCraft/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/TradoCraft/TradoCraft/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/TradoCraft/TradoCraft/compare/v0.5.0...v0.5.1

@@ -5,10 +5,10 @@ and open-source ERPs (helpdesk, knowledge base, field service, planning, MRP) fo
 service company. Statutory accounting stays in the accounting package ([ADR 0008](adr/0008-accounting-stays-external.md)).
 Module overview: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## Next work as of 2026-12-17 (after v0.7.0)
+## Next work as of 2026-12-18 (after v0.8.0)
 
-v0.7.0 is dated 2026-12-07. Its contents and upgrade notes are in the
-[changelog](../CHANGELOG.md#070---2026-12-07).
+v0.8.0 is dated 2026-12-18. Its contents and upgrade notes are in the
+[changelog](../CHANGELOG.md#080---2026-12-18).
 
 **Release rehearsal, 2026-12-07**
 - The release workflow ran on a test tag in a fork, on `main` at `2db8eea9`. It built both images, the
@@ -26,7 +26,9 @@ v0.7.0 is dated 2026-12-07. Its contents and upgrade notes are in the
 - Open: with Docker, `backupctl` cannot read the `filestorage` volume, so the nightly backup stops the
   API, portal server and worker while it runs.
 
-**Merged since v0.7.0 (not released yet)**
+**In v0.8.0**
+- Company-specific custom fields, customer delivery addresses and sales blocks, import transforms
+  and lookups, contacts identified by external ID and portable import profiles (#324 to #329).
 - Supplier catalogues: dated supplier prices with quantity breaks, supplier discounts, zone prices
   proposed from supplier prices with markups per zone, supplier and product family, and supply terms in
   configurator formulas ([ADR 0112](adr/0112-supplier-catalogues.md), #312).
