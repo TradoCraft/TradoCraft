@@ -556,6 +556,24 @@ async fn a_delivery_note_ships_to_the_delivery_address_when_there_is_one(db: PgP
         "{note}"
     );
 
+    // A delivery country without lines is no address of its own: still the main address.
+    let c = get_customer(&app, ALPHA).await;
+    let mut body = old_shaped(&c);
+    body["delivery_country_code"] = json!("NL");
+    let (status, saved) = put_customer(&app, ALPHA, body).await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    let note = planned_note(&app, &db, ALPHA).await;
+    assert_eq!(note["ship_to"]["street"], main["street"], "{note}");
+    assert_eq!(
+        note["ship_to"]["postal_code"], main["postal_code"],
+        "{note}"
+    );
+    assert_eq!(note["ship_to"]["city"], main["city"], "{note}");
+    assert_eq!(
+        note["ship_to"]["country_code"], main["country_code"],
+        "{note}"
+    );
+
     let c = get_customer(&app, ALPHA).await;
     let mut body = old_shaped(&c);
     body["delivery_street"] = json!("Dock 4");

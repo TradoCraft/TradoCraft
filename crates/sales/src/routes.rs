@@ -80,7 +80,7 @@ async fn preview(
         input.delivery_country_code.as_deref(),
         None,
         purpose,
-        p.customer.customer.shipping_address().3,
+        p.customer.customer.delivery_country(),
     )?;
     if let Some(g) = input.power_grid_id {
         service::resolve_power_grid(&mut conn, Some(g), None, country.as_deref()).await?;
@@ -351,7 +351,7 @@ pub(crate) async fn create_draft(
         input.delivery_country_code.as_deref(),
         None,
         purpose,
-        priced.customer.customer.shipping_address().3,
+        priced.customer.customer.delivery_country(),
     )?;
 
     let power_grid_id = service::resolve_power_grid(
@@ -559,7 +559,7 @@ pub(crate) async fn update_draft(
         input.delivery_country_code.as_deref(),
         kept,
         purpose,
-        c.customer.shipping_address().3,
+        c.customer.delivery_country(),
     )?;
     let kept_grid = if delivery_country == current.delivery_country_code {
         current.power_grid_id

@@ -184,12 +184,12 @@ const MAX_WEBSITE: usize = 200;
 const MAX_PHONE_LIKE: usize = 50;
 
 impl Customer {
-    /// Whether the customer has a delivery address of its own.
+    /// Whether the customer has a delivery address of its own: at least one delivery line.
+    /// A delivery country without lines is no address, so goods go to the main address (ADR 0120).
     pub fn has_delivery_address(&self) -> bool {
         !self.delivery_street.is_empty()
             || !self.delivery_postal_code.is_empty()
             || !self.delivery_city.is_empty()
-            || self.delivery_country_code.is_some()
     }
 
     /// The general fields as stored, for comparing with an input.
@@ -205,6 +205,14 @@ impl Customer {
             mobile: self.mobile.clone(),
             fax: self.fax.clone(),
         }
+    }
+
+    /// The country goods go to by default: the delivery country when set (even without delivery
+    /// lines), else the main country. A new quotation or order starts with it (ADR 0120).
+    pub fn delivery_country(&self) -> &str {
+        self.delivery_country_code
+            .as_deref()
+            .unwrap_or(&self.country_code)
     }
 
     /// Where goods go: the delivery address when there is one, else the main address.

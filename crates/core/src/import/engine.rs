@@ -782,6 +782,12 @@ async fn attempt<E: Importable>(
     options: &RunOptions<'_>,
 ) -> AppResult<ImportReport> {
     let mut tx = pool.begin().await?;
+    // The custom-field lock is the first lock of the transaction (ADR 0118): `verify` and
+    // `load_refs` take row locks, and a shared request queued behind an administrator's exclusive
+    // one while holding them could deadlock. `load_custom` takes it again later, which is a no-op.
+    if custom_entity::<E>()?.is_some() && !custom_columns(table).is_empty() {
+        custom_fields::lock_definitions(&mut tx, user.company_id, false).await?;
+    }
     if let Some(job) = options.completion {
         job.verify(&mut tx, user).await?;
     }
