@@ -95,6 +95,10 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - A purchase order made from a planning proposal uses the supplier's price for the proposed quantity,
   after discount. Planning uses the supplier's order multiple when it has one, else the product's.
 
+### Fixed
+- Sales documents use the main address when the delivery address contains only a country.
+- The web UI keeps focus when editing additional fields and import columns.
+
 ### Upgrade notes
 - Migration `20270321000001` requires a supplier's country to be a two-letter code. Codes in lower case
   or with spaces are corrected; any other value stops the migration and the API does not start. Before
