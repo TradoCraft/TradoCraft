@@ -700,6 +700,73 @@ test('Admin additional fields: define a field, fill it on a customer and see it 
   expect(removed.ok()).toBeTruthy();
 });
 
+test('Admin import: a language part inside a header, and an additional field made from an unpaired column', async ({
+  page,
+  request,
+}) => {
+  const errors = attachErrorCollector(page);
+  const key = `legacy_colour_${tag}`;
+  // Made-up headers: the language in the middle, a language written another way, a column without a target.
+  const csv = Buffer.from(
+    `code;ITEM_NAME_EN_OLD;ITEM_NAME_SP_OLD;LEGACY_COLOUR_${tag.toUpperCase()}\n` +
+      `E2E-${tag}-A;Chair;Silla;red\nE2E-${tag}-B;Table;Mesa;red\nE2E-${tag}-C;Lamp;Lampara;blue\n`,
+    'utf8',
+  );
+
+  await signInAsAdmin(page);
+  await openSection(page, 'import');
+  await page.locator('[data-target="admin-import-file"]').setInputFiles({
+    name: 'items-e2e.csv',
+    mimeType: 'text/csv',
+    buffer: csv,
+  });
+  await page.locator('[data-target="admin-import-entity"]').selectOption('products');
+
+  await test.step('the member a header names in the middle is offered first and paired', async () => {
+    const named = page.locator('[data-target="admin-import-field-1"]');
+    await expect(named).toHaveValue('name_en');
+    await expect(page.locator('[data-target="admin-import-suggested-1"] option[value="name_en"]')).toHaveCount(1);
+    // Not an ISO code: nothing is paired, but every company language is offered.
+    const other = page.locator('[data-target="admin-import-field-2"]');
+    await expect(other).toHaveValue('');
+    await expect(other.locator('option[value="name_es"]')).toHaveCount(1);
+    await other.selectOption('name_es');
+    await expect(other).toHaveValue('name_es');
+  });
+
+  await test.step('an unpaired column gets a new additional field and is paired with it', async () => {
+    const open = page.locator('[data-target="admin-import-new-field-3"]');
+    await open.click();
+    const dialog = page.locator('[data-target="admin-import-new-field"]');
+    await expect(dialog).toBeVisible();
+    const keyInput = dialog.locator('[data-target="admin-import-new-field-key"]');
+    await expect(keyInput).toBeFocused();
+    await expect(keyInput).toHaveValue(key);
+    await expect(dialog.locator('[data-target="admin-import-new-field-label"]')).toHaveValue(
+      `Legacy colour ${tag}`,
+    );
+    // Two values that repeat: a choice with those options.
+    await expect(dialog.locator('[data-target="admin-import-new-field-kind"]')).toHaveValue('choice');
+    await expect(dialog.locator('[data-target="admin-import-new-field-options"]')).toHaveValue('red\nblue');
+    await dialog.locator('[data-target="admin-import-new-field-create"]').click();
+    await expect(dialog).toHaveCount(0);
+    const field = page.locator('[data-target="admin-import-field-3"]');
+    await expect(field).toHaveValue(`cf_${key}`);
+    await expect(field).toBeFocused();
+    await expect(open).toHaveCount(0);
+    await expect(page.locator('[data-target="admin-import-unknown-custom"]')).toHaveCount(0);
+  });
+
+  errors.assertClean();
+
+  // Leave nothing behind: the definition holds no value yet.
+  const defs = await (await request.get(`${api}/custom-field-definitions?entity=product`, { headers: asAdmin })).json();
+  const def = defs.find((d: { key: string }) => d.key === key);
+  expect(def.kind).toBe('choice');
+  const removed = await request.delete(`${api}/custom-field-definitions/${def.id}`, { headers: asAdmin });
+  expect(removed.ok()).toBeTruthy();
+});
+
 test('Admin audit trail: filter by record type and action', async ({ page }) => {
   const errors = attachErrorCollector(page);
   const events = page.locator('[data-target^="admin-audit-event-"]');
