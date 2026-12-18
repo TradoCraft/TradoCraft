@@ -692,6 +692,10 @@ struct Wizard {
     defs_seq: StoredValue<u64>,
     /// Why the definitions of the chosen entity could not be loaded; the mapping waits for a retry.
     defs_error: RwSignal<Option<String>>,
+    /// The definitions and the saved mappings of the chosen entity are known: only then is a
+    /// mapping proposed, and only then may it be checked or run (it could lack the additional
+    /// fields and the rules of a saved mapping otherwise).
+    defs_ready: RwSignal<bool>,
     /// The interface language, captured while the screen is built (a response handler has no
     /// reactive owner to find it from); `None` outside the app shell.
     language: Option<RwSignal<String>>,
@@ -736,6 +740,7 @@ impl Wizard {
             entity_seq: StoredValue::new(0),
             defs_seq: StoredValue::new(0),
             defs_error: RwSignal::new(None),
+            defs_ready: RwSignal::new(false),
             language: use_context::<crate::i18n::I18n>().map(|i| i.language),
             saved_seq: StoredValue::new(0),
             upload_seq: StoredValue::new(0),
@@ -805,7 +810,7 @@ impl Wizard {
     }
 
     fn mapping_ok(self) -> bool {
-        self.check().is_some_and(|c| !c.blocked())
+        self.defs_ready.get() && self.check().is_some_and(|c| !c.blocked())
     }
 
     fn columns(self) -> Option<Vec<ColumnPair>> {
@@ -949,7 +954,10 @@ impl Wizard {
                 match res {
                     Ok(p) => {
                         self.preview.set(Some(p));
-                        self.propose();
+                        // Until the definitions are known the proposal waits (see `load_definitions`).
+                        if self.defs_ready.get_untracked() {
+                            self.propose();
+                        }
                     }
                     Err(err) => self.preview_error.set(Some(err.user_message())),
                 }
@@ -1041,13 +1049,19 @@ impl Wizard {
             .with_untracked(|e| e.as_ref().and_then(custom_entity));
         let seq = bump(self.defs_seq);
         self.defs_error.set(None);
+        self.defs_ready.set(false);
         let proceed = move |w: Wizard| {
             let entity_seq = w.entity_seq.get_value();
             w.refresh_saved(move |w| {
-                // Another entity was chosen meanwhile, or the person already changed the columns.
-                if w.defs_seq.try_get_value() == Some(seq)
-                    && w.entity_seq.try_get_value() == Some(entity_seq)
-                    && !w.edited()
+                // Another entity was chosen meanwhile.
+                if w.defs_seq.try_get_value() != Some(seq) {
+                    return;
+                }
+                w.defs_ready.set(true);
+                // A preview that arrived meanwhile waited for this; otherwise the proposal stays
+                // when the person already changed the columns or chose another file.
+                if w.fields.with_untracked(Vec::is_empty)
+                    || (w.entity_seq.try_get_value() == Some(entity_seq) && !w.edited())
                 {
                     w.propose();
                 }
@@ -1137,7 +1151,7 @@ impl Wizard {
             return;
         };
         // Without the definitions every additional-field target would count as removed.
-        if self.defs_error.with_untracked(Option::is_some) {
+        if !self.defs_ready.get_untracked() {
             return;
         }
         self.missing_custom.set(unknown_custom_in_mapping(&e, m));
@@ -1653,6 +1667,17 @@ fn WhatStep(w: Wizard) -> impl IntoView {
                 </div>
             }.into_any(),
         }}
+        // Here, not in the columns step: that step waits for the definitions, so it is not shown
+        // while they are missing.
+        {move || w.defs_error.get().map(|msg| view! {
+            <div class="tc-alert-error" role="alert" data-target="admin-import-definitions-error">
+                <p>{format!("The additional fields could not be loaded: {msg}")}</p>
+                <button type="button" class="tc-btn" data-target="admin-import-definitions-retry"
+                    on:click=move |_| w.load_definitions()>
+                    "Retry"
+                </button>
+            </div>
+        })}
         {move || w.file.get().filter(|f| !f.sheets.is_empty()).map(|f| view! {
             <div class="tc-field tc-mt-sm">
                 <label class="tc-label" for="admin-import-sheet">"Sheet"</label>
@@ -2066,15 +2091,6 @@ fn MappingStep(w: Wizard) -> impl IntoView {
             </button>
         </div>
         {move || w.saved_error.get().map(|msg| view! { <div class="tc-alert-error" role="alert">{msg}</div> })}
-        {move || w.defs_error.get().map(|msg| view! {
-            <div class="tc-alert-error" role="alert" data-target="admin-import-definitions-error">
-                <p>{format!("The additional fields could not be loaded: {msg}")}</p>
-                <button type="button" class="tc-btn" data-target="admin-import-definitions-retry"
-                    on:click=move |_| w.load_definitions()>
-                    "Retry"
-                </button>
-            </div>
-        })}
         <Show when=move || show_saved.get()>
             <div class="tc-card" data-target="admin-import-mappings" style="margin: var(--space-sm) 0;">
                 {move || {

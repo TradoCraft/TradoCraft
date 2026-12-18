@@ -126,6 +126,7 @@ pub const SOURCE: &[(&str, &str)] = &[
     ("custom_fields.open", "Open"),
     ("custom_fields.open_for", "Additional fields of"),
     ("custom_fields.retired", "inactive"),
+    ("custom_fields.retry", "Retry"),
     ("custom_fields.save", "Save additional fields"),
     ("custom_fields.saved", "Additional fields saved."),
     ("custom_fields.saving", "Saving..."),

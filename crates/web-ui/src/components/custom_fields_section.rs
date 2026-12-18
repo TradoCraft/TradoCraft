@@ -229,6 +229,9 @@ pub fn CustomFieldsSection(
     let notice = RwSignal::new(Option::<String>::None);
     let saving = RwSignal::new(false);
     let reload = RwSignal::new(0_u64);
+    // The values of the record could not be loaded: the form stays hidden (no stale snapshot
+    // comes back) and a Retry loads them again.
+    let load_failed = RwSignal::new(false);
     let guard = RequestGuard::new();
     let can_write = Memo::new(move |_| {
         ctx.session.with(|s| {
@@ -257,6 +260,7 @@ pub fn CustomFieldsSection(
         let _ = reload.get();
         // A snapshot of another record is never kept while this one loads or fails to load.
         loaded.set(None);
+        load_failed.set(false);
         let Some(id) = record_id.get() else {
             guard.bump();
             return;
@@ -285,6 +289,7 @@ pub fn CustomFieldsSection(
                     }
                     Err(err) => {
                         set_alive(error, Some(err.user_message()));
+                        set_alive(load_failed, true);
                     }
                 }
             },
@@ -403,7 +408,24 @@ pub fn CustomFieldsSection(
                 })}
                 <Show
                     when=move || loaded.with(Option::is_some)
-                    fallback=move || view! { <p class="tc-label">{move || tr("custom_fields.loading", "Loading additional fields...")}</p> }
+                    fallback=move || if load_failed.get() {
+                        view! {
+                            <div class="tc-form-actions">
+                                <button type="button" class="tc-btn tc-btn-secondary" data-target="custom-fields-retry"
+                                    on:click=move |_| {
+                                        error.set(None);
+                                        notice.set(None);
+                                        reload.update(|n| *n += 1);
+                                    }>
+                                    {tr("custom_fields.retry", "Retry")}
+                                </button>
+                            </div>
+                        }
+                        .into_any()
+                    } else {
+                        view! { <p class="tc-label">{move || tr("custom_fields.loading", "Loading additional fields...")}</p> }
+                            .into_any()
+                    }
                 >
                     <form on:submit=on_save class="tc-stack-md" data-target="custom-fields-form">
                         <fieldset style="border: none; padding: 0; margin: 0; min-width: 0;" disabled=move || saving.get()>
