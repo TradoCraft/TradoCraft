@@ -207,12 +207,11 @@ impl Customer {
         }
     }
 
-    /// The country goods go to by default: the delivery country when set (even without delivery
-    /// lines), else the main country. A new quotation or order starts with it (ADR 0120).
+    /// The country goods go to by default: the country of [`Self::shipping_address`], so a
+    /// delivery country without delivery lines counts no more than for the delivery note and the
+    /// main country applies. An installation quotation starts with it (ADR 0120).
     pub fn delivery_country(&self) -> &str {
-        self.delivery_country_code
-            .as_deref()
-            .unwrap_or(&self.country_code)
+        self.shipping_address().3
     }
 
     /// Where goods go: the delivery address when there is one, else the main address.

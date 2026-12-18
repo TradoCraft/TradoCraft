@@ -1629,5 +1629,30 @@ async fn open_sales_orders_of_a_blocked_customer_are_refused(db: PgPool) {
     let job = run(&app, "open_sales_orders", file, Value::Null, false).await;
     assert_eq!(counts(&job), (1, 0, 0), "{job}");
     let country: String = sqlx::query_scalar("SELECT delivery_country_code::text FROM sales.orders WHERE source_order_number = 'LEGACY-18'").fetch_one(&db).await.unwrap();
+    // A delivery country without delivery lines is no delivery address (ADR 0120): the order
+    // takes the main country, as its delivery note takes the main address.
+    let main: String =
+        sqlx::query_scalar("SELECT country_code::text FROM crm.customers WHERE code = 'C0001'")
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert_ne!(main, "NL");
+    assert_eq!(country, main);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn open_sales_orders_take_the_country_of_the_delivery_address(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let file = "source_order_number,line_number,customer_code,order_date,currency,customer_reference,vat_regime,product_code,quantity,unit_price,vat_rate\n\
+                LEGACY-19,1,C0001,2026-12-01,EUR,PO-43,domestic,UNIT-100,2,12.34,21\n";
+    sqlx::query(
+        "UPDATE crm.customers SET delivery_city = 'Utrecht', delivery_country_code = 'NL' WHERE code = 'C0001'",
+    )
+    .execute(&db)
+    .await
+    .unwrap();
+    let job = run(&app, "open_sales_orders", file, Value::Null, false).await;
+    assert_eq!(counts(&job), (1, 0, 0), "{job}");
+    let country: String = sqlx::query_scalar("SELECT delivery_country_code::text FROM sales.orders WHERE source_order_number = 'LEGACY-19'").fetch_one(&db).await.unwrap();
     assert_eq!(country, "NL");
 }

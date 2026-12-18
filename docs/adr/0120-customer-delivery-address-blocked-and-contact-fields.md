@@ -14,10 +14,12 @@ the same in every company.
 
 * **Delivery address.** `delivery_street`, `delivery_postal_code`, `delivery_city` (text, empty by
   default) and `delivery_country_code` (nullable two-letter code, checked like `country_code`).
-  All empty means "same as the main address"; so do empty lines with only a country, which then
-  only sets the default delivery country of new quotations and orders. The one completeness rule:
-  when any delivery line is filled in, `delivery_country_code` is required (422). Nothing else is
-  forced.
+  All empty means "same as the main address"; so do empty lines with only a country: such a
+  country is kept and shown, but it counts nowhere, not for the delivery note and not for the
+  default country of a quotation or order. A row with only a country is accepted, not refused:
+  imports from other systems often fill only the country, and refusing them would fail whole
+  files. The one completeness rule: when any delivery line is filled in, `delivery_country_code`
+  is required (422). Nothing else is forced.
 * **Blocked.** `blocked` (boolean, default false) and `blocked_reason` (text, at most 500
   characters, optional). The reason is cleared when the customer is not blocked. Blocked is not
   inactive: an inactive customer is also out of the lists and its portal sessions are ended
@@ -42,10 +44,17 @@ the same in every company.
 * **Blocked applies in every company.** Because the fields sit on the shared record, a customer
   blocked by one company is blocked in all of them. Per-company blocking would need the flag on the
   per-company terms; it is deferred.
-* **Delivery address consumers.** A new delivery note takes its `ship_to_*` from the delivery
-  address when the customer has one, else from the main address as before. A new quotation or order
-  defaults its `delivery_country_code` (ADR 0026) to the delivery country when set, else the main
-  country. They read `Customer::shipping_address()` and `Customer::delivery_country()`.
+* **Delivery address consumers.** The customer has a delivery address when at least one delivery
+  line is filled in (`Customer::has_delivery_address()`). A new delivery note takes its `ship_to_*`
+  from that address, else from the main address as before (`Customer::shipping_address()`). The
+  default destination country follows the same rule (`Customer::delivery_country()`): the
+  delivery country when there is a delivery address, else the main country. Sales and delivery
+  therefore agree: a quotation is never priced for freight to a country its delivery note does not
+  ship to by default. Where the default applies: an installation quotation without an explicit
+  `delivery_country_code` (ADR 0026) takes it, and so does the quotation import (installation
+  quotations) and the open sales order import. A stock quotation without an explicit country has
+  no country; the customer's country is not filled in for it. An order converted from a quotation
+  copies the country of the quotation.
 * **Snapshots unchanged.** The customer address copied onto a quotation (`customer_street`, ...),
   the `sales.order_customer_snapshots` view, invoices, their PDFs and e-invoicing keep using the main
   address. The delivery address is not an invoice address.

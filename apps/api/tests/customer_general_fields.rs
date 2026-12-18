@@ -429,6 +429,17 @@ async fn a_new_quotation_defaults_its_delivery_country_to_the_delivery_address(d
     let (_, q) = quote(&app, GAMMA, json!({})).await;
     assert_eq!(q["delivery_country_code"], "DE", "{q}");
 
+    // A delivery country without lines is no delivery address: still the main country, as the
+    // delivery note keeps the main address.
+    let c = get_customer(&app, GAMMA).await;
+    let mut body = old_shaped(&c);
+    body["delivery_country_code"] = json!("NL");
+    let (status, saved) = put_customer(&app, GAMMA, body).await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    let (status, q) = quote(&app, GAMMA, json!({})).await;
+    assert_eq!(status, StatusCode::CREATED, "{q}");
+    assert_eq!(q["delivery_country_code"], "DE", "{q}");
+
     let c = get_customer(&app, GAMMA).await;
     let mut body = old_shaped(&c);
     body["delivery_city"] = json!("Maastricht");
@@ -556,12 +567,17 @@ async fn a_delivery_note_ships_to_the_delivery_address_when_there_is_one(db: PgP
         "{note}"
     );
 
-    // A delivery country without lines is no address of its own: still the main address.
+    // A delivery country without lines is no address of its own: still the main address, and
+    // the quotation defaults to the main country too, so sales and delivery agree.
+    assert_ne!(main["country_code"], "NL");
     let c = get_customer(&app, ALPHA).await;
     let mut body = old_shaped(&c);
     body["delivery_country_code"] = json!("NL");
     let (status, saved) = put_customer(&app, ALPHA, body).await;
     assert_eq!(status, StatusCode::OK, "{saved}");
+    let (status, q) = quote(&app, ALPHA, json!({})).await;
+    assert_eq!(status, StatusCode::CREATED, "{q}");
+    assert_eq!(q["delivery_country_code"], main["country_code"], "{q}");
     let note = planned_note(&app, &db, ALPHA).await;
     assert_eq!(note["ship_to"]["street"], main["street"], "{note}");
     assert_eq!(
