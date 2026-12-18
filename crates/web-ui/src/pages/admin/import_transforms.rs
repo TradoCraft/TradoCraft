@@ -675,10 +675,13 @@ pub(crate) fn TransformDialog(
     current: Option<ColumnTransform>,
     /// Cells of the column seen in the preview, for the date preview.
     samples: Vec<(String, bool)>,
-    /// `(key, label)` of the entities a lookup can name.
-    lookup_entities: Vec<(String, String)>,
+    /// `(key, label)` of the entities a lookup can name. They can arrive while the dialog is
+    /// open (a read asked again after it failed).
+    #[prop(into)]
+    lookup_entities: Signal<Vec<(String, String)>>,
     /// Why they could not be read, when they could not.
-    lookup_error: Option<String>,
+    #[prop(into)]
+    lookup_error: Signal<Option<String>>,
     file_id: Uuid,
     sheet: Option<String>,
     on_save: Callback<Option<ColumnTransform>>,
@@ -719,13 +722,15 @@ pub(crate) fn TransformDialog(
         draft.pattern.clone()
     });
     let time = RwSignal::new(draft.time);
-    let entity = RwSignal::new(if draft.entity.is_empty() {
-        lookup_entities
-            .first()
-            .map(|(k, _)| k.clone())
-            .unwrap_or_default()
-    } else {
-        draft.entity.clone()
+    let entity = RwSignal::new(draft.entity.clone());
+    // Without a stored choice the first entity is taken, also when the list arrives later.
+    Effect::new(move |_| {
+        let first = lookup_entities.with(|l| l.first().map(|(k, _)| k.clone()));
+        if let Some(first) = first
+            && entity.with_untracked(String::is_empty)
+        {
+            entity.set(first);
+        }
     });
     let source = RwSignal::new(draft.source.clone());
     // The sources in use for the chosen kind of record: None while they are loaded.
@@ -902,8 +907,7 @@ pub(crate) fn TransformDialog(
             .collect()
     };
     let samples = StoredValue::new(samples);
-    let no_lookup = lookup_entities.is_empty();
-    let lookup_entities_view = StoredValue::new(lookup_entities.clone());
+    let no_lookup = move || lookup_entities.with(Vec::is_empty);
     let title = Signal::derive({
         let column = column.clone();
         move || format!("{} {column}", t("imports.transform.title"))
@@ -955,7 +959,7 @@ pub(crate) fn TransformDialog(
                     <option value="lookup" disabled=no_lookup>{t("imports.transform.kind_lookup")}</option>
                 </select>
             </label>
-            {lookup_error.clone().map(|msg| view! {
+            {move || lookup_error.get().map(|msg| view! {
                 <p class="tc-text-error" role="alert" data-target="admin-import-transform-lookup-error">
                     {format!("{} {msg}", t("imports.transform.lookup_failed"))}
                 </p>
@@ -1172,8 +1176,8 @@ pub(crate) fn TransformDialog(
                             entity.set(event_target_value(&ev));
                             error.set(None);
                         }>
-                        {lookup_entities_view.get_value().iter().map(|(key, label)| view! {
-                            <option value=key.clone()>{label.clone()}</option>
+                        {move || lookup_entities.get().into_iter().map(|(key, label)| view! {
+                            <option value=key>{label}</option>
                         }).collect_view()}
                     </select>
                 </label>

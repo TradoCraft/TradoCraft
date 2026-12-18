@@ -806,6 +806,9 @@ struct Wizard {
     language: Option<RwSignal<String>>,
     /// The newest saved-mappings request.
     saved_seq: StoredValue<u64>,
+    /// Counts the saves and deletes of a mapping of the chosen entity that succeeded: a list read
+    /// while one of them finished may predate it, so it is read again.
+    saved_changes: StoredValue<u64>,
     /// The newest file choice: a slower read or upload of an earlier choice is ignored.
     upload_seq: StoredValue<u64>,
 }
@@ -851,6 +854,7 @@ impl Wizard {
             defs_ready: RwSignal::new(false),
             language: use_context::<crate::i18n::I18n>().map(|i| i.language),
             saved_seq: StoredValue::new(0),
+            saved_changes: StoredValue::new(0),
             upload_seq: StoredValue::new(0),
         }
     }
@@ -1248,7 +1252,9 @@ impl Wizard {
         self.load_preview();
     }
 
-    /// Reloads the saved mappings of the chosen entity, then calls `then`.
+    /// Reloads the saved mappings of the chosen entity, then calls `then`. When a save or a delete
+    /// of one of them finished while the list was read, the list may predate it: it is read again
+    /// before `then` runs.
     fn refresh_saved(self, then: impl FnOnce(Wizard) + 'static) {
         let Some(key) = self
             .entity
@@ -1259,6 +1265,7 @@ impl Wizard {
         self.saved_error.set(None);
         let key_check = key.clone();
         let generation = bump(self.saved_seq);
+        let changes = self.saved_changes.get_value();
         spawn_api(
             self.ctx,
             move |c| async move { c.list_import_mappings(&key).await },
@@ -1271,6 +1278,10 @@ impl Wizard {
                     .entity
                     .try_with_untracked(|e| e.as_ref().map(|e| e.key.clone()));
                 if current != Some(Some(key_check)) {
+                    return;
+                }
+                if self.saved_changes.try_get_value() != Some(changes) {
+                    self.refresh_saved(then);
                     return;
                 }
                 match res {
@@ -1406,14 +1417,14 @@ impl Wizard {
                 .then_some(rules.on_duplicate),
             match_on: (is_new || self.match_edited.get_value()).then_some(rules.match_on),
         };
-        let defs_seq = self.defs_seq.get_value();
+        let key = body.entity.clone();
         spawn_api(
             self.ctx,
             move |c| async move { c.save_import_mapping(&body).await },
             move |res| match res {
                 Ok(_) => {
                     if self.fb.ok(format!("Mapping {name} saved")) {
-                        self.refresh_saved_after_change(defs_seq);
+                        self.refresh_saved_after_change(&key);
                     }
                 }
                 Err(err) => {
@@ -1423,24 +1434,33 @@ impl Wizard {
         );
     }
 
-    /// After a save or a delete: reloads the saved list, unless the definitions of another entity
-    /// (or a reload of them) were asked for since. That load refreshes the list itself, and a
-    /// refresh here would supersede it and drop the step that makes the definitions ready.
-    fn refresh_saved_after_change(self, defs_seq: u64) {
-        if self.defs_seq.try_get_value() == Some(defs_seq) && self.defs_ready.get_untracked() {
+    /// After a save or a delete of a mapping of `entity`: when that entity is the chosen one, its
+    /// saved list is brought up to date. With no load of the definitions pending, the list is read
+    /// again here. A pending load reads it itself: either after this change, or a read under way
+    /// sees the change and reads again before it makes the definitions ready (`refresh_saved`).
+    /// Reading here would supersede that read and drop the step that makes them ready.
+    fn refresh_saved_after_change(self, entity: &str) {
+        let chosen = self
+            .entity
+            .try_with_untracked(|e| e.as_ref().is_some_and(|e| e.key == entity));
+        if chosen != Some(true) {
+            return;
+        }
+        self.saved_changes.update_value(|n| *n += 1);
+        let pending = !self.defs_ready.get_untracked() && self.defs_error.get_untracked().is_none();
+        if !pending {
             self.refresh_saved(|_| {});
         }
     }
 
     fn delete_mapping(self, m: ImportMapping) {
-        let defs_seq = self.defs_seq.get_value();
         spawn_api(
             self.ctx,
             move |c| async move { c.delete_import_mapping(m.id).await },
             move |res| match res {
                 Ok(()) => {
                     if self.fb.ok(format!("Mapping {} deleted", m.name)) {
-                        self.refresh_saved_after_change(defs_seq);
+                        self.refresh_saved_after_change(&m.entity);
                     }
                 }
                 Err(err) => {
@@ -2210,6 +2230,24 @@ fn focus_transform_button(index: usize) {
     );
 }
 
+/// The `(key, label)` of the entities a lookup can name and why they could not be read, from the
+/// state of their read (`None` while it is under way).
+fn lookup_choices(
+    state: Option<&Result<Vec<ImportDescription>, String>>,
+) -> (Vec<(String, String)>, Option<String>) {
+    match state {
+        Some(Ok(list)) => (
+            list.iter()
+                .filter(|e| e.external_refs)
+                .map(|e| (e.key.clone(), entity_label(&e.key).to_string()))
+                .collect(),
+            None,
+        ),
+        Some(Err(msg)) => (Vec::new(), Some(msg.clone())),
+        None => (Vec::new(), None),
+    }
+}
+
 /// The dialog that edits the change to the values of file column `index`.
 fn transform_dialog(w: Wizard, index: usize, editing: RwSignal<Option<usize>>) -> Option<AnyView> {
     let preview = w.preview.get_untracked()?;
@@ -2239,24 +2277,16 @@ fn transform_dialog(w: Wizard, index: usize, editing: RwSignal<Option<usize>>) -
             })
         })
         .collect();
-    // A failed read is said in the dialog and asked again, so opening it again retries.
-    let lookup_error = w
-        .lookup_entities
-        .with_untracked(|l| l.as_ref().and_then(|r| r.as_ref().err().cloned()));
-    if lookup_error.is_some() {
+    // A failed read is said in the dialog and asked again; the dialog follows the answer, so a
+    // retry that succeeds offers the lookup without closing it.
+    if w.lookup_entities
+        .with_untracked(|l| matches!(l, Some(Err(_))))
+    {
         w.load_lookup_entities();
     }
-    let lookup_entities: Vec<(String, String)> = w.lookup_entities.with_untracked(|l| {
-        l.as_ref()
-            .and_then(|r| r.as_ref().ok())
-            .map(|l| {
-                l.iter()
-                    .filter(|e| e.external_refs)
-                    .map(|e| (e.key.clone(), entity_label(&e.key).to_string()))
-                    .collect()
-            })
-            .unwrap_or_default()
-    });
+    let lookups = w.lookup_entities;
+    let lookup_error = Signal::derive(move || lookups.with(|l| lookup_choices(l.as_ref()).1));
+    let lookup_entities = Signal::derive(move || lookups.with(|l| lookup_choices(l.as_ref()).0));
     let original_field = field.clone();
     let original_change = current.clone();
     let original_sheet = w.sheet.get_untracked();
@@ -3925,5 +3955,32 @@ mod tests {
         assert_eq!(a[0].translate, b[0].translate);
         assert_eq!(a[0].column, b[0].column);
         assert_ne!(a[0].field, b[0].field);
+    }
+
+    #[test]
+    fn lookup_choices_follow_the_read_of_the_entities() {
+        assert_eq!(lookup_choices(None), (Vec::new(), None));
+        let failed = Err("offline".to_string());
+        assert_eq!(
+            lookup_choices(Some(&failed)),
+            (Vec::new(), Some("offline".to_string()))
+        );
+        // A retry that succeeds clears the error and offers the entities with external ids.
+        let refs = ImportDescription {
+            external_refs: true,
+            ..entity()
+        };
+        let products = ImportDescription {
+            key: "products".into(),
+            ..entity()
+        };
+        let read = Ok(vec![refs, products]);
+        assert_eq!(
+            lookup_choices(Some(&read)),
+            (
+                vec![("customers".to_string(), "Customers".to_string())],
+                None
+            )
+        );
     }
 }
