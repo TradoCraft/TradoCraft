@@ -247,7 +247,13 @@ pub(crate) fn same_name_fields(
                 })
                 .map(|c| c.name.clone())
                 .or_else(|| entity.columns.iter().find_map(|c| family_field(c, h)))
-                .or_else(|| keyed_field(entity, h))?;
+                .or_else(|| keyed_field(entity, h))
+                .or_else(|| {
+                    EXTERNAL_REF_FIELDS
+                        .iter()
+                        .find(|f| entity.external_refs && normalize_name(f) == normalize_name(h))
+                        .map(|f| (*f).to_owned())
+                })?;
             if used.contains(&field) {
                 return None;
             }
@@ -328,6 +334,22 @@ pub(crate) struct RowRules {
 /// The reserved field of the id a record had in another system (ADR 0103).
 const EXTERNAL_ID_FIELD: &str = "external_id";
 const EXTERNAL_REF_FIELDS: [&str; 2] = [EXTERNAL_ID_FIELD, "external_source"];
+
+fn add_external_fields(columns: &mut Vec<ImportColumn>, enabled: bool) {
+    if enabled {
+        for field in EXTERNAL_REF_FIELDS {
+            if !columns.iter().any(|column| column.name == field) {
+                columns.push(ImportColumn {
+                    name: field.into(),
+                    kind: ColumnKind::Text,
+                    required: false,
+                    per_language: false,
+                    per_key: false,
+                });
+            }
+        }
+    }
+}
 
 /// The rules of a saved mapping for a file with `header`: a condition on a column the file does
 /// not have is left out (the server would refuse it).
@@ -414,6 +436,7 @@ pub(crate) struct MappingCheck {
     pub missing_keys: Vec<String>,
     /// Fields chosen for more than one file column.
     pub duplicates: Vec<String>,
+    pub incomplete_reference: bool,
     /// Fields without a file column.
     pub unmapped: Vec<String>,
     /// Fields without a file column that a new record needs.
@@ -424,7 +447,8 @@ pub(crate) struct MappingCheck {
 
 impl MappingCheck {
     pub fn blocked(&self) -> bool {
-        !self.missing_keys.is_empty()
+        self.incomplete_reference
+            || !self.missing_keys.is_empty()
             || !self.duplicates.is_empty()
             || !self.unknown_custom.is_empty()
     }
@@ -467,6 +491,8 @@ pub(crate) fn check_mapping(
         .cloned()
         .collect(),
         duplicates: dup,
+        incomplete_reference: entity.external_refs
+            && seen.contains(&EXTERNAL_ID_FIELD) != seen.contains(&"external_source"),
         unknown_custom: seen
             .iter()
             .filter(|f| f.starts_with(CUSTOM_PREFIX) && !is_field(entity, f))
@@ -481,7 +507,11 @@ pub(crate) fn check_mapping(
         unmapped_required: entity
             .columns
             .iter()
-            .filter(|c| c.required && !seen.contains(&c.name.as_str()))
+            .filter(|c| {
+                c.required
+                    && !(by_reference && c.name == entity.key_column)
+                    && !seen.contains(&c.name.as_str())
+            })
             .map(|c| c.name.clone())
             .collect(),
     }
@@ -681,6 +711,7 @@ struct Wizard {
     skip_unmatched_products: RwSignal<bool>,
     filters_edited: StoredValue<bool>,
     duplicates_edited: StoredValue<bool>,
+    match_edited: StoredValue<bool>,
     proposed_from: RwSignal<Option<String>>,
     proposed_fields: StoredValue<Option<Vec<Option<String>>>>,
     dry: RwSignal<RunState>,
@@ -734,6 +765,7 @@ impl Wizard {
             skip_unmatched_products: RwSignal::new(false),
             filters_edited: StoredValue::new(false),
             duplicates_edited: StoredValue::new(false),
+            match_edited: StoredValue::new(false),
             proposed_from: RwSignal::new(None),
             proposed_fields: StoredValue::new(None),
             dry: RwSignal::new(RunState::default()),
@@ -900,6 +932,7 @@ impl Wizard {
         self.skip_unmatched_products.set(false);
         self.filters_edited.set_value(false);
         self.duplicates_edited.set_value(false);
+        self.match_edited.set_value(false);
         self.proposed_from.set(None);
         self.dry.set(RunState::default());
         self.apply.set(RunState::default());
@@ -1008,6 +1041,7 @@ impl Wizard {
         self.rules.set(rules);
         self.filters_edited.set_value(false);
         self.duplicates_edited.set_value(false);
+        self.match_edited.set_value(false);
         self.proposed_from.set(from);
     }
 
@@ -1041,6 +1075,7 @@ impl Wizard {
         self.skip_unmatched_products.set(false);
         self.filters_edited.set_value(false);
         self.duplicates_edited.set_value(false);
+        self.match_edited.set_value(false);
         self.proposed_from.set(None);
         self.dry.set(RunState::default());
         self.apply.set(RunState::default());
@@ -1168,6 +1203,7 @@ impl Wizard {
         self.rules.set(rules_from_mapping(m, &p.columns));
         self.filters_edited.set_value(false);
         self.duplicates_edited.set_value(false);
+        self.match_edited.set_value(false);
         self.proposed_from.set(Some(m.name.clone()));
     }
 
@@ -1244,7 +1280,7 @@ impl Wizard {
             filters: (is_new || self.filters_edited.get_value()).then_some(rules.filters),
             on_duplicate: (is_new || self.duplicates_edited.get_value())
                 .then_some(rules.on_duplicate),
-            match_on: is_new.then_some(rules.match_on),
+            match_on: (is_new || self.match_edited.get_value()).then_some(rules.match_on),
         };
         spawn_api(
             self.ctx,
@@ -1745,19 +1781,7 @@ fn FixedValues(w: Wizard, entity: ImportDescription) -> impl IntoView {
         .into_iter()
         .filter(|column| !column.per_language && !column.per_key)
         .collect::<Vec<_>>();
-    if entity.external_refs {
-        for field in EXTERNAL_REF_FIELDS {
-            if !columns.iter().any(|column| column.name == field) {
-                columns.push(ImportColumn {
-                    name: field.into(),
-                    kind: ColumnKind::Text,
-                    required: false,
-                    per_language: false,
-                    per_key: false,
-                });
-            }
-        }
-    }
+    add_external_fields(&mut columns, entity.external_refs);
     // The additional fields are offered in a group of their own, with their labels.
     let core_columns: Vec<ImportColumn> = columns
         .iter()
@@ -2191,6 +2215,7 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                 let Some(preview) = w.preview.get() else { return view! { <span></span> }.into_any() };
                 let languages = w.languages.get();
                 let custom_labels = w.custom_labels.get();
+                let by_reference = entity.key_optional_with_external_id && w.sent_rules().match_on == MatchOn::ExternalId;
                 preview.columns.iter().enumerate().map(|(i, col)| {
                     let sample = preview
                         .rows
@@ -2202,7 +2227,7 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                     // A per-language family is offered as the member the file column names.
                     // A per-language family is offered as the member the file column names, a
                     // keyed family as all its members.
-                    let options: Vec<ImportColumn> = entity
+                    let mut options: Vec<ImportColumn> = entity
                         .columns
                         .iter()
                         .flat_map(|c| {
@@ -2221,6 +2246,7 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                                 .collect()
                         })
                         .collect();
+                    add_external_fields(&mut options, entity.external_refs);
                     let hints: std::collections::HashMap<String, String> = entity
                         .columns
                         .iter()
@@ -2258,7 +2284,7 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                                         if name == key_column {
                                             label.push_str(" (Key)");
                                         }
-                                        if c.required {
+                                        if c.required && !(by_reference && name == key_column) {
                                             label.push_str(" *");
                                         }
                                         if let Some(hint) = hints.get(&name) {
@@ -2291,6 +2317,25 @@ fn MappingStep(w: Wizard) -> impl IntoView {
             }}
         </div>
         <p class="tc-label">"* Required for new records"</p>
+        <Show when=move || w.entity.with(|e| e.as_ref().is_some_and(|e| e.external_refs))
+            && (w.fields.with(|f| f.iter().flatten().any(|v| v == EXTERNAL_ID_FIELD))
+                || w.fixed.with(|x| x.iter().any(|p| p.field == EXTERNAL_ID_FIELD)))>
+            <label class="tc-field">
+                <span class="tc-label">"Match rows on"</span>
+                <select class="tc-select" data-target="admin-import-match-on"
+                    prop:value=move || w.rules.with(|r| if r.match_on == MatchOn::ExternalId { "external_id" } else { "key" })
+                    on:change=move |ev| {
+                        let mode = if event_target_value(&ev) == EXTERNAL_ID_FIELD { MatchOn::ExternalId } else { MatchOn::Key };
+                        w.rules.update(|r| r.match_on = mode);
+                        w.match_edited.set_value(true);
+                        w.proposed_from.set(None);
+                        w.proposed_fields.set_value(None);
+                    }>
+                    <option value="key">"Record key"</option>
+                    <option value="external_id">"External ID and source"</option>
+                </select>
+            </label>
+        </Show>
         {move || w.entity.get().map(|entity| view! { <FixedValues w entity /> })}
         {move || w.preview.get().map(|preview| {
             let headers = preview.columns;
@@ -2305,12 +2350,15 @@ fn MappingStep(w: Wizard) -> impl IntoView {
             {move || check.get().map(|c| {
                 let keys = c.missing_keys.join(", ");
                 view! {
+                    {c.incomplete_reference.then(|| view! {
+                        <p class="tc-text-error">"Map external_id and external_source together. The source can be a fixed value."</p>
+                    })}
                     {(!c.missing_keys.is_empty()).then(|| view! {
                         <p class="tc-text-error" data-target="admin-import-key-missing">
                             {format!("Choose a file column or fixed value for the key field(s) {keys}: rows are matched on them.")}
                         </p>
                     })}
-                    {rules_text(&w.rules.get()).map(|text| view! {
+                    {rules_text(&w.sent_rules()).map(|text| view! {
                         <p data-target="admin-import-rules">{text}</p>
                     })}
                     {c.duplicates.iter().map(|f| view! {
@@ -3377,6 +3425,22 @@ mod tests {
     }
 
     #[test]
+    fn reference_fields_are_offered_and_must_be_mapped_together() {
+        let mut e = entity();
+        e.external_refs = true;
+        e.key_optional_with_external_id = true;
+        let mut options = e.columns.clone();
+        add_external_fields(&mut options, true);
+        let fields = same_name_fields(&header(&["external_id", "external_source"]), &e);
+        assert_eq!(fields, [some("external_id"), some("external_source")]);
+        assert!(EXTERNAL_REF_FIELDS
+            .iter()
+            .all(|f| options.iter().any(|c| c.name == *f)));
+        assert!(check_mapping(&fields[..1], &[], &e, MatchOn::ExternalId).blocked());
+        assert!(!check_mapping(&fields, &[], &e, MatchOn::ExternalId).blocked());
+    }
+
+    #[test]
     fn an_entity_that_allows_it_needs_no_key_when_rows_are_matched_on_external_ids() {
         let mut e = entity();
         let fields = [some("name"), some("external_id"), some("external_source")];
@@ -3388,6 +3452,7 @@ mod tests {
         // Matched on external ids it is not, and the run is not blocked.
         let c = check_mapping(&fields, &[], &e, MatchOn::ExternalId);
         assert!(c.missing_keys.is_empty());
+        assert!(c.unmapped_required.is_empty());
         assert!(!c.blocked());
         // An entity that does not allow it still needs its key.
         e.key_optional_with_external_id = false;

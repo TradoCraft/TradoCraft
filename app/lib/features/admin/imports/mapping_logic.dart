@@ -433,7 +433,10 @@ MappingCheck checkMapping(
     unmapped: unmapped,
     unmappedRequired: [
       for (final c in entity.columns)
-        if (c.requiredValue && !seen.contains(c.name)) c.name,
+        if (c.requiredValue &&
+            !(byReference && keyColumns(entity).contains(c.name)) &&
+            !seen.contains(c.name))
+          c.name,
     ],
     unmetGroups: [
       for (final g in entity.requiredAny)

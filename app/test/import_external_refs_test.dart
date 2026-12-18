@@ -457,6 +457,8 @@ void main() {
       expect(onKey.missingKeys, ['code']);
       expect(onKey.blocked, isTrue);
       final byRef = checkMapping(fields, optional, matchOn: matchOnExternalId);
+      expect(onKey.unmappedRequired, contains('code'));
+      expect(byRef.unmappedRequired, isEmpty);
       expect(byRef.missingKeys, isEmpty);
       expect(byRef.blocked, isFalse);
       // An entity without the opt-in (or an older server) still needs it.
