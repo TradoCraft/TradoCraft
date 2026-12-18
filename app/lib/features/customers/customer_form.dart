@@ -618,6 +618,7 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
       onBack: _leave,
       titleExtras: widget.titleExtras,
       reportDirty: !widget.readOnly,
+      moreDirty: _fieldsDirty,
       maxSheetWidth: 720,
       chatter: c == null
           ? null

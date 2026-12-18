@@ -437,7 +437,12 @@ void main() {
       expect(find.text('draft'), findsNothing);
     });
 
-    for (final stored in ['1899-12-31', '2200-01-02', '0001-01-01']) {
+    for (final stored in [
+      '1899-12-31',
+      '2200-01-02',
+      '0001-01-01',
+      '0000-06-15',
+    ]) {
       testWidgets('the date picker opens on $stored', (tester) async {
         final h = _server(
           defs: [_def('valid_until', 'date')],
@@ -449,6 +454,11 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(find.text('OK'), findsOneWidget);
+        // The date the picker opened on comes back unchanged.
+        await tester.tap(find.text('OK'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.widgetWithText(TextField, stored), findsOneWidget);
       });
     }
 
@@ -643,7 +653,9 @@ void main() {
     });
 
     test('the picker range covers the dates the server accepts', () {
+      expect(pickerFirstDate.isAfter(DateTime(0)), isFalse);
       expect(pickerFirstDate.isAfter(DateTime(1899, 12, 31)), isFalse);
+      expect(clampPickerDate(DateTime(0, 6, 15)), DateTime(0, 6, 15));
       expect(pickerLastDate.isBefore(DateTime(2200, 1, 2)), isFalse);
       expect(clampPickerDate(DateTime(2026, 5, 4)), DateTime(2026, 5, 4));
       expect(clampPickerDate(DateTime(-5)), pickerFirstDate);

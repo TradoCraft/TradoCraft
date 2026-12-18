@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tradocraft_app/app/api.dart';
 import 'package:tradocraft_app/features/admin/admin_page.dart';
+import 'package:tradocraft_app/features/admin/imports/import_wizard.dart';
 import 'package:tradocraft_app/features/admin/imports/mapping_logic.dart';
 import 'package:tradocraft_app/l10n/app_localizations.dart';
 import 'package:tradocraft_app/shared/csv_transfer.dart';
@@ -564,6 +565,49 @@ void main() {
       },
     );
 
+    testWidgets('a retry keeps the columns a saved mapping leaves out', (
+      tester,
+    ) async {
+      var failing = true;
+      final http = server(
+        header: ['code', 'name', 'cf_service_region', 'Old'],
+        defsFailWhen: () => failing,
+        saved: [
+          mapping([
+            {'column': 'code', 'field': 'code'},
+            {'column': 'name', 'field': 'name'},
+            {'column': 'Old', 'field': 'cf_gone'},
+            {'value': 'North', 'field': 'cf_valid_until'},
+            {'value': 'x', 'field': 'cf_gone_too'},
+          ]).toJson(),
+        ],
+      );
+      await toColumns(tester, http);
+      expect(find.byKey(const ValueKey('imp-field-3-cf_gone')), findsOneWidget);
+      // The person edits another column while the definitions are missing.
+      await tester.tap(find.byKey(const ValueKey('imp-field-1-name')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ignore').last);
+      await tester.pumpAndSettle();
+      failing = false;
+      await tester.tap(find.byKey(const ValueKey('imp-custom-retry')));
+      await tester.pumpAndSettle();
+      // The column the saved mapping leaves out is not paired by its name.
+      expect(find.byKey(const ValueKey('imp-field-2-null')), findsOneWidget);
+      expect(find.byKey(const ValueKey('imp-field-1-null')), findsOneWidget);
+      // The gone fields are ignored and reported, the valid fixed value stays.
+      expect(find.byKey(const ValueKey('imp-field-3-null')), findsOneWidget);
+      expect(find.byKey(const ValueKey('imp-custom-dropped')), findsOneWidget);
+      expect(find.textContaining('cf_gone_too'), findsOneWidget);
+      expect(find.byKey(const ValueKey('imp-custom-unknown')), findsNothing);
+      await tester.tap(checkButton());
+      await tester.pumpAndSettle();
+      expect(jobBody(http)['columns'], [
+        {'column': 'code', 'field': 'code'},
+        {'value': 'North', 'field': 'cf_valid_until'},
+      ]);
+    });
+
     testWidgets('the first proposal waits for the definitions', (tester) async {
       final gate = Completer<void>();
       final http = server(
@@ -594,4 +638,62 @@ void main() {
       expect(find.textContaining('cf_'), findsNothing);
     });
   });
+
+  test(
+    'a preview waits for the definitions of the entity chosen last',
+    () async {
+      final never = Completer<void>();
+      late final FakeHttp http;
+      http = FakeHttp({
+        'POST /api/v1/imports/files': (_) => {
+          'id': 'f1',
+          'filename': 'klanten.xlsx',
+          'format': 'xlsx',
+          'sheets': ['Sheet1'],
+          'size_bytes': 2048,
+        },
+        'GET /api/v1/imports/files/f1/preview': (_) => {
+          'columns': ['code', 'name'],
+          'format': 'xlsx',
+          'header_row': 1,
+          'row_count': 1,
+          'rows': [
+            ['v', 'v'],
+          ],
+          'sheet': 'Sheet1',
+          'sheets': ['Sheet1'],
+        },
+        'GET /api/v1/imports/mappings': (_) => const [],
+        'GET /api/v1/custom-field-definitions': (_) async {
+          // The first entity's definitions never arrive.
+          if (http.queries.last['entity'] == 'customer') await never.future;
+          return const [];
+        },
+      });
+      final c = ProviderContainer(
+        retry: (_, _) => null,
+        overrides: [dioProvider.overrideWithValue(fakeDio(http))],
+      );
+      addTearDown(c.dispose);
+      final sub = c.listen(importWizardProvider, (_, _) {});
+      addTearDown(sub.close);
+      final wizard = c.read(importWizardProvider.notifier);
+      final other = ImportDescription.fromJson({
+        ...entityJson(),
+        'key': 'suppliers',
+        'audit_entity': 'supplier',
+        'custom_fields': 'supplier',
+      });
+      unawaited(wizard.selectEntity(entity()));
+      final uploaded = wizard.upload(_xlsx);
+      await pumpEventQueue();
+      await wizard.selectEntity(other);
+      await uploaded.timeout(const Duration(seconds: 5));
+      final s = c.read(importWizardProvider);
+      expect(s.entity?.key, 'suppliers');
+      expect(s.preview, isNotNull);
+      expect(s.customReady, isTrue);
+      expect(s.fields, ['code', 'name']);
+    },
+  );
 }

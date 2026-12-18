@@ -515,8 +515,8 @@ class _CustomFieldsSectionState extends ConsumerState<CustomFieldsSection> {
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 }
 
-/// The dates the values endpoint accepts: the picker covers all of them.
-final DateTime pickerFirstDate = DateTime(1);
+/// The dates the values endpoint accepts (years 0000 to 9999): the picker covers all of them.
+final DateTime pickerFirstDate = DateTime(0);
 final DateTime pickerLastDate = DateTime(9999, 12, 31);
 
 /// [d] kept inside the picker range, which `showDatePicker` requires of its initial date.

@@ -115,6 +115,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
               SizedBox(height: tabHeight, child: child);
           return RecordFormView<Product>(
             controller: _form,
+            moreDirty: _fieldsDirty,
             title: '${p.code} · ${p.name}',
             onReload: () async {
               final fresh = await ref.refresh(productProvider(id).future);
