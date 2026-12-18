@@ -173,6 +173,17 @@ impl LoadedRecord {
 
 /// The delivery address on one line, or `None` when it is the main address.
 pub(crate) fn delivery_address_text(c: &Customer) -> Option<String> {
+    // A country without any line counts as no delivery address (ADR 0120).
+    if [
+        &c.delivery_street,
+        &c.delivery_postal_code,
+        &c.delivery_city,
+    ]
+    .iter()
+    .all(|l| l.trim().is_empty())
+    {
+        return None;
+    }
     let country = c.delivery_country_code.as_deref().unwrap_or("").trim();
     let parts: Vec<&str> = [
         c.delivery_street.trim(),
@@ -660,6 +671,11 @@ mod tests {
         assert_eq!(
             delivery_address_text(&customer_with_delivery("Dock 5", "Gent", Some("BE"))).as_deref(),
             Some("Dock 5, Gent, BE")
+        );
+        // A country alone is no delivery address: goods go to the main address (ADR 0120).
+        assert_eq!(
+            delivery_address_text(&customer_with_delivery("", "", Some("NL"))),
+            None
         );
     }
 
