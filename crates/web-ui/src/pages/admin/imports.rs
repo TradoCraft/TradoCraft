@@ -17,6 +17,8 @@ use tradocraft_api_client::imports::{
 };
 use uuid::Uuid;
 
+use super::import_columns::{family_auto_member, field_options, field_suggestions};
+use super::import_new_fields::{focus_by_id, NewFieldDialog, NewFieldResult, NewFieldsDialog};
 use super::import_transforms::{ColumnTransform, TransformDialog};
 use super::{
     begin_file_read, bump, file_size, is_current, save_file, spawn_api, Feedback, FeedbackView,
@@ -119,21 +121,6 @@ pub(crate) fn keyed_field(entity: &ImportDescription, header: &str) -> Option<St
     })
 }
 
-/// Offers the translation field of the language named at the end of a file column, even
-/// when the source uses another prefix (e.g. `product_name_fr` can map to `name_fr`).
-fn family_option(column: &ImportColumn, header: &str, languages: &[String]) -> Option<String> {
-    let exact = family_field(column, header);
-    if exact.is_some() || !column.per_language {
-        return exact;
-    }
-    let header = normalize_name(header);
-    let (_, code) = header.rsplit_once('_')?;
-    languages
-        .iter()
-        .any(|language| language == code)
-        .then(|| format!("{}_{code}", column.name))
-}
-
 /// Whether `field` is a field of the entity: a column name or a member of a family.
 fn is_field(entity: &ImportDescription, field: &str) -> bool {
     (entity.external_refs && EXTERNAL_REF_FIELDS.contains(&field))
@@ -149,7 +136,7 @@ fn is_field(entity: &ImportDescription, field: &str) -> bool {
 }
 
 /// The prefix of the field of a custom field in an import file and a mapping (ADR 0118).
-const CUSTOM_PREFIX: &str = "cf_";
+pub(crate) const CUSTOM_PREFIX: &str = "cf_";
 
 /// The custom-field entity of an import entity, when it has custom fields.
 pub(crate) fn custom_entity(entity: &ImportDescription) -> Option<CustomFieldEntity> {
@@ -232,15 +219,17 @@ pub(crate) fn unknown_custom_in_mapping(
 }
 
 /// File columns paired with the field of the same name; a repeated header name is paired once.
+/// A column left unpaired then takes the member of a per-language family it names by its parts
+/// ([`family_auto_member`]), when it names exactly one and no other column is paired with, or
+/// names, that member.
 pub(crate) fn same_name_fields(
     header: &[String],
     entity: &ImportDescription,
 ) -> Vec<Option<String>> {
-    let mut used: Vec<String> = Vec::new();
-    header
+    let named: Vec<Option<String>> = header
         .iter()
         .map(|h| {
-            let field = entity
+            entity
                 .columns
                 .iter()
                 .find(|c| {
@@ -254,14 +243,49 @@ pub(crate) fn same_name_fields(
                         .iter()
                         .find(|f| entity.external_refs && normalize_name(f) == normalize_name(h))
                         .map(|f| (*f).to_owned())
-                })?;
+                })
+        })
+        .collect();
+    let mut used: Vec<String> = Vec::new();
+    let mut fields: Vec<Option<String>> = named
+        .iter()
+        .map(|field| {
+            let field = field.clone()?;
             if used.contains(&field) {
                 return None;
             }
             used.push(field.clone());
             Some(field)
         })
-        .collect()
+        .collect();
+    // Members named by parts: only one per column, claimed by one column, and not taken.
+    let loose: Vec<Option<String>> = header
+        .iter()
+        .zip(&named)
+        .map(|(h, named)| {
+            if named.is_some() {
+                return None;
+            }
+            let members: Vec<String> = entity
+                .columns
+                .iter()
+                .filter_map(|c| family_auto_member(c, h))
+                .collect();
+            match members.as_slice() {
+                [only] => Some(only.clone()),
+                _ => None,
+            }
+        })
+        .collect();
+    for (i, member) in loose.iter().enumerate() {
+        if let Some(m) = member
+            && loose.iter().flatten().filter(|o| *o == m).count() == 1
+            && !used.contains(m)
+        {
+            fields[i] = Some(m.clone());
+        }
+    }
+    fields
 }
 
 /// The pair a saved mapping gives to each file column in `header`; a column it does not name is
@@ -371,9 +395,9 @@ pub(crate) struct RowRules {
 
 /// The reserved field of the id a record had in another system (ADR 0103).
 const EXTERNAL_ID_FIELD: &str = "external_id";
-const EXTERNAL_REF_FIELDS: [&str; 2] = [EXTERNAL_ID_FIELD, "external_source"];
+pub(crate) const EXTERNAL_REF_FIELDS: [&str; 2] = [EXTERNAL_ID_FIELD, "external_source"];
 
-fn add_external_fields(columns: &mut Vec<ImportColumn>, enabled: bool) {
+pub(crate) fn add_external_fields(columns: &mut Vec<ImportColumn>, enabled: bool) {
     if enabled {
         for field in EXTERNAL_REF_FIELDS {
             if !columns.iter().any(|column| column.name == field) {
@@ -759,10 +783,12 @@ struct Wizard {
     upload_error: RwSignal<Option<String>>,
     entities: RwSignal<Option<Result<Vec<ImportDescription>, String>>>,
     lookup_entities: RwSignal<Option<Result<Vec<ImportDescription>, String>>>,
-    languages: RwSignal<Vec<String>>,
     entity: RwSignal<Option<ImportDescription>>,
     /// `(cf_<key>, label)` of the active custom fields of the chosen entity.
     custom_labels: RwSignal<Vec<(String, String)>>,
+    /// The keys of every definition of the chosen entity, inactive ones included: a new
+    /// definition needs another key.
+    custom_keys: RwSignal<Vec<String>>,
     /// Additional fields a saved mapping names that no longer exist, left out of the proposal.
     missing_custom: RwSignal<Vec<String>>,
     sheet: RwSignal<Option<String>>,
@@ -823,9 +849,9 @@ impl Wizard {
             upload_error: RwSignal::new(None),
             entities: RwSignal::new(None),
             lookup_entities: RwSignal::new(None),
-            languages: RwSignal::new(Vec::new()),
             entity: RwSignal::new(None),
             custom_labels: RwSignal::new(Vec::new()),
+            custom_keys: RwSignal::new(Vec::new()),
             missing_custom: RwSignal::new(Vec::new()),
             sheet: RwSignal::new(None),
             preview: RwSignal::new(None),
@@ -1162,6 +1188,7 @@ impl Wizard {
         self.proposed_fields.set_value(None);
         self.entity.set(Some(e));
         self.custom_labels.set(Vec::new());
+        self.custom_keys.set(Vec::new());
         self.missing_custom.set(Vec::new());
         self.saved.set(Vec::new());
         self.saved_error.set(None);
@@ -1226,6 +1253,10 @@ impl Wizard {
                             .and_then(|l| l.try_get_untracked())
                             .unwrap_or_else(|| "en".to_string());
                         set_alive(self.custom_labels, custom_field_labels(&defs, &lang));
+                        set_alive(
+                            self.custom_keys,
+                            defs.iter().map(|d| d.key.clone()).collect(),
+                        );
                         self.entity.update(|e| {
                             if let Some(cur) = e.take() {
                                 *e = Some(with_custom_fields(cur, &defs));
@@ -1312,6 +1343,57 @@ impl Wizard {
         self.duplicates_edited.set_value(false);
         self.match_edited.set_value(false);
         self.proposed_from.set(Some(m.name.clone()));
+    }
+
+    /// A definition created from file column `index` (ADR 0118): it joins the fields of the
+    /// entity without reloading the definitions (what was edited stays), and the column takes its
+    /// field, with the date pattern its values are written in when they are not `YYYY-MM-DD`.
+    /// Nothing happens to the columns when another entity or file was chosen meanwhile.
+    fn add_custom_field(self, entity: &str, created: NewFieldResult) {
+        if self
+            .entity
+            .with_untracked(|e| e.as_ref().map(|e| e.key.as_str() != entity))
+            .unwrap_or(true)
+        {
+            return;
+        }
+        let def = created.definition;
+        let lang = self
+            .language
+            .and_then(|l| l.try_get_untracked())
+            .unwrap_or_else(|| "en".to_string());
+        self.custom_keys.update(|k| {
+            if !k.contains(&def.key) {
+                k.push(def.key.clone());
+            }
+        });
+        if !def.active {
+            return;
+        }
+        self.custom_labels.update(|labels| {
+            for label in custom_field_labels(std::slice::from_ref(&def), &lang) {
+                if !labels.iter().any(|(f, _)| *f == label.0) {
+                    labels.push(label);
+                }
+            }
+        });
+        self.entity.update(|e| {
+            if let Some(cur) = e.take() {
+                *e = Some(with_custom_fields(cur, std::slice::from_ref(&def)));
+            }
+        });
+        let field = format!("{CUSTOM_PREFIX}{}", def.key);
+        let still_free = self.header().get(created.index) == Some(&created.column)
+            && self
+                .fields
+                .with_untracked(|f| f.get(created.index).is_some_and(Option::is_none));
+        if !still_free {
+            return;
+        }
+        self.set_field(created.index, Some(field));
+        if let Some(pattern) = created.date_format {
+            self.set_transform(created.index, Some(ColumnTransform::Date(pattern)));
+        }
     }
 
     /// Chooses the field of a file column. The change to its values stays with the file column
@@ -2314,6 +2396,84 @@ fn transform_dialog(w: Wizard, index: usize, editing: RwSignal<Option<usize>>) -
     )
 }
 
+/// The dialog that creates an additional field for file column `index`, or (None) for several
+/// columns without a field. Each definition created is added to the wizard and its column paired;
+/// the focus goes back to the button that opened the dialog.
+fn new_field_dialog(
+    w: Wizard,
+    index: Option<usize>,
+    single: RwSignal<Option<usize>>,
+    bulk: RwSignal<bool>,
+) -> Option<AnyView> {
+    let entity = w
+        .entity
+        .with_untracked(|e| e.as_ref().map(|e| (e.key.clone(), custom_entity(e))))?;
+    let (entity_key, Some(custom)) = entity else {
+        return None;
+    };
+    let file_id = w.file.with_untracked(|f| f.as_ref().map(|f| f.id))?;
+    let header = w.header();
+    let taken = w.custom_keys.get_untracked();
+    let lang = w
+        .language
+        .and_then(|l| l.try_get_untracked())
+        .filter(|l| crate::i18n::is_language_code(l))
+        .unwrap_or_else(|| "en".to_string());
+    let sheet = w.sheet.get_untracked();
+    let entity_key = StoredValue::new(entity_key);
+    let on_created = Callback::new(move |created: NewFieldResult| {
+        entity_key.with_value(|k| w.add_custom_field(k, created));
+    });
+    Some(match index {
+        Some(index) => {
+            let column = header.get(index)?.clone();
+            let close = Callback::new(move |()| {
+                single.set(None);
+                focus_by_id(format!("admin-import-new-field-{index}"));
+            });
+            let created = Callback::new(move |r: NewFieldResult| {
+                let message = format!(
+                    "{} {} ({})",
+                    crate::i18n::tr(
+                        "imports.new_field.created",
+                        "Additional field created and chosen for the column:"
+                    ),
+                    r.column,
+                    r.definition.key
+                );
+                on_created.run(r);
+                w.fb.ok(message);
+                single.set(None);
+                // The button is gone with the pairing: the field's dropdown takes the focus.
+                focus_by_id(format!("admin-import-field-{index}"));
+            });
+            view! {
+                <NewFieldDialog ctx=w.ctx index column file_id sheet entity=custom taken lang
+                    on_created=created on_close=close />
+            }
+            .into_any()
+        }
+        None => {
+            let columns: Vec<(usize, String)> = w.fields.with_untracked(|f| {
+                f.iter()
+                    .enumerate()
+                    .filter(|(_, f)| f.is_none())
+                    .filter_map(|(i, _)| header.get(i).map(|h| (i, h.clone())))
+                    .collect()
+            });
+            let close = Callback::new(move |()| {
+                bulk.set(false);
+                focus_by_id("admin-import-new-fields".to_string());
+            });
+            view! {
+                <NewFieldsDialog ctx=w.ctx columns file_id sheet entity=custom taken lang
+                    on_created on_close=close />
+            }
+            .into_any()
+        }
+    })
+}
+
 // Price-book creation reads the file directly. Its raw zone codes must agree
 // with the codes the import will actually use.
 fn raw_zone_column(
@@ -2340,6 +2500,17 @@ fn MappingStep(w: Wizard) -> impl IntoView {
     let by_reference = Memo::new(move |_| w.sent_rules().match_on == MatchOn::ExternalId);
     // The file column whose "Change values" dialog is open.
     let editing = RwSignal::new(Option::<usize>::None);
+    // The file column whose "New additional field" dialog is open, and the dialog for several.
+    let new_field = RwSignal::new(Option::<usize>::None);
+    let new_fields = RwSignal::new(false);
+    // Additional fields can be created from columns: the entity has them, their definitions are
+    // known and the person may define them.
+    let can_create_fields = Memo::new(move |_| {
+        w.defs_ready.get()
+            && w.entity
+                .with(|e| e.as_ref().and_then(custom_entity).is_some())
+            && crate::pages::phase2::can("custom_fields.admin")
+    });
     let fixed_date = Signal::derive(move || {
         w.fixed.with(|pairs| {
             pairs
@@ -2413,6 +2584,13 @@ fn MappingStep(w: Wizard) -> impl IntoView {
             </button>
             <super::import_profiles::ProfileActions ctx=w.ctx fb=w.fb
                 on_imported=Callback::new(move |()| w.load_definitions()) />
+            <Show when=move || can_create_fields.get()>
+                <button type="button" class="tc-btn" id="admin-import-new-fields"
+                    data-target="admin-import-new-fields-open" aria-haspopup="dialog"
+                    on:click=move |_| new_fields.set(true)>
+                    {crate::i18n::tr("imports.new_field.bulk_open", "New additional fields for unpaired columns…")}
+                </button>
+            </Show>
         </div>
         {move || w.saved_error.get().map(|msg| view! { <div class="tc-alert-error" role="alert">{msg}</div> })}
         <Show when=move || show_saved.get()>
@@ -2505,7 +2683,7 @@ fn MappingStep(w: Wizard) -> impl IntoView {
             {move || {
                 let Some(entity) = w.entity.get() else { return view! { <span></span> }.into_any() };
                 let Some(preview) = w.preview.get() else { return view! { <span></span> }.into_any() };
-                let languages = w.languages.get();
+                let languages = crate::i18n::content_languages(&w.ctx);
                 let custom_labels = w.custom_labels.get();
                 // Through a memo: the rows are rebuilt when it flips, not on every field change.
                 let by_reference = entity.key_optional_with_external_id && by_reference.get();
@@ -2517,37 +2695,58 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                         .find(|v| !v.trim().is_empty())
                         .cloned();
                     let select_id = format!("admin-import-field-{i}");
-                    // A per-language family is offered as the member the file column names.
-                    // A per-language family is offered as the member the file column names, a
-                    // keyed family as all its members.
-                    let mut options: Vec<ImportColumn> = entity
-                        .columns
+                    // Every field: a keyed family as all its members, a per-language family as
+                    // the members the file column names and the member of every company language.
+                    // The fields the header's parts suggest come first, in their own group.
+                    let all_options = field_options(&entity, col, &languages);
+                    let suggested = field_suggestions(&entity, col);
+                    let suggested_options: Vec<ImportColumn> = suggested
                         .iter()
-                        .flat_map(|c| {
-                            if c.per_key {
-                                return keyed_members(&entity, c)
-                                    .into_iter()
-                                    .map(|(name, _)| ImportColumn { name, ..c.clone() })
-                                    .collect::<Vec<_>>();
-                            }
-                            if !c.per_language {
-                                return vec![c.clone()];
-                            }
-                            family_option(c, col, &languages)
-                                .map(|name| ImportColumn { name, ..c.clone() })
-                                .into_iter()
-                                .collect()
-                        })
+                        .filter_map(|f| all_options.iter().find(|c| c.name == *f).cloned())
                         .collect();
-                    add_external_fields(&mut options, entity.external_refs);
+                    let options: Vec<ImportColumn> = all_options
+                        .iter()
+                        .filter(|c| !suggested.contains(&c.name))
+                        .cloned()
+                        .collect();
                     let hints: std::collections::HashMap<String, String> = entity
                         .columns
                         .iter()
                         .flat_map(|c| keyed_members(&entity, c))
                         .collect();
-                    let offered: Vec<String> = options.iter().map(|c| c.name.clone()).collect();
+                    let offered: Vec<String> = all_options.iter().map(|c| c.name.clone()).collect();
                     let key_column = entity.key_column.clone();
+                    let option_view = {
+                        let custom_labels = custom_labels.clone();
+                        move |c: ImportColumn| {
+                                        let name = c.name.clone();
+                                        let custom_label = custom_option_label(&name, &custom_labels);
+                                        let name_sel = name.clone();
+                                        let mut label = name.clone();
+                                        if name == key_column {
+                                            label.push_str(" (Key)");
+                                        }
+                                        if c.required && !(by_reference && name == key_column) {
+                                            label.push_str(" *");
+                                        }
+                                        if let Some(hint) = hints.get(&name) {
+                                            label = format!("{name}: {hint}");
+                                        }
+                                        if let Some(l) = custom_label {
+                                            label = l;
+                                        }
+                                        view! {
+                                            <option value=name selected=move || w.fields.with(|f| f.get(i).cloned().flatten().as_deref() == Some(name_sel.as_str()))>
+                                                {label}
+                                            </option>
+                                        }
+                        }
+                    };
                     let header_name = col.clone();
+                    let new_field_name = format!(
+                        "{} {col}",
+                        crate::i18n::tr("imports.new_field.for", "New additional field for")
+                    );
                     let dup = move || {
                         let f = w.fields.with(|f| f.get(i).cloned().flatten());
                         f.filter(|f| check.with(|c| c.as_ref().is_some_and(|c| c.duplicates.contains(f))))
@@ -2570,29 +2769,21 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                                         w.set_field(i, (!v.is_empty()).then_some(v));
                                     }>
                                     <option value="" selected=move || w.fields.with(|f| f.get(i).cloned().flatten().is_none())>"Ignore"</option>
-                                    {options.into_iter().map(|c| {
-                                        let name = c.name.clone();
-                                        let custom_label = custom_option_label(&name, &custom_labels);
-                                        let name_sel = name.clone();
-                                        let mut label = name.clone();
-                                        if name == key_column {
-                                            label.push_str(" (Key)");
-                                        }
-                                        if c.required && !(by_reference && name == key_column) {
-                                            label.push_str(" *");
-                                        }
-                                        if let Some(hint) = hints.get(&name) {
-                                            label = format!("{name}: {hint}");
-                                        }
-                                        if let Some(l) = custom_label {
-                                            label = l;
-                                        }
+                                    {(!suggested_options.is_empty()).then(|| view! {
+                                        <optgroup label=crate::i18n::tr("imports.columns.suggested", "Suggested")
+                                            data-target=format!("admin-import-suggested-{i}")>
+                                            {suggested_options.clone().into_iter().map(option_view.clone()).collect_view()}
+                                        </optgroup>
+                                    })}
+                                    {if suggested_options.is_empty() {
+                                        options.into_iter().map(option_view.clone()).collect_view().into_any()
+                                    } else {
                                         view! {
-                                            <option value=name selected=move || w.fields.with(|f| f.get(i).cloned().flatten().as_deref() == Some(name_sel.as_str()))>
-                                                {label}
-                                            </option>
-                                        }
-                                    }).collect_view()}
+                                            <optgroup label=crate::i18n::tr("imports.columns.other_fields", "Other fields")>
+                                                {options.into_iter().map(option_view.clone()).collect_view()}
+                                            </optgroup>
+                                        }.into_any()
+                                    }}
                                     {move || {
                                         let chosen = w.fields.with(|fields| fields.get(i).cloned().flatten());
                                         chosen.filter(|name| !offered.contains(name)).map(|name| {
@@ -2620,6 +2811,17 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                                     on:click=move |_| editing.set(Some(i))>
                                     {move || transform_summary(w, i)}
                                 </button>
+                                <Show when=move || can_create_fields.get()
+                                    && w.fields.with(|f| f.get(i).is_some_and(Option::is_none))>
+                                    <button type="button" class="tc-btn tc-btn-sm"
+                                        id=format!("admin-import-new-field-{i}")
+                                        data-target=format!("admin-import-new-field-{i}")
+                                        aria-haspopup="dialog"
+                                        aria-label=new_field_name.clone()
+                                        on:click=move |_| new_field.set(Some(i))>
+                                        {crate::i18n::tr("imports.new_field.open", "New additional field…")}
+                                    </button>
+                                </Show>
                             </div>
                         </div>
                     }
@@ -2653,6 +2855,8 @@ fn MappingStep(w: Wizard) -> impl IntoView {
             )}
         </p>
         {move || editing.get().and_then(|index| transform_dialog(w, index, editing))}
+        {move || new_field.get().and_then(|index| new_field_dialog(w, Some(index), new_field, new_fields))}
+        {move || new_fields.get().then(|| new_field_dialog(w, None, new_field, new_fields)).flatten()}
         {move || w.entity.get().map(|entity| view! { <FixedValues w entity /> })}
         {move || w.preview.get().map(|preview| {
             let headers = preview.columns;
@@ -3170,21 +3374,6 @@ pub fn ImportsSection() -> impl IntoView {
     provide_context(fb);
     let w = Wizard::new(ctx, fb);
     w.load_entities();
-    spawn_api(
-        ctx,
-        |client| async move { client.list_languages().await },
-        move |result| {
-            if let Ok(languages) = result {
-                set_alive(
-                    w.languages,
-                    languages
-                        .into_iter()
-                        .map(|language| language.code)
-                        .collect(),
-                );
-            }
-        },
-    );
     let history = RwSignal::new(false);
 
     let file_done = Signal::derive(move || w.file.with(Option::is_some));
@@ -3674,17 +3863,28 @@ mod tests {
         assert_eq!(family_field(&family, " Name_FR "), Some("name_fr".into()));
         assert_eq!(family_field(&family, "name"), None);
         assert_eq!(family_field(&family, "name_fra"), None);
-        let languages = vec!["en".into(), "fr".into(), "nl".into()];
+        let named = |h: &str| super::super::import_columns::family_members_named(&family, h);
+        assert_eq!(named(" Product_name_EN "), ["name_en"]);
+        assert_eq!(named("title_pricelist_nl"), ["name_nl"]);
+        assert!(named("description_xx").is_empty());
+        assert!(named("description").is_empty());
+        // A member named by its parts is paired once, and only when no other column has it.
+        let parts = [
+            "code".to_string(),
+            "ITEM_NAME_EN_OLD".to_string(),
+            "title_fr".to_string(),
+        ];
         assert_eq!(
-            family_option(&family, " Product_name_EN ", &languages),
-            Some("name_en".into())
+            same_name_fields(&parts, &e),
+            [Some("code".into()), Some("name_en".into()), None]
         );
-        assert_eq!(
-            family_option(&family, "title_pricelist_nl", &languages),
-            Some("name_nl".into())
-        );
-        assert_eq!(family_option(&family, "description_xx", &languages), None);
-        assert_eq!(family_option(&family, "description", &languages), None);
+        let twice = [
+            "ITEM_NAME_EN_OLD".to_string(),
+            "ITEM_NAME_EN_NEW".to_string(),
+        ];
+        assert_eq!(same_name_fields(&twice, &e), [None, None]);
+        let exact = ["name_en".to_string(), "ITEM_NAME_EN_OLD".to_string()];
+        assert_eq!(same_name_fields(&exact, &e), [Some("name_en".into()), None]);
         let header = [
             "code".to_string(),
             "name_it".to_string(),
