@@ -80,6 +80,14 @@ pub struct ExternalRef {
     pub created_at: DateTime<Utc>,
 }
 
+/// A source label in use for an entity, with its number of references (OpenAPI schema
+/// `ExternalSource`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExternalSource {
+    pub source: String,
+    pub count: i64,
+}
+
 /// An importable entity (OpenAPI schema `ImportDescription`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ImportDescription {
@@ -744,6 +752,16 @@ impl Client {
         record_id: Uuid,
     ) -> Result<Vec<ExternalRef>, ApiError> {
         self.get_json("/api/v1/external-refs", &RecordQuery { entity, record_id })
+            .await
+    }
+
+    /// The sources under which records of `entity` keep external references, with a count each
+    /// (`GET /api/v1/external-refs/sources`).
+    pub async fn list_external_ref_sources(
+        &self,
+        entity: &str,
+    ) -> Result<Vec<ExternalSource>, ApiError> {
+        self.get_json("/api/v1/external-refs/sources", &EntityQuery { entity })
             .await
     }
 

@@ -234,6 +234,7 @@ export 'models/expr_error.dart';
 export 'models/expression_check_input.dart';
 export 'models/expression_check_result.dart';
 export 'models/external_ref.dart';
+export 'models/external_source.dart';
 export 'models/family_markup.dart';
 export 'models/family_member.dart';
 export 'models/favorite.dart';

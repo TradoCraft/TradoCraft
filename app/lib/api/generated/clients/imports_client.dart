@@ -10,6 +10,7 @@ import 'package:retrofit/retrofit.dart';
 import '../models/column_values.dart';
 import '../models/create_job.dart';
 import '../models/external_ref.dart';
+import '../models/external_source.dart';
 import '../models/format.dart';
 import '../models/import_description.dart';
 import '../models/import_file.dart';
@@ -37,6 +38,16 @@ abstract class ImportsClient {
   Future<List<ExternalRef>> listExternalRefs({
     @Query('entity') required String entity,
     @Query('record_id') required String recordId,
+  });
+
+  /// The sources in use for the external references of an entity, with a count each.
+  ///
+  /// Ordered by source without regard to case; at most the first 200.
+  ///
+  /// [entity] - The key of the entity (`products`, `customers`).
+  @GET('/api/v1/external-refs/sources')
+  Future<List<ExternalSource>> listExternalRefSources({
+    @Query('entity') required String entity,
   });
 
   /// Removes one external reference; a later import may store the id again, for any record.

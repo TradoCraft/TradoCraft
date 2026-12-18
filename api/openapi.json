@@ -9469,6 +9469,62 @@
         }
       }
     },
+    "/api/v1/external-refs/sources": {
+      "get": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "The sources in use for the external references of an entity, with a count each.",
+        "description": "Ordered by source without regard to case; at most the first 200.",
+        "operationId": "list_external_ref_sources",
+        "parameters": [
+          {
+            "name": "entity",
+            "in": "query",
+            "description": "The key of the entity (`products`, `customers`).",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExternalSource"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/external-refs/{id}": {
       "delete": {
         "tags": [
@@ -47305,6 +47361,25 @@
           "record_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "source": {
+            "type": "string",
+            "description": "The label of the other system."
+          }
+        }
+      },
+      "ExternalSource": {
+        "type": "object",
+        "description": "A source label in use for an entity, with the number of references stored under it.",
+        "required": [
+          "source",
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many references of the entity carry this label."
           },
           "source": {
             "type": "string",
