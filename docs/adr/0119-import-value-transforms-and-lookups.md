@@ -34,7 +34,10 @@ creating a job). `ColumnPair` and the transform types refuse unknown keys, so a 
    replaced by that record's import key through `core.external_refs` of the same company. An
    unknown id (or one whose record is gone) is a row error on the column naming the id; an empty
    cell stays empty. The job needs the read permission of the target entity, because the keys of
-   its records are exposed to the file.
+   its records are exposed to the file. So that `source` need not be remembered,
+   `GET /external-refs/sources?entity=` lists the sources in use for an entity in the caller's
+   company with the number of references of each (by source, the first 200; the entity's read
+   permission), and both wizards suggest them.
 
 **Order of operations**, for the inline and the worker path alike and for dry runs: row
 conditions on the raw rows (ADR 0102) -> translate / date format while binding -> lookup (one
