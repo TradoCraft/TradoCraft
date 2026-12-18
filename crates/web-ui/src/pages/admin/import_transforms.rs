@@ -143,7 +143,7 @@ pub(crate) fn clean_translate(t: &Translate) -> Result<Translate, String> {
                 "A translated value is longer than {MAX_TRANSLATE_TO} characters."
             ));
         }
-        if !seen.insert(from.to_lowercase()) {
+        if !seen.insert(unicase::UniCase::new(from).to_folded_case()) {
             return Err(format!(
                 "The value {from:?} is listed twice (capitals do not count)."
             ));
@@ -368,7 +368,7 @@ fn time_suffix(s: &str) -> bool {
         Some((clock, f)) => (clock, Some(f)),
         None => (t, None),
     };
-    let parts: Vec<&str> = clock.split(':').collect();
+    let parts: Vec<&str> = clock.split(':').take(4).collect();
     if !(2..=3).contains(&parts.len()) || (fraction.is_some() && parts.len() != 3) {
         return false;
     }
@@ -482,7 +482,11 @@ impl Draft {
 
     /// The pattern as sent.
     pub(crate) fn full_pattern(&self) -> String {
-        let body = self.pattern.trim();
+        let body = if self.time {
+            self.pattern.trim_start()
+        } else {
+            self.pattern.trim()
+        };
         if self.time {
             format!("{body}{TIME_TOKEN}")
         } else {
@@ -495,11 +499,10 @@ impl Draft {
         match self.kind {
             Kind::None => Ok(None),
             Kind::Translate => {
-                // A row with nothing in it says nothing.
+                // Empty editor placeholders were filtered out before building the draft.
                 let values = self
                     .rows
                     .iter()
-                    .filter(|(from, to)| !(from.trim().is_empty() && to.is_empty()))
                     .map(|(from, to)| TranslateEntry {
                         from: from.clone(),
                         to: to.clone(),
@@ -529,7 +532,10 @@ pub(crate) fn merge_loaded_values(
     values: &[String],
 ) -> (Vec<(String, String)>, usize, usize) {
     let mut out = rows.to_vec();
-    let mut seen: HashSet<String> = rows.iter().map(|(f, _)| f.trim().to_lowercase()).collect();
+    let mut seen: HashSet<String> = rows
+        .iter()
+        .map(|(f, _)| unicase::UniCase::new(f.trim()).to_folded_case())
+        .collect();
     let (mut added, mut left_out) = (0, 0);
     for v in values {
         let from = v.trim();
@@ -537,7 +543,7 @@ pub(crate) fn merge_loaded_values(
             left_out += usize::from(!from.is_empty());
             continue;
         }
-        if !seen.insert(from.to_lowercase()) {
+        if !seen.insert(unicase::UniCase::new(from).to_folded_case()) {
             continue;
         }
         if out.len() >= MAX_TRANSLATE_ENTRIES {
@@ -587,6 +593,7 @@ struct Row {
     from: String,
     to: String,
     /// Rows of the file with this value, when loaded from the file.
+    active: bool,
     count: Option<usize>,
 }
 
@@ -662,7 +669,7 @@ pub(crate) fn TransformDialog(
     date_field: bool,
     current: Option<ColumnTransform>,
     /// Cells of the column seen in the preview, for the date preview.
-    samples: Vec<String>,
+    samples: Vec<(String, bool)>,
     /// `(key, label)` of the entities a lookup can name.
     lookup_entities: Vec<(String, String)>,
     file_id: Uuid,
@@ -681,6 +688,7 @@ pub(crate) fn TransformDialog(
             id,
             from,
             to,
+            active: true,
             count,
         }
     };
@@ -731,7 +739,12 @@ pub(crate) fn TransformDialog(
     };
     let current_draft = move || Draft {
         kind: kind.get_untracked(),
-        rows: rows.with_untracked(|r| r.iter().map(|r| (r.from.clone(), r.to.clone())).collect()),
+        rows: rows.with_untracked(|r| {
+            r.iter()
+                .filter(|r| r.active)
+                .map(|r| (r.from.clone(), r.to.clone()))
+                .collect()
+        }),
         otherwise: otherwise.get_untracked(),
         pattern: if choice.get_untracked() == "custom" {
             custom.get_untracked()
@@ -769,11 +782,19 @@ pub(crate) fn TransformDialog(
                     let _ = loading.try_set(false);
                     match result {
                         Ok(values) => {
-                            let counts: Vec<(String, usize)> = values
+                            let counts: std::collections::HashMap<String, usize> = values
                                 .values
                                 .iter()
-                                .map(|v| (v.value.trim().to_lowercase(), v.rows))
-                                .collect();
+                                .map(|v| {
+                                    (
+                                        unicase::UniCase::new(v.value.trim()).to_folded_case(),
+                                        v.rows,
+                                    )
+                                })
+                                .fold(std::collections::HashMap::new(), |mut m, (k, n)| {
+                                    *m.entry(k).or_default() += n;
+                                    m
+                                });
                             let texts: Vec<String> =
                                 values.values.iter().map(|v| v.value.clone()).collect();
                             let existing: Vec<(String, String)> = rows
@@ -786,9 +807,8 @@ pub(crate) fn TransformDialog(
                                 let old = std::mem::take(r);
                                 for (index, (from, to)) in merged.into_iter().enumerate() {
                                     let count = counts
-                                        .iter()
-                                        .find(|(v, _)| *v == from.trim().to_lowercase())
-                                        .map(|(_, n)| *n);
+                                        .get(&unicase::UniCase::new(from.trim()).to_folded_case())
+                                        .copied();
                                     match old.get(index) {
                                         Some(row) => r.push(Row {
                                             count: count.or(row.count),
@@ -799,6 +819,7 @@ pub(crate) fn TransformDialog(
                                             next_id.set_value(id + 1);
                                             r.push(Row {
                                                 id,
+                                                active: false,
                                                 from,
                                                 to,
                                                 count,
@@ -865,11 +886,11 @@ pub(crate) fn TransformDialog(
         );
     });
 
-    let samples: Vec<String> = {
+    let samples: Vec<(String, bool)> = {
         let mut seen = HashSet::new();
         samples
             .into_iter()
-            .filter(|s| !s.trim().is_empty() && seen.insert(s.clone()))
+            .filter(|s| !s.0.trim().is_empty() && seen.insert(s.clone()))
             .take(5)
             .collect()
     };
@@ -943,7 +964,7 @@ pub(crate) fn TransformDialog(
                     <button type="button" class="tc-btn" data-target="admin-import-transform-add"
                         id=ADD_ROW_ID
                         on:click=move |_| {
-                            let row = new_row(String::new(), String::new(), None);
+                            let mut row = new_row(String::new(), String::new(), None); row.active = false;
                             let id = row.id;
                             rows.update(|r| r.push(row));
                             error.set(None);
@@ -993,7 +1014,7 @@ pub(crate) fn TransformDialog(
                                                 prop:value=move || value(|r| r.from.clone())
                                                 on:input=move |ev| {
                                                     let v = event_target_value(&ev);
-                                                    edit(Box::new(move |r| r.from = v));
+                                                    edit(Box::new(move |r| { r.active=true; r.from = v; }));
                                                 } />
                                             {move || rows.with(|r| r.iter().find(|r| r.id == id).and_then(|r| r.count)).map(|n| view! {
                                                 <span class="tc-label tc-block">{format!("{n} {}", t(if n == 1 { "imports.transform.row" } else { "imports.transform.rows" }))}</span>
@@ -1005,7 +1026,7 @@ pub(crate) fn TransformDialog(
                                                 prop:value=move || value(|r| r.to.clone())
                                                 on:input=move |ev| {
                                                     let v = event_target_value(&ev);
-                                                    edit(Box::new(move |r| r.to = v));
+                                                    edit(Box::new(move |r| { r.active=true; r.to = v; }));
                                                 } />
                                         </td>
                                         <td>
@@ -1088,9 +1109,9 @@ pub(crate) fn TransformDialog(
                                         <p class="tc-label">{t("imports.transform.no_samples")}</p>
                                     })}
                                     <ul>
-                                        {samples.get_value().iter().map(|s| {
-                                            let result = preview_date(&full, s)
-                                                .unwrap_or_else(|| t("imports.transform.not_recognised"));
+                                        {samples.get_value().iter().map(|(s,typed)| {
+                                            let result = if *typed { s.clone() } else { preview_date(&full, s)
+                                                .unwrap_or_else(|| t("imports.transform.not_recognised")) };
                                             view! { <li>{format!("{s} \u{2192} {result}")}</li> }
                                         }).collect_view()}
                                     </ul>
@@ -1107,6 +1128,8 @@ pub(crate) fn TransformDialog(
                     <select class="tc-select" data-target="admin-import-transform-entity"
                         prop:value=move || entity.get()
                         on:change=move |ev| {
+                            if suggested.get_value().is_some() { source.set(String::new()); }
+                            suggested.set_value(None);
                             entity.set(event_target_value(&ev));
                             error.set(None);
                         }>
@@ -1122,6 +1145,7 @@ pub(crate) fn TransformDialog(
                         aria-describedby="admin-import-transform-source-help"
                         prop:value=move || source.get()
                         on:input=move |ev| {
+                            suggested.set_value(None);
                             source.set(event_target_value(&ev));
                             error.set(None);
                         } />
@@ -1350,7 +1374,13 @@ mod tests {
             entity: "products".into(),
             source: "legacy".into(),
         });
-        for t in [translate, date, custom, lookup] {
+        for t in [
+            translate,
+            date,
+            custom,
+            lookup,
+            ColumnTransform::Date("DD/MM/YYYY [time]".into()),
+        ] {
             assert_eq!(Draft::new(Some(&t), false).build().unwrap(), Some(t));
         }
         assert_eq!(Draft::new(None, false).build().unwrap(), None);
@@ -1374,7 +1404,7 @@ mod tests {
             rows: vec![(String::new(), String::new())],
             ..Draft::new(None, false)
         };
-        assert!(empty_translation.build().is_err());
+        assert!(empty_translation.build().is_ok());
         let blank_default = Draft {
             kind: Kind::Translate,
             rows: vec![(String::new(), "0".into()), (" x ".into(), "1".into())],

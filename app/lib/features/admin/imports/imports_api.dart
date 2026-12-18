@@ -34,13 +34,16 @@ final importEntitiesProvider =
       (ref) => ref.watch(apiProvider).imports.listImportEntities(),
     );
 
+final lookupEntitiesProvider =
+    FutureProvider.autoDispose<List<ImportDescription>>(
+      (ref) => ref.watch(apiProvider).imports.listImportEntities(lookup: true),
+    );
+
 /// The source labels in use for the external references of an entity, with a count each.
 final externalSourcesProvider = FutureProvider.autoDispose
     .family<List<ExternalSource>, String>(
-      (ref, entity) => ref
-          .watch(apiProvider)
-          .imports
-          .listExternalRefSources(entity: entity),
+      (ref, entity) =>
+          ref.watch(apiProvider).imports.listExternalRefSources(entity: entity),
     );
 
 /// Runs per request of the history (the API allows at most 200).

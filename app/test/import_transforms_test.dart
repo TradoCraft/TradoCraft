@@ -192,6 +192,32 @@ void main() {
       );
     });
 
+    testWidgets(
+      'loaded suggestions aggregate counts and need an explicit edit',
+      (tester) async {
+        final s = server(
+          valuesRoute: (_) => values([('ACME', 1), ('Acme', 2)]),
+        );
+        await pump(tester, s, picked: _picked);
+        await toColumns(tester);
+        await openChange(tester, 2);
+        await chooseKind(tester, 'Translate values');
+        await tester.tap(key('imp-chg-tr-load'));
+        await tester.pumpAndSettle();
+        expect(find.text('3 rows'), findsOneWidget);
+        expect(
+          tester.widget<FilledButton>(key('imp-chg-ok')).onPressed,
+          isNull,
+        );
+        await tester.enterText(key('imp-chg-tr-to-1'), 'New');
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<FilledButton>(key('imp-chg-ok')).onPressed,
+          isNotNull,
+        );
+      },
+    );
+
     testWidgets('translate: a file with more than 500 values says so', (
       tester,
     ) async {

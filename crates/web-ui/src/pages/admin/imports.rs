@@ -758,6 +758,7 @@ struct Wizard {
     uploading: RwSignal<bool>,
     upload_error: RwSignal<Option<String>>,
     entities: RwSignal<Option<Result<Vec<ImportDescription>, String>>>,
+    lookup_entities: RwSignal<Option<Result<Vec<ImportDescription>, String>>>,
     languages: RwSignal<Vec<String>>,
     entity: RwSignal<Option<ImportDescription>>,
     /// `(cf_<key>, label)` of the active custom fields of the chosen entity.
@@ -818,6 +819,7 @@ impl Wizard {
             uploading: RwSignal::new(false),
             upload_error: RwSignal::new(None),
             entities: RwSignal::new(None),
+            lookup_entities: RwSignal::new(None),
             languages: RwSignal::new(Vec::new()),
             entity: RwSignal::new(None),
             custom_labels: RwSignal::new(Vec::new()),
@@ -976,6 +978,16 @@ impl Wizard {
 
     fn load_entities(self) {
         self.entities.set(None);
+        spawn_api(
+            self.ctx,
+            |c| async move { c.list_lookup_entities().await },
+            move |res| {
+                set_alive(
+                    self.lookup_entities,
+                    Some(res.map_err(|e| e.user_message())),
+                );
+            },
+        );
         spawn_api(
             self.ctx,
             |c| async move { c.list_import_entities().await },
@@ -1380,6 +1392,7 @@ impl Wizard {
             .saved
             .with_untracked(|saved| saved.iter().any(|mapping| mapping.name == name));
         let body = MappingInput {
+            supports_transforms: Some(true),
             entity,
             name: name.clone(),
             columns,
@@ -2197,12 +2210,20 @@ fn transform_dialog(w: Wizard, index: usize, editing: RwSignal<Option<usize>>) -
     let current = w
         .transforms
         .with_untracked(|t| t.get(index).cloned().flatten());
-    let samples: Vec<String> = preview
+    let samples: Vec<(String, bool)> = preview
         .rows
         .iter()
-        .filter_map(|r| r.get(index).cloned())
+        .enumerate()
+        .filter_map(|(i, r)| {
+            r.get(index).map(|s| {
+                (
+                    s.clone(),
+                    preview.date_cells.contains(&format!("{i}:{index}")),
+                )
+            })
+        })
         .collect();
-    let lookup_entities: Vec<(String, String)> = w.entities.with_untracked(|l| {
+    let lookup_entities: Vec<(String, String)> = w.lookup_entities.with_untracked(|l| {
         l.as_ref()
             .and_then(|r| r.as_ref().ok())
             .map(|l| {
@@ -2213,6 +2234,9 @@ fn transform_dialog(w: Wizard, index: usize, editing: RwSignal<Option<usize>>) -
             })
             .unwrap_or_default()
     });
+    let original_field = field.clone();
+    let original_change = current.clone();
+    let original_sheet = w.sheet.get_untracked();
     let close = Callback::new(move |()| {
         editing.set(None);
         focus_transform_button(index);
@@ -2222,7 +2246,13 @@ fn transform_dialog(w: Wizard, index: usize, editing: RwSignal<Option<usize>>) -
             <TransformDialog ctx=w.ctx column field date_field current samples lookup_entities
                 file_id sheet=w.sheet.get_untracked()
                 on_save=Callback::new(move |transform| {
-                    w.set_transform(index, transform);
+                    if w.fields.with_untracked(|f| f.get(index).and_then(Option::as_ref) == Some(&original_field))
+                        && w.transforms.with_untracked(|t| t.get(index).cloned().flatten() == original_change)
+                        && w.file.with_untracked(|f| f.as_ref().map(|f| f.id)) == Some(file_id)
+                        && w.sheet.get_untracked() == original_sheet
+                        && w.entity.with_untracked(|e| e.as_ref().is_some_and(|e| e.key == entity.key)) {
+                        w.set_transform(index, transform);
+                    }
                     close.run(());
                 })
                 on_close=close />

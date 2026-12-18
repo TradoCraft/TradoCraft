@@ -48,9 +48,10 @@ String _translateIssueText(AppLocalizations l, TranslateIssue i) => switch (i) {
 };
 
 class _Row {
-  _Row(String from, String to)
+  _Row(String from, String to, {this.active = false})
     : from = TextEditingController(text: from),
       to = TextEditingController(text: to);
+  bool active;
   final TextEditingController from;
   final TextEditingController to;
   void dispose() {
@@ -71,6 +72,7 @@ class ChangeDialog extends ConsumerStatefulWidget {
     required this.sheet,
     required this.initial,
     this.fieldKind,
+    this.spreadsheetSamples,
   });
 
   /// The file column.
@@ -81,6 +83,7 @@ class ChangeDialog extends ConsumerStatefulWidget {
 
   /// The kind of the entity field the column feeds; a date field suggests a date format.
   final ColumnKind? fieldKind;
+  final List<(String, bool)>? spreadsheetSamples;
 
   @override
   ConsumerState<ChangeDialog> createState() => _ChangeDialogState();
@@ -117,7 +120,7 @@ class _ChangeDialogState extends ConsumerState<ChangeDialog> {
     if (c?.translate case final t?) {
       _kind = ChangeKind.translate;
       for (final e in t.values) {
-        _rows.add(_Row(e.from, e.to));
+        _rows.add(_Row(e.from, e.to, active: true));
       }
       _otherwise = t.otherwise ?? Otherwise.keep;
     } else if (c?.dateFormat case final d?) {
@@ -158,12 +161,17 @@ class _ChangeDialogState extends ConsumerState<ChangeDialog> {
     label: null,
   );
 
-  List<TranslateEntry> get _entries => cleanEntries([
-    for (final r in _rows) TranslateEntry(from: r.from.text, to: r.to.text),
-  ]);
+  List<TranslateEntry> get _entries => [
+    for (final r in _rows)
+      if (r.active) TranslateEntry(from: r.from.text.trim(), to: r.to.text),
+  ];
 
-  String get _datePattern =>
-      withTime(_common == _otherPattern ? _custom.text.trim() : _common, _time);
+  String get _datePattern => withTime(
+    _common == _otherPattern
+        ? (_time ? _custom.text.trimLeft() : _custom.text.trim())
+        : _common,
+    _time,
+  );
 
   DatePatternException? get _dateError {
     try {
@@ -177,7 +185,7 @@ class _ChangeDialogState extends ConsumerState<ChangeDialog> {
   /// The lookup entities offered: those that keep external references, and the one already
   /// chosen.
   List<String> _entityKeys() {
-    final list = ref.watch(importEntitiesProvider).value ?? const [];
+    final list = ref.watch(lookupEntitiesProvider).value ?? const [];
     return [
       for (final e in list)
         if (e.externalRefs ?? false) e.key,
@@ -215,11 +223,17 @@ class _ChangeDialogState extends ConsumerState<ChangeDialog> {
       final have = {for (final r in _rows) r.from.text.trim().toLowerCase()};
       var added = 0;
       setState(() {
+        _counts.clear();
         for (final v in answer.values) {
           final text = v.value.trim();
+          _counts.update(
+            text.toLowerCase(),
+            (n) => n + v.rows,
+            ifAbsent: () => v.rows,
+          );
           if (text.isEmpty || !have.add(text.toLowerCase())) continue;
           _rows.add(_Row(text, ''));
-          _counts[text.toLowerCase()] = v.rows;
+
           added++;
         }
         _loading = false;
@@ -258,9 +272,7 @@ class _ChangeDialogState extends ConsumerState<ChangeDialog> {
     final byRow = <int, TranslateIssue>{};
     var k = 0;
     for (var i = 0; i < _rows.length; i++) {
-      final blank =
-          _rows[i].from.text.trim().isEmpty && _rows[i].to.text.isEmpty;
-      if (blank) continue;
+      if (!_rows[i].active) continue;
       final issue = k < rowIssues.length ? rowIssues[k] : null;
       if (issue != null) byRow[i] = issue;
       k++;
@@ -295,7 +307,9 @@ class _ChangeDialogState extends ConsumerState<ChangeDialog> {
                           : _translateIssueText(l, byRow[i]!),
                       errorMaxLines: 3,
                     ),
-                    onChanged: (_) => setState(() {}),
+                    onChanged: (_) => setState(() {
+                      _rows[i].active = true;
+                    }),
                   ),
                 ),
                 const Padding(
@@ -310,7 +324,9 @@ class _ChangeDialogState extends ConsumerState<ChangeDialog> {
                       labelText: l.impTrTo,
                       isDense: true,
                     ),
-                    onChanged: (_) => setState(() {}),
+                    onChanged: (_) => setState(() {
+                      _rows[i].active = true;
+                    }),
                   ),
                 ),
                 IconButton(
@@ -396,11 +412,21 @@ class _ChangeDialogState extends ConsumerState<ChangeDialog> {
     final theme = Theme.of(context);
     final error = _dateError;
     final pattern = DatePattern.tryParse(_datePattern);
-    final answer = ref.watch(importColumnValuesProvider(_ref)).value;
-    final samples = [
-      for (final v in answer?.values ?? const <ColumnValue>[])
-        if (v.value.trim().isNotEmpty) v.value,
-    ].take(5).toList();
+    final samples =
+        (widget.spreadsheetSamples ??
+                [
+                  for (final v
+                      in ref
+                              .watch(importColumnValuesProvider(_ref))
+                              .value
+                              ?.values ??
+                          const <ColumnValue>[])
+                    (v.value, false),
+                ])
+            .where((v) => v.$1.trim().isNotEmpty)
+            .toSet()
+            .take(5)
+            .toList();
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
@@ -467,9 +493,12 @@ class _ChangeDialogState extends ConsumerState<ChangeDialog> {
               child: Text.rich(
                 TextSpan(
                   children: [
-                    TextSpan(text: samples[i]),
+                    TextSpan(text: samples[i].$1),
                     const TextSpan(text: '  →  '),
-                    if (pattern.apply(samples[i]) case final iso?)
+                    if ((samples[i].$2
+                            ? samples[i].$1
+                            : pattern.apply(samples[i].$1))
+                        case final iso?)
                       TextSpan(text: iso)
                     else
                       TextSpan(
@@ -496,11 +525,15 @@ class _ChangeDialogState extends ConsumerState<ChangeDialog> {
     final tooLong = _source.text.trim().runes.length > maxLookupName;
     final answer = ref.watch(externalSourcesProvider(entity!));
     final sources = answer.value;
-    final names = [for (final s in sources ?? const <ExternalSource>[]) s.source];
+    final names = [
+      for (final s in sources ?? const <ExternalSource>[]) s.source,
+    ];
     if (sources != null && _sourcesAppliedFor != entity) {
       // Once per entity: the one source in use is filled in, unless something was typed.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || _sourcesAppliedFor == entity) return;
+        if (!mounted || _entity != entity || _sourcesAppliedFor == entity) {
+          return;
+        }
         setState(() {
           _sourcesAppliedFor = entity;
           final next = suggestSource(_source.text, _suggestedSource, names);
@@ -528,14 +561,19 @@ class _ChangeDialogState extends ConsumerState<ChangeDialog> {
             for (final k in keys)
               DropdownMenuItem(value: k, child: Text(entityLabel(l, k))),
           ],
-          onChanged: (v) => setState(() => _entity = v),
+          onChanged: (v) => setState(() {
+            if (_suggestedSource != null) _source.clear();
+            _suggestedSource = null;
+            _sourcesAppliedFor = null;
+            _entity = v;
+          }),
         ),
         const SizedBox(height: 8),
         Autocomplete<String>(
           textEditingController: _source,
           focusNode: _sourceFocus,
           optionsBuilder: (value) => matchingSources(value.text, names),
-          onSelected: (_) => setState(() {}),
+          onSelected: (_) => setState(() => _suggestedSource = null),
           fieldViewBuilder: (context, controller, focusNode, onSubmitted) =>
               TextField(
                 key: const ValueKey('imp-chg-lk-source'),
@@ -547,7 +585,7 @@ class _ChangeDialogState extends ConsumerState<ChangeDialog> {
                   helperMaxLines: 3,
                   errorText: tooLong ? l.impLkNamesLong(maxLookupName) : null,
                 ),
-                onChanged: (_) => setState(() {}),
+                onChanged: (_) => setState(() => _suggestedSource = null),
                 onSubmitted: (_) => onSubmitted(),
               ),
         ),
@@ -573,9 +611,8 @@ class _ChangeDialogState extends ConsumerState<ChangeDialog> {
                     )
                   : Text(
                       l.impLkSourcesInUse(
-                        [
-                          for (final s in sources) '${s.source} (${s.count})',
-                        ].join(', '),
+                        [for (final s in sources) '${s.source} (${s.count})']
+                            .join(', '),
                       ),
                       key: const ValueKey('imp-chg-lk-sources'),
                       style: muted,

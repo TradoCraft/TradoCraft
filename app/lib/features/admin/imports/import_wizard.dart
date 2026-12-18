@@ -835,6 +835,7 @@ class ImportWizard extends Notifier<WizardState> {
     ];
     await _api.saveImportMapping(
       body: MappingInput(
+        supportsTransforms: true,
         columns: pairs,
         entity: e.key,
         name: name,

@@ -164,10 +164,30 @@ class MappingEditor extends ConsumerWidget {
           fileId: s.file!.id,
           sheet: s.sheet,
           initial: s.changeAt(i),
+          spreadsheetSamples:
+              preview.dateCells == null || preview.format == 'csv'
+              ? null
+              : [
+                  for (var row = 0; row < preview.rows.length; row++)
+                    if (i < preview.rows[row].length)
+                      (
+                        preview.rows[row][i],
+                        preview.dateCells!.contains('$row:$i'),
+                      ),
+                ],
           fieldKind: kind,
         ),
       );
-      if (r == null) return;
+      if (r == null || !context.mounted) return;
+      final now = ref.read(importWizardProvider);
+      if (now.preview != preview ||
+          now.entity != entity ||
+          now.file?.id != s.file?.id ||
+          i >= now.fields.length ||
+          now.fields[i] != field ||
+          now.changeAt(i) != s.changeAt(i)) {
+        return;
+      }
       wizard.setChange(i, r.change);
     }
 

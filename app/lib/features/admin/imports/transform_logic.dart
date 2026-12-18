@@ -318,6 +318,7 @@ bool _timeSuffix(String s) {
   final dot = t.indexOf('.');
   final clock = dot < 0 ? t : t.substring(0, dot);
   final fraction = dot < 0 ? null : t.substring(dot + 1);
+  if (clock.length != 5 && clock.length != 8) return false;
   final parts = clock.split(':');
   if (parts.length < 2 || parts.length > 3) return false;
   if (fraction != null && parts.length != 3) return false;
