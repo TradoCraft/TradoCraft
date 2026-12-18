@@ -597,6 +597,11 @@ struct Row {
     count: Option<usize>,
 }
 
+/// A File value as the translation matches it: trimmed, capitals ignored.
+fn fold_value(value: &str) -> String {
+    unicase::UniCase::new(value.trim()).to_folded_case()
+}
+
 fn otherwise_key(o: Otherwise) -> &'static str {
     match o {
         Otherwise::Keep => "keep",
@@ -729,6 +734,8 @@ pub(crate) fn TransformDialog(
     let loading = RwSignal::new(false);
     let load_note = RwSignal::new(Option::<String>::None);
     let load_seq = StoredValue::new(0u64);
+    // Rows of the file per value (folded), once loaded: a row's count follows its File value.
+    let file_counts = StoredValue::new(std::collections::HashMap::<String, usize>::new());
 
     let pattern = move || {
         if choice.get() == "custom" {
@@ -785,16 +792,12 @@ pub(crate) fn TransformDialog(
                             let counts: std::collections::HashMap<String, usize> = values
                                 .values
                                 .iter()
-                                .map(|v| {
-                                    (
-                                        unicase::UniCase::new(v.value.trim()).to_folded_case(),
-                                        v.rows,
-                                    )
-                                })
+                                .map(|v| (fold_value(&v.value), v.rows))
                                 .fold(std::collections::HashMap::new(), |mut m, (k, n)| {
                                     *m.entry(k).or_default() += n;
                                     m
                                 });
+                            file_counts.set_value(counts.clone());
                             let texts: Vec<String> =
                                 values.values.iter().map(|v| v.value.clone()).collect();
                             let existing: Vec<(String, String)> = rows
@@ -806,9 +809,7 @@ pub(crate) fn TransformDialog(
                             let _ = rows.try_update(|r| {
                                 let old = std::mem::take(r);
                                 for (index, (from, to)) in merged.into_iter().enumerate() {
-                                    let count = counts
-                                        .get(&unicase::UniCase::new(from.trim()).to_folded_case())
-                                        .copied();
+                                    let count = counts.get(&fold_value(&from)).copied();
                                     match old.get(index) {
                                         Some(row) => r.push(Row {
                                             count: count.or(row.count),
@@ -1014,7 +1015,8 @@ pub(crate) fn TransformDialog(
                                                 prop:value=move || value(|r| r.from.clone())
                                                 on:input=move |ev| {
                                                     let v = event_target_value(&ev);
-                                                    edit(Box::new(move |r| { r.active=true; r.from = v; }));
+                                                    let n = file_counts.with_value(|m| m.get(&fold_value(&v)).copied());
+                                                    edit(Box::new(move |r| { r.active=true; r.from = v; r.count = n; }));
                                                 } />
                                             {move || rows.with(|r| r.iter().find(|r| r.id == id).and_then(|r| r.count)).map(|n| view! {
                                                 <span class="tc-label tc-block">{format!("{n} {}", t(if n == 1 { "imports.transform.row" } else { "imports.transform.rows" }))}</span>

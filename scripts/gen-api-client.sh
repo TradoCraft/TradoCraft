@@ -544,6 +544,8 @@ endpoints = [
     ("/api/v1/packs", "get", None, None, "[LoadedPack]"),
     ("/api/v1/packs/export", "get", ["code", "name", "version"], None, "Pack"),
     ("/api/v1/packs/load", "post", ["dry_run"], "Pack", "PackReport"),
+    ("/api/v1/imports/profiles/export", "post", None, "ProfileExportRequest", "ImportProfile"),
+    ("/api/v1/imports/profiles/import", "post", None, "ProfileImportRequest", "ProfileImportReport"),
     # To-do
     (
         "/api/v1/todo/items",
@@ -1301,6 +1303,11 @@ checks = [
     ("crates/api-client/src/imports.rs", "DocumentTemplate", "DocumentTemplate"),
     ("crates/api-client/src/imports.rs", "DocumentTemplateInput", "DocumentTemplateInput"),
     ("crates/api-client/src/imports.rs", "CreateJob", "CreateJob"),
+    ("crates/api-client/src/imports.rs", "ProfileExportRequest", "ProfileExportRequest"),
+    ("crates/api-client/src/imports.rs", "ProfileImportRequest", "ProfileImportRequest"),
+    ("crates/api-client/src/imports.rs", "ProfileFieldReport", "ProfileFieldReport"),
+    ("crates/api-client/src/imports.rs", "ProfileMappingReport", "ProfileMappingReport"),
+    ("crates/api-client/src/imports.rs", "ProfileImportReport", "ProfileImportReport"),
     # To-do
     ("crates/api-client/src/todo.rs", "TodoItem", "TodoItem"),
     ("crates/api-client/src/todo.rs", "TodoCreate", "TodoCreate"),

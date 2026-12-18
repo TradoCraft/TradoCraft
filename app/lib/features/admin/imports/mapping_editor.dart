@@ -10,6 +10,7 @@ import 'change_dialog.dart';
 import 'import_wizard.dart';
 import 'mapping_logic.dart';
 import 'missing_zones.dart' show importColumnValuesProvider;
+import 'profile_dialogs.dart';
 
 /// How a field is named for a person: an additional field as `Label (cf_key)` in the language
 /// of the screen, any other field by its name.
@@ -254,6 +255,16 @@ class MappingEditor extends ConsumerWidget {
               onPressed: () => _save(context, ref),
               icon: const Icon(AppIcons.save),
               label: Text(l.impSaveMapping),
+            ),
+            OutlinedButton(
+              key: const ValueKey('imp-profile-export-open'),
+              onPressed: () => showExportProfileDialog(context),
+              child: Text(l.impProfExport),
+            ),
+            OutlinedButton(
+              key: const ValueKey('imp-profile-import-open'),
+              onPressed: () => showImportProfileDialog(context),
+              child: Text(l.impProfImport),
             ),
           ],
         ),

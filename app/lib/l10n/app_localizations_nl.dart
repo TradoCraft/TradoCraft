@@ -13570,4 +13570,117 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get impSkipRaw =>
       'Voorwaarden kijken naar de waarden zoals ze in het bestand staan, vóór een eventuele wijziging van waarden.';
+
+  @override
+  String get impProfExport => 'Profiel exporteren…';
+
+  @override
+  String get impProfImport => 'Profiel importeren…';
+
+  @override
+  String get impProfExportTitle => 'Een importprofiel exporteren';
+
+  @override
+  String get impProfExportHelp =>
+      'Een profiel is één bestand met de opgeslagen koppelingen die u kiest (kolommen, wijzigingen van waarden, vaste waarden, voorwaarden en regels) en de aanvullende velden die ze gebruiken. Het bevat geen geïmporteerde records en geen bedrijfsgegevens, maar vaste waarden, voorwaarden en vertaalde waarden worden ongewijzigd overgenomen: controleer ze voordat u het bestand deelt.';
+
+  @override
+  String get impProfName => 'Naam van het profiel';
+
+  @override
+  String get impProfChoose => 'Opgeslagen koppelingen voor het profiel';
+
+  @override
+  String get impProfNoMappings =>
+      'Er zijn nog geen opgeslagen koppelingen. Sla eerst een koppeling op in de stap Kolommen.';
+
+  @override
+  String impProfTooMany(int max) {
+    return 'Een profiel bevat hoogstens $max koppelingen.';
+  }
+
+  @override
+  String get impProfExportAction => 'Exporteren';
+
+  @override
+  String get impProfSaved => 'Profiel opgeslagen.';
+
+  @override
+  String get impProfWarnings => 'Goed om te weten:';
+
+  @override
+  String get impProfImportTitle => 'Een importprofiel importeren';
+
+  @override
+  String get impProfImportHelp =>
+      'Kies een profielbestand om te zien wat het importeren ervan zou doen. Er wordt niets opgeslagen tot u Importeren kiest. Ontbrekende aanvullende velden worden aangemaakt; bestaande velden en koppelingen worden nooit zonder uw toestemming gewijzigd.';
+
+  @override
+  String get impProfChooseFile => 'Profielbestand kiezen';
+
+  @override
+  String get impProfNotJson => 'Dit bestand is geen JSON-document.';
+
+  @override
+  String get impProfNotObject =>
+      'Dit bestand is geen importprofiel: het moet één JSON-object bevatten.';
+
+  @override
+  String get impProfApply => 'Importeren';
+
+  @override
+  String get impProfExisting =>
+      'Opgeslagen koppelingen met dezelfde naam die verschillen';
+
+  @override
+  String get impProfExistingSkip => 'De koppelingen van dit bedrijf behouden';
+
+  @override
+  String get impProfExistingReplace =>
+      'Ze vervangen door de koppelingen van het profiel';
+
+  @override
+  String get impProfFields => 'Aanvullende velden';
+
+  @override
+  String get impProfMappings => 'Opgeslagen koppelingen';
+
+  @override
+  String get impProfCreated => 'Aangemaakt';
+
+  @override
+  String get impProfReplaced => 'Vervangen';
+
+  @override
+  String get impProfSkipped => 'Behouden (wijkt af van het profiel)';
+
+  @override
+  String get impProfUnchanged => 'Al hetzelfde';
+
+  @override
+  String get impProfExists => 'Bestaat al, blijft zoals het is';
+
+  @override
+  String get impProfConflict => 'Probleem';
+
+  @override
+  String get impProfWouldCreate => 'Wordt aangemaakt';
+
+  @override
+  String get impProfWouldReplace => 'Wordt vervangen';
+
+  @override
+  String get impProfVerdictApplied => 'Het profiel is geïmporteerd.';
+
+  @override
+  String get impProfVerdictConflicts =>
+      'Het profiel heeft problemen en kan niet worden geïmporteerd. Er is niets opgeslagen.';
+
+  @override
+  String get impProfVerdictReady =>
+      'Het profiel kan worden geïmporteerd. Er is nog niets opgeslagen.';
+
+  @override
+  String get impProfVerdictNothing =>
+      'Dit profiel importeren met de gekozen opties verandert niets.';
 }

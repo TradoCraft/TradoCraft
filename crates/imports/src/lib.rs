@@ -6,6 +6,7 @@ mod external_refs;
 pub mod mapping;
 pub mod packs;
 mod pending;
+pub mod profiles;
 mod registry;
 mod routes;
 pub mod run;
@@ -27,5 +28,6 @@ pub fn router() -> utoipa_axum::router::OpenApiRouter<tradocraft_core::AppState>
     routes::router()
         .merge(external_refs::router())
         .merge(packs::router())
+        .merge(profiles::router())
         .merge(document_templates::router())
 }

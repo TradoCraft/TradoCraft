@@ -13497,4 +13497,116 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get impSkipRaw =>
       'Conditions look at the values as they are in the file, before any change of values.';
+
+  @override
+  String get impProfExport => 'Export profile…';
+
+  @override
+  String get impProfImport => 'Import profile…';
+
+  @override
+  String get impProfExportTitle => 'Export an import profile';
+
+  @override
+  String get impProfExportHelp =>
+      'A profile is one file with the saved mappings you choose (columns, changes of values, fixed values, conditions and rules) and the additional fields they use. It holds no imported records and no company details, but fixed values, conditions and translated values are copied as they are: check them before you share the file.';
+
+  @override
+  String get impProfName => 'Name of the profile';
+
+  @override
+  String get impProfChoose => 'Saved mappings to put in the profile';
+
+  @override
+  String get impProfNoMappings =>
+      'There are no saved mappings yet. Save a mapping in the Columns step first.';
+
+  @override
+  String impProfTooMany(int max) {
+    return 'A profile takes at most $max mappings.';
+  }
+
+  @override
+  String get impProfExportAction => 'Export';
+
+  @override
+  String get impProfSaved => 'Profile saved.';
+
+  @override
+  String get impProfWarnings => 'Worth knowing:';
+
+  @override
+  String get impProfImportTitle => 'Import an import profile';
+
+  @override
+  String get impProfImportHelp =>
+      'Choose a profile file to see what importing it would do. Nothing is stored until you choose Import. Additional fields that are missing are created; fields and mappings that exist are never changed without your say.';
+
+  @override
+  String get impProfChooseFile => 'Choose profile file';
+
+  @override
+  String get impProfNotJson => 'This file is not a JSON document.';
+
+  @override
+  String get impProfNotObject =>
+      'This file is not an import profile: it must hold one JSON object.';
+
+  @override
+  String get impProfApply => 'Import';
+
+  @override
+  String get impProfExisting => 'Saved mappings with the same name that differ';
+
+  @override
+  String get impProfExistingSkip => 'Keep the mappings of this company';
+
+  @override
+  String get impProfExistingReplace =>
+      'Replace them with the mappings of the profile';
+
+  @override
+  String get impProfFields => 'Additional fields';
+
+  @override
+  String get impProfMappings => 'Saved mappings';
+
+  @override
+  String get impProfCreated => 'Created';
+
+  @override
+  String get impProfReplaced => 'Replaced';
+
+  @override
+  String get impProfSkipped => 'Kept (differs from the profile)';
+
+  @override
+  String get impProfUnchanged => 'Already the same';
+
+  @override
+  String get impProfExists => 'Exists already, kept as it is';
+
+  @override
+  String get impProfConflict => 'Problem';
+
+  @override
+  String get impProfWouldCreate => 'Will be created';
+
+  @override
+  String get impProfWouldReplace => 'Will be replaced';
+
+  @override
+  String get impProfVerdictApplied => 'The profile was imported.';
+
+  @override
+  String get impProfVerdictConflicts =>
+      'The profile has problems and cannot be imported. Nothing was stored.';
+
+  @override
+  String get impProfVerdictReady =>
+      'The profile can be imported. Nothing is stored yet.';
+
+  @override
+  String get impProfVerdictNothing =>
+      'Importing this profile with the options chosen changes nothing.';
 }

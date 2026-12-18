@@ -18,10 +18,14 @@ import '../models/import_job.dart';
 import '../models/import_job_page.dart';
 import '../models/import_mapping.dart';
 import '../models/import_preview.dart';
+import '../models/import_profile.dart';
 import '../models/loaded_pack.dart';
 import '../models/mapping_input.dart';
 import '../models/pack.dart';
 import '../models/pack_report.dart';
+import '../models/profile_export_request.dart';
+import '../models/profile_import_report.dart';
+import '../models/profile_import_request.dart';
 
 part 'imports_client.g.dart';
 
@@ -172,6 +176,33 @@ abstract class ImportsClient {
   @DELETE('/api/v1/imports/mappings/{id}')
   Future<void> deleteImportMapping({
     @Path('id') required String id,
+  });
+
+  /// The chosen saved mappings as an import profile: one JSON document with the mappings in full.
+  /// (columns with their transforms and fixed values, row conditions, duplicate rule, matching) and.
+  /// the definitions of exactly the custom fields their columns name (`cf_<key>`). It holds no ids,.
+  /// no company, no user and no rows, so it can be kept with a project's files and imported into.
+  /// another installation or company. A column that names a custom field without a definition is.
+  /// listed under `warnings`. The answer is indented JSON, offered as a download. Needs.
+  /// `imports.admin`, and for the definitions `custom_fields.admin` or the read permission of their.
+  /// entity. A mapping of another company is a 404.
+  @POST('/api/v1/imports/profiles/export')
+  Future<ImportProfile> exportImportProfile({
+    @Body() required ProfileExportRequest body,
+  });
+
+  /// Imports a profile into the caller's company, or with `dry_run` reports what an import would.
+  /// do (the actions `would_create` and `would_replace`). All or nothing: when a custom field or a.
+  /// mapping has the action `conflict`, nothing is stored, `applied` is false and the report says.
+  /// why. A missing custom field is created; an existing one is never altered (another kind, or an.
+  /// inactive field that a mapping uses, is a conflict; other differences are noted). A mapping is.
+  /// checked as when it is saved here; one that is stored already and differs is replaced, skipped.
+  /// or a conflict, as `on_existing_mapping` says. Needs `imports.admin`, and `custom_fields.admin`.
+  /// when a custom field would be created (for a dry run too). A document that is not a profile, or.
+  /// one of a newer version, is refused with 422.
+  @POST('/api/v1/imports/profiles/import')
+  Future<ProfileImportReport> importImportProfile({
+    @Body() required ProfileImportRequest body,
   });
 
   /// The packs loaded into the company, each with its last version.

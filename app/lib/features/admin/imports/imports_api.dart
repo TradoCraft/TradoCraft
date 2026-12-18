@@ -80,3 +80,18 @@ String fileSize(int bytes) {
   if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
   return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
 }
+
+/// The chosen saved mappings as an import profile (ADR 0122): the bytes as the server wrote
+/// them, indented, ready to be saved (the generated client would decode and re-encode them).
+Future<Uint8List> exportImportProfile(
+  Dio dio,
+  List<String> mappingIds, {
+  String? name,
+}) async {
+  final res = await dio.post<List<int>>(
+    '/api/v1/imports/profiles/export',
+    data: {'mapping_ids': mappingIds, 'name': ?name},
+    options: Options(responseType: ResponseType.bytes),
+  );
+  return Uint8List.fromList(res.data ?? const []);
+}

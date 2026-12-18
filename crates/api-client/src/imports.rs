@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::client::Client;
+use crate::custom_fields::CustomFieldEntity;
 use crate::error::ApiError;
 
 /// What kind of value a column holds (OpenAPI schema `ColumnKind`).
@@ -528,6 +529,95 @@ pub struct LoadedPack {
     pub loaded_at: DateTime<Utc>,
 }
 
+/// What an import of a profile does with a stored mapping of the same entity and name that
+/// differs (`OnExistingMapping`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OnExistingMapping {
+    Replace,
+    Skip,
+    #[default]
+    Error,
+}
+
+/// What an import of a profile did, or would do, with one custom field (`ProfileFieldAction`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ProfileFieldAction {
+    Created,
+    Unchanged,
+    Conflict,
+    WouldCreate,
+}
+
+/// What an import of a profile did, or would do, with one mapping (`ProfileMappingAction`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ProfileMappingAction {
+    Created,
+    Replaced,
+    Skipped,
+    Unchanged,
+    Conflict,
+    WouldCreate,
+    WouldReplace,
+}
+
+/// One custom field of a profile in the report of an import (`ProfileFieldReport`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProfileFieldReport {
+    pub entity: CustomFieldEntity,
+    pub key: String,
+    pub action: ProfileFieldAction,
+    /// Why there is a conflict, or what differs from the definition that was kept.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
+}
+
+/// One mapping of a profile in the report of an import (`ProfileMappingReport`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProfileMappingReport {
+    pub entity: String,
+    pub name: String,
+    pub action: ProfileMappingAction,
+    /// A mapping with this entity and name is stored in the company.
+    pub exists: bool,
+    pub problems: Vec<String>,
+}
+
+/// The report of an import of a profile or of its dry run (`ProfileImportReport`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProfileImportReport {
+    pub name: String,
+    pub dry_run: bool,
+    /// False for a dry run and whenever `conflicts` is not 0: then nothing was stored.
+    pub applied: bool,
+    pub conflicts: u32,
+    pub custom_fields: Vec<ProfileFieldReport>,
+    pub mappings: Vec<ProfileMappingReport>,
+    pub warnings: Vec<String>,
+}
+
+/// The saved mappings to export as a profile (`ProfileExportRequest`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProfileExportRequest {
+    pub mapping_ids: Vec<Uuid>,
+    /// `Import profile` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+}
+
+/// The body of an import of a profile (`ProfileImportRequest`). The profile goes as the document
+/// that was exported: the server decides what a profile may hold.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ProfileImportRequest {
+    pub profile: serde_json::Value,
+    pub dry_run: bool,
+    /// `error` when absent.
+    #[serde(default)]
+    pub on_existing_mapping: OnExistingMapping,
+}
+
 /// One document template and whether the company has its own (`DocumentTemplateInfo`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DocumentTemplateInfo {
@@ -709,6 +799,30 @@ impl Client {
             },
         )
         .await
+    }
+
+    /// The chosen saved mappings as an import profile (`POST /api/v1/imports/profiles/export`):
+    /// the bytes as the server wrote them, indented, ready to be saved.
+    pub async fn export_import_profile(
+        &self,
+        req: &ProfileExportRequest,
+    ) -> Result<Vec<u8>, ApiError> {
+        self.post_json_bytes_with_query("/api/v1/imports/profiles/export", &(), req)
+            .await
+    }
+
+    /// Imports a profile, or with `dry_run` only reports what an import would do
+    /// (`POST /api/v1/imports/profiles/import`).
+    pub async fn import_import_profile(
+        &self,
+        req: &ProfileImportRequest,
+    ) -> Result<ProfileImportReport, ApiError> {
+        self.post_json("/api/v1/imports/profiles/import", req).await
+    }
+
+    /// The saved mappings of every entity (`GET /api/v1/imports/mappings` without `entity`).
+    pub async fn list_all_import_mappings(&self) -> Result<Vec<ImportMapping>, ApiError> {
+        self.get_json("/api/v1/imports/mappings", &()).await
     }
 
     /// The saved mappings of an entity (`GET /api/v1/imports/mappings`).

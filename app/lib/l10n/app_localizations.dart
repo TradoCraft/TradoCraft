@@ -23726,6 +23726,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Conditions look at the values as they are in the file, before any change of values.'**
   String get impSkipRaw;
+
+  /// No description provided for @impProfExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export profile…'**
+  String get impProfExport;
+
+  /// No description provided for @impProfImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import profile…'**
+  String get impProfImport;
+
+  /// No description provided for @impProfExportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export an import profile'**
+  String get impProfExportTitle;
+
+  /// No description provided for @impProfExportHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A profile is one file with the saved mappings you choose (columns, changes of values, fixed values, conditions and rules) and the additional fields they use. It holds no imported records and no company details, but fixed values, conditions and translated values are copied as they are: check them before you share the file.'**
+  String get impProfExportHelp;
+
+  /// No description provided for @impProfName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of the profile'**
+  String get impProfName;
+
+  /// No description provided for @impProfChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved mappings to put in the profile'**
+  String get impProfChoose;
+
+  /// No description provided for @impProfNoMappings.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no saved mappings yet. Save a mapping in the Columns step first.'**
+  String get impProfNoMappings;
+
+  /// No description provided for @impProfTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'A profile takes at most {max} mappings.'**
+  String impProfTooMany(int max);
+
+  /// No description provided for @impProfExportAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get impProfExportAction;
+
+  /// No description provided for @impProfSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile saved.'**
+  String get impProfSaved;
+
+  /// No description provided for @impProfWarnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Worth knowing:'**
+  String get impProfWarnings;
+
+  /// No description provided for @impProfImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import an import profile'**
+  String get impProfImportTitle;
+
+  /// No description provided for @impProfImportHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a profile file to see what importing it would do. Nothing is stored until you choose Import. Additional fields that are missing are created; fields and mappings that exist are never changed without your say.'**
+  String get impProfImportHelp;
+
+  /// No description provided for @impProfChooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose profile file'**
+  String get impProfChooseFile;
+
+  /// No description provided for @impProfNotJson.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a JSON document.'**
+  String get impProfNotJson;
+
+  /// No description provided for @impProfNotObject.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not an import profile: it must hold one JSON object.'**
+  String get impProfNotObject;
+
+  /// No description provided for @impProfApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get impProfApply;
+
+  /// No description provided for @impProfExisting.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved mappings with the same name that differ'**
+  String get impProfExisting;
+
+  /// No description provided for @impProfExistingSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the mappings of this company'**
+  String get impProfExistingSkip;
+
+  /// No description provided for @impProfExistingReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace them with the mappings of the profile'**
+  String get impProfExistingReplace;
+
+  /// No description provided for @impProfFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Additional fields'**
+  String get impProfFields;
+
+  /// No description provided for @impProfMappings.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved mappings'**
+  String get impProfMappings;
+
+  /// No description provided for @impProfCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Created'**
+  String get impProfCreated;
+
+  /// No description provided for @impProfReplaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaced'**
+  String get impProfReplaced;
+
+  /// No description provided for @impProfSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept (differs from the profile)'**
+  String get impProfSkipped;
+
+  /// No description provided for @impProfUnchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Already the same'**
+  String get impProfUnchanged;
+
+  /// No description provided for @impProfExists.
+  ///
+  /// In en, this message translates to:
+  /// **'Exists already, kept as it is'**
+  String get impProfExists;
+
+  /// No description provided for @impProfConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Problem'**
+  String get impProfConflict;
+
+  /// No description provided for @impProfWouldCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Will be created'**
+  String get impProfWouldCreate;
+
+  /// No description provided for @impProfWouldReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Will be replaced'**
+  String get impProfWouldReplace;
+
+  /// No description provided for @impProfVerdictApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'The profile was imported.'**
+  String get impProfVerdictApplied;
+
+  /// No description provided for @impProfVerdictConflicts.
+  ///
+  /// In en, this message translates to:
+  /// **'The profile has problems and cannot be imported. Nothing was stored.'**
+  String get impProfVerdictConflicts;
+
+  /// No description provided for @impProfVerdictReady.
+  ///
+  /// In en, this message translates to:
+  /// **'The profile can be imported. Nothing is stored yet.'**
+  String get impProfVerdictReady;
+
+  /// No description provided for @impProfVerdictNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing this profile with the options chosen changes nothing.'**
+  String get impProfVerdictNothing;
 }
 
 class _AppLocalizationsDelegate

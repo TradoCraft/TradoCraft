@@ -134,6 +134,38 @@ The changes belong to the file column: choosing another field for the column kee
 
 The order is fixed: skip-row conditions look at the raw file first, then translate or date format, then lookup, then the usual checks and the duplicate-key rule. A row refused by a transform is reported like any other row error, and then nothing is written.
 
+## Import profiles: a migration set-up as a file
+
+The saved mappings of a migration, with their changes to values, fixed values, skip-row conditions and rules, and the additional fields they use, can be taken out of one installation as a single file and put into another: from your test environment to the live one, or to the next company that comes from the same system. The file is an **import profile** ([ADR 0122](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0122-portable-import-profiles.md)). It holds set-up only: no ids, no company, no user, no rows and no file contents. Keep it with the project's files; TradoCraft ships none.
+
+**Export** (Administration, Import, step "Columns", **Export profile…**, in the web wizard and in the app): tick the saved mappings to include, of any entity, give the profile a name and save the file `<name>.import-profile.json`. It holds those mappings and exactly the additional fields their columns name (`cf_<key>`, also when the field gets a fixed value). If a mapping names an additional field that no longer exists or is inactive, the export says so and still writes the file.
+
+**Import** (same place, **Import profile…**): choose the file. Nothing is stored yet; you first read what importing it would do:
+
+- **Additional fields.** A field the company does not have *will be created*. A field that exists is *kept as it is*, always: an import never changes a field you already have. The note says what differs from the profile. If your field is a choice that lacks options the profile has, you are told which, because rows with those values are refused until you add the options ([[Custom-Fields]]).
+- **Saved mappings.** A new one *will be created*. One that exists and is the same needs nothing. One that exists and differs is yours to decide: keep the company's mapping (the default) or replace it with the profile's.
+- **Problems** stop the import as a whole, and nothing is stored: a field that exists with another type; an inactive field that a mapping uses (activate it first); a mapping that does not fit this installation (an unknown field, a lookup into records that keep no external ids, an entity whose module is switched off). Each problem is listed with its field or mapping.
+
+Then press **Import**. Importing the same profile again changes nothing. You need `imports.admin`, and `custom_fields.admin` when the profile creates a field (also for the check).
+
+From a script:
+
+```bash
+# Export two saved mappings (ids from GET /api/v1/imports/mappings)
+curl -sS --fail-with-body -X POST "$API/api/v1/imports/profiles/export" -H "Authorization: Bearer $ACCESS_KEY" -H "Content-Type: application/json" \
+  --data '{"mapping_ids": ["<id>", "<id>"], "name": "Legacy migration"}' -o legacy.import-profile.json
+
+# Check it on the other installation: nothing is stored
+jq '{profile: ., dry_run: true}' legacy.import-profile.json | curl -sS -X POST "$API/api/v1/imports/profiles/import" -H "Authorization: Bearer $ACCESS_KEY" -H "Content-Type: application/json" --data @-
+
+# Import it; "on_existing_mapping" is "replace", "skip" or "error" (the default)
+jq '{profile: ., dry_run: false, on_existing_mapping: "replace"}' legacy.import-profile.json | curl -sS -X POST "$API/api/v1/imports/profiles/import" -H "Authorization: Bearer $ACCESS_KEY" -H "Content-Type: application/json" --data @-
+```
+
+The answer lists every field and mapping with its `action` (`would_create`, `would_replace`, `created`, `replaced`, `skipped`, `unchanged` or `conflict`), the `warnings`, the number of `conflicts` and whether the profile was `applied`. With one conflict nothing is applied. A profile written by a newer version of TradoCraft is refused with a message that says so.
+
+A profile does **not** carry: the data itself; the records your mappings refer to (price zones, price lists, product families, VAT regimes, which you configure or load with a pack, see [[Integrator-Guide]]); the external ids already stored on records; or import scripts. It is not signed: import only files you made or trust.
+
 ## Re-running safely
 
 - Customers, products, prices, contacts, suppliers and price list items: a corrected file can be imported again. Changed rows update, identical rows are `unchanged`.
