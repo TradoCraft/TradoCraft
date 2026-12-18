@@ -21,6 +21,7 @@ MappingInput _$MappingInputFromJson(Map<String, dynamic> json) => MappingInput(
   onDuplicate: json['on_duplicate'] == null
       ? null
       : OnDuplicate.fromJson(json['on_duplicate'] as String),
+  supportsTransforms: json['supports_transforms'] as bool?,
 );
 
 Map<String, dynamic> _$MappingInputToJson(MappingInput instance) =>
@@ -31,4 +32,5 @@ Map<String, dynamic> _$MappingInputToJson(MappingInput instance) =>
       'match_on': ?instance.matchOn,
       'name': instance.name,
       'on_duplicate': ?instance.onDuplicate,
+      'supports_transforms': ?instance.supportsTransforms,
     };

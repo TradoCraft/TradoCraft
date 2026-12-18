@@ -1,16 +1,17 @@
 //! The external references of a record (ADR 0103): listed on the record's screen, and removed
-//! one by one when an import stored a wrong one. Reading needs the entity's read permission,
-//! removing its write permission; both are scoped to the caller's company.
+//! one by one when an import stored a wrong one, and the sources in use for an entity (ADR 0119),
+//! which a lookup of an import mapping names. Reading needs the entity's read permission,
+//! removing its write permission; all are scoped to the caller's company.
 
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::Json;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use tradocraft_core::audit;
 use tradocraft_core::import::external_refs::{self, ExternalRef};
 use tradocraft_core::import::ImportEntity;
 use tradocraft_core::{AppError, AppResult, AppState, CurrentUser};
-use utoipa::IntoParams;
+use utoipa::{IntoParams, ToSchema};
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
@@ -56,6 +57,55 @@ async fn list_external_refs(
         .bind(user.company_id)
         .bind(&entity.describe().key)
         .bind(q.record_id)
+        .fetch_all(&state.db)
+        .await?,
+    ))
+}
+
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct ExternalSourceQuery {
+    /// The key of the entity (`products`, `customers`).
+    pub entity: String,
+}
+
+/// A source label in use for an entity, with the number of references stored under it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, sqlx::FromRow, ToSchema)]
+pub struct ExternalSource {
+    /// The label of the other system.
+    pub source: String,
+    /// How many references of the entity carry this label.
+    pub count: i64,
+}
+
+/// At most this many sources are listed; a company names a handful of other systems.
+const MAX_SOURCES: i64 = 200;
+
+/// The sources in use for the external references of an entity, with a count each.
+///
+/// Ordered by source without regard to case; at most the first 200.
+#[utoipa::path(get, path = "/external-refs/sources", tag = "imports", operation_id = "list_external_ref_sources",
+    params(ExternalSourceQuery),
+    responses((status = 200, body = Vec<ExternalSource>), (status = 403, body = ErrorBody),
+              (status = 422, body = ErrorBody)))]
+async fn list_external_ref_sources(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Query(q): Query<ExternalSourceQuery>,
+) -> AppResult<Json<Vec<ExternalSource>>> {
+    let entity = entity_with_refs(&q.entity)?;
+    user.require(entity.read_permission())?;
+    Ok(Json(
+        sqlx::query_as(
+            "SELECT source, count(*) AS count
+             FROM core.external_refs
+             WHERE company_id = $1 AND entity = $2
+             GROUP BY source
+             ORDER BY lower(source), source
+             LIMIT $3",
+        )
+        .bind(user.company_id)
+        .bind(&entity.describe().key)
+        .bind(MAX_SOURCES)
         .fetch_all(&state.db)
         .await?,
     ))
@@ -108,5 +158,6 @@ async fn delete_external_ref(
 pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(list_external_refs))
+        .routes(routes!(list_external_ref_sources))
         .routes(routes!(delete_external_ref))
 }

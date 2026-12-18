@@ -181,6 +181,31 @@ fn api() -> (Router<AppState>, OpenApiDoc) {
     let (router, mut doc) = OpenApiRouter::with_openapi(ApiDoc::openapi())
         .nest("/api/v1", v1)
         .split_for_parts();
+    // Utoipa's object builder does not expose JSON Schema's "not" keyword.
+    // Null optionals have the same meaning as omitted fields in ColumnPair.
+    if let Some(utoipa::openapi::RefOr::T(utoipa::openapi::schema::Schema::Object(pair))) = doc
+        .components
+        .as_mut()
+        .and_then(|c| c.schemas.get_mut("ColumnPair"))
+    {
+        let present = |name: &str| serde_json::json!({"required":[name],"properties":{(name):{"not":{"type":"null"}}}});
+        let mut invalid =
+            vec![serde_json::json!({"not":{"anyOf":[present("column"),present("value")]}})];
+        for (a, b) in [
+            ("column", "value"),
+            ("value", "translate"),
+            ("value", "date_format"),
+            ("value", "lookup"),
+            ("translate", "date_format"),
+            ("translate", "lookup"),
+            ("date_format", "lookup"),
+        ] {
+            invalid.push(serde_json::json!({"allOf":[present(a),present(b)]}));
+        }
+        pair.extensions
+            .get_or_insert_with(Default::default)
+            .insert("not".into(), serde_json::json!({"anyOf":invalid}));
+    }
     // OpenAPI 3.1 requires response descriptions. Utoipa 6 omits empty strings.
     for path in doc.paths.paths.values_mut() {
         let operations = [

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../../../app/api.dart';
 import '../../../l10n/language_names.dart';
+import 'transform_logic.dart';
 
 /// Pure rules of the column mapping step (no widgets), kept apart so they can be tested alone.
 
@@ -248,8 +249,11 @@ List<String> droppedCustomFields(
 /// The result of proposing a mapping: one field name (or null = ignore) per file column, and
 /// the saved mapping it came from (null when columns were paired by name).
 class MappingProposal {
-  const MappingProposal(this.fields, this.from);
+  const MappingProposal(this.fields, this.from, [this.changes = const []]);
   final List<String?> fields;
+
+  /// The value change of each file column (empty = none), see [ColumnChange].
+  final List<ColumnChange?> changes;
   final ImportMapping? from;
 }
 
@@ -312,16 +316,14 @@ MappingProposal proposeMapping({
       null,
     );
   }
-  return MappingProposal(
-    fieldsFromMapping(
-      header,
-      entity,
-      m,
-      custom: custom,
-      keepUnknownCustom: keepUnknownCustom,
-    ),
+  final c = columnsFromMapping(
+    header,
+    entity,
     m,
+    custom: custom,
+    keepUnknownCustom: keepUnknownCustom,
   );
+  return MappingProposal(c.fields, m, c.changes);
 }
 
 /// The fields a saved mapping gives to the file columns in [header]; a column it does not name
@@ -332,8 +334,25 @@ List<String?> fieldsFromMapping(
   ImportMapping m, {
   List<CustomFieldDefinition> custom = const [],
   bool keepUnknownCustom = false,
+}) => columnsFromMapping(
+  header,
+  entity,
+  m,
+  custom: custom,
+  keepUnknownCustom: keepUnknownCustom,
+).fields;
+
+/// The fields and the value changes (ADR 0119) a saved mapping gives to the file columns in
+/// [header], one of each per column. A change stays with its column, so loading a mapping and
+/// sending it again keeps it.
+({List<String?> fields, List<ColumnChange?> changes}) columnsFromMapping(
+  List<String> header,
+  ImportDescription entity,
+  ImportMapping m, {
+  List<CustomFieldDefinition> custom = const [],
+  bool keepUnknownCustom = false,
 }) {
-  final byColumn = <String, String>{};
+  final byColumn = <String, ColumnPair>{};
   for (final p in m.columns) {
     final column = p.column;
     if (column != null &&
@@ -343,17 +362,23 @@ List<String?> fieldsFromMapping(
           custom: custom,
           keepUnknownCustom: keepUnknownCustom,
         )) {
-      byColumn.putIfAbsent(normalizeName(column), () => p.field);
+      byColumn.putIfAbsent(normalizeName(column), () => p);
     }
   }
   final used = <String>{};
-  return [
-    for (final h in header)
-      if (byColumn[normalizeName(h)] case final f? when used.add(f))
-        f
-      else
-        null,
-  ];
+  final fields = <String?>[];
+  final changes = <ColumnChange?>[];
+  for (final h in header) {
+    final p = byColumn[normalizeName(h)];
+    if (p != null && used.add(p.field)) {
+      fields.add(p.field);
+      changes.add(ColumnChange.ofPair(p));
+    } else {
+      fields.add(null);
+      changes.add(null);
+    }
+  }
+  return (fields: fields, changes: changes);
 }
 
 /// What is wrong with, or missing from, a mapping.
@@ -456,21 +481,26 @@ MappingCheck checkMapping(
 
 /// The pairs to send with a job: null (the header names our columns exactly, as ADR 0029) when
 /// every file column is the field of the same name and nothing is ignored; the non-ignored
-/// pairs otherwise, followed by the [fixed] values. Equality is exact here: the strict header of
-/// the server is exact too.
+/// pairs otherwise (with the value [changes] of their columns), followed by the [fixed] values.
+/// Equality is exact here: the strict header of the server is exact too.
 List<ColumnPair>? columnsToSend(
   List<String> header,
   List<String?> fields, {
   Map<String, String> fixed = const {},
+  List<ColumnChange?> changes = const [],
 }) {
+  ColumnChange? changeAt(int i) => i < changes.length ? changes[i] : null;
   var identity = fixed.isEmpty;
   for (var i = 0; i < header.length; i++) {
-    if (fields[i] != header[i]) identity = false;
+    if (fields[i] != header[i] || changeAt(i) != null) identity = false;
   }
   if (identity) return null;
   return [
     for (var i = 0; i < header.length; i++)
-      if (fields[i] != null) ColumnPair(column: header[i], field: fields[i]!),
+      if (fields[i] != null)
+        // An ignored column keeps no change: a pair without a field is not sent.
+        changeAt(i)?.pair(header[i], fields[i]!) ??
+            ColumnPair(column: header[i], field: fields[i]!),
     for (final e in fixed.entries) ColumnPair(value: e.value, field: e.key),
   ];
 }
@@ -491,7 +521,8 @@ String runSignature({
   columns == null
       ? null
       : [
-          for (final p in columns) [p.column, p.value, p.field],
+          for (final p in columns)
+            [p.column, p.value, p.field, ?(ColumnChange.ofPair(p)?.key)],
         ],
   filtersKey(filters),
   onDuplicate.json,

@@ -6,6 +6,7 @@ import '../../../l10n/l10n.dart';
 import '../../../shared/actions.dart';
 import '../../../shared/app_icons.dart';
 import '../../../shared/custom_fields_logic.dart' show fieldLabel;
+import 'change_dialog.dart';
 import 'import_wizard.dart';
 import 'mapping_logic.dart';
 import 'missing_zones.dart' show importColumnValuesProvider;
@@ -149,6 +150,67 @@ class MappingEditor extends ConsumerWidget {
       );
     }
 
+    Future<void> openChange(int i) async {
+      final field = s.fields[i];
+      if (field == null) return;
+      final kind = entity.columns
+          .where((c) => c.name == field)
+          .firstOrNull
+          ?.kind;
+      final r = await showDialog<ChangeResult>(
+        context: context,
+        builder: (_) => ChangeDialog(
+          column: preview.columns[i],
+          fileId: s.file!.id,
+          sheet: s.sheet,
+          initial: s.changeAt(i),
+          spreadsheetSamples:
+              preview.dateCells == null || preview.format == 'csv'
+              ? null
+              : [
+                  for (var row = 0; row < preview.rows.length; row++)
+                    if (i < preview.rows[row].length)
+                      (
+                        preview.rows[row][i],
+                        preview.dateCells!.contains('$row:$i'),
+                      ),
+                ],
+          fieldKind: kind,
+        ),
+      );
+      if (r == null || !context.mounted) return;
+      final now = ref.read(importWizardProvider);
+      if (now.preview != preview ||
+          now.entity != entity ||
+          now.file?.id != s.file?.id ||
+          i >= now.fields.length ||
+          now.fields[i] != field ||
+          now.changeAt(i) != s.changeAt(i)) {
+        return;
+      }
+      wizard.setChange(i, r.change);
+    }
+
+    // The change of values of a mapped column: what it does now, and a way to edit it.
+    Widget changeButton(int i) {
+      if (s.fields[i] == null) return const SizedBox.shrink();
+      final summary = changeSummary(l, s.changeAt(i));
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton.icon(
+          key: ValueKey('imp-change-$i'),
+          onPressed: () => openChange(i),
+          icon: const Icon(AppIcons.edit, size: 18),
+          label: Text(
+            summary == null
+                ? l.impChangeValues
+                : '${l.impChangeValues}: $summary',
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      );
+    }
+
     String sample(int i) {
       for (final r in preview.rows) {
         if (i < r.length && r[i].trim().isNotEmpty) return r[i];
@@ -226,7 +288,13 @@ class MappingEditor extends ConsumerWidget {
                             children: [
                               Expanded(flex: 3, child: fileColumn(i)),
                               const SizedBox(width: 12),
-                              Expanded(flex: 3, child: dropdown(i)),
+                              Expanded(
+                                flex: 3,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [dropdown(i), changeButton(i)],
+                                ),
+                              ),
                             ],
                           )
                         : Column(
@@ -235,6 +303,7 @@ class MappingEditor extends ConsumerWidget {
                               fileColumn(i),
                               const SizedBox(height: 6),
                               dropdown(i),
+                              changeButton(i),
                             ],
                           ),
                   ),
@@ -582,6 +651,13 @@ class _SkipRows extends ConsumerWidget {
         Text(l.impSkipRows, style: theme.textTheme.titleSmall),
         Text(
           l.impSkipHelp,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        Text(
+          l.impSkipRaw,
+          key: const ValueKey('imp-skip-raw'),
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),

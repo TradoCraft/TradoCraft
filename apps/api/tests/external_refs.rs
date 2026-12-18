@@ -12,6 +12,7 @@ use uuid::Uuid;
 const ADMIN: &str = "admin@example.com";
 const VIEWER: &str = "viewer@example.com";
 const TECHNICIAN: &str = "technician@example.com";
+const COMPANY: &str = "00000000-0000-7000-8000-000000000001";
 const OTHER_COMPANY: &str = "00000000-0000-7000-8000-0000000fff01";
 
 async fn upload(app: &axum::Router, body: &str) -> String {
@@ -760,4 +761,115 @@ async fn references_are_read_and_removed_with_the_entity_permissions(db: PgPool)
         refs(&app, ADMIN, "products", unit_200).await,
         [pair("legacy", "X-2")]
     );
+}
+
+/// `(source, count)` of the sources of an entity, as the API lists them.
+async fn sources(app: &axum::Router, user: &str, entity: &str) -> Vec<(String, i64)> {
+    let (status, list) = call(
+        app,
+        user,
+        Method::GET,
+        &format!("/api/v1/external-refs/sources?entity={entity}"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{list}");
+    list.as_array()
+        .unwrap()
+        .iter()
+        .map(|s| {
+            (
+                s["source"].as_str().unwrap().to_string(),
+                s["count"].as_i64().unwrap(),
+            )
+        })
+        .collect()
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_sources_of_an_entity_are_listed_with_their_counts(db: PgPool) {
+    let app = setup(db.clone()).await;
+    // Nothing imported with an id yet: an empty list, not an error.
+    assert!(sources(&app, ADMIN, "products").await.is_empty());
+
+    // Three ids under "legacy" (the row without an id stores none), one under "Webshop"; the
+    // order does not look at capitals.
+    run(&app, FIRST, "key", false).await;
+    let webshop = json!([
+        {"column": "Article", "field": "code"},
+        {"column": "Name", "field": "name"},
+        {"column": "VAT", "field": "vat_rate"},
+        {"column": "Old id", "field": "external_id"},
+        {"value": "Webshop", "field": "external_source"}
+    ]);
+    let csv = "Article,Name,VAT,Old id\nBOLT-M8,Bolt M8x30,21,W-9\n";
+    let (status, job) = start(&app, "products", csv, webshop, "key", false).await;
+    assert_eq!(status, StatusCode::OK, "{job}");
+    assert_eq!(job["status"], "done", "{job}");
+    assert_eq!(
+        sources(&app, ADMIN, "products").await,
+        [("legacy".to_string(), 3), ("Webshop".to_string(), 1)]
+    );
+    // The sources of one entity say nothing about another; the key is trimmed like elsewhere.
+    assert!(sources(&app, ADMIN, "customers").await.is_empty());
+    assert_eq!(sources(&app, ADMIN, "%20products%20").await.len(), 2);
+
+    // Another company's sources and references are not counted.
+    sqlx::query("INSERT INTO core.companies (id, name) VALUES ($1::uuid, 'Other BV')")
+        .bind(OTHER_COMPANY)
+        .execute(&db)
+        .await
+        .unwrap();
+    for (source, id) in [("legacy", "X-900"), ("theirs", "T-1")] {
+        sqlx::query(
+            "INSERT INTO core.external_refs (id, company_id, entity, record_id, source, external_id)
+             VALUES ($1, $2::uuid, 'products', $3, $4, $5)",
+        )
+        .bind(Uuid::now_v7())
+        .bind(OTHER_COMPANY)
+        .bind(Uuid::now_v7())
+        .bind(source)
+        .bind(id)
+        .execute(&db)
+        .await
+        .unwrap();
+    }
+    assert_eq!(
+        sources(&app, ADMIN, "products").await,
+        [("legacy".to_string(), 3), ("Webshop".to_string(), 1)]
+    );
+
+    // Reading needs the entity's read permission; an entity without references is refused.
+    assert_eq!(sources(&app, VIEWER, "products").await.len(), 2);
+    let url = "/api/v1/external-refs/sources?entity=products";
+    let (status, _) = call(&app, TECHNICIAN, Method::GET, url, None).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    for (query, expected) in [
+        ("?entity=zone_prices", StatusCode::UNPROCESSABLE_ENTITY),
+        ("?entity=nothing", StatusCode::UNPROCESSABLE_ENTITY),
+        ("", StatusCode::BAD_REQUEST),
+    ] {
+        let url = format!("/api/v1/external-refs/sources{query}");
+        let (status, body) = call(&app, ADMIN, Method::GET, &url, None).await;
+        assert_eq!(status, expected, "{query}: {body}");
+    }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn at_most_two_hundred_sources_are_listed(db: PgPool) {
+    let app = setup(db.clone()).await;
+    sqlx::query(
+        "INSERT INTO core.external_refs (id, company_id, entity, record_id, source, external_id)
+         SELECT gen_random_uuid(), $1::uuid, 'customers', gen_random_uuid(),
+                'system-' || lpad(n::text, 3, '0'), 'A-1'
+         FROM generate_series(1, 205) AS n",
+    )
+    .bind(COMPANY)
+    .execute(&db)
+    .await
+    .unwrap();
+    let list = sources(&app, ADMIN, "customers").await;
+    assert_eq!(list.len(), 200);
+    assert_eq!(list[0], ("system-001".to_string(), 1));
+    assert_eq!(list[199], ("system-200".to_string(), 1));
 }

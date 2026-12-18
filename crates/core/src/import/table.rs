@@ -6,8 +6,11 @@ use std::collections::{HashMap, HashSet};
 use rust_decimal::prelude::ToPrimitive;
 use rust_decimal::Decimal;
 
-use crate::csv_io::{format_error, parse_bool, parse_decimal, RowError};
-use crate::import::{is_known_field, CellValue, RawTable};
+use crate::csv_io::{format_error, parse_bool, parse_decimal, RowError, MAX_REPORTED_ERRORS};
+use crate::import::transform::{
+    Applied, ColumnTransform, Compiled, CompiledTranslate, DatePattern,
+};
+use crate::import::{clean_lookup, is_known_field, CellValue, RawTable, Transform};
 
 /// An import file bound to an entity: known columns in any order, one [`Row`] per usable data
 /// row.
@@ -26,6 +29,98 @@ pub struct Table {
     pub failed_rows: usize,
     /// The reader stopped listing errors; there are more than `width_errors` holds.
     pub errors_truncated: bool,
+    /// Columns whose cells are ids of another system, to be replaced by keys (ADR 0119) once the
+    /// caller has resolved them ([`Table::lookup_ids`], [`Table::apply_lookup`]).
+    lookups: Vec<PendingLookup>,
+    remaining_bytes: usize,
+}
+
+/// A mapped column whose cells are ids of another system.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PendingLookup {
+    /// The field the column feeds.
+    pub field: String,
+    /// The file column, as the mapping names it (where an unknown id is reported).
+    pub column: String,
+    /// The import entity the ids belong to.
+    pub entity: String,
+    /// The label of the other system.
+    pub source: String,
+}
+
+impl Table {
+    /// The lookups the caller still has to resolve, in column order.
+    pub fn lookups(&self) -> &[PendingLookup] {
+        &self.lookups
+    }
+
+    /// The distinct ids (trimmed, not empty) of the cells of lookup `n`, in order of appearance.
+    pub fn lookup_ids(&self, n: usize) -> Vec<String> {
+        let Some(l) = self.lookups.get(n) else {
+            return Vec::new();
+        };
+        let mut seen = HashSet::new();
+        self.rows
+            .iter()
+            .filter_map(|r| r.get_trimmed(&l.field))
+            .filter(|id| seen.insert(*id))
+            .map(str::to_string)
+            .collect()
+    }
+
+    /// Replaces the ids of lookup `n` by the keys in `found` (id to key; ids compared exactly,
+    /// trimmed). A row whose id is not in `found` is left out and reported as an error of the
+    /// column, like any row the binding could not use; an empty cell stays empty. Returns how
+    /// many rows were left out.
+    pub fn apply_lookup(&mut self, n: usize, found: &HashMap<String, String>) -> usize {
+        let Some(l) = self.lookups.get(n).cloned() else {
+            return 0;
+        };
+        let mut errors = Vec::new();
+        let mut left_out = 0;
+        self.rows.retain_mut(|row| {
+            let Some(id) = row.get_trimmed(&l.field).map(str::to_string) else {
+                return true;
+            };
+            match found.get(&id) {
+                Some(key) if key.len() > self.remaining_bytes => {
+                    left_out += 1;
+                    if errors.len() < MAX_REPORTED_ERRORS {
+                        errors.push(crate::csv_io::limit_error(
+                            row.line,
+                            "transformed cells exceed 128 MiB",
+                        ));
+                    } else {
+                        self.errors_truncated = true;
+                    }
+                    false
+                }
+                Some(key) => {
+                    self.remaining_bytes -= key.len();
+                    row.set_text(&l.field, key);
+                    true
+                }
+                None => {
+                    left_out += 1;
+                    if errors.len() >= MAX_REPORTED_ERRORS {
+                        self.errors_truncated = true;
+                        return false;
+                    }
+                    errors.push(RowError {
+                        row: row.line,
+                        column: Some(l.column.clone()),
+                        message: format!("unknown {} id {id:?} of source {:?}", l.entity, l.source),
+                        limit: false,
+                    });
+                    false
+                }
+            }
+        });
+        self.failed_rows += left_out;
+        self.width_errors.extend(errors);
+        cap_errors(&mut self.width_errors, &mut self.errors_truncated);
+        left_out
+    }
 }
 
 impl Table {
@@ -66,6 +161,12 @@ impl Row {
     pub fn value(&self, column: &str) -> Option<&CellValue> {
         self.cells.get(column)
     }
+
+    /// Replaces the cell by a text cell (the empty text: an empty cell); the rendered form follows.
+    fn set_text(&mut self, column: &str, text: &str) {
+        self.rendered.remove(column);
+        self.cells.insert(column.to_string(), CellValue::text(text));
+    }
 }
 
 /// Binds a read file to the columns of an entity.
@@ -102,6 +203,23 @@ pub fn bind_with_values(
     required: &[&str],
     mapping: Option<&[(String, String)]>,
     fixed: &[(String, String)],
+) -> Result<Table, Vec<RowError>> {
+    bind_with_transforms(raw, known, required, mapping, fixed, &[])
+}
+
+/// Like [`bind_with_values`], with value `transforms` of mapped file columns (ADR 0119). Each
+/// cell of a column is translated or read as a date while the row is bound, so everything after
+/// binding sees the new value. A cell a transform refuses leaves its row out and is reported
+/// in `width_errors` like a row of the wrong width, naming the file column. A lookup is only
+/// recorded ([`Table::lookups`]). Header errors besides those of [`bind_with_values`]: an invalid
+/// transform, a transform of a column that is not mapped, two transforms of one column.
+pub fn bind_with_transforms(
+    raw: RawTable,
+    known: &[&str],
+    required: &[&str],
+    mapping: Option<&[(String, String)]>,
+    fixed: &[(String, String)],
+    transforms: &[ColumnTransform],
 ) -> Result<Table, Vec<RowError>> {
     let header_row = raw.header_row;
     let file_columns: Vec<String> = raw.header.iter().map(|h| h.trim().to_lowercase()).collect();
@@ -141,6 +259,8 @@ pub fn bind_with_values(
             ));
         }
     }
+    let (compiled, lookups) =
+        compile_transforms(&file_columns, &fields, transforms, header_row, &mut errors);
     if !errors.is_empty() {
         return Err(errors);
     }
@@ -149,11 +269,21 @@ pub fn bind_with_values(
     let mut columns: Vec<String> = fields.iter().flatten().cloned().collect();
     columns.extend(fixed.iter().map(|(f, _)| f.clone()));
     let mut rows = Vec::with_capacity(raw.rows.len());
-    let mut width_errors = raw.errors;
+    // Keep at most one report per phase until merged in file order. Even a small
+    // file can generate millions of errors when several columns reject every row.
+    // Bound the expanded payload independently of the size of the source file.
+    let mut remaining_bytes = 128usize * 1024 * 1024;
+    let mut width_errors = Vec::new();
+    let mut truncated = raw.errors_truncated;
     let mut failed_rows = raw.failed_rows;
     for r in raw.rows {
         let wrong_width = r.cells.len() < width || r.cells[width..].iter().any(|c| !c.is_blank());
         if wrong_width {
+            if width_errors.len() >= MAX_REPORTED_ERRORS {
+                truncated = true;
+                failed_rows += 1;
+                continue;
+            }
             width_errors.push(format_error(
                 r.row,
                 format!(
@@ -167,14 +297,46 @@ pub fn bind_with_values(
         }
         let mut cells = HashMap::new();
         let mut rendered = HashMap::new();
-        for (field, value) in fields.iter().zip(r.cells) {
+        let mut row_errors = Vec::new();
+        for (i, (field, mut value)) in fields.iter().zip(r.cells).enumerate() {
             let Some(field) = field else { continue };
+            if let Some((column, transform)) = &compiled[i] {
+                match transform.apply(&value) {
+                    Applied::Keep => {}
+                    Applied::Set(text) => {
+                        remaining_bytes =
+                            remaining_bytes.checked_sub(text.len()).ok_or_else(|| {
+                                vec![crate::csv_io::limit_error(
+                                    r.row,
+                                    "transformed cells exceed 128 MiB",
+                                )]
+                            })?;
+                        value = CellValue::text(text);
+                    }
+                    Applied::Error(message) => {
+                        row_errors.push(RowError {
+                            row: r.row,
+                            column: Some(column.clone()),
+                            message,
+                            limit: false,
+                        });
+                        continue;
+                    }
+                }
+            }
             if !matches!(value, CellValue::Empty | CellValue::Text(_))
                 && let Some(text) = value.render()
             {
                 rendered.insert(field.clone(), text);
             }
             cells.insert(field.clone(), value);
+        }
+        if !row_errors.is_empty() {
+            let remaining = MAX_REPORTED_ERRORS - width_errors.len();
+            truncated |= row_errors.len() > remaining;
+            width_errors.extend(row_errors.into_iter().take(remaining));
+            failed_rows += 1;
+            continue;
         }
         for (field, value) in &fixed {
             cells.insert(field.clone(), CellValue::text(*value));
@@ -185,15 +347,84 @@ pub fn bind_with_values(
             rendered,
         });
     }
-    width_errors.sort_by_key(|e| e.row);
+    width_errors.extend(raw.errors);
+    cap_errors(&mut width_errors, &mut truncated);
     Ok(Table {
         header_row,
         columns,
         rows,
         width_errors,
         failed_rows,
-        errors_truncated: raw.errors_truncated,
+        errors_truncated: truncated,
+        lookups,
+        remaining_bytes,
     })
+}
+
+fn cap_errors(errors: &mut Vec<RowError>, truncated: &mut bool) {
+    errors.sort_by_key(|e| e.row);
+    *truncated |= errors.len() > MAX_REPORTED_ERRORS;
+    errors.truncate(MAX_REPORTED_ERRORS);
+}
+
+/// The transforms of the pure kind per file column (aligned with `fields`, with the column name
+/// as the mapping gives it) and the lookups; problems go to `errors`.
+fn compile_transforms(
+    file_columns: &[String],
+    fields: &Fields,
+    transforms: &[ColumnTransform],
+    header_row: usize,
+    errors: &mut Vec<RowError>,
+) -> (Vec<Option<(String, Compiled)>>, Vec<PendingLookup>) {
+    let mut compiled: Vec<Option<(String, Compiled)>> = vec![None; file_columns.len()];
+    let mut lookups: Vec<(usize, PendingLookup)> = Vec::new();
+    let mut seen = HashSet::new();
+    for t in transforms {
+        let wanted = t.column.trim().to_lowercase();
+        let at = file_columns
+            .iter()
+            .position(|c| *c == wanted)
+            .filter(|i| fields[*i].is_some());
+        let Some(i) = at else {
+            errors.push(header_error(
+                header_row,
+                t.column.trim(),
+                "a value transform needs a mapped file column",
+            ));
+            continue;
+        };
+        if !seen.insert(i) {
+            errors.push(header_error(
+                header_row,
+                t.column.trim(),
+                "column has two value transforms",
+            ));
+            continue;
+        }
+        let column = t.column.trim().to_string();
+        let result = match &t.transform {
+            Transform::Translate(tr) => CompiledTranslate::new(tr)
+                .map(|c| compiled[i] = Some((column.clone(), Compiled::Translate(c)))),
+            Transform::Date(p) => DatePattern::parse(p.trim())
+                .map(|c| compiled[i] = Some((column.clone(), Compiled::Date(c)))),
+            Transform::Lookup(l) => clean_lookup(l).map(|l| {
+                lookups.push((
+                    i,
+                    PendingLookup {
+                        field: fields[i].clone().unwrap_or_default(),
+                        column: column.clone(),
+                        entity: l.entity,
+                        source: l.source,
+                    },
+                ))
+            }),
+        };
+        if let Err(message) = result {
+            errors.push(header_error(header_row, &column, message));
+        }
+    }
+    lookups.sort_by_key(|(i, _)| *i);
+    (compiled, lookups.into_iter().map(|(_, l)| l).collect())
 }
 
 type Fields = Vec<Option<String>>;
@@ -545,7 +776,7 @@ impl<'a> Cells<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::import::RawRow;
+    use crate::import::{Lookup, Otherwise, RawRow, Translate, TranslateEntry};
     use chrono::NaiveDate;
     use rust_decimal_macros::dec;
 
@@ -875,5 +1106,247 @@ mod tests {
         let t = bind(r, &KNOWN, &[], None).unwrap();
         assert_eq!(t.rows.len(), 1);
         assert_eq!(t.width_errors[0].row, 2);
+    }
+
+    fn transform(column: &str, t: Transform) -> ColumnTransform {
+        ColumnTransform {
+            column: column.into(),
+            transform: t,
+        }
+    }
+
+    fn translate(pairs: &[(&str, &str)], otherwise: Otherwise) -> Transform {
+        Transform::Translate(Translate {
+            values: pairs
+                .iter()
+                .map(|(f, t)| TranslateEntry {
+                    from: f.to_string(),
+                    to: t.to_string(),
+                })
+                .collect(),
+            otherwise,
+        })
+    }
+
+    fn bound(rows: Vec<Vec<CellValue>>, transforms: &[ColumnTransform]) -> Table {
+        let rows = rows
+            .into_iter()
+            .enumerate()
+            .map(|(i, c)| (i + 2, c))
+            .collect();
+        bind_with_transforms(
+            raw(&["Code", "Terms", "Since"], rows),
+            &["code", "terms", "since"],
+            &["code"],
+            Some(&map(&[
+                ("Code", "code"),
+                ("Terms", "terms"),
+                ("Since", "since"),
+            ])),
+            &[],
+            transforms,
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn lookup_rejects_expansion_past_remaining_budget() {
+        let mut table = bound(
+            vec![vec![
+                CellValue::text("a"),
+                CellValue::text("id"),
+                CellValue::Empty,
+            ]],
+            &[transform(
+                "Terms",
+                Transform::Lookup(Lookup {
+                    entity: "customers".into(),
+                    source: "legacy".into(),
+                }),
+            )],
+        );
+        table.remaining_bytes = 2;
+        assert_eq!(
+            table.apply_lookup(0, &HashMap::from([("id".into(), "long".into())])),
+            1
+        );
+        assert!(table.width_errors[0].limit);
+        assert!(table.rows.is_empty());
+    }
+
+    #[test]
+    fn transform_errors_are_bounded_and_keep_earlier_lookup_errors() {
+        let mut rows = vec![vec![
+            CellValue::text("a"),
+            CellValue::text("missing"),
+            CellValue::Empty,
+        ]];
+        rows.extend((0..MAX_REPORTED_ERRORS + 1).map(|_| {
+            vec![
+                CellValue::text("b"),
+                CellValue::Empty,
+                CellValue::text("bad"),
+            ]
+        }));
+        let mut t = bound(
+            rows,
+            &[
+                transform(
+                    "Terms",
+                    Transform::Lookup(Lookup {
+                        entity: "customers".into(),
+                        source: "legacy".into(),
+                    }),
+                ),
+                transform("Since", Transform::Date("DD/MM/YYYY".into())),
+            ],
+        );
+        assert_eq!(t.width_errors.len(), MAX_REPORTED_ERRORS);
+        assert!(t.errors_truncated);
+        assert_eq!(t.apply_lookup(0, &HashMap::new()), 1);
+        assert_eq!(t.failed_rows, MAX_REPORTED_ERRORS + 2);
+        assert_eq!(t.width_errors.len(), MAX_REPORTED_ERRORS);
+        assert_eq!(t.width_errors[0].row, 2);
+    }
+
+    #[test]
+    fn transforms_change_the_cells_the_rows_hold() {
+        let t = bound(
+            vec![
+                vec![
+                    CellValue::text("a"),
+                    CellValue::text(" net30 "),
+                    CellValue::text("31/12/2026"),
+                ],
+                vec![
+                    CellValue::text("b"),
+                    CellValue::Empty,
+                    CellValue::Date(NaiveDate::from_ymd_opt(2027, 1, 2).unwrap()),
+                ],
+                vec![
+                    CellValue::text("c"),
+                    CellValue::text("other"),
+                    CellValue::Empty,
+                ],
+            ],
+            &[
+                transform(
+                    "terms",
+                    translate(&[("NET30", "30"), ("", "0")], Otherwise::Keep),
+                ),
+                transform("Since", Transform::Date("DD/MM/YYYY".into())),
+            ],
+        );
+        assert!(t.width_errors.is_empty());
+        assert_eq!(t.rows[0].get("terms"), Some("30"));
+        assert_eq!(t.rows[0].get("since"), Some("2026-12-31"));
+        assert_eq!(t.rows[1].get("terms"), Some("0"));
+        // A spreadsheet date passes untouched, rendered as before.
+        assert_eq!(t.rows[1].get("since"), Some("2027-01-02"));
+        assert!(matches!(t.rows[1].value("since"), Some(CellValue::Date(_))));
+        assert_eq!(t.rows[2].get("terms"), Some("other"));
+        assert_eq!(t.rows[2].get("since"), Some(""));
+    }
+
+    #[test]
+    fn a_refused_cell_leaves_its_row_out_and_names_the_file_column() {
+        let t = bound(
+            vec![
+                vec![
+                    CellValue::text("a"),
+                    CellValue::text("zz"),
+                    CellValue::text("31/02/2027"),
+                ],
+                vec![
+                    CellValue::text("b"),
+                    CellValue::text("x"),
+                    CellValue::text("01/02/2027"),
+                ],
+            ],
+            &[
+                transform("TERMS", translate(&[("x", "1")], Otherwise::Error)),
+                transform("Since", Transform::Date("DD/MM/YYYY".into())),
+            ],
+        );
+        assert_eq!(t.rows.len(), 1);
+        assert_eq!(t.rows[0].line, 3);
+        assert_eq!(t.failed_rows, 1);
+        let m = messages(&t.width_errors);
+        assert_eq!(m.len(), 2);
+        assert!(m[0].starts_with("TERMS: the value \"zz\" has no translation"));
+        assert!(m[1].starts_with("Since:"));
+        assert!(t.width_errors.iter().all(|e| e.row == 2));
+    }
+
+    #[test]
+    fn invalid_or_unmapped_transforms_are_header_errors() {
+        let one = |transforms: &[ColumnTransform]| {
+            bind_with_transforms(
+                raw(&["Code", "Terms"], vec![]),
+                &["code", "terms"],
+                &[],
+                Some(&map(&[("Code", "code")])),
+                &[],
+                transforms,
+            )
+            .unwrap_err()
+        };
+        let e = one(&[transform("Terms", Transform::Date("DD/MM/YYYY".into()))]);
+        assert!(messages(&e)[0].contains("needs a mapped file column"));
+        let e = one(&[transform("Code", Transform::Date("nonsense".into()))]);
+        assert!(messages(&e)[0].starts_with("Code:"));
+        let e = one(&[
+            transform("Code", Transform::Date("DD/MM/YYYY".into())),
+            transform("code", Transform::Date("DD/MM/YYYY".into())),
+        ]);
+        assert!(messages(&e)[0].contains("two value transforms"));
+    }
+
+    #[test]
+    fn a_lookup_is_resolved_in_bulk_and_an_unknown_id_leaves_the_row_out() {
+        let lookup = Transform::Lookup(Lookup {
+            entity: "customers".into(),
+            source: "legacy".into(),
+        });
+        let mut t = bound(
+            vec![
+                vec![
+                    CellValue::text("a"),
+                    CellValue::text(" 17 "),
+                    CellValue::Empty,
+                ],
+                vec![CellValue::text("b"), CellValue::int(18), CellValue::Empty],
+                vec![
+                    CellValue::text("c"),
+                    CellValue::text("99"),
+                    CellValue::Empty,
+                ],
+                vec![CellValue::text("d"), CellValue::Empty, CellValue::Empty],
+                vec![
+                    CellValue::text("e"),
+                    CellValue::text("17"),
+                    CellValue::Empty,
+                ],
+            ],
+            &[transform("Terms", lookup)],
+        );
+        assert_eq!(t.lookups().len(), 1);
+        assert_eq!(t.lookups()[0].column, "Terms");
+        assert_eq!(t.lookup_ids(0), ["17", "18", "99"]);
+        let found: HashMap<String, String> = [
+            ("17".to_string(), "C-17".to_string()),
+            ("18".to_string(), "C-18".to_string()),
+        ]
+        .into();
+        let budget = t.remaining_bytes;
+        assert_eq!(t.apply_lookup(0, &found), 1);
+        assert_eq!(t.remaining_bytes, budget - 12);
+        let terms: Vec<_> = t.rows.iter().map(|r| r.get("terms").unwrap()).collect();
+        assert_eq!(terms, ["C-17", "C-18", "", "C-17"]);
+        assert_eq!(t.failed_rows, 1);
+        assert_eq!(t.width_errors.len(), 1);
+        assert_eq!(t.width_errors[0].row, 4);
+        assert_eq!(t.width_errors[0].column.as_deref(), Some("Terms"));
+        assert!(t.width_errors[0].message.contains("\"99\""));
     }
 }

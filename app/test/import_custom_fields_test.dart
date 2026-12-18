@@ -576,7 +576,7 @@ void main() {
           mapping([
             {'column': 'code', 'field': 'code'},
             {'column': 'name', 'field': 'name'},
-            {'column': 'Old', 'field': 'cf_gone'},
+            {'column': 'Old', 'field': 'cf_gone', 'date_format': 'DD/MM/YYYY'},
             {'value': 'North', 'field': 'cf_valid_until'},
             {'value': 'x', 'field': 'cf_gone_too'},
           ]).toJson(),
@@ -584,6 +584,11 @@ void main() {
       );
       await toColumns(tester, http);
       expect(find.byKey(const ValueKey('imp-field-3-cf_gone')), findsOneWidget);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byKey(const ValueKey('imp-field-3-cf_gone'))),
+        listen: false,
+      );
+      expect(container.read(importWizardProvider).changeAt(3), isNotNull);
       // The person edits another column while the definitions are missing.
       await tester.tap(find.byKey(const ValueKey('imp-field-1-name')));
       await tester.pumpAndSettle();
@@ -595,6 +600,7 @@ void main() {
       // The column the saved mapping leaves out is not paired by its name.
       expect(find.byKey(const ValueKey('imp-field-2-null')), findsOneWidget);
       expect(find.byKey(const ValueKey('imp-field-1-null')), findsOneWidget);
+      expect(container.read(importWizardProvider).changeAt(3), isNull);
       // The gone fields are ignored and reported, the valid fixed value stays.
       expect(find.byKey(const ValueKey('imp-field-3-null')), findsOneWidget);
       expect(find.byKey(const ValueKey('imp-custom-dropped')), findsOneWidget);

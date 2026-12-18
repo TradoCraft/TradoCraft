@@ -17,12 +17,16 @@ ImportPreview _$ImportPreviewFromJson(
       .map((e) => (e as List<dynamic>).map((e) => e as String).toList())
       .toList(),
   sheets: (json['sheets'] as List<dynamic>).map((e) => e as String).toList(),
+  dateCells: (json['date_cells'] as List<dynamic>?)
+      ?.map((e) => e as String)
+      .toList(),
   sheet: json['sheet'] as String?,
 );
 
 Map<String, dynamic> _$ImportPreviewToJson(ImportPreview instance) =>
     <String, dynamic>{
       'columns': instance.columns,
+      'date_cells': ?instance.dateCells,
       'format': instance.format,
       'header_row': instance.headerRow,
       'row_count': instance.rowCount,

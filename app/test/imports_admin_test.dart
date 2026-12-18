@@ -882,6 +882,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(s.count('PUT /api/v1/imports/mappings'), 1);
       expect(s.http.bodies['PUT /api/v1/imports/mappings'], {
+        'supports_transforms': true,
         'name': 'Mine',
         'entity': 'customers',
         'columns': [

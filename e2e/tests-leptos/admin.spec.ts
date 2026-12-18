@@ -266,6 +266,304 @@ test('Admin import: dry run with row errors, map columns, save the mapping, chec
   errors.assertClean();
 });
 
+test('Admin import: translate a foreign payment-code column, check, save the mapping and see it again', async ({
+  page,
+  request,
+}) => {
+  const errors = attachErrorCollector(page);
+  const zones = await (await request.get(`${api}/price-zones`, { headers: asAdmin })).json();
+  const zone: string = zones[0].code;
+  const code1 = `E2E-T-${tag}-1`.toUpperCase();
+  const code2 = `E2E-T-${tag}-2`.toUpperCase();
+  // Not a name that contains mappingName: the audit trail case below looks for that one alone.
+  const name = `E2E terms ${tag}`;
+  const file = {
+    name: 'customers-terms-e2e.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(
+      `Klantnr;Naam;Prijszone;Betaling\n${code1};Terms Een ${tag};${zone};NET30\n${code2};Terms Twee ${tag};${zone};NET60\n`,
+      'utf8',
+    ),
+  };
+  const button = page.locator('[data-target="admin-import-transform-3"]');
+  const dialog = page.locator('[data-target="admin-import-transform"]');
+  const check = () => page.locator('[data-target="admin-import-run-check"]').click();
+
+  await signInAsAdmin(page);
+  await openSection(page, 'import');
+
+  await test.step('map the columns; the payment code is not a number of days yet', async () => {
+    await page.locator('[data-target="admin-import-file"]').setInputFiles(file);
+    await page.locator('[data-target="admin-import-entity"]').selectOption('customers');
+    await expect(page.locator('[data-target="admin-import-row-count"]')).toContainText('2 data rows');
+    await page.locator('[data-target="admin-import-field-0"]').selectOption('code');
+    await page.locator('[data-target="admin-import-field-1"]').selectOption('name');
+    await page.locator('[data-target="admin-import-field-2"]').selectOption('price_zone_code');
+    await page.locator('[data-target="admin-import-field-3"]').selectOption('payment_terms_days');
+    await expect(button).toHaveText('As is');
+    await check();
+    await expect(page.locator('[data-target="admin-import-check-errors"]')).toContainText('2 problems found');
+  });
+
+  await test.step('translate the codes with the values of the file', async () => {
+    await button.click();
+    await expect(dialog).toBeVisible();
+    // The dialog opens on its first choice, not on the close button.
+    await expect(dialog.locator('[data-target="admin-import-transform-kind"]')).toBeFocused();
+    await dialog.locator('[data-target="admin-import-transform-kind"]').selectOption('translate');
+    await dialog.locator('[data-target="admin-import-transform-load"]').click();
+    const rows = dialog.locator('[data-target="admin-import-transform-row"]');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0).locator('[data-target="admin-import-transform-from"]')).toHaveValue('NET30');
+    await expect(rows.nth(0)).toContainText('1 row');
+    // A row added by hand takes the focus; removing it leaves the focus on the row before it.
+    await dialog.locator('[data-target="admin-import-transform-add"]').click();
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(2).locator('[data-target="admin-import-transform-from"]')).toBeFocused();
+    await rows.nth(2).locator('[data-target="admin-import-transform-row-remove"]').click();
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(1).getByRole('button', { name: 'Remove NET60' })).toBeFocused();
+    // The rows fit the dialog: nothing to scroll sideways.
+    const body = page.locator('[data-target="admin-import-transform-body"]');
+    expect(await body.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await rows.nth(0).locator('[data-target="admin-import-transform-to"]').fill('30');
+    await rows.nth(1).locator('[data-target="admin-import-transform-to"]').fill('60');
+    await dialog.locator('[data-target="admin-import-transform-save"]').click();
+    await expect(dialog).toHaveCount(0);
+    await expect(button).toHaveText('Translate (2)');
+    // The earlier check was for other settings.
+    await expect(page.locator('[data-target="admin-import-outdated"]')).toBeVisible();
+  });
+
+  await test.step('the check finds nothing wrong with the translated values', async () => {
+    await check();
+    await expect(page.locator('[data-target="admin-import-check-done"]')).toContainText('No problems found');
+    await expect(page.locator('[data-target="admin-import-check-count-created"]')).toHaveText('2');
+  });
+
+  await test.step('save the mapping', async () => {
+    await page.locator('[data-target="admin-import-save-mapping"]').click();
+    await page.locator('[data-target="admin-import-mapping-name"]').fill(name);
+    await page.locator('[data-target="admin-import-mapping-name-ok"]').click();
+    await expect(page.locator('[data-target="admin-import-notice"]')).toHaveText(`Mapping ${name} saved`);
+  });
+
+  await test.step('after a reload the saved mapping brings the translation back', async () => {
+    await reloadAndReturn(page, 'nav-admin', /\/app\/admin$/);
+    await page.locator('[data-target="admin-section-import"]').click();
+    await page.locator('[data-target="admin-import-file"]').setInputFiles(file);
+    await page.locator('[data-target="admin-import-entity"]').selectOption('customers');
+    await expect(page.locator('[data-target="admin-import-proposal"]')).toHaveText(
+      `Columns taken from the saved mapping ${name}.`,
+    );
+    await expect(button).toHaveText('Translate (2)');
+    await button.click();
+    const rows = dialog.locator('[data-target="admin-import-transform-row"]');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(1).locator('[data-target="admin-import-transform-to"]')).toHaveValue('60');
+    await dialog.locator('[data-target="admin-import-transform-cancel"]').click();
+    await check();
+    await expect(page.locator('[data-target="admin-import-check-done"]')).toContainText('No problems found');
+  });
+
+  errors.assertClean();
+});
+
+test('Admin import: read dates written day first, with a preview of the values of the file', async ({
+  page,
+  request,
+}) => {
+  const errors = attachErrorCollector(page);
+  const zones = await (await request.get(`${api}/price-zones`, { headers: asAdmin })).json();
+  const zone: string = zones[0].code;
+  const products = await (await request.get(`${api}/products?limit=2`, { headers: asAdmin })).json();
+  const [first, second]: string[] = products.items.map((p: { code: string }) => p.code);
+  const file = {
+    name: 'zone-prices-dates-e2e.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(
+      `Artikel;Zone;Vanaf;Prijs\n${first};${zone};31/12/2031;12.50\n${second};${zone};01/02/2032;8.00\n`,
+      'utf8',
+    ),
+  };
+  const button = page.locator('[data-target="admin-import-transform-2"]');
+  const dialog = page.locator('[data-target="admin-import-transform"]');
+  const preview = dialog.locator('[data-target="admin-import-transform-preview"]');
+  const pattern = dialog.locator('[data-target="admin-import-transform-pattern"]');
+  const check = () => page.locator('[data-target="admin-import-run-check"]').click();
+
+  await signInAsAdmin(page);
+  await openSection(page, 'import');
+
+  await test.step('as they are, the dates of the file are refused', async () => {
+    await page.locator('[data-target="admin-import-file"]').setInputFiles(file);
+    await page.locator('[data-target="admin-import-entity"]').selectOption('zone_prices');
+    await expect(page.locator('[data-target="admin-import-row-count"]')).toContainText('2 data rows');
+    await page.locator('[data-target="admin-import-field-0"]').selectOption('product_code');
+    await page.locator('[data-target="admin-import-field-1"]').selectOption('zone');
+    await page.locator('[data-target="admin-import-field-2"]').selectOption('valid_from');
+    await page.locator('[data-target="admin-import-field-3"]').selectOption('unit_price');
+    await expect(button).toHaveText('As is');
+    await check();
+    await expect(page.locator('[data-target="admin-import-check-errors"]')).toContainText('2 problems found');
+  });
+
+  await test.step('a date field opens on the date format, with the values of the file as preview', async () => {
+    await button.click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('[data-target="admin-import-transform-kind"]')).toHaveValue('date');
+    await expect(dialog.locator('[data-target="admin-import-transform-date-hint"]')).toBeVisible();
+    await expect(pattern).toHaveValue('DD/MM/YYYY');
+    await expect(preview).toContainText('31/12/2031 → 2031-12-31');
+    await expect(preview).toContainText('01/02/2032 → 2032-02-01');
+  });
+
+  await test.step('the preview follows the format, and says what it cannot read', async () => {
+    await pattern.selectOption('MM/DD/YYYY');
+    await expect(preview).toContainText('31/12/2031 → not recognised');
+    await expect(preview).toContainText('01/02/2032 → 2032-01-02');
+    await pattern.selectOption('custom');
+    const custom = dialog.locator('[data-target="admin-import-transform-custom"]');
+    await custom.fill('DD/MM');
+    await expect(dialog.locator('[data-target="admin-import-transform-pattern-error"]')).toBeVisible();
+    await expect(preview).toHaveCount(0);
+    // A mistake in the format is said in the dialog when saving; nothing is sent.
+    await dialog.locator('[data-target="admin-import-transform-save"]').click();
+    await expect(dialog.locator('[data-target="admin-import-transform-error"]')).toBeVisible();
+    await custom.fill('D/M/YYYY');
+    await expect(preview).toContainText('01/02/2032 → 2032-02-01');
+    await pattern.selectOption('DD/MM/YYYY');
+    await expect(preview).toContainText('31/12/2031 → 2031-12-31');
+    await dialog.locator('[data-target="admin-import-transform-save"]').click();
+    await expect(dialog).toHaveCount(0);
+    await expect(button).toHaveText('Date DD/MM/YYYY');
+    await expect(button).toBeFocused();
+    await expect(page.locator('[data-target="admin-import-outdated"]')).toBeVisible();
+  });
+
+  await test.step('the check now reads both dates', async () => {
+    await check();
+    await expect(page.locator('[data-target="admin-import-check-done"]')).toContainText('No problems found');
+    await expect(page.locator('[data-target="admin-import-check-count-created"]')).toHaveText('2');
+  });
+
+  errors.assertClean();
+});
+
+test('Admin import: attach contacts to customers by the ids another system gave them', async ({ page, request }) => {
+  const errors = attachErrorCollector(page);
+  const zones = await (await request.get(`${api}/price-zones`, { headers: asAdmin })).json();
+  const zone: string = zones[0].code;
+  const source = `oldsys-${tag}`;
+  const code1 = `E2E-L-${tag}-1`.toUpperCase();
+  const code2 = `E2E-L-${tag}-2`.toUpperCase();
+  const mail1 = `anna.${tag}@example.test`;
+  const mail2 = `bram.${tag}@example.test`;
+  const button = page.locator('[data-target="admin-import-transform-2"]');
+  const dialog = page.locator('[data-target="admin-import-transform"]');
+  const entity = dialog.locator('[data-target="admin-import-transform-entity"]');
+  const sourceInput = dialog.locator('[data-target="admin-import-transform-source"]');
+  const check = () => page.locator('[data-target="admin-import-run-check"]').click();
+
+  await test.step('two customers are imported with the ids of the other system', async () => {
+    const upload = await request.post(`${api}/imports/files?filename=customers-ids-e2e.csv`, {
+      headers: { ...asAdmin, 'content-type': 'application/octet-stream' },
+      data: Buffer.from(
+        `code;name;zone;old id\n${code1};Lookup Een ${tag};${zone};9001\n${code2};Lookup Twee ${tag};${zone};9002\n`,
+        'utf8',
+      ),
+    });
+    expect(upload.ok(), await upload.text()).toBeTruthy();
+    const job = await request.post(`${api}/imports/jobs`, {
+      headers: asAdmin,
+      data: {
+        file_id: (await upload.json()).id,
+        entity: 'customers',
+        dry_run: false,
+        columns: [
+          { column: 'code', field: 'code' },
+          { column: 'name', field: 'name' },
+          { column: 'zone', field: 'price_zone_code' },
+          { column: 'old id', field: 'external_id' },
+          { value: source, field: 'external_source' },
+        ],
+      },
+    });
+    expect(job.ok(), await job.text()).toBeTruthy();
+    expect(await job.json()).toMatchObject({ status: 'done', created: 2 });
+    const listed = await request.get(`${api}/external-refs/sources?entity=customers`, { headers: asAdmin });
+    expect(await listed.json()).toEqual([{ source, count: 2 }]);
+  });
+
+  await signInAsAdmin(page);
+  await openSection(page, 'import');
+
+  await test.step('a contacts file names its customers by those ids', async () => {
+    await page.locator('[data-target="admin-import-file"]').setInputFiles({
+      name: 'contacts-ids-e2e.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(`Mail;Achternaam;Klant-id\n${mail1};Aerts ${tag};9002\n${mail2};Bos ${tag};9001\n`, 'utf8'),
+    });
+    await page.locator('[data-target="admin-import-entity"]').selectOption('contacts');
+    await expect(page.locator('[data-target="admin-import-row-count"]')).toContainText('2 data rows');
+    await page.locator('[data-target="admin-import-field-0"]').selectOption('email');
+    await page.locator('[data-target="admin-import-field-1"]').selectOption('last_name');
+    await page.locator('[data-target="admin-import-field-2"]').selectOption('customer_code');
+    await expect(button).toHaveText('As is');
+  });
+
+  await test.step('the lookup offers the source in use and says when there is none', async () => {
+    await button.click();
+    await expect(dialog).toBeVisible();
+    await dialog.locator('[data-target="admin-import-transform-kind"]').selectOption('lookup');
+    // Nothing was imported with an id for products: one line says so, and nothing is filled in.
+    await entity.selectOption('products');
+    await expect(dialog.locator('[data-target="admin-import-transform-no-sources"]')).toBeVisible();
+    await expect(sourceInput).toHaveValue('');
+    // Without a source the dialog says what is missing and stays open.
+    await dialog.locator('[data-target="admin-import-transform-save"]').click();
+    await expect(dialog.locator('[data-target="admin-import-transform-error"]')).toBeVisible();
+    // The customers have one source: it is filled in, listed with its count and offered.
+    await entity.selectOption('customers');
+    await expect(sourceInput).toHaveValue(source);
+    await expect(dialog.locator('[data-target="admin-import-transform-sources-in-use"]')).toContainText(
+      `${source} (2)`,
+    );
+    await expect(dialog.locator('[data-target="admin-import-transform-no-sources"]')).toHaveCount(0);
+    await expect(dialog.locator(`#admin-import-transform-sources option[value="${source}"]`)).toHaveCount(1);
+    await expect(sourceInput).toHaveAttribute('list', 'admin-import-transform-sources');
+    await dialog.locator('[data-target="admin-import-transform-save"]').click();
+    await expect(dialog).toHaveCount(0);
+    await expect(button).toHaveText('Look up Customers');
+    await expect(button).toBeFocused();
+  });
+
+  await test.step('check and import', async () => {
+    await check();
+    await expect(page.locator('[data-target="admin-import-check-done"]')).toContainText('No problems found');
+    await expect(page.locator('[data-target="admin-import-check-count-created"]')).toHaveText('2');
+    await page.locator('[data-target="admin-import-apply"]').click();
+    await page.locator('[data-target="admin-import-apply-confirm"]').click();
+    await expect(page.locator('[data-target="admin-import-apply-done"]')).toHaveText('Import complete');
+    await expect(page.locator('[data-target="admin-import-apply-count-created"]')).toHaveText('2');
+  });
+
+  await test.step('each contact belongs to the customer its id named', async () => {
+    const contactsOf = async (code: string): Promise<string[]> => {
+      const found = await (
+        await request.get(`${api}/customers?q=${encodeURIComponent(code)}`, { headers: asAdmin })
+      ).json();
+      const customer = found.items.find((c: { code: string }) => c.code === code);
+      const contacts = await (await request.get(`${api}/customers/${customer.id}/contacts`, { headers: asAdmin })).json();
+      return contacts.map((c: { last_name: string }) => c.last_name);
+    };
+    expect(await contactsOf(code1)).toEqual([`Bos ${tag}`]);
+    expect(await contactsOf(code2)).toEqual([`Aerts ${tag}`]);
+  });
+
+  errors.assertClean();
+});
+
 test('Admin additional fields: define a field, fill it on a customer and see it after a reload', async ({
   page,
   request,

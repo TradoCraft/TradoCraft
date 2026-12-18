@@ -80,6 +80,14 @@ pub struct ExternalRef {
     pub created_at: DateTime<Utc>,
 }
 
+/// A source label in use for an entity, with its number of references (OpenAPI schema
+/// `ExternalSource`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExternalSource {
+    pub source: String,
+    pub count: i64,
+}
+
 /// An importable entity (OpenAPI schema `ImportDescription`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ImportDescription {
@@ -126,6 +134,8 @@ pub struct ImportFile {
 /// The start of a file (OpenAPI schema `ImportPreview`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ImportPreview {
+    #[serde(default)]
+    pub date_cells: Vec<String>,
     pub format: String,
     pub sheets: Vec<String>,
     #[serde(default)]
@@ -228,6 +238,16 @@ pub struct ColumnPair {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub value: Option<String>,
     pub field: String,
+    /// Replaces the cells of `column` that match an entry (ADR 0119).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub translate: Option<Translate>,
+    /// How `column` writes dates (`YYYY`, `YY`, `MM`, `M`, `DD`, `D`, separators, `[time]` at
+    /// the end); the cells are rewritten as `YYYY-MM-DD`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub date_format: Option<String>,
+    /// The cells of `column` are ids of another system; they become the keys of the records.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lookup: Option<Lookup>,
 }
 
 impl ColumnPair {
@@ -237,8 +257,59 @@ impl ColumnPair {
             column: Some(column.into()),
             value: None,
             field: field.into(),
+            translate: None,
+            date_format: None,
+            lookup: None,
         }
     }
+
+    /// A pair that gives `field` the fixed `value` in every row.
+    pub fn value(value: impl Into<String>, field: impl Into<String>) -> Self {
+        ColumnPair {
+            column: None,
+            value: Some(value.into()),
+            field: field.into(),
+            translate: None,
+            date_format: None,
+            lookup: None,
+        }
+    }
+}
+
+/// What happens to a non-empty cell that no entry matches (OpenAPI schema `Otherwise`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Otherwise {
+    #[default]
+    Keep,
+    Empty,
+    Error,
+}
+
+/// One entry of a translation (OpenAPI schema `TranslateEntry`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TranslateEntry {
+    /// The cell to match, trimmed and without regard to case; empty matches an empty cell.
+    pub from: String,
+    /// What the cell becomes, exactly as written.
+    pub to: String,
+}
+
+/// Replaces cell values by others (OpenAPI schema `Translate`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Translate {
+    pub values: Vec<TranslateEntry>,
+    #[serde(default)]
+    pub otherwise: Otherwise,
+}
+
+/// Replaces the id another system gave to a record by its key (OpenAPI schema `Lookup`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Lookup {
+    /// The import entity of the record, e.g. `customers`; it must keep external references.
+    pub entity: String,
+    /// The label of the other system (`external_source` of the references).
+    pub source: String,
 }
 
 /// How a condition compares the cell of its column (OpenAPI schema `FilterOp`).
@@ -297,6 +368,8 @@ pub struct ImportMapping {
 /// Saves a mapping; an existing one with the same name is replaced (OpenAPI schema `MappingInput`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MappingInput {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supports_transforms: Option<bool>,
     pub entity: String,
     pub name: String,
     pub columns: Vec<ColumnPair>,
@@ -583,6 +656,11 @@ impl Client {
     }
 
     /// The entities the caller may import (`GET /api/v1/imports/entities`).
+    pub async fn list_lookup_entities(&self) -> Result<Vec<ImportDescription>, ApiError> {
+        self.get_json("/api/v1/imports/entities", &[("lookup", "true")])
+            .await
+    }
+
     pub async fn list_import_entities(&self) -> Result<Vec<ImportDescription>, ApiError> {
         self.get_json("/api/v1/imports/entities", &()).await
     }
@@ -686,6 +764,16 @@ impl Client {
             .await
     }
 
+    /// The sources under which records of `entity` keep external references, with a count each
+    /// (`GET /api/v1/external-refs/sources`).
+    pub async fn list_external_ref_sources(
+        &self,
+        entity: &str,
+    ) -> Result<Vec<ExternalSource>, ApiError> {
+        self.get_json("/api/v1/external-refs/sources", &EntityQuery { entity })
+            .await
+    }
+
     /// Removes one external reference (`DELETE /api/v1/external-refs/{id}`).
     pub async fn delete_external_ref(&self, id: Uuid) -> Result<(), ApiError> {
         self.delete_empty(&format!("/api/v1/external-refs/{id}"))
@@ -769,6 +857,7 @@ mod tests {
     #[test]
     fn mapping_input_leaves_out_only_what_is_not_set() {
         let keep = MappingInput {
+            supports_transforms: None,
             entity: "customers".into(),
             name: "Mine".into(),
             columns: Vec::new(),

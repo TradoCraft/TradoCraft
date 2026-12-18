@@ -128,6 +128,10 @@ impl Importable for Contacts {
         }
     }
 
+    fn is_lookup_key(key: &str) -> bool {
+        !key.starts_with(CONTACT_ID_PREFIX)
+    }
+
     async fn keys_of(
         conn: &mut PgConnection,
         _user: &CurrentUser,

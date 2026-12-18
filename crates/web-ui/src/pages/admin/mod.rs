@@ -10,6 +10,7 @@ pub mod document_templates;
 pub mod identity;
 mod import_price_books;
 mod import_scripts;
+mod import_transforms;
 pub mod imports;
 pub mod languages;
 pub mod modules;

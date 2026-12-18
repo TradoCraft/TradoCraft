@@ -411,6 +411,12 @@ pub trait Importable: Send + Sync + 'static {
         async { Ok(None) }
     }
 
+    /// Whether a stored key can be copied into a file column. Internal matching
+    /// identifiers must stay inside the engine.
+    fn is_lookup_key(_key: &str) -> bool {
+        true
+    }
+
     /// The keys of the entity's keyed column families ([`Column::per_key`]) for the company of
     /// `user`, for a mapping screen. None by default.
     fn family_members(

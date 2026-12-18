@@ -71,6 +71,8 @@ class MissingZonesPanel extends ConsumerWidget {
     }
     final i = s.fields.indexOf(zoneField);
     final fixed = s.fixed[zoneField]?.trim();
+    // A column whose values are changed (ADR 0119) no longer holds the codes the file has.
+    if (i >= 0 && s.changeAt(i) != null) return const SizedBox.shrink();
     final String? column = i < 0 ? null : s.header[i];
     final List<String>? values;
     // The server lists at most 500 distinct codes; with more, codes after those are unknown here.

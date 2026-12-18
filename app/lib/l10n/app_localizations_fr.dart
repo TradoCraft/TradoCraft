@@ -13384,4 +13384,209 @@ class AppLocalizationsFr extends AppLocalizations {
   String custMaxChars(int max) {
     return '$max caractères au maximum';
   }
+
+  @override
+  String get impChangeValues => 'Modifier les valeurs';
+
+  @override
+  String impChangeTranslate(int count) {
+    return 'Traduire ($count)';
+  }
+
+  @override
+  String impChangeDate(String pattern) {
+    return 'Date $pattern';
+  }
+
+  @override
+  String impChangeLookup(String entity) {
+    return 'Rechercher $entity';
+  }
+
+  @override
+  String impChangeTitle(String column) {
+    return 'Modifier les valeurs de $column';
+  }
+
+  @override
+  String get impChangeKind => 'Que faire des valeurs';
+
+  @override
+  String get impChangeNone => 'Laisser les valeurs telles quelles';
+
+  @override
+  String get impChangeKindTranslate => 'Traduire des valeurs';
+
+  @override
+  String get impChangeKindDate => 'Format de date';
+
+  @override
+  String get impChangeKindLookup => 'Rechercher un autre enregistrement';
+
+  @override
+  String get impChangeSuggestDate =>
+      'Ce champ est une date : un format de date est proposé.';
+
+  @override
+  String get impTrFrom => 'Dans le fichier';
+
+  @override
+  String get impTrTo => 'Devient';
+
+  @override
+  String get impTrAdd => 'Ajouter une valeur';
+
+  @override
+  String impTrRemove(int n) {
+    return 'Supprimer la ligne $n';
+  }
+
+  @override
+  String get impTrLoad => 'Charger les valeurs du fichier';
+
+  @override
+  String impTrLoaded(int count) {
+    return '$count valeurs du fichier ajoutées.';
+  }
+
+  @override
+  String get impTrTruncated =>
+      'Le fichier a plus de 500 valeurs différentes : seules les 500 premières ont été chargées.';
+
+  @override
+  String impTrRowCount(int count) {
+    return '$count lignes';
+  }
+
+  @override
+  String get impTrCompareHelp =>
+      'Les valeurs sont comparées sans espaces autour et sans tenir compte de la casse. Laissez la première case vide pour donner une valeur par défaut aux cellules vides.';
+
+  @override
+  String get impTrOtherwise => 'Autres valeurs';
+
+  @override
+  String get impTrKeep => 'Garder tels quels';
+
+  @override
+  String get impTrMakeEmpty => 'Vider';
+
+  @override
+  String get impTrReportError => 'Signaler une erreur';
+
+  @override
+  String get impTrOtherwiseHelp =>
+      'Ce choix concerne les valeurs non vides absentes de la liste. Une cellule vide garde sa valeur vide sauf si une valeur par défaut est définie.';
+
+  @override
+  String get impTrNoEntries => 'Ajoutez au moins une valeur.';
+
+  @override
+  String impTrTooMany(int max) {
+    return 'Au plus $max valeurs.';
+  }
+
+  @override
+  String impTrFromLong(int max) {
+    return 'Au plus $max caractères.';
+  }
+
+  @override
+  String impTrToLong(int max) {
+    return 'Au plus $max caractères.';
+  }
+
+  @override
+  String get impTrDuplicate =>
+      'Cette valeur figure deux fois dans la liste (espaces et casse ignorés).';
+
+  @override
+  String get impDateHelp =>
+      'Choisissez comment le fichier écrit les dates, par exemple 31/01/2026 est DD/MM/YYYY. Les cellules deviennent YYYY-MM-DD. Les cellules de date d\'un tableur n\'ont pas besoin de format.';
+
+  @override
+  String get impDatePattern => 'Modèle de date';
+
+  @override
+  String get impDateOther => 'Autre modèle';
+
+  @override
+  String get impDateCustom => 'Votre modèle';
+
+  @override
+  String get impDateCustomHelp =>
+      'Utilisez YYYY ou YY, MM ou M, DD ou D, et des séparateurs.';
+
+  @override
+  String get impDateTime => 'Les valeurs peuvent contenir une heure';
+
+  @override
+  String get impDateTimeHelp =>
+      'La conversion vérifie puis ignore l’heure du texte. Les cellules de type date et heure conservent leur heure.';
+
+  @override
+  String get impDatePreview => 'Aperçu';
+
+  @override
+  String get impDateNotRecognised => 'non reconnu';
+
+  @override
+  String get impDateNoSamples => 'Aucune valeur d\'exemple à afficher.';
+
+  @override
+  String get impDateErrEmpty => 'Saisissez un modèle de date.';
+
+  @override
+  String impDateErrTooLong(int max) {
+    return 'Au plus $max caractères.';
+  }
+
+  @override
+  String impDateErrToken(String token) {
+    return 'Élément inconnu « $token » dans le modèle.';
+  }
+
+  @override
+  String get impDateErrParts =>
+      'Un modèle doit contenir une année (YYYY ou YY), un mois (MM ou M) et un jour (DD ou D), une fois chacun.';
+
+  @override
+  String get impDateErrAdjacent =>
+      'M et D doivent être séparés du nombre suivant par un séparateur, par exemple D/M/YYYY.';
+
+  @override
+  String get impLkHelp =>
+      'Les cellules contiennent l\'identifiant qu\'un autre système a donné à un enregistrement. Elles deviennent la clé de cet enregistrement. Importez d\'abord ces enregistrements, avec leurs identifiants externes et la même source ; il faut aussi le droit de les lire.';
+
+  @override
+  String get impLkEntity => 'Rechercher dans';
+
+  @override
+  String get impLkSource => 'Source';
+
+  @override
+  String get impLkSourceHelp =>
+      'Le libellé de l\'autre système, tel que donné lors de l\'import de ces enregistrements.';
+
+  @override
+  String get impLkNoEntities =>
+      'Aucune entité que vous pouvez lire ne garde de références externes.';
+
+  @override
+  String get impLkNoSources =>
+      'Aucun enregistrement de ce type n\'a encore été importé avec un identifiant externe. Importez-les d\'abord, avec leur identifiant externe et une source.';
+
+  @override
+  String impLkSourcesInUse(String sources) {
+    return 'Utilisées : $sources';
+  }
+
+  @override
+  String impLkNamesLong(int max) {
+    return 'La source fait au plus $max caractères.';
+  }
+
+  @override
+  String get impSkipRaw =>
+      'Les conditions regardent les valeurs telles qu\'elles sont dans le fichier, avant tout changement de valeurs.';
 }

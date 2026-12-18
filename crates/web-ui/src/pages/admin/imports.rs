@@ -17,6 +17,7 @@ use tradocraft_api_client::imports::{
 };
 use uuid::Uuid;
 
+use super::import_transforms::{ColumnTransform, TransformDialog};
 use super::{
     begin_file_read, bump, file_size, is_current, save_file, spawn_api, Feedback, FeedbackView,
     PickedFile,
@@ -263,14 +264,15 @@ pub(crate) fn same_name_fields(
         .collect()
 }
 
-/// The fields a saved mapping gives to the file columns in `header`; a column it does not name is
-/// ignored, and so is a pair whose field the entity no longer has.
-pub(crate) fn fields_from_mapping(
+/// The pair a saved mapping gives to each file column in `header`; a column it does not name is
+/// None, and so is a pair whose field the entity no longer has or that repeats the field of an
+/// earlier column.
+fn mapped_pairs<'a>(
     header: &[String],
     entity: &ImportDescription,
-    m: &ImportMapping,
-) -> Vec<Option<String>> {
-    let mut by_column: Vec<(String, String)> = Vec::new();
+    m: &'a ImportMapping,
+) -> Vec<Option<&'a ColumnPair>> {
+    let mut by_column: Vec<(String, &ColumnPair)> = Vec::new();
     for p in &m.columns {
         let Some(column) = p.column.as_deref() else {
             continue; // a fixed value: not shown on this screen
@@ -278,25 +280,48 @@ pub(crate) fn fields_from_mapping(
         if is_field(entity, &p.field) {
             let key = normalize_name(column);
             if !by_column.iter().any(|(k, _)| *k == key) {
-                by_column.push((key, p.field.clone()));
+                by_column.push((key, p));
             }
         }
     }
-    let mut used: Vec<String> = Vec::new();
+    let mut used: Vec<&str> = Vec::new();
     header
         .iter()
         .map(|h| {
             let key = normalize_name(h);
-            let field = by_column
-                .iter()
-                .find(|(k, _)| *k == key)
-                .map(|(_, f)| f.clone())?;
-            if used.contains(&field) {
+            let pair = by_column.iter().find(|(k, _)| *k == key).map(|(_, p)| *p)?;
+            if used.contains(&pair.field.as_str()) {
                 return None;
             }
-            used.push(field.clone());
-            Some(field)
+            used.push(pair.field.as_str());
+            Some(pair)
         })
+        .collect()
+}
+
+/// The fields a saved mapping gives to the file columns in `header`; a column it does not name is
+/// ignored, and so is a pair whose field the entity no longer has.
+pub(crate) fn fields_from_mapping(
+    header: &[String],
+    entity: &ImportDescription,
+    m: &ImportMapping,
+) -> Vec<Option<String>> {
+    mapped_pairs(header, entity, m)
+        .into_iter()
+        .map(|p| p.map(|p| p.field.clone()))
+        .collect()
+}
+
+/// The changes to values (ADR 0119) a saved mapping gives to the file columns in `header`, in the
+/// order of [`fields_from_mapping`]: a column that is ignored there has none.
+pub(crate) fn transforms_from_mapping(
+    header: &[String],
+    entity: &ImportDescription,
+    m: &ImportMapping,
+) -> Vec<Option<ColumnTransform>> {
+    mapped_pairs(header, entity, m)
+        .into_iter()
+        .map(|p| p.and_then(ColumnTransform::from_pair))
         .collect()
 }
 
@@ -310,6 +335,19 @@ pub(crate) fn propose_mapping(
     match best_saved_mapping(header, saved) {
         Some(m) => (fields_from_mapping(header, entity, m), Some(m.name.clone())),
         None => (same_name_fields(header, entity), None),
+    }
+}
+
+/// The changes to values of the first proposal: those of the fitting saved mapping, none when the
+/// columns are paired by name.
+pub(crate) fn propose_transforms(
+    header: &[String],
+    entity: &ImportDescription,
+    saved: &[ImportMapping],
+) -> Vec<Option<ColumnTransform>> {
+    match best_saved_mapping(header, saved) {
+        Some(m) => transforms_from_mapping(header, entity, m),
+        None => vec![None; header.len()],
     }
 }
 
@@ -517,15 +555,36 @@ pub(crate) fn check_mapping(
     }
 }
 
-/// The pairs to send with a job: none when every file column is the field of the same name and
-/// nothing is ignored (the strict header of the server is exact too); the non-ignored pairs
-/// otherwise, followed by the `fixed` values.
+/// The pairs of the mapped file columns: each carries the change to values of its column. A
+/// column without a field has none (its changes are dropped when it is set to Ignore).
+pub(crate) fn column_pairs(
+    header: &[String],
+    fields: &[Option<String>],
+    transforms: &[Option<ColumnTransform>],
+) -> Vec<ColumnPair> {
+    header
+        .iter()
+        .zip(fields)
+        .enumerate()
+        .filter_map(|(i, (h, f))| {
+            let f = f.as_ref()?;
+            let transform = transforms.get(i).and_then(Option::as_ref);
+            Some(ColumnTransform::pair(transform, h.clone(), f.clone()))
+        })
+        .collect()
+}
+
+/// The pairs to send with a job: none when every file column is the field of the same name,
+/// nothing is ignored and no values are changed (the strict header of the server is exact too);
+/// the non-ignored pairs otherwise, followed by the `fixed` values.
 pub(crate) fn columns_to_send(
     header: &[String],
     fields: &[Option<String>],
+    transforms: &[Option<ColumnTransform>],
     fixed: &[ColumnPair],
 ) -> Option<Vec<ColumnPair>> {
     let identity = fixed.is_empty()
+        && transforms.iter().all(Option::is_none)
         && header
             .iter()
             .zip(fields)
@@ -534,10 +593,8 @@ pub(crate) fn columns_to_send(
         return None;
     }
     Some(
-        header
-            .iter()
-            .zip(fields)
-            .filter_map(|(h, f)| f.as_ref().map(|f| ColumnPair::column(h.clone(), f.clone())))
+        column_pairs(header, fields, transforms)
+            .into_iter()
             .chain(fixed.iter().cloned())
             .collect(),
     )
@@ -554,7 +611,16 @@ pub(crate) fn run_signature(
 ) -> String {
     let cols = columns.map(|c| {
         c.iter()
-            .map(|p| vec![p.column.clone(), p.value.clone(), Some(p.field.clone())])
+            .map(|p| {
+                serde_json::json!([
+                    p.column,
+                    p.value,
+                    p.field,
+                    p.translate,
+                    p.date_format,
+                    p.lookup
+                ])
+            })
             .collect::<Vec<_>>()
     });
     let filters: Vec<_> = rules
@@ -692,6 +758,7 @@ struct Wizard {
     uploading: RwSignal<bool>,
     upload_error: RwSignal<Option<String>>,
     entities: RwSignal<Option<Result<Vec<ImportDescription>, String>>>,
+    lookup_entities: RwSignal<Option<Result<Vec<ImportDescription>, String>>>,
     languages: RwSignal<Vec<String>>,
     entity: RwSignal<Option<ImportDescription>>,
     /// `(cf_<key>, label)` of the active custom fields of the chosen entity.
@@ -705,6 +772,9 @@ struct Wizard {
     saved: RwSignal<Vec<ImportMapping>>,
     saved_error: RwSignal<Option<String>>,
     fields: RwSignal<Vec<Option<String>>>,
+    /// The change to the values of each file column (ADR 0119), parallel to `fields`; a column
+    /// that is ignored has none.
+    transforms: RwSignal<Vec<Option<ColumnTransform>>>,
     /// Fields supplied with a fixed value instead of a file column.
     fixed: RwSignal<Vec<ColumnPair>>,
     rules: RwSignal<RowRules>,
@@ -749,6 +819,7 @@ impl Wizard {
             uploading: RwSignal::new(false),
             upload_error: RwSignal::new(None),
             entities: RwSignal::new(None),
+            lookup_entities: RwSignal::new(None),
             languages: RwSignal::new(Vec::new()),
             entity: RwSignal::new(None),
             custom_labels: RwSignal::new(Vec::new()),
@@ -760,6 +831,7 @@ impl Wizard {
             saved: RwSignal::new(Vec::new()),
             saved_error: RwSignal::new(None),
             fields: RwSignal::new(Vec::new()),
+            transforms: RwSignal::new(Vec::new()),
             fixed: RwSignal::new(Vec::new()),
             rules: RwSignal::new(RowRules::default()),
             skip_unmatched_products: RwSignal::new(false),
@@ -855,8 +927,10 @@ impl Wizard {
 
     fn columns(self) -> Option<Vec<ColumnPair>> {
         let header = self.header();
-        self.fields
-            .with(|f| self.fixed.with(|x| columns_to_send(&header, f, x)))
+        self.fields.with(|f| {
+            self.transforms
+                .with(|t| self.fixed.with(|x| columns_to_send(&header, f, t, x)))
+        })
     }
 
     /// The rules for rows a run started now sends.
@@ -906,6 +980,16 @@ impl Wizard {
         self.entities.set(None);
         spawn_api(
             self.ctx,
+            |c| async move { c.list_lookup_entities().await },
+            move |res| {
+                set_alive(
+                    self.lookup_entities,
+                    Some(res.map_err(|e| e.user_message())),
+                );
+            },
+        );
+        spawn_api(
+            self.ctx,
             |c| async move { c.list_import_entities().await },
             move |res| {
                 set_alive(self.entities, Some(res.map_err(|e| e.user_message())));
@@ -927,6 +1011,7 @@ impl Wizard {
         self.preview_loading.set(false);
         self.preview_error.set(None);
         self.fields.set(Vec::new());
+        self.transforms.set(Vec::new());
         self.fixed.set(Vec::new());
         self.rules.set(RowRules::default());
         self.skip_unmatched_products.set(false);
@@ -983,6 +1068,7 @@ impl Wizard {
         self.preview_loading.set(true);
         self.preview_error.set(None);
         self.fields.set(Vec::new());
+        self.transforms.set(Vec::new());
         let sheet = self.sheet.get_untracked();
         spawn_api(
             self.ctx,
@@ -1019,15 +1105,16 @@ impl Wizard {
         let (Some(e), Some(p)) = (self.entity.get_untracked(), self.preview.get_untracked()) else {
             return;
         };
-        let (fields, fixed, rules, from) = self.saved.with_untracked(|s| {
+        let (fields, transforms, fixed, rules, from) = self.saved.with_untracked(|s| {
             let (fields, from) = propose_mapping(&p.columns, &e, s);
+            let transforms = propose_transforms(&p.columns, &e, s);
             let best = best_saved_mapping(&p.columns, s);
             let fixed = best.map(|m| fixed_from_mapping(&e, m)).unwrap_or_default();
             // Without a fitting mapping the defaults apply, not the rules of an earlier sheet.
             let rules = best
                 .map(|m| rules_from_mapping(m, &p.columns))
                 .unwrap_or_default();
-            (fields, fixed, rules, from)
+            (fields, transforms, fixed, rules, from)
         });
         let missing = self.saved.with_untracked(|s| {
             best_saved_mapping(&p.columns, s)
@@ -1037,6 +1124,7 @@ impl Wizard {
         self.missing_custom.set(missing);
         self.proposed_fields.set_value(Some(fields.clone()));
         self.fields.set(fields);
+        self.transforms.set(transforms);
         self.fixed.set(fixed);
         self.rules.set(rules);
         self.filters_edited.set_value(false);
@@ -1070,6 +1158,7 @@ impl Wizard {
         self.saved_error.set(None);
         self.defs_error.set(None);
         self.fields.set(Vec::new());
+        self.transforms.set(Vec::new());
         self.fixed.set(Vec::new());
         self.rules.set(RowRules::default());
         self.skip_unmatched_products.set(false);
@@ -1199,6 +1288,8 @@ impl Wizard {
         }
         self.missing_custom.set(unknown_custom_in_mapping(&e, m));
         self.fields.set(fields_from_mapping(&p.columns, &e, m));
+        self.transforms
+            .set(transforms_from_mapping(&p.columns, &e, m));
         self.fixed.set(fixed_from_mapping(&e, m));
         self.rules.set(rules_from_mapping(m, &p.columns));
         self.filters_edited.set_value(false);
@@ -1207,23 +1298,50 @@ impl Wizard {
         self.proposed_from.set(Some(m.name.clone()));
     }
 
+    /// Chooses the field of a file column. The change to its values stays with the file column
+    /// when the field changes; Ignore drops it (and says so).
     fn set_field(self, index: usize, field: Option<String>) {
+        let ignored = field.is_none();
         self.fields.update(|f| {
             if let Some(slot) = f.get_mut(index) {
                 *slot = field;
             }
         });
+        if ignored
+            && self
+                .transforms
+                .with_untracked(|t| t.get(index).is_some_and(Option::is_some))
+        {
+            self.set_transform(index, None);
+            let column = self.header().get(index).cloned().unwrap_or_default();
+            self.fb.ok(format!(
+                "{} {column}",
+                crate::i18n::tr(
+                    "imports.transform.dropped",
+                    "The changes to values were removed because this column is now ignored:"
+                )
+            ));
+        }
+        self.proposed_from.set(None);
+    }
+
+    /// Sets (or clears) the change to the values of a file column. A check made before no longer
+    /// matches (the run signature carries the pairs).
+    fn set_transform(self, index: usize, transform: Option<ColumnTransform>) {
+        self.transforms.update(|t| {
+            if t.len() <= index {
+                t.resize(index + 1, None);
+            }
+            t[index] = transform;
+        });
+        self.proposed_fields.set_value(None);
         self.proposed_from.set(None);
     }
 
     fn set_fixed(self, field: &str, value: Option<&str>) {
         self.fixed.update(|fixed| {
             let index = fixed.iter().position(|p| p.field == field);
-            let pair = value.map(|value| ColumnPair {
-                column: None,
-                value: Some(value.into()),
-                field: field.into(),
-            });
+            let pair = value.map(|value| ColumnPair::value(value, field));
             match (index, pair) {
                 (Some(index), Some(pair)) => fixed[index] = pair,
                 (None, Some(pair)) => fixed.push(pair),
@@ -1262,18 +1380,19 @@ impl Wizard {
         };
         let header = self.header();
         let columns = self.fields.with_untracked(|f| {
-            header
-                .iter()
-                .zip(f)
-                .filter_map(|(h, f)| f.as_ref().map(|f| ColumnPair::column(h.clone(), f.clone())))
-                .chain(self.fixed.get_untracked())
-                .collect::<Vec<_>>()
+            self.transforms.with_untracked(|t| {
+                column_pairs(&header, f, t)
+                    .into_iter()
+                    .chain(self.fixed.get_untracked())
+                    .collect::<Vec<_>>()
+            })
         });
         let rules = self.sent_rules();
         let is_new = !self
             .saved
             .with_untracked(|saved| saved.iter().any(|mapping| mapping.name == name));
         let body = MappingInput {
+            supports_transforms: Some(true),
             entity,
             name: name.clone(),
             columns,
@@ -1950,6 +2069,12 @@ fn RowRulesEditor(w: Wizard, headers: Vec<String>) -> impl IntoView {
         <section aria-labelledby="admin-import-filters-title" data-target="admin-import-filters">
             <h3 id="admin-import-filters-title">"Skip rows"</h3>
             <p class="tc-label">"Rows matching any condition are skipped during check and import."</p>
+            <p class="tc-label" data-target="admin-import-filters-original">
+                {crate::i18n::tr(
+                    "imports.transform.rules_original",
+                    "Conditions look at the values as they are in the file, before any changes made with Change values.",
+                )}
+            </p>
             <ul>
                 {move || w.rules.with(|rules| rules.filters.iter().enumerate().map(|(index, filter)| {
                     view! {
@@ -2042,6 +2167,115 @@ fn RowRulesEditor(w: Wizard, headers: Vec<String>) -> impl IntoView {
     }
 }
 
+/// What the "Change values" button of column `index` says.
+fn transform_summary(w: Wizard, index: usize) -> String {
+    let transform = w.transforms.with(|t| t.get(index).cloned().flatten());
+    ColumnTransform::summary(transform.as_ref(), &|key| entity_label(key).to_string())
+}
+
+/// Gives the button of column `index` the focus again once its dialog is gone.
+fn focus_transform_button(index: usize) {
+    set_timeout(
+        move || {
+            #[cfg(target_arch = "wasm32")]
+            {
+                use leptos::wasm_bindgen::JsCast;
+                if let Some(button) = document()
+                    .get_element_by_id(&format!("admin-import-transform-{index}"))
+                    .and_then(|el| el.dyn_into::<leptos::web_sys::HtmlElement>().ok())
+                {
+                    let _ = button.focus();
+                }
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            let _ = index;
+        },
+        Duration::from_millis(0),
+    );
+}
+
+/// The dialog that edits the change to the values of file column `index`.
+fn transform_dialog(w: Wizard, index: usize, editing: RwSignal<Option<usize>>) -> Option<AnyView> {
+    let preview = w.preview.get_untracked()?;
+    let entity = w.entity.get_untracked()?;
+    let column = preview.columns.get(index)?.clone();
+    let field = w
+        .fields
+        .with_untracked(|f| f.get(index).cloned().flatten())?;
+    let file_id = w.file.with_untracked(|f| f.as_ref().map(|f| f.id))?;
+    let date_field = entity
+        .columns
+        .iter()
+        .any(|c| c.name == field && c.kind == ColumnKind::Date);
+    let current = w
+        .transforms
+        .with_untracked(|t| t.get(index).cloned().flatten());
+    let samples: Vec<(String, bool)> = preview
+        .rows
+        .iter()
+        .enumerate()
+        .filter_map(|(i, r)| {
+            r.get(index).map(|s| {
+                (
+                    s.clone(),
+                    preview.date_cells.contains(&format!("{i}:{index}")),
+                )
+            })
+        })
+        .collect();
+    let lookup_entities: Vec<(String, String)> = w.lookup_entities.with_untracked(|l| {
+        l.as_ref()
+            .and_then(|r| r.as_ref().ok())
+            .map(|l| {
+                l.iter()
+                    .filter(|e| e.external_refs)
+                    .map(|e| (e.key.clone(), entity_label(&e.key).to_string()))
+                    .collect()
+            })
+            .unwrap_or_default()
+    });
+    let original_field = field.clone();
+    let original_change = current.clone();
+    let original_sheet = w.sheet.get_untracked();
+    let close = Callback::new(move |()| {
+        editing.set(None);
+        focus_transform_button(index);
+    });
+    Some(
+        view! {
+            <TransformDialog ctx=w.ctx column field date_field current samples lookup_entities
+                file_id sheet=w.sheet.get_untracked()
+                on_save=Callback::new(move |transform| {
+                    if w.fields.with_untracked(|f| f.get(index).and_then(Option::as_ref) == Some(&original_field))
+                        && w.transforms.with_untracked(|t| t.get(index).cloned().flatten() == original_change)
+                        && w.file.with_untracked(|f| f.as_ref().map(|f| f.id)) == Some(file_id)
+                        && w.sheet.get_untracked() == original_sheet
+                        && w.entity.with_untracked(|e| e.as_ref().is_some_and(|e| e.key == entity.key)) {
+                        w.set_transform(index, transform);
+                    }
+                    close.run(());
+                })
+                on_close=close />
+        }
+        .into_any(),
+    )
+}
+
+// Price-book creation reads the file directly. Its raw zone codes must agree
+// with the codes the import will actually use.
+fn raw_zone_column(
+    fields: &[Option<String>],
+    transforms: &[Option<ColumnTransform>],
+) -> Option<usize> {
+    let index = fields
+        .iter()
+        .position(|field| field.as_deref() == Some("zone"))?;
+    transforms
+        .get(index)
+        .is_none_or(Option::is_none)
+        .then_some(index)
+}
+
 #[component]
 fn MappingStep(w: Wizard) -> impl IntoView {
     let show_saved = RwSignal::new(false);
@@ -2049,6 +2283,8 @@ fn MappingStep(w: Wizard) -> impl IntoView {
     let overwrite = RwSignal::new(Option::<String>::None);
     let confirm_delete = RwSignal::new(Option::<Uuid>::None);
     let check = Memo::new(move |_| w.check());
+    // The file column whose "Change values" dialog is open.
+    let editing = RwSignal::new(Option::<usize>::None);
     let fixed_date = Signal::derive(move || {
         w.fixed.with(|pairs| {
             pairs
@@ -2077,9 +2313,8 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                 .and_then(|pair| pair.value.clone())
         });
         let zone_column = w.fields.with(|fields| {
-            fields
-                .iter()
-                .position(|field| field.as_deref() == Some("zone"))
+            w.transforms
+                .with(|transforms| raw_zone_column(fields, transforms))
                 .and_then(|index| preview.columns.get(index).cloned())
         });
         if fixed_zone.is_some() == zone_column.is_some() {
@@ -2254,6 +2489,7 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                         .collect();
                     let offered: Vec<String> = options.iter().map(|c| c.name.clone()).collect();
                     let key_column = entity.key_column.clone();
+                    let header_name = col.clone();
                     let dup = move || {
                         let f = w.fields.with(|f| f.get(i).cloned().flatten());
                         f.filter(|f| check.with(|c| c.as_ref().is_some_and(|c| c.duplicates.contains(f))))
@@ -2310,6 +2546,22 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                                 {move || dup().map(|f| view! {
                                     <span class="tc-label tc-text-error">{format!("The field {f} is chosen for more than one column.")}</span>
                                 })}
+                                <button type="button" class="tc-btn tc-btn-sm"
+                                    id=format!("admin-import-transform-{i}")
+                                    data-target=format!("admin-import-transform-{i}")
+                                    aria-haspopup="dialog"
+                                    title=move || w.fields.with(|f| f.get(i).cloned().flatten().is_none())
+                                        .then(|| crate::i18n::tr("imports.transform.needs_field", "Choose a field for this column first."))
+                                    disabled=move || w.fields.with(|f| f.get(i).cloned().flatten().is_none())
+                                    aria-label=move || format!(
+                                        "{} {}: {}",
+                                        crate::i18n::tr("imports.transform.change", "Change values of"),
+                                        header_name.clone(),
+                                        transform_summary(w, i),
+                                    )
+                                    on:click=move |_| editing.set(Some(i))>
+                                    {move || transform_summary(w, i)}
+                                </button>
                             </div>
                         </div>
                     }
@@ -2336,6 +2588,13 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                 </select>
             </label>
         </Show>
+        <p class="tc-label" data-target="admin-import-transform-help">
+            {crate::i18n::tr(
+                "imports.transform.column_help",
+                "Change values converts what a column holds while importing (for example NET30 to 30, 31/12/2026 to a date, or another system's id to our code). Ignoring a column removes its changes.",
+            )}
+        </p>
+        {move || editing.get().and_then(|index| transform_dialog(w, index, editing))}
         {move || w.entity.get().map(|entity| view! { <FixedValues w entity /> })}
         {move || w.preview.get().map(|preview| {
             let headers = preview.columns;
@@ -2433,6 +2692,14 @@ fn CheckStep(w: Wizard) -> impl IntoView {
         <Show when=move || w.check_outdated()>
             <p role="status" style="color: var(--warning, var(--error));" data-target="admin-import-outdated">
                 "The import settings changed after this check. Run the check again."
+            </p>
+        </Show>
+        <Show when=move || w.transforms.with(|t| t.iter().any(Option::is_some))>
+            <p class="tc-label" data-target="admin-import-transform-errors-help">
+                {crate::i18n::tr(
+                    "imports.transform.errors_help",
+                    "A problem with changed values names the column of your file and the value it could not change.",
+                )}
             </p>
         </Show>
         {move || w.dry.with(|r| r.job.clone()).map(|job| view! {
@@ -2927,7 +3194,9 @@ pub fn ImportsSection() -> impl IntoView {
 #[cfg(test)]
 mod tests {
     use chrono::DateTime;
-    use tradocraft_api_client::imports::{ColumnKind, ImportColumn};
+    use tradocraft_api_client::imports::{
+        ColumnKind, ImportColumn, Lookup, Otherwise, Translate, TranslateEntry,
+    };
 
     use super::*;
 
@@ -3129,15 +3398,15 @@ mod tests {
     fn identity_header_sends_no_columns() {
         let h = header(&["code", "name"]);
         assert_eq!(
-            columns_to_send(&h, &[some("code"), some("name")], &[]),
+            columns_to_send(&h, &[some("code"), some("name")], &[], &[]),
             None
         );
         let pairs =
-            columns_to_send(&header(&["Klantnr", "x"]), &[some("code"), None], &[]).unwrap();
+            columns_to_send(&header(&["Klantnr", "x"]), &[some("code"), None], &[], &[]).unwrap();
         assert_eq!(pairs.len(), 1);
         assert_eq!(pairs[0].column.as_deref(), Some("Klantnr"));
         // Ignoring a column is not the identity either.
-        assert!(columns_to_send(&h, &[some("code"), None], &[]).is_some());
+        assert!(columns_to_send(&h, &[some("code"), None], &[], &[]).is_some());
     }
 
     #[test]
@@ -3378,11 +3647,7 @@ mod tests {
     }
 
     fn value(value: &str, field: &str) -> ColumnPair {
-        ColumnPair {
-            column: None,
-            value: Some(value.into()),
-            field: field.into(),
-        }
+        ColumnPair::value(value, field)
     }
 
     #[test]
@@ -3395,7 +3660,7 @@ mod tests {
         assert_eq!(fixed, [value("Gent", "city")]);
         // A mapping of only fixed values and covered columns is still proposed.
         assert!(best_saved_mapping(&header(&["nr"]), std::slice::from_ref(&m)).is_some());
-        let sent = columns_to_send(&header(&["code"]), &[some("code")], &fixed).unwrap();
+        let sent = columns_to_send(&header(&["code"]), &[some("code")], &[], &fixed).unwrap();
         assert_eq!(
             sent,
             [ColumnPair::column("code", "code"), value("Gent", "city")]
@@ -3468,5 +3733,171 @@ mod tests {
         let sent = rules_to_send(&rules, &[some("name")], &[]);
         let c = check_mapping(&[some("name")], &[], &e, sent.match_on);
         assert_eq!(c.missing_keys, ["code"]);
+    }
+
+    // ---- changes to values (ADR 0119) ----
+
+    #[test]
+    fn price_books_only_use_untransformed_zone_codes() {
+        let fields = [some("code"), some("zone")];
+        assert_eq!(raw_zone_column(&fields, &[]), Some(1));
+        assert_eq!(raw_zone_column(&fields, &[Some(lookup_t()), None]), Some(1));
+        assert_eq!(raw_zone_column(&fields, &[None, Some(translate_t())]), None);
+    }
+
+    fn translate_t() -> ColumnTransform {
+        ColumnTransform::Translate(Translate {
+            values: vec![
+                TranslateEntry {
+                    from: "NET30".into(),
+                    to: "30".into(),
+                },
+                TranslateEntry {
+                    from: "".into(),
+                    to: "0".into(),
+                },
+            ],
+            otherwise: Otherwise::Error,
+        })
+    }
+
+    fn lookup_t() -> ColumnTransform {
+        ColumnTransform::Lookup(Lookup {
+            entity: "customers".into(),
+            source: "legacy".into(),
+        })
+    }
+
+    fn transformed_mapping() -> ImportMapping {
+        let mut m = mapping("with changes", &[]);
+        m.columns = vec![
+            ColumnTransform::pair(Some(&translate_t()), "Terms", "name"),
+            ColumnTransform::pair(
+                Some(&ColumnTransform::Date("DD/MM/YYYY[time]".into())),
+                "Since",
+                "city",
+            ),
+            ColumnTransform::pair(Some(&lookup_t()), "Owner", "code"),
+            ColumnPair::column("Plain", "gone_field"),
+        ];
+        m
+    }
+
+    #[test]
+    fn a_saved_mapping_brings_its_changes_and_sends_identical_pairs() {
+        let e = entity();
+        let m = transformed_mapping();
+        let h = header(&["Terms", "Since", "Owner", "Plain", "Other"]);
+        let fields = fields_from_mapping(&h, &e, &m);
+        let transforms = transforms_from_mapping(&h, &e, &m);
+        assert_eq!(
+            fields,
+            [some("name"), some("city"), some("code"), None, None]
+        );
+        assert_eq!(transforms.len(), h.len());
+        assert_eq!(transforms[0], Some(translate_t()));
+        assert_eq!(
+            transforms[1],
+            Some(ColumnTransform::Date("DD/MM/YYYY[time]".into()))
+        );
+        assert_eq!(transforms[2], Some(lookup_t()));
+        assert_eq!(&transforms[3..], [None, None]);
+        // Loaded and sent again: the pairs are the ones that were saved (a vanished field is gone).
+        let sent = columns_to_send(&h, &fields, &transforms, &[]).unwrap();
+        assert_eq!(sent, m.columns[..3]);
+        assert_eq!(column_pairs(&h, &fields, &transforms), m.columns[..3]);
+        // Through the first proposal as well.
+        let saved = [m.clone()];
+        let (f, from) = propose_mapping(&h, &e, &saved);
+        assert_eq!(from.as_deref(), Some("with changes"));
+        assert_eq!(f, fields);
+        assert_eq!(propose_transforms(&h, &e, &saved), transforms);
+        // Without a saved mapping nothing is changed.
+        assert_eq!(propose_transforms(&h, &e, &[]), vec![None; h.len()]);
+    }
+
+    #[test]
+    fn a_repeated_field_keeps_no_changes_on_the_ignored_column() {
+        let e = entity();
+        let mut m = mapping("twice", &[]);
+        m.columns = vec![
+            ColumnTransform::pair(Some(&translate_t()), "A", "name"),
+            ColumnTransform::pair(Some(&lookup_t()), "B", "name"),
+        ];
+        let h = header(&["A", "B"]);
+        assert_eq!(fields_from_mapping(&h, &e, &m), [some("name"), None]);
+        assert_eq!(
+            transforms_from_mapping(&h, &e, &m),
+            [Some(translate_t()), None]
+        );
+    }
+
+    #[test]
+    fn changes_make_the_pairs_not_the_identity() {
+        let h = header(&["code", "name"]);
+        let f = [some("code"), some("name")];
+        let t = [None, Some(translate_t())];
+        let pairs = columns_to_send(&h, &f, &t, &[]).unwrap();
+        assert_eq!(pairs.len(), 2);
+        assert_eq!(pairs[0], ColumnPair::column("code", "code"));
+        assert!(pairs[1].translate.is_some());
+        // Changes of an ignored column are not sent.
+        let pairs = column_pairs(&h, &[some("code"), None], &[None, Some(translate_t())]);
+        assert_eq!(pairs, [ColumnPair::column("code", "code")]);
+    }
+
+    #[test]
+    fn a_change_to_values_invalidates_a_check() {
+        let id = Uuid::nil();
+        let none = RowRules::default();
+        let plain = [ColumnPair::column("Terms", "name")];
+        let translated = [ColumnTransform::pair(Some(&translate_t()), "Terms", "name")];
+        let other = [ColumnTransform::pair(
+            Some(&ColumnTransform::Translate(Translate {
+                values: vec![TranslateEntry {
+                    from: "NET30".into(),
+                    to: "31".into(),
+                }],
+                otherwise: Otherwise::Keep,
+            })),
+            "Terms",
+            "name",
+        )];
+        let dated = [ColumnTransform::pair(
+            Some(&ColumnTransform::Date("DD/MM/YYYY".into())),
+            "Terms",
+            "name",
+        )];
+        let dated_time = [ColumnTransform::pair(
+            Some(&ColumnTransform::Date("DD/MM/YYYY[time]".into())),
+            "Terms",
+            "name",
+        )];
+        let looked = [ColumnTransform::pair(Some(&lookup_t()), "Terms", "name")];
+        let sig = |p: &[ColumnPair]| run_signature(id, "customers", None, Some(p), &none, false);
+        let all = [
+            sig(&plain),
+            sig(&translated),
+            sig(&other),
+            sig(&dated),
+            sig(&dated_time),
+            sig(&looked),
+        ];
+        for (i, a) in all.iter().enumerate() {
+            for (j, b) in all.iter().enumerate() {
+                assert_eq!(i == j, a == b, "{i} {j}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_change_stays_with_the_file_column_when_the_field_changes() {
+        let h = header(&["Terms"]);
+        let t = [Some(translate_t())];
+        let a = column_pairs(&h, &[some("name")], &t);
+        let b = column_pairs(&h, &[some("city")], &t);
+        assert_eq!(a[0].translate, b[0].translate);
+        assert_eq!(a[0].column, b[0].column);
+        assert_ne!(a[0].field, b[0].field);
     }
 }

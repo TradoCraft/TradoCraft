@@ -18,6 +18,7 @@ use uuid::Uuid;
 
 use crate::auth::CurrentUser;
 use crate::error::{AppError, AppResult};
+use crate::import::ImportEntity;
 
 /// The reserved field of the id a record had in the other system.
 pub const EXTERNAL_ID: &str = "external_id";
@@ -145,6 +146,56 @@ pub async fn load(
             ((source, external_id), KnownRef { id, record_id })
         })
         .collect())
+}
+
+/// The keys of the records of `entity` that the ids `ids` of `source` name in the other system,
+/// as `id -> key`, for a lookup in an import mapping (ADR 0119). An id without a reference, and
+/// one whose record is gone, is left out. Reads without locking: nothing is written. References
+/// of other companies are never visible.
+pub struct LookupResult {
+    pub values: HashMap<String, String>,
+    pub records: HashMap<String, Uuid>,
+}
+
+pub async fn resolve(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    entity: &ImportEntity,
+    source: &str,
+    ids: &[String],
+) -> AppResult<LookupResult> {
+    let rows: Vec<(String, Uuid)> = sqlx::query_as(
+        "SELECT external_id, record_id FROM core.external_refs
+         WHERE company_id = $1 AND entity = $2 AND source = $3 AND external_id = ANY($4)",
+    )
+    .bind(user.company_id)
+    .bind(&entity.describe().key)
+    .bind(source)
+    .bind(ids)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut record_ids: Vec<Uuid> = rows.iter().map(|(_, r)| *r).collect();
+    record_ids.sort();
+    record_ids.dedup();
+    let keys: HashMap<Uuid, String> = entity
+        .keys_of(conn, user, &record_ids)
+        .await?
+        .ok_or_else(|| {
+            AppError::Validation(format!(
+                "{} cannot be looked up by external id",
+                entity.describe().key
+            ))
+        })?
+        .into_iter()
+        .collect();
+    let values = rows
+        .iter()
+        .filter_map(|(id, record)| keys.get(record).map(|key| (id.clone(), key.clone())))
+        .collect();
+    Ok(LookupResult {
+        values,
+        records: rows.into_iter().collect(),
+    })
 }
 
 /// Stores the reference `key -> record_id` of `entity` and returns its id. `stale` is a stored

@@ -65,6 +65,9 @@ pub struct PreviewParams {
 /// The start of a file as the person will see it.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct ImportPreview {
+    /// Spreadsheet dates and date-times, as zero-based row:column positions in rows.
+    #[serde(default)]
+    pub date_cells: Vec<String>,
     pub format: String,
     pub sheets: Vec<String>,
     /// The sheet that was read; null for CSV.
@@ -146,6 +149,9 @@ pub struct MappingQuery {
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct MappingInput {
+    /// Set when the editor understands transforms and can intentionally remove them.
+    #[serde(default)]
+    pub supports_transforms: bool,
     pub entity: String,
     /// Saving under an existing name replaces that mapping.
     pub name: String,
@@ -359,7 +365,18 @@ fn select_job(with_errors: bool) -> String {
 /// A run the caller may see (see [`readable_entities`]); any other is not found.
 async fn visible_job(db: &PgPool, user: &CurrentUser, id: Uuid) -> AppResult<ImportJob> {
     let job = fetch_job(db, user.company_id, id).await?;
-    if readable_entities(user).contains(&job.entity) {
+    let readable = readable_entities(user);
+    let allowed: bool = sqlx::query_scalar(
+        "SELECT NOT EXISTS (SELECT 1 FROM jsonb_array_elements(j.columns) c
+         WHERE c->'lookup'->>'entity' IS NOT NULL AND NOT (c->'lookup'->>'entity' = ANY($2)))
+         FROM core.import_jobs j WHERE j.id = $1 AND j.company_id = $3",
+    )
+    .bind(id)
+    .bind(&readable)
+    .bind(user.company_id)
+    .fetch_one(db)
+    .await?;
+    if allowed && readable.contains(&job.entity) {
         Ok(job)
     } else {
         Err(AppError::NotFound("import job"))
@@ -382,17 +399,28 @@ async fn fetch_job(db: &PgPool, company_id: Uuid, id: Uuid) -> AppResult<ImportJ
 // Entities and files
 // ---------------------------------------------------------------------------------------------
 
+#[derive(Deserialize, IntoParams)]
+pub struct EntityQuery {
+    /// Only list readable external-reference targets for a lookup.
+    pub lookup: Option<bool>,
+}
+
 /// The entities the caller may import, with their columns.
-#[utoipa::path(get, path = "/imports/entities", tag = "imports", operation_id = "list_import_entities",
+#[utoipa::path(get, path = "/imports/entities", tag = "imports", operation_id = "list_import_entities", params(EntityQuery),
     responses((status = 200, body = Vec<ImportDescription>), (status = 403, body = ErrorBody)))]
 async fn list_entities(
+    Query(q): Query<EntityQuery>,
     State(state): State<AppState>,
     user: CurrentUser,
 ) -> AppResult<Json<Vec<ImportDescription>>> {
     admin(&user)?;
     let mut out = Vec::new();
     for entity in registry::entities() {
-        if user.can(entity.write_permission()) {
+        if q.lookup.unwrap_or_default() {
+            if entity.external_refs() && user.can(entity.read_permission()) {
+                out.push(entity.describe().clone());
+            }
+        } else if user.can(entity.write_permission()) {
             out.push(entity.describe_for(&state.db, &user).await?);
         }
     }
@@ -515,7 +543,17 @@ async fn preview_file(
         Format::Csv => None,
         _ => asked.or_else(|| raw.sheets.first().cloned()),
     };
+    let mut date_cells = Vec::new();
+    for (row, r) in raw.rows.iter().take(PREVIEW_ROWS).enumerate() {
+        for (col, cell) in r.cells.iter().enumerate() {
+            use tradocraft_core::import::CellValue;
+            if matches!(cell, CellValue::Date(_) | CellValue::DateTime(_)) {
+                date_cells.push(format!("{row}:{col}"));
+            }
+        }
+    }
     Ok(Json(ImportPreview {
+        date_cells,
         format: format.extension().to_string(),
         sheets: raw.sheets,
         sheet,
@@ -776,6 +814,9 @@ pub(crate) async fn store_mapping(
                            match_on = COALESCE($9, CASE WHEN $10 THEN core.import_mappings.match_on
                                                         ELSE 'key' END),
                            updated_at = now()
+             WHERE $11 OR NOT EXISTS (
+                 SELECT 1 FROM jsonb_array_elements(core.import_mappings.columns) c
+                 WHERE c ?| ARRAY['translate','date_format','lookup'])
              RETURNING id, entity, name, columns, filters, on_duplicate, created_at, updated_at,
                        match_on,
                        (xmax = 0) AS inserted",
@@ -790,8 +831,14 @@ pub(crate) async fn store_mapping(
         .bind(input.on_duplicate.map(OnDuplicate::as_str))
         .bind(input.match_on.map(MatchOn::as_str))
         .bind(maps_external_id)
-        .fetch_one(&mut *conn)
-        .await?;
+        .bind(input.supports_transforms || !mapping::to_transforms(&columns).is_empty())
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or_else(|| {
+            AppError::Conflict(
+                "upgrade your editor before replacing a mapping with transforms".into(),
+            )
+        })?;
         (row.mapping, row.inserted)
     };
     audit::record(
@@ -911,7 +958,17 @@ async fn create_job(
         .bind(&file.filename)
         .bind(&file.format)
         .bind(&sheet)
-        .bind(columns.as_ref().map(sqlx::types::Json))
+        .bind(columns.as_ref().map(|pairs| {
+            // A legacy worker must fail decoding before it can apply raw cells.
+            let mut stored = serde_json::json!(pairs);
+            if !mapping::to_transforms(pairs).is_empty() {
+                stored
+                    .as_array_mut()
+                    .expect("column list")
+                    .insert(0, serde_json::json!("transforms-v1"));
+            }
+            stored
+        }))
         .bind(input.dry_run)
         .bind(inline)
         .bind(user.user_id)
@@ -975,6 +1032,8 @@ async fn list_jobs(
     let items = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "{} WHERE j.company_id = $1 AND ($2::text IS NULL OR j.status = $2)
            AND j.entity = ANY($5)
+           AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(j.columns) c
+             WHERE c->'lookup'->>'entity' IS NOT NULL AND NOT (c->'lookup'->>'entity' = ANY($5)))
          ORDER BY j.created_at DESC, j.id DESC LIMIT $3 OFFSET $4",
         select_job(false)
     )))
@@ -987,7 +1046,9 @@ async fn list_jobs(
     .await?;
     let total = sqlx::query_scalar(
         "SELECT count(*) FROM core.import_jobs
-         WHERE company_id = $1 AND ($2::text IS NULL OR status = $2) AND entity = ANY($3)",
+         WHERE company_id = $1 AND ($2::text IS NULL OR status = $2) AND entity = ANY($3)
+           AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(columns) c
+             WHERE c->'lookup'->>'entity' IS NOT NULL AND NOT (c->'lookup'->>'entity' = ANY($3)))",
     )
     .bind(user.company_id)
     .bind(status)

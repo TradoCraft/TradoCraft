@@ -16,6 +16,7 @@ class ImportPreview {
     required this.rowCount,
     required this.rows,
     required this.sheets,
+    this.dateCells,
     this.sheet,
   });
   
@@ -23,6 +24,10 @@ class ImportPreview {
   
   /// The header cells as written.
   final List<String> columns;
+
+  /// Spreadsheet dates and date-times, as zero-based row:column positions in rows.
+  @JsonKey(includeIfNull: false,name: 'date_cells')
+  final List<String>? dateCells;
   final String format;
 
   /// The row of the header in the file.
