@@ -7,6 +7,7 @@ use tradocraft_api_client::custom_fields::CustomFieldEntity;
 use uuid::Uuid;
 
 use crate::components::custom_fields_section::CustomFieldsSection;
+use crate::i18n::tr;
 
 use crate::api::{
     ApiClient, ConnectionMode, CreateCustomerRequest, Customer, ListCustomersParams,
@@ -40,6 +41,17 @@ struct CustomerTab {
     postal_code: String,
     city: String,
     country_code: String,
+    website: String,
+    mobile: String,
+    fax: String,
+    /// On when the delivery address is the main address: the four delivery fields are empty.
+    delivery_same: bool,
+    delivery_street: String,
+    delivery_postal_code: String,
+    delivery_city: String,
+    delivery_country_code: String,
+    blocked: bool,
+    blocked_reason: String,
     language: String,
     active: bool,
     price_zone_id: String,
@@ -71,6 +83,16 @@ impl CustomerTab {
             postal_code: String::new(),
             city: String::new(),
             country_code: "BE".to_string(),
+            website: String::new(),
+            mobile: String::new(),
+            fax: String::new(),
+            delivery_same: true,
+            delivery_street: String::new(),
+            delivery_postal_code: String::new(),
+            delivery_city: String::new(),
+            delivery_country_code: String::new(),
+            blocked: false,
+            blocked_reason: String::new(),
             language: "nl".to_string(),
             active: true,
             price_zone_id: default_zone_id.to_string(),
@@ -107,6 +129,21 @@ impl CustomerTab {
             postal_code: c.postal_code.clone(),
             city: c.city.clone(),
             country_code: c.country_code.clone(),
+            website: c.website.clone(),
+            mobile: c.mobile.clone(),
+            fax: c.fax.clone(),
+            delivery_same: c.delivery_street.trim().is_empty()
+                && c.delivery_postal_code.trim().is_empty()
+                && c.delivery_city.trim().is_empty()
+                && c.delivery_country_code
+                    .as_deref()
+                    .is_none_or(|v| v.trim().is_empty()),
+            delivery_street: c.delivery_street.clone(),
+            delivery_postal_code: c.delivery_postal_code.clone(),
+            delivery_city: c.delivery_city.clone(),
+            delivery_country_code: c.delivery_country_code.clone().unwrap_or_default(),
+            blocked: c.blocked,
+            blocked_reason: c.blocked_reason.clone(),
             language: c.language.clone(),
             active: c.active,
             price_zone_id: c
@@ -144,7 +181,103 @@ impl CustomerTab {
         self.notice = notice;
     }
 
+    /// Errors of the new fields, mirroring the server: `(field target, i18n key, English text)`.
+    fn field_errors(&self) -> Vec<(&'static str, &'static str, &'static str)> {
+        let mut errors = Vec::new();
+        let too_long = |v: &str, max: usize| v.trim().chars().count() > max;
+        if too_long(&self.website, 200) {
+            errors.push((
+                "customer-form-website",
+                "customers.err.website_long",
+                "Website is at most 200 characters.",
+            ));
+        }
+        if too_long(&self.mobile, 50) {
+            errors.push((
+                "customer-form-mobile",
+                "customers.err.mobile_long",
+                "Mobile is at most 50 characters.",
+            ));
+        }
+        if too_long(&self.fax, 50) {
+            errors.push((
+                "customer-form-fax",
+                "customers.err.fax_long",
+                "Fax is at most 50 characters.",
+            ));
+        }
+        if self.blocked && too_long(&self.blocked_reason, 500) {
+            errors.push((
+                "customer-form-blocked-reason",
+                "customers.err.reason_long",
+                "The reason is at most 500 characters.",
+            ));
+        }
+        if !self.delivery_same {
+            if too_long(&self.delivery_street, 200) {
+                errors.push((
+                    "customer-form-delivery-street",
+                    "customers.err.delivery_street_long",
+                    "Street is at most 200 characters.",
+                ));
+            }
+            if too_long(&self.delivery_postal_code, 30) {
+                errors.push((
+                    "customer-form-delivery-postal-code",
+                    "customers.err.delivery_postal_long",
+                    "Postal code is at most 30 characters.",
+                ));
+            }
+            if too_long(&self.delivery_city, 100) {
+                errors.push((
+                    "customer-form-delivery-city",
+                    "customers.err.delivery_city_long",
+                    "City is at most 100 characters.",
+                ));
+            }
+            let country = self.delivery_country_code.trim();
+            let any_line = !self.delivery_street.trim().is_empty()
+                || !self.delivery_postal_code.trim().is_empty()
+                || !self.delivery_city.trim().is_empty();
+            if any_line && country.is_empty() {
+                errors.push((
+                    "customer-form-delivery-country-code",
+                    "customers.err.delivery_country_required",
+                    "A delivery country is required when a delivery address is given.",
+                ));
+            } else if !country.is_empty()
+                && (country.len() != 2 || !country.bytes().all(|b| b.is_ascii_alphabetic()))
+            {
+                errors.push((
+                    "customer-form-delivery-country-code",
+                    "customers.err.delivery_country_code",
+                    "Delivery country must be a 2-letter ISO code (e.g. BE).",
+                ));
+            }
+        }
+        errors
+    }
+
+    fn field_error(&self, target: &str) -> Option<(&'static str, &'static str)> {
+        self.field_errors()
+            .into_iter()
+            .find(|(t, _, _)| *t == target)
+            .map(|(_, key, english)| (key, english))
+    }
+
+    /// A delivery value as sent: empty when the delivery address is the main address.
+    fn delivery_line(&self, value: &str) -> String {
+        if self.delivery_same {
+            String::new()
+        } else {
+            value.trim().to_string()
+        }
+    }
+
     fn to_request(&self) -> Result<CreateCustomerRequest, String> {
+        if let Some((key, english)) = self.field_errors().first().map(|(_, k, e)| (*k, *e)) {
+            return Err(crate::i18n::tr(key, english));
+        }
         let code = self.code.trim();
         let name = self.name.trim();
         if code.is_empty() || name.is_empty() {
@@ -176,6 +309,24 @@ impl CustomerTab {
             discount_percent: parse_decimal("Discount %", &self.discount_percent, Decimal::ZERO)?,
             payment_terms_days: parse_i32("Payment terms (days)", &self.payment_terms_days, 30)?,
             expected_version: self.version,
+            // Always sent: an omitted field would keep the stored value, so "same as the main
+            // address" and "not blocked" must say so with empty values.
+            delivery_street: Some(self.delivery_line(&self.delivery_street)),
+            delivery_postal_code: Some(self.delivery_line(&self.delivery_postal_code)),
+            delivery_city: Some(self.delivery_line(&self.delivery_city)),
+            delivery_country_code: Some(
+                self.delivery_line(&self.delivery_country_code)
+                    .to_ascii_uppercase(),
+            ),
+            blocked: Some(self.blocked),
+            blocked_reason: Some(if self.blocked {
+                self.blocked_reason.trim().to_string()
+            } else {
+                String::new()
+            }),
+            website: Some(self.website.trim().to_string()),
+            mobile: Some(self.mobile.trim().to_string()),
+            fax: Some(self.fax.trim().to_string()),
         })
     }
 }
@@ -242,6 +393,7 @@ pub fn CustomersPage() -> impl IntoView {
 
     let search = RwSignal::new(String::new());
     let active_filter = RwSignal::new("all".to_string());
+    let blocked_filter = RwSignal::new("all".to_string());
     let group_by = RwSignal::new("none".to_string());
     let country_filter = RwSignal::new(String::new());
     let groups = RwSignal::new(Vec::<tradocraft_api_client::GroupCount>::new());
@@ -302,6 +454,7 @@ pub fn CustomersPage() -> impl IntoView {
         let active_session = ctx.session.get();
         let q = search.get();
         let af = active_filter.get();
+        let bf = blocked_filter.get();
 
         // Invalidate any in-flight list request whenever session or filters re-run.
         fetch_generation.update_value(|g| *g += 1);
@@ -321,10 +474,16 @@ pub fn CustomersPage() -> impl IntoView {
             "inactive" => Some(false),
             _ => None,
         };
+        let blocked = match bf.as_str() {
+            "blocked" => Some(true),
+            "not_blocked" => Some(false),
+            _ => None,
+        };
         let cc = country_filter.get();
         let params = ListCustomersParams {
             q: (!q.trim().is_empty()).then_some(q.clone()),
             active,
+            blocked,
             country_code: (!cc.trim().is_empty()).then_some(cc.clone()),
             limit: Some(50),
             offset: Some(0),
@@ -342,6 +501,7 @@ pub fn CustomersPage() -> impl IntoView {
                 group_by: gb,
                 q: (!q.trim().is_empty()).then_some(q),
                 active,
+                blocked,
                 country_code: (!cc.trim().is_empty()).then_some(cc),
             };
             crate::components::async_ops::spawn_api(
@@ -550,6 +710,17 @@ pub fn CustomersPage() -> impl IntoView {
                                 <option value="inactive">"Inactive only"</option>
                             </select>
                             <select
+                                data-target="customers-blocked-filter"
+                                class="tc-select"
+                                aria-label=move || tr("customers.blocked_filter", "Blocked")
+                                prop:value=move || blocked_filter.get()
+                                on:change=move |ev| blocked_filter.set(event_target_value(&ev))
+                            >
+                                <option value="all">{move || tr("customers.blocked_all", "Blocked or not")}</option>
+                                <option value="blocked">{move || tr("customers.blocked_only", "Blocked only")}</option>
+                                <option value="not_blocked">{move || tr("customers.not_blocked_only", "Not blocked only")}</option>
+                            </select>
+                            <select
                                 data-target="customers-group-by"
                                 class="tc-select"
                                 prop:value=move || group_by.get()
@@ -565,6 +736,7 @@ pub fn CustomersPage() -> impl IntoView {
                                 <option value="country_code">"Group by country"</option>
                                 <option value="language">"Group by language"</option>
                                 <option value="vat_regime">"Group by VAT regime"</option>
+                                <option value="blocked">{move || tr("customers.group_blocked", "Group by blocked")}</option>
                             </select>
                             {move || (!country_filter.get().is_empty()).then(|| view! {
                                 <button type="button" class="tc-btn tc-btn-sm" data-target="customers-clear-country"
@@ -633,7 +805,7 @@ pub fn CustomersPage() -> impl IntoView {
                                     >
                                         <For
                                             each=move || items.get()
-                                            key=|c| (c.id, c.version, c.code.clone(), c.name.clone(), c.active)
+                                            key=|c| (c.id, c.version, c.code.clone(), c.name.clone(), c.active, c.blocked)
                                             children=move |customer| {
                                                 let open_customer = customer.clone();
                                                 let open_customer_btn = customer.clone();
@@ -678,6 +850,7 @@ pub fn CustomersPage() -> impl IntoView {
                                                             } else {
                                                                 view! { <span class="tc-badge">"Inactive"</span> }.into_any()
                                                             }}
+                                                            {blocked_badge(customer.blocked, &customer.blocked_reason)}
                                                         </td>
                                                     </tr>
                                                 }
@@ -700,6 +873,10 @@ pub fn CustomersPage() -> impl IntoView {
                         let tab_id_for_zones = StoredValue::new(current_tab_id.clone());
                         let tab_id_for_zone_input = current_tab_id.clone();
                         let tab_id_for_active = current_tab_id.clone();
+                        let tab_id_for_delivery = current_tab_id.clone();
+                        let tab_id_for_blocked = current_tab_id.clone();
+                        let tab_id_for_delivery_fields = current_tab_id.clone();
+                        let tab_id_for_blocked_fields = current_tab_id.clone();
                         let tab_id_for_custom_fields = current_tab_id.clone();
 
                         let on_submit = move |ev: SubmitEvent| {
@@ -837,6 +1014,11 @@ pub fn CustomersPage() -> impl IntoView {
 
                                 <div class="tc-page-header tc-mb-0">
                                     <div>
+                                        {
+                                            let tid = tab_id_for_blocked.clone();
+                                            move || read_customer_tab(&open_tabs, &tid, |t| (t.blocked, t.blocked_reason.clone()))
+                                                .and_then(|(b, r)| blocked_badge(b, &r))
+                                        }
                                         <h2 class="tc-page-title tc-fs-16">
                                             {
                                                 let tab_id_title = tab_id_for_header.clone();
@@ -933,6 +1115,9 @@ pub fn CustomersPage() -> impl IntoView {
 
                                         {customer_text_field(&open_tabs, &current_tab_id, "Email", "customer-form-email", "orders@example.com", false, |t| t.email.clone(), |t, v| t.email = v)}
                                         {customer_text_field(&open_tabs, &current_tab_id, "Phone", "customer-form-phone", "+32 3 555 01 00", false, |t| t.phone.clone(), |t, v| t.phone = v)}
+                                        {customer_text_field(&open_tabs, &current_tab_id, &tr("customers.mobile", "Mobile"), "customer-form-mobile", "+32 470 00 00 00", false, |t| t.mobile.clone(), |t, v| t.mobile = v)}
+                                        {customer_text_field(&open_tabs, &current_tab_id, &tr("customers.fax", "Fax"), "customer-form-fax", "+32 3 555 01 01", false, |t| t.fax.clone(), |t, v| t.fax = v)}
+                                        {customer_text_field(&open_tabs, &current_tab_id, &tr("customers.website", "Website"), "customer-form-website", "www.example.com", false, |t| t.website.clone(), |t, v| t.website = v)}
                                         {customer_text_field(&open_tabs, &current_tab_id, "Street", "customer-form-street", "Meir 10", true, |t| t.street.clone(), |t, v| t.street = v)}
                                         {customer_text_field(&open_tabs, &current_tab_id, "Postal code", "customer-form-postal-code", "2000", false, |t| t.postal_code.clone(), |t, v| t.postal_code = v)}
                                         {customer_text_field(&open_tabs, &current_tab_id, "City", "customer-form-city", "Antwerpen", false, |t| t.city.clone(), |t, v| t.city = v)}
@@ -1007,6 +1192,84 @@ pub fn CustomersPage() -> impl IntoView {
                                         </div>
                                     </div>
 
+                                    <fieldset class="tc-stack-md" style="border: none; padding: 0; margin: 0; min-width: 0;" data-target="customer-form-delivery">
+                                        <legend class="tc-label">{tr("customers.delivery_address", "Delivery address")}</legend>
+                                        <label class="tc-checkbox-row" for="customer-form-delivery-same">
+                                            <input
+                                                id="customer-form-delivery-same"
+                                                data-target="customer-form-delivery-same"
+                                                type="checkbox"
+                                                prop:checked={
+                                                    let tid = tab_id_for_delivery.clone();
+                                                    move || read_customer_tab(&open_tabs, &tid, |t| t.delivery_same).unwrap_or(true)
+                                                }
+                                                on:change={
+                                                    let tid = tab_id_for_delivery.clone();
+                                                    move |ev| {
+                                                        let checked = event_target_checked(&ev);
+                                                        update_customer_tab(&open_tabs, &tid, |t| {
+                                                            t.delivery_same = checked;
+                                                            if !checked && t.delivery_country_code.trim().is_empty() {
+                                                                t.delivery_country_code = t.country_code.trim().to_ascii_uppercase();
+                                                            }
+                                                            t.mark_dirty();
+                                                        });
+                                                    }
+                                                }
+                                            />
+                                            <span>{tr("customers.delivery_same", "Same as the main address")}</span>
+                                        </label>
+                                        <Show when={
+                                            let tid = tab_id_for_delivery.clone();
+                                            move || !read_customer_tab(&open_tabs, &tid, |t| t.delivery_same).unwrap_or(true)
+                                        }>
+                                            <div class="tc-form-grid">
+                                                {customer_text_field(&open_tabs, &tab_id_for_delivery_fields, &tr("customers.street", "Street"), "customer-form-delivery-street", "Industrielaan 5", true, |t| t.delivery_street.clone(), |t, v| t.delivery_street = v)}
+                                                {customer_text_field(&open_tabs, &tab_id_for_delivery_fields, &tr("customers.postal_code", "Postal code"), "customer-form-delivery-postal-code", "9000", false, |t| t.delivery_postal_code.clone(), |t, v| t.delivery_postal_code = v)}
+                                                {customer_text_field(&open_tabs, &tab_id_for_delivery_fields, &tr("customers.city", "City"), "customer-form-delivery-city", "Gent", false, |t| t.delivery_city.clone(), |t, v| t.delivery_city = v)}
+                                                {customer_text_field(&open_tabs, &tab_id_for_delivery_fields, &tr("customers.country", "Country"), "customer-form-delivery-country-code", "BE", false, |t| t.delivery_country_code.clone(), |t, v| t.delivery_country_code = v)}
+                                            </div>
+                                        </Show>
+                                    </fieldset>
+
+                                    <div class="tc-stack-md">
+                                        <label class="tc-checkbox-row" for="customer-form-blocked">
+                                            <input
+                                                id="customer-form-blocked"
+                                                data-target="customer-form-blocked"
+                                                type="checkbox"
+                                                aria-describedby="customer-form-blocked-help"
+                                                prop:checked={
+                                                    let tid = tab_id_for_blocked.clone();
+                                                    move || read_customer_tab(&open_tabs, &tid, |t| t.blocked).unwrap_or(false)
+                                                }
+                                                on:change={
+                                                    let tid = tab_id_for_blocked.clone();
+                                                    move |ev| {
+                                                        let checked = event_target_checked(&ev);
+                                                        update_customer_tab(&open_tabs, &tid, |t| {
+                                                            t.blocked = checked;
+                                                            t.mark_dirty();
+                                                        });
+                                                    }
+                                                }
+                                            />
+                                            <span>{tr("customers.blocked", "Blocked")}</span>
+                                        </label>
+                                        <p class="tc-muted tc-m-0" id="customer-form-blocked-help" data-target="customer-form-blocked-help">
+                                            {tr(
+                                                "customers.blocked_help",
+                                                "No new quotations or orders. Existing documents stay available.",
+                                            )}
+                                        </p>
+                                        <Show when={
+                                            let tid = tab_id_for_blocked.clone();
+                                            move || read_customer_tab(&open_tabs, &tid, |t| t.blocked).unwrap_or(false)
+                                        }>
+                                            {customer_text_field(&open_tabs, &tab_id_for_blocked_fields, &tr("customers.blocked_reason", "Reason for blocking"), "customer-form-blocked-reason", "Unpaid invoices", true, |t| t.blocked_reason.clone(), |t, v| t.blocked_reason = v)}
+                                        </Show>
+                                    </div>
+
                                     <label class="tc-checkbox-row" for="customer-form-active">
                                         <input
                                             id="customer-form-active"
@@ -1071,6 +1334,22 @@ pub fn CustomersPage() -> impl IntoView {
     }
 }
 
+/// The "Blocked" badge, with the reason as its tooltip; nothing for a customer that is not blocked.
+fn blocked_badge(blocked: bool, reason: &str) -> Option<impl IntoView + use<>> {
+    blocked.then(|| {
+        let title = reason.trim().to_string();
+        view! {
+            <span
+                class="tc-badge tc-badge-error"
+                data-target="customer-blocked-badge"
+                title=title
+            >
+                {tr("customers.blocked", "Blocked")}
+            </span>
+        }
+    })
+}
+
 #[allow(clippy::too_many_arguments)]
 fn customer_select_field(
     tabs: &RwSignal<Vec<CustomerTab>>,
@@ -1112,7 +1391,7 @@ fn customer_select_field(
 fn customer_text_field(
     tabs: &RwSignal<Vec<CustomerTab>>,
     tab_id: &str,
-    label: &'static str,
+    label: &str,
     target: &'static str,
     placeholder: &'static str,
     span_two: bool,
@@ -1122,6 +1401,10 @@ fn customer_text_field(
     let tabs = *tabs;
     let tid_read = tab_id.to_string();
     let tid_write = tab_id.to_string();
+    let tid_invalid = tab_id.to_string();
+    let tid_describe = tab_id.to_string();
+    let tid_error = tab_id.to_string();
+    let label = label.to_string();
     let field_class = if span_two {
         "tc-field tc-form-span-2"
     } else {
@@ -1136,6 +1419,16 @@ fn customer_text_field(
                 class="tc-input"
                 type="text"
                 placeholder=placeholder
+                aria-invalid=move || {
+                    read_customer_tab(&tabs, &tid_invalid, |t| t.field_error(target).is_some())
+                        .unwrap_or(false)
+                        .to_string()
+                }
+                aria-describedby=move || {
+                    read_customer_tab(&tabs, &tid_describe, |t| t.field_error(target).is_some())
+                        .unwrap_or(false)
+                        .then(|| format!("{target}-error"))
+                }
                 prop:value=move || read_customer_tab(&tabs, &tid_read, get).unwrap_or_default()
                 on:input=move |ev| {
                     let val = event_target_value(&ev);
@@ -1145,6 +1438,171 @@ fn customer_text_field(
                     });
                 }
             />
+            {move || {
+                read_customer_tab(&tabs, &tid_error, |t| t.field_error(target))
+                    .flatten()
+                    .map(|(key, english)| view! {
+                        <p class="tc-field-error" id=format!("{target}-error") data-target=format!("{target}-error")>
+                            {crate::i18n::tr(key, english)}
+                        </p>
+                    })
+            }}
         </div>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn customer(extra: serde_json::Value) -> Customer {
+        let mut base = serde_json::json!({
+            "id": "00000000-0000-7000-8000-000000000001",
+            "version": 3,
+            "code": "C0001",
+            "name": "Acme",
+            "vat_regime": "domestic",
+            "street": "Meir 10",
+            "postal_code": "2000",
+            "city": "Antwerpen",
+            "country_code": "BE",
+            "language": "nl",
+            "active": true,
+            "price_zone_id": "00000000-0000-7000-8000-000000000201",
+            "discount_percent": "0",
+            "payment_terms_days": 30
+        });
+        if let (Some(b), Some(e)) = (base.as_object_mut(), extra.as_object()) {
+            b.extend(e.clone());
+        }
+        serde_json::from_value(base).expect("customer json")
+    }
+
+    fn tab(c: &Customer) -> CustomerTab {
+        CustomerTab::from_customer(c, false, "00000000-0000-7000-8000-000000000201", 1)
+    }
+
+    #[test]
+    fn a_new_draft_sends_the_new_fields_empty() {
+        let draft = CustomerTab::new_draft("00000000-0000-7000-8000-000000000201", 1);
+        assert!(draft.delivery_same);
+        let mut draft = draft;
+        draft.code = "C9".into();
+        draft.name = "New".into();
+        let req = draft.to_request().expect("valid");
+        assert_eq!(req.delivery_street.as_deref(), Some(""));
+        assert_eq!(req.delivery_country_code.as_deref(), Some(""));
+        assert_eq!(req.blocked, Some(false));
+        assert_eq!(req.blocked_reason.as_deref(), Some(""));
+        assert_eq!(req.website.as_deref(), Some(""));
+        assert_eq!(req.mobile.as_deref(), Some(""));
+        assert_eq!(req.fax.as_deref(), Some(""));
+    }
+
+    #[test]
+    fn an_untouched_save_sends_the_stored_values() {
+        let c = customer(serde_json::json!({
+            "delivery_street": "Industrielaan 5",
+            "delivery_postal_code": "9000",
+            "delivery_city": "Gent",
+            "delivery_country_code": "BE",
+            "blocked": true,
+            "blocked_reason": "Unpaid invoices",
+            "website": "www.example.com",
+            "mobile": "+32 470 00 00 00",
+            "fax": "+32 3 555 01 01"
+        }));
+        let t = tab(&c);
+        assert!(!t.delivery_same);
+        let req = t.to_request().expect("valid");
+        assert_eq!(req.delivery_street.as_deref(), Some("Industrielaan 5"));
+        assert_eq!(req.delivery_postal_code.as_deref(), Some("9000"));
+        assert_eq!(req.delivery_city.as_deref(), Some("Gent"));
+        assert_eq!(req.delivery_country_code.as_deref(), Some("BE"));
+        assert_eq!(req.blocked, Some(true));
+        assert_eq!(req.blocked_reason.as_deref(), Some("Unpaid invoices"));
+        assert_eq!(req.website.as_deref(), Some("www.example.com"));
+        assert_eq!(req.mobile.as_deref(), Some("+32 470 00 00 00"));
+        assert_eq!(req.fax.as_deref(), Some("+32 3 555 01 01"));
+    }
+
+    #[test]
+    fn a_customer_without_a_delivery_address_is_the_same_as_main() {
+        let t = tab(&customer(serde_json::json!({})));
+        assert!(t.delivery_same);
+        assert!(t.field_errors().is_empty());
+    }
+
+    #[test]
+    fn same_as_main_clears_the_delivery_address_on_save() {
+        let c = customer(serde_json::json!({
+            "delivery_street": "Industrielaan 5",
+            "delivery_city": "Gent",
+            "delivery_country_code": "BE"
+        }));
+        let mut t = tab(&c);
+        t.delivery_same = true;
+        let req = t.to_request().expect("valid");
+        assert_eq!(req.delivery_street.as_deref(), Some(""));
+        assert_eq!(req.delivery_postal_code.as_deref(), Some(""));
+        assert_eq!(req.delivery_city.as_deref(), Some(""));
+        assert_eq!(req.delivery_country_code.as_deref(), Some(""));
+    }
+
+    #[test]
+    fn a_delivery_line_needs_a_country() {
+        let mut t = tab(&customer(serde_json::json!({})));
+        t.delivery_same = false;
+        t.delivery_city = "Gent".into();
+        let errors = t.field_errors();
+        assert_eq!(errors.len(), 1);
+        assert_eq!(errors[0].0, "customer-form-delivery-country-code");
+        assert!(t.to_request().is_err());
+        t.delivery_country_code = "be".into();
+        assert!(t.field_errors().is_empty());
+        let req = t.to_request().expect("valid");
+        assert_eq!(req.delivery_country_code.as_deref(), Some("BE"));
+        t.delivery_country_code = "12".into();
+        assert_eq!(t.field_errors().len(), 1);
+        t.delivery_country_code = "BEL".into();
+        assert_eq!(t.field_errors().len(), 1);
+    }
+
+    #[test]
+    fn an_empty_delivery_group_needs_no_country() {
+        let mut t = tab(&customer(serde_json::json!({})));
+        t.delivery_same = false;
+        assert!(t.field_errors().is_empty());
+    }
+
+    #[test]
+    fn lengths_are_checked_like_the_server() {
+        let mut t = tab(&customer(serde_json::json!({})));
+        t.website = "w".repeat(201);
+        t.mobile = "m".repeat(51);
+        t.fax = "f".repeat(51);
+        t.blocked = true;
+        t.blocked_reason = "r".repeat(501);
+        t.delivery_same = false;
+        t.delivery_country_code = "BE".into();
+        t.delivery_street = "s".repeat(201);
+        t.delivery_postal_code = "p".repeat(31);
+        t.delivery_city = "c".repeat(101);
+        let targets: Vec<&str> = t.field_errors().iter().map(|e| e.0).collect();
+        assert_eq!(targets.len(), 7, "{targets:?}");
+        t.website = "w".repeat(200);
+        assert!(t.field_error("customer-form-website").is_none());
+    }
+
+    #[test]
+    fn a_reason_is_only_sent_while_blocked() {
+        let mut t = tab(&customer(serde_json::json!({
+            "blocked": true,
+            "blocked_reason": "Credit hold"
+        })));
+        t.blocked = false;
+        let req = t.to_request().expect("valid");
+        assert_eq!(req.blocked, Some(false));
+        assert_eq!(req.blocked_reason.as_deref(), Some(""));
     }
 }

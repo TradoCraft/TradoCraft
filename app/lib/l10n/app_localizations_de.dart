@@ -13363,4 +13363,41 @@ class AppLocalizationsDe extends AppLocalizations {
   String impCustomLoadFailed(String error) {
     return 'Die Zusatzfelder konnten nicht geladen werden und lassen sich daher nicht zuordnen: $error';
   }
+
+  @override
+  String get custMobile => 'Mobil';
+
+  @override
+  String get custFax => 'Fax';
+
+  @override
+  String get custWebsite => 'Website';
+
+  @override
+  String get custDeliveryAddress => 'Lieferadresse';
+
+  @override
+  String get custDeliverySame => 'Wie die Hauptadresse';
+
+  @override
+  String get custDeliveryCountryRequired =>
+      'Ein Lieferland ist erforderlich, wenn eine Lieferadresse angegeben ist.';
+
+  @override
+  String get custBlocked => 'Gesperrt';
+
+  @override
+  String get custNotBlocked => 'Nicht gesperrt';
+
+  @override
+  String get custBlockedReason => 'Grund der Sperre';
+
+  @override
+  String get custBlockedHelp =>
+      'Keine neuen Angebote oder Aufträge. Bestehende Dokumente bleiben verfügbar.';
+
+  @override
+  String custMaxChars(int max) {
+    return 'Höchstens $max Zeichen';
+  }
 }

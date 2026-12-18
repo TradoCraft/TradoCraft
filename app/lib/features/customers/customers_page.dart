@@ -40,8 +40,19 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
             ('false', context.l10n.inactive),
           ],
         ),
+        FilterDef(
+          key: 'blocked',
+          label: context.l10n.custBlocked,
+          options: [
+            ('true', context.l10n.custBlocked),
+            ('false', context.l10n.custNotBlocked),
+          ],
+        ),
       ],
-      groupDefs: [GroupDef('active', context.l10n.status)],
+      groupDefs: [
+        GroupDef('active', context.l10n.status),
+        GroupDef('blocked', context.l10n.custBlocked),
+      ],
       loadGroups: repo.groups,
       resizableColumns: true,
       columnMenu: true,
@@ -66,6 +77,14 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
           sortKey: 'vat_number',
         ),
         EntityColumn(context.l10n.zone, (c) => c.priceZoneCode ?? '—'),
+        EntityColumn(
+          context.l10n.status,
+          (c) => c.blocked == true ? context.l10n.custBlocked : '',
+          id: 'blocked',
+          cell: (context, c) => c.blocked == true
+              ? customerBlockedChip(context, c)
+              : const SizedBox.shrink(),
+        ),
       ],
       actions: [
         if (canWrite && permissions.contains('kb.read'))

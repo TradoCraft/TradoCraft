@@ -595,6 +595,13 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
     return c.length == 2 ? c : null;
   }
 
+  String get _defaultDeliveryCountry {
+    final delivery = _customer?.deliveryCountryCode?.trim();
+    return delivery != null && delivery.isNotEmpty
+        ? delivery
+        : _customer?.countryCode ?? '';
+  }
+
   int? get _buildingYearOrNull {
     final t = _buildingYear.text.trim();
     if (t.isEmpty) return null;
@@ -1088,7 +1095,9 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
               value: _customer,
               idOf: (c) => c.id,
               label: context.l10n.customer,
-              display: (c) => '${c.code} · ${c.name}',
+              display: (c) =>
+                  '${c.code} · ${c.name}'
+                  '${c.blocked == true ? ' (${context.l10n.custBlocked})' : ''}',
               search: (q) async =>
                   (await _api.crm.listCustomers(q: q, limit: 20)).items,
               enabled: !_busy,
@@ -1209,7 +1218,7 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
                 hintText: _customer == null
                     ? null
                     : context.l10n.deliveryCountryDefault(
-                        _customer!.countryCode,
+                        _defaultDeliveryCountry,
                       ),
               ),
               onChanged: (_) {
@@ -1429,7 +1438,7 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
   Widget _gridField() {
     if (_purpose == 'stock') return const SizedBox.shrink();
     return PowerGridField(
-      country: _countryOrNull ?? _customer?.countryCode ?? '',
+      country: _countryOrNull ?? _defaultDeliveryCountry,
       selectedId: _gridId,
       onChanged: (v) {
         setState(() => _gridId = v);

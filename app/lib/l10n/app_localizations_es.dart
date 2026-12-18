@@ -13325,4 +13325,41 @@ class AppLocalizationsEs extends AppLocalizations {
   String impCustomLoadFailed(String error) {
     return 'No se pudieron cargar los campos adicionales, por lo que no se pueden asignar: $error';
   }
+
+  @override
+  String get custMobile => 'Móvil';
+
+  @override
+  String get custFax => 'Fax';
+
+  @override
+  String get custWebsite => 'Sitio web';
+
+  @override
+  String get custDeliveryAddress => 'Dirección de entrega';
+
+  @override
+  String get custDeliverySame => 'Igual que la dirección principal';
+
+  @override
+  String get custDeliveryCountryRequired =>
+      'El país de entrega es obligatorio cuando se indica una dirección de entrega.';
+
+  @override
+  String get custBlocked => 'Bloqueado';
+
+  @override
+  String get custNotBlocked => 'No bloqueado';
+
+  @override
+  String get custBlockedReason => 'Motivo del bloqueo';
+
+  @override
+  String get custBlockedHelp =>
+      'Sin nuevos presupuestos ni pedidos. Los documentos existentes siguen disponibles.';
+
+  @override
+  String custMaxChars(int max) {
+    return 'Máximo $max caracteres';
+  }
 }

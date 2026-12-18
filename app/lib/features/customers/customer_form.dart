@@ -58,6 +58,21 @@ Future<Customer?> showNewCustomerForm(
   ),
 );
 
+/// The "Blocked" chip of the header and the list; the reason is its tooltip.
+Widget customerBlockedChip(BuildContext context, Customer c) {
+  final reason = (c.blockedReason ?? '').trim();
+  final chip = Chip(
+    key: const ValueKey('blocked-chip'),
+    visualDensity: VisualDensity.compact,
+    label: Text(context.l10n.custBlocked),
+    backgroundColor: Theme.of(context).colorScheme.errorContainer,
+    labelStyle: TextStyle(
+      color: Theme.of(context).colorScheme.onErrorContainer,
+    ),
+  );
+  return reason.isEmpty ? chip : Tooltip(message: reason, child: chip);
+}
+
 /// The customer form, as a dialog (the list) or as a page (`screen`, the customer screen). The
 /// page is a `RecordFormView` (ADR 0085): header, smart buttons for the related records, the
 /// concurrent-edit banner and unsaved-edit tracking come from there.
@@ -111,6 +126,26 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
   late final _postal = TextEditingController(text: c?.postalCode);
   late final _city = TextEditingController(text: c?.city);
   late final _country = TextEditingController(text: c?.countryCode ?? 'BE');
+  late final _mobile = TextEditingController(text: c?.mobile);
+  late final _fax = TextEditingController(text: c?.fax);
+  late final _website = TextEditingController(text: c?.website);
+  late final _dStreet = TextEditingController(text: c?.deliveryStreet);
+  late final _dPostal = TextEditingController(text: c?.deliveryPostalCode);
+  late final _dCity = TextEditingController(text: c?.deliveryCity);
+  late final _dCountry = TextEditingController(text: c?.deliveryCountryCode);
+  late final _blockedReason = TextEditingController(text: c?.blockedReason);
+
+  /// On while the delivery address is the main address: all four delivery fields are empty. Saving
+  /// with it on clears them.
+  late bool _deliverySame = _noDelivery(c);
+  late bool _blocked = c?.blocked ?? false;
+
+  static bool _noDelivery(Customer? c) =>
+      c == null ||
+      ((c.deliveryStreet ?? '').trim().isEmpty &&
+          (c.deliveryPostalCode ?? '').trim().isEmpty &&
+          (c.deliveryCity ?? '').trim().isEmpty &&
+          (c.deliveryCountryCode ?? '').trim().isEmpty);
   late final _discount = DecimalInputController(
     text: editableDecimal(c?.discountPercent ?? '0'),
     scale: 2,
@@ -137,6 +172,14 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
     _postal,
     _city,
     _country,
+    _mobile,
+    _fax,
+    _website,
+    _dStreet,
+    _dPostal,
+    _dCity,
+    _dCountry,
+    _blockedReason,
     _discount,
     _terms,
   ];
@@ -235,6 +278,17 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
         postalCode: _postal.text.trim(),
         city: _city.text.trim(),
         countryCode: _country.text.trim().toUpperCase(),
+        // Always sent: a field left out would keep its stored value, and "same as the main
+        // address" and "not blocked" have to say so with empty values.
+        deliveryStreet: _deliveryLine(_dStreet),
+        deliveryPostalCode: _deliveryLine(_dPostal),
+        deliveryCity: _deliveryLine(_dCity),
+        deliveryCountryCode: _deliveryLine(_dCountry).toUpperCase(),
+        blocked: _blocked,
+        blockedReason: _blocked ? _blockedReason.text.trim() : '',
+        website: _website.text.trim(),
+        mobile: _mobile.text.trim(),
+        fax: _fax.text.trim(),
         language: _language,
         priceZoneId: _zoneId!,
         discountPercent: _discount.decimal ?? '0',
@@ -245,6 +299,10 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
     });
     if (saved != null && mounted) _finish(saved);
   }
+
+  /// A delivery value as sent: empty while the delivery address is the main address.
+  String _deliveryLine(TextEditingController t) =>
+      _deliverySame ? '' : t.text.trim();
 
   Future<void> _reloadCustomer() async {
     final id = c?.id;
@@ -268,6 +326,16 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
       _postal.text = fresh.postalCode;
       _city.text = fresh.city;
       _country.text = fresh.countryCode;
+      _mobile.text = fresh.mobile ?? '';
+      _fax.text = fresh.fax ?? '';
+      _website.text = fresh.website ?? '';
+      _dStreet.text = fresh.deliveryStreet ?? '';
+      _dPostal.text = fresh.deliveryPostalCode ?? '';
+      _dCity.text = fresh.deliveryCity ?? '';
+      _dCountry.text = fresh.deliveryCountryCode ?? '';
+      _blockedReason.text = fresh.blockedReason ?? '';
+      _deliverySame = _noDelivery(fresh);
+      _blocked = fresh.blocked ?? false;
       _discount.text = editableDecimal(fresh.discountPercent ?? '0');
       _terms.text = '${fresh.paymentTermsDays ?? 30}';
       _language = fresh.language;
@@ -341,7 +409,9 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
     String label, {
     bool required = false,
     String? Function(String)? check,
+    Key? key,
   }) => TextFormField(
+    key: key,
     controller: t,
     focusNode: t is DecimalInputController ? t.focusNode : null,
     readOnly: _locked,
@@ -352,6 +422,130 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
       return check?.call(s);
     },
   );
+
+  /// A length check for [_field], like the server's.
+  String? Function(String) _atMost(int max) =>
+      (s) => s.runes.length > max ? context.l10n.custMaxChars(max) : null;
+
+  /// The delivery address: the switch, and the fields while it is off.
+  List<Widget> _deliveryFields(BuildContext context) {
+    const gap = SizedBox(width: 12, height: 12);
+    return [
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          context.l10n.custDeliveryAddress,
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+      ),
+      SwitchListTile(
+        key: const ValueKey('delivery-same'),
+        contentPadding: EdgeInsets.zero,
+        dense: true,
+        title: Text(context.l10n.custDeliverySame),
+        value: _deliverySame,
+        onChanged: _locked
+            ? null
+            : (v) => _edited(() {
+                _deliverySame = v;
+                if (!v && _dCountry.text.trim().isEmpty) {
+                  _dCountry.text = _country.text.trim().toUpperCase();
+                }
+              }),
+      ),
+      if (!_deliverySame) ...[
+        _field(
+          _dStreet,
+          context.l10n.street,
+          check: _atMost(200),
+          key: const ValueKey('delivery-street'),
+        ),
+        gap,
+        _responsive((context, width) {
+          final postal = SizedBox(
+            width: 110,
+            child: _field(
+              _dPostal,
+              context.l10n.postalCode,
+              check: _atMost(30),
+              key: const ValueKey('delivery-postal'),
+            ),
+          );
+          final country = SizedBox(
+            width: 80,
+            child: _field(
+              _dCountry,
+              context.l10n.country,
+              key: const ValueKey('delivery-country'),
+              check: (s) {
+                final anyLine =
+                    _dStreet.text.trim().isNotEmpty ||
+                    _dPostal.text.trim().isNotEmpty ||
+                    _dCity.text.trim().isNotEmpty;
+                if (s.isEmpty) {
+                  return anyLine
+                      ? context.l10n.custDeliveryCountryRequired
+                      : null;
+                }
+                return RegExp(r'^[A-Za-z]{2}$').hasMatch(s)
+                    ? null
+                    : context.l10n.twoLetters;
+              },
+            ),
+          );
+          final city = _field(
+            _dCity,
+            context.l10n.city,
+            check: _atMost(100),
+            key: const ValueKey('delivery-city'),
+          );
+          if (width == null || width >= 110 + 80 + 160 + 2 * 12) {
+            return Row(
+              children: [
+                postal,
+                gap,
+                Expanded(child: city),
+                gap,
+                country,
+              ],
+            );
+          }
+          return Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              postal,
+              SizedBox(
+                width: (width - 110 - 12).clamp(120.0, width),
+                child: city,
+              ),
+              country,
+            ],
+          );
+        }),
+      ],
+    ];
+  }
+
+  /// The blocked switch with its one line of help, and the reason while it is on.
+  List<Widget> _blockedFields(BuildContext context) => [
+    SwitchListTile(
+      key: const ValueKey('blocked'),
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      title: Text(context.l10n.custBlocked),
+      subtitle: Text(context.l10n.custBlockedHelp),
+      value: _blocked,
+      onChanged: _locked ? null : (v) => _edited(() => _blocked = v),
+    ),
+    if (_blocked)
+      _field(
+        _blockedReason,
+        context.l10n.custBlockedReason,
+        check: _atMost(500),
+        key: const ValueKey('blocked-reason'),
+      ),
+  ];
 
   /// The fields, shared by the dialog and the page.
   Widget _fields(BuildContext context) {
@@ -390,6 +584,24 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
             Expanded(child: _field(_phone, context.l10n.phone)),
           ],
         ),
+        gap,
+        Row(
+          children: [
+            Expanded(
+              child: _field(
+                _mobile,
+                context.l10n.custMobile,
+                check: _atMost(50),
+              ),
+            ),
+            gap,
+            Expanded(
+              child: _field(_fax, context.l10n.custFax, check: _atMost(50)),
+            ),
+          ],
+        ),
+        gap,
+        _field(_website, context.l10n.custWebsite, check: _atMost(200)),
         gap,
         DropdownButtonFormField<String>(
           key: ValueKey('vat-regime-$_vatRegime'),
@@ -484,6 +696,10 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
             ],
           );
         }),
+        const Divider(height: 32),
+        ..._deliveryFields(context),
+        const Divider(height: 32),
+        ..._blockedFields(context),
         const Divider(height: 32),
         _responsive((context, width) {
           final zone = zones.when(
@@ -616,7 +832,10 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
       controller: _form,
       title: c?.name ?? context.l10n.newCustomer,
       onBack: _leave,
-      titleExtras: widget.titleExtras,
+      titleExtras: [
+        ...widget.titleExtras,
+        if (c != null && c.blocked == true) customerBlockedChip(context, c),
+      ],
       reportDirty: !widget.readOnly,
       moreDirty: _fieldsDirty,
       maxSheetWidth: 720,
@@ -732,7 +951,14 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
 
   Widget _alert(BuildContext context, Customer? c, Widget content) {
     return AlertDialog(
-      title: Text(c == null ? context.l10n.newCustomer : c.name),
+      title: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        children: [
+          Text(c == null ? context.l10n.newCustomer : c.name),
+          if (c != null && c.blocked == true) customerBlockedChip(context, c),
+        ],
+      ),
       content: SizedBox(width: 560, child: content),
       actions: [
         if (c != null) ...[

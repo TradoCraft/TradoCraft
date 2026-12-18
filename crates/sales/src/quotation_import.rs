@@ -407,7 +407,7 @@ impl Importable for OpenQuotations {
                 supersedes_id: None,
                 opportunity_id: None,
                 purpose: "installation",
-                delivery_country_code: Some(&priced.customer.customer.country_code),
+                delivery_country_code: Some(priced.customer.customer.shipping_address().3),
                 power_grid_id: None,
                 vat_regime_override: Some(&h.vat_regime),
                 building_construction_year: None,

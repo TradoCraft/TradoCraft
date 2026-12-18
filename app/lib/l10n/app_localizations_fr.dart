@@ -13347,4 +13347,41 @@ class AppLocalizationsFr extends AppLocalizations {
   String impCustomLoadFailed(String error) {
     return 'Les champs supplémentaires n\'ont pas pu être chargés et ne peuvent donc pas être associés : $error';
   }
+
+  @override
+  String get custMobile => 'Mobile';
+
+  @override
+  String get custFax => 'Fax';
+
+  @override
+  String get custWebsite => 'Site web';
+
+  @override
+  String get custDeliveryAddress => 'Adresse de livraison';
+
+  @override
+  String get custDeliverySame => 'Identique à l\'adresse principale';
+
+  @override
+  String get custDeliveryCountryRequired =>
+      'Un pays de livraison est requis lorsqu\'une adresse de livraison est renseignée.';
+
+  @override
+  String get custBlocked => 'Bloqué';
+
+  @override
+  String get custNotBlocked => 'Non bloqué';
+
+  @override
+  String get custBlockedReason => 'Motif du blocage';
+
+  @override
+  String get custBlockedHelp =>
+      'Aucune nouvelle offre ni commande. Les documents existants restent accessibles.';
+
+  @override
+  String custMaxChars(int max) {
+    return '$max caractères au maximum';
+  }
 }

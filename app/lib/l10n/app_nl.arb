@@ -4457,5 +4457,17 @@
   "cfDiscard": "Weggooien",
   "impCustomMissing": "De opgeslagen mapping gebruikt extra velden die niet meer bestaan of inactief zijn: {fields}. Die gekoppelde kolommen worden genegeerd en vaste waarden voor inactieve velden worden niet meegenomen in de import.",
   "impCustomUnknown": "Onbekend extra veld: {fields}. Kies een ander veld of Negeren.",
-  "impCustomLoadFailed": "De extra velden konden niet worden geladen en kunnen dus niet worden gekoppeld: {error}"
+  "impCustomLoadFailed": "De extra velden konden niet worden geladen en kunnen dus niet worden gekoppeld: {error}",
+  "custMobile": "Mobiel",
+  "custFax": "Fax",
+  "custWebsite": "Website",
+  "custDeliveryAddress": "Leveringsadres",
+  "custDeliverySame": "Zelfde als het hoofdadres",
+  "custDeliveryCountryRequired": "Een land voor de levering is verplicht als een leveringsadres is ingevuld.",
+  "custBlocked": "Geblokkeerd",
+  "custNotBlocked": "Niet geblokkeerd",
+  "custBlockedReason": "Reden van de blokkering",
+  "custBlockedHelp": "Geen nieuwe offertes of bestellingen. Bestaande documenten blijven beschikbaar.",
+  "custMaxChars": "Maximaal {max} tekens",
+  "@custMaxChars": {"placeholders": {"max": {"type": "int"}}}
 }

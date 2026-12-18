@@ -13,29 +13,61 @@ class CustomerInput {
     required this.name,
     required this.priceZoneId,
     this.active,
+    this.blocked,
+    this.blockedReason,
     this.city,
     this.countryCode,
+    this.deliveryCity,
+    this.deliveryCountryCode,
+    this.deliveryPostalCode,
+    this.deliveryStreet,
     this.discountPercent,
     this.email,
     this.expectedVersion,
+    this.fax,
     this.language,
+    this.mobile,
     this.paymentTermsDays,
     this.phone,
     this.postalCode,
     this.street,
     this.vatNumber,
     this.vatRegime,
+    this.website,
   });
   
   factory CustomerInput.fromJson(Map<String, Object?> json) => _$CustomerInputFromJson(json);
   
   @JsonKey(includeIfNull: false)
   final bool? active;
+
+  /// Blocks new quotations and orders. Left out: the stored value is kept (on create: false).
+  @JsonKey(includeIfNull: false)
+  final bool? blocked;
+
+  /// Why the customer is blocked (at most 500 characters). Cleared when the customer is not.
+  /// blocked. Left out: the stored value is kept.
+  @JsonKey(includeIfNull: false,name: 'blocked_reason')
+  final String? blockedReason;
   @JsonKey(includeIfNull: false)
   final String? city;
   final String code;
   @JsonKey(includeIfNull: false,name: 'country_code')
   final String? countryCode;
+  @JsonKey(includeIfNull: false,name: 'delivery_city')
+  final String? deliveryCity;
+
+  /// Two-letter country code, or an empty string to clear. Left out: the stored value is kept.
+  @JsonKey(includeIfNull: false,name: 'delivery_country_code')
+  final String? deliveryCountryCode;
+  @JsonKey(includeIfNull: false,name: 'delivery_postal_code')
+  final String? deliveryPostalCode;
+
+  /// Delivery address when it differs from the main address (all empty: same as the main one).
+  /// Left out, the stored value is kept (on create: empty). Setting any of the four needs.
+  /// `delivery_country_code`. An empty string clears.
+  @JsonKey(includeIfNull: false,name: 'delivery_street')
+  final String? deliveryStreet;
   @JsonKey(includeIfNull: false,name: 'discount_percent')
   final String? discountPercent;
   @JsonKey(includeIfNull: false)
@@ -45,8 +77,16 @@ class CustomerInput {
   /// refused (409 `record_changed`); left out, the save always goes through. Ignored on create.
   @JsonKey(includeIfNull: false,name: 'expected_version')
   final int? expectedVersion;
+
+  /// At most 50 characters. Left out: the stored value is kept.
+  @JsonKey(includeIfNull: false)
+  final String? fax;
   @JsonKey(includeIfNull: false)
   final String? language;
+
+  /// At most 50 characters. Left out: the stored value is kept.
+  @JsonKey(includeIfNull: false)
+  final String? mobile;
   final String name;
   @JsonKey(includeIfNull: false,name: 'payment_terms_days')
   final int? paymentTermsDays;
@@ -65,6 +105,10 @@ class CustomerInput {
   /// derived automatically from the active company's country, the customer's country, and `vat_number`.
   @JsonKey(includeIfNull: false,name: 'vat_regime')
   final String? vatRegime;
+
+  /// At most 200 characters, no scheme required. Left out: the stored value is kept.
+  @JsonKey(includeIfNull: false)
+  final String? website;
 
   Map<String, Object?> toJson() => _$CustomerInputToJson(this);
 }

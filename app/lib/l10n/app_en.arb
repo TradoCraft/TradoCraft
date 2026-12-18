@@ -7170,5 +7170,17 @@
   "impCustomUnknown": "Unknown additional field: {fields}. Choose another field or Ignore.",
   "@impCustomUnknown": {"placeholders": {"fields": {"type": "String"}}},
   "impCustomLoadFailed": "The additional fields could not be loaded, so they cannot be mapped: {error}",
-  "@impCustomLoadFailed": {"placeholders": {"error": {"type": "String"}}}
+  "@impCustomLoadFailed": {"placeholders": {"error": {"type": "String"}}},
+  "custMobile": "Mobile",
+  "custFax": "Fax",
+  "custWebsite": "Website",
+  "custDeliveryAddress": "Delivery address",
+  "custDeliverySame": "Same as the main address",
+  "custDeliveryCountryRequired": "A delivery country is required when a delivery address is given.",
+  "custBlocked": "Blocked",
+  "custNotBlocked": "Not blocked",
+  "custBlockedReason": "Reason for blocking",
+  "custBlockedHelp": "No new quotations or orders. Existing documents stay available.",
+  "custMaxChars": "At most {max} characters",
+  "@custMaxChars": {"placeholders": {"max": {"type": "int"}}}
 }

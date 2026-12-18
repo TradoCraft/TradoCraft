@@ -549,6 +549,7 @@ async fn enter_shipping_quote(
     let amount = input.amount.round_dp(2);
     let mut tx = state.db.begin().await?;
     let (r, q) = lock_request(&mut tx, &user, id).await?;
+    tradocraft_crm::check_sales_hold(&mut tx, user.company_id, q.customer_id).await?;
     if r.status == "cancelled" {
         return Err(AppError::Conflict(
             "shipping request is cancelled; the quotation no longer needs a quote".into(),

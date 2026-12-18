@@ -13328,4 +13328,41 @@ class AppLocalizationsNl extends AppLocalizations {
   String impCustomLoadFailed(String error) {
     return 'De extra velden konden niet worden geladen en kunnen dus niet worden gekoppeld: $error';
   }
+
+  @override
+  String get custMobile => 'Mobiel';
+
+  @override
+  String get custFax => 'Fax';
+
+  @override
+  String get custWebsite => 'Website';
+
+  @override
+  String get custDeliveryAddress => 'Leveringsadres';
+
+  @override
+  String get custDeliverySame => 'Zelfde als het hoofdadres';
+
+  @override
+  String get custDeliveryCountryRequired =>
+      'Een land voor de levering is verplicht als een leveringsadres is ingevuld.';
+
+  @override
+  String get custBlocked => 'Geblokkeerd';
+
+  @override
+  String get custNotBlocked => 'Niet geblokkeerd';
+
+  @override
+  String get custBlockedReason => 'Reden van de blokkering';
+
+  @override
+  String get custBlockedHelp =>
+      'Geen nieuwe offertes of bestellingen. Bestaande documenten blijven beschikbaar.';
+
+  @override
+  String custMaxChars(int max) {
+    return 'Maximaal $max tekens';
+  }
 }

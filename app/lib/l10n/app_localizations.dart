@@ -23336,6 +23336,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The additional fields could not be loaded, so they cannot be mapped: {error}'**
   String impCustomLoadFailed(String error);
+
+  /// No description provided for @custMobile.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile'**
+  String get custMobile;
+
+  /// No description provided for @custFax.
+  ///
+  /// In en, this message translates to:
+  /// **'Fax'**
+  String get custFax;
+
+  /// No description provided for @custWebsite.
+  ///
+  /// In en, this message translates to:
+  /// **'Website'**
+  String get custWebsite;
+
+  /// No description provided for @custDeliveryAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery address'**
+  String get custDeliveryAddress;
+
+  /// No description provided for @custDeliverySame.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as the main address'**
+  String get custDeliverySame;
+
+  /// No description provided for @custDeliveryCountryRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'A delivery country is required when a delivery address is given.'**
+  String get custDeliveryCountryRequired;
+
+  /// No description provided for @custBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get custBlocked;
+
+  /// No description provided for @custNotBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not blocked'**
+  String get custNotBlocked;
+
+  /// No description provided for @custBlockedReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for blocking'**
+  String get custBlockedReason;
+
+  /// No description provided for @custBlockedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'No new quotations or orders. Existing documents stay available.'**
+  String get custBlockedHelp;
+
+  /// No description provided for @custMaxChars.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {max} characters'**
+  String custMaxChars(int max);
 }
 
 class _AppLocalizationsDelegate

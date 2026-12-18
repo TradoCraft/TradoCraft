@@ -14,6 +14,7 @@ import 'package:tradocraft_app/app/shortcuts/preferences_dialog.dart'
 import 'package:tradocraft_app/features/quotations/quotation_screen.dart';
 import 'package:tradocraft_app/l10n/app_localizations.dart';
 import 'package:tradocraft_app/framework/form/record_form_view.dart';
+import 'package:tradocraft_app/shared/power_grid_field.dart';
 import 'package:tradocraft_app/shared/search_picker.dart';
 
 import 'fake_http.dart';
@@ -195,6 +196,7 @@ class FakeApi implements HttpClientAdapter {
   /// [failGatedCustomer] the answer is then a server error.
   Completer<void>? customerGate;
   bool failGatedCustomer = false;
+  String? deliveryCountry;
   Completer<void>? saveGate;
   int version = 1;
   bool conflictOnSave = false;
@@ -327,6 +329,7 @@ class FakeApi implements HttpClientAdapter {
           'postal_code': '2000',
           'city': 'Antwerpen',
           'country_code': 'BE',
+          'delivery_country_code': deliveryCountry,
           'language': 'nl',
           'active': true,
           'price_zone_id': 'z2',
@@ -521,12 +524,14 @@ Future<FakeApi> _pump(
 Future<FakeApi> _pumpNew(
   WidgetTester tester, {
   required String opportunityId,
+  String? deliveryCountry,
   List<String> open = const [],
 }) async {
   tester.view.physicalSize = const Size(1400, 1000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final fake = FakeApi('draft', openOpportunities: open);
+  final fake = FakeApi('draft', openOpportunities: open)
+    ..deliveryCountry = deliveryCountry;
   final dio = Dio(BaseOptions(baseUrl: 'http://test'))
     ..httpClientAdapter = fake;
   await tester.pumpWidget(
@@ -891,6 +896,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('OPP-opp-c3'), findsWidgets);
     expect(find.textContaining('OPP-opp-c2'), findsNothing);
+  });
+
+  testWidgets('delivery country drives the hint and grid until overridden', (
+    tester,
+  ) async {
+    await _pumpNew(
+      tester,
+      opportunityId: 'opp1',
+      open: ['opp1'],
+      deliveryCountry: 'NL',
+    );
+    final field = find.byKey(const ValueKey('deliveryCountry'));
+    expect(
+      tester.widget<TextField>(field).decoration!.hintText,
+      contains('NL'),
+    );
+    final grid = find.byType(PowerGridField);
+    expect(tester.widget<PowerGridField>(grid).country, 'NL');
+    await tester.enterText(field, 'FR');
+    await tester.pumpAndSettle();
+    expect(tester.widget<PowerGridField>(grid).country, 'FR');
   });
 
   testWidgets(

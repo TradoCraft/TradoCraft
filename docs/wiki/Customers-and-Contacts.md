@@ -9,13 +9,13 @@ This page covers your customers, the people who work for them, the sales pipelin
 3. To see only active customers, use **Filters > Status > Active**.
 4. Click a row to open the customer.
 
-The list shows **Code**, **Name**, **City**, **VAT** and **Zone** (the price zone). Click a heading to sort. Use **Group by > Status** to see how many customers are active and inactive. See [[Getting-Started]] for sorting, filters and favourites.
+The list shows **Code**, **Name**, **City**, **VAT** and **Zone** (the price zone). A customer that is blocked (see below) carries a red **Blocked** label; hover over it to read the reason. Click a heading to sort. Use **Group by > Status** to see how many customers are active and inactive. To find blocked customers, choose **Filters > Blocked > Blocked** (in the web screen: the **Blocked or not** list, then **Blocked only**), or group by **Blocked**. See [[Getting-Started]] for sorting, filters and favourites.
 
 ## How do I add a customer?
 
 1. Open **Master data > Customers** and click **New customer**.
 2. Fill in **Code** and **Name**. Both are required.
-3. Fill in **VAT number**, **VAT regime**, **E-mail**, **Phone**, **Street**, **Postal code**, **Country** (two letters, for example BE), **City** and **Language**.
+3. Fill in **VAT number**, **VAT regime**, **E-mail**, **Phone**, **Mobile**, **Fax**, **Website**, **Street**, **Postal code**, **Country** (two letters, for example BE), **City** and **Language**. Keep the default **Country** or enter a two-letter country code. **Code**, **Name** and **Country** are required. The other fields listed here may stay empty.
 4. Choose the **Price zone**. It decides which prices the customer gets on quotations. See [[Prices-and-Price-Lists]].
 5. Click **Save**.
 
@@ -25,6 +25,34 @@ Tips:
 
 - The **Language** you choose here is the language of documents and e-mails to this customer.
 - The customer also has a general rebate percentage and payment days. They are used on quotations and invoices.
+
+## Delivery address, blocked customers, website, mobile and fax
+
+### Delivery address
+
+The form has a **Delivery address** part under the main address. **Same as the main address** is switched on as long as the delivery address is empty: goods go to the main address. To ship somewhere else, switch it off and fill in **Street**, **Postal code**, **City** and **Country** (two letters; it starts as the country of the main address). When you fill in any part of the delivery address, the country is required: otherwise the form says "A delivery country is required when a delivery address is given." and nothing is saved. To go back to the main address, switch **Same as the main address** on again and save; the delivery fields are then cleared.
+
+New delivery notes ship to the delivery address, and a new quotation starts with the delivery country of the customer. Invoices and the address printed on quotations keep the main address. The customer's read-only detail page shows the delivery address on one line, or "Same as the main address".
+
+### Blocking a customer
+
+Tick **Blocked** (in the app: switch **Blocked** on) to stop selling to a customer without making it inactive. The form says under it: "No new quotations or orders. Existing documents stay available." Fill in **Reason for blocking** if you want colleagues to see why, for example "Unpaid invoices". The reason is shown when you hover over the **Blocked** label in the list and on the customer, and it is cleared when you unblock.
+
+While a customer is blocked:
+
+- You cannot make a new quotation or order for it, nor change, reprice or convert an existing quotation. TradoCraft refuses with "customer C0001 is blocked: Unpaid invoices" (the reason is only added when there is one), and the quotation stays as it was. In the customer lists of the quotation screens a blocked customer is shown with "(blocked)" or "(Blocked)" after its name.
+- The order import skips its rows with the same message.
+- Existing quotations and orders stay visible, deliveries and invoicing go on, and the customer keeps its portal access.
+
+To unblock, open the customer, untick **Blocked** and save. Blocking is not the same as unticking **Active**: an inactive customer is also left out of the lists and loses its portal sessions. The block counts in every company, because customers are shared.
+
+### Website, mobile and fax
+
+**Website**, **Mobile** and **Fax** are plain text (no format is checked) and sit next to **E-mail** and **Phone**. They are shown on the customer's detail page too.
+
+Limits: the website is at most 200 characters, mobile and fax at most 50, the reason at most 500, and the delivery street 200, postal code 30 and city 100. The form shows a message under a field that is too long.
+
+All of these fields can also be set through the import (see [[Import-Entity-Reference]]) and the API.
 
 ## How do I check a VAT number?
 

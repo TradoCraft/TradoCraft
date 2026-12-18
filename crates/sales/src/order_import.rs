@@ -232,19 +232,33 @@ impl Importable for OpenOrders {
                 );
                 return Ok(change);
             }
-            let customer: Option<(Uuid, String, Value)> = sqlx::query_as(
+            let customer: Option<(Uuid, String, Value, bool, String)> = sqlx::query_as(
                 "SELECT id, name, jsonb_build_object('code', code, 'vat_number', vat_number,
                     'street', street, 'postal_code', postal_code, 'city', city,
-                    'country_code', country_code, 'language', language)
+                    'country_code', country_code, 'language', language),
+                    blocked, blocked_reason
                  FROM crm.customers WHERE code = $1 AND active FOR SHARE",
             )
             .bind(&header.customer_code)
             .fetch_optional(&mut *conn)
             .await?;
-            let Some((customer_id, customer_name, snapshot)) = customer else {
+            let Some((customer_id, customer_name, snapshot, blocked, blocked_reason)) = customer
+            else {
                 cells.error(Some("customer_code"), "Use an active customer code.");
                 return Ok(change);
             };
+            if blocked {
+                let reason = blocked_reason.trim();
+                cells.error(
+                    Some("customer_code"),
+                    if reason.is_empty() {
+                        "The customer is blocked: no new orders.".to_string()
+                    } else {
+                        format!("The customer is blocked: no new orders ({reason}).")
+                    },
+                );
+                return Ok(change);
+            }
             // Only register a new group when this row has passed all remaining checks.
             change.first = true;
             Arc::new(Mutex::new(Group {
@@ -341,8 +355,9 @@ impl Importable for OpenOrders {
                 "INSERT INTO sales.orders (id, company_id, number, status, customer_id, customer_name,
                     customer_reference, order_date, currency, subtotal, vat_total, total, salesperson_id,
                     created_by, confirmed_at, confirmed_by, confirmed_via, confirmed_revision,
-                    source_order_number, imported_customer, vat_regime)
-                 VALUES ($1,$2,$3,'confirmed',$4,$5,$6,$7,$8,$9,$10,$11,$12,$12,now(),$12,'staff',1,$13,$14,$15)",
+                    source_order_number, imported_customer, vat_regime, delivery_country_code)
+                 VALUES ($1,$2,$3,'confirmed',$4,$5,$6,$7,$8,$9,$10,$11,$12,$12,now(),$12,'staff',1,$13,$14,$15,
+                     (SELECT COALESCE(delivery_country_code, country_code) FROM crm.customers WHERE id = $4))",
             )
             .bind(order).bind(user.company_id).bind(number).bind(customer).bind(name)
             .bind(&h.customer_reference).bind(h.order_date).bind(&h.currency).bind(subtotal).bind(vat)
