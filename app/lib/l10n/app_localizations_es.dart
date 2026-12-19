@@ -13770,6 +13770,12 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get impColLanguage => 'Idioma';
+
+  @override
+  String get impNewFieldsUndo => 'Deshacer (eliminar este campo)';
+
+  @override
   String get impNewFieldsRowCreated => 'Creado';
 
   @override

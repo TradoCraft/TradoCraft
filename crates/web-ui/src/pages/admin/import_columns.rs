@@ -221,6 +221,20 @@ fn cut(s: &str, max: usize) -> String {
     s[..s.len().min(max)].trim_end_matches('_').to_string()
 }
 
+/// `header` as a name to propose from: without surrounding space and without what Salesforce
+/// appends to the names of its custom fields and relations (`Colour__c`).
+fn name_of(header: &str) -> &str {
+    let text = header.trim();
+    ["__c", "__pc", "__r", "__pr"]
+        .iter()
+        .find_map(|suffix| {
+            let at = text.len().checked_sub(suffix.len())?;
+            let end = text.get(at..)?;
+            (at > 0 && end.eq_ignore_ascii_case(suffix)).then(|| &text[..at])
+        })
+        .unwrap_or(text)
+}
+
 /// The key proposed for the file column `header`: lowercase, every run of other characters than
 /// `a-z` and `0-9` made one `_`, `_` trimmed, `f_` in front when it does not start with a letter,
 /// at most [`MAX_KEY`] characters; then made unique against `taken` (the keys of the entity's
@@ -228,7 +242,7 @@ fn cut(s: &str, max: usize) -> String {
 pub(crate) fn propose_key<'a>(header: &str, taken: impl IntoIterator<Item = &'a String>) -> String {
     let taken: Vec<&String> = taken.into_iter().collect();
     let mut base = String::new();
-    for c in header.trim().to_lowercase().chars() {
+    for c in name_of(header).to_lowercase().chars() {
         if c.is_ascii_lowercase() || c.is_ascii_digit() {
             base.push(c);
         } else if !base.ends_with('_') {
@@ -259,8 +273,7 @@ pub(crate) fn propose_key<'a>(header: &str, taken: impl IntoIterator<Item = &'a 
 /// and spaces separate them), a header in capitals in lowercase, and the first letter a capital.
 /// Other parts stay as they are (`item_title_de__x` gives `Item title de x`).
 pub(crate) fn propose_label(header: &str) -> String {
-    let words: Vec<&str> = header
-        .trim()
+    let words: Vec<&str> = name_of(header)
         .split(|c: char| c.is_whitespace() || matches!(c, '_' | '.' | '-'))
         .filter(|w| !w.is_empty())
         .collect();
@@ -662,6 +675,8 @@ mod tests {
         assert_eq!(propose_label("LEGACY_COLOUR"), "Legacy colour");
         assert_eq!(propose_label("item_title_de__x"), "Item title de x");
         assert_eq!(propose_label("Legacy.Colour-Old"), "Legacy Colour Old");
+        assert_eq!(propose_label("Legacy_Colour__c"), "Legacy Colour");
+        assert_eq!(propose_key("Account__PR", &[]), "account");
     }
 
     #[test]

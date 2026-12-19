@@ -822,6 +822,23 @@ class ImportWizard extends Notifier<WizardState> {
     return true;
   }
 
+  /// A definition created here was deleted again: it leaves the fields of the entity, and the
+  /// columns that had it are ignored.
+  void removeCustomField(CustomFieldDefinition d, {required String entity}) {
+    if (state.entity?.key != entity) return;
+    final name = customFieldName(d.key);
+    for (var i = 0; i < state.fields.length; i++) {
+      if (state.fields[i] == name) setField(i, null);
+    }
+    state = state.copyWith(
+      customKeys: {...state.customKeys}..remove(d.key),
+      custom: [
+        for (final c in state.custom)
+          if (c.key != d.key) c,
+      ],
+    );
+  }
+
   /// Gives file column [index] the field [field] (null = ignore). A value change stays with the
   /// column when its field changes, and is dropped when the column is ignored.
   void setField(int index, String? field) {

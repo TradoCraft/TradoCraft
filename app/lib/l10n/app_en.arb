@@ -7315,6 +7315,8 @@
   "impNewFieldsCreateChecked": "Create checked fields",
   "impNewFieldsSelect": "Create an additional field for {column}",
   "@impNewFieldsSelect": {"placeholders": {"column": {"type": "String"}}},
+  "impColLanguage": "Language",
+  "impNewFieldsUndo": "Undo (delete this field)",
   "impNewFieldsRowCreated": "Created",
   "impNewFieldsRowExisted": "Already existed, chosen for the column",
   "impNewFieldsRowNotPaired": "There, but not chosen for the column: choose it in its list",

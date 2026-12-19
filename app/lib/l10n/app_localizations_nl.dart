@@ -13770,6 +13770,12 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get impColLanguage => 'Taal';
+
+  @override
+  String get impNewFieldsUndo => 'Ongedaan maken (dit veld verwijderen)';
+
+  @override
   String get impNewFieldsRowCreated => 'Aangemaakt';
 
   @override

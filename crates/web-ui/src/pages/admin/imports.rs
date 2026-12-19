@@ -139,6 +139,15 @@ fn is_field(entity: &ImportDescription, field: &str) -> bool {
 pub(crate) const CUSTOM_PREFIX: &str = "cf_";
 
 /// The custom-field entity of an import entity, when it has custom fields.
+/// The per-language family among `families` that `field` is a member of, and its language
+/// (`name_fr` gives `("name", "fr")`).
+fn language_member(families: &[String], field: &str) -> Option<(String, String)> {
+    families.iter().find_map(|family| {
+        let code = field.strip_prefix(family.as_str())?.strip_prefix('_')?;
+        crate::i18n::is_language_code(code).then(|| (family.clone(), code.to_string()))
+    })
+}
+
 pub(crate) fn custom_entity(entity: &ImportDescription) -> Option<CustomFieldEntity> {
     let name = entity.custom_fields.as_deref()?;
     CustomFieldEntity::ALL
@@ -1396,6 +1405,27 @@ impl Wizard {
         true
     }
 
+    /// A definition created here was deleted again: it leaves the fields of the entity, and the
+    /// columns that had it are ignored.
+    fn remove_custom_field(self, key: &str) {
+        let name = format!("{CUSTOM_PREFIX}{key}");
+        let paired: Vec<usize> = self.fields.with_untracked(|f| {
+            (0..f.len())
+                .filter(|i| f[*i].as_deref() == Some(name.as_str()))
+                .collect()
+        });
+        for i in paired {
+            self.set_field(i, None);
+        }
+        self.custom_keys.update(|k| k.retain(|k| k != key));
+        self.custom_labels.update(|l| l.retain(|(f, _)| *f != name));
+        self.entity.update(|e| {
+            if let Some(e) = e {
+                e.columns.retain(|c| c.name != name);
+            }
+        });
+    }
+
     /// Chooses the field of a file column. The change to its values stays with the file column
     /// when the field changes; Ignore drops it (and says so).
     fn set_field(self, index: usize, field: Option<String>) {
@@ -2479,7 +2509,8 @@ fn new_field_dialog(
             });
             view! {
                 <NewFieldsDialog ctx=w.ctx columns file_id sheet entity=custom taken lang
-                    on_created on_close=close />
+                    on_created on_removed=Callback::new(move |key: String| w.remove_custom_field(&key))
+                    on_close=close />
             }
             .into_any()
         }
@@ -2754,6 +2785,17 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                                         }
                         }
                     };
+                    // A per-language field can be given in any ISO 639-1 language.
+                    let families: Vec<String> = entity
+                        .columns
+                        .iter()
+                        .filter(|c| c.per_language)
+                        .map(|c| c.name.clone())
+                        .collect();
+                    let language_field = Memo::new(move |_| {
+                        let field = w.fields.with(|f| f.get(i).cloned().flatten())?;
+                        language_member(&families, &field)
+                    });
                     let header_name = col.clone();
                     let new_field_name = format!(
                         "{} {col}",
@@ -2780,7 +2822,7 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                                         let v = event_target_value(&ev);
                                         w.set_field(i, (!v.is_empty()).then_some(v));
                                     }>
-                                    <option value="" selected=move || w.fields.with(|f| f.get(i).cloned().flatten().is_none())>"Ignore"</option>
+                                    <option value="" style="font-weight: bold;" selected=move || w.fields.with(|f| f.get(i).cloned().flatten().is_none())>"Ignore"</option>
                                     {(!suggested_options.is_empty()).then(|| view! {
                                         <optgroup label=crate::i18n::tr("imports.columns.suggested", "Suggested")
                                             data-target=format!("admin-import-suggested-{i}")>
@@ -2806,6 +2848,20 @@ fn MappingStep(w: Wizard) -> impl IntoView {
                                 </select>
                                 {move || dup().map(|f| view! {
                                     <span class="tc-label tc-text-error">{format!("The field {f} is chosen for more than one column.")}</span>
+                                })}
+                                {move || language_field.get().map(|(family, code)| view! {
+                                    <label class="tc-label" for=format!("admin-import-language-{i}")>
+                                        {crate::i18n::tr("imports.columns.language", "Language")}
+                                    </label>
+                                    <select id=format!("admin-import-language-{i}")
+                                        data-target=format!("admin-import-language-{i}") class="tc-select"
+                                        on:change=move |ev| {
+                                            w.set_field(i, Some(format!("{family}_{}", event_target_value(&ev))));
+                                        }>
+                                        {crate::i18n::language_choices().map(|(c, name)| view! {
+                                            <option value=c selected=c == code>{format!("{c} \u{b7} {name}")}</option>
+                                        }).collect_view()}
+                                    </select>
                                 })}
                                 <button type="button" class="tc-btn tc-btn-sm"
                                     id=format!("admin-import-transform-{i}")

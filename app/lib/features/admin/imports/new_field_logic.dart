@@ -25,13 +25,22 @@ final customKeyShape = RegExp(r'^[a-z][a-z0-9_]*$');
 bool customKeyOk(String key) =>
     key.length <= maxCustomKey && customKeyShape.hasMatch(key);
 
-/// The key proposed for the file column [header]: lowercase, every run of other characters than
+/// What Salesforce appends to the names of its custom fields and relations (`Colour__c`).
+final _sourceSuffix = RegExp(r'__(c|pc|r|pr)$', caseSensitive: false);
+
+/// [header] as a name to propose from: without surrounding space and [_sourceSuffix].
+String _nameOf(String header) {
+  final text = header.trim();
+  final bare = text.replaceFirst(_sourceSuffix, '');
+  return bare.isEmpty ? text : bare;
+}
+
+/// The key proposed for the file column [header]: without a Salesforce suffix, lowercase, every run of other characters than
 /// `a-z` and `0-9` made one `_`, `_` trimmed, `f_` in front when it does not start with a letter,
 /// at most [maxCustomKey] characters; then made unique against [taken] (the keys of the entity's
 /// definitions, inactive ones included) by appending `_2`, `_3`, ...
 String proposeCustomKey(String header, Iterable<String> taken) {
-  var base = header
-      .trim()
+  var base = _nameOf(header)
       .toLowerCase()
       .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
       .replaceAll(RegExp(r'^_+|_+$'), '');
@@ -49,12 +58,12 @@ String proposeCustomKey(String header, Iterable<String> taken) {
   }
 }
 
-/// The label proposed for the file column [header]: its words separated by spaces (`_`, `-`, `.`
+/// The label proposed for the file column [header]: without a Salesforce suffix, its words separated by spaces (`_`, `-`, `.`
 /// and spaces separate them), a header in capitals in lowercase, and the first letter a capital.
 /// Other parts stay as they are (`item_title_de__x` gives `Item title de x`).
 String proposeCustomLabel(String header) {
   final words = [
-    for (final w in header.trim().split(RegExp(r'[\s_.\-]+')))
+    for (final w in _nameOf(header).split(RegExp(r'[\s_.\-]+')))
       if (w.isNotEmpty) w,
   ];
   var text = words.isEmpty ? header.trim() : words.join(' ');

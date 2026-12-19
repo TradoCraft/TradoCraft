@@ -12489,6 +12489,12 @@ class RuntimeAppLocalizations extends AppLocalizations {
       _m('impNewFieldsSelect', {'column': column}) ?? this.base.impNewFieldsSelect(column);
 
   @override
+  String get impColLanguage => _m('impColLanguage', const {}) ?? this.base.impColLanguage;
+
+  @override
+  String get impNewFieldsUndo => _m('impNewFieldsUndo', const {}) ?? this.base.impNewFieldsUndo;
+
+  @override
   String get impNewFieldsRowCreated => _m('impNewFieldsRowCreated', const {}) ?? this.base.impNewFieldsRowCreated;
 
   @override
@@ -16500,6 +16506,8 @@ const runtimeMessageKeys = <String>[
   'impNewFieldsNone',
   'impNewFieldsCreateChecked',
   'impNewFieldsSelect',
+  'impColLanguage',
+  'impNewFieldsUndo',
   'impNewFieldsRowCreated',
   'impNewFieldsRowExisted',
   'impNewFieldsRowNotPaired',

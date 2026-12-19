@@ -12,6 +12,15 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 
 ## [Unreleased]
 
+### Added
+- Import: a column mapped to a per-language field takes any ISO 639-1 language, also one the company has
+  not set up.
+- Import: a field just created in the bulk dialog for additional fields can be undone.
+
+### Changed
+- Import: the key and label proposed for a new additional field leave out Salesforce endings such as `__c`.
+- Import: "Ignore" is bold in the field list.
+
 ## [0.8.0] - 2026-12-18
 
 ### Added

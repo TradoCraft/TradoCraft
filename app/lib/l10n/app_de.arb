@@ -4580,6 +4580,8 @@
   "impNewFieldsNone": "Jede Spalte hat ein Feld.",
   "impNewFieldsCreateChecked": "Markierte Felder anlegen",
   "impNewFieldsSelect": "Ein Zusatzfeld für {column} anlegen",
+  "impColLanguage": "Sprache",
+  "impNewFieldsUndo": "Rückgängig (dieses Feld löschen)",
   "impNewFieldsRowCreated": "Angelegt",
   "impNewFieldsRowExisted": "Gab es schon, für die Spalte gewählt",
   "impNewFieldsRowNotPaired": "Vorhanden, aber nicht für die Spalte gewählt: Wählen Sie es in der Liste",

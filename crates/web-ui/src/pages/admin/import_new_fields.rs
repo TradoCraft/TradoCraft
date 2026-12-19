@@ -433,6 +433,8 @@ struct Batch {
     outcome: RwSignal<HashMap<usize, Result<RowDone, String>>>,
     busy: RwSignal<bool>,
     on_created: Callback<NewFieldResult, bool>,
+    /// The fields created by this dialog, by row: id and key.
+    created: RwSignal<HashMap<usize, (Uuid, String)>>,
 }
 
 /// A row whose definition is there: it was created, or (`existed`) made by an earlier attempt;
@@ -483,6 +485,12 @@ impl Batch {
                 match res {
                     Ok((definition, existed)) => {
                         self.taken.update(|t| t.push(definition.key.clone()));
+                        // A field that was there before is not ours to delete.
+                        if !existed {
+                            self.created.update(|c| {
+                                c.insert(row, (definition.id, definition.key.clone()));
+                            });
+                        }
                         let paired = self.on_created.run(NewFieldResult {
                             index: d.index,
                             column: d.column.get_value(),
@@ -518,6 +526,8 @@ pub(crate) fn NewFieldsDialog(
     taken: Vec<String>,
     lang: String,
     on_created: Callback<NewFieldResult, bool>,
+    /// Told when a field created here is deleted again: its id and key.
+    on_removed: Callback<String>,
     on_close: Callback<()>,
 ) -> impl IntoView {
     // The keys are unique among the rows too.
@@ -539,6 +549,41 @@ pub(crate) fn NewFieldsDialog(
     let outcome = RwSignal::new(HashMap::<usize, Result<RowDone, String>>::new());
     let busy = RwSignal::new(false);
     let tried = RwSignal::new(false);
+    let undo_error = RwSignal::new(Option::<String>::None);
+    // The fields created here, by row: these can be undone.
+    let created = RwSignal::new(HashMap::<usize, (Uuid, String)>::new());
+    // Deletes the field just created for a row, so it can be named otherwise or left out.
+    let undo = move |r: usize| {
+        let Some((id, key)) = created.with_untracked(|c| c.get(&r).cloned()) else {
+            return;
+        };
+        busy.set(true);
+        undo_error.set(None);
+        spawn_api(
+            ctx,
+            move |c| async move { c.delete_custom_field_definition(id).await },
+            move |res| {
+                if busy.try_get_untracked().is_none() {
+                    return;
+                }
+                busy.set(false);
+                match res {
+                    Ok(()) => {
+                        on_removed.run(key.clone());
+                        taken.update(|t| t.retain(|k| *k != key));
+                        checked.update(|c| c.retain(|x| *x != r));
+                        created.update(|c| {
+                            c.remove(&r);
+                        });
+                        outcome.update(|o| {
+                            o.remove(&r);
+                        });
+                    }
+                    Err(err) => undo_error.set(Some(err.user_message())),
+                }
+            },
+        );
+    };
     let done = move |r: usize| outcome.with(|o| matches!(o.get(&r), Some(Ok(_))));
     let pending = move || {
         let mut rows: Vec<usize> = checked.get().into_iter().filter(|r| !done(*r)).collect();
@@ -589,6 +634,7 @@ pub(crate) fn NewFieldsDialog(
             outcome,
             busy,
             on_created,
+            created,
         };
         batch.create_next(rows, 0);
     };
@@ -652,6 +698,14 @@ pub(crate) fn NewFieldsDialog(
                                             Some(Err(e)) => format!("{} {e}", tr("imports.new_field.row_failed", "Failed:")),
                                         })}
                                     </span>
+                                    <Show when=move || created.with(|c| c.contains_key(&r))>
+                                        <button type="button" class="tc-btn tc-btn-sm"
+                                            data-target=format!("admin-import-new-fields-undo-{r}")
+                                            disabled=move || busy.get()
+                                            on:click=move |_| undo(r)>
+                                            {tr("imports.new_field.undo", "Undo (delete this field)")}
+                                        </button>
+                                    </Show>
                                     <DraftFields draft=d prefix=format!("admin-import-new-fields-{r}")
                                         issue=Signal::derive(move || {
                                             (tried.get() && checked.with(|c| c.contains(&r)) && !done(r))
@@ -664,6 +718,9 @@ pub(crate) fn NewFieldsDialog(
                             }
                         }).collect_view()}
                     </ul>
+                    {move || undo_error.get().map(|e| view! {
+                        <p class="tc-text-error" role="alert">{e}</p>
+                    })}
                     <p role="status" data-target="admin-import-new-fields-done">
                         {move || outcome.with(|o| {
                             if o.is_empty() {

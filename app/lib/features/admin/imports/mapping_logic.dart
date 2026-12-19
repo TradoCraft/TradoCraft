@@ -163,6 +163,17 @@ final _partSeparator = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
 bool isLanguageCode(String code) =>
     code.length == 2 && languageNames.containsKey(code);
 
+/// The per-language family [field] is a member of, and its language (`name_fr` gives
+/// `('name', 'fr')`), or null.
+(String, String)? languageMember(ImportDescription entity, String field) {
+  for (final c in entity.columns) {
+    if (!c.perLanguage || !field.startsWith('${c.name}_')) continue;
+    final code = field.substring(c.name.length + 1);
+    if (isLanguageCode(code)) return (c.name, code);
+  }
+  return null;
+}
+
 /// Where [run] occurs as consecutive parts of [parts], or -1.
 int _runAt(List<String> parts, List<String> run) {
   if (run.isEmpty) return -1;
