@@ -8,6 +8,8 @@ pub mod custom_fields;
 mod dart_editor;
 pub mod document_templates;
 pub mod identity;
+mod import_columns;
+mod import_new_fields;
 mod import_price_books;
 mod import_profiles;
 mod import_scripts;

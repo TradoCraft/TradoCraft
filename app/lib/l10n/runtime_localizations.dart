@@ -12414,6 +12414,96 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get impProfVerdictNothing => _m('impProfVerdictNothing', const {}) ?? this.base.impProfVerdictNothing;
+
+  @override
+  String get impSuggested => _m('impSuggested', const {}) ?? this.base.impSuggested;
+
+  @override
+  String get impNewField => _m('impNewField', const {}) ?? this.base.impNewField;
+
+  @override
+  String impNewFieldFor(String column) =>
+      _m('impNewFieldFor', {'column': column}) ?? this.base.impNewFieldFor(column);
+
+  @override
+  String get impNewFields => _m('impNewFields', const {}) ?? this.base.impNewFields;
+
+  @override
+  String get impNewFieldsTitle => _m('impNewFieldsTitle', const {}) ?? this.base.impNewFieldsTitle;
+
+  @override
+  String get impNewFieldLabel => _m('impNewFieldLabel', const {}) ?? this.base.impNewFieldLabel;
+
+  @override
+  String get impNewFieldKind => _m('impNewFieldKind', const {}) ?? this.base.impNewFieldKind;
+
+  @override
+  String get impNewFieldOptions => _m('impNewFieldOptions', const {}) ?? this.base.impNewFieldOptions;
+
+  @override
+  String get impNewFieldReading => _m('impNewFieldReading', const {}) ?? this.base.impNewFieldReading;
+
+  @override
+  String impNewFieldValuesFailed(String error) =>
+      _m('impNewFieldValuesFailed', {'error': error}) ?? this.base.impNewFieldValuesFailed(error);
+
+  @override
+  String impNewFieldDateFormat(String pattern) =>
+      _m('impNewFieldDateFormat', {'pattern': pattern}) ?? this.base.impNewFieldDateFormat(pattern);
+
+  @override
+  String get impNewFieldCreate => _m('impNewFieldCreate', const {}) ?? this.base.impNewFieldCreate;
+
+  @override
+  String get impNewFieldKeyTaken => _m('impNewFieldKeyTaken', const {}) ?? this.base.impNewFieldKeyTaken;
+
+  @override
+  String get impNewFieldLabelInvalid => _m('impNewFieldLabelInvalid', const {}) ?? this.base.impNewFieldLabelInvalid;
+
+  @override
+  String get impNewFieldOptionsInvalid => _m('impNewFieldOptionsInvalid', const {}) ?? this.base.impNewFieldOptionsInvalid;
+
+  @override
+  String impNewFieldCreated(String key, String column) =>
+      _m('impNewFieldCreated', {'key': key, 'column': column}) ?? this.base.impNewFieldCreated(key, column);
+
+  @override
+  String impNewFieldExisted(String key, String column) =>
+      _m('impNewFieldExisted', {'key': key, 'column': column}) ?? this.base.impNewFieldExisted(key, column);
+
+  @override
+  String impNewFieldNotPaired(String key, String column) =>
+      _m('impNewFieldNotPaired', {'key': key, 'column': column}) ?? this.base.impNewFieldNotPaired(key, column);
+
+  @override
+  String get impNewFieldsHelp => _m('impNewFieldsHelp', const {}) ?? this.base.impNewFieldsHelp;
+
+  @override
+  String get impNewFieldsNone => _m('impNewFieldsNone', const {}) ?? this.base.impNewFieldsNone;
+
+  @override
+  String get impNewFieldsCreateChecked => _m('impNewFieldsCreateChecked', const {}) ?? this.base.impNewFieldsCreateChecked;
+
+  @override
+  String impNewFieldsSelect(String column) =>
+      _m('impNewFieldsSelect', {'column': column}) ?? this.base.impNewFieldsSelect(column);
+
+  @override
+  String get impNewFieldsRowCreated => _m('impNewFieldsRowCreated', const {}) ?? this.base.impNewFieldsRowCreated;
+
+  @override
+  String get impNewFieldsRowExisted => _m('impNewFieldsRowExisted', const {}) ?? this.base.impNewFieldsRowExisted;
+
+  @override
+  String get impNewFieldsRowNotPaired => _m('impNewFieldsRowNotPaired', const {}) ?? this.base.impNewFieldsRowNotPaired;
+
+  @override
+  String impNewFieldsRowFailed(String error) =>
+      _m('impNewFieldsRowFailed', {'error': error}) ?? this.base.impNewFieldsRowFailed(error);
+
+  @override
+  String impNewFieldsDone(int created, int failed) =>
+      _m('impNewFieldsDone', {'created': created, 'failed': failed}) ?? this.base.impNewFieldsDone(created, failed);
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -16388,4 +16478,31 @@ const runtimeMessageKeys = <String>[
   'impProfVerdictConflicts',
   'impProfVerdictReady',
   'impProfVerdictNothing',
+  'impSuggested',
+  'impNewField',
+  'impNewFieldFor',
+  'impNewFields',
+  'impNewFieldsTitle',
+  'impNewFieldLabel',
+  'impNewFieldKind',
+  'impNewFieldOptions',
+  'impNewFieldReading',
+  'impNewFieldValuesFailed',
+  'impNewFieldDateFormat',
+  'impNewFieldCreate',
+  'impNewFieldKeyTaken',
+  'impNewFieldLabelInvalid',
+  'impNewFieldOptionsInvalid',
+  'impNewFieldCreated',
+  'impNewFieldExisted',
+  'impNewFieldNotPaired',
+  'impNewFieldsHelp',
+  'impNewFieldsNone',
+  'impNewFieldsCreateChecked',
+  'impNewFieldsSelect',
+  'impNewFieldsRowCreated',
+  'impNewFieldsRowExisted',
+  'impNewFieldsRowNotPaired',
+  'impNewFieldsRowFailed',
+  'impNewFieldsDone',
 ];

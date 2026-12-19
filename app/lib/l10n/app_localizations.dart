@@ -23930,6 +23930,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Importing this profile with the options chosen changes nothing.'**
   String get impProfVerdictNothing;
+
+  /// No description provided for @impSuggested.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested'**
+  String get impSuggested;
+
+  /// No description provided for @impNewField.
+  ///
+  /// In en, this message translates to:
+  /// **'New additional field…'**
+  String get impNewField;
+
+  /// No description provided for @impNewFieldFor.
+  ///
+  /// In en, this message translates to:
+  /// **'New additional field for {column}'**
+  String impNewFieldFor(String column);
+
+  /// No description provided for @impNewFields.
+  ///
+  /// In en, this message translates to:
+  /// **'New additional fields for unpaired columns…'**
+  String get impNewFields;
+
+  /// No description provided for @impNewFieldsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New additional fields for unpaired columns'**
+  String get impNewFieldsTitle;
+
+  /// No description provided for @impNewFieldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Label'**
+  String get impNewFieldLabel;
+
+  /// No description provided for @impNewFieldKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind'**
+  String get impNewFieldKind;
+
+  /// No description provided for @impNewFieldOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Options, one per line'**
+  String get impNewFieldOptions;
+
+  /// No description provided for @impNewFieldReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the values of the column…'**
+  String get impNewFieldReading;
+
+  /// No description provided for @impNewFieldValuesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The values of the column could not be read, so the kind is not proposed: {error}'**
+  String impNewFieldValuesFailed(String error);
+
+  /// No description provided for @impNewFieldDateFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'The dates are written as {pattern}: the column will be read with that pattern.'**
+  String impNewFieldDateFormat(String pattern);
+
+  /// No description provided for @impNewFieldCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get impNewFieldCreate;
+
+  /// No description provided for @impNewFieldKeyTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Another additional field of this entity has this key.'**
+  String get impNewFieldKeyTaken;
+
+  /// No description provided for @impNewFieldLabelInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Give a label of 1 to 200 characters.'**
+  String get impNewFieldLabelInvalid;
+
+  /// No description provided for @impNewFieldOptionsInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'A choice needs 1 to 200 options of at most 200 characters each.'**
+  String get impNewFieldOptionsInvalid;
+
+  /// No description provided for @impNewFieldCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Additional field {key} created and chosen for {column}.'**
+  String impNewFieldCreated(String key, String column);
+
+  /// No description provided for @impNewFieldExisted.
+  ///
+  /// In en, this message translates to:
+  /// **'Additional field {key} already existed and was chosen for {column}.'**
+  String impNewFieldExisted(String key, String column);
+
+  /// No description provided for @impNewFieldNotPaired.
+  ///
+  /// In en, this message translates to:
+  /// **'Additional field {key} is there, but {column} was not paired with it: choose it in the column\'s list.'**
+  String impNewFieldNotPaired(String key, String column);
+
+  /// No description provided for @impNewFieldsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the columns to create an additional field for. Each field is created in turn and chosen for its column.'**
+  String get impNewFieldsHelp;
+
+  /// No description provided for @impNewFieldsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Every column has a field.'**
+  String get impNewFieldsNone;
+
+  /// No description provided for @impNewFieldsCreateChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Create checked fields'**
+  String get impNewFieldsCreateChecked;
+
+  /// No description provided for @impNewFieldsSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an additional field for {column}'**
+  String impNewFieldsSelect(String column);
+
+  /// No description provided for @impNewFieldsRowCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Created'**
+  String get impNewFieldsRowCreated;
+
+  /// No description provided for @impNewFieldsRowExisted.
+  ///
+  /// In en, this message translates to:
+  /// **'Already existed, chosen for the column'**
+  String get impNewFieldsRowExisted;
+
+  /// No description provided for @impNewFieldsRowNotPaired.
+  ///
+  /// In en, this message translates to:
+  /// **'There, but not chosen for the column: choose it in its list'**
+  String get impNewFieldsRowNotPaired;
+
+  /// No description provided for @impNewFieldsRowFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed: {error}'**
+  String impNewFieldsRowFailed(String error);
+
+  /// No description provided for @impNewFieldsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{created} created, {failed} failed.'**
+  String impNewFieldsDone(int created, int failed);
 }
 
 class _AppLocalizationsDelegate

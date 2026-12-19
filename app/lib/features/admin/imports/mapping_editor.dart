@@ -9,7 +9,9 @@ import '../../../shared/custom_fields_logic.dart' show fieldLabel;
 import 'change_dialog.dart';
 import 'import_wizard.dart';
 import 'mapping_logic.dart';
+import 'new_field_logic.dart' show unpairedColumns;
 import 'missing_zones.dart' show importColumnValuesProvider;
+import 'new_field_dialogs.dart';
 import 'profile_dialogs.dart';
 
 /// How a field is named for a person: an additional field as `Label (cf_key)` in the language
@@ -93,22 +95,115 @@ class MappingEditor extends ConsumerWidget {
       for (final c in entity.columns)
         if (c.requiredValue && !(byReference && keys.contains(c.name))) c.name,
     };
-    // The plain columns, and of a per-language family the member this file column names.
-    // The field already chosen for the column (e.g. `name_fr` from a saved mapping for a file
-    // column named otherwise) is always offered, so the list shows what will be applied.
+    // The plain columns, of a per-language family the members this file column names and the
+    // member of every company language, and first the fields its name suggests. The field
+    // already chosen for the column (e.g. `name_fr` from a saved mapping for a file column
+    // named otherwise) is always offered, so the list shows what will be applied.
     final hints = keyedMembers(entity);
     final lang = Localizations.localeOf(context).languageCode;
+    final suggestions = [
+      for (final h in preview.columns)
+        fieldSuggestions(entity, h, custom: s.custom),
+    ];
     List<String> fieldOptions(int i) {
+      final suggested = suggestions[i];
       final options = columnFieldOptions(
         entity,
         preview.columns[i],
         custom: s.custom,
+        languages: languageCodes,
       );
       final chosen = s.fields[i];
       return [
-        ...options,
-        if (chosen != null && !options.contains(chosen)) chosen,
+        ...suggested,
+        for (final o in options)
+          if (!suggested.contains(o)) o,
+        if (chosen != null &&
+            !options.contains(chosen) &&
+            !suggested.contains(chosen))
+          chosen,
       ];
+    }
+
+    // Creating an additional field from a column without a field (ADR 0118).
+    final canCreateFields =
+        entity.customFields != null &&
+        s.customReady &&
+        s.customError == null &&
+        can(ref, 'custom_fields.admin');
+
+    bool paired(NewFieldResult r) => wizard.addCustomField(
+      r.definition,
+      entity: entity.key,
+      index: r.index,
+      column: r.column,
+      dateFormat: r.dateFormat,
+    );
+
+    Future<void> newField(int i) async {
+      final done = await showDialog<({NewFieldResult result, bool paired})>(
+        context: context,
+        builder: (_) => NewFieldDialog(
+          index: i,
+          column: preview.columns[i],
+          fileId: s.file!.id,
+          sheet: s.sheet,
+          entity: entity.customFields!,
+          taken: s.customKeys,
+          lang: lang,
+          onCreated: paired,
+        ),
+      );
+      if (done == null || !context.mounted) return;
+      final r = done.result;
+      final key = r.definition.key;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text(switch ((done.paired, r.existed)) {
+            (false, _) => l.impNewFieldNotPaired(key, r.column),
+            (true, true) => l.impNewFieldExisted(key, r.column),
+            (true, false) => l.impNewFieldCreated(key, r.column),
+          }),
+        ),
+      );
+    }
+
+    Future<void> newFields() async {
+      final now = ref.read(importWizardProvider);
+      await showDialog<void>(
+        context: context,
+        builder: (_) => NewFieldsDialog(
+          columns: [
+            for (final i in unpairedColumns(now.fields))
+              (i, preview.columns[i]),
+          ],
+          fileId: s.file!.id,
+          sheet: s.sheet,
+          entity: entity.customFields!,
+          taken: now.customKeys,
+          lang: lang,
+          onCreated: paired,
+        ),
+      );
+    }
+
+    Widget newFieldButton(int i) {
+      if (!canCreateFields || s.fields[i] != null) {
+        return const SizedBox.shrink();
+      }
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: FocusReturningButton(
+          key: ValueKey('imp-new-field-$i'),
+          onPressed: () => newField(i),
+          icon: const Icon(AppIcons.add, size: 18),
+          label: Semantics(
+            label: l.impNewFieldFor(preview.columns[i]),
+            excludeSemantics: true,
+            child: Text(l.impNewField, overflow: TextOverflow.ellipsis),
+          ),
+        ),
+      );
     }
 
     Widget dropdown(int i) {
@@ -134,15 +229,32 @@ class MappingEditor extends ConsumerWidget {
           ),
           for (final name in fieldOptions(i))
             DropdownMenuItem(
+              key: ValueKey('imp-field-$i-option-$name'),
               value: name,
-              child: Text(
-                [
-                  importFieldTitle(name, s.custom, lang),
-                  if (hints[name] case final hint?) '· $hint',
-                  if (keys.contains(name)) '(${l.impKeyBadge})',
-                  if (required.contains(name)) '*',
-                ].join(' '),
-                overflow: TextOverflow.ellipsis,
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      [
+                        importFieldTitle(name, s.custom, lang),
+                        if (hints[name] case final hint?) '· $hint',
+                        if (keys.contains(name)) '(${l.impKeyBadge})',
+                        if (required.contains(name)) '*',
+                      ].join(' '),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  // A field the header's name suggests is listed first, and marked.
+                  if (suggestions[i].contains(name))
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 8),
+                      child: Text(
+                        l.impSuggested,
+                        style: Theme.of(context).textTheme.labelSmall
+                            ?.copyWith(color: scheme.primary),
+                      ),
+                    ),
+                ],
               ),
             ),
         ],
@@ -273,6 +385,14 @@ class MappingEditor extends ConsumerWidget {
               onPressed: () => showImportProfileDialog(context),
               child: Text(l.impProfImport),
             ),
+            if (canCreateFields)
+              FocusReturningButton(
+                key: const ValueKey('imp-new-fields'),
+                outlined: true,
+                onPressed: newFields,
+                icon: const Icon(AppIcons.add),
+                label: Text(l.impNewFields),
+              ),
           ],
         ),
         if (s.savedError != null)
@@ -310,7 +430,11 @@ class MappingEditor extends ConsumerWidget {
                                 flex: 3,
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [dropdown(i), changeButton(i)],
+                                  children: [
+                                    dropdown(i),
+                                    changeButton(i),
+                                    newFieldButton(i),
+                                  ],
                                 ),
                               ),
                             ],
@@ -322,6 +446,7 @@ class MappingEditor extends ConsumerWidget {
                               const SizedBox(height: 6),
                               dropdown(i),
                               changeButton(i),
+                              newFieldButton(i),
                             ],
                           ),
                   ),

@@ -13719,4 +13719,109 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get impProfVerdictNothing =>
       'Der Import dieses Profils mit den gewählten Optionen ändert nichts.';
+
+  @override
+  String get impSuggested => 'Vorgeschlagen';
+
+  @override
+  String get impNewField => 'Neues Zusatzfeld…';
+
+  @override
+  String impNewFieldFor(String column) {
+    return 'Neues Zusatzfeld für $column';
+  }
+
+  @override
+  String get impNewFields => 'Neue Zusatzfelder für nicht zugeordnete Spalten…';
+
+  @override
+  String get impNewFieldsTitle =>
+      'Neue Zusatzfelder für nicht zugeordnete Spalten';
+
+  @override
+  String get impNewFieldLabel => 'Bezeichnung';
+
+  @override
+  String get impNewFieldKind => 'Art';
+
+  @override
+  String get impNewFieldOptions => 'Optionen, eine pro Zeile';
+
+  @override
+  String get impNewFieldReading => 'Die Werte der Spalte werden gelesen…';
+
+  @override
+  String impNewFieldValuesFailed(String error) {
+    return 'Die Werte der Spalte konnten nicht gelesen werden, daher wird keine Art vorgeschlagen: $error';
+  }
+
+  @override
+  String impNewFieldDateFormat(String pattern) {
+    return 'Die Daten sind als $pattern geschrieben: Die Spalte wird mit diesem Muster gelesen.';
+  }
+
+  @override
+  String get impNewFieldCreate => 'Anlegen';
+
+  @override
+  String get impNewFieldKeyTaken =>
+      'Ein anderes Zusatzfeld dieser Entität hat diesen Schlüssel.';
+
+  @override
+  String get impNewFieldLabelInvalid =>
+      'Geben Sie eine Bezeichnung mit 1 bis 200 Zeichen an.';
+
+  @override
+  String get impNewFieldOptionsInvalid =>
+      'Eine Auswahl braucht 1 bis 200 Optionen mit je höchstens 200 Zeichen.';
+
+  @override
+  String impNewFieldCreated(String key, String column) {
+    return 'Zusatzfeld $key angelegt und für $column gewählt.';
+  }
+
+  @override
+  String impNewFieldExisted(String key, String column) {
+    return 'Zusatzfeld $key gab es schon; es wurde für $column gewählt.';
+  }
+
+  @override
+  String impNewFieldNotPaired(String key, String column) {
+    return 'Zusatzfeld $key ist vorhanden, aber $column wurde ihm nicht zugeordnet: Wählen Sie es in der Liste der Spalte.';
+  }
+
+  @override
+  String get impNewFieldsHelp =>
+      'Markieren Sie die Spalten, für die ein Zusatzfeld angelegt werden soll. Jedes Feld wird nacheinander angelegt und für seine Spalte gewählt.';
+
+  @override
+  String get impNewFieldsNone => 'Jede Spalte hat ein Feld.';
+
+  @override
+  String get impNewFieldsCreateChecked => 'Markierte Felder anlegen';
+
+  @override
+  String impNewFieldsSelect(String column) {
+    return 'Ein Zusatzfeld für $column anlegen';
+  }
+
+  @override
+  String get impNewFieldsRowCreated => 'Angelegt';
+
+  @override
+  String get impNewFieldsRowExisted => 'Gab es schon, für die Spalte gewählt';
+
+  @override
+  String get impNewFieldsRowNotPaired =>
+      'Vorhanden, aber nicht für die Spalte gewählt: Wählen Sie es in der Liste';
+
+  @override
+  String impNewFieldsRowFailed(String error) {
+    return 'Fehlgeschlagen: $error';
+  }
+
+  @override
+  String impNewFieldsDone(int created, int failed) {
+    return '$created angelegt, $failed fehlgeschlagen.';
+  }
 }

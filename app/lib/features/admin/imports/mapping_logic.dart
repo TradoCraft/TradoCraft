@@ -129,34 +129,160 @@ String effectiveMatchOn(
     : matchOnKey;
 
 /// The fields offered for the file column [header]: the plain columns, and of a per-language
-/// family the member the header names.
+/// family the members the header names followed by the member of every one of [languages] (the
+/// company's content languages), so any language can be chosen for any column.
 List<String> columnFieldOptions(
   ImportDescription entity,
   String header, {
   List<CustomFieldDefinition> custom = const [],
+  List<String> languages = const [],
 }) => [
   for (final c in entity.columns)
     if (isKeyed(c))
       ...keyedMembers(entity).keys.where((f) => f.startsWith('${c.name}_'))
     else if (!c.perLanguage)
       c.name
-    else
-      ?familyOption(c, header),
+    else ...{
+      ...familyMembersNamed(c, header),
+      for (final code in languages) '${c.name}_$code',
+    },
   ...reservedFields(entity),
   ...customFieldNames(custom),
 ];
 
-/// The member of the per-language family [column] that a file column offers: the member it names
-/// exactly (`name_fr`), or else the member of the language its name ends in, whatever comes
-/// before (`product_name_fr`, `title_fr` offer `name_fr`), as files of other systems name them.
-String? familyOption(ImportColumn column, String header) {
+/// The parts of a name: lowercased, split on every character that is not a letter or a digit,
+/// empty parts dropped (`ITEM_NAME_EN__x` gives `item`, `name`, `en`, `x`).
+List<String> nameParts(String name) => [
+  for (final p in normalizeName(name).split(_partSeparator))
+    if (p.isNotEmpty) p,
+];
+
+final _partSeparator = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
+
+/// Whether [code] is an ISO 639-1 language code, as the server checks a language member.
+bool isLanguageCode(String code) =>
+    code.length == 2 && languageNames.containsKey(code);
+
+/// Where [run] occurs as consecutive parts of [parts], or -1.
+int _runAt(List<String> parts, List<String> run) {
+  if (run.isEmpty) return -1;
+  for (var i = 0; i + run.length <= parts.length; i++) {
+    var all = true;
+    for (var j = 0; j < run.length; j++) {
+      if (parts[i + j] != run[j]) {
+        all = false;
+        break;
+      }
+    }
+    if (all) return i;
+  }
+  return -1;
+}
+
+/// The language codes among the parts of [header], in order and once each.
+List<String> _headerLanguages(List<String> parts, List<String> prefix) => [
+  ...{
+    for (final p in parts)
+      if (isLanguageCode(p) && !prefix.contains(p)) p,
+  },
+];
+
+/// The members of the per-language family [column] that the file column [header] names:
+/// - the member it is named exactly (`name_fr`);
+/// - else, when one of its parts is the family prefix (`name`) or its last part is a language,
+///   the member of every language among its parts (`item_name_en__x` names `name_en`,
+///   `title_fr` names `name_fr`). Two languages name two members; neither is paired on its own.
+List<String> familyMembersNamed(ImportColumn column, String header) {
+  if (!column.perLanguage) return const [];
   final exact = familyField(column, header);
-  if (exact != null || !column.perLanguage) return exact;
-  final m = RegExp(r'_([a-z]{2})$').firstMatch(normalizeName(header));
-  final code = m?.group(1);
-  // Only a real ISO 639-1 code names a language (`_nl`, not `_xx`), as the server checks.
-  if (code == null || !languageNames.containsKey(code)) return null;
-  return '${column.name}_$code';
+  if (exact != null) return [exact];
+  final parts = nameParts(header);
+  final prefix = nameParts(column.name);
+  final codes = _headerLanguages(parts, prefix);
+  if (codes.isEmpty) return const [];
+  final named = _runAt(parts, prefix) >= 0 || isLanguageCode(parts.last);
+  return named ? [for (final c in codes) '${column.name}_$c'] : const [];
+}
+
+/// The member of a per-language family that a proposal by name may pair the file column
+/// [header] with: the member it is named exactly, or the one member it names by a part equal to
+/// the family prefix and exactly one language part. Null when it names none or is ambiguous.
+String? familyAutoMember(ImportColumn column, String header) =>
+    switch (familyPrefixMembers(column, header)) {
+      [final only] => only,
+      _ => null,
+    };
+
+/// The members of the per-language family [column] that the file column [header] claims for a
+/// proposal by name: the member it is named exactly, or the member of every language part when a
+/// run of its parts is the family prefix. A header that claims two members pairs with neither, but
+/// its claims still compete with every other header's.
+List<String> familyPrefixMembers(ImportColumn column, String header) {
+  if (!column.perLanguage) return const [];
+  final exact = familyField(column, header);
+  if (exact != null) return [exact];
+  final parts = nameParts(header);
+  final prefix = nameParts(column.name);
+  if (_runAt(parts, prefix) < 0) return const [];
+  return [for (final c in _headerLanguages(parts, prefix)) '${column.name}_$c'];
+}
+
+/// The member of the per-language family [column] that a file column offers first: see
+/// [familyMembersNamed].
+String? familyOption(ImportColumn column, String header) =>
+    familyMembersNamed(column, header).firstOrNull;
+
+/// The fields suggested for the file column [header], best first: the members of per-language
+/// families it names, and every other field (plain columns, keyed members, reserved fields,
+/// active additional fields by their key) whose parts occur as consecutive parts of the header
+/// (`ITEM_PRODUCT_TYPE_OLD` suggests `product_type`). The longest match comes first. A
+/// suggestion is never paired on its own: a header can contain a field's name and mean another.
+List<String> fieldSuggestions(
+  ImportDescription entity,
+  String header, {
+  List<CustomFieldDefinition> custom = const [],
+}) {
+  final parts = nameParts(header);
+  if (parts.isEmpty) return const [];
+  final scored = <(String, int)>[];
+  void consider(String field, List<String> fieldParts) {
+    if (_runAt(parts, fieldParts) >= 0) scored.add((field, fieldParts.length));
+  }
+
+  for (final c in entity.columns) {
+    if (c.perLanguage) {
+      final prefix = nameParts(c.name);
+      final byPrefix = _runAt(parts, prefix) >= 0;
+      for (final m in familyMembersNamed(c, header)) {
+        scored.add((m, byPrefix ? prefix.length + 1 : 1));
+      }
+    } else if (!isKeyed(c)) {
+      consider(c.name, nameParts(c.name));
+    }
+  }
+  for (final f in keyedMembers(entity).keys) {
+    consider(f, nameParts(f));
+  }
+  for (final f in reservedFields(entity)) {
+    consider(f, nameParts(f));
+  }
+  for (final d in custom) {
+    if (d.active) consider(customFieldName(d.key), nameParts(d.key));
+  }
+  final seen = <String>{};
+  final unique = [
+    for (final s in scored)
+      if (seen.add(s.$1)) s,
+  ];
+  // Stable: equal matches keep the order of the fields.
+  final order = {for (var i = 0; i < unique.length; i++) unique[i].$1: i};
+  unique.sort((a, b) {
+    final c = b.$2.compareTo(a.$2);
+    if (c != 0) return c;
+    final l = b.$1.length.compareTo(a.$1.length);
+    return l != 0 ? l : order[a.$1]!.compareTo(order[b.$1]!);
+  });
+  return [for (final s in unique) s.$1];
 }
 
 /// [text] as a date the importer reads (`YYYY-MM-DD`, any year), or null when it is not one; a
@@ -279,7 +405,9 @@ ImportMapping? bestSavedMapping(
 }
 
 /// File columns paired with the field of the same name; a repeated header name is paired once,
-/// so the proposal does not start with a conflict.
+/// so the proposal does not start with a conflict. A column left unpaired then takes the member
+/// of a per-language family it names by its parts ([familyAutoMember]), when it names exactly
+/// one and no other column is paired with, or names, that member.
 List<String?> sameNameFields(
   List<String> header,
   ImportDescription entity, {
@@ -296,10 +424,35 @@ List<String?> sameNameFields(
       entity.columns.map((c) => familyField(c, h)).nonNulls.firstOrNull ??
       keyedField(entity, h);
   final used = <String>{};
-  return [
-    for (final h in header)
-      if (field(h) case final f? when used.add(f)) f else null,
+  final named = [for (final h in header) field(h)];
+  final fields = [
+    for (final f in named)
+      if (f case final f? when used.add(f)) f else null,
   ];
+  // Members named by parts. Every unpaired column's claims count, also those of a column that
+  // names two members; a column is paired only when it names one member, no other column names
+  // it, and no column is paired with it.
+  final claimed = [
+    for (var i = 0; i < header.length; i++)
+      named[i] != null
+          ? const <String>[]
+          : [
+              for (final c in entity.columns)
+                ...familyPrefixMembers(c, header[i]),
+            ],
+  ];
+  final claims = <String, int>{};
+  for (final members in claimed) {
+    for (final m in members.toSet()) {
+      claims[m] = (claims[m] ?? 0) + 1;
+    }
+  }
+  for (var i = 0; i < header.length; i++) {
+    if (claimed[i] case [final m] when claims[m] == 1 && !used.contains(m)) {
+      fields[i] = m;
+    }
+  }
+  return fields;
 }
 
 MappingProposal proposeMapping({

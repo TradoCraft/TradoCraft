@@ -75,11 +75,11 @@ The customer's previous system gives you files: one for customers, one for conta
 
 When in doubt, ask whether somebody will look at the value or search on it next year. If not, leave it out; the old export remains with the project files.
 
-**2. Define the additional fields.** Under Administration, Additional fields, for customers, contacts, suppliers or products: a key (`service_region`), a type (text, number, yes/no, date or choice) and a label per language ([[Custom-Fields]]). For a choice, enter the option values as you want them stored, not necessarily as the old system writes them: step 3 can translate.
+**2. Define the additional fields.** Under Administration, Additional fields, for customers, contacts, suppliers or products: a key (`service_region`), a type (text, number, yes/no, date or choice) and a label per language ([[Custom-Fields]]). For a choice, enter the option values as you want them stored, not necessarily as the old system writes them: step 3 can translate. You can also create them from the import wizard while you map a file: a column left on Ignore offers **New additional field…**, and **New additional fields for unpaired columns…** creates several at once, with a key, label and kind proposed from the header and the values ([[Importing-Data]], *Help with columns*).
 
 **3. Build one saved mapping per file.** In the import wizard ([[Importing-Data]]), on a test environment ([[Environments-and-Testing]]):
 
-- Map each general column to its field and each company-specific column to its additional field (`cf_<key>`).
+- Map each general column to its field and each company-specific column to its additional field (`cf_<key>`). The field list puts the fields a header suggests by its parts first, and offers every company language of the per-language fields (`name_<language>`), also when the file writes the language another way.
 - *Translate codes.* The old system writes `A`, `B`, `C` in a column `Payment code` where we want a number of days: map the column to `payment_terms_days` and translate `A` to `30`, `B` to `60`, with "report an error" for anything else, so a code you did not know about stops the check instead of slipping in.
 - *Read dates* as the old system writes them (`DD/MM/YYYY`, with or without a time).
 - *Look up the other system's ids.* A contacts file names its customer by the old system's customer id. Map that column to `customer_code` with a lookup in customers and the source name you chose (below). The same goes for a prices file that names products by the old id.

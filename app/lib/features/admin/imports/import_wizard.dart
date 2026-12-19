@@ -66,6 +66,7 @@ class WizardState {
     this.custom = const [],
     this.customError,
     this.customLoaded = false,
+    this.customKeys = const {},
     this.droppedCustom = const [],
     this.fields = const [],
     this.changes = const [],
@@ -101,6 +102,10 @@ class WizardState {
 
   /// The definitions of the entity were loaded (the entity has some, or none to load).
   final bool customLoaded;
+
+  /// The keys of every definition of the entity, inactive ones included: a new definition needs
+  /// another key.
+  final Set<String> customKeys;
 
   /// The additional fields are known: loaded, or the entity has none. Until then a mapping
   /// cannot be judged, and none may be checked or run (a run would silently omit the columns).
@@ -216,6 +221,7 @@ class WizardState {
     List<CustomFieldDefinition>? custom,
     Object? customError = _keep,
     bool? customLoaded,
+    Set<String>? customKeys,
     List<String>? droppedCustom,
     List<String?>? fields,
     List<ColumnChange?>? changes,
@@ -247,6 +253,7 @@ class WizardState {
     custom: custom ?? this.custom,
     customError: identical(customError, _keep) ? this.customError : customError,
     customLoaded: customLoaded ?? this.customLoaded,
+    customKeys: customKeys ?? this.customKeys,
     droppedCustom: droppedCustom ?? this.droppedCustom,
     fields: fields ?? this.fields,
     changes: changes ?? this.changes,
@@ -356,6 +363,7 @@ class ImportWizard extends Notifier<WizardState> {
       custom: state.custom,
       customError: state.customError,
       customLoaded: state.customLoaded,
+      customKeys: state.customKeys,
     );
   }
 
@@ -384,6 +392,7 @@ class ImportWizard extends Notifier<WizardState> {
       custom: state.custom,
       customError: state.customError,
       customLoaded: state.customLoaded,
+      customKeys: state.customKeys,
       uploading: true,
     );
     try {
@@ -434,6 +443,7 @@ class ImportWizard extends Notifier<WizardState> {
       custom: const [],
       customError: null,
       customLoaded: false,
+      customKeys: const {},
       droppedCustom: const [],
       fields: const [],
       changes: const [],
@@ -526,6 +536,7 @@ class ImportWizard extends Notifier<WizardState> {
       if (!ref.mounted || state.entity?.key != e.key) return;
       state = state.copyWith(
         customLoaded: true,
+        customKeys: {for (final d in list) d.key},
         custom:
             [
               for (final d in list)
@@ -779,6 +790,36 @@ class ImportWizard extends Notifier<WizardState> {
   /// How rows find their record: [matchOnKey] or [matchOnExternalId].
   void setMatchOn(String matchOn) {
     state = state.copyWith(matchOn: matchOn, proposedFrom: null);
+  }
+
+  /// A definition created from file column [index] (ADR 0118): it joins the loaded definitions
+  /// without reloading them (what was edited stays), and the column takes its field, with the
+  /// date pattern its values are written in when they are not `YYYY-MM-DD`. Nothing happens to
+  /// the columns when another entity or file is chosen meanwhile. Whether the column was paired.
+  bool addCustomField(
+    CustomFieldDefinition d, {
+    required String entity,
+    int? index,
+    String? column,
+    String? dateFormat,
+  }) {
+    if (state.entity?.key != entity) return false;
+    final known = state.custom.any((c) => c.key == d.key);
+    state = state.copyWith(
+      customKeys: {...state.customKeys, d.key},
+      custom: known || !d.active ? state.custom : [...state.custom, d],
+    );
+    if (index == null ||
+        index < 0 ||
+        index >= state.fields.length ||
+        index >= state.header.length ||
+        state.header[index] != column ||
+        state.fields[index] != null) {
+      return false;
+    }
+    setField(index, customFieldName(d.key));
+    if (dateFormat != null) setChange(index, ColumnChange.date(dateFormat));
+    return true;
   }
 
   /// Gives file column [index] the field [field] (null = ignore). A value change stays with the

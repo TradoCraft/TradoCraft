@@ -202,6 +202,44 @@ pub const SOURCE: &[(&str, &str)] = &[
     ("imports.profile.verdict_conflicts", "The profile has problems and cannot be imported. Nothing was stored."),
     ("imports.profile.verdict_ready", "The profile can be imported. Nothing is stored yet."),
     ("imports.profile.verdict_nothing", "Importing this profile with the options chosen changes nothing."),
+    ("imports.columns.suggested", "Suggested"),
+    ("imports.columns.other_fields", "Other fields"),
+    ("imports.new_field.open", "New additional field…"),
+    ("imports.new_field.for", "New additional field for"),
+    ("imports.new_field.bulk_open", "New additional fields for unpaired columns…"),
+    ("imports.new_field.bulk_title", "New additional fields for unpaired columns"),
+    ("imports.new_field.bulk_help", "Check the columns to create an additional field for. Each field is created in turn and chosen for its column."),
+    ("imports.new_field.bulk_none", "Every column has a field."),
+    ("imports.new_field.bulk_create", "Create checked fields"),
+    ("imports.new_field.bulk_select", "Create an additional field for"),
+    ("imports.new_field.key", "Key"),
+    ("imports.new_field.label", "Label"),
+    ("imports.new_field.kind", "Kind"),
+    ("imports.new_field.options", "Options, one per line"),
+    ("imports.new_field.kind_text", "Text"),
+    ("imports.new_field.kind_number", "Number"),
+    ("imports.new_field.kind_boolean", "Yes/No"),
+    ("imports.new_field.kind_date", "Date"),
+    ("imports.new_field.kind_choice", "Choice"),
+    ("imports.new_field.reading", "Reading the values of the column…"),
+    ("imports.new_field.values_failed", "The values of the column could not be read, so the kind is not proposed:"),
+    ("imports.new_field.date_format", "The dates are written as this pattern, so the column will be read with it:"),
+    ("imports.new_field.create", "Create"),
+    ("imports.new_field.cancel", "Cancel"),
+    ("imports.new_field.close", "Close"),
+    ("imports.new_field.key_invalid", "The key must be lowercase letters, digits and underscores, start with a letter and have at most 64 characters."),
+    ("imports.new_field.key_taken", "Another additional field of this entity has this key."),
+    ("imports.new_field.label_invalid", "Give a label of 1 to 200 characters."),
+    ("imports.new_field.options_invalid", "A choice needs 1 to 200 options of at most 200 characters each."),
+    ("imports.new_field.created", "Additional field created and chosen for the column:"),
+    ("imports.new_field.existed", "The additional field already existed and was chosen for the column:"),
+    ("imports.new_field.not_paired", "The additional field is there, but the column was not paired with it; choose it in the column's list:"),
+    ("imports.new_field.row_created", "Created"),
+    ("imports.new_field.row_existed", "The field already existed and was chosen for the column."),
+    ("imports.new_field.row_not_paired", "The field is there, but it was not chosen for the column: choose it in its list."),
+    ("imports.new_field.row_failed", "Failed:"),
+    ("imports.new_field.count_created", "created"),
+    ("imports.new_field.count_failed", "failed"),
     ("imports.transform.none", "As is"),
     ("imports.transform.translate", "Translate"),
     ("imports.transform.date", "Date"),
@@ -397,17 +435,29 @@ pub fn language_name(code: &str) -> String {
         .unwrap_or_else(|_| code.to_string())
 }
 
+/// Whether `code` is an ISO 639-1 language code (the server's list).
+pub fn is_language_code(code: &str) -> bool {
+    names::LANGUAGE_NAMES
+        .binary_search_by(|(c, _, _)| (*c).cmp(code))
+        .is_ok()
+}
+
 /// The content languages a server from before ADR 0101 supports (it sends no list).
 const LEGACY_LANGUAGES: [&str; 5] = ["nl", "fr", "en", "de", "es"];
+
+/// The company's content languages in their order (ADR 0101); those of a server from before
+/// ADR 0101 when it sent no list.
+pub fn content_languages(ctx: &AppContext) -> Vec<String> {
+    ctx.session
+        .with_untracked(|s| s.as_ref().map(|a| a.me.company.languages.clone()))
+        .filter(|l| !l.is_empty())
+        .unwrap_or_else(|| LEGACY_LANGUAGES.map(String::from).to_vec())
+}
 
 /// The company's content languages in their order (ADR 0101), plus `current` when it is not one
 /// of them, as `(code, "Name (code)")` for a select.
 pub fn language_options(ctx: &AppContext, current: Option<&str>) -> Vec<(String, String)> {
-    let mut codes: Vec<String> = ctx
-        .session
-        .with_untracked(|s| s.as_ref().map(|a| a.me.company.languages.clone()))
-        .filter(|l| !l.is_empty())
-        .unwrap_or_else(|| LEGACY_LANGUAGES.map(String::from).to_vec());
+    let mut codes = content_languages(ctx);
     if let Some(c) = current.filter(|c| !c.is_empty())
         && !codes.iter().any(|x| x == c)
     {
@@ -460,6 +510,9 @@ mod tests {
     fn names_come_from_the_shared_table() {
         assert_eq!(language_name("pt"), "Português");
         assert_eq!(language_name("zz"), "zz");
+        assert!(is_language_code("es"));
+        assert!(!is_language_code("sp"));
+        assert!(!is_language_code("xx"));
     }
 
     #[test]
