@@ -10,7 +10,7 @@ TradoCraft is pre-1.0. Interfaces, configuration and the database schema can sti
 
 1. **Check requirements.** Machine, ports, disk, browsers and clients: [[Requirements-and-Sizing]].
 2. **Evaluate first (optional).** Show the customer the product on a Windows PC without installing a server: [[Try-it-on-Windows]].
-3. **Install the services.** PostgreSQL, API, customer portal server, worker, web: [[Install-with-Docker]]. All variables: [[Configuration-Reference]].
+3. **Install the services.** PostgreSQL, API, customer portal server, worker, web: [[Install-with-Docker]]. With a managed database instead of the container: [[External-PostgreSQL]]. All variables: [[Configuration-Reference]].
 4. **Create the company.** The setup wizard and the first administrator: [[First-Run-and-Bootstrap]].
 5. **Connect sign-in.** Identity provider, user linking, staff MFA: [[Sign-in-and-MFA]].
 6. **Connect mail.** Outgoing mail and helpdesk mailboxes (Microsoft 365 or IMAP/SMTP): [[Mail-and-Mailboxes]].

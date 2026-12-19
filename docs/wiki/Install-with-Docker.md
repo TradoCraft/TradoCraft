@@ -63,6 +63,8 @@ curl http://127.0.0.1:8080/api/v1/meta/environment   # name, kind, db_name, vers
 
 `docker compose ps` should show `db`, `api` and `portal-api` as healthy. The worker shows no health status. In the app, an administrator sees a warning when the worker is not running.
 
+To use a managed PostgreSQL service instead of the `db` container, see [[External-PostgreSQL]].
+
 ## Moving to a real installation
 
 The shipped file is a starting point. What the repository says must change:

@@ -3,6 +3,7 @@
 **[[Integrator guide|Integrator-Guide]]**
 - [[Requirements and sizing|Requirements-and-Sizing]]
 - [[Install with Docker|Install-with-Docker]]
+- [[External PostgreSQL|External-PostgreSQL]]
 - [[Try it on Windows|Try-it-on-Windows]]
 - [[First run and bootstrap|First-Run-and-Bootstrap]]
 - [[Configuration reference|Configuration-Reference]]
