@@ -460,6 +460,7 @@ class NewFieldsDialog extends ConsumerStatefulWidget {
     required this.taken,
     required this.lang,
     required this.onCreated,
+    required this.onRemoved,
   });
 
   /// The file columns without a field: `(index, header)`.
@@ -470,6 +471,9 @@ class NewFieldsDialog extends ConsumerStatefulWidget {
   final Set<String> taken;
   final String lang;
   final NewFieldPairing onCreated;
+
+  /// Told when a field created here is deleted again.
+  final void Function(NewFieldResult) onRemoved;
 
   @override
   ConsumerState<NewFieldsDialog> createState() => _NewFieldsDialogState();
@@ -482,6 +486,9 @@ class _NewFieldsDialogState extends ConsumerState<NewFieldsDialog> {
   /// Per row: null (not tried), done (created or found) or why it failed.
   final Map<int, _RowOutcome> _outcome = {};
   late final Set<String> _taken = {...widget.taken};
+
+  /// The fields created here, by row: these can be undone.
+  final Map<int, NewFieldResult> _created = {};
   bool _busy = false;
   bool _tried = false;
 
@@ -545,6 +552,8 @@ class _NewFieldsDialogState extends ConsumerState<NewFieldsDialog> {
           widget.lang,
         );
         _taken.add(result.definition.key);
+        // A field that was there before is not ours to delete.
+        if (!result.existed) _created[r] = result;
         final paired = widget.onCreated(result);
         final o = _RowOutcome.done(existed: result.existed, paired: paired);
         if (mounted) setState(() => _outcome[r] = o);
@@ -555,6 +564,39 @@ class _NewFieldsDialogState extends ConsumerState<NewFieldsDialog> {
       if (!mounted) return;
     }
     setState(() => _busy = false);
+  }
+
+  /// Deletes the field just created for row [r], so it can be named otherwise or left out.
+  Future<void> _undo(int r) async {
+    final result = _created[r]!;
+    setState(() => _busy = true);
+    try {
+      await ref
+          .read(apiProvider)
+          .customFields
+          .deleteDefinition(id: result.definition.id);
+      // Also when the dialog is gone, so the wizard does not keep a deleted field.
+      widget.onRemoved(result);
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _created.remove(r);
+        _outcome.remove(r);
+        _checked.remove(r);
+        _taken.remove(result.definition.key);
+      });
+    } catch (e) {
+      if (!mounted) return;
+      final was = _outcome[r]!;
+      setState(() {
+        _busy = false;
+        _outcome[r] = _RowOutcome.done(
+          existed: false,
+          paired: was.paired,
+          undoError: errorMessage(e),
+        );
+      });
+    }
   }
 
   Widget _row(BuildContext context, int r) {
@@ -582,6 +624,8 @@ class _NewFieldsDialogState extends ConsumerState<NewFieldsDialog> {
                 ? null
                 : Text(
                     switch (outcome) {
+                      _RowOutcome(undoError: final e?) =>
+                        l.impNewFieldsRowFailed(e),
                       _RowOutcome(error: final e?) => l.impNewFieldsRowFailed(
                         e,
                       ),
@@ -598,6 +642,15 @@ class _NewFieldsDialogState extends ConsumerState<NewFieldsDialog> {
                   ),
             onChanged: _busy || done ? null : (v) => _toggle(r, v ?? false),
           ),
+          if (_created.containsKey(r))
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                key: ValueKey('imp-new-fields-undo-$r'),
+                onPressed: _busy ? null : () => _undo(r),
+                child: Text(l.impNewFieldsUndo),
+              ),
+            ),
           Padding(
             padding: const EdgeInsetsDirectional.only(start: 40),
             child: _DraftFields(
@@ -678,13 +731,22 @@ class _NewFieldsDialogState extends ConsumerState<NewFieldsDialog> {
 /// How the creation of a row of [NewFieldsDialog] went: done (created, or found as made by an
 /// earlier attempt: [existed]), and [paired] when its column was paired; or the [error].
 class _RowOutcome {
-  const _RowOutcome.done({required this.existed, required this.paired})
-    : error = null;
-  const _RowOutcome.failed(String this.error) : existed = false, paired = false;
+  const _RowOutcome.done({
+    required this.existed,
+    required this.paired,
+    this.undoError,
+  }) : error = null;
+  const _RowOutcome.failed(String this.error)
+    : existed = false,
+      paired = false,
+      undoError = null;
 
   final bool existed;
   final bool paired;
   final String? error;
+
+  /// Why the created field could not be deleted again.
+  final String? undoError;
 
   bool get done => error == null;
 }

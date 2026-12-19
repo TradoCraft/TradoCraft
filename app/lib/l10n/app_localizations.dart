@@ -24063,6 +24063,18 @@ abstract class AppLocalizations {
   /// **'Create an additional field for {column}'**
   String impNewFieldsSelect(String column);
 
+  /// No description provided for @impColLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get impColLanguage;
+
+  /// No description provided for @impNewFieldsUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo (delete this field)'**
+  String get impNewFieldsUndo;
+
   /// No description provided for @impNewFieldsRowCreated.
   ///
   /// In en, this message translates to:

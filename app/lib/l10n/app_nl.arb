@@ -4580,6 +4580,8 @@
   "impNewFieldsNone": "Elke kolom heeft een veld.",
   "impNewFieldsCreateChecked": "Aangevinkte velden aanmaken",
   "impNewFieldsSelect": "Een extra veld aanmaken voor {column}",
+  "impColLanguage": "Taal",
+  "impNewFieldsUndo": "Ongedaan maken (dit veld verwijderen)",
   "impNewFieldsRowCreated": "Aangemaakt",
   "impNewFieldsRowExisted": "Bestond al, gekozen voor de kolom",
   "impNewFieldsRowNotPaired": "Bestaat, maar niet gekozen voor de kolom: kies het in de lijst",

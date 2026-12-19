@@ -183,6 +183,8 @@ class MappingEditor extends ConsumerWidget {
           taken: now.customKeys,
           lang: lang,
           onCreated: paired,
+          onRemoved: (r) =>
+              wizard.removeCustomField(r.definition, entity: entity.key),
         ),
       );
     }
@@ -224,7 +226,10 @@ class MappingEditor extends ConsumerWidget {
             value: ignore,
             child: Text(
               l.impIgnore,
-              style: TextStyle(color: scheme.onSurfaceVariant),
+              style: TextStyle(
+                color: scheme.onSurfaceVariant,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
           for (final name in fieldOptions(i))
@@ -260,6 +265,40 @@ class MappingEditor extends ConsumerWidget {
         ],
         onChanged: (v) =>
             wizard.setField(i, (v == null || v == ignore) ? null : v),
+      );
+    }
+
+    // A per-language field can be given in any ISO 639-1 language, also one the company has
+    // not set up.
+    Widget languagePicker(int i) {
+      final field = s.fields[i];
+      final member = field == null ? null : languageMember(entity, field);
+      if (member == null) return const SizedBox.shrink();
+      final (family, code) = member;
+      return Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: DropdownButtonFormField<String>(
+          key: ValueKey('imp-lang-$i-$field'),
+          isExpanded: true,
+          initialValue: code,
+          decoration: InputDecoration(
+            labelText: l.impColLanguage,
+            isDense: true,
+          ),
+          items: [
+            for (final c in languageNames.keys)
+              DropdownMenuItem(
+                value: c,
+                child: Text(
+                  '$c · ${languageName(c)}',
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+          ],
+          onChanged: (v) {
+            if (v != null) wizard.setField(i, '${family}_$v');
+          },
+        ),
       );
     }
 
@@ -432,6 +471,7 @@ class MappingEditor extends ConsumerWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     dropdown(i),
+                                    languagePicker(i),
                                     changeButton(i),
                                     newFieldButton(i),
                                   ],
@@ -445,6 +485,7 @@ class MappingEditor extends ConsumerWidget {
                               fileColumn(i),
                               const SizedBox(height: 6),
                               dropdown(i),
+                              languagePicker(i),
                               changeButton(i),
                               newFieldButton(i),
                             ],

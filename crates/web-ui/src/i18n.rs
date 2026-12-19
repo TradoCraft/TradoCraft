@@ -211,6 +211,8 @@ pub const SOURCE: &[(&str, &str)] = &[
     ("imports.new_field.bulk_help", "Check the columns to create an additional field for. Each field is created in turn and chosen for its column."),
     ("imports.new_field.bulk_none", "Every column has a field."),
     ("imports.new_field.bulk_create", "Create checked fields"),
+    ("imports.columns.language", "Language"),
+    ("imports.new_field.undo", "Undo (delete this field)"),
     ("imports.new_field.bulk_select", "Create an additional field for"),
     ("imports.new_field.key", "Key"),
     ("imports.new_field.label", "Label"),
@@ -428,6 +430,13 @@ pub fn InterfaceLanguagePicker() -> impl IntoView {
 mod names;
 
 /// The language's own name, or the code when unknown.
+/// Every ISO 639-1 code with its name in that language.
+pub fn language_choices() -> impl Iterator<Item = (&'static str, &'static str)> {
+    names::LANGUAGE_NAMES
+        .iter()
+        .map(|(code, _, own)| (*code, *own))
+}
+
 pub fn language_name(code: &str) -> String {
     names::LANGUAGE_NAMES
         .binary_search_by(|(c, _, _)| (*c).cmp(code))

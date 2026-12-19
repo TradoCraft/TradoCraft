@@ -187,6 +187,9 @@ void main() {
       expect(proposeCustomKey('LEGACY_COLOUR', {}), 'legacy_colour');
       expect(proposeCustomKey(' item title (de) __x ', {}), 'item_title_de_x');
       expect(proposeCustomKey('2nd Price', {}), 'f_2nd_price');
+      expect(proposeCustomKey('Legacy_Colour__c', {}), 'legacy_colour');
+      expect(proposeCustomKey('Account__PR', {}), 'account');
+      expect(proposeCustomKey('__c', {}), 'c');
       expect(proposeCustomKey('***', {}), 'field');
       expect(
         proposeCustomKey('LEGACY_COLOUR', {'legacy_colour', 'legacy_colour_2'}),
@@ -201,6 +204,7 @@ void main() {
       expect(proposeCustomLabel('LEGACY_COLOUR'), 'Legacy colour');
       expect(proposeCustomLabel('item_title_de__x'), 'Item title de x');
       expect(proposeCustomLabel('Legacy.Colour-Old'), 'Legacy Colour Old');
+      expect(proposeCustomLabel('Legacy_Colour__c'), 'Legacy Colour');
     });
 
     test('the kind comes from the values', () {
@@ -421,6 +425,8 @@ void main() {
                   ],
           };
         },
+        'DELETE /api/v1/custom-field-definitions/id-legacy_colour_2': (_) =>
+            null,
         'POST /api/v1/custom-field-definitions': (body) async {
           if (hold != null) await hold;
           final b = Map<String, Object?>.from(body! as Map);
@@ -632,6 +638,46 @@ void main() {
       final s = state(tester);
       expect(s.fields[3], 'cf_legacy_colour_2');
       expect(s.fields[4], isNull);
+    });
+
+    testWidgets('a per-language field takes any ISO language', (tester) async {
+      await toColumns(tester, server());
+      final picker = find.byKey(const ValueKey('imp-lang-2-name_es'));
+      expect(picker, findsNothing);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byKey(const ValueKey('imp-row-2'))),
+      );
+      container.read(importWizardProvider.notifier).setField(2, 'name_es');
+      await tester.pumpAndSettle();
+      final dropdown = tester.widget<DropdownButtonFormField<String>>(picker);
+      dropdown.onChanged!('sv');
+      await tester.pumpAndSettle();
+      expect(state(tester).fields[2], 'name_sv');
+      expect(find.byKey(const ValueKey('imp-lang-2-name_sv')), findsOneWidget);
+    });
+
+    testWidgets('a field just created can be undone', (tester) async {
+      await toColumns(tester, server());
+      await tester.tap(find.byKey(const ValueKey('imp-new-fields')));
+      await tester.pumpAndSettle();
+      final box = find.widgetWithText(CheckboxListTile, 'LEGACY_COLOUR');
+      await tester.ensureVisible(box);
+      await tester.tap(box);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('imp-new-fields-create')));
+      await tester.pumpAndSettle();
+      expect(state(tester).fields[3], 'cf_legacy_colour_2');
+      final undo = find.text('Undo (delete this field)');
+      await tester.ensureVisible(undo);
+      await tester.tap(undo);
+      await tester.pumpAndSettle();
+      expect(state(tester).fields[3], isNull);
+      expect(
+        state(tester).custom.map((d) => d.key),
+        isNot(contains('legacy_colour_2')),
+      );
+      expect(undo, findsNothing);
+      expect(tester.widget<CheckboxListTile>(box).onChanged, isNotNull);
     });
 
     testWidgets('the dialog stays open while the field is being created', (

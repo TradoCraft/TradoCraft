@@ -13806,6 +13806,12 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get impColLanguage => 'Sprache';
+
+  @override
+  String get impNewFieldsUndo => 'Rückgängig (dieses Feld löschen)';
+
+  @override
   String get impNewFieldsRowCreated => 'Angelegt';
 
   @override

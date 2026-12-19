@@ -4580,6 +4580,8 @@
   "impNewFieldsNone": "Cada columna tiene un campo.",
   "impNewFieldsCreateChecked": "Crear los campos marcados",
   "impNewFieldsSelect": "Crear un campo adicional para {column}",
+  "impColLanguage": "Idioma",
+  "impNewFieldsUndo": "Deshacer (eliminar este campo)",
   "impNewFieldsRowCreated": "Creado",
   "impNewFieldsRowExisted": "Ya existía, elegido para la columna",
   "impNewFieldsRowNotPaired": "Existe, pero no se ha elegido para la columna: elíjalo en su lista",
