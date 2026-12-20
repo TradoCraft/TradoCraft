@@ -24104,6 +24104,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{created} created, {failed} failed.'**
   String impNewFieldsDone(int created, int failed);
+
+  /// No description provided for @impLeaveRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this row out'**
+  String get impLeaveRow;
+
+  /// No description provided for @impLeaveRowHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds a condition under Skip rows: every row where {column} is “{value}” is left out.'**
+  String impLeaveRowHelp(String column, String value);
+
+  /// No description provided for @impBlankValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Import without this value'**
+  String get impBlankValue;
+
+  /// No description provided for @impBlankValueHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes the values of {column}: “{value}” is read as an empty cell. On an existing record this clears the field.'**
+  String impBlankValueHelp(String column, String value);
 }
 
 class _AppLocalizationsDelegate

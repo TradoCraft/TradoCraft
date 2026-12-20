@@ -184,8 +184,11 @@ Future<void> downloadErrorReport(
 /// The problems of a job (the server keeps the first 100 with the job), the total, and the
 /// download of the full report.
 class JobErrors extends ConsumerWidget {
-  const JobErrors({super.key, required this.job});
+  const JobErrors({super.key, required this.job, this.actions});
   final ImportJob job;
+
+  /// What can be done about one problem, under its text.
+  final Widget? Function(StoredError)? actions;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -221,10 +224,16 @@ class JobErrors extends ConsumerWidget {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   title: Text(e.message),
-                  subtitle: Text(
-                    e.column == null
-                        ? l.csvErrorRow(e.row)
-                        : l.csvErrorRowColumn(e.row, e.column!),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        e.column == null
+                            ? l.csvErrorRow(e.row)
+                            : l.csvErrorRowColumn(e.row, e.column!),
+                      ),
+                      ?actions?.call(e),
+                    ],
                   ),
                 ),
             ],
@@ -255,9 +264,13 @@ class JobOutcome extends StatelessWidget {
     required this.job,
     required this.planned,
     this.onCancel,
+    this.errorActions,
   });
   final ImportJob job;
   final bool planned;
+
+  /// What can be done about one problem of a finished run.
+  final Widget? Function(StoredError)? errorActions;
 
   /// Offered while the job is queued.
   final VoidCallback? onCancel;
@@ -295,7 +308,7 @@ class JobOutcome extends StatelessWidget {
             ),
           )
         else if (job.status == 'done' && job.errorCount > 0)
-          JobErrors(job: job)
+          JobErrors(job: job, actions: errorActions)
         else if (job.status == 'done') ...[
           if (planned) Text(l.impCheckClean) else Text(l.csvDone),
           const SizedBox(height: 8),

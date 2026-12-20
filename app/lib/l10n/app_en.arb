@@ -7323,5 +7323,21 @@
   "impNewFieldsRowFailed": "Failed: {error}",
   "@impNewFieldsRowFailed": {"placeholders": {"error": {"type": "String"}}},
   "impNewFieldsDone": "{created} created, {failed} failed.",
-  "@impNewFieldsDone": {"placeholders": {"created": {"type": "int"}, "failed": {"type": "int"}}}
+  "@impNewFieldsDone": {"placeholders": {"created": {"type": "int"}, "failed": {"type": "int"}}},
+  "impLeaveRow": "Leave this row out",
+  "impLeaveRowHelp": "Adds a condition under Skip rows: every row where {column} is “{value}” is left out.",
+  "@impLeaveRowHelp": {
+    "placeholders": {
+      "column": { "type": "String" },
+      "value": { "type": "String" }
+    }
+  },
+  "impBlankValue": "Import without this value",
+  "impBlankValueHelp": "Changes the values of {column}: “{value}” is read as an empty cell. On an existing record this clears the field.",
+  "@impBlankValueHelp": {
+    "placeholders": {
+      "column": { "type": "String" },
+      "value": { "type": "String" }
+    }
+  }
 }

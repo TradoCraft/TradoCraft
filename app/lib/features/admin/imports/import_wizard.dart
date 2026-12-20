@@ -8,6 +8,7 @@ import '../../../l10n/l10n.dart';
 import '../../../shared/csv_transfer.dart';
 import 'imports_api.dart';
 import 'mapping_logic.dart';
+import 'error_actions.dart';
 import 'transform_logic.dart';
 
 /// The chosen file has no bytes.
@@ -770,6 +771,48 @@ class ImportWizard extends Notifier<WizardState> {
   /// Adds a condition that skips the rows for which it holds.
   void addFilter(RowFilter f) {
     state = state.copyWith(filters: [...state.filters, f], proposedFrom: null);
+  }
+
+  /// Whether the condition that leaves out the row of [e] can be added: false when it is
+  /// there already (or there is no room), null when [e] has no cell to skip rows by.
+  bool? canLeaveRow(StoredError e) {
+    final f = leaveRowFilter(e);
+    if (f == null) return null;
+    return state.filters.length < maxFilters && !hasFilter(state.filters, f);
+  }
+
+  void leaveRow(StoredError e) {
+    if (canLeaveRow(e) == true) addFilter(leaveRowFilter(e)!);
+  }
+
+  /// The file column of [e] and its change with the refused value read as empty.
+  (int, ColumnChange?)? _blanked(StoredError e) {
+    final column = e.fileColumn;
+    final value = e.value;
+    final entity = state.entity;
+    if (column == null || value == null || entity == null) return null;
+    final i = state.header.indexWhere(
+      (h) => h.trim().toLowerCase() == column.toLowerCase(),
+    );
+    if (i < 0 || i >= state.fields.length) return null;
+    final field = state.fields[i];
+    if (field == null || !canBlankField(entity, field)) return null;
+    final change = state.changeAt(i);
+    if (blanksValue(change, value)) return (i, null);
+    final next = withBlankedValue(change, value);
+    return next == null ? null : (i, next);
+  }
+
+  /// Whether the refused value of [e] can be read as empty: false when it is already, null
+  /// when its column cannot do that.
+  bool? canBlankValue(StoredError e) {
+    final b = _blanked(e);
+    return b == null ? null : b.$2 != null;
+  }
+
+  void blankValue(StoredError e) {
+    final b = _blanked(e);
+    if (b != null && b.$2 != null) setChange(b.$1, b.$2);
   }
 
   void removeFilter(int index) {

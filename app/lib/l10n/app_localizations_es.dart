@@ -13800,4 +13800,20 @@ class AppLocalizationsEs extends AppLocalizations {
     );
     return '$_temp0, $failed con error.';
   }
+
+  @override
+  String get impLeaveRow => 'Omitir esta fila';
+
+  @override
+  String impLeaveRowHelp(String column, String value) {
+    return 'Añade una condición en Omitir filas: se omite toda fila en la que $column sea «$value».';
+  }
+
+  @override
+  String get impBlankValue => 'Importar sin este valor';
+
+  @override
+  String impBlankValueHelp(String column, String value) {
+    return 'Cambia los valores de $column: «$value» se lee como una celda vacía. En un registro existente, el campo se vacía.';
+  }
 }

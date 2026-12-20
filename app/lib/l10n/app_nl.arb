@@ -4586,5 +4586,9 @@
   "impNewFieldsRowExisted": "Bestond al, gekozen voor de kolom",
   "impNewFieldsRowNotPaired": "Bestaat, maar niet gekozen voor de kolom: kies het in de lijst",
   "impNewFieldsRowFailed": "Mislukt: {error}",
-  "impNewFieldsDone": "{created} aangemaakt, {failed} mislukt."
+  "impNewFieldsDone": "{created} aangemaakt, {failed} mislukt.",
+  "impLeaveRow": "Deze rij weglaten",
+  "impLeaveRowHelp": "Voegt een voorwaarde toe onder Rijen overslaan: elke rij waar {column} “{value}” is, wordt weggelaten.",
+  "impBlankValue": "Zonder deze waarde importeren",
+  "impBlankValueHelp": "Wijzigt de waarden van {column}: “{value}” wordt als een lege cel gelezen. Bij een bestaand record wordt het veld leeggemaakt."
 }

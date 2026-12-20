@@ -66079,6 +66079,13 @@
             ],
             "description": "The column the problem concerns; null for the row as a whole."
           },
+          "file_column": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The column of the file the refused value came from, as the header names it; absent when\nthe problem does not trace back to a cell of the file."
+          },
           "message": {
             "type": "string"
           },
@@ -66086,6 +66093,13 @@
             "type": "integer",
             "description": "Line (CSV) or sheet row where the problem is; the header is at its own row.",
             "minimum": 0
+          },
+          "value": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "That cell of the row as the file has it, trimmed; absent for an empty cell and for one\ntoo long to be the value of a condition."
           }
         }
       },

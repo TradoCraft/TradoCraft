@@ -4586,5 +4586,9 @@
   "impNewFieldsRowExisted": "Existait déjà, choisi pour la colonne",
   "impNewFieldsRowNotPaired": "Existe, mais pas choisi pour la colonne : choisissez-le dans sa liste",
   "impNewFieldsRowFailed": "Échec : {error}",
-  "impNewFieldsDone": "{created, plural, =0{0 créé} =1{1 créé} other{{created} créés}}, {failed} en échec."
+  "impNewFieldsDone": "{created, plural, =0{0 créé} =1{1 créé} other{{created} créés}}, {failed} en échec.",
+  "impLeaveRow": "Écarter cette ligne",
+  "impLeaveRowHelp": "Ajoute une condition sous Ignorer des lignes : toute ligne où {column} vaut « {value} » est écartée.",
+  "impBlankValue": "Importer sans cette valeur",
+  "impBlankValueHelp": "Modifie les valeurs de {column} : « {value} » est lu comme une cellule vide. Sur un enregistrement existant, le champ est vidé."
 }

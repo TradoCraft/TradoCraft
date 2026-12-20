@@ -15,6 +15,8 @@
 //! A run with errors in the file is `done` with the errors listed and nothing written; `failed`
 //! is only for a run that could not be carried out.
 
+use std::collections::HashMap;
+use std::sync::Arc;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -24,8 +26,9 @@ use tokio::task::JoinHandle;
 use tradocraft_core::csv_io::{ImportReport, RowError};
 use tradocraft_core::import::{
     bind_with_transforms, exceeds_limits, keep_one_keyless_per_reference,
-    keep_one_per_normalized_key, read_raw, skip_filtered, BoxFuture, JobCompletion, Limits,
-    MatchOn, OnDuplicate, Phase, Progress, RowFilter, RunOptions,
+    keep_one_per_normalized_key, read_raw, skip_filtered, BoxFuture, CellValue, JobCompletion,
+    Limits, MatchOn, OnDuplicate, Phase, Progress, RawRow, RawTable, RowFilter, RunOptions,
+    MAX_FILTER_VALUE,
 };
 use tradocraft_core::{AppError, AppResult, CurrentUser, Permission};
 use utoipa::ToSchema;
@@ -52,6 +55,14 @@ pub struct StoredError {
     /// The column the problem concerns; null for the row as a whole.
     pub column: Option<String>,
     pub message: String,
+    /// The column of the file the refused value came from, as the header names it; absent when
+    /// the problem does not trace back to a cell of the file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file_column: Option<String>,
+    /// That cell of the row as the file has it, trimmed; absent for an empty cell and for one
+    /// too long to be the value of a condition.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value: Option<String>,
 }
 
 impl From<&RowError> for StoredError {
@@ -60,7 +71,50 @@ impl From<&RowError> for StoredError {
             row: e.row,
             column: e.column.clone(),
             message: e.message.clone(),
+            file_column: None,
+            value: None,
         }
+    }
+}
+
+/// What is needed to say which cell of the file an error is about.
+struct ErrorSource {
+    bytes: Vec<u8>,
+    sheet: Option<String>,
+    limits: Limits,
+    /// (file column, field) of the mapping; `None` when columns are fields by their names.
+    pairs: Option<Vec<(String, String)>>,
+}
+
+/// Fills `file_column` and `value` of the errors that concern one cell. An error names the field
+/// (checks of the entity) or the file column (transforms and lookups).
+fn locate_cells(errors: &mut [StoredError], raw: &RawTable, pairs: Option<&[(String, String)]>) {
+    let same = |a: &str, b: &str| a.trim().to_lowercase() == b.trim().to_lowercase();
+    let position = |name: &str| raw.header.iter().position(|h| same(h, name));
+    let rows: HashMap<usize, &RawRow> = raw.rows.iter().map(|r| (r.row, r)).collect();
+    let mut columns: HashMap<String, Option<usize>> = HashMap::new();
+    for error in errors {
+        let (Some(column), Some(row)) = (&error.column, rows.get(&error.row)) else {
+            continue;
+        };
+        let at = *columns
+            .entry(column.clone())
+            .or_insert_with(|| match pairs {
+                Some(pairs) => pairs
+                    .iter()
+                    .find(|(_, field)| same(field, column))
+                    .or_else(|| pairs.iter().find(|(file, _)| same(file, column)))
+                    .and_then(|(file, _)| position(file)),
+                None => position(column),
+            });
+        let Some(at) = at else { continue };
+        error.file_column = Some(raw.header[at].trim().to_string());
+        error.value = row
+            .cells
+            .get(at)
+            .and_then(CellValue::render)
+            .map(|v| v.trim().to_string())
+            .filter(|v| !v.is_empty() && v.chars().count() <= MAX_FILTER_VALUE);
     }
 }
 
@@ -172,6 +226,8 @@ struct Finished {
     /// Rows left out by conditions, the duplicate rule, or the unmatched-product rule.
     skipped: usize,
     report: ImportReport,
+    /// To locate the errors of the report in the file.
+    source: Option<Arc<ErrorSource>>,
 }
 
 /// Runs the job `job_id` (status `running` under the token `claim`, in `user`'s company) as `user`
@@ -221,6 +277,7 @@ pub async fn run_job(
                 finished.total_rows,
                 finished.skipped,
                 &finished.report,
+                finished.source.as_ref(),
             )
             .await?;
             lost_claim_notice(job_id, written);
@@ -283,6 +340,13 @@ async fn execute(
         }
         None => (None, Vec::new(), Vec::new()),
     };
+    let source = Arc::new(ErrorSource {
+        bytes,
+        sheet: job.sheet.clone(),
+        limits: *limits,
+        pairs: pairs.clone(),
+    });
+    let file = source.clone();
     let sheet = job.sheet.clone();
     let filters = job.filters.clone();
     let match_on = job.match_on;
@@ -298,7 +362,7 @@ async fn execute(
             .iter()
             .map(String::as_str)
             .collect();
-        let (format, mut raw) = read_raw(&bytes, sheet.as_deref(), &limits)?;
+        let (format, mut raw) = read_raw(&file.bytes, sheet.as_deref(), &limits)?;
         // A run that matches on external ids may leave the key out (ADR 0121); each row then
         // needs its key or its external id, which the import checks row by row.
         let has_external_id = match pairs.as_deref() {
@@ -338,6 +402,7 @@ async fn execute(
                 total_rows: 0,
                 skipped: 0,
                 report: ImportReport::failed(errors),
+                source: None,
             })
         }
     };
@@ -372,6 +437,7 @@ async fn execute(
     .await?;
 
     let outcome = JobOutcome {
+        source: source.clone(),
         lookups,
         job_id,
         claim,
@@ -394,6 +460,7 @@ async fn execute(
         total_rows: total_rows - report.skipped,
         skipped: skipped + report.skipped,
         report,
+        source: Some(source),
     })
 }
 
@@ -527,6 +594,7 @@ struct LookupCheck {
 }
 
 struct JobOutcome {
+    source: Arc<ErrorSource>,
     lookups: Vec<LookupCheck>,
     job_id: Uuid,
     claim: Uuid,
@@ -602,6 +670,7 @@ impl JobCompletion for JobOutcome {
                 self.total_rows - report.skipped,
                 self.skipped + report.skipped,
                 report,
+                Some(&self.source),
             )
             .await?;
             if written != 1 {
@@ -622,8 +691,24 @@ async fn finish_done(
     total_rows: usize,
     skipped: usize,
     report: &ImportReport,
+    source: Option<&Arc<ErrorSource>>,
 ) -> AppResult<u64> {
-    let (error_count, errors) = cap_errors(&report.errors, MAX_STORED_ERRORS);
+    let (error_count, mut errors) = cap_errors(&report.errors, MAX_STORED_ERRORS);
+    if let Some(source) = source
+        && !errors.is_empty()
+    {
+        let source = source.clone();
+        errors = tokio::task::spawn_blocking(move || {
+            // The file was read once already; should it not read again, the errors stay as
+            // they are.
+            if let Ok((_, raw)) = read_raw(&source.bytes, source.sheet.as_deref(), &source.limits) {
+                locate_cells(&mut errors, &raw, source.pairs.as_deref());
+            }
+            errors
+        })
+        .await
+        .map_err(|e| AppError::Internal(e.into()))?;
+    }
     // A run with errors wrote nothing, whatever the engine counted on the way.
     let (created, updated, unchanged) = if error_count > 0 {
         (0, 0, 0)
@@ -705,6 +790,54 @@ mod tests {
             message: format!("problem {row}"),
             limit: false,
         }
+    }
+
+    #[test]
+    fn errors_are_traced_to_their_cell_of_the_file() {
+        let (_, raw) = read_raw(
+            b"Code,VAT ,Name\nA1, BE0 ,Acme\nA2,,Beta\n",
+            None,
+            &Limits::request(),
+        )
+        .unwrap();
+        let pairs = vec![
+            ("code".to_string(), "code".to_string()),
+            ("vat".to_string(), "vat_number".to_string()),
+        ];
+        let stored = |row, column: &str| StoredError {
+            row,
+            column: Some(column.into()),
+            message: "bad".into(),
+            file_column: None,
+            value: None,
+        };
+        // By field, by file column, an empty cell, a fixed value and the header row.
+        let mut errors = vec![
+            stored(2, "vat_number"),
+            stored(2, "VAT"),
+            stored(3, "vat_number"),
+            stored(2, "country_code"),
+            stored(1, "vat_number"),
+        ];
+        locate_cells(&mut errors, &raw, Some(&pairs));
+        let found: Vec<_> = errors
+            .iter()
+            .map(|e| (e.file_column.as_deref(), e.value.as_deref()))
+            .collect();
+        assert_eq!(
+            found,
+            [
+                (Some("VAT"), Some("BE0")),
+                (Some("VAT"), Some("BE0")),
+                (Some("VAT"), None),
+                (None, None),
+                (None, None),
+            ]
+        );
+        // Without a mapping a field is the column of its name.
+        let mut errors = vec![stored(2, "name")];
+        locate_cells(&mut errors, &raw, None);
+        assert_eq!(errors[0].value.as_deref(), Some("Acme"));
     }
 
     #[test]

@@ -12510,6 +12510,20 @@ class RuntimeAppLocalizations extends AppLocalizations {
   @override
   String impNewFieldsDone(int created, int failed) =>
       _m('impNewFieldsDone', {'created': created, 'failed': failed}) ?? this.base.impNewFieldsDone(created, failed);
+
+  @override
+  String get impLeaveRow => _m('impLeaveRow', const {}) ?? this.base.impLeaveRow;
+
+  @override
+  String impLeaveRowHelp(String column, String value) =>
+      _m('impLeaveRowHelp', {'column': column, 'value': value}) ?? this.base.impLeaveRowHelp(column, value);
+
+  @override
+  String get impBlankValue => _m('impBlankValue', const {}) ?? this.base.impBlankValue;
+
+  @override
+  String impBlankValueHelp(String column, String value) =>
+      _m('impBlankValueHelp', {'column': column, 'value': value}) ?? this.base.impBlankValueHelp(column, value);
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -16513,4 +16527,8 @@ const runtimeMessageKeys = <String>[
   'impNewFieldsRowNotPaired',
   'impNewFieldsRowFailed',
   'impNewFieldsDone',
+  'impLeaveRow',
+  'impLeaveRowHelp',
+  'impBlankValue',
+  'impBlankValueHelp',
 ];

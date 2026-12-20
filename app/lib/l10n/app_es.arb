@@ -4586,5 +4586,9 @@
   "impNewFieldsRowExisted": "Ya existía, elegido para la columna",
   "impNewFieldsRowNotPaired": "Existe, pero no se ha elegido para la columna: elíjalo en su lista",
   "impNewFieldsRowFailed": "Error: {error}",
-  "impNewFieldsDone": "{created, plural, =1{1 creado} other{{created} creados}}, {failed} con error."
+  "impNewFieldsDone": "{created, plural, =1{1 creado} other{{created} creados}}, {failed} con error.",
+  "impLeaveRow": "Omitir esta fila",
+  "impLeaveRowHelp": "Añade una condición en Omitir filas: se omite toda fila en la que {column} sea «{value}».",
+  "impBlankValue": "Importar sin este valor",
+  "impBlankValueHelp": "Cambia los valores de {column}: «{value}» se lee como una celda vacía. En un registro existente, el campo se vacía."
 }
