@@ -17,6 +17,18 @@ void main() {
     expect(leaveRowFilter(const StoredError(row: 3, message: 'bad')), isNull);
   });
 
+  test('no row is left out by a value that reads as yes or no', () {
+    for (final value in ['1', 'Yes', 'false']) {
+      final e = StoredError(
+        row: 3,
+        message: 'bad',
+        fileColumn: 'Qty',
+        value: value,
+      );
+      expect(leaveRowFilter(e), isNull, reason: value);
+    }
+  });
+
   test('a refused value is added to the translation of its column', () {
     final first = withBlankedValue(null, 'BE0')!;
     final both = withBlankedValue(first, 'BE1')!;

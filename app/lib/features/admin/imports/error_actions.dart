@@ -9,11 +9,14 @@ import 'transform_logic.dart';
 const maxFilters = 50;
 
 /// The condition that skips the rows holding the refused value; null when the problem does not
-/// trace back to a cell.
+/// trace back to a cell, or for a value that reads as yes or no: the server takes `1`, `yes`
+/// and `true` for one another, so the condition would leave out rows that hold something else.
 RowFilter? leaveRowFilter(StoredError e) {
   final column = e.fileColumn;
   final value = e.value;
   if (column == null || value == null) return null;
+  const aliases = {'true', '1', 'yes', 'false', '0', 'no'};
+  if (aliases.contains(value.trim().toLowerCase())) return null;
   return rowFilter(column, FilterOp.equals, value);
 }
 

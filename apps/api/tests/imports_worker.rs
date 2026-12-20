@@ -230,6 +230,12 @@ async fn old_files_are_removed_unless_a_queued_or_running_job_needs_them(db: PgP
         .execute(&db)
         .await
         .unwrap();
+    sqlx::query("UPDATE core.import_jobs SET errors = $2::jsonb WHERE id = $1")
+        .bind(done_job)
+        .bind(r#"[{"row":2,"message":"a","value":"x","file_column":"c"},{"row":3,"message":"b"}]"#)
+        .execute(&db)
+        .await
+        .unwrap();
     let running_job = job(&db, Some(old_running), ADMIN_ID, true).await;
     make_running(&db, running_job, 1, 1).await;
     let queued_job = job(&db, Some(old_queued), ADMIN_ID, true).await;
@@ -249,6 +255,16 @@ async fn old_files_are_removed_unless_a_queued_or_running_job_needs_them(db: PgP
         .await
         .unwrap();
     assert_eq!(removed, 2);
+    let errors: String =
+        sqlx::query_scalar("SELECT errors::text FROM core.import_jobs WHERE id = $1")
+            .bind(done_job)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert_eq!(
+        errors,
+        r#"[{"row": 2, "message": "a"}, {"row": 3, "message": "b"}]"#
+    );
     assert!(blobs.get(&old_key).await.is_ok());
     assert_eq!(
         blobs

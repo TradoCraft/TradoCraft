@@ -13808,6 +13808,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String impBlankValueHelp(String column, String value) {
-    return 'Wijzigt de waarden van $column: “$value” wordt als een lege cel gelezen. Bij een bestaand record wordt het veld leeggemaakt.';
+    return 'Wijzigt de waarden van $column: “$value” wordt als een lege cel gelezen. Bij een bestaand record wordt het veld leeggemaakt, of behoudt het zijn waarde als het niet leeg mag zijn.';
   }
 }

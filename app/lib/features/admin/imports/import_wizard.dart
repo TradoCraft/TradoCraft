@@ -27,13 +27,22 @@ const _keep = Object();
 /// One run (the check or the import): the job as last seen, whether the request is under way
 /// and what it was run for.
 class RunState {
-  const RunState({this.job, this.starting = false, this.error, this.signature});
+  const RunState({
+    this.job,
+    this.starting = false,
+    this.error,
+    this.signature,
+    this.targets,
+  });
   final ImportJob? job;
   final bool starting;
   final Object? error;
 
   /// What the run was started for, see [runSignature].
   final String? signature;
+
+  /// What the run's errors are about, see [WizardState.targets].
+  final String? targets;
 
   RunState copyWith({
     Object? job = _keep,
@@ -47,6 +56,7 @@ class RunState {
     signature: identical(signature, _keep)
         ? this.signature
         : signature as String?,
+    targets: targets,
   );
 }
 
@@ -196,6 +206,13 @@ class WizardState {
           matchOn: sentMatchOn,
         )
       : null;
+
+  /// The file and the field each of its columns feeds: what the buttons on a check's errors
+  /// act on. Rules added since the check leave it as it is.
+  String get targets => '${[file?.id, entity?.key, sheet, fields]}';
+
+  /// The last check was run for the columns mapped as they are now.
+  bool get errorsApply => dry.targets == targets;
 
   /// The check ended `done` without errors for exactly what is chosen now.
   bool get checkedClean =>
@@ -961,6 +978,7 @@ class ImportWizard extends Notifier<WizardState> {
   /// comes back at once; a queued one is polled until it ends.
   Future<void> run({required bool dryRun}) async {
     final sig = state.signature;
+    final targets = state.targets;
     final file = state.file;
     final e = state.entity;
     if (sig == null || file == null || e == null || !state.mappingOk) return;
@@ -981,7 +999,7 @@ class ImportWizard extends Notifier<WizardState> {
       );
       // The settings changed or another run was started meanwhile: this job is not the slot's.
       if (!ref.mounted || gen != _generation[dryRun]) return;
-      _put(dryRun, RunState(job: job, signature: sig));
+      _put(dryRun, RunState(job: job, signature: sig, targets: targets));
       if (jobIsActive(job)) _schedulePoll(dryRun, job.id);
     } catch (err) {
       if (!ref.mounted || gen != _generation[dryRun]) return;

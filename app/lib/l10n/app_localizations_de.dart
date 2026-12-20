@@ -13844,6 +13844,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String impBlankValueHelp(String column, String value) {
-    return 'Ändert die Werte von $column: „$value“ wird als leere Zelle gelesen. Bei einem vorhandenen Datensatz wird das Feld geleert.';
+    return 'Ändert die Werte von $column: „$value“ wird als leere Zelle gelesen. Bei einem vorhandenen Datensatz wird das Feld geleert oder behält seinen Wert, wenn es nicht leer sein darf.';
   }
 }
