@@ -23,8 +23,23 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Import: a problem in the check can be passed with a button, "Leave this row out" or "Import without
   this value", which adds a rule to the mapping instead of having you edit the file. Stored errors of
   an import job carry `file_column` and `value`.
+- Barcodes and scanning (ADR 0124): a product has several barcodes, each optionally for one of its units
+  (a box barcode counts 12 pieces); a code of 8, 12, 13 or 14 digits must be a GTIN with a correct check
+  digit. Every warehouse location has a code to scan (default `<warehouse>-<location>`).
+  `GET /inventory/scan?code=` says what a scanned code is: a product with its unit and quantity, a
+  location, lot, serial unit, delivery note, purchase order or goods receipt, and reads GS1-128 and GS1
+  DataMatrix codes (GTIN, lot, expiry, serial number, count, SSCC). `POST /inventory/labels` prints Code 128
+  and GS1-128 labels for locations, lots, serial units and products on label printers (62 x 29, 57 x 32,
+  100 x 50, 100 x 150 mm) or A4 sheets.
+- Flutter app: scanning with the camera of a phone or tablet, with USB and Bluetooth scanners and Android
+  handhelds in keyboard mode, and with Zebra and Honeywell handhelds that send scans as broadcast intents.
+  The product form edits the barcodes; receipts, transfers and counts take scans.
 
 ### Changed
+- **Breaking:** `Product.barcode` is replaced by `Product.barcodes` (code and unit), and `ProductInput.barcode`
+  by `ProductInput.barcodes` (replaces the list when given). `ProductStock.barcode` is now `barcodes`. The
+  `barcode` column of the products import and export is the main barcode. The database column
+  `products.barcode` is removed: the migration moves its values to `inventory.product_barcodes`.
 - Import: the key and label proposed for a new additional field leave out Salesforce endings such as `__c`.
 - Import: "Ignore" is bold in the field list.
 - Import: a language written as a locale code, such as `nl_BE` or `en_US`, is read as `nl` or `en` for
