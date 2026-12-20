@@ -1,6 +1,6 @@
 # 0123 — Accounting ledger in TradoCraft
 
-**Status:** Accepted (decision only; built in phases A1b to A8 of the
+**Status:** Accepted (decision only; built in phases L1b to L8 of the
 [accounting and warehouse plan](../superpowers/plans/2026-12-20-accounting-and-warehouse.md)).
 Supersedes [ADR 0008](0008-accounting-stays-external.md). Accepts the money and finance part of
 [ADR 0007](0007-ledgers.md). Changes [ADR 0019](0019-inventory-stock-ledger.md) (valuation),
@@ -27,7 +27,7 @@ wired to it. ADR 0007 proposed a money ledger with the same rules as the stock l
      accounting XML, remembering what was exported). The two run side by side until the ledger is
      trusted. This is the export that ADR 0019 and the roadmap listed as later work.
    * `book_of_record`: TradoCraft is the statutory ledger. VAT returns, listings and annual
-     accounts come from localisation packs (phase A8).
+     accounts come from localisation packs (phase L8).
 
    Switching a company from `export` to `book_of_record` is an audited administrator action.
    **Peppol stays with a certified access point** (as in ADR 0008): TradoCraft stores status and
@@ -71,7 +71,7 @@ wired to it. ADR 0007 proposed a money ledger with the same rules as the stock l
 4. **Perpetual stock accounting at weighted average cost from the start.** Every stock move with a
    value is posted to the ledger. The inventory crate keeps **one weighted average cost per company
    and product** (not per warehouse), updated in the same transaction as each move in ledger order
-   (phase A1b, before the ledger itself). Receipts with a cost add quantity and value; issues,
+   (phase L1b, before the ledger itself). Receipts with a cost add quantity and value; issues,
    consumption, scrap and shipments are booked at the current average. Transfers inside a company
    do not change it; a reversal still copies the cost of the move it reverses (ADR 0019). A late
    move uses the average at the time it is posted (no back-dated recalculation). Supplier price
@@ -93,13 +93,13 @@ wired to it. ADR 0007 proposed a money ledger with the same rules as the stock l
    lines made of account ranges and tags) and statutory exports come as **localisation packs**,
    loaded like integrator packs ([ADR 0114](0114-integrator-packs.md)) and applied by company
    bootstrap ([ADR 0047](0047-company-bootstrap.md)). A generic pack is the default; **Belgium is the
-   first country pack** (minimum standard chart of accounts, VAT grids, CODA, and in A8 the VAT
+   first country pack** (minimum standard chart of accounts, VAT grids, CODA, and in L8 the VAT
    return, client listing, intra-EU listing and annual accounts).
 
 7. **Supplier invoice payment comes from reconciliation.** The supplier invoice status `paid`,
    `paid_at`, `payment_reference` and the `mark-paid` action of ADR 0046 are removed. Whether an
    invoice is open, partly paid or paid is derived from the residual amount of its payable line
-   after reconciliation with payments (phase A3); customer invoices get the same derived state.
+   after reconciliation with payments (phase L3); customer invoices get the same derived state.
    This is a **breaking change** of the API and data. It is acceptable because there are no live
    installations; the phase that removes it lists it as **Breaking** in the CHANGELOG.
 
@@ -114,10 +114,10 @@ Table and column specifics are sketched in the plan; each phase ADR fixes them.
   disappears from the README and the roadmap; with `export` as the default nothing changes for a
   company until it chooses `book_of_record`.
 * ADR 0007 is accepted in full: stock through ADR 0019, money through this ADR.
-* ADR 0019 changes in A1b: "valuation stays out of scope" and the standard-cost fallback for
+* ADR 0019 changes in L1b: "valuation stays out of scope" and the standard-cost fallback for
   `unit_cost` no longer hold.
-* ADR 0046 changes in A3 (no `paid` status, supplier credit notes added). ADR 0097's "no ledger,
-  no receivables balance, no payment status" no longer holds once A2 and A3 land; its rebate
+* ADR 0046 changes in L3 (no `paid` status, supplier credit notes added). ADR 0097's "no ledger,
+  no receivables balance, no payment status" no longer holds once L2 and L3 land; its rebate
   opening balances stay as they are.
 * Posting in the source transaction means a missing account mapping stops an invoice, a receipt or
   a shipment. Company bootstrap and the localisation pack must therefore leave a company fully

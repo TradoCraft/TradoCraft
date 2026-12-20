@@ -493,40 +493,38 @@ production.
 - Permission `<entity>.write` per entity plus an administrator right for saved mappings and
   background jobs.
 
-## Track E - Accounting ledger (plan phases A0 to A8)
+## Track L - Accounting ledger (plan phases L0 to L8)
 
 Decided in [ADR 0123](adr/0123-accounting-ledger.md), which supersedes ADR 0008. The phases, their
 order and the rules every phase follows are in the
-[accounting and warehouse plan](superpowers/plans/2026-12-20-accounting-and-warehouse.md). The phase
-ids A0 to A8 are the plan's; they are not the service items A1 to A9 of track A.
+[accounting and warehouse plan](superpowers/plans/2026-12-20-accounting-and-warehouse.md).
 
 | Phase | Content | Status |
 |---|---|---|
-| A0 | Decision: ledger in TradoCraft, modes `export` and `book_of_record`, crate `accounting`, localisation packs | Done, [ADR 0123](adr/0123-accounting-ledger.md) |
-| A1b | Weighted average cost per company and product in the inventory crate, stock valuation report | Planned (before or with A1) |
-| A1 | General ledger core: chart of accounts, fiscal years and periods, journals, entries, analytic dimensions, balances, exchange rates | Planned |
-| A2 | Automatic posting from invoices, receipts, supplier invoices, shipments, production and counts; export of entries in mode `export` | Planned |
-| A3 | Receivables and payables, payments, reconciliation, bank statements (CAMT.053, CODA), SEPA payment runs, aged balances; supplier invoice `paid` replaced by reconciliation (breaking) | Planned |
-| A6 | Financial reports: trial balance, general ledger, profit and loss, balance sheet, VAT by tax grid | Planned |
-| A4 | Fixed assets and depreciation | Planned |
-| A5 | Budgets per account and analytic dimension, budget against actual | Planned |
-| A7 | Landed costs, optional FIFO | Planned |
-| A8 | Year-end close and statutory localisation (Belgian pack first), only for `book_of_record` | Planned |
+| L0 | Decision: ledger in TradoCraft, modes `export` and `book_of_record`, crate `accounting`, localisation packs | Done, [ADR 0123](adr/0123-accounting-ledger.md) |
+| L1b | Weighted average cost per company and product in the inventory crate, stock valuation report | Planned (before or with L1) |
+| L1 | General ledger core: chart of accounts, fiscal years and periods, journals, entries, analytic dimensions, balances, exchange rates | Planned |
+| L2 | Automatic posting from invoices, receipts, supplier invoices, shipments, production and counts; export of entries in mode `export` | Planned |
+| L3 | Receivables and payables, payments, reconciliation, bank statements (CAMT.053, CODA), SEPA payment runs, aged balances; supplier invoice `paid` replaced by reconciliation (breaking) | Planned |
+| L6 | Financial reports: trial balance, general ledger, profit and loss, balance sheet, VAT by tax grid | Planned |
+| L4 | Fixed assets and depreciation | Planned |
+| L5 | Budgets per account and analytic dimension, budget against actual | Planned |
+| L7 | Landed costs, optional FIFO | Planned |
+| L8 | Year-end close and statutory localisation (Belgian pack first), only for `book_of_record` | Planned |
 
-## Track W - Warehouse management (plan phases W1 to W5)
+## Track WH - Warehouse management (plan phases WH1 to WH5)
 
 Builds on the stock ledger ([ADR 0019](adr/0019-inventory-stock-ledger.md)) and delivery
 ([ADR 0035](adr/0035-delivery.md)); details in the
-[accounting and warehouse plan](superpowers/plans/2026-12-20-accounting-and-warehouse.md). The phase
-id W1 here is not the portable Windows demo (W1) in the status table.
+[accounting and warehouse plan](superpowers/plans/2026-12-20-accounting-and-warehouse.md).
 
 | Phase | Content | Status |
 |---|---|---|
-| W1 | Barcodes and scanning: several barcodes per product, location, lot and serial labels, GS1 parsing, one scan resolve endpoint, camera and dedicated scanners through one scan stream | Planned (first) |
-| W3 | Pick, pack and ship: batch and wave pick lists, scan to confirm, packages and labels | Planned |
-| W2 | Location types, put-away rules, two-step transfers through transit, pick-face replenishment | Planned |
-| W4 | Planned cycle counts: ABC classes, count planning, blind counts, serial verification counts | Planned |
-| W5 | Lot quality and traceability: lot status, trace forwards and backwards, recall | Planned |
+| WH1 | Barcodes and scanning: several barcodes per product, location, lot and serial labels, GS1 parsing, one scan resolve endpoint, camera and dedicated scanners through one scan stream | Planned (first) |
+| WH3 | Pick, pack and ship: batch and wave pick lists, scan to confirm, packages and labels | Planned |
+| WH2 | Location types, put-away rules, two-step transfers through transit, pick-face replenishment | Planned |
+| WH4 | Planned cycle counts: ABC classes, count planning, blind counts, serial verification counts | Planned |
+| WH5 | Lot quality and traceability: lot status, trace forwards and backwards, recall | Planned |
 
 ## Working in parallel
 
@@ -569,4 +567,4 @@ cd app && flutter analyze && flutter test
 
 Payroll, consolidation and intercompany flows, e-commerce, marketing automation, and operating Peppol
 (it goes through a certified access point). Statutory accounting, VAT returns and bank reconciliation
-are planned in track E ([ADR 0123](adr/0123-accounting-ledger.md)).
+are planned in track L ([ADR 0123](adr/0123-accounting-ledger.md)).

@@ -46,7 +46,7 @@ first needs a decision that changes ADR 0008.
 
 ---
 
-## 1. Decision first (phase A0, small)
+## 1. Decision first (phase L0, small)
 
 **ADR "Accounting ledger in TradoCraft", which supersedes ADR 0008 and completes the money part of ADR 0007.**
 
@@ -57,7 +57,7 @@ Recommendation: build a real, statutory-grade double-entry ledger and give each 
   exported to the external accounting package. The two run side by side until the ledger is trusted.
   This is the export that ADR 0019 and the ROADMAP list as "later".
 * `book_of_record`: TradoCraft is the ledger. VAT returns and annual accounts come from
-  localisation packs (phase A8).
+  localisation packs (phase L8).
 
 Because TradoCraft is self-hosted worldwide, the core ledger stays country-neutral. Charts of
 accounts, tax grids and statutory reports come as **localisation packs** loaded like integrator packs
@@ -71,11 +71,11 @@ The ADR also settles:
   accounting API. The dependency goes one way: finance, inventory, purchasing and production call
   accounting.
 * **Perpetual stock accounting at weighted average cost from the start** (decided). Every stock
-  move with a value creates a ledger entry at the product's average cost (phase A1b). Standard
+  move with a value creates a ledger entry at the product's average cost (phase L1b). Standard
   cost stays for quotations and cost roll-ups, not for valuation. FIFO is a possible later option
-  (A7).
+  (L7).
 * **Several analytic dimensions from day one** (decided): cost centre, project and division, plus
-  dimensions a company adds. Entry lines carry one value per dimension, so budgets (A5) and reports
+  dimensions a company adds. Entry lines carry one value per dimension, so budgets (L5) and reports
   need no schema change later.
 * **Removing the supplier invoice `paid` status.** Payment becomes derived from reconciliation
   (there are no live installs, so a breaking change is acceptable; note it in the CHANGELOG).
@@ -86,7 +86,7 @@ The ADR also settles:
 
 ## 2. Accounting phases
 
-### A1 General ledger core (large)
+### L1 General ledger core (large)
 
 * **Chart of accounts** (`accounting.accounts`): `code` unique per company, `name` (translatable),
   `kind` (`asset | liability | equity | income | expense`), `subkind` (`receivable`, `payable`, `bank`,
@@ -116,14 +116,14 @@ The ADR also settles:
 * **Projection:** `account_balances` per company, account, period and partner, plus
   `analytic_balances` per account, period and dimension value, written in the same transaction. It has `rebuild` and `check` like the stock balances.
 * **Exchange rates** (`exchange_rates`): manual entry plus an optional worker job that imports
-  daily rates. Revaluation of open items in foreign currency is in A3.
+  daily rates. Revaluation of open items in foreign currency is in L3.
 * **Permissions:** `accounting.read`, `accounting.write` (draft entries), `accounting.post`,
   `accounting.admin` (chart, periods, journals) and a new role `accountant`. Everything is scoped
   by `company_id` and audited.
 * **Screens:** chart of accounts, journals, a manual entry editor (keyboard-first, balance shown
   live), account ledger with drill-down to the source document.
 
-### A1b Average cost in inventory (medium, can run before or alongside A1)
+### L1b Average cost in inventory (medium, can run before or alongside L1)
 
 * `inventory.product_costs (company_id, product_id, quantity, value, average_cost)`, updated in the
   same transaction as every move, in ledger order (`seq`), with the row locked like the balances.
@@ -137,14 +137,14 @@ The ADR also settles:
 * Production output is valued at the average cost of the components it consumed plus operation
   costs where work centres have rates (ADR 0063).
 * A supplier invoice price that differs from the receipt revalues the average for the share still
-  in stock; the share already issued goes to a price difference account (posted in A2).
+  in stock; the share already issued goes to a price difference account (posted in L2).
 * No back-dated recalculation: a move posted late uses the average at the time it is posted. A
   `rebuild` replays the ledger to check the projection, like the stock balances.
 * A stock valuation report at a date (quantity × average from the ledger), reconciled with the
-  stock account once A2 posts.
+  stock account once L2 posts.
 * Update ADR 0019 ("valuation stays out of scope" no longer holds).
 
-### A2 Automatic posting from existing documents (large)
+### L2 Automatic posting from existing documents (large)
 
 Mapping configuration: default accounts per company, overridden per product category and per
 product, and VAT rates mapped to accounts and tax grids. A missing mapping blocks posting with a
@@ -155,7 +155,7 @@ product, and VAT rates mapped to accounts and tax grids. A missing mapping block
 | Customer invoice posted (finance) | Debit receivable, credit revenue and VAT payable |
 | Credit note posted (finance) | The reverse of the above |
 | Goods receipt (purchasing → inventory) | Debit stock, credit goods received not invoiced (GRNI) |
-| Supplier invoice approved (finance) | Debit GRNI and VAT receivable, credit payable. A price difference goes to stock for the share still on hand and to the price difference account for the rest (A1b). Expense lines without a receipt go straight to expense |
+| Supplier invoice approved (finance) | Debit GRNI and VAT receivable, credit payable. A price difference goes to stock for the share still on hand and to the price difference account for the rest (L1b). Expense lines without a receipt go straight to expense |
 | Shipment (delivery) | Debit cost of goods sold, credit stock |
 | Production consumption and output (production) | Stock to work in progress at average cost, then WIP to finished goods at the output value |
 | Adjustment, count, scrap (inventory) | Stock against inventory differences or scrap expense |
@@ -170,7 +170,7 @@ product, and VAT rates mapped to accounts and tax grids. A missing mapping block
   period and journal, which remembers what was already exported. A connector for the existing
   accounting package's API follows if needed.
 
-### A3 Receivables, payables, payments and bank (large)
+### L3 Receivables, payables, payments and bank (large)
 
 * **Open items:** the receivable and payable lines, with a residual amount kept from
   reconciliations.
@@ -188,7 +188,7 @@ product, and VAT rates mapped to accounts and tax grids. A missing mapping block
 * Supplier invoice "paid" and customer invoice "open/paid" are shown from the residual amounts.
 * **Supplier credit notes** (out of scope in ADR 0046) are added here, since payables need them.
 
-### A4 Fixed assets (medium)
+### L4 Fixed assets (medium)
 
 * **Asset categories:** asset, depreciation and expense accounts, method, useful life.
 * **Assets:** created by hand or from a supplier invoice line. Each has a value, salvage value,
@@ -203,7 +203,7 @@ product, and VAT rates mapped to accounts and tax grids. A missing mapping block
   disposal follows later.
 * **Reports:** asset register and a depreciation table per year.
 
-### A5 Budgets (medium)
+### L5 Budgets (medium)
 
 * **Budgets:** versions per fiscal year (`draft | approved`). Lines per account and period,
   optionally per value of one or more dimensions (a budget per cost centre, per project, or per
@@ -215,7 +215,7 @@ product, and VAT rates mapped to accounts and tax grids. A missing mapping block
   orders) per project.
 * **Optional:** a warning when a purchase order would exceed the budget of its cost centre or project.
 
-### A6 Financial reports (medium)
+### L6 Financial reports (medium)
 
 * Trial balance, general ledger detail, journal report, profit and loss, balance sheet, and later
   a cash flow statement (indirect method).
@@ -226,15 +226,15 @@ product, and VAT rates mapped to accounts and tax grids. A missing mapping block
 * Listed in the report builder (ADR 0042), so the reports can also be scheduled by mail (ADR 0065).
   They export as PDF, CSV and XLSX.
 
-### A7 Landed costs, optional FIFO (medium)
+### L7 Landed costs, optional FIFO (medium)
 
 * **Landed costs:** freight and duties from a supplier invoice spread over goods receipts by value,
   weight or quantity. They raise the average cost for the share still in stock (as price
-  differences do in A1b).
+  differences do in L1b).
 * **FIFO** as an optional method per product category, with cost layers consumed by issues. Only if
   a user needs it: average cost is the default.
 
-### A8 Period close and statutory localisation (large, only for `book_of_record`)
+### L8 Period close and statutory localisation (large, only for `book_of_record`)
 
 * **Year-end close:** income and expense balances moved to retained earnings, an opening entry for
   the new year, and the year locked.
@@ -246,7 +246,7 @@ product, and VAT rates mapped to accounts and tax grids. A missing mapping block
 
 ## 3. Warehouse phases
 
-### W1 Barcodes and scanning (medium, first: every other W phase uses it)
+### WH1 Barcodes and scanning (medium, first: every other WH phase uses it)
 
 * **Barcodes per product** (`inventory.product_barcodes`): several codes per product, optionally
   tied to a unit (the box barcode means 12 pcs through `product_uoms`). This replaces
@@ -265,11 +265,11 @@ product, and VAT rates mapped to accounts and tax grids. A missing mapping block
     broadcast intents (Zebra DataWedge, Honeywell and similar), a small platform channel passes the
     scan to the same stream, so a scan doesn't depend on which field has focus.
   * Every source feeds one `ScanService` stream; the screens never know where a scan came from.
-  * Test on a phone and on at least one dedicated Android handheld before W1 is done. A shared `ScanField` widget is used on
+  * Test on a phone and on at least one dedicated Android handheld before WH1 is done. A shared `ScanField` widget is used on
   receipts, transfers, counts and picking. It gives sound and vibration feedback, and a scan that
   doesn't fit the screen gives a clear error.
 
-### W2 Location types, put-away and two-step transfers (medium)
+### WH2 Location types, put-away and two-step transfers (medium)
 
 * **Location attributes:** `kind` (`receiving | storage | picking | packing | shipping | quarantine`),
   capacity (units or volume and weight), `pick_sequence` (walking order), and mixed products or
@@ -281,7 +281,7 @@ product, and VAT rates mapped to accounts and tax grids. A missing mapping block
 * **Pick-face replenishment** inside a warehouse: min and max per picking location, with proposals
   to move stock from storage.
 
-### W3 Pick, pack and ship (large)
+### WH3 Pick, pack and ship (large)
 
 * **Pick lists** over several delivery notes (batch and wave picking), filtered by carrier, date and
   zone. Lines are sorted by `pick_sequence`. A pick list generates the picks the delivery notes
@@ -296,10 +296,11 @@ product, and VAT rates mapped to accounts and tax grids. A missing mapping block
 * **Screens:** one picking flow for phones and dedicated handhelds (big touch targets, a camera
   button only where there is a camera, nothing that needs one) and a desktop wave planner.
 
-### W4 Planned cycle counts (medium)
+### WH4 Planned cycle counts (medium)
 
-* **ABC classification** per warehouse by consumption value over a period (quantity × standard
-  cost), run by a worker job. Each class has a count frequency (for example A monthly, B quarterly,
+* **ABC classification** per warehouse by consumption value over a period: quantity × the
+  weighted average cost each issue was booked at (from the stock moves, see L1b), not the standard
+  cost. A worker job runs it. Each class has a count frequency (for example A monthly, B quarterly,
   C yearly).
 * **Count planning:** a worker job creates counts on the existing `inventory.counts` table for the
   locations and products that are due, spread over working days.
@@ -310,7 +311,7 @@ product, and VAT rates mapped to accounts and tax grids. A missing mapping block
   ADR 0019.
 * **Accuracy report:** count accuracy by class, location and counter.
 
-### W5 Lot quality and traceability (medium)
+### WH5 Lot quality and traceability (medium)
 
 * **Lot status:** `available | quarantine | blocked`. Quarantined and blocked stock counts in
   `on_hand`, but it can't be reserved or shipped, like expired stock. Receiving into quarantine is
@@ -325,17 +326,17 @@ product, and VAT rates mapped to accounts and tax grids. A missing mapping block
 ## 4. Order and dependencies
 
 ```
-A0 decision ─► A1b average cost ─► A1 ledger ─► A2 posting ─► A3 receivables/payables/bank ─► A6 reports ─► A4 assets ─► A5 budgets ─► A7 landed costs ─► A8 close/statutory
-W1 barcodes ─► W3 pick/pack/ship ─► W2 put-away/transit ─► W4 cycle counts ─► W5 lot quality
+L0 decision ─► L1b average cost ─► L1 ledger ─► L2 posting ─► L3 receivables/payables/bank ─► L6 reports ─► L4 assets ─► L5 budgets ─► L7 landed costs ─► L8 close/statutory
+WH1 barcodes ─► WH3 pick/pack/ship ─► WH2 put-away/transit ─► WH4 cycle counts ─► WH5 lot quality
 ```
 
-* A1b (average cost) lives in the inventory crate and does not need the ledger, so it can go first:
-  it changes what every move costs, and A2 must post those costs. The rest of the two tracks are
+* L1b (average cost) lives in the inventory crate and does not need the ledger, so it can go first:
+  it changes what every move costs, and L2 must post those costs. The rest of the two tracks are
   independent. Run one track at a time, or alternate PRs (one building agent at a time on this
   machine).
-* **Suggested start:** A0 (the ADR, no code) and W1 (visible, unlocks scanning). Then A1b, A1
-  and A2, which carry the most design risk, so they should be reviewed early.
-* Rough size: accounting A1–A6 about 7 large PRs and warehouse W1–W5 about 5, each split further
+* **Suggested start:** L0 (the ADR, no code) and WH1 (visible, unlocks scanning). Then L1b, L1
+  and L2, which carry the most design risk, so they should be reviewed early.
+* Rough size: accounting L1–L6 about 7 large PRs and warehouse WH1–WH5 about 5, each split further
   where a PR would exceed one reviewable change.
 
 ## 5. Cross-cutting rules for every phase
@@ -353,13 +354,13 @@ W1 barcodes ─► W3 pick/pack/ship ─► W2 put-away/transit ─► W4 cycle 
   for the main flows (invoice, then payment, then reconciliation; receive, put-away, pick, pack,
   ship).
 * Tutorial chapters and demo seed data extended for the new flows. Translations for every new label.
-* The README, ROADMAP ("Out of scope" loses statutory accounting and bank reconciliation once A8
+* The README, ROADMAP ("Out of scope" loses statutory accounting and bank reconciliation once L8
   lands) and CHANGELOG updated per phase.
 
 ## 6. Decisions taken (2026-12-20)
 
-1. **Ledger depth:** both modes, `export` and `book_of_record`, with A8 statutory packs.
-2. **Valuation:** weighted average cost from the start (A1b); standard cost is no longer used for
+1. **Ledger depth:** both modes, `export` and `book_of_record`, with L8 statutory packs.
+2. **Valuation:** weighted average cost from the start (L1b); standard cost is no longer used for
    valuation. FIFO only as a later option.
 3. **Analytic dimensions:** several from day one: cost centre, project, division, and dimensions a
    company adds.
