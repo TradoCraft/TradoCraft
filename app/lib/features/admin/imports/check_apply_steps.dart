@@ -97,7 +97,9 @@ class CheckStep extends ConsumerWidget {
             job: job,
             planned: true,
             onCancel: () => wizard.cancel(dryRun: true),
-            errorActions: (e) => _errorActions(context, wizard, e),
+            errorActions: s.errorsApply
+                ? (e) => _errorActions(context, wizard, e)
+                : null,
           ),
         ],
       ],

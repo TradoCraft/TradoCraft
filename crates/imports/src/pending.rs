@@ -149,6 +149,16 @@ pub async fn remove_old_files(
     .fetch_all(pool)
     .await?;
     let n = keys.len() as u64;
+    // The cells copied onto the errors of a job go with its upload; the messages stay.
+    sqlx::query(
+        "UPDATE core.import_jobs
+         SET errors = (SELECT jsonb_agg(e - 'value' - 'file_column' ORDER BY i)
+                       FROM jsonb_array_elements(errors) WITH ORDINALITY AS a(e, i))
+         WHERE file_id IS NULL
+           AND jsonb_path_exists(errors, '$[*] ? (exists(@.value) || exists(@.file_column))')",
+    )
+    .execute(pool)
+    .await?;
     // Physical deletion belongs to the orphan sweep, which honors backup protection.
     // Retention may remove the live reference while a captured database still needs the bytes.
     if n > 0 {

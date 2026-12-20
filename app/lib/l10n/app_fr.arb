@@ -4590,5 +4590,5 @@
   "impLeaveRow": "Écarter cette ligne",
   "impLeaveRowHelp": "Ajoute une condition sous Ignorer des lignes : toute ligne où {column} vaut « {value} » est écartée.",
   "impBlankValue": "Importer sans cette valeur",
-  "impBlankValueHelp": "Modifie les valeurs de {column} : « {value} » est lu comme une cellule vide. Sur un enregistrement existant, le champ est vidé."
+  "impBlankValueHelp": "Modifie les valeurs de {column} : « {value} » est lu comme une cellule vide. Sur un enregistrement existant, le champ est vidé, ou garde sa valeur s’il ne peut pas être vide."
 }

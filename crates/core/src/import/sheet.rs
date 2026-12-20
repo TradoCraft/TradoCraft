@@ -237,6 +237,7 @@ impl<'a> Builder<'a> {
                     column: Some(column_letters(col)),
                     message,
                     limit: false,
+                    names_file_column: false,
                 }),
             }
         }
@@ -305,6 +306,7 @@ impl<'a> Builder<'a> {
                         column: None,
                         message: "a value to the left of the first header column".into(),
                         limit: false,
+                        names_file_column: false,
                     },
                 );
                 failed = true;
@@ -333,6 +335,7 @@ impl<'a> Builder<'a> {
                             column: Some(column),
                             message,
                             limit: false,
+                            names_file_column: false,
                         },
                     );
                     failed = true;

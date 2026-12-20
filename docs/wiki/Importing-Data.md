@@ -92,7 +92,7 @@ Files from another system rarely name their columns like ours. The column step h
 A check writes nothing while any row has a problem. Under a problem that concerns one cell of your file you can add a rule instead of editing the file:
 
 - **Leave this row out** adds a condition under **Skip rows**: every row where that column has that value is left out. For a value that only one row has, such as a wrong VAT number, that is just this row.
-- **Import without this value** adds a change to the column that reads the value as an empty cell. The rest of the row is imported. On a record that exists already, an empty cell clears the field. It is not offered for key or required fields, or for a column that reads dates or looks up records.
+- **Import without this value** adds a change to the column that reads the value as an empty cell. The rest of the row is imported. On a record that exists already, an empty cell clears an optional field; a required or defaulted field keeps its value. It is not offered for key or required fields, or for a column that reads dates or looks up records.
 
 Run the check again after adding rules. Remove a condition under **Skip rows**, or a change under the column's value changes. "Save mapping" keeps the rules. A condition holds the value of your file, so a saved mapping leaves the same value out of later files too.
 

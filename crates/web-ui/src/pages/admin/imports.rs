@@ -424,12 +424,25 @@ fn same_text(a: &str, b: &str) -> bool {
 
 /// The condition that skips the rows holding the refused value of `error`; `None` when the
 /// problem does not trace back to a cell.
+/// Also `None` for a value that reads as yes or no: the server takes `1`, `yes` and `true` for
+/// one another, so the condition would leave out rows that hold something else.
 fn leave_row_filter(error: &StoredError) -> Option<RowFilter> {
+    let value = error.value.clone()?;
+    let aliases = ["true", "1", "yes", "false", "0", "no"];
+    if aliases.iter().any(|a| same_text(a, &value)) {
+        return None;
+    }
     Some(RowFilter {
         column: error.file_column.clone()?,
         op: FilterOp::Equals,
-        value: Some(error.value.clone()?),
+        value: Some(value),
     })
+}
+
+/// Whether two translation keys are one, compared as the server does (`σ` and `ς` are).
+fn same_key(a: &str, b: &str) -> bool {
+    let fold = |s: &str| unicase::UniCase::new(s.trim()).to_folded_case();
+    fold(a) == fold(b)
 }
 
 /// Whether `filters` already hold `wanted`.
@@ -465,11 +478,11 @@ fn blanked_change(
     };
     if values
         .iter()
-        .any(|e| e.to.is_empty() && same_text(&e.from, value))
+        .any(|e| e.to.is_empty() && same_key(&e.from, value))
     {
         return Some(None);
     }
-    values.retain(|e| !same_text(&e.from, value));
+    values.retain(|e| !same_key(&e.from, value));
     values.push(TranslateEntry {
         from: value.to_string(),
         to: String::new(),
@@ -865,6 +878,8 @@ struct RunState {
     starting: bool,
     error: Option<String>,
     signature: Option<String>,
+    /// What the run's errors are about, see `Wizard::targets`.
+    targets: Option<String>,
 }
 
 /// Every signal of the import screen; all fields are `Copy`.
@@ -1081,6 +1096,26 @@ impl Wizard {
             &self.sent_rules(),
             self.skip_unmatched_products.get(),
         ))
+    }
+
+    /// The file and the field each of its columns feeds: what the buttons on a check's errors
+    /// act on. Rules added since the check leave it as it is.
+    fn targets(self) -> String {
+        format!(
+            "{:?}",
+            (
+                self.file.with(|f| f.as_ref().map(|f| f.id)),
+                self.entity.with(|e| e.as_ref().map(|e| e.key.clone())),
+                self.sheet.get(),
+                self.fields.get(),
+            )
+        )
+    }
+
+    /// The last check was run for the columns mapped as they are now.
+    fn errors_apply(self) -> bool {
+        self.dry
+            .with(|r| r.targets.as_ref() == Some(&self.targets()))
     }
 
     /// The check ended `done` without errors for exactly what is chosen now.
@@ -1706,6 +1741,7 @@ impl Wizard {
         ) else {
             return;
         };
+        let targets = self.targets();
         let rules = self.sent_rules();
         let body = CreateJob {
             file_id,
@@ -1740,6 +1776,7 @@ impl Wizard {
                             starting: false,
                             error: None,
                             signature: Some(sig),
+                            targets: Some(targets),
                         });
                         if active {
                             self.schedule_poll(dry, id);
@@ -1874,7 +1911,7 @@ fn error_actions(w: Wizard, error: StoredError) -> impl IntoView {
     );
     let blank_help = help(
         "imports.errors.blank_value_help",
-        "Changes the values of {column}: “{value}” is read as an empty cell. On an existing record this clears the field.",
+        "Changes the values of {column}: “{value}” is read as an empty cell. On an existing record the field is cleared, or keeps its value if it cannot be empty.",
     );
     let leave = leave_row_filter(&error);
     let added = {
@@ -1909,7 +1946,7 @@ fn error_actions(w: Wizard, error: StoredError) -> impl IntoView {
         })
     };
     view! {
-        <span class="tc-block">
+        <span class="tc-block" style:display=move || if w.errors_apply() { "" } else { "none" }>
             <button type="button" class="tc-btn tc-btn-sm" title=leave_help
                 data-target=format!("admin-import-leave-row-{}", error.row)
                 disabled=added
@@ -4052,6 +4089,13 @@ mod tests {
         ));
         let first = blanked_change(None, "BE0").unwrap().unwrap();
         assert_eq!(blanked_change(Some(&first), "be0"), Some(None));
+        let greek = blanked_change(None, "ΟΔΟΣ").unwrap().unwrap();
+        assert_eq!(blanked_change(Some(&greek), "οδοσ"), Some(None));
+        let yes = StoredError {
+            value: Some("Yes".into()),
+            ..error.clone()
+        };
+        assert_eq!(leave_row_filter(&yes), None);
         let date = ColumnTransform::Date("DD/MM/YYYY".into());
         assert_eq!(blanked_change(Some(&date), "x"), None);
         assert_eq!(blanked_change(None, &"x".repeat(201)), None);

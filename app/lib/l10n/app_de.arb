@@ -4590,5 +4590,5 @@
   "impLeaveRow": "Diese Zeile auslassen",
   "impLeaveRowHelp": "Fügt unter Zeilen überspringen eine Bedingung hinzu: Jede Zeile, in der {column} „{value}“ ist, wird ausgelassen.",
   "impBlankValue": "Ohne diesen Wert importieren",
-  "impBlankValueHelp": "Ändert die Werte von {column}: „{value}“ wird als leere Zelle gelesen. Bei einem vorhandenen Datensatz wird das Feld geleert."
+  "impBlankValueHelp": "Ändert die Werte von {column}: „{value}“ wird als leere Zelle gelesen. Bei einem vorhandenen Datensatz wird das Feld geleert oder behält seinen Wert, wenn es nicht leer sein darf."
 }
