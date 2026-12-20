@@ -13839,4 +13839,390 @@ class AppLocalizationsFr extends AppLocalizations {
   String impBlankValueHelp(String column, String value) {
     return 'Modifie les valeurs de $column : « $value » est lu comme une cellule vide. Sur un enregistrement existant, le champ est vidé.';
   }
+
+  @override
+  String get calTitle => 'Agenda';
+
+  @override
+  String get moduleCalendar => 'Agenda';
+
+  @override
+  String get calToday => 'Aujourd\'hui';
+
+  @override
+  String get calDay => 'Jour';
+
+  @override
+  String get calWeek => 'Semaine';
+
+  @override
+  String get calMonth => 'Mois';
+
+  @override
+  String get calPrevious => 'Précédent';
+
+  @override
+  String get calNext => 'Suivant';
+
+  @override
+  String get calNewMeeting => 'Nouvelle réunion';
+
+  @override
+  String get calPlanMeeting => 'Planifier une réunion';
+
+  @override
+  String get calPeople => 'Personnes';
+
+  @override
+  String get calMe => 'Moi';
+
+  @override
+  String get calOnlyMe => 'Moi seulement';
+
+  @override
+  String calPeopleCount(int count) {
+    return '$count personnes';
+  }
+
+  @override
+  String get calColleagues => 'Collègues';
+
+  @override
+  String get calTeams => 'Équipes';
+
+  @override
+  String get calShow => 'Afficher';
+
+  @override
+  String get calTruncated =>
+      'Tout n\'est pas affiché. Choisissez moins de personnes ou une période plus courte.';
+
+  @override
+  String get calEmptyDay => 'Rien de prévu';
+
+  @override
+  String get calBusy => 'Occupé';
+
+  @override
+  String get calKindMeeting => 'Réunion';
+
+  @override
+  String get calKindFieldJob => 'Intervention';
+
+  @override
+  String get calKindActivity => 'Activité';
+
+  @override
+  String get calKindAbsence => 'Absence';
+
+  @override
+  String get calLoadFailed => 'L\'agenda n\'a pas pu être chargé.';
+
+  @override
+  String get calRetry => 'Réessayer';
+
+  @override
+  String get calAllDay => 'Toute la journée';
+
+  @override
+  String get calSettings => 'Réglages de l\'agenda';
+
+  @override
+  String get calSettingsTimeZone => 'Mon fuseau horaire';
+
+  @override
+  String calSettingsTimeZoneHint(String zone) {
+    return 'Laissez vide pour le fuseau de l\'entreprise ($zone)';
+  }
+
+  @override
+  String get calSettingsReminder => 'Rappel avant une réunion';
+
+  @override
+  String get calReminderOff => 'Pas de rappel';
+
+  @override
+  String calReminderMinutes(int minutes) {
+    return '$minutes minutes avant';
+  }
+
+  @override
+  String get calSettingsMail =>
+      'M\'envoyer un e-mail pour les invitations et les modifications';
+
+  @override
+  String get calSettingsActivities => 'M\'envoyer mes activités échues';
+
+  @override
+  String get calSettingsCompanyZone => 'Fuseau horaire de l\'entreprise';
+
+  @override
+  String get calSettingsSaved => 'Réglages enregistrés';
+
+  @override
+  String get calMeetingNew => 'Nouvelle réunion';
+
+  @override
+  String get calMeetingEdit => 'Modifier la réunion';
+
+  @override
+  String get calFieldTitle => 'Titre';
+
+  @override
+  String get calStartDate => 'Premier jour';
+
+  @override
+  String get calEndDate => 'Dernier jour';
+
+  @override
+  String get calFrom => 'De';
+
+  @override
+  String get calUntilTime => 'Jusqu\'à';
+
+  @override
+  String get calDate => 'Date';
+
+  @override
+  String get calTimeZone => 'Fuseau horaire';
+
+  @override
+  String get calRepeat => 'Répéter';
+
+  @override
+  String get calRepeatNone => 'Ne se répète pas';
+
+  @override
+  String get calRepeatDaily => 'Tous les jours';
+
+  @override
+  String get calRepeatWeekly => 'Toutes les semaines';
+
+  @override
+  String get calRepeatMonthly => 'Tous les mois';
+
+  @override
+  String get calRepeatCustom => 'Règle personnalisée (conservée telle quelle)';
+
+  @override
+  String get calRepeatEvery => 'Tous les';
+
+  @override
+  String get calUnitDays => 'jour(s)';
+
+  @override
+  String get calUnitWeeks => 'semaine(s)';
+
+  @override
+  String get calUnitMonths => 'mois';
+
+  @override
+  String get calRepeatOn => 'Le';
+
+  @override
+  String get calRepeatEnds => 'Se termine';
+
+  @override
+  String get calEndsNever => 'Jamais';
+
+  @override
+  String get calEndsOnDate => 'À une date';
+
+  @override
+  String get calEndsAfter => 'Après un nombre de fois';
+
+  @override
+  String get calCount => 'Fois';
+
+  @override
+  String get calLocation => 'Lieu';
+
+  @override
+  String get calOnlineUrl => 'Lien vers la réunion en ligne';
+
+  @override
+  String get calDescription => 'Description';
+
+  @override
+  String get calVisibility => 'Visibilité';
+
+  @override
+  String get calPublic => 'Public : les collègues voient les détails';
+
+  @override
+  String get calPrivate => 'Privé : les autres voient seulement « occupé »';
+
+  @override
+  String get calAbout => 'Concerne';
+
+  @override
+  String get calNoRecord => 'Rien';
+
+  @override
+  String get calAttendees => 'Invités';
+
+  @override
+  String get calAddColleague => 'Ajouter un collègue';
+
+  @override
+  String get calAddTeam => 'Ajouter une équipe';
+
+  @override
+  String get calAddContact => 'Ajouter un contact';
+
+  @override
+  String get calAddEmail => 'Ajouter une adresse e-mail';
+
+  @override
+  String get calEmail => 'Adresse e-mail';
+
+  @override
+  String get calRequired => 'Obligatoire';
+
+  @override
+  String get calOptional => 'Facultatif';
+
+  @override
+  String get calRemove => 'Retirer';
+
+  @override
+  String calConflict(String names) {
+    return 'Occupé à ce moment : $names';
+  }
+
+  @override
+  String get calNoConflict => 'Tous les invités sont libres à ce moment.';
+
+  @override
+  String get calErrTitle => 'Saisissez un titre';
+
+  @override
+  String get calErrEnd => 'La fin doit être après le début';
+
+  @override
+  String get calErrUrl => 'Le lien doit commencer par http:// ou https://';
+
+  @override
+  String get calErrEmail => 'Adresse e-mail non valide';
+
+  @override
+  String get calErrCount => 'Saisissez un nombre d\'au moins 1';
+
+  @override
+  String get calErrWeekdays => 'Choisissez au moins un jour de la semaine';
+
+  @override
+  String get calErrUntil =>
+      'Le dernier jour ne peut pas précéder la première réunion';
+
+  @override
+  String calOrganizer(String name) {
+    return 'Organisateur : $name';
+  }
+
+  @override
+  String get calYourAnswer => 'Votre réponse';
+
+  @override
+  String get calAccept => 'Accepter';
+
+  @override
+  String get calTentative => 'Peut-être';
+
+  @override
+  String get calDecline => 'Refuser';
+
+  @override
+  String get calRespNeedsAction => 'Pas encore de réponse';
+
+  @override
+  String get calRespAccepted => 'Accepté';
+
+  @override
+  String get calRespDeclined => 'Refusé';
+
+  @override
+  String get calRespTentative => 'Peut-être';
+
+  @override
+  String get calEdit => 'Modifier';
+
+  @override
+  String get calCancelMeeting => 'Annuler la réunion';
+
+  @override
+  String calCancelConfirm(String title) {
+    return 'Annuler « $title » ? Les invités sont prévenus.';
+  }
+
+  @override
+  String get calKeep => 'Conserver';
+
+  @override
+  String get calScopeTitle => 'Réunion récurrente';
+
+  @override
+  String get calScopeChange => 'Quelles réunions voulez-vous modifier ?';
+
+  @override
+  String get calScopeCancel => 'Quelles réunions voulez-vous annuler ?';
+
+  @override
+  String get calScopeThis => 'Cette réunion seulement';
+
+  @override
+  String get calScopeFollowing => 'Celle-ci et les suivantes';
+
+  @override
+  String get calScopeAll => 'Toutes les réunions';
+
+  @override
+  String calOpenRecord(String label) {
+    return 'Ouvrir $label';
+  }
+
+  @override
+  String get calJoin => 'Rejoindre en ligne';
+
+  @override
+  String get calSaved => 'Réunion enregistrée';
+
+  @override
+  String get calCancelled => 'Réunion annulée';
+
+  @override
+  String get calAnswered => 'Réponse envoyée';
+
+  @override
+  String get calClose => 'Fermer';
+
+  @override
+  String get calSave => 'Enregistrer';
+
+  @override
+  String get calRepeating => 'Récurrent';
+
+  @override
+  String get calOrganizerShort => 'Organisateur';
+
+  @override
+  String get calPickDate => 'Choisir la date';
+
+  @override
+  String get calPickTime => 'Choisir l\'heure';
+
+  @override
+  String chatterMeetingScheduled(String who, String title) {
+    return '$who a planifié la réunion « $title »';
+  }
+
+  @override
+  String chatterMeetingRescheduled(String who, String title) {
+    return '$who a modifié l\'horaire de la réunion « $title »';
+  }
+
+  @override
+  String chatterMeetingCancelled(String who, String title) {
+    return '$who a annulé la réunion « $title »';
+  }
 }

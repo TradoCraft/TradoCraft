@@ -13810,4 +13810,391 @@ class AppLocalizationsNl extends AppLocalizations {
   String impBlankValueHelp(String column, String value) {
     return 'Wijzigt de waarden van $column: “$value” wordt als een lege cel gelezen. Bij een bestaand record wordt het veld leeggemaakt.';
   }
+
+  @override
+  String get calTitle => 'Agenda';
+
+  @override
+  String get moduleCalendar => 'Agenda';
+
+  @override
+  String get calToday => 'Vandaag';
+
+  @override
+  String get calDay => 'Dag';
+
+  @override
+  String get calWeek => 'Week';
+
+  @override
+  String get calMonth => 'Maand';
+
+  @override
+  String get calPrevious => 'Vorige';
+
+  @override
+  String get calNext => 'Volgende';
+
+  @override
+  String get calNewMeeting => 'Nieuwe afspraak';
+
+  @override
+  String get calPlanMeeting => 'Afspraak plannen';
+
+  @override
+  String get calPeople => 'Personen';
+
+  @override
+  String get calMe => 'Ik';
+
+  @override
+  String get calOnlyMe => 'Alleen ik';
+
+  @override
+  String calPeopleCount(int count) {
+    return '$count personen';
+  }
+
+  @override
+  String get calColleagues => 'Collega\'s';
+
+  @override
+  String get calTeams => 'Teams';
+
+  @override
+  String get calShow => 'Tonen';
+
+  @override
+  String get calTruncated =>
+      'Niet alles wordt getoond. Kies minder personen of een kortere periode.';
+
+  @override
+  String get calEmptyDay => 'Niets gepland';
+
+  @override
+  String get calBusy => 'Bezet';
+
+  @override
+  String get calKindMeeting => 'Afspraak';
+
+  @override
+  String get calKindFieldJob => 'Interventie';
+
+  @override
+  String get calKindActivity => 'Activiteit';
+
+  @override
+  String get calKindAbsence => 'Afwezigheid';
+
+  @override
+  String get calLoadFailed => 'De agenda kon niet worden geladen.';
+
+  @override
+  String get calRetry => 'Opnieuw proberen';
+
+  @override
+  String get calAllDay => 'Hele dag';
+
+  @override
+  String get calSettings => 'Agenda-instellingen';
+
+  @override
+  String get calSettingsTimeZone => 'Mijn tijdzone';
+
+  @override
+  String calSettingsTimeZoneHint(String zone) {
+    return 'Leeg laten voor de tijdzone van het bedrijf ($zone)';
+  }
+
+  @override
+  String get calSettingsReminder => 'Herinnering vóór een afspraak';
+
+  @override
+  String get calReminderOff => 'Geen herinnering';
+
+  @override
+  String calReminderMinutes(int minutes) {
+    return '$minutes minuten van tevoren';
+  }
+
+  @override
+  String get calSettingsMail => 'Mail mij over uitnodigingen en wijzigingen';
+
+  @override
+  String get calSettingsActivities =>
+      'Mail mij mijn verschuldigde activiteiten';
+
+  @override
+  String get calSettingsCompanyZone => 'Tijdzone van het bedrijf';
+
+  @override
+  String get calSettingsSaved => 'Instellingen opgeslagen';
+
+  @override
+  String get calMeetingNew => 'Nieuwe afspraak';
+
+  @override
+  String get calMeetingEdit => 'Afspraak wijzigen';
+
+  @override
+  String get calFieldTitle => 'Titel';
+
+  @override
+  String get calStartDate => 'Eerste dag';
+
+  @override
+  String get calEndDate => 'Laatste dag';
+
+  @override
+  String get calFrom => 'Van';
+
+  @override
+  String get calUntilTime => 'Tot';
+
+  @override
+  String get calDate => 'Datum';
+
+  @override
+  String get calTimeZone => 'Tijdzone';
+
+  @override
+  String get calRepeat => 'Herhalen';
+
+  @override
+  String get calRepeatNone => 'Herhaalt niet';
+
+  @override
+  String get calRepeatDaily => 'Dagelijks';
+
+  @override
+  String get calRepeatWeekly => 'Wekelijks';
+
+  @override
+  String get calRepeatMonthly => 'Maandelijks';
+
+  @override
+  String get calRepeatCustom => 'Eigen regel (blijft zoals die is)';
+
+  @override
+  String get calRepeatEvery => 'Elke';
+
+  @override
+  String get calUnitDays => 'dag(en)';
+
+  @override
+  String get calUnitWeeks => 'week/weken';
+
+  @override
+  String get calUnitMonths => 'maand(en)';
+
+  @override
+  String get calRepeatOn => 'Op';
+
+  @override
+  String get calRepeatEnds => 'Eindigt';
+
+  @override
+  String get calEndsNever => 'Nooit';
+
+  @override
+  String get calEndsOnDate => 'Op een datum';
+
+  @override
+  String get calEndsAfter => 'Na een aantal keer';
+
+  @override
+  String get calCount => 'Keer';
+
+  @override
+  String get calLocation => 'Plaats';
+
+  @override
+  String get calOnlineUrl => 'Link naar online vergadering';
+
+  @override
+  String get calDescription => 'Beschrijving';
+
+  @override
+  String get calVisibility => 'Zichtbaarheid';
+
+  @override
+  String get calPublic => 'Openbaar: collega\'s zien de details';
+
+  @override
+  String get calPrivate => 'Privé: anderen zien alleen \"bezet\"';
+
+  @override
+  String get calAbout => 'Over';
+
+  @override
+  String get calNoRecord => 'Niets';
+
+  @override
+  String get calAttendees => 'Uitgenodigd';
+
+  @override
+  String get calAddColleague => 'Collega toevoegen';
+
+  @override
+  String get calAddTeam => 'Team toevoegen';
+
+  @override
+  String get calAddContact => 'Contact toevoegen';
+
+  @override
+  String get calAddEmail => 'E-mailadres toevoegen';
+
+  @override
+  String get calEmail => 'E-mailadres';
+
+  @override
+  String get calRequired => 'Verplicht';
+
+  @override
+  String get calOptional => 'Optioneel';
+
+  @override
+  String get calRemove => 'Verwijderen';
+
+  @override
+  String calConflict(String names) {
+    return 'Bezet op dit moment: $names';
+  }
+
+  @override
+  String get calNoConflict =>
+      'Iedereen die is uitgenodigd is op dit moment vrij.';
+
+  @override
+  String get calErrTitle => 'Vul een titel in';
+
+  @override
+  String get calErrEnd => 'Het einde moet na het begin liggen';
+
+  @override
+  String get calErrUrl => 'De link moet beginnen met http:// of https://';
+
+  @override
+  String get calErrEmail => 'Geen geldig e-mailadres';
+
+  @override
+  String get calErrCount => 'Vul een getal van 1 of meer in';
+
+  @override
+  String get calErrWeekdays => 'Kies minstens één weekdag';
+
+  @override
+  String get calErrUntil =>
+      'De laatste dag mag niet vóór de eerste afspraak liggen';
+
+  @override
+  String calOrganizer(String name) {
+    return 'Organisator: $name';
+  }
+
+  @override
+  String get calYourAnswer => 'Uw antwoord';
+
+  @override
+  String get calAccept => 'Accepteren';
+
+  @override
+  String get calTentative => 'Misschien';
+
+  @override
+  String get calDecline => 'Afwijzen';
+
+  @override
+  String get calRespNeedsAction => 'Nog geen antwoord';
+
+  @override
+  String get calRespAccepted => 'Geaccepteerd';
+
+  @override
+  String get calRespDeclined => 'Afgewezen';
+
+  @override
+  String get calRespTentative => 'Misschien';
+
+  @override
+  String get calEdit => 'Wijzigen';
+
+  @override
+  String get calCancelMeeting => 'Afspraak annuleren';
+
+  @override
+  String calCancelConfirm(String title) {
+    return '\"$title\" annuleren? De uitgenodigden krijgen bericht.';
+  }
+
+  @override
+  String get calKeep => 'Behouden';
+
+  @override
+  String get calScopeTitle => 'Terugkerende afspraak';
+
+  @override
+  String get calScopeChange => 'Welke afspraken wilt u wijzigen?';
+
+  @override
+  String get calScopeCancel => 'Welke afspraken wilt u annuleren?';
+
+  @override
+  String get calScopeThis => 'Alleen deze afspraak';
+
+  @override
+  String get calScopeFollowing => 'Deze en de volgende';
+
+  @override
+  String get calScopeAll => 'Alle afspraken';
+
+  @override
+  String calOpenRecord(String label) {
+    return '$label openen';
+  }
+
+  @override
+  String get calJoin => 'Online deelnemen';
+
+  @override
+  String get calSaved => 'Afspraak opgeslagen';
+
+  @override
+  String get calCancelled => 'Afspraak geannuleerd';
+
+  @override
+  String get calAnswered => 'Antwoord verzonden';
+
+  @override
+  String get calClose => 'Sluiten';
+
+  @override
+  String get calSave => 'Opslaan';
+
+  @override
+  String get calRepeating => 'Terugkerend';
+
+  @override
+  String get calOrganizerShort => 'Organisator';
+
+  @override
+  String get calPickDate => 'Datum kiezen';
+
+  @override
+  String get calPickTime => 'Tijd kiezen';
+
+  @override
+  String chatterMeetingScheduled(String who, String title) {
+    return '$who plande de afspraak \"$title\"';
+  }
+
+  @override
+  String chatterMeetingRescheduled(String who, String title) {
+    return '$who wijzigde het tijdstip van de afspraak \"$title\"';
+  }
+
+  @override
+  String chatterMeetingCancelled(String who, String title) {
+    return '$who annuleerde de afspraak \"$title\"';
+  }
 }

@@ -7339,5 +7339,179 @@
       "column": { "type": "String" },
       "value": { "type": "String" }
     }
+  },
+  "calTitle": "Calendar",
+  "moduleCalendar": "Calendar",
+  "calToday": "Today",
+  "calDay": "Day",
+  "calWeek": "Week",
+  "calMonth": "Month",
+  "calPrevious": "Previous",
+  "calNext": "Next",
+  "calNewMeeting": "New meeting",
+  "calPlanMeeting": "Plan meeting",
+  "calPeople": "People",
+  "calMe": "Me",
+  "calOnlyMe": "Only me",
+  "calPeopleCount": "{count} people",
+  "@calPeopleCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "calColleagues": "Colleagues",
+  "calTeams": "Teams",
+  "calShow": "Show",
+  "calTruncated": "Not everything is shown. Pick fewer people or a shorter period.",
+  "calEmptyDay": "Nothing planned",
+  "calBusy": "Busy",
+  "calKindMeeting": "Meeting",
+  "calKindFieldJob": "Field job",
+  "calKindActivity": "Activity",
+  "calKindAbsence": "Absence",
+  "calLoadFailed": "The calendar could not be loaded.",
+  "calRetry": "Try again",
+  "calAllDay": "All day",
+  "calSettings": "Calendar settings",
+  "calSettingsTimeZone": "My time zone",
+  "calSettingsTimeZoneHint": "Leave empty to use the company zone ({zone})",
+  "@calSettingsTimeZoneHint": {
+    "placeholders": {
+      "zone": {"type": "String"}
+    }
+  },
+  "calSettingsReminder": "Reminder before a meeting",
+  "calReminderOff": "No reminder",
+  "calReminderMinutes": "{minutes} minutes before",
+  "@calReminderMinutes": {
+    "placeholders": {
+      "minutes": {"type": "int"}
+    }
+  },
+  "calSettingsMail": "Mail me about invitations and changes",
+  "calSettingsActivities": "Mail me my due activities",
+  "calSettingsCompanyZone": "Company time zone",
+  "calSettingsSaved": "Settings saved",
+  "calMeetingNew": "New meeting",
+  "calMeetingEdit": "Change meeting",
+  "calFieldTitle": "Title",
+  "calStartDate": "First day",
+  "calEndDate": "Last day",
+  "calFrom": "From",
+  "calUntilTime": "Until",
+  "calDate": "Date",
+  "calTimeZone": "Time zone",
+  "calRepeat": "Repeat",
+  "calRepeatNone": "Does not repeat",
+  "calRepeatDaily": "Daily",
+  "calRepeatWeekly": "Weekly",
+  "calRepeatMonthly": "Monthly",
+  "calRepeatCustom": "Custom rule (kept as it is)",
+  "calRepeatEvery": "Every",
+  "calUnitDays": "day(s)",
+  "calUnitWeeks": "week(s)",
+  "calUnitMonths": "month(s)",
+  "calRepeatOn": "On",
+  "calRepeatEnds": "Ends",
+  "calEndsNever": "Never",
+  "calEndsOnDate": "On a date",
+  "calEndsAfter": "After a number of times",
+  "calCount": "Times",
+  "calLocation": "Place",
+  "calOnlineUrl": "Link to online meeting",
+  "calDescription": "Description",
+  "calVisibility": "Visibility",
+  "calPublic": "Public: colleagues see the details",
+  "calPrivate": "Private: others see only \"busy\"",
+  "calAbout": "About",
+  "calNoRecord": "Nothing",
+  "calAttendees": "Invited",
+  "calAddColleague": "Add colleague",
+  "calAddTeam": "Add team",
+  "calAddContact": "Add contact",
+  "calAddEmail": "Add e-mail address",
+  "calEmail": "E-mail address",
+  "calRequired": "Required",
+  "calOptional": "Optional",
+  "calRemove": "Remove",
+  "calConflict": "Busy at this time: {names}",
+  "@calConflict": {
+    "placeholders": {
+      "names": {"type": "String"}
+    }
+  },
+  "calNoConflict": "Everybody invited is free at this time.",
+  "calErrTitle": "Enter a title",
+  "calErrEnd": "The end must be after the start",
+  "calErrUrl": "The link must start with http:// or https://",
+  "calErrEmail": "Not a valid e-mail address",
+  "calErrCount": "Enter a number of 1 or more",
+  "calErrWeekdays": "Pick at least one weekday",
+  "calErrUntil": "The last day must not be before the first meeting",
+  "calOrganizer": "Organizer: {name}",
+  "@calOrganizer": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "calYourAnswer": "Your answer",
+  "calAccept": "Accept",
+  "calTentative": "Maybe",
+  "calDecline": "Decline",
+  "calRespNeedsAction": "No answer yet",
+  "calRespAccepted": "Accepted",
+  "calRespDeclined": "Declined",
+  "calRespTentative": "Maybe",
+  "calEdit": "Change",
+  "calCancelMeeting": "Cancel meeting",
+  "calCancelConfirm": "Cancel \"{title}\"? The invited people are told.",
+  "@calCancelConfirm": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "calKeep": "Keep",
+  "calScopeTitle": "Repeating meeting",
+  "calScopeChange": "Which meetings do you want to change?",
+  "calScopeCancel": "Which meetings do you want to cancel?",
+  "calScopeThis": "This meeting only",
+  "calScopeFollowing": "This and the following",
+  "calScopeAll": "All meetings",
+  "calOpenRecord": "Open {label}",
+  "@calOpenRecord": {
+    "placeholders": {
+      "label": {"type": "String"}
+    }
+  },
+  "calJoin": "Join online",
+  "calSaved": "Meeting saved",
+  "calCancelled": "Meeting cancelled",
+  "calAnswered": "Answer sent",
+  "calClose": "Close",
+  "calSave": "Save",
+  "calRepeating": "Repeating",
+  "calOrganizerShort": "Organizer",
+  "calPickDate": "Pick date",
+  "calPickTime": "Pick time",
+  "chatterMeetingScheduled": "{who} scheduled the meeting \"{title}\"",
+  "@chatterMeetingScheduled": {
+    "placeholders": {
+      "who": {"type": "String"},
+      "title": {"type": "String"}
+    }
+  },
+  "chatterMeetingRescheduled": "{who} changed the time of the meeting \"{title}\"",
+  "@chatterMeetingRescheduled": {
+    "placeholders": {
+      "who": {"type": "String"},
+      "title": {"type": "String"}
+    }
+  },
+  "chatterMeetingCancelled": "{who} cancelled the meeting \"{title}\"",
+  "@chatterMeetingCancelled": {
+    "placeholders": {
+      "who": {"type": "String"},
+      "title": {"type": "String"}
+    }
   }
 }

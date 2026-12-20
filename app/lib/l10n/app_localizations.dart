@@ -24128,6 +24128,732 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Changes the values of {column}: “{value}” is read as an empty cell. On an existing record this clears the field.'**
   String impBlankValueHelp(String column, String value);
+
+  /// No description provided for @calTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get calTitle;
+
+  /// No description provided for @moduleCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get moduleCalendar;
+
+  /// No description provided for @calToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get calToday;
+
+  /// No description provided for @calDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get calDay;
+
+  /// No description provided for @calWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get calWeek;
+
+  /// No description provided for @calMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get calMonth;
+
+  /// No description provided for @calPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get calPrevious;
+
+  /// No description provided for @calNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get calNext;
+
+  /// No description provided for @calNewMeeting.
+  ///
+  /// In en, this message translates to:
+  /// **'New meeting'**
+  String get calNewMeeting;
+
+  /// No description provided for @calPlanMeeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan meeting'**
+  String get calPlanMeeting;
+
+  /// No description provided for @calPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get calPeople;
+
+  /// No description provided for @calMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Me'**
+  String get calMe;
+
+  /// No description provided for @calOnlyMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Only me'**
+  String get calOnlyMe;
+
+  /// No description provided for @calPeopleCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} people'**
+  String calPeopleCount(int count);
+
+  /// No description provided for @calColleagues.
+  ///
+  /// In en, this message translates to:
+  /// **'Colleagues'**
+  String get calColleagues;
+
+  /// No description provided for @calTeams.
+  ///
+  /// In en, this message translates to:
+  /// **'Teams'**
+  String get calTeams;
+
+  /// No description provided for @calShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get calShow;
+
+  /// No description provided for @calTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'Not everything is shown. Pick fewer people or a shorter period.'**
+  String get calTruncated;
+
+  /// No description provided for @calEmptyDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing planned'**
+  String get calEmptyDay;
+
+  /// No description provided for @calBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Busy'**
+  String get calBusy;
+
+  /// No description provided for @calKindMeeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting'**
+  String get calKindMeeting;
+
+  /// No description provided for @calKindFieldJob.
+  ///
+  /// In en, this message translates to:
+  /// **'Field job'**
+  String get calKindFieldJob;
+
+  /// No description provided for @calKindActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get calKindActivity;
+
+  /// No description provided for @calKindAbsence.
+  ///
+  /// In en, this message translates to:
+  /// **'Absence'**
+  String get calKindAbsence;
+
+  /// No description provided for @calLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The calendar could not be loaded.'**
+  String get calLoadFailed;
+
+  /// No description provided for @calRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get calRetry;
+
+  /// No description provided for @calAllDay.
+  ///
+  /// In en, this message translates to:
+  /// **'All day'**
+  String get calAllDay;
+
+  /// No description provided for @calSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar settings'**
+  String get calSettings;
+
+  /// No description provided for @calSettingsTimeZone.
+  ///
+  /// In en, this message translates to:
+  /// **'My time zone'**
+  String get calSettingsTimeZone;
+
+  /// No description provided for @calSettingsTimeZoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty to use the company zone ({zone})'**
+  String calSettingsTimeZoneHint(String zone);
+
+  /// No description provided for @calSettingsReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder before a meeting'**
+  String get calSettingsReminder;
+
+  /// No description provided for @calReminderOff.
+  ///
+  /// In en, this message translates to:
+  /// **'No reminder'**
+  String get calReminderOff;
+
+  /// No description provided for @calReminderMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} minutes before'**
+  String calReminderMinutes(int minutes);
+
+  /// No description provided for @calSettingsMail.
+  ///
+  /// In en, this message translates to:
+  /// **'Mail me about invitations and changes'**
+  String get calSettingsMail;
+
+  /// No description provided for @calSettingsActivities.
+  ///
+  /// In en, this message translates to:
+  /// **'Mail me my due activities'**
+  String get calSettingsActivities;
+
+  /// No description provided for @calSettingsCompanyZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Company time zone'**
+  String get calSettingsCompanyZone;
+
+  /// No description provided for @calSettingsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings saved'**
+  String get calSettingsSaved;
+
+  /// No description provided for @calMeetingNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New meeting'**
+  String get calMeetingNew;
+
+  /// No description provided for @calMeetingEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Change meeting'**
+  String get calMeetingEdit;
+
+  /// No description provided for @calFieldTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get calFieldTitle;
+
+  /// No description provided for @calStartDate.
+  ///
+  /// In en, this message translates to:
+  /// **'First day'**
+  String get calStartDate;
+
+  /// No description provided for @calEndDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Last day'**
+  String get calEndDate;
+
+  /// No description provided for @calFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get calFrom;
+
+  /// No description provided for @calUntilTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Until'**
+  String get calUntilTime;
+
+  /// No description provided for @calDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get calDate;
+
+  /// No description provided for @calTimeZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Time zone'**
+  String get calTimeZone;
+
+  /// No description provided for @calRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat'**
+  String get calRepeat;
+
+  /// No description provided for @calRepeatNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Does not repeat'**
+  String get calRepeatNone;
+
+  /// No description provided for @calRepeatDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get calRepeatDaily;
+
+  /// No description provided for @calRepeatWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get calRepeatWeekly;
+
+  /// No description provided for @calRepeatMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get calRepeatMonthly;
+
+  /// No description provided for @calRepeatCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom rule (kept as it is)'**
+  String get calRepeatCustom;
+
+  /// No description provided for @calRepeatEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'Every'**
+  String get calRepeatEvery;
+
+  /// No description provided for @calUnitDays.
+  ///
+  /// In en, this message translates to:
+  /// **'day(s)'**
+  String get calUnitDays;
+
+  /// No description provided for @calUnitWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'week(s)'**
+  String get calUnitWeeks;
+
+  /// No description provided for @calUnitMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'month(s)'**
+  String get calUnitMonths;
+
+  /// No description provided for @calRepeatOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get calRepeatOn;
+
+  /// No description provided for @calRepeatEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends'**
+  String get calRepeatEnds;
+
+  /// No description provided for @calEndsNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get calEndsNever;
+
+  /// No description provided for @calEndsOnDate.
+  ///
+  /// In en, this message translates to:
+  /// **'On a date'**
+  String get calEndsOnDate;
+
+  /// No description provided for @calEndsAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'After a number of times'**
+  String get calEndsAfter;
+
+  /// No description provided for @calCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Times'**
+  String get calCount;
+
+  /// No description provided for @calLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Place'**
+  String get calLocation;
+
+  /// No description provided for @calOnlineUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Link to online meeting'**
+  String get calOnlineUrl;
+
+  /// No description provided for @calDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get calDescription;
+
+  /// No description provided for @calVisibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Visibility'**
+  String get calVisibility;
+
+  /// No description provided for @calPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Public: colleagues see the details'**
+  String get calPublic;
+
+  /// No description provided for @calPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Private: others see only \"busy\"'**
+  String get calPrivate;
+
+  /// No description provided for @calAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get calAbout;
+
+  /// No description provided for @calNoRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing'**
+  String get calNoRecord;
+
+  /// No description provided for @calAttendees.
+  ///
+  /// In en, this message translates to:
+  /// **'Invited'**
+  String get calAttendees;
+
+  /// No description provided for @calAddColleague.
+  ///
+  /// In en, this message translates to:
+  /// **'Add colleague'**
+  String get calAddColleague;
+
+  /// No description provided for @calAddTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Add team'**
+  String get calAddTeam;
+
+  /// No description provided for @calAddContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Add contact'**
+  String get calAddContact;
+
+  /// No description provided for @calAddEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Add e-mail address'**
+  String get calAddEmail;
+
+  /// No description provided for @calEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'E-mail address'**
+  String get calEmail;
+
+  /// No description provided for @calRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get calRequired;
+
+  /// No description provided for @calOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get calOptional;
+
+  /// No description provided for @calRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get calRemove;
+
+  /// No description provided for @calConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Busy at this time: {names}'**
+  String calConflict(String names);
+
+  /// No description provided for @calNoConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Everybody invited is free at this time.'**
+  String get calNoConflict;
+
+  /// No description provided for @calErrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a title'**
+  String get calErrTitle;
+
+  /// No description provided for @calErrEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'The end must be after the start'**
+  String get calErrEnd;
+
+  /// No description provided for @calErrUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'The link must start with http:// or https://'**
+  String get calErrUrl;
+
+  /// No description provided for @calErrEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a valid e-mail address'**
+  String get calErrEmail;
+
+  /// No description provided for @calErrCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number of 1 or more'**
+  String get calErrCount;
+
+  /// No description provided for @calErrWeekdays.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least one weekday'**
+  String get calErrWeekdays;
+
+  /// No description provided for @calErrUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'The last day must not be before the first meeting'**
+  String get calErrUntil;
+
+  /// No description provided for @calOrganizer.
+  ///
+  /// In en, this message translates to:
+  /// **'Organizer: {name}'**
+  String calOrganizer(String name);
+
+  /// No description provided for @calYourAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer'**
+  String get calYourAnswer;
+
+  /// No description provided for @calAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get calAccept;
+
+  /// No description provided for @calTentative.
+  ///
+  /// In en, this message translates to:
+  /// **'Maybe'**
+  String get calTentative;
+
+  /// No description provided for @calDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get calDecline;
+
+  /// No description provided for @calRespNeedsAction.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer yet'**
+  String get calRespNeedsAction;
+
+  /// No description provided for @calRespAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted'**
+  String get calRespAccepted;
+
+  /// No description provided for @calRespDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get calRespDeclined;
+
+  /// No description provided for @calRespTentative.
+  ///
+  /// In en, this message translates to:
+  /// **'Maybe'**
+  String get calRespTentative;
+
+  /// No description provided for @calEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get calEdit;
+
+  /// No description provided for @calCancelMeeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel meeting'**
+  String get calCancelMeeting;
+
+  /// No description provided for @calCancelConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel \"{title}\"? The invited people are told.'**
+  String calCancelConfirm(String title);
+
+  /// No description provided for @calKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get calKeep;
+
+  /// No description provided for @calScopeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeating meeting'**
+  String get calScopeTitle;
+
+  /// No description provided for @calScopeChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Which meetings do you want to change?'**
+  String get calScopeChange;
+
+  /// No description provided for @calScopeCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Which meetings do you want to cancel?'**
+  String get calScopeCancel;
+
+  /// No description provided for @calScopeThis.
+  ///
+  /// In en, this message translates to:
+  /// **'This meeting only'**
+  String get calScopeThis;
+
+  /// No description provided for @calScopeFollowing.
+  ///
+  /// In en, this message translates to:
+  /// **'This and the following'**
+  String get calScopeFollowing;
+
+  /// No description provided for @calScopeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All meetings'**
+  String get calScopeAll;
+
+  /// No description provided for @calOpenRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {label}'**
+  String calOpenRecord(String label);
+
+  /// No description provided for @calJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Join online'**
+  String get calJoin;
+
+  /// No description provided for @calSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting saved'**
+  String get calSaved;
+
+  /// No description provided for @calCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting cancelled'**
+  String get calCancelled;
+
+  /// No description provided for @calAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer sent'**
+  String get calAnswered;
+
+  /// No description provided for @calClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get calClose;
+
+  /// No description provided for @calSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get calSave;
+
+  /// No description provided for @calRepeating.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeating'**
+  String get calRepeating;
+
+  /// No description provided for @calOrganizerShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Organizer'**
+  String get calOrganizerShort;
+
+  /// No description provided for @calPickDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick date'**
+  String get calPickDate;
+
+  /// No description provided for @calPickTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick time'**
+  String get calPickTime;
+
+  /// No description provided for @chatterMeetingScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} scheduled the meeting \"{title}\"'**
+  String chatterMeetingScheduled(String who, String title);
+
+  /// No description provided for @chatterMeetingRescheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed the time of the meeting \"{title}\"'**
+  String chatterMeetingRescheduled(String who, String title);
+
+  /// No description provided for @chatterMeetingCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} cancelled the meeting \"{title}\"'**
+  String chatterMeetingCancelled(String who, String title);
 }
 
 class _AppLocalizationsDelegate

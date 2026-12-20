@@ -441,6 +441,7 @@ extension CodeLabels on AppLocalizations {
     'production' => moduleProduction,
     'finance' => moduleFinance,
     'todo' => moduleTodo,
+    'calendar' => moduleCalendar,
     _ => code,
   };
 }
