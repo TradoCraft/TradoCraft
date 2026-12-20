@@ -2,7 +2,9 @@
 
 Target: the *operational* 80% of a CRM (CRM, service), an accounting package (stock, purchasing, production)
 and open-source ERPs (helpdesk, knowledge base, field service, planning, MRP) for a 20-50 user manufacturing and
-service company. Statutory accounting stays in the accounting package ([ADR 0008](adr/0008-accounting-stays-external.md)).
+service company. A double-entry ledger in TradoCraft is planned (Track L): it will be exported to the external
+accounting package or serve as the statutory book of record ([ADR 0123](adr/0123-accounting-ledger.md), which
+supersedes ADR 0008). Until then statutory accounting stays in the accounting package.
 Module overview: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Next work as of 2026-12-18 (after v0.8.0)
@@ -492,6 +494,39 @@ production.
 - Permission `<entity>.write` per entity plus an administrator right for saved mappings and
   background jobs.
 
+## Track L - Accounting ledger (plan phases L0 to L8)
+
+Decided in [ADR 0123](adr/0123-accounting-ledger.md), which supersedes ADR 0008. The phases, their
+order and the rules every phase follows are in the
+[accounting and warehouse plan](superpowers/plans/2026-12-20-accounting-and-warehouse.md).
+
+| Phase | Content | Status |
+|---|---|---|
+| L0 | Decision: ledger in TradoCraft, modes `export` and `book_of_record`, crate `accounting`, localisation packs | Done, [ADR 0123](adr/0123-accounting-ledger.md) |
+| L1b | Weighted average cost per company and product in the inventory crate, stock valuation report | Planned (before or with L1) |
+| L1 | General ledger core: chart of accounts, fiscal years and periods, journals, entries, analytic dimensions, balances, exchange rates | Planned |
+| L2 | Automatic posting from invoices, receipts, supplier invoices, shipments, production and counts; export of entries in mode `export` | Planned |
+| L3 | Receivables and payables, payments, reconciliation, bank statements (CAMT.053, CODA), SEPA payment runs, aged balances; supplier invoice `paid` replaced by reconciliation (breaking) | Planned |
+| L6 | Financial reports: trial balance, general ledger, profit and loss, balance sheet, VAT by tax grid | Planned |
+| L4 | Fixed assets and depreciation | Planned |
+| L5 | Budgets per account and analytic dimension, budget against actual | Planned |
+| L7 | Landed costs, optional FIFO | Planned |
+| L8 | Year-end close and statutory localisation (Belgian pack first), only for `book_of_record` | Planned |
+
+## Track WH - Warehouse management (plan phases WH1 to WH5)
+
+Builds on the stock ledger ([ADR 0019](adr/0019-inventory-stock-ledger.md)) and delivery
+([ADR 0035](adr/0035-delivery.md)); details in the
+[accounting and warehouse plan](superpowers/plans/2026-12-20-accounting-and-warehouse.md).
+
+| Phase | Content | Status |
+|---|---|---|
+| WH1 | Barcodes and scanning: several barcodes per product, location, lot and serial labels, GS1 parsing, one scan resolve endpoint, camera and dedicated scanners through one scan stream | Planned (first) |
+| WH3 | Pick, pack and ship: batch and wave pick lists, scan to confirm, packages and labels | Planned |
+| WH2 | Location types, put-away rules, two-step transfers through transit, pick-face replenishment | Planned |
+| WH4 | Planned cycle counts: ABC classes, count planning, blind counts, serial verification counts | Planned |
+| WH5 | Lot quality and traceability: lot status, trace forwards and backwards, recall | Planned |
+
 ## Working in parallel
 
 Items that can run at the same time on separate branches: A3, A5 to A9, B1, the field-jobs half of C3, and the
@@ -529,6 +564,8 @@ cargo test --workspace
 cd app && flutter analyze && flutter test
 ```
 
-## Out of scope (use the accounting package or external tools)
+## Out of scope (use external tools)
 
-Statutory accounting, VAT returns, bank reconciliation, payroll, e-commerce, marketing automation.
+Payroll, consolidation and intercompany flows, e-commerce, marketing automation, and operating Peppol
+(it goes through a certified access point). Statutory accounting, VAT returns and bank reconciliation
+are planned in track L ([ADR 0123](adr/0123-accounting-ledger.md)).
