@@ -27,21 +27,24 @@ values (no installation was in use, so no compatibility column is kept).
   to two products.
 - A code of 8, 12, 13 or 14 digits entered by a person is taken for a GTIN and must have the right
   check digit; the message gives the expected digit. Other codes (internal codes) are accepted as
-  they are, without control characters, at most 100 characters.
+  they are, in printable ASCII (what Code 128 prints), at most 100 characters.
 - The unit is checked at commit (a deferrable foreign key on `(product_id, uom_code)`), so the
   units of a product can still be replaced as a whole. Removing a unit that a barcode uses is a
-  conflict that names the barcode.
+  conflict that names the barcode. When the stock unit changes to a unit a barcode is for, that
+  barcode loses its unit (it now names the stock unit).
 - API: `Product.barcodes` (code and unit) replaces `Product.barcode`; `ProductInput.barcodes`
   replaces the whole list when given and leaves it alone when omitted. The stock lists search all
   barcodes and `ProductStock.barcodes` lists them.
 - Import and export (ADRs 0029 and 0067): the products file keeps its `barcode` column, which is
   the main barcode. A value replaces it (or puts it first), a blank removes it; the other barcodes
-  stay. An entity of its own for product barcodes is left for later.
+  stay. A blank is refused when the product has several barcodes without a unit, since it would
+  remove one of them only. An entity of its own for product barcodes is left for later.
 
 **2. A code on every location.** `inventory.locations.barcode` is unique per company without
 regard to case. It defaults to `<warehouse code>-<location code>` (a trigger, with `-2`, `-3`
 added when taken), can be set when creating or updating a location, and an update without it
-keeps it. Virtual locations have none.
+keeps it. Virtual locations have none. A location code is printable ASCII, like a barcode; the
+default replaces other characters with `-`.
 
 **3. GS1 in `core` (`tradocraft_core::gs1`).** Check digits of GTINs and SSCCs, and element strings
 of GS1-128, GS1 DataMatrix and GS1 QR codes:
@@ -52,7 +55,7 @@ of GS1-128, GS1 DataMatrix and GS1 QR codes:
 - the AIs a warehouse meets, with their lengths: 00 (SSCC), 01 and 02 (GTIN), 10 (lot), 11 to 17
   (dates; 17 expiry, day `00` is the end of the month, the century chosen as GS1 prescribes), 20,
   21 (serial), 22, 240, 241, 242, 250, 251, 254, 30 and 37 (counts), 310n to 369n (measures),
-  400 to 403, 410 to 417, 420 to 426, 7003, 7006, 8004, 8020 and 90 to 99. An unknown AI cannot be
+  400 to 403, 410 to 417, 420 to 426, 7003, 7006, 8004, 8020 and 90 to 99 (90 up to 30 characters, 91 to 99 up to 90). An unknown AI cannot be
   read (its length is unknown) and is an error;
 - the data checked: lengths, digits, the GS1 character set, check digits of GTINs and SSCCs,
   dates.
@@ -78,7 +81,8 @@ product match: the product of the GTIN (or of AI 240, the product code, see 6), 
 the serial unit. What could not be understood is in `problem` (a GTIN no product has, a wrong
 check digit); the code is then also looked up as a plain code. The endpoint needs any of
 `inventory.read`, `delivery.read`, `purchasing.read`; products, locations, lots and serial units are
-only returned with `inventory.read`. A screen takes the kind it expects from the list and says
+only returned with `inventory.read`, and a serial unit that was never in a stock move only with
+`serials.read` as well. A screen takes the kind it expects from the list and says
 clearly when the code is something else; it never guesses between two matches of its kind.
 
 **5. Labels (`POST /inventory/labels`).** A PDF of labels for locations, lots, serial units and
@@ -95,7 +99,8 @@ label holds a GS1-128 code: the product's GTIN (AI 01) when its main barcode is 
 product code (AI 240), with the expiry (17) and lot (10), or the serial number (21); so one scan
 names the product and the lot or unit. When that cannot be a GS1 code (a space in the product
 code, a number longer than GS1 allows) the label holds the plain number. A product label holds
-`(01)` and the GTIN, or the main barcode or product code. The module width is fitted to the label
+`(01)` and the GTIN, or the main barcode, or else the product code as a GS1-128 code with AI 240,
+so that a scan finds the product even when its code is another product's barcode. The module width is fitted to the label
 (at most 0.5 mm) with quiet zones of 10 modules. DataMatrix symbols are not printed yet: no
 current flow needs the smaller symbol, and 1D-only scanners could not read it.
 
@@ -131,7 +136,9 @@ separator character, intent action and extras) are kept per device.
 
 - Every phase of the warehouse plan uses this endpoint and stream (put-away, picking, packing,
   cycle counts). An SSCC is parsed but resolves to nothing until packages exist (phase WH3).
-- `products.barcode` is gone from the API, the CSV files keep one `barcode` column. Clients that
+- `products.barcode` is gone from the API, the CSV files keep one `barcode` column. The migration
+  first checks the data and stops, naming the products, when one GTIN is on several products or a
+  barcode holds control characters; those barcodes are corrected and the migrations run again. Clients that
   read `barcode` read `barcodes`.
 - Lot and serial numbers repeat across products; a plain scan of one may return several matches,
   a GS1 label never does.

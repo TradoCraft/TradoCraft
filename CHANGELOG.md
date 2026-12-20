@@ -40,6 +40,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   by `ProductInput.barcodes` (replaces the list when given). `ProductStock.barcode` is now `barcodes`. The
   `barcode` column of the products import and export is the main barcode. The database column
   `products.barcode` is removed: the migration moves its values to `inventory.product_barcodes`.
+  It stops before changing anything, naming the products, when one GTIN is on several products or a
+  barcode holds control characters: correct those barcodes and run the migrations again.
 - Import: the key and label proposed for a new additional field leave out Salesforce endings such as `__c`.
 - Import: "Ignore" is bold in the field list.
 - Import: a language written as a locale code, such as `nl_BE` or `en_US`, is read as `nl` or `en` for
