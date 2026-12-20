@@ -272,7 +272,7 @@ pub async fn send(
         if !p.email_notifications || !p.as_user().can(Permission::CalendarRead) {
             continue;
         }
-        // They get the invitation with the iCalendar file instead (ADR 0125).
+        // They get the invitation with the iCalendar file instead (ADR 0126).
         if p.invite_mails && kind != Kind::Reminder {
             continue;
         }

@@ -21,7 +21,7 @@ final freshFeedLinkProvider = NotifierProvider<FreshFeedLink, String?>(
   FreshFeedLink.new,
 );
 
-/// "Subscribe in your calendar app" (ADR 0125): make, renew or revoke the private link of the
+/// "Subscribe in your calendar app" (ADR 0126): make, renew or revoke the private link of the
 /// caller's calendar feed. A new link is shown once, with a copy button.
 class CalendarFeedSection extends ConsumerStatefulWidget {
   const CalendarFeedSection({super.key});

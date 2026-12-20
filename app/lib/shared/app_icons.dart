@@ -123,6 +123,10 @@ abstract final class AppIcons {
   static const IconData star = Icons.star_outline;
   static const IconData starFilled = Icons.star;
   static const IconData photoCamera = Icons.photo_camera_outlined;
+  static const IconData qrCodeScanner = Icons.qr_code_scanner;
+  static const IconData barcode = Icons.qr_code_2_outlined;
+  static const IconData printLabels = Icons.local_printshop_outlined;
+  static const IconData scannerSettings = Icons.settings_remote_outlined;
   static const IconData photoLibrary = Icons.photo_library_outlined;
   static const IconData pictureAsPdf = Icons.picture_as_pdf_outlined;
   static const IconData place = Icons.place_outlined;

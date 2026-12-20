@@ -1053,7 +1053,7 @@ fn still_shown(url: RwSignal<Option<String>>, link: &str) -> bool {
         .unwrap_or(false)
 }
 
-/// "Subscribe in your calendar app" (ADR 0125): make, renew or revoke the private link of the
+/// "Subscribe in your calendar app" (ADR 0126): make, renew or revoke the private link of the
 /// caller's calendar feed. A new link is shown once.
 #[component]
 fn FeedSection() -> impl IntoView {

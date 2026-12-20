@@ -1465,7 +1465,7 @@ async fn cost_is_only_visible_to_roles_with_the_cost_permission(db: PgPool) {
     input["reorder_min"] = json!("4");
     input["reorder_max"] = json!("12");
     input["lead_time_days"] = json!(14);
-    input["barcode"] = json!("5412345678901");
+    input["barcodes"] = json!([{ "code": "5412345678908" }]);
     let (status, saved) = api(
         &e.app,
         PM,
@@ -1476,7 +1476,10 @@ async fn cost_is_only_visible_to_roles_with_the_cost_permission(db: PgPool) {
     .await;
     assert_eq!(status, StatusCode::OK, "{saved}");
     assert_eq!(dec(&saved["standard_cost"]), q("812.5"));
-    assert_eq!(saved["barcode"], "5412345678901");
+    assert_eq!(
+        saved["barcodes"],
+        json!([{ "code": "5412345678908", "uom_code": null }])
+    );
     // Sales sees the product, not the cost.
     let (_, seen) = get(&e.app, SALES, &format!("/products/{FRAME}")).await;
     assert!(seen["standard_cost"].is_null(), "{seen}");
@@ -1554,7 +1557,8 @@ async fn cost_is_only_visible_to_roles_with_the_cost_permission(db: PgPool) {
     assert_eq!(dec(&h["items"][0]["unit_cost"]), q("812.5"));
     // Barcodes are unique; negative values and a max below the min are refused.
     let mut dup = pm_bolt.clone();
-    dup["barcode"] = json!("5412345678901");
+    // The same GTIN written as GTIN-14 is the same barcode.
+    dup["barcodes"] = json!([{ "code": "05412345678908" }]);
     let (status, _) = api(
         &e.app,
         PM,

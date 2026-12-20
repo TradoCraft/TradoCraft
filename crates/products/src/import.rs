@@ -33,8 +33,8 @@ use uuid::Uuid;
 
 use crate::attribute_import::{self, FileAttributes};
 use crate::{
-    barcode, check_packaging, check_service_conversion, insert_product, update_product_row,
-    Product, ProductInput, SELECT_PRODUCT, SELECT_PRODUCT_LOCKABLE,
+    check_packaging, check_service_conversion, insert_product, main_barcode, update_product_row,
+    Product, ProductBarcode, ProductInput, SELECT_PRODUCT, SELECT_PRODUCT_LOCKABLE,
 };
 
 /// The columns, in export order. `code` is the key; the others are optional in an import file.
@@ -145,6 +145,27 @@ fn translation_target(
 }
 
 /// The translations of `ids`, per product.
+/// The barcodes of the products, in their order.
+async fn load_barcodes(
+    conn: &mut PgConnection,
+    ids: &[Uuid],
+) -> AppResult<HashMap<Uuid, Vec<ProductBarcode>>> {
+    let rows: Vec<(Uuid, String, Option<String>)> = sqlx::query_as(
+        "SELECT product_id, code, uom_code FROM inventory.product_barcodes
+         WHERE product_id = ANY($1) ORDER BY product_id, position, code",
+    )
+    .bind(ids)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut out: HashMap<Uuid, Vec<ProductBarcode>> = HashMap::new();
+    for (id, code, uom_code) in rows {
+        out.entry(id)
+            .or_default()
+            .push(ProductBarcode { code, uom_code });
+    }
+    Ok(out)
+}
+
 async fn load_translations(
     conn: &mut PgConnection,
     ids: &[Uuid],
@@ -237,7 +258,7 @@ fn export_row(
         dec(p.reorder_min),
         dec(p.reorder_max),
         int(p.lead_time_days),
-        opt(&p.barcode),
+        CellValue::text(main_barcode(&p.barcodes).unwrap_or_default()),
         opt(&p.packaging_category_code),
         int(p.length_mm),
         int(p.width_mm),
@@ -282,13 +303,55 @@ fn same(p: &Product, i: &ProductInput) -> bool {
         && p.reorder_min == i.reorder_min
         && p.reorder_max == i.reorder_max
         && p.lead_time_days == i.lead_time_days
-        && p.barcode.as_deref() == barcode(i)
+        && i.barcodes.as_ref().is_none_or(|b| *b == p.barcodes)
         && p.packaging_category_id == i.packaging_category_id
         && p.length_mm == i.length_mm
         && p.width_mm == i.width_mm
         && p.height_mm == i.height_mm
         && p.weight_g == i.weight_g
         && p.default_production_remark == i.default_production_remark.trim()
+}
+
+/// The barcodes of a product after the `barcode` column of a file: the column is the main
+/// barcode (the first one for a stock unit); a value replaces it, or comes first when there is
+/// none, a blank removes it. The other barcodes stay.
+///
+/// A blank is refused when the product has more than one barcode for a stock unit: removing the
+/// first would make the next one the main barcode, and the same file imported again would remove
+/// that one too. With one or none, importing the file again changes nothing.
+fn with_main_barcode(
+    current: Option<&Product>,
+    code: Option<String>,
+) -> Result<Vec<ProductBarcode>, String> {
+    let mut barcodes = current.map(|p| p.barcodes.clone()).unwrap_or_default();
+    let main = barcodes.iter().position(|b| b.uom_code.is_none());
+    match (main, code) {
+        (Some(i), Some(code)) => barcodes[i].code = code,
+        (Some(i), None) => {
+            let unitless = barcodes.iter().filter(|b| b.uom_code.is_none()).count();
+            if unitless > 1 {
+                return Err(format!(
+                    "the product has {unitless} barcodes for one stock unit; a blank barcode would \
+                     remove only the first, so remove them in the product instead"
+                ));
+            }
+            barcodes.remove(i);
+        }
+        (None, Some(code)) => barcodes.insert(
+            0,
+            ProductBarcode {
+                code,
+                uom_code: None,
+            },
+        ),
+        (None, None) => {}
+    }
+    Ok(barcodes)
+}
+
+/// What two spellings of one barcode share: the GTIN-14 of a GTIN, else the code.
+fn barcode_key(code: &str) -> String {
+    tradocraft_core::gs1::gtin14(code).unwrap_or_else(|| code.to_string())
 }
 
 /// A reference column holding a code of another table: a value looks it up, blank clears it.
@@ -406,10 +469,17 @@ impl Importable for Products {
             .filter_map(|r| r.get_trimmed("barcode"))
             .map(str::to_string)
             .collect();
+        let gtins: Vec<String> = barcodes
+            .iter()
+            .filter_map(|b| tradocraft_core::gs1::gtin14(b))
+            .collect();
         let barcode_owner = sqlx::query_as::<_, (String, String)>(
-            "SELECT barcode, code FROM products.products WHERE barcode = ANY($1)",
+            "SELECT COALESCE(b.gtin14, b.code), p.code FROM inventory.product_barcodes b
+             JOIN products.products p ON p.id = b.product_id
+             WHERE b.code = ANY($1) OR b.gtin14 = ANY($2)",
         )
         .bind(&barcodes)
+        .bind(&gtins)
         .fetch_all(&mut *conn)
         .await?
         .into_iter()
@@ -451,6 +521,13 @@ impl Importable for Products {
             tradocraft_core::today(),
         );
         let ids: Vec<Uuid> = products.iter().map(|p| p.id).collect();
+        // The barcodes are read again now that the products are locked: the aggregate in the
+        // statement above saw the rows as they were when it started, which may be before a
+        // product edit it waited for had committed its barcodes.
+        let mut barcodes = load_barcodes(conn, &ids).await?;
+        for p in &mut products {
+            p.barcodes = barcodes.remove(&p.id).unwrap_or_default();
+        }
         let mut translations = load_translations(conn, &ids).await?;
         let mut attributes = attribute_import::load(conn, &ids).await?;
         Ok(products
@@ -519,7 +596,7 @@ impl Importable for Products {
                 reorder_min: p.reorder_min,
                 reorder_max: p.reorder_max,
                 lead_time_days: p.lead_time_days,
-                barcode: p.barcode.clone(),
+                barcodes: None,
                 packaging_category_id: p.packaging_category_id,
                 length_mm: p.length_mm,
                 width_mm: p.width_mm,
@@ -550,7 +627,7 @@ impl Importable for Products {
                 reorder_min: None,
                 reorder_max: None,
                 lead_time_days: None,
-                barcode: None,
+                barcodes: None,
                 packaging_category_id: None,
                 length_mm: None,
                 width_mm: None,
@@ -637,7 +714,17 @@ impl Importable for Products {
         cells
             .int("lead_time_days")
             .apply_opt(&mut input.lead_time_days);
-        cells.trimmed("barcode").apply_opt(&mut input.barcode);
+        match cells.trimmed("barcode") {
+            Cell::Absent => {}
+            Cell::Blank => match with_main_barcode(current, None) {
+                Ok(b) => input.barcodes = Some(b),
+                Err(m) => cells.error(Some("barcode"), m),
+            },
+            Cell::Value(code) => match with_main_barcode(current, Some(code)) {
+                Ok(b) => input.barcodes = Some(b),
+                Err(m) => cells.error(Some("barcode"), m),
+            },
+        }
         cells.int("length_mm").apply_opt(&mut input.length_mm);
         cells.int("width_mm").apply_opt(&mut input.width_mm);
         cells.int("height_mm").apply_opt(&mut input.height_mm);
@@ -678,16 +765,17 @@ impl Importable for Products {
                 .filter(|m| !(name_missing && m.starts_with("code and name"))),
             &Self::COLUMNS.iter().map(|c| c.name).collect::<Vec<_>>(),
         );
-        if let Some(b) = barcode(&input) {
-            if let Some(first) = seen_barcodes.insert(b.to_string(), row.line) {
+        if let Some(b) = input.barcodes.as_deref().and_then(main_barcode) {
+            let bkey = barcode_key(b);
+            if let Some(first) = seen_barcodes.insert(bkey.clone(), row.line) {
                 cells.error(
                     Some("barcode"),
                     format!("barcode {b} appears twice (first on line {first})"),
                 );
-            } else if barcode_owner.get(b).is_some_and(|owner| *owner != key) {
+            } else if barcode_owner.get(&bkey).is_some_and(|owner| *owner != key) {
                 cells.error(
                     Some("barcode"),
-                    format!("barcode {b} is used by product {}", barcode_owner[b]),
+                    format!("barcode {b} is used by product {}", barcode_owner[&bkey]),
                 );
             }
         }

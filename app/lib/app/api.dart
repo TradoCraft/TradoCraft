@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -167,7 +169,15 @@ int? errorStatus(Object error) =>
 /// Turns API errors into a sentence for the user (the server sends `{error, message}`).
 String errorMessage(Object error) {
   if (error is DioException) {
-    final data = error.response?.data;
+    var data = error.response?.data;
+    // A file asked for as bytes brings the server's `{error, message}` as bytes too.
+    if (data is List<int>) {
+      try {
+        data = jsonDecode(utf8.decode(data));
+      } on FormatException {
+        // Not the API's error body: the general sentence below.
+      }
+    }
     if (data is Map && data['message'] is String) {
       return data['message'] as String;
     }

@@ -7,6 +7,15 @@ use uuid::Uuid;
 use crate::client::Client;
 use crate::error::ApiError;
 
+/// One barcode of a product (OpenAPI schema `ProductBarcode`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProductBarcode {
+    pub code: String,
+    /// The product unit the code stands for (a box); none: one stock unit.
+    #[serde(default)]
+    pub uom_code: Option<String>,
+}
+
 /// Product record returned by `GET /api/v1/products`, `GET /api/v1/products/{id}`,
 /// `POST /api/v1/products`, and `PUT /api/v1/products/{id}`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -55,7 +64,7 @@ pub struct Product {
     #[serde(default)]
     pub lead_time_days: Option<i32>,
     #[serde(default)]
-    pub barcode: Option<String>,
+    pub barcodes: Vec<ProductBarcode>,
     #[serde(default)]
     pub packaging_category_id: Option<Uuid>,
     #[serde(default)]
@@ -129,8 +138,9 @@ pub struct ProductInput {
     pub safety_stock: Option<Decimal>,
     #[serde(default)]
     pub lead_time_days: Option<i32>,
-    #[serde(default)]
-    pub barcode: Option<String>,
+    /// Replaces the barcodes when given; omitted, they stay as they are.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub barcodes: Option<Vec<ProductBarcode>>,
     #[serde(default)]
     pub packaging_category_id: Option<Uuid>,
     #[serde(default)]
@@ -200,7 +210,7 @@ impl Default for ProductInput {
             order_multiple: None,
             safety_stock: None,
             lead_time_days: None,
-            barcode: None,
+            barcodes: None,
             packaging_category_id: None,
             length_mm: None,
             width_mm: None,
@@ -237,7 +247,7 @@ impl From<&Product> for ProductInput {
             order_multiple: product.order_multiple,
             safety_stock: product.safety_stock,
             lead_time_days: product.lead_time_days,
-            barcode: product.barcode.clone(),
+            barcodes: None,
             packaging_category_id: product.packaging_category_id,
             length_mm: product.length_mm,
             width_mm: product.width_mm,
@@ -1131,7 +1141,7 @@ mod tests {
                     "reorder_min": "10",
                     "reorder_max": "40",
                     "lead_time_days": 7,
-                    "barcode": "5412345678901",
+                    "barcodes": [{ "code": "5412345678908", "uom_code": null }],
                     "packaging_category_id": null,
                     "packaging_category_code": null,
                     "length_mm": 300,
@@ -1220,7 +1230,10 @@ mod tests {
             order_multiple: None,
             safety_stock: None,
             lead_time_days: Some(7),
-            barcode: Some("5412345678901".to_string()),
+            barcodes: vec![ProductBarcode {
+                code: "5412345678908".to_string(),
+                uom_code: None,
+            }],
             packaging_category_id: None,
             packaging_category_code: None,
             length_mm: Some(300),

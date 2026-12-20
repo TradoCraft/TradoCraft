@@ -18,12 +18,14 @@ use tradocraft_core::translations::Catalogue;
 use tradocraft_core::DocumentConfig;
 use uuid::Uuid;
 
+pub mod code128;
 pub mod price_list;
 
 /// The documents a template exists for: the names of the shipped `templates/<name>.typ`.
-pub const TEMPLATE_NAMES: [&str; 8] = [
+pub const TEMPLATE_NAMES: [&str; 9] = [
     "customer_invoice",
     "delivery_note",
+    "labels",
     "order_confirmation",
     "price_list",
     "production_order",
@@ -114,6 +116,7 @@ pub fn sample_data(name: &str) -> Option<serde_json::Value> {
     let text = match name {
         "customer_invoice" => include_str!("../samples/customer_invoice.json"),
         "delivery_note" => include_str!("../samples/delivery_note.json"),
+        "labels" => include_str!("../samples/labels.json"),
         "order_confirmation" => include_str!("../samples/order_confirmation.json"),
         "price_list" => include_str!("../samples/price_list.json"),
         "production_order" => include_str!("../samples/production_order.json"),

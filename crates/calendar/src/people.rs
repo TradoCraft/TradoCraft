@@ -23,7 +23,7 @@ pub struct Person {
     pub user_disabled: Vec<String>,
     pub company_disabled: Vec<String>,
     pub email_notifications: bool,
-    /// Wants an invitation with an iCalendar file instead of the plain notice (ADR 0125).
+    /// Wants an invitation with an iCalendar file instead of the plain notice (ADR 0126).
     pub invite_mails: bool,
     pub reminder_minutes: Option<i32>,
 }

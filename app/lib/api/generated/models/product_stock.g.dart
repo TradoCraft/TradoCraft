@@ -8,6 +8,9 @@ part of 'product_stock.dart';
 
 ProductStock _$ProductStockFromJson(Map<String, dynamic> json) => ProductStock(
   available: json['available'] as String,
+  barcodes: (json['barcodes'] as List<dynamic>)
+      .map((e) => e as String)
+      .toList(),
   belowReorder: json['below_reorder'] as bool,
   code: json['code'] as String,
   inVans: json['in_vans'] as String,
@@ -17,7 +20,6 @@ ProductStock _$ProductStockFromJson(Map<String, dynamic> json) => ProductStock(
   reserved: json['reserved'] as String,
   tracking: json['tracking'] as String,
   unit: json['unit'] as String,
-  barcode: json['barcode'] as String?,
   leadTimeDays: (json['lead_time_days'] as num?)?.toInt(),
   reorderMax: json['reorder_max'] as String?,
   reorderMin: json['reorder_min'] as String?,
@@ -26,7 +28,7 @@ ProductStock _$ProductStockFromJson(Map<String, dynamic> json) => ProductStock(
 Map<String, dynamic> _$ProductStockToJson(ProductStock instance) =>
     <String, dynamic>{
       'available': instance.available,
-      'barcode': ?instance.barcode,
+      'barcodes': instance.barcodes,
       'below_reorder': instance.belowReorder,
       'code': instance.code,
       'in_vans': instance.inVans,

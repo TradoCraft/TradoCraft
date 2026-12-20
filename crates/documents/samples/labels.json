@@ -1,0 +1,41 @@
+{
+  "language": "en",
+  "page": {
+    "width_mm": 100.0,
+    "height_mm": 50.0,
+    "margin_x_mm": 0.0,
+    "margin_y_mm": 0.0,
+    "columns": 1,
+    "rows": 1,
+    "label_width_mm": 100.0,
+    "label_height_mm": 50.0,
+    "padding_mm": 3.0,
+    "title_pt": 15.0,
+    "text_pt": 8.0,
+    "bar_height_mm": 14.0
+  },
+  "labels": [
+    {
+      "kind": "location",
+      "title": "WH1-A-01-02",
+      "subtitle": "Main warehouse · Rack A, level 2",
+      "lot": "",
+      "expiry": "",
+      "serial": "",
+      "human": "WH1-A-01-02",
+      "bars": "2112143113212311131232211221321113231221321231221232211221321231222232111224112331112",
+      "module_mm": 0.5
+    },
+    {
+      "kind": "lot",
+      "title": "PUMP-05",
+      "subtitle": "Circulation pump 5 m",
+      "lot": "L2027-07",
+      "expiry": "31/12/2027",
+      "serial": "",
+      "human": "(01)05412345678908(17)271231(10)L2027-07",
+      "bars": "2112324111312221221312222313113121311131231411222121411322121232213122121122322123212213121141311321311131412212313122121141311221321231223121311421122331112",
+      "module_mm": 0.3
+    }
+  ]
+}

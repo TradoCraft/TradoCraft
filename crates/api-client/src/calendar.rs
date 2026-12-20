@@ -321,7 +321,7 @@ pub struct CalendarSettings {
     pub reminder_minutes: Option<i32>,
     pub email_notifications: bool,
     pub activity_reminders: bool,
-    /// Meeting mails to this user carry a calendar file (ADR 0125).
+    /// Meeting mails to this user carry a calendar file (ADR 0126).
     #[serde(default)]
     pub invite_mails: bool,
 }

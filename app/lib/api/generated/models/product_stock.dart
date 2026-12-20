@@ -11,6 +11,7 @@ part 'product_stock.g.dart';
 class ProductStock {
   const ProductStock({
     required this.available,
+    required this.barcodes,
     required this.belowReorder,
     required this.code,
     required this.inVans,
@@ -20,7 +21,6 @@ class ProductStock {
     required this.reserved,
     required this.tracking,
     required this.unit,
-    this.barcode,
     this.leadTimeDays,
     this.reorderMax,
     this.reorderMin,
@@ -29,8 +29,9 @@ class ProductStock {
   factory ProductStock.fromJson(Map<String, Object?> json) => _$ProductStockFromJson(json);
   
   final String available;
-  @JsonKey(includeIfNull: false)
-  final String? barcode;
+
+  /// The barcodes of the product, the main one first.
+  final List<String> barcodes;
 
   /// Available is below the reorder minimum.
   @JsonKey(name: 'below_reorder')

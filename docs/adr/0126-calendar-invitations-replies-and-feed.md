@@ -1,4 +1,4 @@
-# 0125 — Calendar invitations, replies by e-mail and the calendar feed
+# 0126 — Calendar invitations, replies by e-mail and the calendar feed
 
 **Status:** Accepted (implemented).
 Builds on [ADR 0124](0124-shared-calendar-and-meetings.md) (meetings, UID and SEQUENCE),

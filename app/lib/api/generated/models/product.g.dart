@@ -34,7 +34,9 @@ Product _$ProductFromJson(Map<String, dynamic> json) => Product(
   safetyStock: json['safety_stock'] as String?,
   standardCost: json['standard_cost'] as String?,
   defaultMediaKind: json['default_media_kind'] as String?,
-  barcode: json['barcode'] as String?,
+  barcodes: (json['barcodes'] as List<dynamic>?)
+      ?.map((e) => ProductBarcode.fromJson(e as Map<String, dynamic>))
+      .toList(),
   vatCategory: json['vat_category'] as String?,
   leadTimeDays: (json['lead_time_days'] as num?)?.toInt(),
   vatRateOverride: json['vat_rate_override'] as String?,
@@ -45,7 +47,7 @@ Product _$ProductFromJson(Map<String, dynamic> json) => Product(
 
 Map<String, dynamic> _$ProductToJson(Product instance) => <String, dynamic>{
   'active': instance.active,
-  'barcode': ?instance.barcode,
+  'barcodes': ?instance.barcodes,
   'code': instance.code,
   'default_media_id': ?instance.defaultMediaId,
   'default_media_kind': ?instance.defaultMediaKind,

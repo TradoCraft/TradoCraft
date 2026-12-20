@@ -1,4 +1,4 @@
-//! The calendar feed of a person (ADR 0125): a secret link that a calendar program (Outlook,
+//! The calendar feed of a person (ADR 0126): a secret link that a calendar program (Outlook,
 //! Google Calendar, Apple Calendar, Thunderbird) subscribes to, and that lists the person's own
 //! meetings from 30 days back to a year ahead as an iCalendar file.
 //!

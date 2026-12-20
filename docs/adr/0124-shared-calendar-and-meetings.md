@@ -11,7 +11,7 @@ with invitees, no way to see a colleague's day, no free/busy, no reminder shortl
 sells and services needs one place where "when" lives: meetings with customers and colleagues, next
 to the jobs and absences that already take people's time. Invitations by e-mail with an iCalendar
 file, the sync with Microsoft 365 and Google, and a feed for other calendar programs are planned
-(ADR 0125 onwards); this change stores what those need (UID, SEQUENCE, attendee answers, zone) so
+(ADR 0126 onwards); this change stores what those need (UID, SEQUENCE, attendee answers, zone) so
 they add to the schema and do not reshape it.
 
 **Decision.**
@@ -102,7 +102,7 @@ they add to the schema and do not reshape it.
     who are added or removed, or whose meeting is cancelled get a plain-text mail in their language
     (nl, fr, de, es, en) with the time in their own zone, unless they switched it off in their
     calendar settings (`email_notifications`); nobody is mailed about what they did themselves.
-    Contacts and free addresses get an iCalendar invitation instead (ADR 0125). The worker's new step
+    Contacts and free addresses get an iCalendar invitation instead (ADR 0126). The worker's new step
     `calendar::send_due_reminders` (a) mails each person `reminder_minutes` (15 until they choose;
     empty switches it off; 0 to 10080; 0 means at the start, up to ten minutes late) before each
     occurrence, with its own title, place and link when that occurrence was changed, once per person and occurrence
@@ -147,7 +147,7 @@ device.
 
 **Delivered later.** Invitations and replies by e-mail with an iCalendar file to contacts and
 outside addresses (and to colleagues who ask for them), and the feed of a user's calendar:
-[ADR 0125](0125-calendar-invitations-replies-and-feed.md).
+[ADR 0126](0126-calendar-invitations-replies-and-feed.md).
 
 **Not yet.**
 - Sync with Microsoft 365 and Google calendars.

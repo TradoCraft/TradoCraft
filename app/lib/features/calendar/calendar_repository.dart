@@ -80,7 +80,7 @@ class CalendarRepository {
   Future<CalendarSettings> saveCompanyTimeZone(String zone) =>
       _c.calendarCompanyTimeZonePut(body: CompanyTimeZoneInput(timeZone: zone));
 
-  /// Whether the caller has a feed link in force (ADR 0125).
+  /// Whether the caller has a feed link in force (ADR 0126).
   Future<FeedTokenStatus> feedToken() => _c.calendarFeedTokenGet();
 
   /// A new feed link; the one before, if any, stops working. Shown once.

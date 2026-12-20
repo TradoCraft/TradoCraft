@@ -1,4 +1,4 @@
-//! Answers to invitations that come back by e-mail (ADR 0125): the helpdesk's ingest finds a
+//! Answers to invitations that come back by e-mail (ADR 0126): the helpdesk's ingest finds a
 //! `text/calendar` part with `METHOD:REPLY` and hands it here instead of making a ticket.
 //!
 //! The answer is matched on the meeting's UID in the company and the attendee's address (the

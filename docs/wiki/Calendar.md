@@ -184,4 +184,4 @@ the RRULE value of RFC 5545 without DTSTART, for example `FREQ=WEEKLY;BYDAY=MO,W
 meeting has an iCalendar `uid` and a `sequence`; invitations are iTIP/iMIP mails (RFC 5546, 6047). The
 feed is `GET /api/v1/calendar/feed/{token}.ics` without a sign-in, rate-limited per address. The
 design is in [ADR 0124](../adr/0124-shared-calendar-and-meetings.md) and
-[ADR 0125](../adr/0125-calendar-invitations-replies-and-feed.md).
+[ADR 0126](../adr/0126-calendar-invitations-replies-and-feed.md).

@@ -354,12 +354,10 @@ fn apply_product_input(id: Uuid, req: &ProductInput, existing: Option<&Product>)
         order_multiple: req.order_multiple,
         safety_stock: req.safety_stock,
         lead_time_days: req.lead_time_days,
-        barcode: req
-            .barcode
-            .as_deref()
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .map(str::to_string),
+        barcodes: req
+            .barcodes
+            .clone()
+            .unwrap_or_else(|| existing.map(|p| p.barcodes.clone()).unwrap_or_default()),
         packaging_category_id: req.packaging_category_id,
         packaging_category_code: existing.and_then(|p| p.packaging_category_code.clone()),
         length_mm: req.length_mm,
@@ -987,7 +985,7 @@ fn demo_products() -> Vec<Product> {
                 order_multiple: None,
                 safety_stock: None,
                 lead_time_days: None,
-                barcode: None,
+                barcodes: Vec::new(),
                 packaging_category_id: None,
                 packaging_category_code: None,
                 length_mm: None,
@@ -1160,7 +1158,7 @@ mod tests {
                 "price_is_indicative": false,
                 "active": true,
                 "standard_cost": null,
-                "barcode": null
+                "barcodes": []
             }],
             "total": 1
         }"#;
