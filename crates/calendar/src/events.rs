@@ -67,7 +67,9 @@ pub struct EventInput {
     pub starts_at: Option<DateTime<Utc>>,
     pub ends_at: Option<DateTime<Utc>>,
     /// All-day meetings: first and last day (the last defaults to the first).
+    #[serde(default, deserialize_with = "tradocraft_core::serde_util::opt_date")]
     pub start_date: Option<NaiveDate>,
+    #[serde(default, deserialize_with = "tradocraft_core::serde_util::opt_date")]
     pub end_date: Option<NaiveDate>,
     /// IANA zone the meeting is planned and repeats in. Defaults to the caller's zone.
     pub time_zone: Option<String>,
@@ -96,7 +98,9 @@ pub struct EventPatch {
     pub all_day: Option<bool>,
     pub starts_at: Option<DateTime<Utc>>,
     pub ends_at: Option<DateTime<Utc>>,
+    #[serde(default, deserialize_with = "tradocraft_core::serde_util::opt_date")]
     pub start_date: Option<NaiveDate>,
+    #[serde(default, deserialize_with = "tradocraft_core::serde_util::opt_date")]
     pub end_date: Option<NaiveDate>,
     pub time_zone: Option<String>,
     pub rrule: Option<String>,
