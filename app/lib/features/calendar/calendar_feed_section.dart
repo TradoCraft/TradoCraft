@@ -8,7 +8,7 @@ import '../../core/theme/tokens.dart';
 import '../../l10n/l10n.dart';
 import 'calendar_repository.dart';
 
-/// "Subscribe in your calendar app" (ADR 0124): make, renew or revoke the private link of the
+/// "Subscribe in your calendar app" (ADR 0125): make, renew or revoke the private link of the
 /// caller's calendar feed. A new link is shown once, with a copy button.
 class CalendarFeedSection extends ConsumerStatefulWidget {
   const CalendarFeedSection({super.key});

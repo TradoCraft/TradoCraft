@@ -15,7 +15,7 @@
 //! * Runs the scheduled report mails that are due (saved reports and helpdesk reports, as CSV or
 //!   PDF, ADR 0065).
 //! * Queues one digest e-mail per user for to-do items that are due or overdue (once per item).
-//! * Queues meeting reminders and one digest e-mail per user for activities that are due (ADR 0123).
+//! * Queues meeting reminders and one digest e-mail per user for activities that are due (ADR 0124).
 //! * Runs queued data imports, requeues the ones whose worker died and removes old uploaded files
 //!   (ADR 0067), in a task of its own so a long import does not delay the steps below.
 //! * Sends queued outgoing e-mails (ticket replies and system mail such as portal login links)
@@ -115,7 +115,7 @@ async fn main() -> anyhow::Result<()> {
             EnvFilter::try_from_default_env().unwrap_or_else(|_| "info,sqlx=warn".into()),
         )
         .init();
-    // Answers to meeting invitations in the polled mailboxes go to the calendar (ADR 0124).
+    // Answers to meeting invitations in the polled mailboxes go to the calendar (ADR 0125).
     tradocraft_calendar::install_reply_handler();
     let db = PgPoolOptions::new()
         .max_connections(5)
@@ -333,7 +333,7 @@ async fn main() -> anyhow::Result<()> {
             Ok(n) => tracing::info!(n, "to-do reminders queued"),
             Err(e) => tracing::error!(error = ?e, "queuing to-do reminders failed"),
         }
-        // Meeting reminders and the mail for activities that are due (ADR 0123); only queues mail.
+        // Meeting reminders and the mail for activities that are due (ADR 0124); only queues mail.
         match tradocraft_calendar::send_due_reminders(&db).await {
             Ok(0) => {}
             Ok(n) => tracing::info!(n, "calendar reminders queued"),

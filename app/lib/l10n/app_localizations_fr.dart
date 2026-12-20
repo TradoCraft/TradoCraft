@@ -13837,7 +13837,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String impBlankValueHelp(String column, String value) {
-    return 'Modifie les valeurs de $column : « $value » est lu comme une cellule vide. Sur un enregistrement existant, le champ est vidé.';
+    return 'Modifie les valeurs de $column : « $value » est lu comme une cellule vide. Sur un enregistrement existant, le champ est vidé, ou garde sa valeur s’il ne peut pas être vide.';
   }
 
   @override

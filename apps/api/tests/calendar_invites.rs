@@ -1,4 +1,4 @@
-//! Calendar invitations by e-mail, answers read from the inbox and the feed (ADR 0124).
+//! Calendar invitations by e-mail, answers read from the inbox and the feed (ADR 0125).
 
 mod common;
 

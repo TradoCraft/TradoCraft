@@ -6,7 +6,7 @@
 //! gives the customer and the language to answer in; failing that to a customer by e-mail
 //! address, then by company domain; quotation numbers in the text are linked; the language and a category are suggested.
 //!
-//! An answer to a meeting invitation (a `text/calendar` part with `METHOD:REPLY`, ADR 0124) is
+//! An answer to a meeting invitation (a `text/calendar` part with `METHOD:REPLY`, ADR 0125) is
 //! not a ticket: it goes to the calendar's handler, registered with
 //! [`set_calendar_reply_handler`] (the calendar module depends on this one, not the other way).
 

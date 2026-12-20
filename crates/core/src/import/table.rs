@@ -111,6 +111,7 @@ impl Table {
                         column: Some(l.column.clone()),
                         message: format!("unknown {} id {id:?} of source {:?}", l.entity, l.source),
                         limit: false,
+                        names_file_column: true,
                     });
                     false
                 }
@@ -319,6 +320,7 @@ pub fn bind_with_transforms(
                             column: Some(column.clone()),
                             message,
                             limit: false,
+                            names_file_column: true,
                         });
                         continue;
                     }
@@ -435,6 +437,7 @@ fn header_error(row: usize, column: &str, message: impl Into<String>) -> RowErro
         column: Some(column.to_string()),
         message: message.into(),
         limit: false,
+        names_file_column: false,
     }
 }
 
@@ -646,6 +649,7 @@ impl<'a> Cells<'a> {
             column: column.map(str::to_string),
             message: message.into(),
             limit: false,
+            names_file_column: false,
         });
     }
 
@@ -1124,6 +1128,7 @@ mod tests {
             column: Some("code".into()),
             message: "the cell holds the spreadsheet error #N/A".into(),
             limit: false,
+            names_file_column: false,
         });
         let t = bind(r, &KNOWN, &[], None).unwrap();
         assert_eq!(t.rows.len(), 1);

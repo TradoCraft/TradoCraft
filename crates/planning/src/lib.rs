@@ -837,7 +837,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .merge(skills::router())
 }
 
-/// An absence as the shared calendar shows it (ADR 0123).
+/// An absence as the shared calendar shows it (ADR 0124).
 #[derive(Debug, Clone, FromRow)]
 pub struct AgendaAbsence {
     pub id: Uuid,

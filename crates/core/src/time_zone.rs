@@ -1,4 +1,4 @@
-//! Where people work: the time zone of a company and, optionally, of a user (ADR 0123). A
+//! Where people work: the time zone of a company and, optionally, of a user (ADR 0124). A
 //! user without their own zone works in the company's. Other modules read and set it only here.
 
 use sqlx::PgConnection;

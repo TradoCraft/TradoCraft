@@ -523,6 +523,7 @@ crates/todo/src/routes.rs | complete_item: the row (or its parent) was loaded or
 crates/todo/src/routes.rs | complete_item: the row (or its parent) was loaded or locked with company_id earlier in this function | UPDATE todo.items SET done = true, done_at = now(), done_by = $2, updated_at = now() WHERE id = $1
 crates/todo/src/routes.rs | delete_item: the row (or its parent) was loaded or locked with company_id earlier in this function | SELECT id FROM todo.items WHERE parent_id = $1 ORDER BY id
 crates/todo/src/routes.rs | delete_item: the row (or its parent) was loaded or locked with company_id earlier in this function | DELETE FROM todo.items WHERE id = $1
+crates/imports/src/pending.rs | Upload retention runs for every company, like the delete it follows; it only removes keys from the errors of jobs without a file | UPDATE core.import_jobs SET errors = (SELECT jsonb_agg(e - 'value' - 'file_column' ORDER BY i) FROM jsonb_array_elements(errors) WITH ORDINALITY AS a(e, i)) WHERE file_id IS NULL AND jsonb_path_exists(errors, '$[*] ? (exists(@.value) || exists(@.file_column))')
 
 # crates/calendar/src/events.rs
 crates/calendar/src/events.rs | patch_event: the meeting was loaded and locked with company_id earlier in this function (load_row) | UPDATE calendar.events SET sequence = sequence + $2, updated_at = now() WHERE id = $1

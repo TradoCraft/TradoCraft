@@ -24129,7 +24129,7 @@ abstract class AppLocalizations {
   /// No description provided for @impBlankValueHelp.
   ///
   /// In en, this message translates to:
-  /// **'Changes the values of {column}: “{value}” is read as an empty cell. On an existing record this clears the field.'**
+  /// **'Changes the values of {column}: “{value}” is read as an empty cell. On an existing record the field is cleared, or keeps its value if it cannot be empty.'**
   String impBlankValueHelp(String column, String value);
 
   /// No description provided for @calTitle.

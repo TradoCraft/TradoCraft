@@ -1900,7 +1900,7 @@ div.tc-error {
   }
 }
 
-/* Calendar (ADR 0123): week grid with positioned blocks, and the same items as a list. */
+/* Calendar (ADR 0124): week grid with positioned blocks, and the same items as a list. */
 .tc-cal {
   overflow-x: auto;
   padding: 0;

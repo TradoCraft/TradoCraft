@@ -1,4 +1,4 @@
-//! Calendar DTOs and endpoints (`/api/v1/calendar/...`, ADR 0123).
+//! Calendar DTOs and endpoints (`/api/v1/calendar/...`, ADR 0124).
 
 use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
@@ -321,7 +321,7 @@ pub struct CalendarSettings {
     pub reminder_minutes: Option<i32>,
     pub email_notifications: bool,
     pub activity_reminders: bool,
-    /// Meeting mails to this user carry a calendar file (ADR 0124).
+    /// Meeting mails to this user carry a calendar file (ADR 0125).
     #[serde(default)]
     pub invite_mails: bool,
 }

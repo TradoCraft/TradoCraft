@@ -1,11 +1,11 @@
-# 0124 — Calendar invitations, replies by e-mail and the calendar feed
+# 0125 — Calendar invitations, replies by e-mail and the calendar feed
 
 **Status:** Accepted (implemented).
-Builds on [ADR 0123](0123-shared-calendar-and-meetings.md) (meetings, UID and SEQUENCE),
+Builds on [ADR 0124](0124-shared-calendar-and-meetings.md) (meetings, UID and SEQUENCE),
 [ADR 0048](0048-environment-clones-and-outbound-safety.md) (the outbox and what may leave the building) and the
 helpdesk's mail import.
 
-**Context.** ADR 0123 lets colleagues plan meetings and mails them a plain-text notice. A customer
+**Context.** ADR 0124 lets colleagues plan meetings and mails them a plain-text notice. A customer
 contact or an outside address invited to a meeting got nothing, an answer could only be given in
 the app, and the meetings could not be seen in the calendar program people already use. Every
 calendar program understands RFC 5545 (iCalendar) and the iTIP/iMIP mail conventions (RFC 5546,
@@ -40,7 +40,7 @@ without this design changing.
 4. **Who gets an invitation, and when.** Contacts (their primary address) and free e-mail
    addresses always; colleagues only if they switched **Invite e-mails** on in their calendar
    settings (`calendar.user_settings.invite_mails`, default off; it also needs their mail switch on
-   and `calendar.read`). Colleagues who did not keep the plain notice of ADR 0123; nobody gets
+   and `calendar.read`). Colleagues who did not keep the plain notice of ADR 0124; nobody gets
    both. The text is in the person's language (a contact's own, else the customer's, else the
    company's default; nl, fr, de, es, en) with the time in the meeting's zone (a colleague's own
    zone). Sent: a `REQUEST` when a meeting is created; a `REQUEST` with the raised `SEQUENCE` when
@@ -87,7 +87,7 @@ without this design changing.
 answer shows in the meeting without anyone typing it over. Answers only come back when the company
 has a helpdesk mailbox that the system reads; the wiki says so. Because the organizer in the file
 is the company address, a recipient sees the company as the sender and the organizer by name.
-Answers to a single occurrence are not stored (ADR 0123 keeps one answer per attendee for the whole
+Answers to a single occurrence are not stored (ADR 0124 keeps one answer per attendee for the whole
 series). The feed is read by calendar programs on their own schedule (often hours), so a change can
 take that long to show there; the link is a bearer secret: whoever has it can read the owner's
 meetings until it is revoked.

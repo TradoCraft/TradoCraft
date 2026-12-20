@@ -1,5 +1,5 @@
 //! Calendar (`/calendar`): a week of meetings, jobs, activities and absences for yourself,
-//! colleagues or teams, the meeting form, and answering invitations (ADR 0123).
+//! colleagues or teams, the meeting form, and answering invitations (ADR 0124).
 
 mod form;
 pub mod layout;
@@ -939,7 +939,7 @@ fn feed_url(base_url: &str, path: &str) -> String {
     format!("{}{path}", resolve_base_url(base_url))
 }
 
-/// "Subscribe in your calendar app" (ADR 0124): make, renew or revoke the private link of the
+/// "Subscribe in your calendar app" (ADR 0125): make, renew or revoke the private link of the
 /// caller's calendar feed. A new link is shown once.
 #[component]
 fn FeedSection() -> impl IntoView {

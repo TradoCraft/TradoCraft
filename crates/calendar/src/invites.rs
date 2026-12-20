@@ -1,4 +1,4 @@
-//! Invitations by e-mail with an iCalendar file (ADR 0124): to contacts and free e-mail
+//! Invitations by e-mail with an iCalendar file (ADR 0125): to contacts and free e-mail
 //! addresses always, and to colleagues who asked for them in their calendar settings (the others
 //! keep the plain notice of [`crate::notify`]). Queued in the caller's transaction, like every
 //! other mail; the outbox policy decides whether anything leaves the building.
@@ -174,7 +174,7 @@ pub(crate) async fn recipients(
         .collect())
 }
 
-/// Hook for the calendar sync (P3/P4, ADR 0124): when the organizer's calendar is synced with
+/// Hook for the calendar sync (P3/P4, ADR 0125): when the organizer's calendar is synced with
 /// Microsoft 365 or Google, that provider sends the invitations from the organizer's own mailbox
 /// and collects the answers, and this module stays quiet. No sync exists yet.
 async fn provider_sends_invitations(

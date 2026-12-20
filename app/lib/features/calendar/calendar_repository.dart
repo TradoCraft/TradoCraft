@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/api.dart';
 
-/// The calendar endpoints (ADR 0123) over the generated client (ADR 0078 pattern). Errors pass
+/// The calendar endpoints (ADR 0124) over the generated client (ADR 0078 pattern). Errors pass
 /// through unchanged.
 class CalendarRepository {
   const CalendarRepository(this._c);
@@ -80,7 +80,7 @@ class CalendarRepository {
   Future<CalendarSettings> saveCompanyTimeZone(String zone) =>
       _c.calendarCompanyTimeZonePut(body: CompanyTimeZoneInput(timeZone: zone));
 
-  /// Whether the caller has a feed link in force (ADR 0124).
+  /// Whether the caller has a feed link in force (ADR 0125).
   Future<FeedTokenStatus> feedToken() => _c.calendarFeedTokenGet();
 
   /// A new feed link; the one before, if any, stops working. Shown once.

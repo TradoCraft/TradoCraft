@@ -4590,7 +4590,7 @@
   "impLeaveRow": "Deze rij weglaten",
   "impLeaveRowHelp": "Voegt een voorwaarde toe onder Rijen overslaan: elke rij waar {column} “{value}” is, wordt weggelaten.",
   "impBlankValue": "Zonder deze waarde importeren",
-  "impBlankValueHelp": "Wijzigt de waarden van {column}: “{value}” wordt als een lege cel gelezen. Bij een bestaand record wordt het veld leeggemaakt.",
+  "impBlankValueHelp": "Wijzigt de waarden van {column}: “{value}” wordt als een lege cel gelezen. Bij een bestaand record wordt het veld leeggemaakt, of behoudt het zijn waarde als het niet leeg mag zijn.",
   "calTitle": "Agenda",
   "moduleCalendar": "Agenda",
   "calToday": "Vandaag",

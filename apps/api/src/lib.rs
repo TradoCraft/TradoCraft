@@ -451,7 +451,7 @@ pub fn app_with_guard(
 ) -> Router {
     let (router, doc) = api();
     // Answers to meeting invitations that arrive by mail (also through `/helpdesk/inbound`) go to
-    // the calendar, not into a ticket (ADR 0124).
+    // the calendar, not into a ticket (ADR 0125).
     tradocraft_calendar::install_reply_handler();
     // Bell motors for the product matching of the CRM come from the configurator tables.
     let motors: tradocraft_crm::product_matches::BellMotors =

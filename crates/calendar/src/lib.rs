@@ -1,4 +1,4 @@
-//! Shared calendar and meetings (ADR 0123): meetings with attendees (colleagues, customer
+//! Shared calendar and meetings (ADR 0124): meetings with attendees (colleagues, customer
 //! contacts, free e-mail addresses) that may repeat, the agenda that merges meetings with field
 //! jobs, open activities and absences, free/busy, and the reminder pass of the worker.
 //!

@@ -125,7 +125,7 @@ UPDATE core.mail_outbox
        attachment_name = NULL, attachment_type = NULL, attachment_storage_key = NULL,
        calendar_part = NULL, calendar_method = NULL;
 
--- Calendar (ADR 0123): meeting titles, descriptions, places and links are free text typed by staff,
+-- Calendar (ADR 0124): meeting titles, descriptions, places and links are free text typed by staff,
 -- and attendees can be outside people by e-mail address. Keep the shape (times, attendees, answers),
 -- drop what identifies people.
 UPDATE calendar.events

@@ -1,4 +1,4 @@
-//! Shared calendar (ADR 0123): meetings, recurrence, the agenda with its overlays, free/busy,
+//! Shared calendar (ADR 0124): meetings, recurrence, the agenda with its overlays, free/busy,
 //! private meetings, answers, mail, chatter and the reminder pass.
 
 mod common;

@@ -373,7 +373,7 @@ struct QueuedSystem {
     attachment_name: Option<String>,
     attachment_type: Option<String>,
     attachment_storage_key: Option<String>,
-    /// An iCalendar invitation or cancellation (ADR 0124) and its method.
+    /// An iCalendar invitation or cancellation (ADR 0125) and its method.
     calendar_part: Option<String>,
     calendar_method: Option<String>,
     company_name: String,

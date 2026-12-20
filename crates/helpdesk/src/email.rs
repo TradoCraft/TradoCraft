@@ -31,7 +31,7 @@ pub struct InboundAttachment {
 
 impl InboundEmail {
     /// The iCalendar answer to an invitation (`text/calendar` with `METHOD:REPLY`) the mail
-    /// carries, if any (ADR 0124).
+    /// carries, if any (ADR 0125).
     pub fn calendar_reply(&self) -> Option<&str> {
         self.attachments
             .iter()

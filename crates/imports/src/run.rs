@@ -86,24 +86,29 @@ struct ErrorSource {
     pairs: Option<Vec<(String, String)>>,
 }
 
-/// Fills `file_column` and `value` of the errors that concern one cell. An error names the field
-/// (checks of the entity) or the file column (transforms and lookups).
-fn locate_cells(errors: &mut [StoredError], raw: &RawTable, pairs: Option<&[(String, String)]>) {
+/// Fills `file_column` and `value` of the errors that concern one cell. `found` are the errors
+/// `errors` were stored from, in the same order: each says whether its column is the file's own
+/// (transforms and lookups) or a field (checks of the entity), which can share a name.
+fn locate_cells(
+    errors: &mut [StoredError],
+    found: &[bool],
+    raw: &RawTable,
+    pairs: Option<&[(String, String)]>,
+) {
     let same = |a: &str, b: &str| a.trim().to_lowercase() == b.trim().to_lowercase();
     let position = |name: &str| raw.header.iter().position(|h| same(h, name));
     let rows: HashMap<usize, &RawRow> = raw.rows.iter().map(|r| (r.row, r)).collect();
-    let mut columns: HashMap<String, Option<usize>> = HashMap::new();
-    for error in errors {
+    let mut columns: HashMap<(String, bool), Option<usize>> = HashMap::new();
+    for (error, &of_file) in errors.iter_mut().zip(found) {
         let (Some(column), Some(row)) = (&error.column, rows.get(&error.row)) else {
             continue;
         };
         let at = *columns
-            .entry(column.clone())
+            .entry((column.clone(), of_file))
             .or_insert_with(|| match pairs {
                 Some(pairs) => pairs
                     .iter()
-                    .find(|(_, field)| same(field, column))
-                    .or_else(|| pairs.iter().find(|(file, _)| same(file, column)))
+                    .find(|(file, field)| same(if of_file { file } else { field }, column))
                     .and_then(|(file, _)| position(file)),
                 None => position(column),
             });
@@ -698,11 +703,17 @@ async fn finish_done(
         && !errors.is_empty()
     {
         let source = source.clone();
+        let of_file: Vec<bool> = report
+            .errors
+            .iter()
+            .take(errors.len())
+            .map(|e| e.names_file_column)
+            .collect();
         errors = tokio::task::spawn_blocking(move || {
             // The file was read once already; should it not read again, the errors stay as
             // they are.
             if let Ok((_, raw)) = read_raw(&source.bytes, source.sheet.as_deref(), &source.limits) {
-                locate_cells(&mut errors, &raw, source.pairs.as_deref());
+                locate_cells(&mut errors, &of_file, &raw, source.pairs.as_deref());
             }
             errors
         })
@@ -789,13 +800,14 @@ mod tests {
             column: Some("code".into()),
             message: format!("problem {row}"),
             limit: false,
+            names_file_column: false,
         }
     }
 
     #[test]
     fn errors_are_traced_to_their_cell_of_the_file() {
         let (_, raw) = read_raw(
-            b"Code,VAT ,Name\nA1, BE0 ,Acme\nA2,,Beta\n",
+            b"Code,VAT ,Name,vat_number\nA1, BE0 ,Acme,x\nA2,,Beta,y\n",
             None,
             &Limits::request(),
         )
@@ -803,6 +815,7 @@ mod tests {
         let pairs = vec![
             ("code".to_string(), "code".to_string()),
             ("vat".to_string(), "vat_number".to_string()),
+            ("vat_number".to_string(), "city".to_string()),
         ];
         let stored = |row, column: &str| StoredError {
             row,
@@ -819,7 +832,17 @@ mod tests {
             stored(2, "country_code"),
             stored(1, "vat_number"),
         ];
-        locate_cells(&mut errors, &raw, Some(&pairs));
+        locate_cells(
+            &mut errors,
+            &[false, true, false, false, false],
+            &raw,
+            Some(&pairs),
+        );
+        // A file column named like another field is told apart by where the error came from.
+        let mut same_name = vec![stored(2, "vat_number"), stored(2, "vat_number")];
+        locate_cells(&mut same_name, &[true, false], &raw, Some(&pairs));
+        assert_eq!(same_name[0].value.as_deref(), Some("x"));
+        assert_eq!(same_name[1].value.as_deref(), Some("BE0"));
         let found: Vec<_> = errors
             .iter()
             .map(|e| (e.file_column.as_deref(), e.value.as_deref()))
@@ -836,7 +859,7 @@ mod tests {
         );
         // Without a mapping a field is the column of its name.
         let mut errors = vec![stored(2, "name")];
-        locate_cells(&mut errors, &raw, None);
+        locate_cells(&mut errors, &[false], &raw, None);
         assert_eq!(errors[0].value.as_deref(), Some("Acme"));
     }
 

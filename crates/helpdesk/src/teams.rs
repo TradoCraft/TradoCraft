@@ -454,7 +454,7 @@ pub fn router() -> OpenApiRouter<AppState> {
 }
 
 /// The user ids of the members of the given teams of the company (inactive teams included: the
-/// shared calendar offers a team as a way to pick several colleagues, ADR 0123).
+/// shared calendar offers a team as a way to pick several colleagues, ADR 0124).
 pub async fn team_member_ids(
     conn: &mut PgConnection,
     company_id: Uuid,
@@ -487,7 +487,7 @@ pub async fn ticket_label(
 }
 
 /// The active teams of the company with their members, for pickers outside the helpdesk (the
-/// shared calendar invites a whole team at once, ADR 0123). Ordered by name.
+/// shared calendar invites a whole team at once, ADR 0124). Ordered by name.
 pub async fn teams_with_members(
     conn: &mut PgConnection,
     company_id: Uuid,

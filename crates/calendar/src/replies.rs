@@ -1,4 +1,4 @@
-//! Answers to invitations that come back by e-mail (ADR 0124): the helpdesk's ingest finds a
+//! Answers to invitations that come back by e-mail (ADR 0125): the helpdesk's ingest finds a
 //! `text/calendar` part with `METHOD:REPLY` and hands it here instead of making a ticket.
 //!
 //! The answer is matched on the meeting's UID in the company and the attendee's address (the
@@ -89,7 +89,7 @@ pub async fn apply(
         return ignored("the meeting is cancelled");
     }
     if reply.recurrence_id {
-        // Answers are kept per series (ADR 0123); one for a single occurrence would be wrong
+        // Answers are kept per series (ADR 0124); one for a single occurrence would be wrong
         // for the others.
         tracing::info!(event = %event.id, "answer to one occurrence ignored");
         return ignored("answers to one occurrence are not kept");
