@@ -85,7 +85,7 @@ wired to it. ADR 0007 proposed a money ledger with the same rules as the stock l
    left (rounding) whenever the quantity reaches zero.
    Cost adjustments are **inventory records** (`inventory.cost_adjustments`, linked to the move that
    caused them, in ledger order), so L1b can store and replay them before the ledger exists. Once
-   L2 is active, each adjustment is posted to the ledger in its own transaction (stock against price
+   L2 is active, each adjustment is posted to the ledger in the same transaction (stock against price
    difference, source `cost_adjustment`); adjustments made before L2 are posted by L2's backfill
    through the same idempotent source link. A late
    move uses the average at the time it is posted (no back-dated recalculation). Supplier price
