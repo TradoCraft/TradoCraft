@@ -2,8 +2,9 @@
 
 Target: the *operational* 80% of a CRM (CRM, service), an accounting package (stock, purchasing, production)
 and open-source ERPs (helpdesk, knowledge base, field service, planning, MRP) for a 20-50 user manufacturing and
-service company. TradoCraft keeps its own double-entry ledger, exported to the external accounting package
-or as the statutory book of record ([ADR 0123](adr/0123-accounting-ledger.md), which supersedes ADR 0008).
+service company. A double-entry ledger in TradoCraft is planned (Track L): it will be exported to the external
+accounting package or serve as the statutory book of record ([ADR 0123](adr/0123-accounting-ledger.md), which
+supersedes ADR 0008). Until then statutory accounting stays in the accounting package.
 Module overview: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Next work as of 2026-12-18 (after v0.8.0)

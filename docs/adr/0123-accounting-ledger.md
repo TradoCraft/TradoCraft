@@ -73,7 +73,13 @@ wired to it. ADR 0007 proposed a money ledger with the same rules as the stock l
    and product** (not per warehouse), updated in the same transaction as each move in ledger order
    (phase L1b, before the ledger itself). Receipts with a cost add quantity and value; issues,
    consumption, scrap and shipments are booked at the current average. Transfers inside a company
-   do not change it; a reversal still copies the cost of the move it reverses (ADR 0019). A late
+   do not change it; a reversal still copies the cost of the move it reverses (ADR 0019). When
+   that leaves value without quantity (for example: 1 unit received at 100 and 1 at 0, average 50;
+   1 issued at 50; the receipt at 0 is reversed, leaving 0 units and a value of 50), the reversal is
+   booked unchanged and a separate **revaluation entry** in the same transaction takes the remaining
+   value (here 50) out of stock to the price difference account, so the stock account shows zero
+   units at zero value. The same adjustment clears any residual value whenever the quantity reaches
+   zero. A late
    move uses the average at the time it is posted (no back-dated recalculation). Supplier price
    differences revalue the share still in stock; the rest goes to a price difference account.
    **Standard cost is no longer used for valuation**; it stays for quotations, cost roll-ups and
@@ -111,8 +117,10 @@ Table and column specifics are sketched in the plan; each phase ADR fixes them.
 ## Consequences
 
 * ADR 0008 is superseded. The statement "statutory accounting stays in the accounting package"
-  disappears from the README and the roadmap; with `export` as the default nothing changes for a
-  company until it chooses `book_of_record`.
+  disappears from the README and the roadmap. In `export` mode, the default, the external package
+  stays the statutory ledger, but TradoCraft still changes for those companies: the ledger is kept
+  and exported, and L3 removes `mark-paid` and the supplier invoice `paid` status for every
+  company (decision 7).
 * ADR 0007 is accepted in full: stock through ADR 0019, money through this ADR.
 * ADR 0019 changes in L1b: "valuation stays out of scope" and the standard-cost fallback for
   `unit_cost` no longer hold.

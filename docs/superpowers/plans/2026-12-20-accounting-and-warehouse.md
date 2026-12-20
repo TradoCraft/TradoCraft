@@ -128,10 +128,16 @@ The ADR also settles:
 * `inventory.product_costs (company_id, product_id, quantity, value, average_cost)`, updated in the
   same transaction as every move, in ledger order (`seq`), with the row locked like the balances.
 * A receipt with a cost (purchase receipt, production output, a return at its original cost) adds
-  quantity and value and recomputes the average. Every issue, scrap and consumption is booked at
+  quantity and value and recomputes the average. A cost in another currency is converted to
+  company currency first, at the rate on the receipt date from `exchange_rates` (L1), or at the
+  purchase order's fixed rate where it has one; the average is only ever computed from company
+  currency values. Receipts in a foreign currency therefore need L1's exchange rates: until L1
+  lands, L1b refuses them (422) instead of mixing currencies. Every issue, scrap and consumption is booked at
   the current average, which replaces the standard-cost fallback for `unit_cost` on moves.
 * Transfers inside the company don't change the average (one average per company, not per
-  warehouse). Reversals still copy the cost of the original move, as ADR 0019 requires.
+  warehouse). Reversals still copy the cost of the original move, as ADR 0019 requires; value left
+  without quantity after a reversal, or whenever the quantity reaches zero, is cleared by a
+  revaluation to the price difference account (ADR 0123, decision 4).
 * Stock found by an adjustment or count enters at the current average; opening balances take a
   cost from the import, defaulting to the standard cost.
 * Production output is valued at the average cost of the components it consumed plus operation
@@ -300,7 +306,10 @@ product, and VAT rates mapped to accounts and tax grids. A missing mapping block
 
 * **ABC classification** per warehouse by consumption value over a period: quantity × the
   weighted average cost each issue was booked at (from the stock moves, see L1b), not the standard
-  cost. A worker job runs it. Each class has a count frequency (for example A monthly, B quarterly,
+  cost. WH4 therefore needs L1b. Issues recorded before L1b carry the standard-cost `unit_cost` of
+  ADR 0019; L1b marks the moves it costs (`cost_method = 'average'`), and the classification values
+  older issues at their recorded standard cost, keeps them apart in its report and shows the share
+  of value they contribute, so they are never presented as average cost. A worker job runs it. Each class has a count frequency (for example A monthly, B quarterly,
   C yearly).
 * **Count planning:** a worker job creates counts on the existing `inventory.counts` table for the
   locations and products that are due, spread over working days.
@@ -328,11 +337,13 @@ product, and VAT rates mapped to accounts and tax grids. A missing mapping block
 ```
 L0 decision ─► L1b average cost ─► L1 ledger ─► L2 posting ─► L3 receivables/payables/bank ─► L6 reports ─► L4 assets ─► L5 budgets ─► L7 landed costs ─► L8 close/statutory
 WH1 barcodes ─► WH3 pick/pack/ship ─► WH2 put-away/transit ─► WH4 cycle counts ─► WH5 lot quality
+L1b average cost ─► WH4 cycle counts
 ```
 
 * L1b (average cost) lives in the inventory crate and does not need the ledger, so it can go first:
-  it changes what every move costs, and L2 must post those costs. The rest of the two tracks are
-  independent. Run one track at a time, or alternate PRs (one building agent at a time on this
+  it changes what every move costs, and L2 must post those costs. L1b must also land before WH4,
+  whose ABC classification uses the average cost of each issue. L1b takes foreign-currency receipts
+  only once L1's exchange rates exist. Otherwise the two tracks are independent. Run one track at a time, or alternate PRs (one building agent at a time on this
   machine).
 * **Suggested start:** L0 (the ADR, no code) and WH1 (visible, unlocks scanning). Then L1b, L1
   and L2, which carry the most design risk, so they should be reviewed early.
