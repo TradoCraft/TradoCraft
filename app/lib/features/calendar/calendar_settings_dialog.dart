@@ -1,0 +1,215 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/api.dart';
+import '../../core/theme/tokens.dart';
+import '../../l10n/l10n.dart';
+import 'calendar_repository.dart';
+
+/// Reminder choices in minutes before a meeting; null is "no reminder".
+const reminderChoices = <int?>[null, 0, 5, 10, 15, 30, 60, 120, 1440];
+
+/// The personal calendar settings (time zone, reminder, mail), and for administrators the
+/// company's time zone.
+Future<void> showCalendarSettings(BuildContext context) {
+  return showDialog<void>(
+    context: context,
+    builder: (_) => const CalendarSettingsDialog(),
+  );
+}
+
+class CalendarSettingsDialog extends ConsumerStatefulWidget {
+  const CalendarSettingsDialog({super.key});
+
+  @override
+  ConsumerState<CalendarSettingsDialog> createState() => _SettingsState();
+}
+
+class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
+  CalendarSettings? _s;
+  final _zone = TextEditingController();
+  final _company = TextEditingController();
+  int? _reminder;
+  bool _mail = true;
+  bool _activities = true;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    ref
+        .read(calendarRepositoryProvider)
+        .settings()
+        .then((s) {
+          if (!mounted) return;
+          setState(() {
+            _s = s;
+            _zone.text = s.timeZone ?? '';
+            _company.text = s.companyTimeZone;
+            _reminder = s.reminderMinutes;
+            _mail = s.emailNotifications;
+            _activities = s.activityReminders;
+          });
+        })
+        .catchError((Object e) {
+          if (mounted) setState(() => _error = errorMessage(e));
+        });
+  }
+
+  @override
+  void dispose() {
+    _zone.dispose();
+    _company.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final s = _s;
+    if (s == null) return;
+    final repo = ref.read(calendarRepositoryProvider);
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final isAdmin =
+          ref.read(meProvider).value?.permissions.contains('users.admin') ??
+          false;
+      if (isAdmin &&
+          _company.text.trim() != s.companyTimeZone &&
+          _company.text.trim().isNotEmpty) {
+        await repo.saveCompanyTimeZone(_company.text.trim());
+      }
+      await repo.saveSettings(
+        CalendarSettingsInput(
+          timeZone: _zone.text.trim().isEmpty ? null : _zone.text.trim(),
+          reminderMinutes: _reminder,
+          emailNotifications: _mail,
+          activityReminders: _activities,
+        ),
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(
+        context,
+      )?.showSnackBar(SnackBar(content: Text(context.l10n.calSettingsSaved)));
+      Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = errorMessage(e);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final s = _s;
+    final isAdmin =
+        ref.watch(meProvider).value?.permissions.contains('users.admin') ??
+        false;
+    final choices = {
+      ...reminderChoices,
+      if (_reminder != null) _reminder,
+    }.toList();
+    return AlertDialog(
+      title: Text(l.calSettings),
+      content: SizedBox(
+        width: 420,
+        child: s == null
+            ? (_error != null
+                  ? Text(_error!)
+                  : const Center(
+                      heightFactor: 2,
+                      child: CircularProgressIndicator(),
+                    ))
+            : SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextField(
+                      key: const ValueKey('settings-zone'),
+                      controller: _zone,
+                      decoration: InputDecoration(
+                        labelText: l.calSettingsTimeZone,
+                        helperText: l.calSettingsTimeZoneHint(
+                          s.companyTimeZone,
+                        ),
+                        helperMaxLines: 2,
+                      ),
+                    ),
+                    const SizedBox(height: Space.md),
+                    DropdownButtonFormField<int?>(
+                      key: const ValueKey('settings-reminder'),
+                      initialValue: _reminder,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: l.calSettingsReminder,
+                      ),
+                      items: [
+                        for (final m in choices)
+                          DropdownMenuItem(
+                            value: m,
+                            child: Text(
+                              m == null
+                                  ? l.calReminderOff
+                                  : l.calReminderMinutes(m),
+                            ),
+                          ),
+                      ],
+                      onChanged: (v) => setState(() => _reminder = v),
+                    ),
+                    SwitchListTile(
+                      key: const ValueKey('settings-mail'),
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(l.calSettingsMail),
+                      value: _mail,
+                      onChanged: (v) => setState(() => _mail = v),
+                    ),
+                    SwitchListTile(
+                      key: const ValueKey('settings-activities'),
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(l.calSettingsActivities),
+                      value: _activities,
+                      onChanged: (v) => setState(() => _activities = v),
+                    ),
+                    if (isAdmin)
+                      TextField(
+                        key: const ValueKey('settings-company-zone'),
+                        controller: _company,
+                        decoration: InputDecoration(
+                          labelText: l.calSettingsCompanyZone,
+                        ),
+                      ),
+                    if (_error != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: Space.sm),
+                        child: Text(
+                          _error!,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
+        ),
+        FilledButton(
+          key: const ValueKey('settings-save'),
+          onPressed: s == null || _saving ? null : _save,
+          child: Text(l.calSave),
+        ),
+      ],
+    );
+  }
+}

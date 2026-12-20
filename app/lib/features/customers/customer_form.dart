@@ -850,6 +850,7 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
           : ChatterPanel(
               kind: ChatterKind.customer,
               recordId: c.id,
+              recordLabel: c.name,
               refresh: _form.chatterTick,
             ),
       onReload: _reloadCustomer,

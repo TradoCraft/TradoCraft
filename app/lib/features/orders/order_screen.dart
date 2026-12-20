@@ -889,6 +889,7 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
         chatter: ChatterPanel(
           kind: ChatterKind.order,
           recordId: o.id,
+          recordLabel: o.number,
           refresh: _form.chatterTick,
         ),
         body: Column(

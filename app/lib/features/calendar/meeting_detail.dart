@@ -1,0 +1,326 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/api.dart';
+import '../../core/theme/tokens.dart';
+import '../../l10n/l10n.dart';
+import '../../shared/app_icons.dart';
+import 'calendar_repository.dart';
+import 'meeting_dialog.dart';
+import 'scope_dialog.dart';
+
+/// Shows one meeting (an occurrence of a series when [occurrence] is set) with the answers of
+/// the invited people, the buttons to answer it and, for the organizer, to change or cancel it.
+/// Returns true when something changed, so the calendar reloads.
+Future<bool> showMeetingDetail(
+  BuildContext context, {
+  required String eventId,
+  DateTime? occurrence,
+  bool canWrite = true,
+}) async {
+  final changed = await showDialog<bool>(
+    context: context,
+    builder: (_) => MeetingDetailDialog(
+      eventId: eventId,
+      occurrence: occurrence,
+      canWrite: canWrite,
+    ),
+  );
+  return changed == true;
+}
+
+String responseLabel(AppLocalizations l, AttendeeResponse r) => switch (r) {
+  AttendeeResponse.accepted => l.calRespAccepted,
+  AttendeeResponse.declined => l.calRespDeclined,
+  AttendeeResponse.tentative => l.calRespTentative,
+  _ => l.calRespNeedsAction,
+};
+
+IconData responseIcon(AttendeeResponse r) => switch (r) {
+  AttendeeResponse.accepted => AppIcons.checkCircle,
+  AttendeeResponse.declined => AppIcons.close,
+  AttendeeResponse.tentative => AppIcons.help,
+  _ => AppIcons.schedule,
+};
+
+class MeetingDetailDialog extends ConsumerStatefulWidget {
+  const MeetingDetailDialog({
+    super.key,
+    required this.eventId,
+    this.occurrence,
+    this.canWrite = true,
+  });
+  final String eventId;
+  final DateTime? occurrence;
+  final bool canWrite;
+
+  @override
+  ConsumerState<MeetingDetailDialog> createState() => _MeetingDetailState();
+}
+
+class _MeetingDetailState extends ConsumerState<MeetingDetailDialog> {
+  CalendarEvent? _event;
+  Object? _error;
+  bool _busy = false;
+  bool _changed = false;
+
+  CalendarRepository get _repo => ref.read(calendarRepositoryProvider);
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final e = await _repo.event(
+        widget.eventId,
+        occurrence: widget.occurrence,
+      );
+      if (mounted) setState(() => _event = e);
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
+  Future<void> _respond(AttendeeResponse r) async {
+    setState(() => _busy = true);
+    try {
+      final e = await _repo.respond(widget.eventId, r);
+      _changed = true;
+      if (!mounted) return;
+      setState(() {
+        _event = e;
+        _busy = false;
+      });
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(context.l10n.calAnswered)));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(errorMessage(e))));
+    }
+  }
+
+  Future<void> _edit() async {
+    final ev = _event!;
+    final saved = await showMeetingDialog(
+      context,
+      existing: ev,
+      link: ev.recordKind == null || ev.recordId == null
+          ? null
+          : MeetingLink(
+              kind: ev.recordKind!,
+              id: ev.recordId!,
+              label: ev.recordLabel ?? '',
+            ),
+    );
+    if (saved != null && mounted) Navigator.pop(context, true);
+  }
+
+  Future<void> _cancel() async {
+    final l = context.l10n;
+    final ev = _event!;
+    RecurrenceScope? scope;
+    DateTime? occurrence;
+    if (ev.rrule != null) {
+      scope = await askRecurrenceScope(context, cancel: true);
+      if (scope == null || !mounted) return;
+      occurrence = ev.recurrenceId ?? ev.startsAt;
+    } else {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          content: Text(l.calCancelConfirm(ev.title)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l.calKeep),
+            ),
+            FilledButton(
+              key: const ValueKey('meeting-cancel-confirm'),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l.calCancelMeeting),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    setState(() => _busy = true);
+    try {
+      await _repo.cancel(ev.id, scope: scope, occurrence: occurrence);
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(l.calCancelled)));
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(errorMessage(e))));
+    }
+  }
+
+  String _when(BuildContext context, CalendarEvent e) {
+    final locale = Localizations.localeOf(context).toString();
+    final day = DateFormat.yMMMEd(locale);
+    final time = DateFormat.Hm(locale);
+    if (e.allDay) {
+      final s = e.startDate ?? e.startsAt.toLocal();
+      final en = e.endDate ?? s;
+      final first = day.format(s);
+      return s == en
+          ? '$first · ${context.l10n.calAllDay}'
+          : '$first – ${day.format(en)}';
+    }
+    final s = e.startsAt.toLocal();
+    final en = e.endsAt.toLocal();
+    final sameDay = s.year == en.year && s.month == en.month && s.day == en.day;
+    return sameDay
+        ? '${day.format(s)} · ${time.format(s)} – ${time.format(en)}'
+        : '${day.format(s)} ${time.format(s)} – ${day.format(en)} ${time.format(en)}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final e = _event;
+    return AlertDialog(
+      title: Text(e?.title ?? ''),
+      content: SizedBox(
+        width: 480,
+        child: e == null
+            ? (_error != null
+                  ? Text(errorMessage(_error!))
+                  : const Center(
+                      heightFactor: 2,
+                      child: CircularProgressIndicator(),
+                    ))
+            : SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _row(
+                      AppIcons.schedule,
+                      _when(context, e),
+                      key: 'detail-when',
+                    ),
+                    if (e.rrule != null)
+                      _row(AppIcons.eventRepeat, l.calRepeating),
+                    if (e.location.isNotEmpty) _row(AppIcons.place, e.location),
+                    if (e.onlineUrl.isNotEmpty)
+                      _row(AppIcons.link, '${l.calJoin}: ${e.onlineUrl}'),
+                    if (e.visibility == MeetingVisibility.private)
+                      _row(AppIcons.lock, l.calPrivate),
+                    _row(AppIcons.person, l.calOrganizer(e.organizerName)),
+                    if (e.description.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: Space.sm),
+                        child: Text(e.description),
+                      ),
+                    if (e.recordLabel != null && e.recordLocation != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: Space.sm),
+                        child: TextButton.icon(
+                          key: const ValueKey('detail-open-record'),
+                          icon: const Icon(AppIcons.link),
+                          label: Text(l.calOpenRecord(e.recordLabel!)),
+                          onPressed: () {
+                            final loc = e.recordLocation!;
+                            Navigator.pop(context, _changed);
+                            context.push(loc);
+                          },
+                        ),
+                      ),
+                    const SizedBox(height: Space.md),
+                    Text(l.calAttendees, style: theme.textTheme.titleSmall),
+                    for (final a in e.attendees)
+                      ListTile(
+                        key: ValueKey('detail-att-${a.id}'),
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(responseIcon(a.response)),
+                        title: Text(
+                          a.isOrganizer
+                              ? '${a.displayName} (${l.calOrganizerShort})'
+                              : a.displayName,
+                        ),
+                        subtitle: Text(
+                          '${responseLabel(l, a.response)}'
+                          '${a.role == AttendeeRole.optional ? ' · ${l.calOptional}' : ''}',
+                        ),
+                      ),
+                    if (e.myResponse != null &&
+                        widget.canWrite &&
+                        !e.canEdit) ...[
+                      const SizedBox(height: Space.sm),
+                      Text(l.calYourAnswer, style: theme.textTheme.titleSmall),
+                      Wrap(
+                        spacing: Space.sm,
+                        children: [
+                          for (final r in const [
+                            AttendeeResponse.accepted,
+                            AttendeeResponse.tentative,
+                            AttendeeResponse.declined,
+                          ])
+                            ChoiceChip(
+                              key: ValueKey('respond-${r.json}'),
+                              label: Text(switch (r) {
+                                AttendeeResponse.accepted => l.calAccept,
+                                AttendeeResponse.tentative => l.calTentative,
+                                _ => l.calDecline,
+                              }),
+                              selected: e.myResponse == r,
+                              onSelected: _busy ? null : (_) => _respond(r),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+      ),
+      actions: [
+        if (e != null &&
+            e.canEdit &&
+            widget.canWrite &&
+            e.status != EventStatus.cancelled) ...[
+          TextButton(
+            key: const ValueKey('detail-cancel'),
+            onPressed: _busy ? null : _cancel,
+            child: Text(l.calCancelMeeting),
+          ),
+          FilledButton(
+            key: const ValueKey('detail-edit'),
+            onPressed: _busy ? null : _edit,
+            child: Text(l.calEdit),
+          ),
+        ],
+        TextButton(
+          key: const ValueKey('detail-close'),
+          onPressed: () => Navigator.pop(context, _changed),
+          child: Text(l.calClose),
+        ),
+      ],
+    );
+  }
+
+  Widget _row(IconData icon, String text, {String? key}) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 18),
+        const SizedBox(width: Space.sm),
+        Expanded(child: Text(text, key: key == null ? null : ValueKey(key))),
+      ],
+    ),
+  );
+}

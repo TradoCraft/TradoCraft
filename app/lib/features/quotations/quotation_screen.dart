@@ -927,6 +927,8 @@ class _QuotationPageState extends ConsumerState<QuotationScreen> {
                   : ChatterPanel(
                       kind: ChatterKind.quotation,
                       recordId: q.id,
+                      recordLabel: q.number,
+                      customerId: q.customerId,
                       refresh: _form.chatterTick,
                     ),
               body: Column(

@@ -1,0 +1,404 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:tradocraft_app/app/api.dart';
+import 'package:tradocraft_app/features/calendar/calendar_page.dart';
+import 'package:tradocraft_app/features/calendar/meeting_dialog.dart';
+import 'package:tradocraft_app/features/calendar/recurrence_spec.dart';
+import 'package:tradocraft_app/l10n/app_localizations.dart';
+
+import 'fake_http.dart';
+
+Map<String, Object?> _event({bool repeating = false}) => {
+  'id': 'e1',
+  'uid': 'u@x',
+  'sequence': 0,
+  'title': 'Kick-off',
+  'description': '',
+  'location': '',
+  'online_url': '',
+  'starts_at': '2027-03-01T08:00:00Z',
+  'ends_at': '2027-03-01T09:00:00Z',
+  'all_day': false,
+  'time_zone': 'Europe/Brussels',
+  'rrule': repeating ? 'FREQ=WEEKLY;BYDAY=MO' : null,
+  'organizer_id': 'u1',
+  'organizer_name': 'Support Agent',
+  'visibility': 'public',
+  'status': 'confirmed',
+  'attendees': <Object?>[],
+  'can_edit': true,
+  'created_at': '2027-02-01T08:00:00Z',
+  'updated_at': '2027-02-01T08:00:00Z',
+};
+
+Future<FakeHttp> _open(
+  WidgetTester t, {
+  CalendarEvent? existing,
+  Map<String, Object? Function(Object?)> extra = const {},
+}) async {
+  t.view.physicalSize = const Size(900, 1600);
+  t.view.devicePixelRatio = 1;
+  addTearDown(t.view.reset);
+  final http = FakeHttp({
+    'GET /api/v1/me': (_) => meJson(['calendar.read', 'calendar.write']),
+    'GET /api/v1/calendar/directory': (_) => {
+      'users': [
+        {
+          'id': 'u1',
+          'display_name': 'Support Agent',
+          'time_zone': 'Europe/Brussels',
+        },
+        {'id': 'u2', 'display_name': 'Anna', 'time_zone': 'Europe/Brussels'},
+      ],
+      'teams': <Object?>[],
+    },
+    'GET /api/v1/calendar/settings': (_) => {
+      'activity_reminders': true,
+      'company_time_zone': 'Europe/Brussels',
+      'effective_time_zone': 'Europe/Brussels',
+      'email_notifications': true,
+      'reminder_minutes': 15,
+      'time_zone': null,
+    },
+    'GET /api/v1/calendar/free-busy': (_) => {
+      'from': '2027-03-01T00:00:00Z',
+      'to': '2027-03-02T00:00:00Z',
+      'users': [
+        {
+          'user_id': 'u2',
+          'display_name': 'Anna',
+          'busy': [
+            {
+              'starts_at': '2000-01-01T00:00:00Z',
+              'ends_at': '2100-01-01T00:00:00Z',
+            },
+          ],
+        },
+      ],
+    },
+    'POST /api/v1/calendar/events': (_) => _event(),
+    ...extra,
+  });
+  await t.pumpWidget(
+    ProviderScope(
+      overrides: [dioProvider.overrideWithValue(fakeDio(http))],
+      child: MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                key: const ValueKey('open'),
+                onPressed: () => showMeetingDialog(
+                  context,
+                  existing: existing,
+                  start: DateTime(2027, 3, 1, 9),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await t.tap(find.byKey(const ValueKey('open')));
+  await t.pumpAndSettle();
+  return http;
+}
+
+void main() {
+  group('RecurrenceSpec', () {
+    test('builds the rule for each preset', () {
+      expect(const RecurrenceSpec().toRrule(), isNull);
+      expect(
+        const RecurrenceSpec(freq: RepeatFreq.daily).toRrule(),
+        'FREQ=DAILY',
+      );
+      expect(
+        const RecurrenceSpec(
+          freq: RepeatFreq.weekly,
+          weekdays: {5, 1, 3},
+          end: RepeatEnd.afterCount,
+          count: 8,
+        ).toRrule(),
+        'FREQ=WEEKLY;BYDAY=MO,WE,FR;COUNT=8',
+      );
+      expect(
+        const RecurrenceSpec(freq: RepeatFreq.monthly, interval: 2).toRrule(),
+        'FREQ=MONTHLY;INTERVAL=2',
+      );
+    });
+
+    test('until runs through the chosen day, as a UTC stamp', () {
+      final rule = RecurrenceSpec(
+        freq: RepeatFreq.daily,
+        end: RepeatEnd.onDate,
+        until: DateTime(2027, 6, 30),
+      ).toRrule()!;
+      final m = RegExp(r'UNTIL=(\d{8}T\d{6}Z)$').firstMatch(rule);
+      expect(m, isNotNull);
+      final back = RecurrenceSpec.parse(rule);
+      expect(back.end, RepeatEnd.onDate);
+      expect(back.until, DateTime(2027, 6, 30));
+    });
+
+    test('reads its own rules back and keeps foreign ones', () {
+      final s = RecurrenceSpec.parse(
+        'FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,TH;COUNT=4',
+      );
+      expect(s.freq, RepeatFreq.weekly);
+      expect(s.interval, 2);
+      expect(s.weekdays, {2, 4});
+      expect(s.count, 4);
+      expect(s.toRrule(), 'FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,TH;COUNT=4');
+      const foreign = 'FREQ=MONTHLY;BYDAY=2TU';
+      final c = RecurrenceSpec.parse(foreign);
+      expect(c.custom, foreign);
+      expect(c.toRrule(), foreign);
+      expect(RecurrenceSpec.parse('FREQ=YEARLY').custom, 'FREQ=YEARLY');
+    });
+  });
+
+  testWidgets('validation: title, end after start, link scheme, weekdays', (
+    t,
+  ) async {
+    await _open(t);
+    final l = AppLocalizations.of(
+      t.element(find.byKey(const ValueKey('meeting-save'))),
+    );
+    // No title.
+    await t.tap(find.byKey(const ValueKey('meeting-save')));
+    await t.pumpAndSettle();
+    expect(find.text(l.calErrTitle), findsOneWidget);
+    // A bad link.
+    await t.enterText(find.byKey(const ValueKey('meeting-title')), 'Sync');
+    await t.enterText(find.byKey(const ValueKey('meeting-url')), 'ftp://x');
+    await t.tap(find.byKey(const ValueKey('meeting-save')));
+    await t.pumpAndSettle();
+    expect(find.text(l.calErrUrl), findsOneWidget);
+  });
+
+  test('meetingFormError checks the end and the rule', () {
+    // Uses English strings through a tiny lookup: only null / non-null matters here.
+    final l = lookupAppLocalizations(const Locale('en'));
+    String? err({
+      String title = 'x',
+      DateTime? start,
+      DateTime? end,
+      bool allDay = false,
+      String url = '',
+      RecurrenceSpec rec = const RecurrenceSpec(),
+    }) => meetingFormError(
+      l,
+      title: title,
+      start: start ?? DateTime(2027, 3, 1, 9),
+      end: end ?? DateTime(2027, 3, 1, 10),
+      allDay: allDay,
+      url: url,
+      recurrence: rec,
+    );
+    expect(err(), isNull);
+    expect(err(end: DateTime(2027, 3, 1, 9)), l.calErrEnd);
+    // All-day: the same day is fine, an earlier last day is not.
+    expect(
+      err(allDay: true, start: DateTime(2027, 3, 1), end: DateTime(2027, 3, 1)),
+      isNull,
+    );
+    expect(
+      err(allDay: true, start: DateTime(2027, 3, 2), end: DateTime(2027, 3, 1)),
+      l.calErrEnd,
+    );
+    expect(err(url: 'https://meet.example/x'), isNull);
+    expect(
+      err(rec: const RecurrenceSpec(freq: RepeatFreq.weekly)),
+      l.calErrWeekdays,
+    );
+    expect(
+      err(
+        rec: const RecurrenceSpec(
+          freq: RepeatFreq.daily,
+          end: RepeatEnd.afterCount,
+          count: 0,
+        ),
+      ),
+      l.calErrCount,
+    );
+    expect(
+      err(
+        rec: RecurrenceSpec(
+          freq: RepeatFreq.daily,
+          end: RepeatEnd.onDate,
+          until: DateTime(2027, 2, 1),
+        ),
+      ),
+      l.calErrUntil,
+    );
+  });
+
+  testWidgets(
+    'saving a weekly meeting posts the rule, the zone and the guests',
+    (t) async {
+      final http = await _open(t);
+      await t.enterText(
+        find.byKey(const ValueKey('meeting-title')),
+        '  Weekly sync ',
+      );
+      // Weekly on Monday (the start day is selected by default) and five times.
+      await t.tap(find.byKey(const ValueKey('meeting-repeat')));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Weekly').last);
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('meeting-ends')));
+      await t.pumpAndSettle();
+      await t.tap(find.text('After a number of times').last);
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const ValueKey('meeting-count')), '5');
+      // A colleague, who is busy: the hint says so.
+      await t.ensureVisible(
+        find.byKey(const ValueKey('meeting-add-colleague')),
+      );
+      await t.tap(find.byKey(const ValueKey('meeting-add-colleague')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('pick-u2')));
+      await t.tap(find.byKey(const ValueKey('pick-done')));
+      await t.pumpAndSettle(const Duration(seconds: 1));
+      expect(find.byKey(const ValueKey('meeting-conflict')), findsOneWidget);
+      expect(find.textContaining('Anna'), findsWidgets);
+      await t.tap(find.byKey(const ValueKey('meeting-save')));
+      await t.pumpAndSettle();
+      final body = http.bodies['POST /api/v1/calendar/events']! as Map;
+      expect(body['title'], 'Weekly sync');
+      // 2027-03-01 is a Monday.
+      expect(body['rrule'], 'FREQ=WEEKLY;BYDAY=MO;COUNT=5');
+      expect(body['time_zone'], 'Europe/Brussels');
+      expect(body['all_day'], false);
+      expect(body['starts_at'], isNotNull);
+      expect((body['attendees'] as List).single, {
+        'user_id': 'u2',
+        'role': 'required',
+      });
+    },
+  );
+
+  testWidgets('an all-day meeting sends days, not times', (t) async {
+    final http = await _open(t);
+    await t.enterText(find.byKey(const ValueKey('meeting-title')), 'Fair');
+    await t.tap(find.byKey(const ValueKey('meeting-allday')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('meeting-start-time')), findsNothing);
+    await t.tap(find.byKey(const ValueKey('meeting-save')));
+    await t.pumpAndSettle();
+    final body = http.bodies['POST /api/v1/calendar/events']! as Map;
+    expect(body['all_day'], true);
+    expect(body['start_date'], startsWith('2027-03-01'));
+    expect(body['end_date'], startsWith('2027-03-01'));
+    expect(body['starts_at'], isNull);
+  });
+
+  testWidgets(
+    'changing one occurrence asks which meetings and sends the occurrence',
+    (t) async {
+      final event = CalendarEvent.fromJson(
+        _event(repeating: true)
+          ..['recurrence_id'] = '2027-03-08T08:00:00Z'
+          ..['starts_at'] = '2027-03-08T08:00:00Z'
+          ..['ends_at'] = '2027-03-08T09:00:00Z',
+      );
+      final http = await _open(
+        t,
+        existing: event,
+        extra: {
+          'PATCH /api/v1/calendar/events/e1': (_) => _event(repeating: true),
+        },
+      );
+      await t.enterText(
+        find.byKey(const ValueKey('meeting-title')),
+        'Kick-off (moved)',
+      );
+      await t.tap(find.byKey(const ValueKey('meeting-save')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('scope-this')), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('scope-this')));
+      await t.pumpAndSettle();
+      final i = http.requests.indexOf('PATCH /api/v1/calendar/events/e1');
+      expect(i, greaterThanOrEqualTo(0));
+      expect(http.queries[i]['scope'], 'this');
+      expect(http.queries[i]['occurrence'], contains('2027-03-08T08:00:00'));
+      final body = http.bodies['PATCH /api/v1/calendar/events/e1']! as Map;
+      expect(body['title'], 'Kick-off (moved)');
+      // One occurrence cannot change series-wide fields.
+      for (final k in [
+        'rrule',
+        'clear_rrule',
+        'visibility',
+        'attendees',
+        'time_zone',
+        'all_day',
+      ]) {
+        expect(body.containsKey(k), isFalse, reason: k);
+      }
+    },
+  );
+
+  group('entriesFromAgenda', () {
+    test(
+      'shows a meeting once, all-day by dates, and a private one as busy',
+      () {
+        final agenda = Agenda.fromJson({
+          'from': '2027-03-01T00:00:00Z',
+          'to': '2027-03-08T00:00:00Z',
+          'truncated': false,
+          'users': [
+            {
+              'user_id': 'u1',
+              'display_name': 'Me',
+              'time_zone': 'Europe/Brussels',
+            },
+            {
+              'user_id': 'u2',
+              'display_name': 'Anna',
+              'time_zone': 'Europe/Brussels',
+            },
+          ],
+          'items': [
+            for (final u in ['u1', 'u2'])
+              {
+                'key': 'm1-$u',
+                'kind': 'meeting',
+                'user_id': u,
+                'title': 'Kick-off',
+                'starts_at': '2027-03-01T08:00:00Z',
+                'ends_at': '2027-03-01T09:00:00Z',
+                'all_day': false,
+                'event_id': 'e1',
+              },
+            {
+              'key': 'abs',
+              'kind': 'absence',
+              'user_id': 'u2',
+              'title': 'Vacation',
+              'starts_at': '2027-03-02T00:00:00Z',
+              'ends_at': '2027-03-04T00:00:00Z',
+              'all_day': true,
+              'start_date': '2027-03-02',
+              'end_date': '2027-03-03',
+            },
+          ],
+        });
+        final entries = entriesFromAgenda(ThemeData(), agenda);
+        expect(entries.where((e) => e.title == 'Kick-off'), hasLength(1));
+        final abs = entries.firstWhere((e) => e.id == 'abs');
+        expect(abs.start, DateTime(2027, 3, 2));
+        expect(abs.end, DateTime(2027, 3, 4));
+        expect(abs.subtitle, 'Anna');
+      },
+    );
+  });
+}

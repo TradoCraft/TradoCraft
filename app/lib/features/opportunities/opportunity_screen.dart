@@ -305,6 +305,8 @@ class _OpportunityScreenState extends ConsumerState<OpportunityScreen> {
               ChatterPanel(
                 kind: ChatterKind.opportunity,
                 recordId: o.id,
+                recordLabel: '${o.number} ${o.title}',
+                customerId: o.customerId,
                 refresh: _chatterTick,
               ),
             ],
