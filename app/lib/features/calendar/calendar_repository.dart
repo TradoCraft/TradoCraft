@@ -1,0 +1,86 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/api.dart';
+
+/// The calendar endpoints (ADR 0124) over the generated client (ADR 0078 pattern). Errors pass
+/// through unchanged.
+class CalendarRepository {
+  const CalendarRepository(this._c);
+  final CalendarClient _c;
+
+  static String? _csv(Iterable<String> ids) =>
+      ids.isEmpty ? null : ids.join(',');
+
+  /// What is on the calendar of the people and teams, from `from` (inclusive) to `to`.
+  Future<Agenda> agenda(
+    DateTime from,
+    DateTime to, {
+    Iterable<String> users = const [],
+    Iterable<String> teams = const [],
+  }) => _c.calendarAgenda(
+    from: from.toUtc(),
+    to: to.toUtc(),
+    users: _csv(users),
+    teams: _csv(teams),
+  );
+
+  Future<CalendarDirectory> directory() => _c.calendarDirectory();
+
+  Future<CalendarEvent> event(String id, {DateTime? occurrence}) =>
+      _c.calendarEventGet(id: id, occurrence: occurrence?.toUtc());
+
+  Future<CalendarEvent> create(EventInput input) =>
+      _c.calendarEventCreate(body: input);
+
+  Future<CalendarEvent> update(
+    String id,
+    EventPatch patch, {
+    RecurrenceScope? scope,
+    DateTime? occurrence,
+  }) => _c.calendarEventPatch(
+    id: id,
+    body: patch,
+    scope: scope,
+    occurrence: occurrence?.toUtc(),
+  );
+
+  Future<void> cancel(
+    String id, {
+    RecurrenceScope? scope,
+    DateTime? occurrence,
+  }) => _c.calendarEventCancel(
+    id: id,
+    scope: scope,
+    occurrence: occurrence?.toUtc(),
+  );
+
+  Future<CalendarEvent> respond(String id, AttendeeResponse response) =>
+      _c.calendarEventRespond(
+        id: id,
+        body: RespondInput(response: response),
+      );
+
+  Future<FreeBusy> freeBusy(
+    DateTime from,
+    DateTime to, {
+    Iterable<String> users = const [],
+    String? excludeEvent,
+  }) => _c.calendarFreeBusy(
+    from: from.toUtc(),
+    to: to.toUtc(),
+    users: _csv(users),
+    excludeEvent: excludeEvent,
+  );
+
+  Future<CalendarSettings> settings() => _c.calendarSettingsGet();
+
+  Future<CalendarSettings> saveSettings(CalendarSettingsInput input) =>
+      _c.calendarSettingsPut(body: input);
+
+  Future<CalendarSettings> saveCompanyTimeZone(String zone) =>
+      _c.calendarCompanyTimeZonePut(body: CompanyTimeZoneInput(timeZone: zone));
+}
+
+final calendarRepositoryProvider = Provider<CalendarRepository>(
+  (ref) => CalendarRepository(ref.watch(apiProvider).calendar),
+);

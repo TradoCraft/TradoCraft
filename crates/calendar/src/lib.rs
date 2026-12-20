@@ -1,0 +1,41 @@
+//! Shared calendar and meetings (ADR 0124): meetings with attendees (colleagues, customer
+//! contacts, free e-mail addresses) that may repeat, the agenda that merges meetings with field
+//! jobs, open activities and absences, free/busy, and the reminder pass of the worker.
+//!
+//! The crate owns the `calendar` schema. The other modules' items are read through their public
+//! functions and never copied.
+
+mod agenda;
+mod events;
+mod link;
+mod model;
+mod notify;
+mod people;
+mod recur;
+mod reminders;
+mod settings;
+mod tz;
+
+use tradocraft_core::AppState;
+use utoipa_axum::router::OpenApiRouter;
+use utoipa_axum::routes;
+
+pub use link::MeetingRecordKind;
+pub use model::RecurrenceScope;
+pub use reminders::send_due_reminders;
+
+pub fn router() -> OpenApiRouter<AppState> {
+    OpenApiRouter::new()
+        .routes(routes!(events::list_events, events::create_event))
+        .routes(routes!(
+            events::get_event,
+            events::patch_event,
+            events::cancel_event
+        ))
+        .routes(routes!(events::respond))
+        .routes(routes!(agenda::agenda))
+        .routes(routes!(agenda::free_busy))
+        .routes(routes!(settings::get_settings, settings::put_settings))
+        .routes(routes!(settings::put_company_zone))
+        .routes(routes!(settings::directory))
+}

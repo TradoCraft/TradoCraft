@@ -1,5 +1,6 @@
 pub mod admin;
 pub mod answers;
+pub mod calendar;
 pub mod configurator;
 pub mod customer_details;
 pub mod customers;

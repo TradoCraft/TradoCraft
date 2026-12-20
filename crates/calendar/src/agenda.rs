@@ -1,0 +1,721 @@
+//! The agenda: one merged, read-only feed of what is on the calendars of some colleagues in a
+//! window, and free/busy.
+//!
+//! Sources: meetings (always), and, when the caller may read the source module and it is enabled
+//! for them, field jobs, open activities (as all-day items on their due date) and absences.
+//! Private meetings the caller is not part of appear only as "busy" blocks.
+
+use std::collections::HashMap;
+
+use axum::extract::{Query, State};
+use axum::Json;
+use chrono::{DateTime, Duration, NaiveDate, Utc};
+use chrono_tz::Tz;
+use serde::{Deserialize, Serialize};
+use sqlx::{FromRow, PgConnection};
+use tradocraft_chatter::RecordKind;
+use tradocraft_core::{AppError, AppResult, AppState, CurrentUser, Permission};
+use utoipa::{IntoParams, ToSchema};
+use uuid::Uuid;
+
+use crate::link::MeetingRecordKind;
+use crate::model::{
+    event_columns, exceptions_of, AttendeeResponse, EventRow, ExceptionRow, MeetingVisibility,
+};
+use crate::people::{self, Person};
+use crate::recur::{self, Exception, Occurrence};
+use crate::tz;
+
+type ErrorBody = tradocraft_core::error::ErrorBody;
+
+/// The longest window the agenda and free/busy answer for (a month view with its edges fits).
+pub const MAX_WINDOW_DAYS: i64 = 100;
+const MAX_USERS: usize = 50;
+const MAX_ITEMS: usize = 5000;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum AgendaKind {
+    /// A meeting the person is invited to.
+    Meeting,
+    /// A private meeting seen from outside: only that the person is busy.
+    Busy,
+    FieldJob,
+    /// An open activity on a record, on its due date.
+    Activity,
+    Absence,
+}
+
+/// One entry of the agenda. Everything but meetings is read-only and links to its source.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct AgendaItem {
+    /// Unique within the answer: the same meeting on the agendas of two people has two keys.
+    pub key: String,
+    pub kind: AgendaKind,
+    /// Whose agenda the item is on.
+    pub user_id: Uuid,
+    /// Fixed `Busy` for a private meeting seen from outside.
+    pub title: String,
+    pub starts_at: DateTime<Utc>,
+    /// Exclusive.
+    pub ends_at: DateTime<Utc>,
+    pub all_day: bool,
+    /// First and last (inclusive) day of an all-day item.
+    pub start_date: Option<NaiveDate>,
+    pub end_date: Option<NaiveDate>,
+    pub location: Option<String>,
+    /// Meeting: the event. Absent for the other kinds.
+    pub event_id: Option<Uuid>,
+    /// Meeting of a series: the original start of this occurrence (for `?occurrence=`).
+    pub recurrence_id: Option<DateTime<Utc>>,
+    /// The person's answer to the meeting.
+    pub response: Option<AttendeeResponse>,
+    /// Further detail by kind: job status, activity kind (`todo`, `call`, `email`, `meeting`),
+    /// absence kind (`vacation`, `sick`, `training`, `other`).
+    pub sub_kind: Option<String>,
+    /// The record the item belongs to: a meeting's linked record, a job (`field_job`), an
+    /// activity's record. Absent when the caller may not read it.
+    pub link_kind: Option<String>,
+    pub link_id: Option<Uuid>,
+    /// Where the app shows it, e.g. `/jobs/<id>`.
+    pub link_location: Option<String>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct AgendaUser {
+    pub user_id: Uuid,
+    pub display_name: String,
+    /// The zone the person works in.
+    pub time_zone: String,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct Agenda {
+    pub from: DateTime<Utc>,
+    pub to: DateTime<Utc>,
+    pub users: Vec<AgendaUser>,
+    /// Ordered by start.
+    pub items: Vec<AgendaItem>,
+    /// More items exist than were returned: narrow the window or the people.
+    pub truncated: bool,
+}
+
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct AgendaQuery {
+    /// Start of the window.
+    pub from: DateTime<Utc>,
+    /// End of the window (exclusive); at most 100 days after `from`.
+    pub to: DateTime<Utc>,
+    /// Comma-separated user ids. With `teams`, the union. Default: the caller.
+    pub users: Option<String>,
+    /// Comma-separated team ids: all their members.
+    pub teams: Option<String>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct BusyBlock {
+    pub starts_at: DateTime<Utc>,
+    pub ends_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct FreeBusyUser {
+    pub user_id: Uuid,
+    pub display_name: String,
+    /// Merged: blocks that touch or overlap are one.
+    pub busy: Vec<BusyBlock>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct FreeBusy {
+    pub from: DateTime<Utc>,
+    pub to: DateTime<Utc>,
+    pub users: Vec<FreeBusyUser>,
+}
+
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct FreeBusyQuery {
+    pub from: DateTime<Utc>,
+    pub to: DateTime<Utc>,
+    /// Comma-separated user ids. Default: the caller.
+    pub users: Option<String>,
+    pub teams: Option<String>,
+    /// Leave this meeting out, when its own times are being edited.
+    pub exclude_event: Option<Uuid>,
+}
+
+fn parse_ids(what: &str, s: Option<&str>) -> AppResult<Vec<Uuid>> {
+    let Some(s) = s.map(str::trim).filter(|s| !s.is_empty()) else {
+        return Ok(Vec::new());
+    };
+    let ids: Result<Vec<Uuid>, _> = s.split(',').map(|p| p.trim().parse()).collect();
+    let ids =
+        ids.map_err(|_| AppError::Validation(format!("{what} is a comma-separated list of ids")))?;
+    if ids.len() > 200 {
+        return Err(AppError::Validation(format!("too many {what}")));
+    }
+    Ok(ids)
+}
+
+fn check_window(from: DateTime<Utc>, to: DateTime<Utc>) -> AppResult<()> {
+    if to <= from {
+        return Err(AppError::Validation("to must be after from".into()));
+    }
+    if to - from > Duration::days(MAX_WINDOW_DAYS) {
+        return Err(AppError::Validation(format!(
+            "the window is at most {MAX_WINDOW_DAYS} days"
+        )));
+    }
+    Ok(())
+}
+
+/// The colleagues an agenda is asked for: the named users and the members of the named teams,
+/// else the caller. Every named user must be an active colleague.
+async fn resolve_people(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    users: Option<&str>,
+    teams: Option<&str>,
+) -> AppResult<Vec<Person>> {
+    let mut ids = parse_ids("users", users)?;
+    let named = ids.len();
+    let team_ids = parse_ids("teams", teams)?;
+    if !team_ids.is_empty() {
+        ids.extend(
+            tradocraft_helpdesk::teams::team_member_ids(conn, user.company_id, &team_ids).await?,
+        );
+    }
+    if ids.is_empty() {
+        ids.push(user.user_id);
+    }
+    ids.sort();
+    ids.dedup();
+    if ids.len() > MAX_USERS {
+        return Err(AppError::Validation(format!(
+            "at most {MAX_USERS} people at a time"
+        )));
+    }
+    let found = people::load(conn, user.company_id, &ids).await?;
+    if named > 0 && team_ids.is_empty() && found.len() != ids.len() {
+        return Err(AppError::Validation(
+            "a user is not an active colleague".into(),
+        ));
+    }
+    Ok(found)
+}
+
+/// One occurrence of a meeting on one person's agenda.
+pub(crate) struct MeetingOcc {
+    pub row: EventRow,
+    pub user_id: Uuid,
+    pub response: AttendeeResponse,
+    /// The viewer organizes or attends the meeting.
+    pub involved: bool,
+    pub occ: Occurrence,
+    pub exc: Option<ExceptionRow>,
+}
+
+#[derive(FromRow)]
+struct MeetingRow {
+    #[sqlx(flatten)]
+    event: EventRow,
+    agenda_user: Uuid,
+    my_response: String,
+    involved: bool,
+}
+
+/// The confirmed meetings of `user_ids` with an occurrence in the window, expanded. Meetings the
+/// person declined are left out. `viewer` decides `involved`.
+pub(crate) async fn meeting_occurrences(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    viewer: Uuid,
+    user_ids: &[Uuid],
+    from: DateTime<Utc>,
+    to: DateTime<Utc>,
+    exclude_event: Option<Uuid>,
+) -> AppResult<(Vec<MeetingOcc>, bool)> {
+    let rows: Vec<MeetingRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT {}, a.user_id AS agenda_user, a.response AS my_response,
+                (e.organizer_id = $2 OR EXISTS (SELECT 1 FROM calendar.attendees v
+                                                WHERE v.event_id = e.id AND v.user_id = $2)) AS involved
+         FROM calendar.events e
+         JOIN core.users o ON o.id = e.organizer_id
+         JOIN calendar.attendees a ON a.event_id = e.id AND a.user_id = ANY($3)
+         WHERE e.company_id = $1 AND e.status = 'confirmed' AND a.response <> 'declined'
+           AND (e.starts_at < $5
+                OR (e.rrule IS NOT NULL AND EXISTS (
+                    SELECT 1 FROM calendar.exceptions x
+                    WHERE x.event_id = e.id AND NOT x.cancelled AND x.starts_at < $5)))
+           AND (e.ends_at >= $4 OR e.rrule IS NOT NULL)
+           AND ($6::uuid IS NULL OR e.id <> $6)
+         ORDER BY e.starts_at, e.id",
+        event_columns!()
+    )))
+    .bind(company_id)
+    .bind(viewer)
+    .bind(user_ids)
+    .bind(from)
+    .bind(to)
+    .bind(exclude_event)
+    .fetch_all(&mut *conn)
+    .await?;
+    let recurring: Vec<Uuid> = rows
+        .iter()
+        .filter(|r| r.event.rrule.is_some())
+        .map(|r| r.event.id)
+        .collect();
+    let excs = exceptions_of(conn, &recurring).await?;
+    let mut expanded: HashMap<Uuid, (Vec<Occurrence>, Vec<ExceptionRow>)> = HashMap::new();
+    let mut truncated = false;
+    let mut out = Vec::new();
+    for r in rows {
+        let id = r.event.id;
+        if let std::collections::hash_map::Entry::Vacant(e) = expanded.entry(id) {
+            let own: Vec<ExceptionRow> =
+                excs.iter().filter(|x| x.event_id == id).cloned().collect();
+            let plain: Vec<Exception> = own.iter().map(ExceptionRow::as_exception).collect();
+            let x = recur::expand(&r.event.timing(), &plain, from, to).unwrap_or_default();
+            truncated |= x.truncated;
+            e.insert((x.occurrences, own));
+        }
+        let (occs, own) = &expanded[&id];
+        for o in occs {
+            out.push(MeetingOcc {
+                row: r.event.clone(),
+                user_id: r.agenda_user,
+                response: AttendeeResponse::parse(&r.my_response)
+                    .unwrap_or(AttendeeResponse::NeedsAction),
+                involved: r.involved,
+                occ: o.clone(),
+                exc: o.exception.and_then(|i| own.get(i)).cloned(),
+            });
+        }
+        if out.len() > MAX_ITEMS {
+            truncated = true;
+            break;
+        }
+    }
+    Ok((out, truncated))
+}
+
+/// Gives a private meeting's busy block a key made of what the block shows (whose agenda, when),
+/// not of the meeting: the same meeting must not be recognisable across colleagues' agendas.
+fn hide_busy_keys(items: &mut [AgendaItem]) {
+    let mut seen: HashMap<String, usize> = HashMap::new();
+    for item in items.iter_mut().filter(|i| i.kind == AgendaKind::Busy) {
+        let base = format!(
+            "busy:{}:{}:{}",
+            item.user_id,
+            item.starts_at.timestamp(),
+            item.ends_at.timestamp()
+        );
+        let n = seen.entry(base.clone()).or_default();
+        item.key = format!("{base}:{n}");
+        *n += 1;
+    }
+}
+
+fn day_bounds(tz: Tz, from: DateTime<Utc>, to: DateTime<Utc>) -> (NaiveDate, NaiveDate) {
+    (
+        tz::to_local(tz, from).date(),
+        // `to` is exclusive; the last day is the one of the instant just before it.
+        tz::to_local(tz, to - Duration::nanoseconds(1)).date(),
+    )
+}
+
+fn dated_item(
+    tz: Tz,
+    key: String,
+    kind: AgendaKind,
+    user_id: Uuid,
+    title: String,
+    first: NaiveDate,
+    last: NaiveDate,
+) -> AgendaItem {
+    AgendaItem {
+        key,
+        kind,
+        user_id,
+        title,
+        starts_at: tz::local_midnight(tz, first),
+        ends_at: tz::local_midnight(tz, last + Duration::days(1)),
+        all_day: true,
+        start_date: Some(first),
+        end_date: Some(last),
+        location: None,
+        event_id: None,
+        recurrence_id: None,
+        response: None,
+        sub_kind: None,
+        link_kind: None,
+        link_id: None,
+        link_location: None,
+    }
+}
+
+fn meeting_item(user: &CurrentUser, m: &MeetingOcc) -> AgendaItem {
+    let row = &m.row;
+    let tz = row.tz();
+    let key = format!(
+        "meeting:{}:{}:{}",
+        row.id,
+        m.occ.recurrence_id.map(|r| r.timestamp()).unwrap_or(0),
+        m.user_id
+    );
+    let (start_date, end_date) = if row.all_day {
+        let first = tz::to_local(tz, m.occ.starts_at).date();
+        let last = (tz::to_local(tz, m.occ.ends_at) - Duration::seconds(1))
+            .date()
+            .max(first);
+        (Some(first), Some(last))
+    } else {
+        (None, None)
+    };
+    let hidden = !m.involved && row.visibility == MeetingVisibility::Private.as_str();
+    let exc = m.exc.as_ref();
+    let link = row.link().filter(|(k, _)| user.can(k.read_permission()));
+    AgendaItem {
+        key,
+        kind: if hidden {
+            AgendaKind::Busy
+        } else {
+            AgendaKind::Meeting
+        },
+        user_id: m.user_id,
+        title: if hidden {
+            "Busy".into()
+        } else {
+            exc.and_then(|x| x.title.clone())
+                .unwrap_or_else(|| row.title.clone())
+        },
+        starts_at: m.occ.starts_at,
+        ends_at: m.occ.ends_at,
+        all_day: row.all_day,
+        start_date,
+        end_date,
+        location: if hidden {
+            None
+        } else {
+            let l = exc
+                .and_then(|x| x.location.clone())
+                .unwrap_or_else(|| row.location.clone());
+            Some(l).filter(|l| !l.is_empty())
+        },
+        event_id: if hidden { None } else { Some(row.id) },
+        recurrence_id: if hidden { None } else { m.occ.recurrence_id },
+        response: if hidden { None } else { Some(m.response) },
+        sub_kind: None,
+        link_kind: if hidden {
+            None
+        } else {
+            link.map(|(k, _)| k.as_str().to_string())
+        },
+        link_id: if hidden { None } else { link.map(|(_, i)| i) },
+        link_location: if hidden {
+            None
+        } else {
+            link.map(|(k, i)| k.location(i))
+        },
+    }
+}
+
+#[utoipa::path(get, path = "/calendar/agenda", tag = "calendar", operation_id = "calendar_agenda",
+    params(AgendaQuery),
+    responses((status = 200, body = Agenda), (status = 403, body = ErrorBody),
+              (status = 422, body = ErrorBody)))]
+pub(crate) async fn agenda(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Query(q): Query<AgendaQuery>,
+) -> AppResult<Json<Agenda>> {
+    user.require(Permission::CalendarRead)?;
+    check_window(q.from, q.to)?;
+    let mut conn = state.db.acquire().await?;
+    let who = resolve_people(&mut conn, &user, q.users.as_deref(), q.teams.as_deref()).await?;
+    let ids: Vec<Uuid> = who.iter().map(|p| p.user_id).collect();
+    let viewer_tz = crate::events::caller_zone(&mut conn, &user).await?;
+    let (first_day, last_day) = day_bounds(viewer_tz, q.from, q.to);
+
+    let (meetings, mut truncated) = meeting_occurrences(
+        &mut conn,
+        user.company_id,
+        user.user_id,
+        &ids,
+        q.from,
+        q.to,
+        None,
+    )
+    .await?;
+    let mut items: Vec<AgendaItem> = meetings.iter().map(|m| meeting_item(&user, m)).collect();
+
+    if user.can(Permission::FieldRead) {
+        let jobs = tradocraft_fieldservice::agenda_jobs(
+            &mut conn,
+            user.company_id,
+            Some(&user),
+            &ids,
+            q.from,
+            q.to,
+        )
+        .await?;
+        truncated |= jobs.len() >= tradocraft_fieldservice::AGENDA_JOBS_LIMIT;
+        for j in jobs {
+            items.push(AgendaItem {
+                key: format!("field_job:{}:{}", j.id, j.technician_id),
+                kind: AgendaKind::FieldJob,
+                user_id: j.technician_id,
+                title: format!("{} {}", j.number, j.title),
+                starts_at: j.scheduled_start,
+                ends_at: j.scheduled_end.max(j.scheduled_start),
+                all_day: false,
+                start_date: None,
+                end_date: None,
+                location: Some(j.city).filter(|c| !c.is_empty()),
+                event_id: None,
+                recurrence_id: None,
+                response: None,
+                sub_kind: Some(j.status),
+                link_kind: Some("field_job".into()),
+                link_id: Some(j.id),
+                link_location: Some(format!("/jobs/{}", j.id)),
+            });
+        }
+    }
+    let activities = tradocraft_chatter::open_activities(
+        &mut conn,
+        user.company_id,
+        &ids,
+        Some(first_day),
+        last_day,
+    )
+    .await?;
+    truncated |= activities.len() >= tradocraft_chatter::OPEN_ACTIVITIES_LIMIT;
+    for a in activities {
+        let Some(kind) =
+            RecordKind::parse(&a.record_kind).filter(|k| user.can(k.read_permission()))
+        else {
+            continue;
+        };
+        let link = MeetingRecordKind::parse(kind.as_str());
+        let mut item = dated_item(
+            viewer_tz,
+            format!("activity:{}", a.id),
+            AgendaKind::Activity,
+            a.assignee_id,
+            a.summary,
+            a.due_date,
+            a.due_date,
+        );
+        item.sub_kind = Some(a.kind);
+        item.link_kind = Some(kind.as_str().to_string());
+        item.link_id = Some(a.record_id);
+        item.link_location = link.map(|l| l.location(a.record_id));
+        items.push(item);
+    }
+    if user.can(Permission::PlanningRead) {
+        // An absence covers the colleague's own days, in their zone, as free/busy reads it; the
+        // dates are a day wider than the viewer's so that zones ahead or behind are found.
+        let absences = tradocraft_planning::agenda_absences(
+            &mut conn,
+            user.company_id,
+            &ids,
+            first_day - Duration::days(1),
+            last_day + Duration::days(1),
+        )
+        .await?;
+        truncated |= absences.len() >= tradocraft_planning::AGENDA_ABSENCES_LIMIT;
+        for a in absences {
+            let zone = who
+                .iter()
+                .find(|p| p.user_id == a.user_id)
+                .map_or(viewer_tz, Person::tz);
+            let mut item = dated_item(
+                zone,
+                format!("absence:{}", a.id),
+                AgendaKind::Absence,
+                a.user_id,
+                "Absence".into(),
+                a.from_date,
+                a.to_date,
+            );
+            if item.starts_at >= q.to || item.ends_at <= q.from {
+                continue;
+            }
+            item.sub_kind = Some(a.kind);
+            items.push(item);
+        }
+    }
+    hide_busy_keys(&mut items);
+    items.sort_by(|a, b| (a.starts_at, &a.key).cmp(&(b.starts_at, &b.key)));
+    if items.len() > MAX_ITEMS {
+        items.truncate(MAX_ITEMS);
+        truncated = true;
+    }
+    Ok(Json(Agenda {
+        from: q.from,
+        to: q.to,
+        users: who
+            .iter()
+            .map(|p| AgendaUser {
+                user_id: p.user_id,
+                display_name: p.display_name.clone(),
+                time_zone: p.tz().name().to_string(),
+            })
+            .collect(),
+        items,
+        truncated,
+    }))
+}
+
+type Block = (DateTime<Utc>, DateTime<Utc>);
+
+/// Sorts blocks and joins the ones that overlap or touch.
+pub(crate) fn merge_blocks(mut blocks: Vec<Block>) -> Vec<Block> {
+    blocks.retain(|(s, e)| e > s);
+    blocks.sort();
+    let mut out: Vec<Block> = Vec::new();
+    for (s, e) in blocks {
+        match out.last_mut() {
+            Some(last) if s <= last.1 => last.1 = last.1.max(e),
+            _ => out.push((s, e)),
+        }
+    }
+    out
+}
+
+#[utoipa::path(get, path = "/calendar/free-busy", tag = "calendar", operation_id = "calendar_free_busy",
+    params(FreeBusyQuery),
+    responses((status = 200, body = FreeBusy), (status = 403, body = ErrorBody),
+              (status = 422, body = ErrorBody)))]
+pub(crate) async fn free_busy(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Query(q): Query<FreeBusyQuery>,
+) -> AppResult<Json<FreeBusy>> {
+    user.require(Permission::CalendarRead)?;
+    check_window(q.from, q.to)?;
+    let mut conn = state.db.acquire().await?;
+    let who = resolve_people(&mut conn, &user, q.users.as_deref(), q.teams.as_deref()).await?;
+    let ids: Vec<Uuid> = who.iter().map(|p| p.user_id).collect();
+    let (meetings, cut) = meeting_occurrences(
+        &mut conn,
+        user.company_id,
+        user.user_id,
+        &ids,
+        q.from,
+        q.to,
+        q.exclude_event,
+    )
+    .await?;
+    // Only that someone is busy is told, never why: field jobs and absences count for everybody.
+    let jobs =
+        tradocraft_fieldservice::agenda_jobs(&mut conn, user.company_id, None, &ids, q.from, q.to)
+            .await?;
+    // A gap in an incomplete answer would read as free time: ask for less instead.
+    if cut || jobs.len() >= tradocraft_fieldservice::AGENDA_JOBS_LIMIT {
+        return Err(AppError::Validation(
+            "too much is planned in this window to answer completely: ask for fewer people or a shorter period".into(),
+        ));
+    }
+    let mut blocks: HashMap<Uuid, Vec<Block>> = HashMap::new();
+    for m in &meetings {
+        blocks
+            .entry(m.user_id)
+            .or_default()
+            .push((m.occ.starts_at, m.occ.ends_at));
+    }
+    for j in jobs {
+        blocks
+            .entry(j.technician_id)
+            .or_default()
+            .push((j.scheduled_start, j.scheduled_end));
+    }
+    let (first, last) = day_bounds(
+        chrono_tz::UTC,
+        q.from - Duration::days(1),
+        q.to + Duration::days(1),
+    );
+    let absences =
+        tradocraft_planning::agenda_absences(&mut conn, user.company_id, &ids, first, last).await?;
+    if absences.len() >= tradocraft_planning::AGENDA_ABSENCES_LIMIT {
+        return Err(AppError::Validation(
+            "too much is planned in this window to answer completely: ask for fewer people or a shorter period".into(),
+        ));
+    }
+    for a in absences {
+        if let Some(p) = who.iter().find(|p| p.user_id == a.user_id) {
+            let z = p.tz();
+            blocks.entry(a.user_id).or_default().push((
+                tz::local_midnight(z, a.from_date),
+                tz::local_midnight(z, a.to_date + Duration::days(1)),
+            ));
+        }
+    }
+    let users = who
+        .iter()
+        .map(|p| FreeBusyUser {
+            user_id: p.user_id,
+            display_name: p.display_name.clone(),
+            busy: merge_blocks(blocks.remove(&p.user_id).unwrap_or_default())
+                .into_iter()
+                .filter(|(s, e)| *s < q.to && *e > q.from)
+                .map(|(s, e)| BusyBlock {
+                    starts_at: s,
+                    ends_at: e,
+                })
+                .collect(),
+        })
+        .collect();
+    Ok(Json(FreeBusy {
+        from: q.from,
+        to: q.to,
+        users,
+    }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn t(s: &str) -> DateTime<Utc> {
+        DateTime::parse_from_rfc3339(s).unwrap().with_timezone(&Utc)
+    }
+
+    #[test]
+    fn overlapping_and_touching_blocks_become_one() {
+        let merged = merge_blocks(vec![
+            (t("2027-04-06T10:00:00Z"), t("2027-04-06T11:00:00Z")),
+            (t("2027-04-06T08:00:00Z"), t("2027-04-06T09:00:00Z")),
+            (t("2027-04-06T09:00:00Z"), t("2027-04-06T10:30:00Z")),
+            (t("2027-04-06T13:00:00Z"), t("2027-04-06T13:00:00Z")),
+            (t("2027-04-06T14:00:00Z"), t("2027-04-06T15:00:00Z")),
+        ]);
+        assert_eq!(
+            merged,
+            vec![
+                (t("2027-04-06T08:00:00Z"), t("2027-04-06T11:00:00Z")),
+                (t("2027-04-06T14:00:00Z"), t("2027-04-06T15:00:00Z")),
+            ]
+        );
+    }
+
+    #[test]
+    fn id_lists_are_parsed_and_bad_ones_refused() {
+        let a = Uuid::from_u128(1);
+        let b = Uuid::from_u128(2);
+        assert_eq!(
+            parse_ids("users", Some(&format!("{a}, {b}"))).unwrap(),
+            vec![a, b]
+        );
+        assert!(parse_ids("users", Some("")).unwrap().is_empty());
+        assert!(parse_ids("users", Some("x,y")).is_err());
+    }
+
+    #[test]
+    fn the_window_is_ordered_and_bounded() {
+        assert!(check_window(t("2027-04-06T00:00:00Z"), t("2027-04-06T00:00:00Z")).is_err());
+        assert!(check_window(t("2027-04-06T00:00:00Z"), t("2027-12-06T00:00:00Z")).is_err());
+        assert!(check_window(t("2027-04-06T00:00:00Z"), t("2027-05-17T00:00:00Z")).is_ok());
+    }
+}

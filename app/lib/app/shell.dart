@@ -191,6 +191,7 @@ final _allDestinations = [
   ),
   _Dest('/reports', (l) => l.crTitle, AppIcons.tableChart, 'reports.read'),
   _Dest('/todo', (l) => l.todoTitle, AppIcons.checklist, 'todo.use'),
+  _Dest('/calendar', (l) => l.calTitle, AppIcons.event, 'calendar.read'),
   _Dest(
     '/admin',
     (l) => l.adminTitle,

@@ -14,6 +14,7 @@ import '../../../shared/app_icons.dart';
 import '../../../shared/attachments.dart';
 import '../../../shared/photos.dart' show newClientId;
 import '../../../features/helpdesk/ticket_screen.dart' show usersProvider;
+import '../../../features/calendar/meeting_dialog.dart';
 import 'chatter_repository.dart';
 
 final _when = DateFormat('dd/MM/yyyy HH:mm');
@@ -26,6 +27,8 @@ class ChatterPanel extends ConsumerStatefulWidget {
     required this.recordId,
     this.refresh,
     this.pickFiles,
+    this.recordLabel,
+    this.customerId,
   });
 
   final ChatterKind kind;
@@ -37,6 +40,13 @@ class ChatterPanel extends ConsumerStatefulWidget {
 
   /// Chooses the files to attach; the platform dialog by default, replaced in tests.
   final AttachmentPicker? pickFiles;
+
+  /// How the record is named in a meeting planned from here ("Plan meeting").
+  final String? recordLabel;
+
+  /// The customer whose contacts can be invited to that meeting (a customer's own id is used
+  /// when the record is a customer).
+  final String? customerId;
 
   @override
   ConsumerState<ChatterPanel> createState() => _ChatterPanelState();
@@ -253,6 +263,26 @@ class _ChatterPanelState extends ConsumerState<ChatterPanel> {
     );
   }
 
+  Future<void> _planMeeting() async {
+    final kind = switch (widget.kind) {
+      ChatterKind.customer => MeetingRecordKind.customer,
+      ChatterKind.opportunity => MeetingRecordKind.opportunity,
+      ChatterKind.quotation => MeetingRecordKind.quotation,
+      ChatterKind.order => MeetingRecordKind.order,
+    };
+    final saved = await showMeetingDialog(
+      context,
+      link: MeetingLink(
+        kind: kind,
+        id: widget.recordId,
+        label: widget.recordLabel ?? '',
+        customerId: widget.customerId,
+      ),
+    );
+    // The thread now says the meeting was scheduled.
+    if (saved != null && mounted) _reload();
+  }
+
   Future<void> _schedule() async {
     final input = await showDialog<ActivityInput>(
       context: context,
@@ -409,7 +439,10 @@ class _ChatterPanelState extends ConsumerState<ChatterPanel> {
   Widget _activitiesSection(BuildContext context, bool canWrite) {
     final l = context.l10n;
     final theme = Theme.of(context);
-    if (_activities.isEmpty && !canWrite) return const SizedBox.shrink();
+    final canPlanMeeting = can(ref, 'calendar.write');
+    if (_activities.isEmpty && !canWrite && !canPlanMeeting) {
+      return const SizedBox.shrink();
+    }
     final me = ref.watch(meProvider).value?.userId;
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.md),
@@ -420,6 +453,13 @@ class _ChatterPanelState extends ConsumerState<ChatterPanel> {
             children: [
               Text(l.chatterActivities, style: theme.textTheme.titleSmall),
               const Spacer(),
+              if (canPlanMeeting)
+                TextButton.icon(
+                  key: const ValueKey('chatter-plan-meeting'),
+                  onPressed: _planMeeting,
+                  icon: const Icon(AppIcons.event, size: 18),
+                  label: Text(l.calPlanMeeting),
+                ),
               if (canWrite)
                 TextButton.icon(
                   key: const ValueKey('chatter-schedule'),
@@ -603,7 +643,13 @@ List<String> _changeLines(AppLocalizations l, ThreadItem item, String who) {
   for (final c in changes) {
     if (c is! Map) continue;
     final field = '${c['field']}';
-    if (field == 'activity_done') {
+    if (field == 'meeting_scheduled') {
+      lines.add(l.chatterMeetingScheduled(who, '${c['to']}'));
+    } else if (field == 'meeting_rescheduled') {
+      lines.add(l.chatterMeetingRescheduled(who, '${c['to']}'));
+    } else if (field == 'meeting_cancelled') {
+      lines.add(l.chatterMeetingCancelled(who, '${c['from']}'));
+    } else if (field == 'activity_done') {
       lines.add(
         l.chatterActivityDone(
           who,

@@ -300,6 +300,11 @@ pub enum Permission {
     /// Use the to-do list: create, change, complete and delete one's own items and the ones handed
     /// over to oneself (ADR 0061). Not a `.read` permission, so the read-only viewer role has none.
     TodoUse,
+    /// See the shared calendar: colleagues' agendas (private meetings only as busy blocks), the
+    /// meetings one is invited to and free/busy (ADR 0124).
+    CalendarRead,
+    /// Create, change and cancel meetings one organizes, and answer invitations (ADR 0124).
+    CalendarWrite,
     /// Use the data import screen: upload files, map their columns, run and read import jobs
     /// (ADR 0067). Running an import also needs the write permission of the entity.
     ImportsAdmin,
@@ -309,7 +314,7 @@ pub enum Permission {
 }
 
 impl Permission {
-    pub const ALL: [Permission; 82] = [
+    pub const ALL: [Permission; 84] = [
         Permission::CustomersRead,
         Permission::CustomersWrite,
         Permission::MailMergeSend,
@@ -390,6 +395,8 @@ impl Permission {
         Permission::IdentityAdmin,
         Permission::AuditView,
         Permission::TodoUse,
+        Permission::CalendarRead,
+        Permission::CalendarWrite,
         Permission::ImportsAdmin,
         Permission::CustomFieldsAdmin,
     ];
@@ -476,6 +483,8 @@ impl Permission {
             Permission::IdentityAdmin => "identity.admin",
             Permission::AuditView => "audit.view",
             Permission::TodoUse => "todo.use",
+            Permission::CalendarRead => "calendar.read",
+            Permission::CalendarWrite => "calendar.write",
             Permission::ImportsAdmin => "imports.admin",
             Permission::CustomFieldsAdmin => "custom_fields.admin",
         }
@@ -519,6 +528,15 @@ pub fn role_grants(role: &str, p: Permission) -> bool {
         return ROLES
             .iter()
             .any(|r| *r == role && !matches!(role, "viewer" | "integration" | "deployer"));
+    }
+    // Everyone who works in the company has a calendar; the read-only viewer may look (ADR 0124).
+    // The service accounts for machines have none.
+    if matches!(p, CalendarRead | CalendarWrite) {
+        return ROLES.iter().any(|r| {
+            *r == role
+                && !matches!(role, "integration" | "deployer")
+                && (p == CalendarRead || role != "viewer")
+        });
     }
     match role {
         "admin" => true,
@@ -1837,6 +1855,22 @@ mod tests {
         }
         assert_eq!(Permission::TodoUse.as_str(), "todo.use");
         assert!(!role_grants("nobody", Permission::TodoUse));
+    }
+
+    #[test]
+    fn everyone_but_the_machine_accounts_has_a_calendar_and_the_viewer_only_reads_it() {
+        for r in ROLES {
+            let machine = matches!(r, "integration" | "deployer");
+            assert_eq!(role_grants(r, Permission::CalendarRead), !machine, "{r}");
+            assert_eq!(
+                role_grants(r, Permission::CalendarWrite),
+                !machine && r != "viewer",
+                "{r}"
+            );
+        }
+        assert_eq!(Permission::CalendarRead.as_str(), "calendar.read");
+        assert_eq!(Permission::CalendarWrite.as_str(), "calendar.write");
+        assert!(!role_grants("nobody", Permission::CalendarRead));
     }
 
     #[test]

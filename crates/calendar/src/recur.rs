@@ -1,0 +1,582 @@
+//! Repeating events: expansion of an RRULE inside a window, in the event's own time zone, and the
+//! merge of one-off exceptions. Pure functions: nothing here reads the database or the clock.
+//!
+//! The rule is stored as RRULE text without DTSTART (`FREQ=WEEKLY;BYDAY=MO,WE`). The start comes
+//! from the event and the rule is expanded in the event's zone, so "every Monday at 09:00" stays
+//! at 09:00 local time when the clocks change. The length of an occurrence is the local
+//! wall-clock length of the event (a one-day all-day event stays one local day long).
+
+use std::str::FromStr;
+
+use chrono::{DateTime, Datelike, Duration, NaiveDateTime, Utc};
+use chrono_tz::Tz;
+use rrule::{RRule, RRuleSet, Unvalidated};
+
+use crate::tz::{local_to_utc, to_local};
+
+/// The most occurrences one expansion returns. A longer answer is cut and flagged.
+pub const MAX_OCCURRENCES: u16 = 1000;
+
+/// How many batches of [`MAX_OCCURRENCES`] starts one expansion reads before it gives up.
+const MAX_BATCHES: usize = 20;
+
+/// The part of an event that decides when it happens.
+#[derive(Debug, Clone)]
+pub struct Timing {
+    pub starts_at: DateTime<Utc>,
+    pub ends_at: DateTime<Utc>,
+    pub tz: Tz,
+    pub rrule: Option<String>,
+}
+
+/// One occurrence of an event. A one-off event has exactly one, without a `recurrence_id`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Occurrence {
+    /// The original start of this occurrence in a series: what exceptions are keyed on.
+    pub recurrence_id: Option<DateTime<Utc>>,
+    pub starts_at: DateTime<Utc>,
+    pub ends_at: DateTime<Utc>,
+    /// Index into the exceptions that were passed in, when one changes this occurrence.
+    pub exception: Option<usize>,
+}
+
+/// A difference of one occurrence from the series, as stored.
+#[derive(Debug, Clone)]
+pub struct Exception {
+    pub recurrence_id: DateTime<Utc>,
+    pub cancelled: bool,
+    /// The moved occurrence, when it was moved.
+    pub moved: Option<(DateTime<Utc>, DateTime<Utc>)>,
+}
+
+#[derive(Debug, Default)]
+pub struct Expansion {
+    pub occurrences: Vec<Occurrence>,
+    /// More occurrences exist in the window than were returned.
+    pub truncated: bool,
+}
+
+/// Normalises a rule typed or sent by a client: trims, drops a leading `RRULE:`, and refuses
+/// anything that is not one plain rule line (a `DTSTART`, `EXDATE`, several lines).
+pub fn clean_rule(text: &str) -> Result<String, String> {
+    let t = text.trim();
+    let t = t
+        .strip_prefix("RRULE:")
+        .or_else(|| t.strip_prefix("rrule:"))
+        .unwrap_or(t)
+        .trim();
+    if t.is_empty() || t.chars().count() > 500 {
+        return Err("the recurrence rule must be 1 to 500 characters".into());
+    }
+    if t.contains(['\n', '\r', ':']) || t.to_ascii_uppercase().contains("DTSTART") {
+        return Err(
+            "the recurrence rule is only the RRULE value, e.g. FREQ=WEEKLY;BYDAY=MO".into(),
+        );
+    }
+    Ok(t.to_string())
+}
+
+fn set_for(timing: &Timing, rule: &str) -> Result<RRuleSet, String> {
+    let tz = rrule::Tz::from(timing.tz);
+    let start = timing.starts_at.with_timezone(&tz);
+    let parsed = RRule::<Unvalidated>::from_str(rule).map_err(|e| e.to_string())?;
+    let valid = parsed.validate(start).map_err(|e| e.to_string())?;
+    Ok(RRuleSet::new(start).rrule(valid))
+}
+
+/// Refuses a rule the expansion would not accept (syntax, or inconsistent with the start). A
+/// weekly rule with days must repeat on the weekday the first meeting falls on in the meeting's
+/// zone: otherwise the first meeting would silently not take place (a client that picks the days
+/// in another zone than the meeting's can end up a day off).
+pub fn validate(timing: &Timing) -> Result<(), String> {
+    let Some(rule) = &timing.rrule else {
+        return Ok(());
+    };
+    set_for(timing, rule)?;
+    let parts: Vec<(String, String)> = rule
+        .split(';')
+        .filter_map(|p| p.split_once('='))
+        .map(|(k, v)| (k.trim().to_ascii_uppercase(), v.trim().to_ascii_uppercase()))
+        .collect();
+    let get = |k: &str| {
+        parts
+            .iter()
+            .find(|(key, _)| key == k)
+            .map(|(_, v)| v.as_str())
+    };
+    if get("FREQ") == Some("WEEKLY")
+        && let Some(days) = get("BYDAY")
+    {
+        let first = timing.starts_at.with_timezone(&timing.tz).weekday();
+        let code = &format!("{first:?}")[..2].to_ascii_uppercase();
+        let listed = days.split(',').any(|d| d.trim().ends_with(code.as_str()));
+        if !listed {
+            return Err(format!(
+                "the first meeting is on a {first} in {zone}, but the rule repeats on {days}: \
+                 include that day or move the start",
+                zone = timing.tz.name(),
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn local_len(timing: &Timing) -> Duration {
+    to_local(timing.tz, timing.ends_at) - to_local(timing.tz, timing.starts_at)
+}
+
+fn end_of(tz: Tz, start: DateTime<Utc>, len: Duration) -> DateTime<Utc> {
+    let local: NaiveDateTime = to_local(tz, start) + len;
+    local_to_utc(tz, local)
+}
+
+/// The end of the occurrence of the series that starts at `start` (before any exception moves it).
+pub fn end_of_occurrence(timing: &Timing, start: DateTime<Utc>) -> DateTime<Utc> {
+    end_of(timing.tz, start, local_len(timing))
+}
+
+/// The occurrences that overlap `from..to`, with the exceptions applied: cancelled occurrences are
+/// left out, moved ones carry their new times (and are found when the new time is in the window
+/// even if the original is not). At most [`MAX_OCCURRENCES`].
+pub fn expand(
+    timing: &Timing,
+    exceptions: &[Exception],
+    from: DateTime<Utc>,
+    to: DateTime<Utc>,
+) -> Result<Expansion, String> {
+    let Some(rule) = &timing.rrule else {
+        let overlaps = timing.starts_at < to
+            && timing.ends_at.max(timing.starts_at + Duration::seconds(1)) > from;
+        return Ok(Expansion {
+            occurrences: if overlaps {
+                vec![Occurrence {
+                    recurrence_id: None,
+                    starts_at: timing.starts_at,
+                    ends_at: timing.ends_at,
+                    exception: None,
+                }]
+            } else {
+                Vec::new()
+            },
+            truncated: false,
+        });
+    };
+    let len = local_len(timing);
+    // An occurrence that started before `from` can still be running: look back one length plus
+    // a day (the length is a wall-clock length, which can differ by an hour from elapsed time).
+    let back = len + Duration::days(1);
+    let tz = rrule::Tz::from(timing.tz);
+    let base = set_for(timing, rule)?.before(to.with_timezone(&tz));
+    // Starts are read in batches from `from - back` on, and only those that overlap the window
+    // count towards the cap: a minutely rule has more starts in the look-back than the cap.
+    let mut starts: Vec<DateTime<Utc>> = Vec::new();
+    let mut truncated = false;
+    let mut cursor = from - back;
+    let mut overlapping = 0usize;
+    for batch in 0.. {
+        if batch == MAX_BATCHES {
+            truncated = true;
+            break;
+        }
+        let found = base
+            .clone()
+            .after(cursor.with_timezone(&tz))
+            .all(MAX_OCCURRENCES);
+        for d in &found.dates {
+            let start = d.with_timezone(&Utc);
+            if end_of(timing.tz, start, len).max(start + Duration::seconds(1)) > from {
+                overlapping += 1;
+            }
+            starts.push(start);
+        }
+        if overlapping > usize::from(MAX_OCCURRENCES) {
+            truncated = true;
+            break;
+        }
+        match found.dates.last() {
+            Some(last) if found.limited => cursor = last.with_timezone(&Utc) + Duration::seconds(1),
+            _ => break,
+        }
+    }
+    let by_id = |id: DateTime<Utc>| exceptions.iter().position(|e| e.recurrence_id == id);
+    let mut out: Vec<Occurrence> = Vec::new();
+    let mut seen: Vec<usize> = Vec::new();
+    for start in starts {
+        let (mut s, mut e, mut exc) = (start, end_of(timing.tz, start, len), None);
+        if let Some(i) = by_id(start) {
+            seen.push(i);
+            let x = &exceptions[i];
+            if x.cancelled {
+                continue;
+            }
+            if let Some((ms, me)) = x.moved {
+                (s, e) = (ms, me);
+            }
+            exc = Some(i);
+        }
+        if s < to && e.max(s + Duration::seconds(1)) > from {
+            out.push(Occurrence {
+                recurrence_id: Some(start),
+                starts_at: s,
+                ends_at: e,
+                exception: exc,
+            });
+        }
+    }
+    // Occurrences moved into the window from an original start outside of it.
+    for (i, x) in exceptions.iter().enumerate() {
+        if x.cancelled || seen.contains(&i) {
+            continue;
+        }
+        if let Some((s, e)) = x.moved
+            && s < to
+            && e.max(s + Duration::seconds(1)) > from
+            && is_occurrence(timing, x.recurrence_id)
+        {
+            out.push(Occurrence {
+                recurrence_id: Some(x.recurrence_id),
+                starts_at: s,
+                ends_at: e,
+                exception: Some(i),
+            });
+        }
+    }
+    out.sort_by_key(|o| (o.starts_at, o.recurrence_id));
+    if out.len() > usize::from(MAX_OCCURRENCES) {
+        out.truncate(usize::from(MAX_OCCURRENCES));
+        truncated = true;
+    }
+    Ok(Expansion {
+        occurrences: out,
+        truncated,
+    })
+}
+
+/// Whether `start` is one of the series' own occurrence starts (the rule's, before exceptions).
+pub fn is_occurrence(timing: &Timing, start: DateTime<Utc>) -> bool {
+    let Some(rule) = &timing.rrule else {
+        return false;
+    };
+    let tz = rrule::Tz::from(timing.tz);
+    let Ok(set) = set_for(timing, rule) else {
+        return false;
+    };
+    let one = Duration::seconds(1);
+    set.after((start - one).with_timezone(&tz))
+        .before((start + one).with_timezone(&tz))
+        .all(2)
+        .dates
+        .iter()
+        .any(|d| d.with_timezone(&Utc) == start)
+}
+
+/// How many occurrences the rule has strictly before `before` (for splitting a series with a
+/// COUNT). Capped, a rule with more than the cap before the split is not supported.
+pub fn count_before(timing: &Timing, before: DateTime<Utc>) -> Result<usize, String> {
+    let Some(rule) = &timing.rrule else {
+        return Ok(0);
+    };
+    let tz = rrule::Tz::from(timing.tz);
+    let found = set_for(timing, rule)?
+        .before((before - Duration::seconds(1)).with_timezone(&tz))
+        .all(MAX_OCCURRENCES);
+    if found.limited {
+        return Err("the series has too many earlier occurrences to split".into());
+    }
+    Ok(found.dates.len())
+}
+
+/// The rule with its end replaced: `UNTIL` set to the instant, `COUNT` removed. Used to end the
+/// earlier part of a split series just before the split.
+pub fn ended_before(rule: &str, split: DateTime<Utc>) -> String {
+    let until = (split - Duration::seconds(1)).format("%Y%m%dT%H%M%SZ");
+    let mut parts: Vec<String> = rule
+        .split(';')
+        .filter(|p| {
+            let k = p.split('=').next().unwrap_or("").to_ascii_uppercase();
+            k != "UNTIL" && k != "COUNT"
+        })
+        .map(str::to_string)
+        .collect();
+    parts.push(format!("UNTIL={until}"));
+    parts.join(";")
+}
+
+/// The rule for the later part of a split series: the same rule, with `COUNT` reduced by the
+/// occurrences that stay in the earlier part. `None` when nothing is left of a counted rule.
+pub fn rest_after(rule: &str, done: usize) -> Option<String> {
+    let mut parts: Vec<String> = Vec::new();
+    for p in rule.split(';') {
+        let mut kv = p.splitn(2, '=');
+        let (k, v) = (kv.next().unwrap_or(""), kv.next().unwrap_or(""));
+        if k.eq_ignore_ascii_case("COUNT") {
+            let n: usize = v.parse().ok()?;
+            if n <= done {
+                return None;
+            }
+            parts.push(format!("COUNT={}", n - done));
+        } else {
+            parts.push(p.to_string());
+        }
+    }
+    Some(parts.join(";"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn utc(s: &str) -> DateTime<Utc> {
+        DateTime::parse_from_rfc3339(s).unwrap().with_timezone(&Utc)
+    }
+
+    /// 09:00-10:00 in Brussels on Monday 2027-03-22, weekly.
+    fn weekly() -> Timing {
+        Timing {
+            starts_at: utc("2027-03-22T08:00:00Z"),
+            ends_at: utc("2027-03-22T09:00:00Z"),
+            tz: chrono_tz::Europe::Brussels,
+            rrule: Some("FREQ=WEEKLY;BYDAY=MO".into()),
+        }
+    }
+
+    #[test]
+    fn a_minutely_series_still_has_its_occurrences_in_a_window_after_a_long_look_back() {
+        let t = Timing {
+            starts_at: utc("2027-03-01T08:00:00Z"),
+            ends_at: utc("2027-03-01T08:05:00Z"),
+            tz: chrono_tz::Europe::Brussels,
+            rrule: Some("FREQ=MINUTELY;INTERVAL=1".into()),
+        };
+        let x = expand(
+            &t,
+            &[],
+            utc("2027-03-10T12:00:00Z"),
+            utc("2027-03-10T12:30:00Z"),
+        )
+        .unwrap();
+        // Starts from 11:56 on still overlap 12:00 (five minutes long), up to 12:29.
+        assert_eq!(x.occurrences.len(), 34);
+        assert_eq!(x.occurrences[0].starts_at, utc("2027-03-10T11:56:00Z"));
+        assert!(!x.truncated);
+        let wide = expand(
+            &t,
+            &[],
+            utc("2027-03-10T00:00:00Z"),
+            utc("2027-03-12T00:00:00Z"),
+        )
+        .unwrap();
+        assert_eq!(wide.occurrences.len(), usize::from(MAX_OCCURRENCES));
+        assert!(wide.truncated);
+    }
+
+    #[test]
+    fn a_weekly_rule_must_repeat_on_the_weekday_of_its_start_in_the_meeting_zone() {
+        // Monday 2027-03-01 20:00 in Los Angeles is Tuesday 05:00 in Brussels.
+        let mut t = Timing {
+            starts_at: utc("2027-03-02T04:00:00Z"),
+            ends_at: utc("2027-03-02T05:00:00Z"),
+            tz: chrono_tz::Europe::Brussels,
+            rrule: Some("FREQ=WEEKLY;BYDAY=MO".into()),
+        };
+        let err = validate(&t).unwrap_err();
+        assert!(
+            err.contains("Tue") && err.contains("Europe/Brussels"),
+            "{err}"
+        );
+        t.rrule = Some("FREQ=WEEKLY;BYDAY=MO,TU".into());
+        assert!(validate(&t).is_ok());
+        t.rrule = Some("FREQ=WEEKLY;COUNT=3".into());
+        assert!(validate(&t).is_ok());
+        t.tz = chrono_tz::America::Los_Angeles;
+        t.rrule = Some("FREQ=WEEKLY;BYDAY=MO".into());
+        assert!(validate(&t).is_ok());
+    }
+
+    #[test]
+    fn a_weekly_meeting_keeps_its_local_time_across_the_change_to_summer_time() {
+        let x = expand(
+            &weekly(),
+            &[],
+            utc("2027-03-22T00:00:00Z"),
+            utc("2027-04-06T00:00:00Z"),
+        )
+        .unwrap();
+        let starts: Vec<String> = x
+            .occurrences
+            .iter()
+            .map(|o| o.starts_at.to_rfc3339())
+            .collect();
+        // 09:00 local is 08:00Z before the change on 28 March and 07:00Z after it.
+        assert_eq!(
+            starts,
+            [
+                "2027-03-22T08:00:00+00:00",
+                "2027-03-29T07:00:00+00:00",
+                "2027-04-05T07:00:00+00:00"
+            ]
+        );
+        assert!(x
+            .occurrences
+            .iter()
+            .all(|o| o.ends_at - o.starts_at == Duration::hours(1)));
+        assert!(!x.truncated);
+    }
+
+    #[test]
+    fn a_cancelled_occurrence_is_skipped_and_a_moved_one_is_found_where_it_went() {
+        let t = weekly();
+        let ex = [
+            Exception {
+                recurrence_id: utc("2027-03-29T07:00:00Z"),
+                cancelled: true,
+                moved: None,
+            },
+            Exception {
+                recurrence_id: utc("2027-04-05T07:00:00Z"),
+                cancelled: false,
+                moved: Some((utc("2027-04-07T12:00:00Z"), utc("2027-04-07T13:00:00Z"))),
+            },
+        ];
+        let x = expand(
+            &t,
+            &ex,
+            utc("2027-03-22T00:00:00Z"),
+            utc("2027-04-04T00:00:00Z"),
+        )
+        .unwrap();
+        assert_eq!(x.occurrences.len(), 1, "{:?}", x.occurrences);
+        // The window of the moved occurrence does not contain its original start.
+        let x = expand(
+            &t,
+            &ex,
+            utc("2027-04-07T00:00:00Z"),
+            utc("2027-04-08T00:00:00Z"),
+        )
+        .unwrap();
+        assert_eq!(x.occurrences.len(), 1);
+        assert_eq!(x.occurrences[0].starts_at, utc("2027-04-07T12:00:00Z"));
+        assert_eq!(
+            x.occurrences[0].recurrence_id,
+            Some(utc("2027-04-05T07:00:00Z"))
+        );
+        assert_eq!(x.occurrences[0].exception, Some(1));
+    }
+
+    #[test]
+    fn count_and_until_end_the_series_and_a_long_series_is_cut() {
+        let mut t = weekly();
+        t.rrule = Some("FREQ=WEEKLY;COUNT=3".into());
+        let x = expand(
+            &t,
+            &[],
+            utc("2027-01-01T00:00:00Z"),
+            utc("2028-01-01T00:00:00Z"),
+        )
+        .unwrap();
+        assert_eq!(x.occurrences.len(), 3);
+        t.rrule = Some("FREQ=DAILY".into());
+        let x = expand(
+            &t,
+            &[],
+            utc("2027-03-22T00:00:00Z"),
+            utc("2035-01-01T00:00:00Z"),
+        )
+        .unwrap();
+        assert!(x.truncated);
+        assert_eq!(x.occurrences.len(), usize::from(MAX_OCCURRENCES));
+    }
+
+    #[test]
+    fn an_occurrence_that_started_before_the_window_but_still_runs_is_included() {
+        let mut t = weekly();
+        t.ends_at = utc("2027-03-22T12:00:00Z");
+        let x = expand(
+            &t,
+            &[],
+            utc("2027-03-29T09:30:00Z"),
+            utc("2027-03-29T10:00:00Z"),
+        )
+        .unwrap();
+        assert_eq!(x.occurrences.len(), 1);
+    }
+
+    #[test]
+    fn an_all_day_series_stays_a_local_day_long_over_the_clock_change() {
+        // 2027-03-27 00:00 to 2027-03-28 00:00 Brussels (23h later in March is the 28th: 24h);
+        // the occurrence of the 28th itself is only 23 hours long.
+        let tz = chrono_tz::Europe::Brussels;
+        let t = Timing {
+            starts_at: crate::tz::local_midnight(
+                tz,
+                chrono::NaiveDate::from_ymd_opt(2027, 3, 27).unwrap(),
+            ),
+            ends_at: crate::tz::local_midnight(
+                tz,
+                chrono::NaiveDate::from_ymd_opt(2027, 3, 28).unwrap(),
+            ),
+            tz,
+            rrule: Some("FREQ=DAILY;COUNT=3".into()),
+        };
+        let x = expand(
+            &t,
+            &[],
+            utc("2027-03-26T00:00:00Z"),
+            utc("2027-04-05T00:00:00Z"),
+        )
+        .unwrap();
+        let ends: Vec<_> = x
+            .occurrences
+            .iter()
+            .map(|o| to_local(tz, o.ends_at).to_string())
+            .collect();
+        assert_eq!(
+            ends,
+            [
+                "2027-03-28 00:00:00",
+                "2027-03-29 00:00:00",
+                "2027-03-30 00:00:00"
+            ]
+        );
+    }
+
+    #[test]
+    fn rules_are_cleaned_and_bad_ones_refused() {
+        assert_eq!(clean_rule(" RRULE:FREQ=DAILY ").unwrap(), "FREQ=DAILY");
+        assert!(clean_rule("DTSTART:20270101T090000Z").is_err());
+        assert!(clean_rule("FREQ=DAILY\nRRULE:FREQ=WEEKLY").is_err());
+        assert!(clean_rule("  ").is_err());
+        let mut t = weekly();
+        t.rrule = Some("FREQ=SOMETIMES".into());
+        assert!(validate(&t).is_err());
+        t.rrule = Some("FREQ=WEEKLY;BYDAY=MO".into());
+        assert!(validate(&t).is_ok());
+    }
+
+    #[test]
+    fn occurrences_of_the_rule_are_told_from_other_instants() {
+        let t = weekly();
+        assert!(is_occurrence(&t, utc("2027-03-29T07:00:00Z")));
+        assert!(!is_occurrence(&t, utc("2027-03-29T08:00:00Z")));
+        assert!(!is_occurrence(&t, utc("2027-03-30T07:00:00Z")));
+    }
+
+    #[test]
+    fn splitting_a_series_ends_the_first_part_and_shares_out_the_count() {
+        assert_eq!(
+            ended_before("FREQ=WEEKLY;COUNT=10;BYDAY=MO", utc("2027-04-05T07:00:00Z")),
+            "FREQ=WEEKLY;BYDAY=MO;UNTIL=20270405T065959Z"
+        );
+        assert_eq!(
+            rest_after("FREQ=WEEKLY;COUNT=10", 3).unwrap(),
+            "FREQ=WEEKLY;COUNT=7"
+        );
+        assert_eq!(rest_after("FREQ=WEEKLY;COUNT=3", 3), None);
+        assert_eq!(
+            rest_after("FREQ=WEEKLY;UNTIL=20271231T000000Z", 3).unwrap(),
+            "FREQ=WEEKLY;UNTIL=20271231T000000Z"
+        );
+        let t = weekly();
+        assert_eq!(count_before(&t, utc("2027-04-05T07:00:00Z")).unwrap(), 2);
+    }
+}

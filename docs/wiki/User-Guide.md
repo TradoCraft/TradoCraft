@@ -15,6 +15,7 @@ Each page is written as a list of tasks: "How do I...?". For each task you get w
 | Answer a customer, handle or hand over a ticket | [[Helpdesk-Daily-Work]] |
 | Find or write a help article | [[Knowledge-Base]] |
 | Keep my own list of things to do | [[To-Do]] |
+| Plan a meeting, see colleagues' agendas, answer an invitation | [[Calendar]] |
 | Order from a supplier, receive goods, check a supplier invoice, correct or count stock | [[Purchasing-and-Inventory]] |
 | Build something, finish an operation, plan the workshop | [[Production-and-Planning]] |
 | Do a job at a customer, log my work, get a signature, handle a repair | [[Field-Service]] |

@@ -75,7 +75,7 @@ final appGroups = <AppGroup>[
     (l) => l.appGroupInsight,
     AppIcons.tableChart,
     'reports',
-    ['/reports', '/todo', '/admin'],
+    ['/reports', '/todo', '/calendar', '/admin'],
   ),
 ];
 

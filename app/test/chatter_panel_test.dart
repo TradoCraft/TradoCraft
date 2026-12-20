@@ -125,6 +125,46 @@ void main() {
     expect(find.byKey(const ValueKey('chatter-empty')), findsNothing);
   });
 
+  testWidgets('meeting messages read as sentences', (t) async {
+    Map<String, Object?> msg(String field, Object? from, Object? to) => {
+      ..._change(),
+      'id': 'm-$field',
+      'changes': [
+        {'field': field, 'from': from, 'to': to},
+      ],
+    };
+    await _pump(
+      t,
+      notes: [
+        msg('meeting_scheduled', null, 'Kick-off'),
+        msg('meeting_rescheduled', null, 'Kick-off'),
+        msg('meeting_cancelled', 'Kick-off', null),
+      ],
+    );
+    expect(find.text('Jo scheduled the meeting "Kick-off"'), findsOneWidget);
+    expect(
+      find.text('Jo changed the time of the meeting "Kick-off"'),
+      findsOneWidget,
+    );
+    expect(find.text('Jo cancelled the meeting "Kick-off"'), findsOneWidget);
+  });
+
+  testWidgets(
+    'a reader who may plan meetings sees Plan meeting without activities',
+    (t) async {
+      await _pump(
+        t,
+        permissions: const ['customers.read', 'calendar.write'],
+        extra: {'GET $_base/activities': (_) => <Object?>[]},
+      );
+      expect(
+        find.byKey(const ValueKey('chatter-plan-meeting')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('chatter-schedule')), findsNothing);
+    },
+  );
+
   testWidgets('says so when there is nothing yet', (t) async {
     await _pump(t);
     expect(find.byKey(const ValueKey('chatter-empty')), findsOneWidget);

@@ -7,6 +7,7 @@ pub mod admin;
 pub mod attributes;
 pub mod audit;
 pub mod auth;
+pub mod calendar;
 pub mod chatter;
 pub mod client;
 pub mod configurator;
@@ -59,6 +60,13 @@ pub use audit::{AuditEvent, AuditFacets, AuditPage, ListAuditEventsParams};
 pub use auth::{
     Auth, Company, EnvKind, EnvironmentInfo, Me, MeModule, Membership, PublicProvider, Session,
     ShortcutBinding, UserPreferences,
+};
+pub use calendar::{
+    Agenda, AgendaItem, AgendaKind, AgendaParams, AgendaUser, Attendee, AttendeeInput,
+    AttendeeResponse, AttendeeRole, BusyBlock, CalendarDirectory, CalendarEvent, CalendarSettings,
+    CalendarSettingsInput, CompanyTimeZoneInput, DirectoryTeam, DirectoryUser, EventInput,
+    EventPatch, EventStatus, FreeBusy, FreeBusyParams, FreeBusyUser, MeetingRecordKind,
+    MeetingVisibility, RecurrenceScope, RespondInput, ScopeParams,
 };
 pub use chatter::{
     Activity, ActivityDoneInput, ActivityInput, ActivityKind, ActivityPatch, ChatterNoteEdit,

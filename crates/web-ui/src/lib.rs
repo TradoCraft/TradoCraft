@@ -540,6 +540,14 @@ pub fn App() -> impl IntoView {
                     }
                 />
                 <Route
+                    path=path!("/calendar")
+                    view=|| view! {
+                        <AppShell>
+                            <pages::calendar::CalendarPage />
+                        </AppShell>
+                    }
+                />
+                <Route
                     path=path!("/planning/settings")
                     view=|| view! {
                         <AppShell>

@@ -28,6 +28,8 @@ pub enum Module {
     Finance,
     /// To-do items: private checklists with sub-items and links to records (ADR 0061).
     Todo,
+    /// Shared calendar and meetings with attendees (ADR 0124).
+    Calendar,
 }
 
 /// Permissions that belong to no module: they cannot be switched off.
@@ -40,7 +42,7 @@ pub const ALWAYS_ON: [Permission; 5] = [
 ];
 
 impl Module {
-    pub const ALL: [Module; 16] = [
+    pub const ALL: [Module; 17] = [
         Module::Customers,
         Module::Products,
         Module::Sales,
@@ -57,6 +59,7 @@ impl Module {
         Module::Reports,
         Module::Finance,
         Module::Todo,
+        Module::Calendar,
     ];
 
     pub fn code(self) -> &'static str {
@@ -77,6 +80,7 @@ impl Module {
             Module::Reports => "reports",
             Module::Finance => "finance",
             Module::Todo => "todo",
+            Module::Calendar => "calendar",
         }
     }
 
@@ -176,6 +180,7 @@ impl Module {
                 CustomerRebateAdmin,
             ],
             Module::Todo => &[TodoUse],
+            Module::Calendar => &[CalendarRead, CalendarWrite],
         }
     }
 
@@ -204,7 +209,10 @@ impl Module {
             | Module::Reports
             // A link to a record is checked against that record's read permission, so the
             // list needs no other module to be present.
-            | Module::Todo => &[],
+            | Module::Todo
+            // Overlays and record links are checked against the source module's own read
+            // permission, so the calendar needs no other module to be present.
+            | Module::Calendar => &[],
         }
     }
 }
@@ -346,6 +354,21 @@ mod tests {
         assert!(Module::Todo.requires().is_empty());
         // It can be switched off on its own.
         assert!(validate_company_disabled(&s(&["todo"])).is_ok());
+    }
+
+    #[test]
+    fn the_calendar_module_owns_its_permissions_and_needs_no_other_module() {
+        assert_eq!(Module::Calendar.code(), "calendar");
+        assert_eq!(
+            Module::Calendar.permissions(),
+            &[Permission::CalendarRead, Permission::CalendarWrite]
+        );
+        assert_eq!(
+            permission_module(Permission::CalendarWrite),
+            Some(Module::Calendar)
+        );
+        assert!(Module::Calendar.requires().is_empty());
+        assert!(validate_company_disabled(&s(&["calendar"])).is_ok());
     }
 
     #[test]

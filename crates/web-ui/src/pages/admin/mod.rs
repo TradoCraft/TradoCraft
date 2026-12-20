@@ -195,6 +195,7 @@ pub(crate) fn module_name(code: &str) -> &str {
         "production" => "Production",
         "finance" => "Finance",
         "todo" => "To-do",
+        "calendar" => "Calendar",
         other => other,
     }
 }

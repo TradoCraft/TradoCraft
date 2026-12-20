@@ -2670,6 +2670,867 @@
         }
       }
     },
+    "/api/v1/calendar/agenda": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendar_agenda",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of the window.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of the window (exclusive); at most 100 days after `from`.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "users",
+            "in": "query",
+            "description": "Comma-separated user ids. With `teams`, the union. Default: the caller.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "teams",
+            "in": "query",
+            "description": "Comma-separated team ids: all their members.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agenda"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/company-time-zone": {
+      "put": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendar_company_time_zone_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompanyTimeZoneInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarSettings"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/directory": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendar_directory",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarDirectory"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/events": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendar_events_list",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Only meetings that have an occurrence overlapping `from..to`.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "record_kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/MeetingRecordKind"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "record_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "organizer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Part of the title.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "include_cancelled",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CalendarEvent"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendar_event_create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The meeting of this client_id already existed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarEvent"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarEvent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/events/{id}": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendar_event_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "occurrence",
+            "in": "query",
+            "description": "Returns this occurrence of a repeating meeting, with its own changes applied.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarEvent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendar_event_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "description": "For a repeating meeting: `this` occurrence, `following` (this and the later ones) or `all`\n(default). With `all`, the times given are those of `occurrence` and the whole series is\nshifted by the same amount.",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/RecurrenceScope"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "occurrence",
+            "in": "query",
+            "description": "The original start of the occurrence (`recurrence_id` of an agenda item). Required for\n`this` and `following`.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Cancelled (also when it already was)"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendar_event_patch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "description": "For a repeating meeting: `this` occurrence, `following` (this and the later ones) or `all`\n(default). With `all`, the times given are those of `occurrence` and the whole series is\nshifted by the same amount.",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/RecurrenceScope"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "occurrence",
+            "in": "query",
+            "description": "The original start of the occurrence (`recurrence_id` of an agenda item). Required for\n`this` and `following`.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The changed meeting; for scope `following` the new series that starts at the occurrence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarEvent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/events/{id}/respond": {
+      "post": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendar_event_respond",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RespondInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarEvent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/free-busy": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendar_free_busy",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "users",
+            "in": "query",
+            "description": "Comma-separated user ids. Default: the caller.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "teams",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "exclude_event",
+            "in": "query",
+            "description": "Leave this meeting out, when its own times are being edited.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreeBusy"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/settings": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendar_settings_get",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarSettings"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendar_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalendarSettingsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarSettings"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/chatter/activities/{id}": {
       "delete": {
         "tags": [
@@ -40505,6 +41366,193 @@
           }
         }
       },
+      "Agenda": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "users",
+          "items",
+          "truncated"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgendaItem"
+            },
+            "description": "Ordered by start."
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "More items exist than were returned: narrow the window or the people."
+          },
+          "users": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgendaUser"
+            }
+          }
+        }
+      },
+      "AgendaItem": {
+        "type": "object",
+        "description": "One entry of the agenda. Everything but meetings is read-only and links to its source.",
+        "required": [
+          "key",
+          "kind",
+          "user_id",
+          "title",
+          "starts_at",
+          "ends_at",
+          "all_day"
+        ],
+        "properties": {
+          "all_day": {
+            "type": "boolean"
+          },
+          "end_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Exclusive."
+          },
+          "event_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Meeting: the event. Absent for the other kinds."
+          },
+          "key": {
+            "type": "string",
+            "description": "Unique within the answer: the same meeting on the agendas of two people has two keys."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AgendaKind"
+          },
+          "link_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "link_kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The record the item belongs to: a meeting's linked record, a job (`field_job`), an\nactivity's record. Absent when the caller may not read it."
+          },
+          "link_location": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where the app shows it, e.g. `/jobs/<id>`."
+          },
+          "location": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recurrence_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Meeting of a series: the original start of this occurrence (for `?occurrence=`)."
+          },
+          "response": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AttendeeResponse",
+                "description": "The person's answer to the meeting."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "start_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "First and last (inclusive) day of an all-day item."
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sub_kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Further detail by kind: job status, activity kind (`todo`, `call`, `email`, `meeting`),\nabsence kind (`vacation`, `sick`, `training`, `other`)."
+          },
+          "title": {
+            "type": "string",
+            "description": "Fixed `Busy` for a private meeting seen from outside."
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Whose agenda the item is on."
+          }
+        }
+      },
+      "AgendaKind": {
+        "type": "string",
+        "enum": [
+          "meeting",
+          "busy",
+          "field_job",
+          "activity",
+          "absence"
+        ]
+      },
+      "AgendaUser": {
+        "type": "object",
+        "required": [
+          "user_id",
+          "display_name",
+          "time_zone"
+        ],
+        "properties": {
+          "display_name": {
+            "type": "string"
+          },
+          "time_zone": {
+            "type": "string",
+            "description": "The zone the person works in."
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "Allocation": {
         "type": "object",
         "required": [
@@ -40826,6 +41874,117 @@
             "format": "uuid"
           }
         }
+      },
+      "Attendee": {
+        "type": "object",
+        "required": [
+          "id",
+          "display_name",
+          "role",
+          "response",
+          "is_organizer"
+        ],
+        "properties": {
+          "contact_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "A contact of a customer."
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A free e-mail address (outside people without a contact record)."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "is_organizer": {
+            "type": "boolean"
+          },
+          "responded_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "response": {
+            "$ref": "#/components/schemas/AttendeeResponse"
+          },
+          "role": {
+            "$ref": "#/components/schemas/AttendeeRole"
+          },
+          "user_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "A colleague."
+          }
+        }
+      },
+      "AttendeeInput": {
+        "type": "object",
+        "description": "One invited person: give exactly one of `user_id`, `contact_id` and `email`.",
+        "properties": {
+          "contact_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "role": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AttendeeRole",
+                "description": "Defaults to required."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "user_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "AttendeeResponse": {
+        "type": "string",
+        "enum": [
+          "needs_action",
+          "accepted",
+          "declined",
+          "tentative"
+        ]
+      },
+      "AttendeeRole": {
+        "type": "string",
+        "enum": [
+          "required",
+          "optional"
+        ]
       },
       "AttributeDefinition": {
         "type": "object",
@@ -42373,6 +43532,223 @@
           }
         }
       },
+      "BusyBlock": {
+        "type": "object",
+        "required": [
+          "starts_at",
+          "ends_at"
+        ],
+        "properties": {
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CalendarDirectory": {
+        "type": "object",
+        "description": "Whom a meeting can invite inside the company.",
+        "required": [
+          "users",
+          "teams"
+        ],
+        "properties": {
+          "teams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DirectoryTeam"
+            }
+          },
+          "users": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DirectoryUser"
+            }
+          }
+        }
+      },
+      "CalendarEvent": {
+        "type": "object",
+        "description": "A meeting (a series when `rrule` is set).",
+        "required": [
+          "id",
+          "uid",
+          "sequence",
+          "title",
+          "description",
+          "location",
+          "online_url",
+          "starts_at",
+          "ends_at",
+          "all_day",
+          "time_zone",
+          "organizer_id",
+          "organizer_name",
+          "visibility",
+          "status",
+          "attendees",
+          "can_edit",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "all_day": {
+            "type": "boolean"
+          },
+          "attendees": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Attendee"
+            }
+          },
+          "can_edit": {
+            "type": "boolean",
+            "description": "Whether the caller may change or cancel it (the organizer)."
+          },
+          "client_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": "string"
+          },
+          "end_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Last day (inclusive), for an all-day meeting."
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Exclusive for an all-day meeting: local midnight after the last day."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "location": {
+            "type": "string"
+          },
+          "my_response": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AttendeeResponse",
+                "description": "The caller's answer when they are invited."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "online_url": {
+            "type": "string"
+          },
+          "organizer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizer_name": {
+            "type": "string"
+          },
+          "record_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "record_kind": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MeetingRecordKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "record_label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Absent when the caller may not read records of that kind."
+          },
+          "record_location": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recurrence_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Set when this is one occurrence of a series (`GET ...?occurrence=`): its original start."
+          },
+          "rrule": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "RRULE value (`FREQ=WEEKLY;BYDAY=MO`), absent for a one-off meeting."
+          },
+          "sequence": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Raised when the time or the place changes."
+          },
+          "start_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "First day, for an all-day meeting, in `time_zone`."
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EventStatus"
+          },
+          "time_zone": {
+            "type": "string",
+            "description": "IANA zone the meeting repeats in."
+          },
+          "title": {
+            "type": "string"
+          },
+          "uid": {
+            "type": "string",
+            "description": "The iCalendar UID."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/MeetingVisibility"
+          }
+        }
+      },
       "CalendarInput": {
         "type": "object",
         "required": [
@@ -42392,6 +43768,77 @@
           },
           "time_zone": {
             "type": "string"
+          }
+        }
+      },
+      "CalendarSettings": {
+        "type": "object",
+        "required": [
+          "effective_time_zone",
+          "company_time_zone",
+          "email_notifications",
+          "activity_reminders"
+        ],
+        "properties": {
+          "activity_reminders": {
+            "type": "boolean",
+            "description": "One mail when an activity assigned to the caller is due or overdue."
+          },
+          "company_time_zone": {
+            "type": "string"
+          },
+          "effective_time_zone": {
+            "type": "string",
+            "description": "The zone in force for the caller."
+          },
+          "email_notifications": {
+            "type": "boolean",
+            "description": "Mail when a meeting one is invited to is created, moved or cancelled."
+          },
+          "reminder_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Minutes before a meeting that a reminder mail is sent; absent when switched off.\n15 until the caller saves their settings."
+          },
+          "time_zone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The caller's own zone; absent when they follow the company's."
+          }
+        }
+      },
+      "CalendarSettingsInput": {
+        "type": "object",
+        "required": [
+          "email_notifications",
+          "activity_reminders"
+        ],
+        "properties": {
+          "activity_reminders": {
+            "type": "boolean"
+          },
+          "email_notifications": {
+            "type": "boolean"
+          },
+          "reminder_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "0 to 10080 minutes; absent: no reminder mail."
+          },
+          "time_zone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "IANA zone; absent: follow the company's."
           }
         }
       },
@@ -43545,6 +44992,17 @@
           "quotation_single_line_items": {
             "type": "boolean",
             "description": "Render quotation items on a single line (remarks in a dialog) instead of two lines."
+          }
+        }
+      },
+      "CompanyTimeZoneInput": {
+        "type": "object",
+        "required": [
+          "time_zone"
+        ],
+        "properties": {
+          "time_zone": {
+            "type": "string"
           }
         }
       },
@@ -46516,6 +47974,51 @@
           }
         }
       },
+      "DirectoryTeam": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "member_ids"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "member_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "DirectoryUser": {
+        "type": "object",
+        "required": [
+          "id",
+          "display_name",
+          "time_zone"
+        ],
+        "properties": {
+          "display_name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "time_zone": {
+            "type": "string",
+            "description": "The zone the person works in."
+          }
+        }
+      },
       "DismissRequestInput": {
         "type": "object",
         "properties": {
@@ -47451,6 +48954,259 @@
           }
         }
       },
+      "EventInput": {
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "properties": {
+          "all_day": {
+            "type": "boolean"
+          },
+          "attendees": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttendeeInput"
+            },
+            "description": "The organizer is always an attendee and need not be listed."
+          },
+          "client_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Chosen by the client; a repeated create with the same id returns the meeting that exists."
+          },
+          "description": {
+            "type": "string"
+          },
+          "end_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "ends_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "location": {
+            "type": "string"
+          },
+          "online_url": {
+            "type": "string",
+            "description": "An `http://` or `https://` link to an online meeting."
+          },
+          "record_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "record_kind": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MeetingRecordKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rrule": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "RRULE value, e.g. `FREQ=WEEKLY;BYDAY=MO,WE;COUNT=10`."
+          },
+          "start_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "All-day meetings: first and last day (the last defaults to the first)."
+          },
+          "starts_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Timed meetings: start and end (the end is after the start)."
+          },
+          "team_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Adds every member of these teams as a required attendee."
+          },
+          "time_zone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "IANA zone the meeting is planned and repeats in. Defaults to the caller's zone."
+          },
+          "title": {
+            "type": "string"
+          },
+          "visibility": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MeetingVisibility",
+                "description": "Defaults to public."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "EventPatch": {
+        "type": "object",
+        "description": "What to change. Absent fields stay as they are. Times follow the rules of [`EventInput`]; a\nchange of start without an end moves the end with it.",
+        "properties": {
+          "all_day": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "attendees": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AttendeeInput"
+            },
+            "description": "Replaces the invited people (the organizer stays)."
+          },
+          "clear_record": {
+            "type": "boolean"
+          },
+          "clear_rrule": {
+            "type": "boolean",
+            "description": "Makes a repeating meeting a one-off."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "end_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "ends_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "location": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "online_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "record_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "record_kind": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MeetingRecordKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rrule": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "start_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "starts_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "team_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "time_zone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "visibility": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MeetingVisibility"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "EventStatus": {
+        "type": "string",
+        "enum": [
+          "confirmed",
+          "cancelled"
+        ]
+      },
       "Explosion": {
         "type": "object",
         "required": [
@@ -48271,6 +50027,54 @@
             "items": {
               "$ref": "#/components/schemas/Follower"
             }
+          }
+        }
+      },
+      "FreeBusy": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "users"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "users": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FreeBusyUser"
+            }
+          }
+        }
+      },
+      "FreeBusyUser": {
+        "type": "object",
+        "required": [
+          "user_id",
+          "display_name",
+          "busy"
+        ],
+        "properties": {
+          "busy": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusyBlock"
+            },
+            "description": "Merged: blocks that touch or overlap are one."
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -52569,6 +54373,25 @@
             "description": "`true` makes this the default (the previous default loses it); `false` is refused, pick\nanother item as the default instead."
           }
         }
+      },
+      "MeetingRecordKind": {
+        "type": "string",
+        "description": "Mirrored by the `CHECK` on `calendar.events.record_kind`.",
+        "enum": [
+          "customer",
+          "opportunity",
+          "quotation",
+          "order",
+          "ticket"
+        ]
+      },
+      "MeetingVisibility": {
+        "type": "string",
+        "description": "`private`: everybody but the organizer and the attendees sees only a busy block.",
+        "enum": [
+          "public",
+          "private"
+        ]
       },
       "Member": {
         "type": "object",
@@ -61911,6 +63734,15 @@
           }
         }
       },
+      "RecurrenceScope": {
+        "type": "string",
+        "description": "Which occurrences of a repeating meeting a change or a cancellation is for.",
+        "enum": [
+          "this",
+          "following",
+          "all"
+        ]
+      },
       "RelatedEntry": {
         "type": "object",
         "required": [
@@ -63723,6 +65555,17 @@
             ],
             "format": "uuid",
             "description": "Take additional stock only from this warehouse..."
+          }
+        }
+      },
+      "RespondInput": {
+        "type": "object",
+        "required": [
+          "response"
+        ],
+        "properties": {
+          "response": {
+            "$ref": "#/components/schemas/AttendeeResponse"
           }
         }
       },
@@ -70099,6 +71942,10 @@
     {
       "name": "todo",
       "description": "To-do items: private checklists with sub-items, hand-over to a colleague and links to records"
+    },
+    {
+      "name": "calendar",
+      "description": "Shared calendar: meetings with attendees and recurrence, the agenda with field jobs, activities and absences, free/busy, reminders"
     },
     {
       "name": "kb",
