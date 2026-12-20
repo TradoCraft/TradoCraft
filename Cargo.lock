@@ -471,8 +471,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5431821880927e54cba8ee9780c01a498b96e7ae3e8fc9916bdd85c073c1e8cb"
 dependencies = [
  "iana-time-zone",
+ "js-sys",
  "num-traits",
  "serde",
+ "wasm-bindgen",
  "windows-link 0.2.1",
 ]
 
@@ -3229,6 +3231,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "rrule"
+version = "0.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "720acfb4980b9d8a6a430f6d7a11933e701ebbeba5eee39cc9d8c5f932aaff74"
+dependencies = [
+ "chrono",
+ "chrono-tz",
+ "log",
+ "regex",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "rsa"
 version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4543,6 +4558,7 @@ dependencies = [
  "tower-http 0.7.1",
  "tracing",
  "tracing-subscriber",
+ "tradocraft-calendar",
  "tradocraft-chatter",
  "tradocraft-configurator",
  "tradocraft-core",
@@ -4586,6 +4602,27 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
+]
+
+[[package]]
+name = "tradocraft-calendar"
+version = "0.8.0"
+dependencies = [
+ "axum",
+ "chrono",
+ "chrono-tz",
+ "rrule",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tradocraft-chatter",
+ "tradocraft-core",
+ "tradocraft-fieldservice",
+ "tradocraft-helpdesk",
+ "tradocraft-planning",
+ "utoipa",
+ "utoipa-axum",
+ "uuid",
 ]
 
 [[package]]
@@ -5165,6 +5202,7 @@ dependencies = [
  "tokio",
  "tracing",
  "tracing-subscriber",
+ "tradocraft-calendar",
  "tradocraft-chatter",
  "tradocraft-core",
  "tradocraft-fieldservice",

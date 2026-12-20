@@ -1,0 +1,242 @@
+//! Calendar preferences of the caller, the company's time zone, and the directory the attendee
+//! picker reads.
+
+use axum::extract::State;
+use axum::Json;
+use serde::{Deserialize, Serialize};
+use sqlx::FromRow;
+use tradocraft_core::audit;
+use tradocraft_core::{time_zone, AppError, AppResult, AppState, CurrentUser, Permission};
+use utoipa::ToSchema;
+use uuid::Uuid;
+
+use crate::people::DEFAULT_REMINDER_MINUTES;
+use crate::tz;
+
+type ErrorBody = tradocraft_core::error::ErrorBody;
+
+/// A week, in minutes: the longest reminder lead time.
+pub const MAX_REMINDER_MINUTES: i32 = 10_080;
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct CalendarSettings {
+    /// The caller's own zone; absent when they follow the company's.
+    pub time_zone: Option<String>,
+    /// The zone in force for the caller.
+    pub effective_time_zone: String,
+    pub company_time_zone: String,
+    /// Minutes before a meeting that a reminder mail is sent; absent when switched off.
+    /// 15 until the caller saves their settings.
+    pub reminder_minutes: Option<i32>,
+    /// Mail when a meeting one is invited to is created, moved or cancelled.
+    pub email_notifications: bool,
+    /// One mail when an activity assigned to the caller is due or overdue.
+    pub activity_reminders: bool,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct CalendarSettingsInput {
+    /// IANA zone; absent: follow the company's.
+    pub time_zone: Option<String>,
+    /// 0 to 10080 minutes; absent: no reminder mail.
+    pub reminder_minutes: Option<i32>,
+    pub email_notifications: bool,
+    pub activity_reminders: bool,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct CompanyTimeZoneInput {
+    pub time_zone: String,
+}
+
+#[derive(FromRow)]
+struct SettingsRow {
+    reminder_minutes: Option<i32>,
+    email_notifications: bool,
+    activity_reminders: bool,
+}
+
+async fn load(conn: &mut sqlx::PgConnection, user: &CurrentUser) -> AppResult<CalendarSettings> {
+    let own = time_zone::user_zone(conn, user.user_id).await?;
+    let company = time_zone::company_zone(conn, user.company_id).await?;
+    let row: Option<SettingsRow> = sqlx::query_as(
+        "SELECT reminder_minutes, email_notifications, activity_reminders
+         FROM calendar.user_settings WHERE user_id = $1 AND company_id = $2",
+    )
+    .bind(user.user_id)
+    .bind(user.company_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(CalendarSettings {
+        effective_time_zone: tz::effective(own.as_deref(), &company).name().to_string(),
+        time_zone: own,
+        company_time_zone: company,
+        reminder_minutes: match &row {
+            Some(r) => r.reminder_minutes,
+            None => Some(DEFAULT_REMINDER_MINUTES),
+        },
+        email_notifications: row.as_ref().is_none_or(|r| r.email_notifications),
+        activity_reminders: row.as_ref().is_none_or(|r| r.activity_reminders),
+    })
+}
+
+#[utoipa::path(get, path = "/calendar/settings", tag = "calendar", operation_id = "calendar_settings_get",
+    responses((status = 200, body = CalendarSettings), (status = 403, body = ErrorBody)))]
+pub(crate) async fn get_settings(
+    State(state): State<AppState>,
+    user: CurrentUser,
+) -> AppResult<Json<CalendarSettings>> {
+    user.require(Permission::CalendarRead)?;
+    let mut conn = state.db.acquire().await?;
+    Ok(Json(load(&mut conn, &user).await?))
+}
+
+#[utoipa::path(put, path = "/calendar/settings", tag = "calendar", operation_id = "calendar_settings_put",
+    request_body = CalendarSettingsInput,
+    responses((status = 200, body = CalendarSettings), (status = 403, body = ErrorBody),
+              (status = 422, body = ErrorBody)))]
+pub(crate) async fn put_settings(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Json(input): Json<CalendarSettingsInput>,
+) -> AppResult<Json<CalendarSettings>> {
+    user.require(Permission::CalendarRead)?;
+    if let Some(m) = input.reminder_minutes
+        && !(0..=MAX_REMINDER_MINUTES).contains(&m)
+    {
+        return Err(AppError::Validation(format!(
+            "the reminder is 0 to {MAX_REMINDER_MINUTES} minutes before"
+        )));
+    }
+    let zone = match input
+        .time_zone
+        .as_deref()
+        .map(str::trim)
+        .filter(|z| !z.is_empty())
+    {
+        Some(z) => Some(tz::parse(z)?.name().to_string()),
+        None => None,
+    };
+    let mut tx = state.db.begin().await?;
+    time_zone::set_user_zone(&mut tx, user.user_id, zone.as_deref()).await?;
+    sqlx::query(
+        "INSERT INTO calendar.user_settings
+            (user_id, company_id, reminder_minutes, email_notifications, activity_reminders)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (user_id, company_id) DO UPDATE SET
+            reminder_minutes = excluded.reminder_minutes,
+            email_notifications = excluded.email_notifications,
+            activity_reminders = excluded.activity_reminders, updated_at = now()",
+    )
+    .bind(user.user_id)
+    .bind(user.company_id)
+    .bind(input.reminder_minutes)
+    .bind(input.email_notifications)
+    .bind(input.activity_reminders)
+    .execute(&mut *tx)
+    .await?;
+    audit::record(
+        &mut tx,
+        &user,
+        "calendar_settings",
+        user.user_id,
+        "updated",
+        serde_json::json!({
+            "time_zone": zone, "reminder_minutes": input.reminder_minutes,
+            "email_notifications": input.email_notifications,
+            "activity_reminders": input.activity_reminders,
+        }),
+    )
+    .await?;
+    let out = load(&mut tx, &user).await?;
+    tx.commit().await?;
+    Ok(Json(out))
+}
+
+#[utoipa::path(put, path = "/calendar/company-time-zone", tag = "calendar", operation_id = "calendar_company_time_zone_put",
+    request_body = CompanyTimeZoneInput,
+    responses((status = 200, body = CalendarSettings), (status = 403, body = ErrorBody),
+              (status = 422, body = ErrorBody)))]
+pub(crate) async fn put_company_zone(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Json(input): Json<CompanyTimeZoneInput>,
+) -> AppResult<Json<CalendarSettings>> {
+    user.require(Permission::UsersAdmin)?;
+    let zone = tz::parse(&input.time_zone)?;
+    let mut tx = state.db.begin().await?;
+    time_zone::set_company_zone(&mut tx, user.company_id, zone.name()).await?;
+    audit::record(
+        &mut tx,
+        &user,
+        "company_time_zone",
+        user.company_id,
+        "updated",
+        serde_json::json!({ "time_zone": zone.name() }),
+    )
+    .await?;
+    let out = load(&mut tx, &user).await?;
+    tx.commit().await?;
+    Ok(Json(out))
+}
+
+#[derive(Debug, Serialize, FromRow, ToSchema)]
+pub struct DirectoryUser {
+    pub id: Uuid,
+    pub display_name: String,
+    /// The zone the person works in.
+    pub time_zone: String,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct DirectoryTeam {
+    pub id: Uuid,
+    pub name: String,
+    pub member_ids: Vec<Uuid>,
+}
+
+/// Whom a meeting can invite inside the company.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct CalendarDirectory {
+    pub users: Vec<DirectoryUser>,
+    pub teams: Vec<DirectoryTeam>,
+}
+
+#[utoipa::path(get, path = "/calendar/directory", tag = "calendar", operation_id = "calendar_directory",
+    responses((status = 200, body = CalendarDirectory), (status = 403, body = ErrorBody)))]
+pub(crate) async fn directory(
+    State(state): State<AppState>,
+    user: CurrentUser,
+) -> AppResult<Json<CalendarDirectory>> {
+    user.require(Permission::CalendarRead)?;
+    let mut conn = state.db.acquire().await?;
+    let company = time_zone::company_zone(&mut conn, user.company_id).await?;
+    let rows: Vec<(Uuid, String, Option<String>)> = sqlx::query_as(
+        "SELECT u.id, u.display_name, u.time_zone FROM core.users u
+         JOIN core.user_companies uc ON uc.user_id = u.id
+         WHERE uc.company_id = $1 AND u.active AND uc.active AND NOT u.is_service
+         ORDER BY u.display_name, u.id",
+    )
+    .bind(user.company_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let teams = tradocraft_helpdesk::teams::teams_with_members(&mut conn, user.company_id).await?;
+    Ok(Json(CalendarDirectory {
+        users: rows
+            .into_iter()
+            .map(|(id, display_name, own)| DirectoryUser {
+                id,
+                display_name,
+                time_zone: tz::effective(own.as_deref(), &company).name().to_string(),
+            })
+            .collect(),
+        teams: teams
+            .into_iter()
+            .map(|(id, name, member_ids)| DirectoryTeam {
+                id,
+                name,
+                member_ids,
+            })
+            .collect(),
+    }))
+}

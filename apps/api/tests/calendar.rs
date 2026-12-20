@@ -1,0 +1,1364 @@
+//! Shared calendar (ADR 0123): meetings, recurrence, the agenda with its overlays, free/busy,
+//! private meetings, answers, mail, chatter and the reminder pass.
+
+mod common;
+
+use axum::http::{Method, StatusCode};
+use common::{call, setup};
+use serde_json::{json, Value};
+use sqlx::PgPool;
+
+const ADMIN: &str = "admin@example.com";
+const ADMIN_ID: &str = "00000000-0000-7000-8000-000000000101";
+const SALES: &str = "sales@example.com"; // sales: no planning.read, reads customers
+const SALES_ID: &str = "00000000-0000-7000-8000-000000000102";
+const VIEWER: &str = "viewer@example.com"; // read-only
+const MANAGER: &str = "manager@example.com";
+const MANAGER_ID: &str = "00000000-0000-7000-8000-000000000104";
+const TECH: &str = "technician@example.com"; // no customers.read
+const TOM: &str = "00000000-0000-7000-8000-000000000107";
+const DISPATCHER: &str = "dispatcher@example.com";
+const ALPHA: &str = "00000000-0000-7000-8000-000000000401";
+const JAN: &str = "00000000-0000-7000-8000-000000000601"; // contact of Alpha
+
+async fn send(
+    app: &axum::Router,
+    user: &str,
+    method: Method,
+    uri: &str,
+    body: Option<Value>,
+) -> (StatusCode, Value) {
+    call(app, user, method, &format!("/api/v1{uri}"), body).await
+}
+async fn get(app: &axum::Router, user: &str, uri: &str) -> (StatusCode, Value) {
+    send(app, user, Method::GET, uri, None).await
+}
+async fn post(app: &axum::Router, user: &str, uri: &str, b: Value) -> (StatusCode, Value) {
+    send(app, user, Method::POST, uri, Some(b)).await
+}
+async fn patch(app: &axum::Router, user: &str, uri: &str, b: Value) -> (StatusCode, Value) {
+    send(app, user, Method::PATCH, uri, Some(b)).await
+}
+async fn delete(app: &axum::Router, user: &str, uri: &str) -> StatusCode {
+    send(app, user, Method::DELETE, uri, None).await.0
+}
+
+/// A one-off meeting 2027-04-06 10:00-11:00 Brussels (08:00-09:00Z), merged with `extra`.
+fn meeting(extra: Value) -> Value {
+    let mut b = json!({
+        "title": "Review", "starts_at": "2027-04-06T08:00:00Z", "ends_at": "2027-04-06T09:00:00Z",
+        "time_zone": "Europe/Brussels"
+    });
+    b.as_object_mut()
+        .unwrap()
+        .extend(extra.as_object().unwrap().clone());
+    b
+}
+
+async fn create(app: &axum::Router, user: &str, body: Value) -> Value {
+    let (s, v) = post(app, user, "/calendar/events", body).await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    v
+}
+
+fn id(v: &Value) -> String {
+    v["id"].as_str().unwrap().to_string()
+}
+
+async fn agenda(app: &axum::Router, user: &str, from: &str, to: &str, users: &str) -> Value {
+    let (s, v) = get(
+        app,
+        user,
+        &format!("/calendar/agenda?from={from}&to={to}&users={users}"),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    v
+}
+
+fn items<'a>(a: &'a Value, kind: &str) -> Vec<&'a Value> {
+    a["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|i| i["kind"] == kind)
+        .collect()
+}
+
+fn starts(a: &Value, kind: &str) -> Vec<String> {
+    items(a, kind)
+        .iter()
+        .map(|i| i["starts_at"].as_str().unwrap().replace(".000", ""))
+        .collect()
+}
+
+async fn outbox(db: &PgPool) -> Vec<(String, String, String)> {
+    sqlx::query_as("SELECT to_address, subject, body FROM core.mail_outbox ORDER BY created_at, id")
+        .fetch_all(db)
+        .await
+        .unwrap()
+}
+
+async fn clear_outbox(db: &PgPool) {
+    sqlx::query("DELETE FROM core.mail_outbox")
+        .execute(db)
+        .await
+        .unwrap();
+}
+
+async fn english(db: &PgPool) {
+    sqlx::query("UPDATE core.users SET language = 'en'")
+        .execute(db)
+        .await
+        .unwrap();
+}
+
+// ---------------------------------------------------------------------------------------------
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn rights_follow_the_roles(db: PgPool) {
+    let app = setup(db).await;
+    // The read-only viewer looks but does not write.
+    assert_eq!(
+        get(&app, VIEWER, "/calendar/events").await.0,
+        StatusCode::OK
+    );
+    assert_eq!(
+        post(&app, VIEWER, "/calendar/events", meeting(json!({})))
+            .await
+            .0,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        get(&app, VIEWER, "/calendar/settings").await.0,
+        StatusCode::OK
+    );
+    // A technician has a calendar.
+    assert_eq!(
+        post(&app, TECH, "/calendar/events", meeting(json!({})))
+            .await
+            .0,
+        StatusCode::CREATED
+    );
+    // The service account has none.
+    assert_eq!(
+        get(&app, "integration@example.com", "/calendar/events")
+            .await
+            .0,
+        StatusCode::FORBIDDEN
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_meeting_is_created_with_attendees_and_is_idempotent(db: PgPool) {
+    let app = setup(db).await;
+    let client = "11111111-1111-7111-8111-111111111111";
+    let (s, ev) = post(
+        &app,
+        ADMIN,
+        "/calendar/events",
+        meeting(json!({
+            "client_id": client, "description": "Quarterly", "location": "Room 1",
+            "online_url": "https://meet.example.test/x",
+            "attendees": [
+                {"user_id": SALES_ID, "role": "optional"},
+                {"contact_id": JAN},
+                {"email": " Guest@Example.TEST "},
+                {"user_id": ADMIN_ID},
+            ]
+        })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{ev}");
+    assert_eq!(ev["sequence"], 0);
+    assert!(ev["uid"].as_str().unwrap().ends_with("@tradocraft"));
+    assert_eq!(ev["status"], "confirmed");
+    assert_eq!(ev["visibility"], "public");
+    assert_eq!(ev["can_edit"], true);
+    let people = ev["attendees"].as_array().unwrap();
+    // The organizer first (accepted), listing themselves again changes nothing.
+    assert_eq!(people.len(), 4, "{ev}");
+    assert_eq!(people[0]["user_id"], ADMIN_ID);
+    assert_eq!(people[0]["is_organizer"], true);
+    assert_eq!(people[0]["response"], "accepted");
+    let sales = people.iter().find(|p| p["user_id"] == SALES_ID).unwrap();
+    assert_eq!(sales["role"], "optional");
+    assert_eq!(sales["response"], "needs_action");
+    assert!(people.iter().any(|p| p["email"] == "guest@example.test"));
+    let contact = people.iter().find(|p| p["contact_id"] == JAN).unwrap();
+    assert!(contact["display_name"]
+        .as_str()
+        .unwrap()
+        .contains("Peeters"));
+    // The same client id returns the meeting that exists.
+    let (s, again) = post(
+        &app,
+        ADMIN,
+        "/calendar/events",
+        meeting(json!({"client_id": client, "title": "Other"})),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(again["id"], ev["id"]);
+    // Colleagues read it; the invited one has an answer to give.
+    let (s, seen) = get(&app, SALES, &format!("/calendar/events/{}", id(&ev))).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(seen["my_response"], "needs_action");
+    assert_eq!(seen["can_edit"], false);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn bad_input_is_refused(db: PgPool) {
+    let app = setup(db).await;
+    let bad = |extra: Value| {
+        let app = app.clone();
+        async move {
+            post(&app, ADMIN, "/calendar/events", meeting(extra))
+                .await
+                .0
+        }
+    };
+    let unprocessable = StatusCode::UNPROCESSABLE_ENTITY;
+    assert_eq!(bad(json!({"title": "  "})).await, unprocessable);
+    assert_eq!(
+        bad(json!({"time_zone": "Mars/Olympus"})).await,
+        unprocessable
+    );
+    assert_eq!(
+        bad(json!({"ends_at": "2027-04-06T08:00:00Z"})).await,
+        unprocessable
+    );
+    assert_eq!(
+        bad(json!({"online_url": "javascript:alert(1)"})).await,
+        unprocessable
+    );
+    assert_eq!(bad(json!({"rrule": "FREQ=SOMETIMES"})).await, unprocessable);
+    assert_eq!(
+        bad(json!({"rrule": "DTSTART:20270101T090000Z\nRRULE:FREQ=DAILY"})).await,
+        unprocessable
+    );
+    assert_eq!(
+        bad(json!({"attendees": [{"user_id": SALES_ID, "email": "a@b.test"}]})).await,
+        unprocessable
+    );
+    assert_eq!(
+        bad(json!({"attendees": [{"email": "nope"}]})).await,
+        unprocessable
+    );
+    assert_eq!(
+        bad(json!({"attendees": [{"user_id": "00000000-0000-7000-8000-0000000fffff"}]})).await,
+        unprocessable
+    );
+    assert_eq!(bad(json!({"record_kind": "customer"})).await, unprocessable);
+    assert_eq!(bad(json!({"all_day": true})).await, unprocessable);
+    assert_eq!(
+        bad(json!({"starts_at": null, "ends_at": null})).await,
+        unprocessable
+    );
+    // A record that does not exist is a 404, and one the caller may not read is refused.
+    assert_eq!(
+        bad(
+            json!({"record_kind": "customer", "record_id": "00000000-0000-7000-8000-0000000fffff"})
+        )
+        .await,
+        StatusCode::NOT_FOUND
+    );
+    let (s, _) = post(
+        &app,
+        TECH,
+        "/calendar/events",
+        meeting(json!({"record_kind": "customer", "record_id": ALPHA})),
+    )
+    .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn all_day_meetings_run_from_local_midnight(db: PgPool) {
+    let app = setup(db).await;
+    let ev = create(
+        &app,
+        ADMIN,
+        json!({"title": "Fair", "all_day": true, "start_date": "2027-04-06", "end_date": "2027-04-07",
+               "time_zone": "Europe/Brussels"}),
+    )
+    .await;
+    assert_eq!(ev["all_day"], true);
+    assert_eq!(ev["start_date"], "2027-04-06");
+    assert_eq!(ev["end_date"], "2027-04-07");
+    assert_eq!(ev["starts_at"], "2027-04-05T22:00:00Z");
+    assert_eq!(ev["ends_at"], "2027-04-07T22:00:00Z");
+    let a = agenda(
+        &app,
+        ADMIN,
+        "2027-04-05T00:00:00Z",
+        "2027-04-10T00:00:00Z",
+        ADMIN_ID,
+    )
+    .await;
+    let m = &items(&a, "meeting")[0];
+    assert_eq!(m["all_day"], true);
+    assert_eq!(m["start_date"], "2027-04-06");
+    // Moving the first day moves the last one with it.
+    let (s, moved) = patch(
+        &app,
+        ADMIN,
+        &format!("/calendar/events/{}", id(&ev)),
+        json!({"start_date": "2027-04-08"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{moved}");
+    assert_eq!(moved["start_date"], "2027-04-08");
+    assert_eq!(moved["end_date"], "2027-04-09");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn private_meetings_show_colleagues_only_a_busy_block(db: PgPool) {
+    let app = setup(db).await;
+    let ev = create(
+        &app,
+        SALES,
+        meeting(
+            json!({"title": "Salary talk", "location": "HR", "visibility": "private",
+                       "attendees": [{"user_id": ADMIN_ID}]}),
+        ),
+    )
+    .await;
+    let uri = format!("/calendar/events/{}", id(&ev));
+    // The attendee sees it; a colleague who is not invited gets a 404 and sees no trace in lists.
+    assert_eq!(get(&app, ADMIN, &uri).await.0, StatusCode::OK);
+    assert_eq!(get(&app, MANAGER, &uri).await.0, StatusCode::NOT_FOUND);
+    let (_, list) = get(&app, MANAGER, "/calendar/events").await;
+    assert!(list.as_array().unwrap().is_empty(), "{list}");
+    let (_, list) = get(&app, ADMIN, "/calendar/events").await;
+    assert_eq!(list.as_array().unwrap().len(), 1);
+    // In the agenda of the organizer the colleague sees "Busy" and nothing else.
+    let a = agenda(
+        &app,
+        MANAGER,
+        "2027-04-06T00:00:00Z",
+        "2027-04-07T00:00:00Z",
+        SALES_ID,
+    )
+    .await;
+    assert!(items(&a, "meeting").is_empty());
+    let busy = &items(&a, "busy");
+    assert_eq!(busy.len(), 1);
+    let b = busy[0];
+    assert_eq!(b["title"], "Busy");
+    assert!(b["location"].is_null() && b["event_id"].is_null() && b["link_id"].is_null());
+    assert!(!a.to_string().contains("Salary talk") && !a.to_string().contains("HR"));
+    // The attendee sees the meeting in full on the same agenda.
+    let a = agenda(
+        &app,
+        ADMIN,
+        "2027-04-06T00:00:00Z",
+        "2027-04-07T00:00:00Z",
+        SALES_ID,
+    )
+    .await;
+    assert_eq!(items(&a, "meeting")[0]["title"], "Salary talk");
+    // A public meeting is visible in full to colleagues.
+    let public = create(&app, SALES, meeting(json!({"title": "Open demo", "starts_at": "2027-04-06T12:00:00Z", "ends_at": "2027-04-06T13:00:00Z"}))).await;
+    assert_eq!(
+        get(&app, MANAGER, &format!("/calendar/events/{}", id(&public)))
+            .await
+            .0,
+        StatusCode::OK
+    );
+    // Only the organizer changes it.
+    let (s, _) = patch(&app, ADMIN, &uri, json!({"title": "x"})).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    assert_eq!(
+        patch(&app, MANAGER, &uri, json!({"title": "x"})).await.0,
+        StatusCode::NOT_FOUND
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_weekly_series_keeps_its_local_time_across_daylight_saving(db: PgPool) {
+    let app = setup(db).await;
+    let series = create(
+        &app,
+        ADMIN,
+        json!({"title": "Stand-up", "starts_at": "2027-03-22T08:00:00Z", "ends_at": "2027-03-22T08:30:00Z",
+               "time_zone": "Europe/Brussels", "rrule": "FREQ=WEEKLY;BYDAY=MO"}),
+    )
+    .await;
+    let a = agenda(
+        &app,
+        ADMIN,
+        "2027-03-21T00:00:00Z",
+        "2027-04-12T00:00:00Z",
+        ADMIN_ID,
+    )
+    .await;
+    // 09:00 local is 08:00Z in winter and 07:00Z after the clocks change on 28 March.
+    assert_eq!(
+        starts(&a, "meeting"),
+        [
+            "2027-03-22T08:00:00Z",
+            "2027-03-29T07:00:00Z",
+            "2027-04-05T07:00:00Z"
+        ]
+    );
+    for m in items(&a, "meeting") {
+        assert_eq!(m["event_id"], series["id"]);
+        assert!(m["recurrence_id"].is_string());
+    }
+    // The same series in New York is a different wall time, the clocks there changed on 14 March.
+    let ny = create(
+        &app,
+        ADMIN,
+        json!({"title": "NY", "starts_at": "2027-03-08T14:00:00Z", "ends_at": "2027-03-08T15:00:00Z",
+               "time_zone": "America/New_York", "rrule": "FREQ=WEEKLY;COUNT=3"}),
+    )
+    .await;
+    assert_eq!(ny["time_zone"], "America/New_York");
+    let a = agenda(
+        &app,
+        ADMIN,
+        "2027-03-07T00:00:00Z",
+        "2027-04-01T00:00:00Z",
+        ADMIN_ID,
+    )
+    .await;
+    let ny_starts: Vec<String> = items(&a, "meeting")
+        .iter()
+        .filter(|i| i["title"] == "NY")
+        .map(|i| i["starts_at"].as_str().unwrap().replace(".000", ""))
+        .collect();
+    // 09:00 New York (EST, UTC-5) on 8 March; EDT (UTC-4) afterwards: 13:00Z.
+    assert_eq!(
+        ny_starts,
+        [
+            "2027-03-08T14:00:00Z",
+            "2027-03-15T13:00:00Z",
+            "2027-03-22T13:00:00Z"
+        ]
+    );
+    // A window of more than 100 days is refused.
+    let (s, _) = get(
+        &app,
+        ADMIN,
+        "/calendar/agenda?from=2027-01-01T00:00:00Z&to=2027-12-01T00:00:00Z",
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn one_occurrence_can_be_moved_edited_or_cancelled(db: PgPool) {
+    let app = setup(db).await;
+    let series = create(
+        &app,
+        ADMIN,
+        json!({"title": "Stand-up", "starts_at": "2027-03-22T08:00:00Z", "ends_at": "2027-03-22T08:30:00Z",
+               "time_zone": "Europe/Brussels", "rrule": "FREQ=WEEKLY;BYDAY=MO", "location": "Room 1"}),
+    )
+    .await;
+    let uri = format!("/calendar/events/{}", id(&series));
+    // Without the occurrence a partial scope is refused, and so is a start that is no occurrence.
+    assert_eq!(
+        patch(
+            &app,
+            ADMIN,
+            &format!("{uri}?scope=this"),
+            json!({"title": "x"})
+        )
+        .await
+        .0,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    assert_eq!(
+        patch(
+            &app,
+            ADMIN,
+            &format!("{uri}?scope=this&occurrence=2027-03-30T07:00:00Z"),
+            json!({"title": "x"})
+        )
+        .await
+        .0,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    // Series-wide fields cannot change for one occurrence.
+    assert_eq!(
+        patch(
+            &app,
+            ADMIN,
+            &format!("{uri}?scope=this&occurrence=2027-03-29T07:00:00Z"),
+            json!({"visibility": "private"})
+        )
+        .await
+        .0,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    let (s, moved) = patch(
+        &app,
+        ADMIN,
+        &format!("{uri}?scope=this&occurrence=2027-03-29T07:00:00Z"),
+        json!({"title": "Moved", "starts_at": "2027-03-29T13:00:00Z", "ends_at": "2027-03-29T13:30:00Z"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{moved}");
+    assert_eq!(moved["title"], "Moved");
+    assert_eq!(moved["recurrence_id"], "2027-03-29T07:00:00Z");
+    assert_eq!(moved["sequence"], 1);
+    let s = delete(
+        &app,
+        ADMIN,
+        &format!("{uri}?scope=this&occurrence=2027-04-05T07:00:00Z"),
+    )
+    .await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    let a = agenda(
+        &app,
+        ADMIN,
+        "2027-03-21T00:00:00Z",
+        "2027-04-13T00:00:00Z",
+        ADMIN_ID,
+    )
+    .await;
+    let found: Vec<(String, String)> = items(&a, "meeting")
+        .iter()
+        .map(|i| {
+            (
+                i["title"].as_str().unwrap().to_string(),
+                i["starts_at"].as_str().unwrap().replace(".000", ""),
+            )
+        })
+        .collect();
+    assert_eq!(
+        found,
+        [
+            ("Stand-up".to_string(), "2027-03-22T08:00:00Z".to_string()),
+            ("Moved".to_string(), "2027-03-29T13:00:00Z".to_string()),
+            ("Stand-up".to_string(), "2027-04-12T07:00:00Z".to_string()),
+        ]
+    );
+    // The occurrence itself can be fetched with its changes, a cancelled one cannot.
+    let (s, one) = get(
+        &app,
+        ADMIN,
+        &format!("{uri}?occurrence=2027-03-29T07:00:00Z"),
+    )
+    .await;
+    assert_eq!((s, one["title"].as_str()), (StatusCode::OK, Some("Moved")));
+    assert_eq!(
+        get(
+            &app,
+            ADMIN,
+            &format!("{uri}?occurrence=2027-04-05T07:00:00Z")
+        )
+        .await
+        .0,
+        StatusCode::NOT_FOUND
+    );
+    // Changing the whole series (here: its time) drops what was special about single occurrences.
+    let (s, all) = patch(
+        &app,
+        ADMIN,
+        &uri,
+        json!({"starts_at": "2027-03-22T09:00:00Z", "ends_at": "2027-03-22T09:30:00Z"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{all}");
+    let a = agenda(
+        &app,
+        ADMIN,
+        "2027-03-21T00:00:00Z",
+        "2027-04-06T00:00:00Z",
+        ADMIN_ID,
+    )
+    .await;
+    assert_eq!(
+        starts(&a, "meeting"),
+        [
+            "2027-03-22T09:00:00Z",
+            "2027-03-29T08:00:00Z",
+            "2027-04-05T08:00:00Z"
+        ]
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_series_can_be_shifted_from_one_occurrence_or_split(db: PgPool) {
+    let app = setup(db).await;
+    let series = create(
+        &app,
+        ADMIN,
+        json!({"title": "Stand-up", "starts_at": "2027-03-22T08:00:00Z", "ends_at": "2027-03-22T08:30:00Z",
+               "time_zone": "Europe/Brussels", "rrule": "FREQ=WEEKLY;BYDAY=MO;COUNT=6",
+               "attendees": [{"user_id": SALES_ID}]}),
+    )
+    .await;
+    let uri = format!("/calendar/events/{}", id(&series));
+    // Scope all with an occurrence: the times are those of that occurrence, the series moves by
+    // the difference (an hour later, local time).
+    let (s, _) = patch(
+        &app,
+        ADMIN,
+        &format!("{uri}?scope=all&occurrence=2027-03-29T07:00:00Z"),
+        json!({"starts_at": "2027-03-29T08:00:00Z", "ends_at": "2027-03-29T08:30:00Z"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    let a = agenda(
+        &app,
+        ADMIN,
+        "2027-03-21T00:00:00Z",
+        "2027-04-12T00:00:00Z",
+        ADMIN_ID,
+    )
+    .await;
+    assert_eq!(
+        starts(&a, "meeting"),
+        [
+            "2027-03-22T09:00:00Z",
+            "2027-03-29T08:00:00Z",
+            "2027-04-05T08:00:00Z"
+        ]
+    );
+    // Split from 12 April (the 4th occurrence of 6): this and later ones change title.
+    let (s, new) = patch(
+        &app,
+        ADMIN,
+        &format!("{uri}?scope=following&occurrence=2027-04-12T08:00:00Z"),
+        json!({"title": "Later"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{new}");
+    assert_ne!(new["id"], series["id"]);
+    assert_ne!(new["uid"], series["uid"]);
+    assert_eq!(new["rrule"], "FREQ=WEEKLY;BYDAY=MO;COUNT=3");
+    assert_eq!(new["attendees"].as_array().unwrap().len(), 2);
+    let (_, old) = get(&app, ADMIN, &uri).await;
+    assert!(old["rrule"].as_str().unwrap().contains("UNTIL="), "{old}");
+    assert!(!old["rrule"].as_str().unwrap().contains("COUNT"));
+    let a = agenda(
+        &app,
+        ADMIN,
+        "2027-03-21T00:00:00Z",
+        "2027-05-30T00:00:00Z",
+        ADMIN_ID,
+    )
+    .await;
+    let found: Vec<(String, String)> = items(&a, "meeting")
+        .iter()
+        .map(|i| {
+            (
+                i["title"].as_str().unwrap().to_string(),
+                i["starts_at"].as_str().unwrap().replace(".000", ""),
+            )
+        })
+        .collect();
+    assert_eq!(found.len(), 6, "{found:?}");
+    assert_eq!(found.iter().filter(|(t, _)| t == "Later").count(), 3);
+    assert!(found
+        .iter()
+        .filter(|(t, _)| t == "Stand-up")
+        .all(|(_, s)| s.as_str() < "2027-04-12"));
+    // Cancelling "following" from the 19th ends the new series there.
+    assert_eq!(
+        delete(
+            &app,
+            ADMIN,
+            &format!(
+                "/calendar/events/{}?scope=following&occurrence=2027-04-19T08:00:00Z",
+                id(&new)
+            )
+        )
+        .await,
+        StatusCode::NO_CONTENT
+    );
+    let a = agenda(
+        &app,
+        ADMIN,
+        "2027-04-01T00:00:00Z",
+        "2027-05-30T00:00:00Z",
+        ADMIN_ID,
+    )
+    .await;
+    assert_eq!(
+        items(&a, "meeting")
+            .iter()
+            .filter(|i| i["title"] == "Later")
+            .count(),
+        1
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn answering_an_invitation_updates_the_attendee(db: PgPool) {
+    let app = setup(db).await;
+    let ev = create(
+        &app,
+        ADMIN,
+        meeting(json!({"attendees": [{"user_id": SALES_ID}]})),
+    )
+    .await;
+    let uri = format!("/calendar/events/{}/respond", id(&ev));
+    let (s, v) = post(&app, SALES, &uri, json!({"response": "tentative"})).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(v["my_response"], "tentative");
+    let me = v["attendees"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["user_id"] == SALES_ID)
+        .unwrap();
+    assert_eq!(me["response"], "tentative");
+    assert!(me["responded_at"].is_string());
+    assert_eq!(
+        post(&app, SALES, &uri, json!({"response": "needs_action"}))
+            .await
+            .0,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    // Not invited: forbidden; the organizer has accepted already; the viewer cannot write.
+    assert_eq!(
+        post(&app, MANAGER, &uri, json!({"response": "accepted"}))
+            .await
+            .0,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        post(&app, ADMIN, &uri, json!({"response": "declined"}))
+            .await
+            .0,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    assert_eq!(
+        post(&app, VIEWER, &uri, json!({"response": "accepted"}))
+            .await
+            .0,
+        StatusCode::FORBIDDEN
+    );
+    // Declining takes it off the agenda of the person; changing the time starts the answers over.
+    post(&app, SALES, &uri, json!({"response": "declined"})).await;
+    let a = agenda(
+        &app,
+        ADMIN,
+        "2027-04-06T00:00:00Z",
+        "2027-04-07T00:00:00Z",
+        SALES_ID,
+    )
+    .await;
+    assert!(items(&a, "meeting").is_empty());
+    post(&app, SALES, &uri, json!({"response": "accepted"})).await;
+    let (_, moved) = patch(
+        &app,
+        ADMIN,
+        &format!("/calendar/events/{}", id(&ev)),
+        json!({"starts_at": "2027-04-06T10:00:00Z", "ends_at": "2027-04-06T11:00:00Z"}),
+    )
+    .await;
+    let me = moved["attendees"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["user_id"] == SALES_ID)
+        .unwrap();
+    assert_eq!(me["response"], "needs_action");
+    assert_eq!(moved["sequence"], 1);
+    // Cancelling: gone from the agenda, repeating it is fine, a colleague may not.
+    let uri = format!("/calendar/events/{}", id(&ev));
+    assert_eq!(delete(&app, SALES, &uri).await, StatusCode::FORBIDDEN);
+    assert_eq!(delete(&app, ADMIN, &uri).await, StatusCode::NO_CONTENT);
+    assert_eq!(delete(&app, ADMIN, &uri).await, StatusCode::NO_CONTENT);
+    let (_, cancelled) = get(&app, ADMIN, &uri).await;
+    assert_eq!(cancelled["status"], "cancelled");
+    assert_eq!(cancelled["sequence"], 2);
+    let a = agenda(
+        &app,
+        ADMIN,
+        "2027-04-06T00:00:00Z",
+        "2027-04-07T00:00:00Z",
+        ADMIN_ID,
+    )
+    .await;
+    assert!(items(&a, "meeting").is_empty());
+    assert_eq!(
+        patch(&app, ADMIN, &uri, json!({"title": "x"})).await.0,
+        StatusCode::CONFLICT
+    );
+    let (_, list) = get(&app, ADMIN, "/calendar/events").await;
+    assert!(list.as_array().unwrap().is_empty());
+    let (_, list) = get(&app, ADMIN, "/calendar/events?include_cancelled=true").await;
+    assert_eq!(list.as_array().unwrap().len(), 1);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_agenda_merges_jobs_activities_and_absences_by_what_the_caller_may_read(db: PgPool) {
+    let app = setup(db.clone()).await;
+    // A field job for Tom, an activity for Sales, an absence for Tom.
+    let (s, job) = post(
+        &app,
+        DISPATCHER,
+        "/field/jobs?force=true",
+        json!({"title": "Service pump", "kind": "maintenance", "customer_id": ALPHA, "technician_ids": [TOM],
+               "scheduled_start": "2027-04-06T07:00:00Z", "scheduled_end": "2027-04-06T09:00:00Z"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{job}");
+    let (s, act) = post(
+        &app,
+        ADMIN,
+        &format!("/chatter/customer/{ALPHA}/activities"),
+        json!({"kind": "call", "summary": "Call Alpha", "assignee_id": SALES_ID, "due_date": "2027-04-07"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{act}");
+    let (s, ab) = post(
+        &app,
+        DISPATCHER,
+        "/planning/absences",
+        json!({"user_id": TOM, "from_date": "2027-04-08", "to_date": "2027-04-09", "kind": "vacation"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{ab}");
+    let (from, to) = ("2027-04-05T00:00:00Z", "2027-04-12T00:00:00Z");
+    let both = format!("{TOM},{SALES_ID}");
+
+    let a = agenda(&app, DISPATCHER, from, to, &both).await;
+    let j = items(&a, "field_job");
+    assert_eq!(j.len(), 1);
+    assert_eq!(j[0]["user_id"], TOM);
+    assert_eq!(j[0]["link_kind"], "field_job");
+    assert!(j[0]["title"].as_str().unwrap().contains("Service pump"));
+    let ab = items(&a, "absence");
+    assert_eq!(
+        (
+            ab.len(),
+            ab[0]["start_date"].as_str(),
+            ab[0]["end_date"].as_str()
+        ),
+        (1, Some("2027-04-08"), Some("2027-04-09"))
+    );
+    assert_eq!(ab[0]["all_day"], true);
+    // The dispatcher has no customers.read? Dispatchers read customers, so the activity is there.
+    let ac = items(&a, "activity");
+    assert_eq!(ac.len(), 1);
+    assert_eq!(ac[0]["user_id"], SALES_ID);
+    assert_eq!(ac[0]["start_date"], "2027-04-07");
+    assert_eq!(ac[0]["link_kind"], "customer");
+    assert_eq!(ac[0]["link_location"], format!("/customers/{ALPHA}"));
+    assert_eq!(ac[0]["sub_kind"], "call");
+
+    // Sales cannot read planning (no absences); a technician cannot read customers (no
+    // activities) and sees no one else's jobs.
+    let a = agenda(&app, SALES, from, to, &both).await;
+    assert!(items(&a, "absence").is_empty());
+    assert_eq!(items(&a, "activity").len(), 1);
+    assert_eq!(items(&a, "field_job").len(), 1);
+    let a = agenda(&app, TECH, from, to, &both).await;
+    assert!(items(&a, "activity").is_empty());
+    assert_eq!(items(&a, "field_job").len(), 1, "Tom sees his own job");
+    sqlx::query("DELETE FROM field.job_technicians")
+        .execute(&db)
+        .await
+        .unwrap();
+    let a = agenda(&app, TECH, from, to, &both).await;
+    assert!(items(&a, "field_job").is_empty());
+    // A disabled module drops its overlay.
+    // Planning belongs to the field module: switching it off takes the jobs and the absences.
+    sqlx::query("UPDATE core.companies SET disabled_modules = '{field}'")
+        .execute(&db)
+        .await
+        .unwrap();
+    let a = agenda(&app, DISPATCHER, from, to, &both).await;
+    assert!(items(&a, "field_job").is_empty());
+    assert!(items(&a, "absence").is_empty());
+    assert_eq!(items(&a, "activity").len(), 1);
+    sqlx::query("UPDATE core.companies SET disabled_modules = '{customers}'")
+        .execute(&db)
+        .await
+        .unwrap();
+    let a = agenda(&app, DISPATCHER, from, to, &both).await;
+    assert!(items(&a, "activity").is_empty());
+    assert_eq!(items(&a, "absence").len(), 1);
+    // Bad people are refused.
+    let (s, _) = get(
+        &app,
+        ADMIN,
+        &format!("/calendar/agenda?from={from}&to={to}&users=00000000-0000-7000-8000-0000000fffff"),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+    let (s, _) = get(
+        &app,
+        ADMIN,
+        &format!("/calendar/agenda?from={from}&to={to}&users=nope"),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn free_busy_merges_what_blocks_a_person_and_hides_why(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let first = create(
+        &app,
+        ADMIN,
+        meeting(json!({"title": "A", "attendees": [{"user_id": SALES_ID}]})),
+    )
+    .await;
+    create(
+        &app,
+        MANAGER,
+        meeting(
+            json!({"title": "Secret", "visibility": "private", "starts_at": "2027-04-06T09:00:00Z",
+                       "ends_at": "2027-04-06T10:00:00Z", "attendees": [{"user_id": SALES_ID}]}),
+        ),
+    )
+    .await;
+    post(
+        &app,
+        DISPATCHER,
+        "/planning/absences",
+        json!({"user_id": SALES_ID, "from_date": "2027-04-08", "to_date": "2027-04-08", "kind": "sick"}),
+    )
+    .await;
+    let q = format!(
+        "/calendar/free-busy?users={SALES_ID}&from=2027-04-05T00:00:00Z&to=2027-04-10T00:00:00Z"
+    );
+    let (s, fb) = get(&app, TECH, &q).await;
+    assert_eq!(s, StatusCode::OK, "{fb}");
+    let busy = fb["users"][0]["busy"].as_array().unwrap();
+    // 08:00-09:00 and 09:00-10:00 join; the absence is the local day of 8 April.
+    assert_eq!(busy.len(), 2, "{fb}");
+    assert_eq!(busy[0]["starts_at"], "2027-04-06T08:00:00Z");
+    assert_eq!(busy[0]["ends_at"], "2027-04-06T10:00:00Z");
+    assert_eq!(busy[1]["starts_at"], "2027-04-07T22:00:00Z");
+    assert!(!fb.to_string().contains("Secret") && !fb.to_string().contains("sick"));
+    // Leaving a meeting out (while it is being edited), and a declined one does not block.
+    let (_, fb) = get(&app, TECH, &format!("{q}&exclude_event={}", id(&first))).await;
+    assert_eq!(
+        fb["users"][0]["busy"][0]["starts_at"],
+        "2027-04-06T09:00:00Z"
+    );
+    post(
+        &app,
+        SALES,
+        &format!("/calendar/events/{}/respond", id(&first)),
+        json!({"response": "declined"}),
+    )
+    .await;
+    let (_, fb) = get(&app, TECH, &q).await;
+    assert_eq!(
+        fb["users"][0]["busy"][0]["starts_at"],
+        "2027-04-06T09:00:00Z"
+    );
+    // The caller by default.
+    let (s, fb) = get(
+        &app,
+        ADMIN,
+        "/calendar/free-busy?from=2027-04-05T00:00:00Z&to=2027-04-10T00:00:00Z",
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(fb["users"][0]["user_id"], ADMIN_ID);
+    assert_eq!(fb["users"][0]["busy"].as_array().unwrap().len(), 1);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn teams_expand_to_their_members_and_the_directory_lists_them(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let team = uuid::Uuid::now_v7();
+    sqlx::query("INSERT INTO helpdesk.teams (id, company_id, name) VALUES ($1, '00000000-0000-7000-8000-000000000001', 'Sales team')")
+        .bind(team).execute(&db).await.unwrap();
+    for u in [SALES_ID, MANAGER_ID] {
+        sqlx::query("INSERT INTO helpdesk.team_members (team_id, user_id) VALUES ($1, $2::uuid)")
+            .bind(team)
+            .bind(u)
+            .execute(&db)
+            .await
+            .unwrap();
+    }
+    let (s, dir) = get(&app, TECH, "/calendar/directory").await;
+    assert_eq!(s, StatusCode::OK, "{dir}");
+    assert!(dir["users"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|u| u["id"] == SALES_ID && u["time_zone"] == "Europe/Brussels"));
+    assert!(
+        !dir.to_string().contains("example.com"),
+        "no e-mail addresses"
+    );
+    assert_eq!(dir["teams"][0]["name"], "Sales team");
+    assert_eq!(dir["teams"][0]["member_ids"].as_array().unwrap().len(), 2);
+    let ev = create(
+        &app,
+        ADMIN,
+        meeting(json!({"team_ids": [team.to_string()]})),
+    )
+    .await;
+    assert_eq!(ev["attendees"].as_array().unwrap().len(), 3);
+    // The agenda of a team is the agenda of its members.
+    let a = agenda(
+        &app,
+        ADMIN,
+        "2027-04-06T00:00:00Z",
+        "2027-04-07T00:00:00Z",
+        "",
+    )
+    .await;
+    assert_eq!(a["users"].as_array().unwrap().len(), 1);
+    let (_, a) = get(
+        &app,
+        ADMIN,
+        &format!("/calendar/agenda?from=2027-04-06T00:00:00Z&to=2027-04-07T00:00:00Z&teams={team}"),
+    )
+    .await;
+    assert_eq!(a["users"].as_array().unwrap().len(), 2);
+    assert_eq!(items(&a, "meeting").len(), 2);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_linked_meeting_is_logged_in_the_chatter_and_needs_a_visible_record(db: PgPool) {
+    let app = setup(db).await;
+    let ev = create(
+        &app,
+        SALES,
+        meeting(json!({"title": "Site visit", "record_kind": "customer", "record_id": ALPHA})),
+    )
+    .await;
+    assert_eq!(ev["record_kind"], "customer");
+    assert_eq!(ev["record_location"], format!("/customers/{ALPHA}"));
+    assert!(ev["record_label"].as_str().unwrap().contains("Alpha"));
+    let thread = |app: axum::Router| async move {
+        let (s, t) = get(&app, ADMIN, &format!("/chatter/customer/{ALPHA}/thread")).await;
+        assert_eq!(s, StatusCode::OK, "{t}");
+        t.to_string()
+    };
+    assert!(thread(app.clone()).await.contains("meeting_scheduled"));
+    // A colleague who cannot read customers gets the meeting without the link.
+    let (_, seen) = get(&app, TECH, &format!("/calendar/events/{}", id(&ev))).await;
+    assert!(seen["record_id"].is_null() && seen["record_label"].is_null());
+    // The meetings of a record.
+    let (_, list) = get(
+        &app,
+        SALES,
+        &format!("/calendar/events?record_kind=customer&record_id={ALPHA}"),
+    )
+    .await;
+    assert_eq!(list.as_array().unwrap().len(), 1);
+    assert_eq!(
+        delete(&app, SALES, &format!("/calendar/events/{}", id(&ev))).await,
+        StatusCode::NO_CONTENT
+    );
+    assert!(thread(app.clone()).await.contains("meeting_cancelled"));
+    // A ticket link needs the helpdesk right and an existing ticket.
+    let (s, _) = post(
+        &app,
+        ADMIN,
+        "/calendar/events",
+        meeting(
+            json!({"record_kind": "ticket", "record_id": "00000000-0000-7000-8000-0000000fffff"}),
+        ),
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    let (s, _) = post(
+        &app,
+        TECH,
+        "/calendar/events",
+        meeting(
+            json!({"record_kind": "ticket", "record_id": "00000000-0000-7000-8000-0000000fffff"}),
+        ),
+    )
+    .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn colleagues_are_mailed_in_their_language_unless_they_opted_out(db: PgPool) {
+    let app = setup(db.clone()).await;
+    sqlx::query("UPDATE core.users SET language = 'nl' WHERE email = $1")
+        .bind(SALES)
+        .execute(&db)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE core.users SET language = 'en' WHERE email = $1")
+        .bind(MANAGER)
+        .execute(&db)
+        .await
+        .unwrap();
+    let ev = create(
+        &app,
+        ADMIN,
+        meeting(json!({"location": "Room 1", "attendees": [{"user_id": SALES_ID}, {"user_id": MANAGER_ID}, {"email": "outside@example.test"}]})),
+    )
+    .await;
+    let mails = outbox(&db).await;
+    // Colleagues only (outside people are mailed with iCalendar invitations in a later phase),
+    // never the organizer.
+    assert_eq!(mails.len(), 2, "{mails:?}");
+    let nl = mails.iter().find(|m| m.0 == SALES).unwrap();
+    assert_eq!(nl.1, "Uitnodiging: Review");
+    assert!(
+        nl.2.contains("06/04/2027 10:00-11:00 (Europe/Brussels)"),
+        "{}",
+        nl.2
+    );
+    assert!(nl.2.contains("Plaats: Room 1"));
+    let en = mails.iter().find(|m| m.0 == MANAGER).unwrap();
+    assert_eq!(en.1, "Invitation: Review");
+    // Opting out stops the mail on a change; a change that is not about time or place sends none.
+    let (s, _) = send(&app, SALES, Method::PUT, "/calendar/settings", Some(json!({"email_notifications": false, "activity_reminders": true, "reminder_minutes": 15}))).await;
+    assert_eq!(s, StatusCode::OK);
+    clear_outbox(&db).await;
+    let uri = format!("/calendar/events/{}", id(&ev));
+    patch(&app, ADMIN, &uri, json!({"description": "Agenda attached"})).await;
+    assert!(outbox(&db).await.is_empty());
+    patch(&app, ADMIN, &uri, json!({"location": "Room 2"})).await;
+    let mails = outbox(&db).await;
+    assert_eq!(mails.len(), 1);
+    assert_eq!(mails[0].0, MANAGER);
+    assert_eq!(mails[0].1, "Updated: Review");
+    clear_outbox(&db).await;
+    // A new attendee is invited, one who is removed hears of the cancellation.
+    patch(
+        &app,
+        ADMIN,
+        &uri,
+        json!({"attendees": [{"user_id": "00000000-0000-7000-8000-000000000105"}]}),
+    )
+    .await;
+    let mut got: Vec<(String, String)> =
+        outbox(&db).await.into_iter().map(|m| (m.0, m.1)).collect();
+    got.sort();
+    assert_eq!(
+        got,
+        [
+            (
+                "manager@example.com".to_string(),
+                "Cancelled: Review".to_string()
+            ),
+            (
+                "support@example.com".to_string(),
+                "Uitnodiging: Review".to_string()
+            )
+        ]
+    );
+    clear_outbox(&db).await;
+    delete(&app, ADMIN, &uri).await;
+    let got = outbox(&db).await;
+    assert_eq!(got.len(), 1);
+    assert_eq!(got[0].1, "Geannuleerd: Review");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn settings_zones_and_directory(db: PgPool) {
+    let app = setup(db).await;
+    english_noop();
+    let (s, v) = get(&app, SALES, "/calendar/settings").await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(
+        (
+            v["effective_time_zone"].as_str(),
+            v["reminder_minutes"].as_i64(),
+            v["email_notifications"].as_bool()
+        ),
+        (Some("Europe/Brussels"), Some(15), Some(true))
+    );
+    assert!(v["time_zone"].is_null());
+    let put = |b: Value| {
+        let app = app.clone();
+        async move { send(&app, SALES, Method::PUT, "/calendar/settings", Some(b)).await }
+    };
+    assert_eq!(put(json!({"time_zone": "Mars/Olympus", "email_notifications": true, "activity_reminders": true})).await.0, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(put(json!({"reminder_minutes": 20000, "email_notifications": true, "activity_reminders": true})).await.0, StatusCode::UNPROCESSABLE_ENTITY);
+    let (s, v) = put(json!({"time_zone": "America/New_York", "reminder_minutes": null, "email_notifications": true, "activity_reminders": false})).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(v["effective_time_zone"], "America/New_York");
+    assert!(v["reminder_minutes"].is_null());
+    assert_eq!(v["activity_reminders"], false);
+    // A meeting without a zone is planned in the caller's own zone.
+    let (s, ev) = post(&app, SALES, "/calendar/events", json!({"title": "Call", "starts_at": "2027-04-06T14:00:00Z", "ends_at": "2027-04-06T15:00:00Z"})).await;
+    assert_eq!(
+        (s, ev["time_zone"].as_str()),
+        (StatusCode::CREATED, Some("America/New_York"))
+    );
+    // The company's zone is for administrators.
+    let company = |u: &'static str| {
+        let app = app.clone();
+        async move {
+            send(
+                &app,
+                u,
+                Method::PUT,
+                "/calendar/company-time-zone",
+                Some(json!({"time_zone": "Europe/Paris"})),
+            )
+            .await
+        }
+    };
+    assert_eq!(company(SALES).await.0, StatusCode::FORBIDDEN);
+    let (s, v) = company(ADMIN).await;
+    assert_eq!(
+        (s, v["company_time_zone"].as_str()),
+        (StatusCode::OK, Some("Europe/Paris"))
+    );
+}
+
+fn english_noop() {}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn reminders_are_sent_once_per_occurrence_and_respect_answers_and_settings(db: PgPool) {
+    let app = setup(db.clone()).await;
+    english(&db).await;
+    let start = chrono::Utc::now() + chrono::Duration::minutes(10);
+    let iso =
+        |t: chrono::DateTime<chrono::Utc>| t.to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    let ev = create(
+        &app,
+        ADMIN,
+        json!({"title": "Soon", "starts_at": iso(start), "ends_at": iso(start + chrono::Duration::minutes(30)),
+               "attendees": [{"user_id": SALES_ID}, {"user_id": MANAGER_ID}]}),
+    )
+    .await;
+    // One of the colleagues declines, one switched reminders off.
+    post(
+        &app,
+        SALES,
+        &format!("/calendar/events/{}/respond", id(&ev)),
+        json!({"response": "declined"}),
+    )
+    .await;
+    send(&app, MANAGER, Method::PUT, "/calendar/settings", Some(json!({"reminder_minutes": null, "email_notifications": true, "activity_reminders": true}))).await;
+    clear_outbox(&db).await;
+    assert_eq!(
+        tradocraft_calendar::send_due_reminders(&db).await.unwrap(),
+        1
+    );
+    let mails = outbox(&db).await;
+    assert_eq!(mails.len(), 1);
+    assert_eq!(mails[0].0, ADMIN);
+    assert_eq!(mails[0].1, "Reminder: Soon");
+    // Again: nothing, the reminder was sent.
+    assert_eq!(
+        tradocraft_calendar::send_due_reminders(&db).await.unwrap(),
+        0
+    );
+    // A meeting further away than the lead time is not reminded yet.
+    let later = chrono::Utc::now() + chrono::Duration::hours(3);
+    create(&app, ADMIN, json!({"title": "Later", "starts_at": iso(later), "ends_at": iso(later + chrono::Duration::hours(1))})).await;
+    assert_eq!(
+        tradocraft_calendar::send_due_reminders(&db).await.unwrap(),
+        0
+    );
+    // A cancelled one never is.
+    let soon = chrono::Utc::now() + chrono::Duration::minutes(5);
+    let c = create(&app, ADMIN, json!({"title": "Gone", "starts_at": iso(soon), "ends_at": iso(soon + chrono::Duration::hours(1))})).await;
+    delete(&app, ADMIN, &format!("/calendar/events/{}", id(&c))).await;
+    assert_eq!(
+        tradocraft_calendar::send_due_reminders(&db).await.unwrap(),
+        0
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn every_occurrence_of_a_series_is_reminded_once(db: PgPool) {
+    let app = setup(db.clone()).await;
+    english(&db).await;
+    // A daily series that started a few days ago, today's occurrence in 10 minutes.
+    let today = chrono::Utc::now() + chrono::Duration::minutes(10);
+    let first = today - chrono::Duration::days(3);
+    let iso =
+        |t: chrono::DateTime<chrono::Utc>| t.to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    create(
+        &app,
+        ADMIN,
+        json!({"title": "Daily", "starts_at": iso(first), "ends_at": iso(first + chrono::Duration::minutes(15)),
+               "time_zone": "UTC", "rrule": "FREQ=DAILY"}),
+    )
+    .await;
+    clear_outbox(&db).await;
+    assert_eq!(
+        tradocraft_calendar::send_due_reminders(&db).await.unwrap(),
+        1
+    );
+    assert_eq!(
+        tradocraft_calendar::send_due_reminders(&db).await.unwrap(),
+        0
+    );
+    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM calendar.sent_reminders")
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert_eq!(n, 1);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn due_activities_are_mailed_once_in_one_digest(db: PgPool) {
+    let app = setup(db.clone()).await;
+    english(&db).await;
+    let mut ids = Vec::new();
+    for (summary, due) in [("Call Alpha", "2027-04-07"), ("Send quote", "2027-04-07")] {
+        let (s, a) = post(
+            &app,
+            ADMIN,
+            &format!("/chatter/customer/{ALPHA}/activities"),
+            json!({"kind": "call", "summary": summary, "assignee_id": SALES_ID, "due_date": due}),
+        )
+        .await;
+        assert_eq!(s, StatusCode::CREATED, "{a}");
+        ids.push(id(&a));
+    }
+    // Not due yet: nothing. Make them due (yesterday, whatever zone the person is in).
+    clear_outbox(&db).await;
+    assert_eq!(
+        tradocraft_calendar::send_due_reminders(&db).await.unwrap(),
+        0
+    );
+    sqlx::query("UPDATE chatter.activities SET due_date = (now() AT TIME ZONE 'UTC')::date - 1")
+        .execute(&db)
+        .await
+        .unwrap();
+    assert_eq!(
+        tradocraft_calendar::send_due_reminders(&db).await.unwrap(),
+        1
+    );
+    let mails = outbox(&db).await;
+    assert_eq!(mails.len(), 1);
+    assert_eq!(mails[0].0, SALES);
+    assert_eq!(mails[0].1, "Activity reminder: 2 activities are due");
+    assert!(mails[0].2.contains("Call Alpha") && mails[0].2.contains("Send quote"));
+    assert!(mails[0].2.contains("Alpha Installaties"), "{}", mails[0].2);
+    // Once per activity; a new due date makes it due again; a person can opt out.
+    assert_eq!(
+        tradocraft_calendar::send_due_reminders(&db).await.unwrap(),
+        0
+    );
+    let (s, _) = patch(
+        &app,
+        ADMIN,
+        &format!("/chatter/activities/{}", ids[0]),
+        json!({"due_date": "2020-01-01"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    clear_outbox(&db).await;
+    assert_eq!(
+        tradocraft_calendar::send_due_reminders(&db).await.unwrap(),
+        1
+    );
+    assert_eq!(
+        outbox(&db).await[0].1,
+        "Activity reminder: 1 activity is due"
+    );
+    send(&app, SALES, Method::PUT, "/calendar/settings", Some(json!({"reminder_minutes": 15, "email_notifications": true, "activity_reminders": false}))).await;
+    patch(
+        &app,
+        ADMIN,
+        &format!("/chatter/activities/{}", ids[0]),
+        json!({"due_date": "2020-01-02"}),
+    )
+    .await;
+    assert_eq!(
+        tradocraft_calendar::send_due_reminders(&db).await.unwrap(),
+        0
+    );
+}
