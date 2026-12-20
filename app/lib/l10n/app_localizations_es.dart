@@ -7493,6 +7493,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get userRoleFinance => 'Finanzas';
 
   @override
+  String get userRoleAccountant => 'Contable';
+
+  @override
   String get userRoleDeployer => 'Despliegue';
 
   @override
@@ -13959,6 +13962,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get moduleCalendar => 'Calendario';
+
+  @override
+  String get moduleAccounting => 'Contabilidad';
 
   @override
   String get calToday => 'Hoy';

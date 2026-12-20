@@ -1,0 +1,22 @@
+[package]
+name = "tradocraft-accounting"
+description = "General ledger (ADR 0123): chart of accounts, fiscal years and periods, journals, double-entry journal entries, analytic dimensions and the balance projections."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+tradocraft-core.workspace = true
+axum.workspace = true
+chrono.workspace = true
+rust_decimal.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+utoipa.workspace = true
+utoipa-axum.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+rust_decimal_macros.workspace = true

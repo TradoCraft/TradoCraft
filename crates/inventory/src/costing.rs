@@ -22,7 +22,7 @@ use sqlx::{FromRow, PgConnection};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-use tradocraft_core::{AppError, AppResult};
+use tradocraft_core::AppResult;
 
 /// Scale of stored values (company currency).
 pub const VALUE_SCALE: u32 = 8;
@@ -201,43 +201,7 @@ pub(crate) async fn add_adjustment(
     Ok(())
 }
 
-/// The currency of the company.
-pub async fn company_currency(conn: &mut PgConnection, company_id: Uuid) -> AppResult<String> {
-    Ok(
-        sqlx::query_scalar("SELECT currency::text FROM core.companies WHERE id = $1")
-            .bind(company_id)
-            .fetch_one(conn)
-            .await?,
-    )
-}
-
-/// The rate of `currency` on `date` (in units of the company currency per unit): the latest rate
-/// dated on or before it. 1 for the company currency. A missing rate is a 422 that names it.
-pub async fn rate_on(
-    conn: &mut PgConnection,
-    company_id: Uuid,
-    currency: &str,
-    date: NaiveDate,
-) -> AppResult<Decimal> {
-    if currency == company_currency(&mut *conn, company_id).await? {
-        return Ok(Decimal::ONE);
-    }
-    let rate: Option<Decimal> = sqlx::query_scalar(
-        "SELECT rate FROM core.exchange_rates
-         WHERE company_id = $1 AND currency = $2 AND rate_date <= $3
-         ORDER BY rate_date DESC LIMIT 1",
-    )
-    .bind(company_id)
-    .bind(currency)
-    .bind(date)
-    .fetch_optional(conn)
-    .await?;
-    rate.ok_or_else(|| {
-        AppError::Validation(format!(
-            "no exchange rate for {currency} on {date}: enter the rate of {currency} for that date first"
-        ))
-    })
-}
+pub use tradocraft_core::exchange_rates::{company_currency, rate_on};
 
 /// Today's date as the database sees it (the date of a move posted now).
 pub(crate) async fn today(conn: &mut PgConnection) -> AppResult<NaiveDate> {

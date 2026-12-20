@@ -422,6 +422,7 @@ extension CodeLabels on AppLocalizations {
     'logistics' => userRoleLogistics,
     'viewer' => userRoleViewer,
     'finance' => userRoleFinance,
+    'accountant' => userRoleAccountant,
     'deployer' => userRoleDeployer,
     _ => code,
   };
@@ -442,6 +443,7 @@ extension CodeLabels on AppLocalizations {
     'finance' => moduleFinance,
     'todo' => moduleTodo,
     'calendar' => moduleCalendar,
+    'accounting' => moduleAccounting,
     _ => code,
   };
 }

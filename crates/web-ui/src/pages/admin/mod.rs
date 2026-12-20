@@ -174,6 +174,7 @@ pub(crate) fn role_name(code: &str) -> &str {
         "logistics" => "Logistics",
         "viewer" => "Viewer",
         "finance" => "Finance",
+        "accountant" => "Accountant",
         "deployer" => "Deployer",
         other => other,
     }
@@ -196,6 +197,7 @@ pub(crate) fn module_name(code: &str) -> &str {
         "finance" => "Finance",
         "todo" => "To-do",
         "calendar" => "Calendar",
+        "accounting" => "Accounting",
         other => other,
     }
 }

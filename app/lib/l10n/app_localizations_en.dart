@@ -7463,6 +7463,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get userRoleFinance => 'Finance';
 
   @override
+  String get userRoleAccountant => 'Accountant';
+
+  @override
   String get userRoleDeployer => 'Deployer';
 
   @override
@@ -13877,6 +13880,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moduleCalendar => 'Calendar';
+
+  @override
+  String get moduleAccounting => 'Accounting';
 
   @override
   String get calToday => 'Today';
