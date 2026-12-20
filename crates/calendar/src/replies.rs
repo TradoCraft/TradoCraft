@@ -48,6 +48,7 @@ struct EventHit {
     title: String,
     record_kind: Option<String>,
     record_id: Option<Uuid>,
+    visibility: String,
 }
 
 #[derive(FromRow)]
@@ -74,7 +75,7 @@ pub async fn apply(
         return ignored("not a readable answer");
     };
     let event: Option<EventHit> = sqlx::query_as(
-        "SELECT id, sequence, status, title, record_kind, record_id
+        "SELECT id, sequence, status, title, record_kind, record_id, visibility
          FROM calendar.events WHERE company_id = $1 AND uid = $2",
     )
     .bind(company_id)
@@ -157,9 +158,11 @@ pub async fn apply(
         }),
     )
     .await?;
+    // A private meeting leaves no trace in the record's chatter (ADR 0124).
     let link = event
         .record_kind
         .as_deref()
+        .filter(|_| event.visibility != "private")
         .and_then(MeetingRecordKind::parse)
         .zip(event.record_id);
     if let Some((kind, id)) = link

@@ -54,7 +54,8 @@ web interface press **Check who is free**). It is a hint: you can still plan the
 **Plan a meeting about a record.** On a customer, opportunity, quotation or order, **Plan meeting**
 in the chatter panel opens the form with that record linked; on a ticket it is the calendar button
 at the top. The chatter of the record then shows "scheduled", "time changed" and "cancelled"
-messages.
+messages, also when one occurrence or the rest of a series changes. A private meeting leaves no
+message there: whoever may read the record would read it.
 
 **Answer an invitation.** Open the meeting and choose **Accept**, **Maybe** or **Decline**. The list
 of invited people shows everyone's answer.
@@ -86,8 +87,9 @@ one. Only the organizer changes or cancels a meeting. A cancelled meeting stays 
 cancelled, and disappears from the agendas.
 
 A meeting can be about a customer, opportunity, quotation, order or ticket. People who may read that
-record see the link. For customers, opportunities, quotations and orders a message "meeting
-scheduled" or "meeting cancelled" appears in the chatter of the record.
+record see the link, in the calendar and in the mails about the meeting. For customers, opportunities,
+quotations and orders a message "meeting scheduled", "time changed" or "meeting cancelled" appears in
+the chatter of the record, except for private meetings.
 
 All-day meetings run over whole days. A meeting is planned in a time zone; the time shown to a person
 is in their own zone.
@@ -168,8 +170,10 @@ Anyone who has the link can read your meetings. **New link** makes a fresh one a
 ## Time zones
 
 Every company has a time zone (**Europe/Brussels** until an administrator changes it); every person may
-set their own, which then applies to what they see and to "today" for their activity reminders. A
-meeting is planned in the zone of the person who creates it unless another is chosen.
+set their own. That zone is the default zone of the meetings they plan, the zone the times in their
+mails are written in, and decides what "today" is for their activity reminders. The screens show times
+in the zone of the device. A meeting repeats in its own zone, so a weekly meeting must repeat on the
+weekday it starts on in that zone.
 
 ## For integrators
 

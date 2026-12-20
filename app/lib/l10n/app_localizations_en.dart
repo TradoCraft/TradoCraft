@@ -13985,7 +13985,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get calNoConflict => 'Everybody invited is free at this time.';
+  String get calNoConflict => 'The invited colleagues are free at this time.';
 
   @override
   String get calErrTitle => 'Enter a title';
@@ -14045,7 +14045,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String calCancelConfirm(String title) {
-    return 'Cancel \"$title\"? The invited people are told.';
+    return 'Cancel \"$title\"? Invited colleagues who receive meeting mail are told; let customers and outside guests know yourself.';
   }
 
   @override
@@ -14166,5 +14166,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String chatterMeetingAnswered(String who, String answer, String title) {
     return '$who answered \"$answer\" to the meeting invitation \"$title\"';
+  }
+
+  @override
+  String get calErrInterval => 'Enter a repeat interval of 1 or more';
+
+  @override
+  String get calErrOccurrenceOnly =>
+      'For this meeting only, you can change the time, title, place, link and description. To change all day, the guests, who can see it, the time zone or the repetition, choose the following or all meetings.';
+
+  @override
+  String calRepeatOnZone(String zone) {
+    return 'On (days in $zone)';
   }
 }

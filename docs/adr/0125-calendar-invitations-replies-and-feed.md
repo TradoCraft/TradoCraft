@@ -48,7 +48,7 @@ without this design changing.
    series sends the old series ended and the new one); a `REQUEST` to people added; a `CANCEL` to
    people removed; a `CANCEL` when the meeting is cancelled, and for one occurrence a `CANCEL` with
    its `RECURRENCE-ID`. A change of a single occurrence sends the series again with its override.
-   The record a meeting is about is named only to colleagues.
+   The record a meeting is about is named only to colleagues who may read it.
 5. **Answers by mail.** The helpdesk's mail import (`ingest`) looks for a `text/calendar` part
    with `METHOD:REPLY` before it makes a ticket (`InboundEmail::calendar_reply`; inbound attachments
    keep their MIME type). A reply goes to the calendar module through a handler the module

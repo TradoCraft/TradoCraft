@@ -6,6 +6,21 @@ import 'time_grid.dart' show onColor;
 
 const int _maxChips = 3;
 
+/// Heights in a day cell: the day number, one entry chip, the "+n" line.
+const double _headerHeight = 20;
+const double _chipHeight = 16;
+const double _moreHeight = 14;
+
+/// How many chips fit in a cell [height] high with [count] entries, keeping room for the "+n"
+/// line when not all of them fit (at most [_maxChips]).
+int monthChipsThatFit(double height, int count) {
+  final room = height - _headerHeight;
+  final all = (room / _chipHeight).floor();
+  if (count <= all && count <= _maxChips) return count;
+  final some = ((room - _moreHeight) / _chipHeight).floor();
+  return some.clamp(0, _maxChips).clamp(0, count);
+}
+
 /// Month view: six rows of seven days with the entries of each day as small chips.
 class CalendarMonthGrid extends StatelessWidget {
   const CalendarMonthGrid({
@@ -98,9 +113,23 @@ class _Cell extends StatelessWidget {
     final theme = Theme.of(context);
     final key =
         '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
-    final shown = entries.take(_maxChips).toList();
+    return LayoutBuilder(
+      builder: (context, box) => _build(
+        context,
+        theme,
+        key,
+        box.hasBoundedHeight
+            ? monthChipsThatFit(box.maxHeight, entries.length)
+            : _maxChips.clamp(0, entries.length),
+      ),
+    );
+  }
+
+  Widget _build(BuildContext context, ThemeData theme, String key, int fit) {
+    final shown = entries.take(fit).toList();
     final more = entries.length - shown.length;
     return Container(
+      clipBehavior: Clip.hardEdge,
       decoration: BoxDecoration(
         border: Border.all(color: theme.dividerColor, width: 0.5),
         color: inMonth
@@ -113,8 +142,9 @@ class _Cell extends StatelessWidget {
           InkWell(
             key: ValueKey('cal-day-$key'),
             onTap: () => onDayTap(day),
-            child: Padding(
-              padding: const EdgeInsets.all(2),
+            child: Container(
+              height: _headerHeight,
+              padding: const EdgeInsets.symmetric(horizontal: 2),
               child: Align(
                 alignment: Alignment.centerRight,
                 child: Container(
@@ -139,7 +169,8 @@ class _Cell extends StatelessWidget {
             ),
           ),
           for (final e in shown)
-            Padding(
+            Container(
+              height: _chipHeight,
               padding: const EdgeInsets.fromLTRB(1, 0, 1, 1),
               child: InkWell(
                 key: ValueKey('cal-month-${e.id}-$key'),
@@ -166,7 +197,8 @@ class _Cell extends StatelessWidget {
             InkWell(
               key: ValueKey('cal-more-$key'),
               onTap: () => onDayTap(day),
-              child: Padding(
+              child: Container(
+                height: _moreHeight,
                 padding: const EdgeInsets.symmetric(horizontal: 3),
                 child: Text(
                   '+$more',

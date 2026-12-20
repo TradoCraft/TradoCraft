@@ -49,7 +49,8 @@ CREATE INDEX calendar_events_window_idx ON calendar.events (company_id, starts_a
 CREATE INDEX calendar_events_organizer_idx ON calendar.events (company_id, organizer_id);
 CREATE INDEX calendar_events_record_idx ON calendar.events (company_id, record_kind, record_id)
     WHERE record_id IS NOT NULL;
-CREATE UNIQUE INDEX calendar_events_client_idx ON calendar.events (company_id, client_id)
+-- A client id is the creator's: two people who happen to send the same one get two meetings.
+CREATE UNIQUE INDEX calendar_events_client_idx ON calendar.events (company_id, created_by, client_id)
     WHERE client_id IS NOT NULL;
 
 -- Who is invited. Exactly one of user, contact or free e-mail address.

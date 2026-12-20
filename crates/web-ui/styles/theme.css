@@ -1901,9 +1901,20 @@ div.tc-error {
 }
 
 /* Calendar (ADR 0124): week grid with positioned blocks, and the same items as a list. */
+/* One scroll container for the whole week, so that the day headings, the all-day row and the
+   timed columns always move together; the headings and all-day row stay at the top. */
 .tc-cal {
-  overflow-x: auto;
+  overflow: auto;
+  max-height: 75vh;
   padding: 0;
+}
+
+.tc-cal-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface-container-low);
+  min-width: min-content;
 }
 
 .tc-cal-head-row,
@@ -1935,11 +1946,6 @@ div.tc-error {
   gap: 2px;
   padding: 2px;
   border-left: 1px solid var(--outline-variant);
-}
-
-.tc-cal-body {
-  max-height: 70vh;
-  overflow-y: auto;
 }
 
 .tc-cal-hours {
@@ -2016,6 +2022,20 @@ div.tc-error {
   margin-top: var(--space-sm);
 }
 
+/* A fieldset that only groups controls (to switch them off together) and draws nothing. */
+.tc-fieldset-plain {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.tc-fieldset-plain:disabled {
+  opacity: 0.6;
+}
+
+/* On wide screens the week grid carries the same items; its blocks name their day for screen
+   readers. */
 .tc-cal-list {
   display: none;
   list-style: none;

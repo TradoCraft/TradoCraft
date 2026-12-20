@@ -25,10 +25,15 @@ use crate::notify::{self, Kind, MeetingMail};
 use crate::people::{self, Person};
 use crate::recur::{self, Exception};
 
-type Block = (DateTime<Utc>, DateTime<Utc>);
+/// One occurrence: its times and, when changed on its own, the exception that changed it.
+type Occ = (DateTime<Utc>, DateTime<Utc>, Option<ExceptionRow>);
 
 /// The longest lead time a person can choose.
 const HORIZON: Duration = Duration::minutes(10_080);
+
+/// How late a reminder "at the start" (lead time 0) may still go out: the worker runs every few
+/// minutes, so the start has usually just passed when it looks.
+const AT_START_GRACE: Duration = Duration::minutes(10);
 
 #[derive(FromRow)]
 struct Candidate {
@@ -62,11 +67,16 @@ async fn meeting_reminders(conn: &mut PgConnection, now: DateTime<Utc>) -> AppRe
          JOIN core.users o ON o.id = e.organizer_id
          JOIN calendar.attendees a ON a.event_id = e.id AND a.user_id IS NOT NULL
          WHERE e.status = 'confirmed' AND NOT e.all_day AND a.response <> 'declined'
-           AND e.starts_at <= $2 AND (e.rrule IS NOT NULL OR e.starts_at > $1)
+           AND (e.starts_at <= $2
+                OR (e.rrule IS NOT NULL AND EXISTS (
+                    SELECT 1 FROM calendar.exceptions x
+                    WHERE x.event_id = e.id AND NOT x.cancelled
+                      AND x.starts_at > $1 AND x.starts_at <= $2)))
+           AND (e.rrule IS NOT NULL OR e.starts_at > $1)
          ORDER BY e.company_id, e.starts_at, e.id",
         event_columns!()
     )))
-    .bind(now)
+    .bind(now - AT_START_GRACE)
     .bind(now + HORIZON)
     .fetch_all(&mut *conn)
     .await?;
@@ -90,7 +100,7 @@ async fn meeting_reminders(conn: &mut PgConnection, now: DateTime<Utc>) -> AppRe
         .map(|c| c.event.id)
         .collect();
     let excs = exceptions_of(conn, &recurring).await?;
-    let mut occurrences: HashMap<Uuid, Vec<Block>> = HashMap::new();
+    let mut occurrences: HashMap<Uuid, Vec<Occ>> = HashMap::new();
     let mut sent = 0;
     for c in candidates {
         let Some(p) = persons.get(&(c.company_id, c.user_id)) else {
@@ -105,27 +115,38 @@ async fn meeting_reminders(conn: &mut PgConnection, now: DateTime<Utc>) -> AppRe
         }
         let lead = Duration::minutes(i64::from(minutes));
         let occs = occurrences.entry(c.event.id).or_insert_with(|| {
-            let own: Vec<Exception> = excs
+            let own_rows: Vec<ExceptionRow> = excs
                 .iter()
                 .filter(|x: &&ExceptionRow| x.event_id == c.event.id)
-                .map(ExceptionRow::as_exception)
+                .cloned()
                 .collect();
+            let own: Vec<Exception> = own_rows.iter().map(ExceptionRow::as_exception).collect();
             recur::expand(
                 &c.event.timing(),
                 &own,
-                now,
+                now - AT_START_GRACE,
                 now + HORIZON + Duration::days(1),
             )
             .map(|x| {
                 x.occurrences
                     .iter()
-                    .map(|o| (o.starts_at, o.ends_at))
+                    .map(|o| {
+                        let exc = o.exception.and_then(|i| own_rows.get(i)).cloned();
+                        (o.starts_at, o.ends_at, exc)
+                    })
                     .collect()
             })
             .unwrap_or_default()
         });
-        for (start, end) in occs.iter().copied() {
-            if start <= now || start > now + lead {
+        for (start, end, exc) in occs.iter() {
+            let (start, end) = (*start, *end);
+            // Lead time 0: at the start, within the grace; otherwise before the start.
+            let due = if lead.is_zero() {
+                start <= now && start > now - AT_START_GRACE
+            } else {
+                start > now && start <= now + lead
+            };
+            if !due {
                 continue;
             }
             let claimed = sqlx::query(
@@ -149,15 +170,22 @@ async fn meeting_reminders(conn: &mut PgConnection, now: DateTime<Utc>) -> AppRe
                 Some((k, id)) => k.label(conn, c.company_id, id).await?,
                 None => None,
             };
+            // An occurrence changed on its own is reminded with its own title, place and link.
+            let pick = |own: Option<&String>, series: &'_ String| own.unwrap_or(series).clone();
+            let exc = exc.as_ref();
+            let title = pick(exc.and_then(|x| x.title.as_ref()), &c.event.title);
+            let location = pick(exc.and_then(|x| x.location.as_ref()), &c.event.location);
+            let online_url = pick(exc.and_then(|x| x.online_url.as_ref()), &c.event.online_url);
             let m = MeetingMail {
-                title: &c.event.title,
+                title: &title,
                 starts_at: start,
                 ends_at: end,
                 all_day: false,
-                location: &c.event.location,
-                online_url: &c.event.online_url,
+                location: &location,
+                online_url: &online_url,
                 organizer: &c.event.organizer_name,
                 record_label: label.as_deref(),
+                record_permission: None,
                 repeats: false,
             };
             let (subject, body) = notify::render(Kind::Reminder, p, &m, "");
@@ -251,19 +279,35 @@ async fn activity_reminders(conn: &mut PgConnection, now: DateTime<Utc>) -> AppR
     }
     let mut mails = 0;
     for ((company, today), group) in groups {
+        // Only people who get the mail are claimed for: a claim marks the activity reminded.
+        let group: Vec<Person> = group
+            .into_iter()
+            .filter(|p| p.as_user().can(Permission::CalendarRead))
+            .collect();
+        if group.is_empty() {
+            continue;
+        }
         let ids: Vec<Uuid> = group.iter().map(|p| p.user_id).collect();
         let claimed =
             tradocraft_chatter::claim_activities_to_remind(conn, company, &ids, today).await?;
+        // An activity on a record its assignee may no longer read is left out of the mail
+        // altogether (not only its record's name) and stays unclaimed for when they may again.
+        let mut unreadable: Vec<Uuid> = Vec::new();
         for p in group {
+            let user = p.as_user();
             let mine: Vec<_> = claimed
                 .iter()
                 .filter(|a| a.assignee_id == p.user_id)
+                .filter(|a| {
+                    let ok = RecordKind::parse(&a.record_kind)
+                        .is_some_and(|k| user.can(k.read_permission()));
+                    if !ok {
+                        unreadable.push(a.id);
+                    }
+                    ok
+                })
                 .collect();
             if mine.is_empty() {
-                continue;
-            }
-            let user = p.as_user();
-            if !user.can(Permission::CalendarRead) {
                 continue;
             }
             let t = activity_texts(&p.language);
@@ -282,7 +326,6 @@ async fn activity_reminders(conn: &mut PgConnection, now: DateTime<Utc>) -> AppR
                 };
                 body.push_str(&format!("- {kind}: {} ({when})", a.summary));
                 if let Some(k) = RecordKind::parse(&a.record_kind)
-                    && user.can(k.read_permission())
                     && let Some(label) = k.label(conn, company, a.record_id).await?
                 {
                     body.push_str(&format!(" - {}: {label}", t.about));
@@ -297,6 +340,16 @@ async fn activity_reminders(conn: &mut PgConnection, now: DateTime<Utc>) -> AppR
             };
             mail::enqueue(conn, company, &p.email, &subject, &body).await?;
             mails += 1;
+        }
+        if !unreadable.is_empty() {
+            sqlx::query(
+                "UPDATE chatter.activities SET reminded_at = NULL
+                 WHERE company_id = $1 AND id = ANY($2)",
+            )
+            .bind(company)
+            .bind(&unreadable)
+            .execute(&mut *conn)
+            .await?;
         }
     }
     Ok(mails)

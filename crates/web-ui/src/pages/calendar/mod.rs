@@ -4,7 +4,7 @@
 mod form;
 pub mod layout;
 
-use chrono::{DateTime, Datelike, Days, NaiveDate, NaiveDateTime, TimeZone, Timelike, Utc};
+use chrono::{DateTime, Datelike, Days, NaiveDate, NaiveDateTime, Timelike, Utc};
 use leptos::prelude::*;
 use leptos_router::hooks::use_navigate;
 use leptos_router::NavigateOptions;
@@ -54,12 +54,50 @@ pub fn utc_to_local(dt: DateTime<Utc>) -> NaiveDateTime {
 /// Without a browser (tests) local time is UTC.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn local_to_utc(n: NaiveDateTime) -> DateTime<Utc> {
-    Utc.from_utc_datetime(&n)
+    chrono::TimeZone::from_utc_datetime(&Utc, &n)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 pub fn utc_to_local(dt: DateTime<Utc>) -> NaiveDateTime {
     dt.naive_utc()
+}
+
+/// The calendar date of `dt` in the IANA zone `zone`, through the browser's `Intl`; `None` when
+/// the browser does not know the zone.
+#[cfg(target_arch = "wasm32")]
+pub fn zone_date(dt: DateTime<Utc>, zone: &str) -> Option<NaiveDate> {
+    use js_sys::{Array, Function, Object, Reflect};
+    use wasm_bindgen::{JsCast, JsValue};
+    let intl = Reflect::get(&js_sys::global(), &JsValue::from_str("Intl")).ok()?;
+    let ctor: Function = Reflect::get(&intl, &JsValue::from_str("DateTimeFormat"))
+        .ok()?
+        .dyn_into()
+        .ok()?;
+    let options = Object::new();
+    for (k, v) in [
+        ("timeZone", zone),
+        ("year", "numeric"),
+        ("month", "2-digit"),
+        ("day", "2-digit"),
+    ] {
+        Reflect::set(&options, &JsValue::from_str(k), &JsValue::from_str(v)).ok()?;
+    }
+    // `en-CA` writes dates as YYYY-MM-DD. An unknown zone throws, which comes back as `Err`.
+    let format =
+        Reflect::construct(&ctor, &Array::of2(&JsValue::from_str("en-CA"), &options)).ok()?;
+    let call: Function = Reflect::get(&format, &JsValue::from_str("format"))
+        .ok()?
+        .dyn_into()
+        .ok()?;
+    let date = js_sys::Date::new(&JsValue::from_f64(dt.timestamp_millis() as f64));
+    let text = call.call1(&format, &date).ok()?.as_string()?;
+    NaiveDate::parse_from_str(text.trim(), "%Y-%m-%d").ok()
+}
+
+/// Without a browser (tests) every zone is UTC.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn zone_date(dt: DateTime<Utc>, _zone: &str) -> Option<NaiveDate> {
+    Some(dt.date_naive())
 }
 
 /// An agenda item in local time.
@@ -151,6 +189,23 @@ fn response_text(r: AttendeeResponse) -> String {
     }
 }
 
+/// Whether "Me" is ticked: chosen, or implied because nobody is (the server then shows the
+/// caller's own agenda).
+fn shows_me(people: &[Uuid], teams: &[Uuid], me: Uuid) -> bool {
+    people.contains(&me) || (people.is_empty() && teams.is_empty())
+}
+
+/// Before the first colleague or team is added, makes the implied "Me" explicit so that the
+/// caller's own agenda stays in the selection.
+fn keep_me(people: RwSignal<Vec<Uuid>>, teams: RwSignal<Vec<Uuid>>, me: Option<Uuid>) {
+    if let Some(me) = me
+        && people.with_untracked(Vec::is_empty)
+        && teams.with_untracked(Vec::is_empty)
+    {
+        people.set(vec![me]);
+    }
+}
+
 /// The meeting of a block that was clicked, to open.
 type Opened = (Uuid, Option<DateTime<Utc>>);
 
@@ -174,6 +229,9 @@ pub fn CalendarPage() -> impl IntoView {
     let fb = Feedback::new();
     let guard = RequestGuard::new();
     let opened = RwSignal::new(Option::<Opened>::None);
+    // Set by the meeting detail when an answer or cancellation went through, so that every way
+    // of closing it (its own button, the modal's close button, Escape, the backdrop) reloads.
+    let detail_changed = RwSignal::new(false);
     let form_seed = RwSignal::new(Option::<FormSeed>::None);
     let settings_open = RwSignal::new(false);
     let picker_open = RwSignal::new(false);
@@ -201,10 +259,11 @@ pub fn CalendarPage() -> impl IntoView {
                     .await
             },
             move |res| {
-                set_alive(loading, false);
+                // An older answer leaves `loading` alone: the newer request is still under way.
                 if !guard.is_current(seq) {
                     return;
                 }
+                set_alive(loading, false);
                 match res {
                     Ok(loaded) => {
                         set_alive(agenda, Some(loaded));
@@ -223,6 +282,14 @@ pub fn CalendarPage() -> impl IntoView {
         let _ = people.get();
         let _ = teams.get();
         reload.run(());
+    });
+
+    let close_detail = Callback::new(move |_: ()| {
+        opened.set(None);
+        if detail_changed.get_untracked() {
+            detail_changed.set(false);
+            reload.run(());
+        }
     });
 
     Effect::new(move |_| {
@@ -335,8 +402,9 @@ pub fn CalendarPage() -> impl IntoView {
                             on:click=move |_| picker_open.update(|o| *o = !*o)
                         >
                             {move || {
+                                let only_me = me().is_some_and(|m| people.get() == vec![m]);
                                 let n = people.get().len() + teams.get().len();
-                                if n == 0 {
+                                if n == 0 || (only_me && teams.get().is_empty()) {
                                     tr("calendar.only_me", "Only me")
                                 } else {
                                     format!("{} {}", n, tr("calendar.selected", "selected"))
@@ -357,6 +425,7 @@ pub fn CalendarPage() -> impl IntoView {
                                                 prop:checked=move || teams.get().contains(&id)
                                                 on:change=move |ev| {
                                                     let on = event_target_checked(&ev);
+                                                    keep_me(people, teams, me());
                                                     teams.update(|v| {
                                                         v.retain(|x| *x != id);
                                                         if on { v.push(id); }
@@ -370,6 +439,23 @@ pub fn CalendarPage() -> impl IntoView {
                             </div>
                             <p class="tc-label">{move || tr("calendar.colleagues", "Colleagues")}</p>
                             <div class="tc-inline-actions">
+                                {move || me().map(|my_id| view! {
+                                    <label class="tc-checkbox">
+                                        <input
+                                            type="checkbox"
+                                            data-target="calendar-people-me"
+                                            prop:checked=move || shows_me(&people.get(), &teams.get(), my_id)
+                                            on:change=move |ev| {
+                                                let on = event_target_checked(&ev);
+                                                people.update(|v| {
+                                                    v.retain(|x| *x != my_id);
+                                                    if on { v.push(my_id); }
+                                                });
+                                            }
+                                        />
+                                        <span>{tr("calendar.me", "Me")}</span>
+                                    </label>
+                                })}
                                 {move || directory.get().map(|d| d.users).unwrap_or_default().into_iter()
                                     .filter(|u| Some(u.id) != me())
                                     .map(|u| {
@@ -381,6 +467,7 @@ pub fn CalendarPage() -> impl IntoView {
                                                     prop:checked=move || people.get().contains(&id)
                                                     on:change=move |ev| {
                                                         let on = event_target_checked(&ev);
+                                                        keep_me(people, teams, me());
                                                         people.update(|v| {
                                                             v.retain(|x| *x != id);
                                                             if on { v.push(id); }
@@ -428,7 +515,7 @@ pub fn CalendarPage() -> impl IntoView {
                             view! {
                                 <div class="tc-cal-allday-cell">
                                     {items.into_iter().map(|e| {
-                                        let label = format!("{}: {}", kind_label(e.item.kind), e.item.title);
+                                        let label = format!("{}, {}: {}", day_label(d), kind_label(e.item.kind), e.item.title);
                                         let class = format!("tc-cal-chip {}", kind_class(e.item.kind));
                                         let title = e.item.title.clone();
                                         view! {
@@ -458,7 +545,8 @@ pub fn CalendarPage() -> impl IntoView {
                                 "top:{top}px;height:{height}px;left:{left:.2}%;width:{width:.2}%"
                             );
                             let label = format!(
-                                "{}: {}, {} - {}",
+                                "{}, {}: {}, {} - {}",
+                                day_label(d),
                                 kind_label(e.item.kind),
                                 e.item.title,
                                 time_label(e.start),
@@ -531,8 +619,10 @@ pub fn CalendarPage() -> impl IntoView {
 
                     view! {
                         <div class="tc-card tc-cal" data-target="calendar-week" aria-busy=move || loading.get().to_string()>
-                            <div class="tc-cal-head-row"><div class="tc-cal-gutter"></div>{heads}</div>
-                            {all_day_row}
+                            <div class="tc-cal-sticky">
+                                <div class="tc-cal-head-row"><div class="tc-cal-gutter"></div>{heads}</div>
+                                {all_day_row}
+                            </div>
                             <div class="tc-cal-body">
                                 <div class="tc-cal-gutter tc-cal-hours" aria-hidden="true"
                                     style=format!("height:{}px", 24 * HOUR_PX)>{hours}</div>
@@ -555,7 +645,7 @@ pub fn CalendarPage() -> impl IntoView {
             <Modal
                 open=Signal::derive(move || opened.get().is_some())
                 title=Signal::derive(move || tr("calendar.meeting", "Meeting"))
-                on_close=Callback::new(move |_| opened.set(None))
+                on_close=Callback::new(move |_| close_detail.run(()))
                 target="calendar-detail"
             >
                 {move || opened.get().map(|(id, occurrence)| view! {
@@ -563,10 +653,8 @@ pub fn CalendarPage() -> impl IntoView {
                         id
                         occurrence
                         can_write=Signal::derive(can_write)
-                        on_close=Callback::new(move |changed: bool| {
-                            opened.set(None);
-                            if changed { reload.run(()); }
-                        })
+                        changed=detail_changed
+                        on_close=Callback::new(move |_| close_detail.run(()))
                         on_edit=Callback::new(move |(event, scope): (CalendarEvent, Option<RecurrenceScope>)| {
                             opened.set(None);
                             form_seed.set(Some(FormSeed::edit(event, scope)));
@@ -620,13 +708,14 @@ fn MeetingDetail(
     id: Uuid,
     occurrence: Option<DateTime<Utc>>,
     can_write: Signal<bool>,
-    on_close: Callback<bool>,
+    /// Set once an answer or a cancellation went through; the page reloads when the detail closes.
+    changed: RwSignal<bool>,
+    on_close: Callback<()>,
     on_edit: Callback<(CalendarEvent, Option<RecurrenceScope>)>,
 ) -> impl IntoView {
     let ctx = expect_context::<AppContext>();
     let event = RwSignal::new(Option::<CalendarEvent>::None);
     let fb = Feedback::new();
-    let changed = RwSignal::new(false);
     let scope = RwSignal::new("this".to_string());
     let busy = RwSignal::new(false);
 
@@ -657,8 +746,15 @@ fn MeetingDetail(
             move |res| {
                 set_alive(busy, false);
                 match res {
-                    Ok(e) => {
-                        set_alive(event, Some(e));
+                    Ok(answered) => {
+                        // The answer comes back as the series; keep the occurrence on screen and
+                        // take only the answers from it.
+                        let _ = event.try_update(|shown| {
+                            if let Some(shown) = shown {
+                                shown.my_response = answered.my_response;
+                                shown.attendees = answered.attendees;
+                            }
+                        });
                         set_alive(changed, true);
                         fb.ok(tr("calendar.answered", "Answer sent"));
                     }
@@ -690,7 +786,10 @@ fn MeetingDetail(
             move |res| {
                 set_alive(busy, false);
                 match res {
-                    Ok(()) => on_close.run(true),
+                    Ok(()) => {
+                        set_alive(changed, true);
+                        on_close.run(());
+                    }
                     Err(err) => {
                         fb.fail(err.user_message());
                     }
@@ -788,7 +887,7 @@ fn MeetingDetail(
                             </button>
                         })}
                         <button type="button" class="tc-btn tc-btn-secondary" data-target="calendar-close"
-                            on:click=move |_| on_close.run(changed.get_untracked())>
+                            on:click=move |_| on_close.run(())>
                             {tr("calendar.close", "Close")}
                         </button>
                     </div>
@@ -1106,7 +1205,7 @@ fn FeedSection() -> impl IntoView {
 
 #[cfg(test)]
 mod tests {
-    use super::feed_url;
+    use super::*;
 
     #[test]
     fn a_feed_link_puts_the_api_address_in_front_of_the_path() {
@@ -1117,5 +1216,15 @@ mod tests {
             ),
             "https://erp.example.com/api/v1/calendar/feed/tcf_ab.ics"
         );
+    }
+
+    #[test]
+    fn me_is_ticked_when_chosen_or_when_nobody_is() {
+        let me = Uuid::from_u128(1);
+        let other = Uuid::from_u128(2);
+        assert!(shows_me(&[], &[], me));
+        assert!(shows_me(&[other, me], &[], me));
+        assert!(!shows_me(&[other], &[], me));
+        assert!(!shows_me(&[], &[other], me));
     }
 }

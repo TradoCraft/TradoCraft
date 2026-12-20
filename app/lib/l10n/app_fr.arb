@@ -4671,7 +4671,7 @@
   "calOptional": "Facultatif",
   "calRemove": "Retirer",
   "calConflict": "Occupé à ce moment : {names}",
-  "calNoConflict": "Tous les invités sont libres à ce moment.",
+  "calNoConflict": "Les collègues invités sont libres à ce moment.",
   "calErrTitle": "Saisissez un titre",
   "calErrEnd": "La fin doit être après le début",
   "calErrUrl": "Le lien doit commencer par http:// ou https://",
@@ -4690,7 +4690,7 @@
   "calRespTentative": "Peut-être",
   "calEdit": "Modifier",
   "calCancelMeeting": "Annuler la réunion",
-  "calCancelConfirm": "Annuler « {title} » ? Les invités sont prévenus.",
+  "calCancelConfirm": "Annuler « {title} » ? Les collègues invités qui reçoivent les e-mails de réunion sont prévenus ; prévenez vous-même les clients et les invités externes.",
   "calKeep": "Conserver",
   "calScopeTitle": "Réunion récurrente",
   "calScopeChange": "Quelles réunions voulez-vous modifier ?",
@@ -4725,5 +4725,8 @@
   "calFeedCopied": "Copié",
   "calFeedShownOnce": "Copiez le lien maintenant et ajoutez-le comme abonnement dans votre application d'agenda : il n'est affiché qu'une fois. Un nouveau lien désactive l'ancien.",
   "calFeedRevoked": "Le lien ne fonctionne plus.",
-  "chatterMeetingAnswered": "{who} a répondu « {answer} » à l'invitation à la réunion « {title} »"
+  "chatterMeetingAnswered": "{who} a répondu « {answer} » à l'invitation à la réunion « {title} »",
+  "calErrInterval": "Saisissez un intervalle d'au moins 1",
+  "calErrOccurrenceOnly": "Pour cette réunion seulement, vous pouvez modifier l'heure, le titre, le lieu, le lien et la description. Pour modifier la journée entière, les invités, la visibilité, le fuseau horaire ou la répétition, choisissez les réunions suivantes ou toutes les réunions.",
+  "calRepeatOnZone": "Le (jours selon {zone})"
 }

@@ -165,6 +165,46 @@ void main() {
       expect(c.toRrule(), foreign);
       expect(RecurrenceSpec.parse('FREQ=YEARLY').custom, 'FREQ=YEARLY');
     });
+
+    test('keeps rules the form cannot write back as they are', () {
+      // A weekly rule without days takes its day from the start in the meeting's zone.
+      expect(
+        RecurrenceSpec.parse('FREQ=WEEKLY;COUNT=3').custom,
+        'FREQ=WEEKLY;COUNT=3',
+      );
+      // The end of a split series: one second before an occurrence, not the end of a day.
+      const split = 'FREQ=DAILY;UNTIL=20270405T085959Z';
+      expect(RecurrenceSpec.parse(split).custom, split);
+      expect(RecurrenceSpec.parse(split).toRrule(), split);
+      // The form's own last day reads back as that day.
+      final own = RecurrenceSpec(
+        freq: RepeatFreq.daily,
+        end: RepeatEnd.onDate,
+        until: DateTime(2027, 4, 5),
+      );
+      final back = RecurrenceSpec.parse(own.toRrule());
+      expect(back.custom, isNull);
+      expect(back.until, DateTime(2027, 4, 5));
+      expect(back.sameAs(own), isTrue);
+    });
+
+    test('sameAs compares what the form shows', () {
+      const a = RecurrenceSpec(freq: RepeatFreq.weekly, weekdays: {1, 3});
+      expect(
+        a.sameAs(
+          const RecurrenceSpec(freq: RepeatFreq.weekly, weekdays: {3, 1}),
+        ),
+        isTrue,
+      );
+      expect(a.sameAs(a.copyWith(interval: 2)), isFalse);
+      expect(a.sameAs(a.copyWith(weekdays: {1})), isFalse);
+      expect(
+        const RecurrenceSpec(custom: 'FREQ=YEARLY')
+            .sameAs(const RecurrenceSpec(custom: 'FREQ=YEARLY')),
+        isTrue,
+      );
+      expect(a.sameAs(const RecurrenceSpec(custom: 'FREQ=YEARLY')), isFalse);
+    });
   });
 
   testWidgets('validation: title, end after start, link scheme, weekdays', (
@@ -207,6 +247,11 @@ void main() {
     );
     expect(err(), isNull);
     expect(err(end: DateTime(2027, 3, 1, 9)), l.calErrEnd);
+    // A repeat interval below one is refused, not saved as one.
+    expect(
+      err(rec: const RecurrenceSpec(freq: RepeatFreq.daily, interval: 0)),
+      l.calErrInterval,
+    );
     // All-day: the same day is fine, an earlier last day is not.
     expect(
       err(allDay: true, start: DateTime(2027, 3, 1), end: DateTime(2027, 3, 1)),
@@ -345,6 +390,151 @@ void main() {
       ]) {
         expect(body.containsKey(k), isFalse, reason: k);
       }
+    },
+  );
+
+  testWidgets(
+    'a text change of a moved occurrence for all meetings keeps the times and the rule',
+    (t) async {
+      final event = CalendarEvent.fromJson(
+        _event(repeating: true)
+          ..['rrule'] = 'FREQ=WEEKLY;COUNT=5'
+          ..['recurrence_id'] = '2027-03-08T08:00:00Z'
+          ..['starts_at'] = '2027-03-09T10:00:00Z'
+          ..['ends_at'] = '2027-03-09T11:00:00Z',
+      );
+      final http = await _open(
+        t,
+        existing: event,
+        extra: {
+          'PATCH /api/v1/calendar/events/e1': (_) => _event(repeating: true),
+        },
+      );
+      await t.enterText(
+        find.byKey(const ValueKey('meeting-title')),
+        'Weekly sync',
+      );
+      await t.tap(find.byKey(const ValueKey('meeting-save')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('scope-all')));
+      await t.pumpAndSettle();
+      final body = http.bodies['PATCH /api/v1/calendar/events/e1']! as Map;
+      expect(body['title'], 'Weekly sync');
+      for (final k in [
+        'starts_at',
+        'ends_at',
+        'start_date',
+        'end_date',
+        'rrule',
+        'clear_rrule',
+      ]) {
+        expect(body.containsKey(k), isFalse, reason: k);
+      }
+    },
+  );
+
+  testWidgets(
+    'one occurrence refuses changes only a series can make, and says so',
+    (t) async {
+      final event = CalendarEvent.fromJson(
+        _event(repeating: true)
+          ..['recurrence_id'] = '2027-03-08T08:00:00Z'
+          ..['starts_at'] = '2027-03-08T08:00:00Z'
+          ..['ends_at'] = '2027-03-08T09:00:00Z',
+      );
+      final l = lookupAppLocalizations(const Locale('en'));
+      final http = await _open(
+        t,
+        existing: event,
+        extra: {
+          'PATCH /api/v1/calendar/events/e1': (_) => _event(repeating: true),
+        },
+      );
+      await t.tap(find.byKey(const ValueKey('meeting-allday')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('meeting-save')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('scope-this')));
+      await t.pumpAndSettle();
+      expect(find.text(l.calErrOccurrenceOnly), findsOneWidget);
+      expect(
+        http.requests.contains('PATCH /api/v1/calendar/events/e1'),
+        isFalse,
+      );
+    },
+  );
+
+  testWidgets('the weekdays name the zone they count in', (t) async {
+    final l = lookupAppLocalizations(const Locale('en'));
+    await _open(t);
+    await t.tap(find.byKey(const ValueKey('meeting-repeat')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Weekly').last);
+    await t.pumpAndSettle();
+    expect(find.text(l.calRepeatOnZone('Europe/Brussels')), findsOneWidget);
+  });
+
+  test(
+    'moving the start keeps the number of days, across a clock change too',
+    () {
+      // 28 to 29 March spans the spring change in Europe: 23 hours of elapsed time.
+      expect(
+        keepDaySpan(
+          DateTime(2027, 3, 28),
+          DateTime(2027, 3, 29),
+          DateTime(2027, 4, 1),
+        ),
+        DateTime(2027, 4, 2),
+      );
+      expect(
+        keepDaySpan(
+          DateTime(2027, 3, 1),
+          DateTime(2027, 3, 1),
+          DateTime(2027, 3, 31),
+        ),
+        DateTime(2027, 3, 31),
+      );
+      expect(
+        keepDaySpan(
+          DateTime(2027, 1, 30),
+          DateTime(2027, 2, 2),
+          DateTime(2027, 2, 27),
+        ),
+        DateTime(2027, 3, 2),
+      );
+    },
+  );
+
+  testWidgets(
+    'a changed proposal drops the previous availability answer at once',
+    (t) async {
+      final l = lookupAppLocalizations(const Locale('en'));
+      await _open(
+        t,
+        extra: {
+          'GET /api/v1/calendar/free-busy': (_) => {
+            'from': '2027-03-01T00:00:00Z',
+            'to': '2027-03-02T00:00:00Z',
+            'users': <Object?>[],
+          },
+        },
+      );
+      await t.ensureVisible(
+        find.byKey(const ValueKey('meeting-add-colleague')),
+      );
+      await t.tap(find.byKey(const ValueKey('meeting-add-colleague')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('pick-u2')));
+      await t.tap(find.byKey(const ValueKey('pick-done')));
+      await t.pumpAndSettle(const Duration(seconds: 1));
+      expect(find.text(l.calNoConflict), findsOneWidget);
+      // Another time: that answer was for the old one, so it goes at once.
+      await t.ensureVisible(find.byKey(const ValueKey('meeting-allday')));
+      await t.tap(find.byKey(const ValueKey('meeting-allday')));
+      await t.pump();
+      expect(find.text(l.calNoConflict), findsNothing);
+      await t.pumpAndSettle(const Duration(seconds: 1));
+      expect(find.text(l.calNoConflict), findsOneWidget);
     },
   );
 

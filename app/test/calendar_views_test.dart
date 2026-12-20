@@ -66,6 +66,27 @@ void main() {
       expect(second.single.endMinute, 120);
       expect(allDayOn(_mon, entries).single.id, 'x');
     });
+
+    test('an entry without length at midnight shows on the day it starts', () {
+      final at = DateTime(2027, 3, 2);
+      final entries = [_e('z', at, at)];
+      expect(layoutDay(_mon, entries), isEmpty);
+      final placed = layoutDay(at, entries).single;
+      expect(placed.startMinute, 0);
+      expect(placed.endMinute, 1);
+      expect(entriesOn(at, entries).single.id, 'z');
+      expect(entriesOn(_mon, entries), isEmpty);
+    });
+
+    test('times are placed by the clock, not by elapsed time', () {
+      // The device zone may have a clock change on this day; the clock time decides.
+      final day = DateTime(2027, 3, 28);
+      final placed = layoutDay(day, [
+        _e('m', DateTime(2027, 3, 28, 9), DateTime(2027, 3, 28, 10, 30)),
+      ]).single;
+      expect(placed.startMinute, 9 * 60);
+      expect(placed.endMinute, 10 * 60 + 30);
+    });
   });
 
   test('daysOf: a week starts on Monday, a month is six whole weeks', () {
@@ -122,6 +143,32 @@ void main() {
     expect(find.byKey(const ValueKey('cal-now')), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('cal-entry-b')));
     expect(tapped, ['b']);
+  });
+
+  testWidgets('many all-day entries scroll and leave room for the hours', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(600, 500);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      _app(
+        CalendarTimeGrid(
+          days: [_mon],
+          entries: [
+            for (var i = 0; i < 30; i++)
+              _e('d$i', _mon, DateTime(2027, 3, 2), allDay: true),
+          ],
+          onEntryTap: (_) {},
+        ),
+      ),
+    );
+    expect(t.takeException(), isNull);
+    expect(
+      t.getSize(find.byKey(const ValueKey('cal-allday'))).height,
+      lessThanOrEqualTo(kAllDayMaxHeight + 2),
+    );
+    expect(find.byKey(const ValueKey('cal-allday-scroll')), findsOneWidget);
   });
 
   testWidgets('without all-day entries there is no all-day row', (t) async {
@@ -197,5 +244,42 @@ void main() {
     expect(day, DateTime(2027, 3, 3));
     await t.tap(find.byKey(const ValueKey('cal-month-trip-2027-03-09')));
     expect(tapped, ['trip']);
+  });
+
+  test('a month cell shows only the chips that fit, with room for "+n"', () {
+    // 20 header + 3 × 16 chips: three fit when there are three.
+    expect(monthChipsThatFit(68, 3), 3);
+    // Five entries: the "+n" line takes room, so two chips.
+    expect(monthChipsThatFit(68, 5), 2);
+    // Never more than three, and none in a cell that only holds its day number.
+    expect(monthChipsThatFit(400, 9), 3);
+    expect(monthChipsThatFit(30, 4), 0);
+    expect(monthChipsThatFit(30, 0), 0);
+  });
+
+  testWidgets('a short month view does not overflow its cells', (t) async {
+    t.view.physicalSize = const Size(400, 300);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      _app(
+        CalendarMonthGrid(
+          month: DateTime(2027, 3, 10),
+          today: DateTime(2027, 3, 10),
+          entries: [
+            for (var i = 0; i < 5; i++)
+              _e(
+                'm$i',
+                DateTime(2027, 3, 3, 8 + i),
+                DateTime(2027, 3, 3, 9 + i),
+              ),
+          ],
+          onEntryTap: (_) {},
+          onDayTap: (_) {},
+        ),
+      ),
+    );
+    expect(t.takeException(), isNull);
+    expect(find.byKey(const ValueKey('cal-more-2027-03-03')), findsOneWidget);
   });
 }

@@ -24615,7 +24615,7 @@ abstract class AppLocalizations {
   /// No description provided for @calNoConflict.
   ///
   /// In en, this message translates to:
-  /// **'Everybody invited is free at this time.'**
+  /// **'The invited colleagues are free at this time.'**
   String get calNoConflict;
 
   /// No description provided for @calErrTitle.
@@ -24729,7 +24729,7 @@ abstract class AppLocalizations {
   /// No description provided for @calCancelConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Cancel \"{title}\"? The invited people are told.'**
+  /// **'Cancel \"{title}\"? Invited colleagues who receive meeting mail are told; let customers and outside guests know yourself.'**
   String calCancelConfirm(String title);
 
   /// No description provided for @calKeep.
@@ -24941,6 +24941,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{who} answered \"{answer}\" to the meeting invitation \"{title}\"'**
   String chatterMeetingAnswered(String who, String answer, String title);
+
+  /// No description provided for @calErrInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a repeat interval of 1 or more'**
+  String get calErrInterval;
+
+  /// No description provided for @calErrOccurrenceOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'For this meeting only, you can change the time, title, place, link and description. To change all day, the guests, who can see it, the time zone or the repetition, choose the following or all meetings.'**
+  String get calErrOccurrenceOnly;
+
+  /// No description provided for @calRepeatOnZone.
+  ///
+  /// In en, this message translates to:
+  /// **'On (days in {zone})'**
+  String calRepeatOnZone(String zone);
 }
 
 class _AppLocalizationsDelegate

@@ -34,6 +34,8 @@ pub(crate) struct Recipient {
     pub role: AttendeeRole,
     pub response: AttendeeResponse,
     pub colleague: bool,
+    /// The colleague's rights, to decide whether the mail may name the linked record.
+    pub user: Option<CurrentUser>,
 }
 
 impl Recipient {
@@ -129,6 +131,7 @@ async fn attendees(
                         role,
                         response,
                         colleague: true,
+                        user: Some(p.as_user()),
                     },
                     wants,
                 ));
@@ -150,6 +153,7 @@ async fn attendees(
                         role,
                         response,
                         colleague: false,
+                        user: None,
                     },
                     true,
                 ));
@@ -353,8 +357,13 @@ pub(crate) async fn send(
             location: &row.location,
             online_url: &row.online_url,
             organizer: &row.organizer_name,
-            // What the meeting is about is internal: only colleagues read it.
-            record_label: if r.colleague { label.as_deref() } else { None },
+            // What the meeting is about is internal: only colleagues who may read the record
+            // see it.
+            record_label: match (&r.user, row.link()) {
+                (Some(u), Some((k, _))) if u.can(k.read_permission()) => label.as_deref(),
+                _ => None,
+            },
+            record_permission: None,
             repeats,
         };
         let (subject, body) = notify::render_text(

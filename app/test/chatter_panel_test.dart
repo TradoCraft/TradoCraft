@@ -159,6 +159,22 @@ void main() {
     expect(find.text('Jo cancelled the meeting "Kick-off"'), findsOneWidget);
   });
 
+  testWidgets(
+    'a reader who may plan meetings sees Plan meeting without activities',
+    (t) async {
+      await _pump(
+        t,
+        permissions: const ['customers.read', 'calendar.write'],
+        extra: {'GET $_base/activities': (_) => <Object?>[]},
+      );
+      expect(
+        find.byKey(const ValueKey('chatter-plan-meeting')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('chatter-schedule')), findsNothing);
+    },
+  );
+
   testWidgets('says so when there is nothing yet', (t) async {
     await _pump(t);
     expect(find.byKey(const ValueKey('chatter-empty')), findsOneWidget);

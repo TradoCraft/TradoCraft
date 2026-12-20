@@ -439,7 +439,10 @@ class _ChatterPanelState extends ConsumerState<ChatterPanel> {
   Widget _activitiesSection(BuildContext context, bool canWrite) {
     final l = context.l10n;
     final theme = Theme.of(context);
-    if (_activities.isEmpty && !canWrite) return const SizedBox.shrink();
+    final canPlanMeeting = can(ref, 'calendar.write');
+    if (_activities.isEmpty && !canWrite && !canPlanMeeting) {
+      return const SizedBox.shrink();
+    }
     final me = ref.watch(meProvider).value?.userId;
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.md),
@@ -450,7 +453,7 @@ class _ChatterPanelState extends ConsumerState<ChatterPanel> {
             children: [
               Text(l.chatterActivities, style: theme.textTheme.titleSmall),
               const Spacer(),
-              if (can(ref, 'calendar.write'))
+              if (canPlanMeeting)
                 TextButton.icon(
                   key: const ValueKey('chatter-plan-meeting'),
                   onPressed: _planMeeting,

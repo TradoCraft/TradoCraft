@@ -14068,7 +14068,8 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get calNoConflict => 'Todos los invitados están libres a esta hora.';
+  String get calNoConflict =>
+      'Los compañeros invitados están libres a esta hora.';
 
   @override
   String get calErrTitle => 'Introduzca un título';
@@ -14129,7 +14130,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String calCancelConfirm(String title) {
-    return '¿Cancelar «$title»? Se avisa a los invitados.';
+    return '¿Cancelar «$title»? Se avisa a los compañeros invitados que reciben correos de reuniones; avise usted a los clientes y a los invitados externos.';
   }
 
   @override
@@ -14250,5 +14251,17 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String chatterMeetingAnswered(String who, String answer, String title) {
     return '$who respondió \"$answer\" a la invitación a la reunión \"$title\"';
+  }
+
+  @override
+  String get calErrInterval => 'Introduzca un intervalo de 1 o más';
+
+  @override
+  String get calErrOccurrenceOnly =>
+      'Solo para esta reunión puede cambiar la hora, el título, el lugar, el enlace y la descripción. Para cambiar todo el día, los invitados, quién la ve, la zona horaria o la repetición, elija las reuniones siguientes o todas.';
+
+  @override
+  String calRepeatOnZone(String zone) {
+    return 'El (días en $zone)';
   }
 }

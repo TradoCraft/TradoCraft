@@ -73,6 +73,7 @@ String? meetingFormError(
     return l.calErrUrl;
   }
   if (recurrence.custom == null && recurrence.freq != RepeatFreq.none) {
+    if (recurrence.interval < 1) return l.calErrInterval;
     if (recurrence.freq == RepeatFreq.weekly && recurrence.weekdays.isEmpty) {
       return l.calErrWeekdays;
     }
@@ -88,6 +89,18 @@ String? meetingFormError(
     }
   }
   return null;
+}
+
+/// The last day when a meeting from [start] to [end] (days) moves to [newStart]: as many
+/// calendar days after it as before. Counted on the calendar, not as elapsed time, which is an
+/// hour short across the spring clock change.
+DateTime keepDaySpan(DateTime start, DateTime end, DateTime newStart) {
+  final days = DateTime.utc(
+    end.year,
+    end.month,
+    end.day,
+  ).difference(DateTime.utc(start.year, start.month, start.day)).inDays;
+  return DateTime(newStart.year, newStart.month, newStart.day + days);
 }
 
 /// The meeting form. Pass [existing] to change a meeting (an occurrence of a series when
@@ -155,6 +168,12 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
   Timer? _debounce;
   int _token = 0;
 
+  /// What the form showed when it opened, to send only what the user changed.
+  late final RecurrenceSpec _recLoaded;
+  late final bool _allDayLoaded;
+  late final DateTime _fromLoaded;
+  late final DateTime _toLoaded;
+
   CalendarEvent? get _ev => widget.existing;
 
   @override
@@ -216,6 +235,10 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
     }
     _interval.text = '${_rec.interval}';
     _count.text = '${_rec.count}';
+    _recLoaded = _rec;
+    _allDayLoaded = _allDay;
+    _fromLoaded = _from;
+    _toLoaded = _to;
     _loadLookups();
     _scheduleCheck();
   }
@@ -304,6 +327,11 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
 
   void _scheduleCheck() {
     _debounce?.cancel();
+    // The shown answer was for the previous times and people: drop it, and make a reply to an
+    // earlier request that is still under way count for nothing.
+    _token++;
+    _conflict = null;
+    _conflictClear = false;
     _debounce = Timer(const Duration(milliseconds: 400), _checkBusy);
   }
 
@@ -312,7 +340,12 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
     final from = _from;
     final to = _to;
     if (!to.isAfter(from)) {
-      if (mounted) setState(() => _conflict = null);
+      if (mounted) {
+        setState(() {
+          _conflict = null;
+          _conflictClear = false;
+        });
+      }
       return;
     }
     final users = [
@@ -363,9 +396,9 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
     if (d == null) return;
     setState(() {
       if (start) {
-        final shift = _endDay.difference(_startDay);
-        _startDay = _dayOf(d);
-        _endDay = _dayOf(_startDay.add(shift));
+        final newStart = _dayOf(d);
+        _endDay = keepDaySpan(_startDay, _endDay, newStart);
+        _startDay = newStart;
       } else {
         _endDay = _dayOf(d);
       }
@@ -412,7 +445,7 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
   RecurrenceSpec get _recNow => _rec.custom != null
       ? _rec
       : _rec.copyWith(
-          interval: int.tryParse(_interval.text.trim()) ?? 1,
+          interval: int.tryParse(_interval.text.trim()) ?? 0,
           count: int.tryParse(_count.text.trim()) ?? 0,
         );
 
@@ -574,6 +607,12 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
       scope = await askRecurrenceScope(context, cancel: false);
       if (scope == null || !mounted) return;
       occurrence = ev.recurrenceId ?? ev.startsAt;
+      // One occurrence keeps the series' all-day setting, guests, visibility, zone and rule:
+      // say so instead of saving without those changes.
+      if (scope == RecurrenceScope.valueThis && _seriesOnlyChanged(ev)) {
+        setState(() => _error = context.l10n.calErrOccurrenceOnly);
+        return;
+      }
     }
     setState(() {
       _saving = true;
@@ -581,7 +620,9 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
     });
     try {
       final zone = _zone.text.trim();
-      final rule = _recNow.toRrule();
+      // An untouched repeat section keeps the stored rule as it is: the form cannot always
+      // write it back the same (an end one second before a split, a weekly rule without days).
+      final rule = ev != null && _recUnchanged ? ev.rrule : _recNow.toRrule();
       final CalendarEvent saved;
       if (ev == null) {
         saved = await repo.create(
@@ -606,26 +647,21 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
         );
       } else {
         final series = scope != RecurrenceScope.valueThis;
-        final before = {
-          for (final o in ev.attendees)
-            if (!o.isOrganizer)
-              (o.userId ?? o.contactId ?? o.email!.toLowerCase()): o.role,
-        };
-        final now = {for (final a in _attendees) a.key: a.role};
-        final attendeesChanged =
-            before.length != now.length ||
-            now.entries.any((e) => before[e.key] != e.value);
+        final attendeesChanged = _attendeesChanged(ev);
         final ruleChanged = rule != ev.rrule;
+        // Times the user did not touch are left out, so a text change of a moved occurrence
+        // does not move the series.
+        final timesChanged = _timesChanged;
         final patch = EventPatch(
           title: _title.text.trim(),
           description: _description.text.trim(),
           location: _location.text.trim(),
           onlineUrl: _url.text.trim(),
           allDay: series && _allDay != ev.allDay ? _allDay : null,
-          startsAt: _allDay ? null : _from.toUtc(),
-          endsAt: _allDay ? null : _to.toUtc(),
-          startDate: _allDay ? _startDay : null,
-          endDate: _allDay ? _endDay : null,
+          startsAt: timesChanged && !_allDay ? _from.toUtc() : null,
+          endsAt: timesChanged && !_allDay ? _to.toUtc() : null,
+          startDate: timesChanged && _allDay ? _startDay : null,
+          endDate: timesChanged && _allDay ? _endDay : null,
           timeZone: series && zone.isNotEmpty && zone != ev.timeZone
               ? zone
               : null,
@@ -657,6 +693,34 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
   }
 
   final String _clientId = newClientId();
+
+  bool get _recUnchanged => _recNow.sameAs(_recLoaded);
+
+  bool get _timesChanged =>
+      _allDay != _allDayLoaded ||
+      !_from.isAtSameMomentAs(_fromLoaded) ||
+      !_to.isAtSameMomentAs(_toLoaded);
+
+  bool _attendeesChanged(CalendarEvent ev) {
+    final before = {
+      for (final o in ev.attendees)
+        if (!o.isOrganizer)
+          (o.userId ?? o.contactId ?? o.email!.toLowerCase()): o.role,
+    };
+    final now = {for (final a in _attendees) a.key: a.role};
+    return before.length != now.length ||
+        now.entries.any((e) => before[e.key] != e.value);
+  }
+
+  /// Whether something changed that only a whole series (or its rest) can change.
+  bool _seriesOnlyChanged(CalendarEvent ev) {
+    final zone = _zone.text.trim();
+    return _allDay != ev.allDay ||
+        _attendeesChanged(ev) ||
+        _visibility != ev.visibility ||
+        (zone.isNotEmpty && zone != ev.timeZone) ||
+        !_recUnchanged;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -998,7 +1062,12 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
           ),
           if (rec.freq == RepeatFreq.weekly) ...[
             const SizedBox(height: Space.sm),
-            Text(l.calRepeatOn),
+            Text(
+              _zone.text.trim().isEmpty
+                  ? l.calRepeatOn
+                  : l.calRepeatOnZone(_zone.text.trim()),
+              key: const ValueKey('meeting-days-zone'),
+            ),
             Wrap(
               spacing: Space.xs,
               children: [
