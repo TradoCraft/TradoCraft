@@ -6,10 +6,12 @@
 //! never write the inventory tables themselves.
 
 pub mod counts;
+pub mod labels;
 pub mod ledger;
 pub mod moves;
 pub mod opening_balances;
 pub mod reservations;
+pub mod scan;
 pub mod serial_opening_balances;
 pub mod setup;
 pub mod stock;
@@ -29,4 +31,6 @@ pub fn router() -> OpenApiRouter<AppState> {
         .merge(stock::router())
         .merge(reservations::router())
         .merge(counts::router())
+        .merge(scan::router())
+        .merge(labels::router())
 }

@@ -15493,6 +15493,53 @@
         }
       }
     },
+    "/api/v1/inventory/labels": {
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Labels as a PDF, in the order of the items, each as many times as asked.",
+        "operationId": "labels_pdf",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/inventory/locations": {
       "post": {
         "tags": [
@@ -16307,6 +16354,48 @@
                   "items": {
                     "$ref": "#/components/schemas/ReservationRow"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/scan": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Resolves a scanned code.",
+        "operationId": "scan",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "description": "The code as the scanner sent it; a GS1 code with its group separators (ASCII 29) or in\nthe form with parentheses.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
                 }
               }
             }
@@ -48478,6 +48567,83 @@
           }
         }
       },
+      "Gs1Data": {
+        "type": "object",
+        "description": "A read element string with its warehouse elements at hand.",
+        "required": [
+          "elements"
+        ],
+        "properties": {
+          "count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "AI 37: count of trade items in a logistic unit (or AI 30, a variable count).",
+            "minimum": 0
+          },
+          "elements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Gs1Element"
+            },
+            "description": "Every element in the order of the code."
+          },
+          "expiry": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "AI 17: expiry date (a day `00` is the last day of the month)."
+          },
+          "gtin": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "AI 01 (or 02, the GTIN of the contents): 14 digits."
+          },
+          "lot": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "AI 10: batch or lot number."
+          },
+          "serial": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "AI 21: serial number."
+          },
+          "sscc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "AI 00: serial shipping container code (18 digits)."
+          }
+        }
+      },
+      "Gs1Element": {
+        "type": "object",
+        "description": "One element of an element string: an AI and its data.",
+        "required": [
+          "ai",
+          "value"
+        ],
+        "properties": {
+          "ai": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        }
+      },
       "HelpdeskReportSpec": {
         "type": "object",
         "description": "Which helpdesk table to mail and for which period.",
@@ -50795,6 +50961,60 @@
           "helpful": {
             "type": "boolean",
             "description": "true = helpful, false = not helpful"
+          }
+        }
+      },
+      "LabelItem": {
+        "type": "object",
+        "required": [
+          "kind",
+          "id"
+        ],
+        "properties": {
+          "copies": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "How many of this label (1 to 100, default 1).",
+            "minimum": 0
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "description": "location | lot | serial_unit | product"
+          }
+        }
+      },
+      "LabelRequest": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabelItem"
+            }
+          },
+          "lang": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO 639-1 code; default: the language of the user."
+          },
+          "size": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`62x29`, `57x32`, `100x50` (default) or `100x150` (millimetres, one label per page, for a\nlabel printer), or `a4` (a sheet of 3 x 8 labels of 70 x 37 mm)."
           }
         }
       },
@@ -64632,6 +64852,179 @@
           "shared": {
             "type": "boolean",
             "description": "Share with everyone in the company who may run reports."
+          }
+        }
+      },
+      "ScanMatch": {
+        "type": "object",
+        "description": "One thing a code stands for. `kind` says which fields are filled in.",
+        "required": [
+          "kind",
+          "id",
+          "label"
+        ],
+        "properties": {
+          "expiry_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The id of the record of this kind."
+          },
+          "kind": {
+            "type": "string",
+            "description": "product | location | lot | serial_unit | delivery_note | purchase_order | goods_receipt"
+          },
+          "label": {
+            "type": "string",
+            "description": "What to show: a code with a name, or a document number."
+          },
+          "location_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The location: the scanned one, or where a serial unit is."
+          },
+          "lot_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The lot, when it exists. A GS1 code can name a lot that is not known yet (then only\n`lot_number` is set, and a receipt creates it)."
+          },
+          "lot_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "number": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The number of a delivery note, purchase order or goods receipt."
+          },
+          "product_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "product_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "product_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Stock units one scan stands for: the factor of the barcode's unit, times the count of a\nGS1 code (AI 37). Set for products.",
+            "example": "12"
+          },
+          "serial_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "serial_unit_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The status of a serial unit, delivery note or purchase order."
+          },
+          "tracking": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "none | serial | lot"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The stock unit of the product."
+          },
+          "uom_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The unit the barcode is for (a box), when it is not the stock unit."
+          },
+          "warehouse_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "ScanResult": {
+        "type": "object",
+        "required": [
+          "code",
+          "matches"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The code that was looked up."
+          },
+          "gs1": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Gs1Data",
+                "description": "The parts of a GS1 code, when the code is one."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "matches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScanMatch"
+            },
+            "description": "What the code is. Empty when nothing is known by it; more than one when it is ambiguous\n(a lot number of two products, a code that is also a document number)."
+          },
+          "problem": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the code was not understood completely (a GS1 code with a wrong check digit, a GTIN\nno product has), for the user."
           }
         }
       },
