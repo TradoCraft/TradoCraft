@@ -124,4 +124,22 @@ UPDATE core.mail_outbox
    SET to_address = 'recipient-' || left(md5(id::text), 10) || '@example.test',
        attachment_name = NULL, attachment_type = NULL, attachment_storage_key = NULL;
 
+-- Calendar (ADR 0123): meeting titles, descriptions, places and links are free text typed by staff,
+-- and attendees can be outside people by e-mail address. Keep the shape (times, attendees, answers),
+-- drop what identifies people.
+UPDATE calendar.events
+   SET title = 'Meeting ' || left(md5(id::text), 6),
+       description = '',
+       location = CASE WHEN location = '' THEN '' ELSE 'Location' END,
+       online_url = CASE WHEN online_url = '' THEN '' ELSE 'https://meet.example.test/' || left(md5(id::text), 8) END;
+UPDATE calendar.exceptions
+   SET title = CASE WHEN title IS NULL THEN NULL ELSE 'Meeting ' || left(md5(id::text), 6) END,
+       description = CASE WHEN description IS NULL THEN NULL ELSE '' END,
+       location = CASE WHEN location IS NULL OR location = '' THEN location ELSE 'Location' END,
+       online_url = CASE WHEN online_url IS NULL OR online_url = '' THEN online_url
+                         ELSE 'https://meet.example.test/' || left(md5(id::text), 8) END;
+UPDATE calendar.attendees
+   SET email = 'attendee-' || left(md5(id::text), 10) || '@example.test'
+ WHERE email IS NOT NULL;
+
 COMMIT;

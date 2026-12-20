@@ -151,7 +151,7 @@ and switching one on switches on what it needs; a green line says "Also switches
 
 | Module | Needs |
 |---|---|
-| Customers, Products, Helpdesk, Knowledge base, Reports, To-do | nothing |
+| Customers, Products, Helpdesk, Knowledge base, Reports, To-do, Calendar | nothing |
 | Sales | Customers, Products |
 | Engineering (bills of materials, serial numbers) | Products |
 | Inventory | Products |
