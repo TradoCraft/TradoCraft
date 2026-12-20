@@ -126,8 +126,15 @@ answered, a field job or an absence. It never says why.
 
 - Colleagues who are invited, whose meeting changes in time, place, title or link, or whose meeting is
   cancelled, receive a mail in their own language (Dutch, French, German, Spanish or English). This
-  can be switched off per person in the calendar settings. Contacts and outside e-mail addresses
-  receive an invitation in a later release.
+  can be switched off per person in the calendar settings.
+- **Contacts and outside e-mail addresses** receive a real invitation: a mail with a calendar file
+  (`invite.ics`) that Outlook, Gmail, Apple Calendar and other calendar programs show with Accept and
+  Decline buttons. A change of time, place, title or link sends an update, cancelling sends a
+  cancellation, and someone removed from the meeting gets a cancellation too. The text is in the
+  contact's language (else the customer's, else the company's).
+- A colleague can ask for the same invitations instead of the plain mail: **Invite e-mails** in the
+  calendar settings (off until switched on). Their calendar program then adds and moves the meeting
+  itself.
 - A **reminder** is mailed 15 minutes before a meeting starts (a person can choose 0 minutes to a
   week, or switch it off). It is sent once for each occurrence, not to someone who declined, and not
   for all-day meetings.
@@ -136,6 +143,27 @@ answered, a field job or an absence. It never says why.
 
 Reminders are sent by the worker; make sure it runs ([[Audit-Trail-and-Worker-Health]]). Outside a
 live environment mail is written to files and not sent ([[Environments-and-Testing]]).
+
+### Answers by mail
+
+When someone accepts, declines or answers "maybe" in their calendar program, the program mails the
+answer to the address in the invitation: the company's **default helpdesk mailbox** (or, without one,
+the company's e-mail address). If the helpdesk reads that mailbox ([[Mail-and-Mailboxes]]), the
+answer is recorded on the meeting, and on the customer, opportunity, quotation or order it is about,
+the history says who answered what. Such mails never become tickets. An answer only counts when it
+comes from the invited address itself and is about the current version of the meeting; answers to a
+single occurrence of a repeating meeting are not recorded.
+
+## Subscribe in your calendar app
+
+In the calendar settings, under **Subscribe in your calendar app**, choose **Create link**. Copy the
+link at once (it is shown only once) and add it in your calendar program as a subscription ("From
+internet", "From URL" or "Subscribe to calendar"). The program then shows your meetings from 30 days
+ago to a year ahead, including your own private ones, and refreshes on its own schedule (often every
+few hours). Other people's private meetings never appear.
+
+Anyone who has the link can read your meetings. **New link** makes a fresh one and stops the old;
+**Revoke link** stops it. A link stops working when your account is switched off.
 
 ## Time zones
 
@@ -147,7 +175,9 @@ meeting is planned in the zone of the person who creates it unless another is ch
 
 The calendar is served under `/api/v1/calendar/...` and described in `api/openapi.json`: events
 (list, create, read, change with `scope=this|following|all` and `occurrence`, cancel, respond),
-`agenda`, `free-busy`, `settings`, `company-time-zone` and `directory`. A repeat rule is the RRULE
-value of RFC 5545 without DTSTART, for example `FREQ=WEEKLY;BYDAY=MO,WE;COUNT=10`. Each meeting has an
-iCalendar `uid` and a `sequence` for the invitations and sync that follow. The design is in
-[ADR 0123](../adr/0123-shared-calendar-and-meetings.md).
+`agenda`, `free-busy`, `settings`, `company-time-zone`, `directory` and `feed-token`. A repeat rule is
+the RRULE value of RFC 5545 without DTSTART, for example `FREQ=WEEKLY;BYDAY=MO,WE;COUNT=10`. Each
+meeting has an iCalendar `uid` and a `sequence`; invitations are iTIP/iMIP mails (RFC 5546, 6047). The
+feed is `GET /api/v1/calendar/feed/{token}.ics` without a sign-in, rate-limited per address. The
+design is in [ADR 0123](../adr/0123-shared-calendar-and-meetings.md) and
+[ADR 0124](../adr/0124-calendar-invitations-replies-and-feed.md).

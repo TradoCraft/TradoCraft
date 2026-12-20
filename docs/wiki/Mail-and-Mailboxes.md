@@ -10,6 +10,7 @@ Deeper material: [helpdesk-mailboxes runbook](https://github.com/TradoCraft/Trad
 - A company can have several helpdesk mailboxes (Helpdesk > Settings > Mailboxes, permission `helpdesk.admin`). Each is **Microsoft 365 (Exchange Online)** with an application registration and client secret, or **IMAP and SMTP** with user name and password.
 - The password or client secret is **never entered in the app**. It is an environment variable of the worker: `MAILBOX_SECRET_<NAME>`, where `<NAME>` is the "name of the secret" you type in the app (upper-case letters, digits, underscores).
 - One mailbox is the default: system mail (portal login links, SLA notices) and replies to tickets without a mailbox leave through it.
+- Meeting invitations carry a calendar file and name the default mailbox as the organizer's address, so calendar programs send their accept and decline answers there. The helpdesk recognises such answers, records them on the meeting and makes no ticket ([[Calendar]]). Without a default mailbox the answers go to the company's e-mail address and are not read.
 - A company without mailboxes keeps using the worker's `MAIL_TRANSPORT`, `SMTP_*` and `IMAP_*` variables.
 
 ## Option A: one SMTP server by variables
