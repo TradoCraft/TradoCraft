@@ -17,6 +17,7 @@ pub mod error;
 pub mod files;
 pub mod filter;
 pub mod group;
+pub mod gs1;
 pub mod http_security;
 pub mod http_trace;
 pub mod identity;
