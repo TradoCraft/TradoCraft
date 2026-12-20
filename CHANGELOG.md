@@ -20,6 +20,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 ### Changed
 - Import: the key and label proposed for a new additional field leave out Salesforce endings such as `__c`.
 - Import: "Ignore" is bold in the field list.
+- Import: Salesforce endings such as `__c` are ignored when file columns are recognized, so
+  `title_pricelist_de__c` suggests the German field.
 
 ## [0.8.0] - 2026-12-18
 

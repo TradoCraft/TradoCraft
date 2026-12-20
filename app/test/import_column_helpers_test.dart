@@ -205,6 +205,13 @@ void main() {
       expect(proposeCustomLabel('item_title_de__x'), 'Item title de x');
       expect(proposeCustomLabel('Legacy.Colour-Old'), 'Legacy Colour Old');
       expect(proposeCustomLabel('Legacy_Colour__c'), 'Legacy Colour');
+      expect(nameParts('title_pricelist_de__C'), ['title', 'pricelist', 'de']);
+      expect(sameNameFields(['name_fr__c', 'code__C'], products()), [
+        'name_fr',
+        'code',
+      ]);
+      // The header named exactly wins.
+      expect(sameNameFields(['code__c', 'code'], products()), [null, 'code']);
     });
 
     test('the kind comes from the values', () {

@@ -9,6 +9,17 @@ import 'transform_logic.dart';
 /// File column names are compared trimmed and case-insensitively, as the server does.
 String normalizeName(String s) => s.trim().toLowerCase();
 
+/// What Salesforce appends to the names of custom fields, relations and the parts of compound
+/// fields (`Colour__c`).
+final _sourceSuffix = RegExp(r'__(c|pc|r|pr|s)$', caseSensitive: false);
+
+/// [header] without surrounding space and [_sourceSuffix]: the name to recognize it by.
+String bareName(String header) {
+  final text = header.trim();
+  final bare = text.replaceFirst(_sourceSuffix, '');
+  return bare.isEmpty ? text : bare;
+}
+
 /// The member of a per-language family (`name` for `name_fr`) that the file column [header]
 /// names: the prefix, `_` and a two-letter code. The server checks the code against ISO 639-1.
 String? familyField(ImportColumn column, String header) {
@@ -153,7 +164,7 @@ List<String> columnFieldOptions(
 /// The parts of a name: lowercased, split on every character that is not a letter or a digit,
 /// empty parts dropped (`ITEM_NAME_EN__x` gives `item`, `name`, `en`, `x`).
 List<String> nameParts(String name) => [
-  for (final p in normalizeName(name).split(_partSeparator))
+  for (final p in normalizeName(bareName(name)).split(_partSeparator))
     if (p.isNotEmpty) p,
 ];
 
@@ -435,7 +446,16 @@ List<String?> sameNameFields(
       entity.columns.map((c) => familyField(c, h)).nonNulls.firstOrNull ??
       keyedField(entity, h);
   final used = <String>{};
-  final named = [for (final h in header) field(h)];
+  final asWritten = [for (final h in header) field(h)];
+  // A header with a source suffix takes a field no other header is named exactly.
+  final named = [
+    for (var i = 0; i < header.length; i++)
+      asWritten[i] ??
+          switch (field(bareName(header[i]))) {
+            final f? when !asWritten.contains(f) => f,
+            _ => null,
+          },
+  ];
   final fields = [
     for (final f in named)
       if (f case final f? when used.add(f)) f else null,
