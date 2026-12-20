@@ -8,6 +8,10 @@ import 'calendar_model.dart';
 /// Pixels per hour of the time grid.
 const double kHourHeight = 52;
 const double _gutter = 48;
+
+/// The all-day row grows to about four chips; more entries scroll inside it, so the hours below
+/// keep their room on a short screen.
+const double kAllDayMaxHeight = 96;
 const double _allDayChip = 22;
 
 /// Day and week view: one column per day on a time axis, an all-day row on top, the current
@@ -116,24 +120,28 @@ class _CalendarTimeGridState extends State<CalendarTimeGrid> {
                 top: BorderSide(color: theme.dividerColor),
               ),
             ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(width: _gutter),
-                for (var i = 0; i < days.length; i++)
-                  Expanded(
-                    child: Column(
-                      children: [
-                        for (final e in allDay[i])
-                          _AllDayChip(
-                            entry: e,
-                            day: days[i],
-                            onTap: () => widget.onEntryTap(e),
-                          ),
-                      ],
+            constraints: const BoxConstraints(maxHeight: kAllDayMaxHeight),
+            child: SingleChildScrollView(
+              key: const ValueKey('cal-allday-scroll'),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(width: _gutter),
+                  for (var i = 0; i < days.length; i++)
+                    Expanded(
+                      child: Column(
+                        children: [
+                          for (final e in allDay[i])
+                            _AllDayChip(
+                              entry: e,
+                              day: days[i],
+                              onTap: () => widget.onEntryTap(e),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         Expanded(

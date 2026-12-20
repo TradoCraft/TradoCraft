@@ -7,6 +7,9 @@ import 'package:tradocraft_app/l10n/app_localizations.dart';
 
 import 'fake_http.dart';
 
+/// 2 March 2027 at [hour] o'clock on this machine, as the server sends it (UTC).
+String _local(int hour) => DateTime(2027, 3, 2, hour).toUtc().toIso8601String();
+
 Map<String, Object?> _event(String response) => {
   'id': 'e1',
   'uid': 'u@x',
@@ -15,8 +18,8 @@ Map<String, Object?> _event(String response) => {
   'description': '',
   'location': 'Room 1',
   'online_url': '',
-  'starts_at': '2027-03-02T08:00:00Z',
-  'ends_at': '2027-03-02T09:00:00Z',
+  'starts_at': _local(9),
+  'ends_at': _local(10),
   'all_day': false,
   'time_zone': 'Europe/Brussels',
   'organizer_id': 'u2',
@@ -73,8 +76,8 @@ void main() {
               'kind': 'meeting',
               'user_id': 'u1',
               'title': 'Kick-off',
-              'starts_at': '2027-03-02T08:00:00Z',
-              'ends_at': '2027-03-02T09:00:00Z',
+              'starts_at': _local(9),
+              'ends_at': _local(10),
               'all_day': false,
               'event_id': 'e1',
               'response': 'needs_action',
@@ -122,6 +125,8 @@ void main() {
       );
       expect(find.byKey(const ValueKey('cal-new')), findsOneWidget);
 
+      await t.ensureVisible(find.byKey(const ValueKey('cal-entry-k1')));
+      await t.pumpAndSettle();
       await t.tap(find.byKey(const ValueKey('cal-entry-k1')));
       await t.pumpAndSettle();
       expect(find.text('Organizer: Anna'), findsOneWidget);
@@ -181,4 +186,69 @@ void main() {
       2,
     );
   });
+
+  testWidgets(
+    'adding a colleague keeps me in the selection until I uncheck myself',
+    (t) async {
+      t.view.physicalSize = const Size(1200, 900);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final http = FakeHttp({
+        'GET /api/v1/me': (_) => meJson(['calendar.read']),
+        'GET /api/v1/calendar/agenda': (_) => {
+          'from': '2027-03-01T00:00:00Z',
+          'to': '2027-03-08T00:00:00Z',
+          'truncated': false,
+          'users': <Object?>[],
+          'items': <Object?>[],
+        },
+        'GET /api/v1/calendar/directory': (_) => {
+          'users': [
+            {'id': 'u1', 'display_name': 'Me', 'time_zone': 'Europe/Brussels'},
+            {
+              'id': 'u2',
+              'display_name': 'Anna',
+              'time_zone': 'Europe/Brussels',
+            },
+          ],
+          'teams': <Object?>[],
+        },
+      });
+      await t.pumpWidget(
+        ProviderScope(
+          overrides: [dioProvider.overrideWithValue(fakeDio(http))],
+          child: MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: MeetingCalendarPage(initialDay: DateTime(2027, 3, 3)),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      Future<String?> pick(List<String> keys) async {
+        await t.tap(find.byKey(const ValueKey('cal-people')));
+        await t.pumpAndSettle();
+        for (final k in keys) {
+          await t.tap(find.byKey(ValueKey(k)));
+          await t.pump();
+        }
+        await t.tap(find.byKey(const ValueKey('people-apply')));
+        await t.pumpAndSettle();
+        return http.queries[http.requests.lastIndexOf(
+              'GET /api/v1/calendar/agenda',
+            )]['users']
+            as String?;
+      }
+
+      // Me is checked from the start; adding Anna shows both.
+      final both = await pick(['people-user-u2']);
+      expect(both?.split(',').toSet(), {'u1', 'u2'});
+      // Unchecking myself leaves Anna alone.
+      expect(await pick(['people-me']), 'u2');
+    },
+  );
 }

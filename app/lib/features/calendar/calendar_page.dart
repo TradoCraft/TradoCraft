@@ -205,7 +205,9 @@ class _MeetingCalendarPageState extends ConsumerState<MeetingCalendarPage> {
         : l.calPeopleCount(
             others +
                 _teams.length +
-                (_users.contains(me) || _users.isEmpty ? 1 : 0),
+                (_users.contains(me) || (_users.isEmpty && _teams.isEmpty)
+                    ? 1
+                    : 0),
           );
     return Scaffold(
       floatingActionButton: _canWrite && phone
@@ -480,15 +482,22 @@ class _PeopleDialog extends StatefulWidget {
 }
 
 class _PeopleDialogState extends State<_PeopleDialog> {
-  late final Set<String> _users = {...widget.users};
+  // Nobody chosen means "me": start from that explicitly, so that adding a colleague or a
+  // team keeps me in the selection until I uncheck myself.
+  late final Set<String> _users = {
+    ...widget.users,
+    if (widget.users.isEmpty && widget.teams.isEmpty && widget.me != null)
+      widget.me!,
+  };
   late final Set<String> _teams = {...widget.teams};
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final me = widget.me;
-    final meOn =
-        _users.isEmpty && _teams.isEmpty || (me != null && _users.contains(me));
+    final meOn = me == null
+        ? _users.isEmpty && _teams.isEmpty
+        : _users.contains(me);
     return AlertDialog(
       title: Text(l.calPeople),
       content: SizedBox(

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_de.dart';
@@ -81,7 +81,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -89,7 +90,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -24612,7 +24615,7 @@ abstract class AppLocalizations {
   /// No description provided for @calNoConflict.
   ///
   /// In en, this message translates to:
-  /// **'Everybody invited is free at this time.'**
+  /// **'The invited colleagues are free at this time.'**
   String get calNoConflict;
 
   /// No description provided for @calErrTitle.
@@ -24726,7 +24729,7 @@ abstract class AppLocalizations {
   /// No description provided for @calCancelConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Cancel \"{title}\"? The invited people are told.'**
+  /// **'Cancel \"{title}\"? Invited colleagues who receive meeting mail are told; let customers and outside guests know yourself.'**
   String calCancelConfirm(String title);
 
   /// No description provided for @calKeep.
@@ -24854,6 +24857,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{who} cancelled the meeting \"{title}\"'**
   String chatterMeetingCancelled(String who, String title);
+
+  /// No description provided for @calErrInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a repeat interval of 1 or more'**
+  String get calErrInterval;
+
+  /// No description provided for @calErrOccurrenceOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'For this meeting only, you can change the time, title, place, link and description. To change all day, the guests, who can see it, the time zone or the repetition, choose the following or all meetings.'**
+  String get calErrOccurrenceOnly;
+
+  /// No description provided for @calRepeatOnZone.
+  ///
+  /// In en, this message translates to:
+  /// **'On (days in {zone})'**
+  String calRepeatOnZone(String zone);
 }
 
 class _AppLocalizationsDelegate

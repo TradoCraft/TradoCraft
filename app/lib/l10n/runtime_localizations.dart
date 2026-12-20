@@ -12897,6 +12897,16 @@ class RuntimeAppLocalizations extends AppLocalizations {
   @override
   String chatterMeetingCancelled(String who, String title) =>
       _m('chatterMeetingCancelled', {'who': who, 'title': title}) ?? this.base.chatterMeetingCancelled(who, title);
+
+  @override
+  String get calErrInterval => _m('calErrInterval', const {}) ?? this.base.calErrInterval;
+
+  @override
+  String get calErrOccurrenceOnly => _m('calErrOccurrenceOnly', const {}) ?? this.base.calErrOccurrenceOnly;
+
+  @override
+  String calRepeatOnZone(String zone) =>
+      _m('calRepeatOnZone', {'zone': zone}) ?? this.base.calRepeatOnZone(zone);
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -17025,4 +17035,7 @@ const runtimeMessageKeys = <String>[
   'chatterMeetingScheduled',
   'chatterMeetingRescheduled',
   'chatterMeetingCancelled',
+  'calErrInterval',
+  'calErrOccurrenceOnly',
+  'calRepeatOnZone',
 ];

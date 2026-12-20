@@ -50,6 +50,24 @@ class RecurrenceSpec {
     custom: null,
   );
 
+  /// Whether [other] stands for the same choices in the form (so the stored rule can be kept).
+  bool sameAs(RecurrenceSpec other) {
+    if (custom != null || other.custom != null) return custom == other.custom;
+    if (freq != other.freq) return false;
+    if (freq == RepeatFreq.none) return true;
+    if (interval != other.interval || end != other.end) return false;
+    if (freq == RepeatFreq.weekly &&
+        (weekdays.length != other.weekdays.length ||
+            !weekdays.containsAll(other.weekdays))) {
+      return false;
+    }
+    return switch (end) {
+      RepeatEnd.never => true,
+      RepeatEnd.afterCount => count == other.count,
+      RepeatEnd.onDate => until == other.until,
+    };
+  }
+
   static const _days = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
 
   /// The RRULE value, or null for a meeting that does not repeat.
@@ -115,6 +133,9 @@ class RecurrenceSpec {
         if (i < 0) return RecurrenceSpec(custom: rrule);
         days.add(i + 1);
       }
+    } else if (freq == RepeatFreq.weekly) {
+      // The days then come from the start in the meeting's zone; the form cannot show that.
+      return RecurrenceSpec(custom: rrule);
     }
     var end = RepeatEnd.never;
     DateTime? until;
@@ -129,6 +150,12 @@ class RecurrenceSpec {
     } else if (map.containsKey('UNTIL')) {
       final u = _parseStamp(map['UNTIL']!);
       if (u == null) return RecurrenceSpec(custom: rrule);
+      // The form writes the end of a local day. Another cut-off (one second before an
+      // occurrence, when a series was split) cannot be shown as a last day without moving it.
+      final timed = map['UNTIL']!.contains('T');
+      if (timed && !(u.hour == 23 && u.minute == 59 && u.second == 59)) {
+        return RecurrenceSpec(custom: rrule);
+      }
       end = RepeatEnd.onDate;
       until = DateTime(u.year, u.month, u.day);
     }

@@ -4671,7 +4671,7 @@
   "calOptional": "Optioneel",
   "calRemove": "Verwijderen",
   "calConflict": "Bezet op dit moment: {names}",
-  "calNoConflict": "Iedereen die is uitgenodigd is op dit moment vrij.",
+  "calNoConflict": "De uitgenodigde collega's zijn op dit moment vrij.",
   "calErrTitle": "Vul een titel in",
   "calErrEnd": "Het einde moet na het begin liggen",
   "calErrUrl": "De link moet beginnen met http:// of https://",
@@ -4690,7 +4690,7 @@
   "calRespTentative": "Misschien",
   "calEdit": "Wijzigen",
   "calCancelMeeting": "Afspraak annuleren",
-  "calCancelConfirm": "\"{title}\" annuleren? De uitgenodigden krijgen bericht.",
+  "calCancelConfirm": "\"{title}\" annuleren? Uitgenodigde collega's die afspraakmails ontvangen, krijgen bericht; laat klanten en externe gasten het zelf weten.",
   "calKeep": "Behouden",
   "calScopeTitle": "Terugkerende afspraak",
   "calScopeChange": "Welke afspraken wilt u wijzigen?",
@@ -4711,5 +4711,8 @@
   "calPickTime": "Tijd kiezen",
   "chatterMeetingScheduled": "{who} plande de afspraak \"{title}\"",
   "chatterMeetingRescheduled": "{who} wijzigde het tijdstip van de afspraak \"{title}\"",
-  "chatterMeetingCancelled": "{who} annuleerde de afspraak \"{title}\""
+  "chatterMeetingCancelled": "{who} annuleerde de afspraak \"{title}\"",
+  "calErrInterval": "Vul een herhaling van 1 of meer in",
+  "calErrOccurrenceOnly": "Voor alleen deze afspraak kunt u het tijdstip, de titel, de plaats, de link en de beschrijving wijzigen. Om de hele dag, de gasten, wie de afspraak ziet, de tijdzone of de herhaling te wijzigen, kiest u de volgende of alle afspraken.",
+  "calRepeatOnZone": "Op (dagen in {zone})"
 }

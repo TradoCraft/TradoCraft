@@ -7440,7 +7440,7 @@
       "names": {"type": "String"}
     }
   },
-  "calNoConflict": "Everybody invited is free at this time.",
+  "calNoConflict": "The invited colleagues are free at this time.",
   "calErrTitle": "Enter a title",
   "calErrEnd": "The end must be after the start",
   "calErrUrl": "The link must start with http:// or https://",
@@ -7464,7 +7464,7 @@
   "calRespTentative": "Maybe",
   "calEdit": "Change",
   "calCancelMeeting": "Cancel meeting",
-  "calCancelConfirm": "Cancel \"{title}\"? The invited people are told.",
+  "calCancelConfirm": "Cancel \"{title}\"? Invited colleagues who receive meeting mail are told; let customers and outside guests know yourself.",
   "@calCancelConfirm": {
     "placeholders": {
       "title": {"type": "String"}
@@ -7512,6 +7512,14 @@
     "placeholders": {
       "who": {"type": "String"},
       "title": {"type": "String"}
+    }
+  },
+  "calErrInterval": "Enter a repeat interval of 1 or more",
+  "calErrOccurrenceOnly": "For this meeting only, you can change the time, title, place, link and description. To change all day, the guests, who can see it, the time zone or the repetition, choose the following or all meetings.",
+  "calRepeatOnZone": "On (days in {zone})",
+  "@calRepeatOnZone": {
+    "placeholders": {
+      "zone": {"type": "String"}
     }
   }
 }

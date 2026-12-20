@@ -14063,7 +14063,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get calNoConflict =>
-      'Iedereen die is uitgenodigd is op dit moment vrij.';
+      'De uitgenodigde collega\'s zijn op dit moment vrij.';
 
   @override
   String get calErrTitle => 'Vul een titel in';
@@ -14124,7 +14124,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String calCancelConfirm(String title) {
-    return '\"$title\" annuleren? De uitgenodigden krijgen bericht.';
+    return '\"$title\" annuleren? Uitgenodigde collega\'s die afspraakmails ontvangen, krijgen bericht; laat klanten en externe gasten het zelf weten.';
   }
 
   @override
@@ -14196,5 +14196,17 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String chatterMeetingCancelled(String who, String title) {
     return '$who annuleerde de afspraak \"$title\"';
+  }
+
+  @override
+  String get calErrInterval => 'Vul een herhaling van 1 of meer in';
+
+  @override
+  String get calErrOccurrenceOnly =>
+      'Voor alleen deze afspraak kunt u het tijdstip, de titel, de plaats, de link en de beschrijving wijzigen. Om de hele dag, de gasten, wie de afspraak ziet, de tijdzone of de herhaling te wijzigen, kiest u de volgende of alle afspraken.';
+
+  @override
+  String calRepeatOnZone(String zone) {
+    return 'Op (dagen in $zone)';
   }
 }

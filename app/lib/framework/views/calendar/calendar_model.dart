@@ -103,9 +103,11 @@ List<PlacedEntry> layoutDay(DateTime day, Iterable<CalendarEntry> entries) {
   final cuts = <(CalendarEntry, int, int)>[];
   for (final e in entries) {
     if (e.allDay) continue;
-    if (!e.start.isBefore(to) || !e.end.isAfter(from)) continue;
-    final s = e.start.isBefore(from) ? 0 : e.start.difference(from).inMinutes;
-    var t = e.end.isAfter(to) ? 1440 : e.end.difference(from).inMinutes;
+    if (!_touches(e, from, to)) continue;
+    // Wall-clock minutes, as the hour labels are: on the day the clocks go forward a 09:00
+    // meeting is only eight hours after midnight but belongs at 09:00.
+    final s = e.start.isBefore(from) ? 0 : _clockMinutes(e.start);
+    var t = e.end.isBefore(to) ? _clockMinutes(e.end) : 1440;
     // A zero-length entry still needs a sliver to tap.
     if (t <= s) t = s + 1;
     cuts.add((e, s, t));
@@ -153,6 +155,17 @@ List<PlacedEntry> layoutDay(DateTime day, Iterable<CalendarEntry> entries) {
   return placed;
 }
 
+/// Whether [e] falls on the day `from..to`: it overlaps that day, or, for a timed entry without
+/// length, it starts on it.
+bool _touches(CalendarEntry e, DateTime from, DateTime to) {
+  if (!e.allDay && !e.end.isAfter(e.start)) {
+    return !e.start.isBefore(from) && e.start.isBefore(to);
+  }
+  return e.start.isBefore(to) && e.end.isAfter(from);
+}
+
+int _clockMinutes(DateTime t) => t.hour * 60 + t.minute;
+
 /// The all-day entries that cover [day].
 List<CalendarEntry> allDayOn(DateTime day, Iterable<CalendarEntry> entries) {
   final from = dayOnly(day);
@@ -169,7 +182,7 @@ List<CalendarEntry> entriesOn(DateTime day, Iterable<CalendarEntry> entries) {
   final to = addDays(from, 1);
   final list = [
     for (final e in entries)
-      if (e.start.isBefore(to) && e.end.isAfter(from)) e,
+      if (_touches(e, from, to)) e,
   ];
   list.sort((a, b) {
     if (a.allDay != b.allDay) return a.allDay ? -1 : 1;

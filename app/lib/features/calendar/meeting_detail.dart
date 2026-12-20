@@ -13,22 +13,25 @@ import 'scope_dialog.dart';
 
 /// Shows one meeting (an occurrence of a series when [occurrence] is set) with the answers of
 /// the invited people, the buttons to answer it and, for the organizer, to change or cancel it.
-/// Returns true when something changed, so the calendar reloads.
+/// Returns true when something changed, so the calendar reloads: also when the dialog was
+/// dismissed (barrier, back) after an answer was saved.
 Future<bool> showMeetingDetail(
   BuildContext context, {
   required String eventId,
   DateTime? occurrence,
   bool canWrite = true,
 }) async {
+  var mutated = false;
   final changed = await showDialog<bool>(
     context: context,
     builder: (_) => MeetingDetailDialog(
       eventId: eventId,
       occurrence: occurrence,
       canWrite: canWrite,
+      onChanged: () => mutated = true,
     ),
   );
-  return changed == true;
+  return changed == true || mutated;
 }
 
 String responseLabel(AppLocalizations l, AttendeeResponse r) => switch (r) {
@@ -51,10 +54,14 @@ class MeetingDetailDialog extends ConsumerStatefulWidget {
     required this.eventId,
     this.occurrence,
     this.canWrite = true,
+    this.onChanged,
   });
   final String eventId;
   final DateTime? occurrence;
   final bool canWrite;
+
+  /// Called when a change was saved, whether or not the dialog is still open by then.
+  final VoidCallback? onChanged;
 
   @override
   ConsumerState<MeetingDetailDialog> createState() => _MeetingDetailState();
@@ -87,13 +94,29 @@ class _MeetingDetailState extends ConsumerState<MeetingDetailDialog> {
   }
 
   Future<void> _respond(AttendeeResponse r) async {
+    final notify = widget.onChanged;
+    final repo = _repo;
     setState(() => _busy = true);
     try {
-      final e = await _repo.respond(widget.eventId, r);
+      final master = await repo.respond(widget.eventId, r);
       _changed = true;
+      notify?.call();
+      // The answer comes back as the series; show the occurrence that was opened again, with
+      // its own date and details and the new answers.
+      CalendarEvent shown = master;
+      if (widget.occurrence != null) {
+        try {
+          shown = await repo.event(
+            widget.eventId,
+            occurrence: widget.occurrence,
+          );
+        } catch (_) {
+          shown = _event ?? master;
+        }
+      }
       if (!mounted) return;
       setState(() {
-        _event = e;
+        _event = shown;
         _busy = false;
       });
       ScaffoldMessenger.maybeOf(context)
@@ -153,7 +176,9 @@ class _MeetingDetailState extends ConsumerState<MeetingDetailDialog> {
     }
     setState(() => _busy = true);
     try {
+      final notify = widget.onChanged;
       await _repo.cancel(ev.id, scope: scope, occurrence: occurrence);
+      notify?.call();
       if (!mounted) return;
       ScaffoldMessenger.maybeOf(context)
           ?.showSnackBar(SnackBar(content: Text(l.calCancelled)));
@@ -191,6 +216,17 @@ class _MeetingDetailState extends ConsumerState<MeetingDetailDialog> {
     final l = context.l10n;
     final theme = Theme.of(context);
     final e = _event;
+    // While an answer or a cancellation is being saved the dialog stays open, so its outcome
+    // reaches the calendar.
+    return PopScope(canPop: !_busy, child: _dialog(context, l, theme, e));
+  }
+
+  Widget _dialog(
+    BuildContext context,
+    AppLocalizations l,
+    ThemeData theme,
+    CalendarEvent? e,
+  ) {
     return AlertDialog(
       title: Text(e?.title ?? ''),
       content: SizedBox(
@@ -305,7 +341,7 @@ class _MeetingDetailState extends ConsumerState<MeetingDetailDialog> {
         ],
         TextButton(
           key: const ValueKey('detail-close'),
-          onPressed: () => Navigator.pop(context, _changed),
+          onPressed: _busy ? null : () => Navigator.pop(context, _changed),
           child: Text(l.calClose),
         ),
       ],

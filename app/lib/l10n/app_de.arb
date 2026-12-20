@@ -4671,7 +4671,7 @@
   "calOptional": "Optional",
   "calRemove": "Entfernen",
   "calConflict": "Zu dieser Zeit belegt: {names}",
-  "calNoConflict": "Alle Eingeladenen sind zu dieser Zeit frei.",
+  "calNoConflict": "Die eingeladenen Kolleginnen und Kollegen sind zu dieser Zeit frei.",
   "calErrTitle": "Geben Sie einen Titel ein",
   "calErrEnd": "Das Ende muss nach dem Beginn liegen",
   "calErrUrl": "Der Link muss mit http:// oder https:// beginnen",
@@ -4690,7 +4690,7 @@
   "calRespTentative": "Vielleicht",
   "calEdit": "Ändern",
   "calCancelMeeting": "Termin absagen",
-  "calCancelConfirm": "„{title}“ absagen? Die Eingeladenen werden informiert.",
+  "calCancelConfirm": "„{title}“ absagen? Eingeladene Kolleginnen und Kollegen, die Termin-E-Mails erhalten, werden informiert; Kunden und externe Gäste informieren Sie bitte selbst.",
   "calKeep": "Behalten",
   "calScopeTitle": "Wiederkehrender Termin",
   "calScopeChange": "Welche Termine möchten Sie ändern?",
@@ -4711,5 +4711,8 @@
   "calPickTime": "Uhrzeit wählen",
   "chatterMeetingScheduled": "{who} hat den Termin „{title}“ angesetzt",
   "chatterMeetingRescheduled": "{who} hat die Zeit des Termins „{title}“ geändert",
-  "chatterMeetingCancelled": "{who} hat den Termin „{title}“ abgesagt"
+  "chatterMeetingCancelled": "{who} hat den Termin „{title}“ abgesagt",
+  "calErrInterval": "Geben Sie ein Intervall ab 1 ein",
+  "calErrOccurrenceOnly": "Nur für diesen Termin können Sie Zeit, Titel, Ort, Link und Beschreibung ändern. Um ganztägig, die Gäste, die Sichtbarkeit, die Zeitzone oder die Wiederholung zu ändern, wählen Sie die folgenden oder alle Termine.",
+  "calRepeatOnZone": "Am (Tage in {zone})"
 }
