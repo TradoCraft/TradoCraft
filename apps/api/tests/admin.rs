@@ -482,7 +482,8 @@ async fn a_module_the_company_switches_off_is_gone_for_everyone(db: PgPool) {
             "production",
             "reports",
             "finance",
-            "todo"
+            "todo",
+            "calendar"
         ]
     );
     assert!(mods
