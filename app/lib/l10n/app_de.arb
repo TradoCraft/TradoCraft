@@ -4586,5 +4586,9 @@
   "impNewFieldsRowExisted": "Gab es schon, für die Spalte gewählt",
   "impNewFieldsRowNotPaired": "Vorhanden, aber nicht für die Spalte gewählt: Wählen Sie es in der Liste",
   "impNewFieldsRowFailed": "Fehlgeschlagen: {error}",
-  "impNewFieldsDone": "{created} angelegt, {failed} fehlgeschlagen."
+  "impNewFieldsDone": "{created} angelegt, {failed} fehlgeschlagen.",
+  "impLeaveRow": "Diese Zeile auslassen",
+  "impLeaveRowHelp": "Fügt unter Zeilen überspringen eine Bedingung hinzu: Jede Zeile, in der {column} „{value}“ ist, wird ausgelassen.",
+  "impBlankValue": "Ohne diesen Wert importieren",
+  "impBlankValueHelp": "Ändert die Werte von {column}: „{value}“ wird als leere Zelle gelesen. Bei einem vorhandenen Datensatz wird das Feld geleert."
 }

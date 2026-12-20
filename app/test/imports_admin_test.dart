@@ -1351,6 +1351,52 @@ void main() {
       expect(enabled(tester, applyButton()), isFalse);
     });
 
+    testWidgets('a refused value can be left empty or its row left out', (
+      tester,
+    ) async {
+      final s = ImportsServer(
+        dryRun: () => jobJson(
+          errorCount: 1,
+          errors: [
+            {
+              'row': 3,
+              'column': 'city',
+              'message': 'bad',
+              'file_column': 'city',
+              'value': 'Gent',
+            },
+          ],
+        ),
+      );
+      await pump(tester, s, picked: _xlsx);
+      await toColumns(tester);
+      await tester.tap(checkButton());
+      await tester.pumpAndSettle();
+      final blank = find.byKey(const ValueKey('imp-blank-value-3-city'));
+      await tester.tap(blank);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextButton>(blank).onPressed, isNull);
+      final leave = find.byKey(const ValueKey('imp-leave-row-3-city'));
+      await tester.tap(leave);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextButton>(leave).onPressed, isNull);
+      expect(find.text('city is Gent'), findsOneWidget);
+      await tester.tap(checkButton());
+      await tester.pumpAndSettle();
+      expect(s.jobBody['filters'], [
+        {'column': 'city', 'op': 'equals', 'value': 'Gent'},
+      ]);
+      final city = (s.jobBody['columns'] as List).firstWhere(
+        (c) => (c as Map)['column'] == 'city',
+      );
+      expect((city as Map)['translate'], {
+        'values': [
+          {'from': 'Gent', 'to': ''},
+        ],
+        'otherwise': 'keep',
+      });
+    });
+
     testWidgets('the error report is downloaded through the saver', (
       tester,
     ) async {

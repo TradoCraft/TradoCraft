@@ -13823,4 +13823,20 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0, $failed en échec.';
   }
+
+  @override
+  String get impLeaveRow => 'Écarter cette ligne';
+
+  @override
+  String impLeaveRowHelp(String column, String value) {
+    return 'Ajoute une condition sous Ignorer des lignes : toute ligne où $column vaut « $value » est écartée.';
+  }
+
+  @override
+  String get impBlankValue => 'Importer sans cette valeur';
+
+  @override
+  String impBlankValueHelp(String column, String value) {
+    return 'Modifie les valeurs de $column : « $value » est lu comme une cellule vide. Sur un enregistrement existant, le champ est vidé.';
+  }
 }

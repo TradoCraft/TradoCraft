@@ -126,7 +126,7 @@ impl Importable for OpenTickets {
                 .unwrap_or_default()
                 .to_lowercase(),
             language: cells
-                .trimmed("language")
+                .language("language")
                 .value()
                 .unwrap_or_default()
                 .to_ascii_lowercase(),

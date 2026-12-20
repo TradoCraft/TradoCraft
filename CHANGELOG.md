@@ -20,10 +20,15 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Import: a column mapped to a per-language field takes any ISO 639-1 language, also one the company has
   not set up.
 - Import: a field just created in the bulk dialog for additional fields can be undone.
+- Import: a problem in the check can be passed with a button, "Leave this row out" or "Import without
+  this value", which adds a rule to the mapping instead of having you edit the file. Stored errors of
+  an import job carry `file_column` and `value`.
 
 ### Changed
 - Import: the key and label proposed for a new additional field leave out Salesforce endings such as `__c`.
 - Import: "Ignore" is bold in the field list.
+- Import: a language written as a locale code, such as `nl_BE` or `en_US`, is read as `nl` or `en` for
+  customers, contacts and tickets.
 - Import: Salesforce endings such as `__c` are ignored when file columns are recognized, so
   `title_pricelist_de__c` suggests the German field.
 

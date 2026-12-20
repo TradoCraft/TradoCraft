@@ -13794,4 +13794,20 @@ class AppLocalizationsNl extends AppLocalizations {
   String impNewFieldsDone(int created, int failed) {
     return '$created aangemaakt, $failed mislukt.';
   }
+
+  @override
+  String get impLeaveRow => 'Deze rij weglaten';
+
+  @override
+  String impLeaveRowHelp(String column, String value) {
+    return 'Voegt een voorwaarde toe onder Rijen overslaan: elke rij waar $column “$value” is, wordt weggelaten.';
+  }
+
+  @override
+  String get impBlankValue => 'Zonder deze waarde importeren';
+
+  @override
+  String impBlankValueHelp(String column, String value) {
+    return 'Wijzigt de waarden van $column: “$value” wordt als een lege cel gelezen. Bij een bestaand record wordt het veld leeggemaakt.';
+  }
 }

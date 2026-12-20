@@ -13830,4 +13830,20 @@ class AppLocalizationsDe extends AppLocalizations {
   String impNewFieldsDone(int created, int failed) {
     return '$created angelegt, $failed fehlgeschlagen.';
   }
+
+  @override
+  String get impLeaveRow => 'Diese Zeile auslassen';
+
+  @override
+  String impLeaveRowHelp(String column, String value) {
+    return 'Fügt unter Zeilen überspringen eine Bedingung hinzu: Jede Zeile, in der $column „$value“ ist, wird ausgelassen.';
+  }
+
+  @override
+  String get impBlankValue => 'Ohne diesen Wert importieren';
+
+  @override
+  String impBlankValueHelp(String column, String value) {
+    return 'Ändert die Werte von $column: „$value“ wird als leere Zelle gelesen. Bei einem vorhandenen Datensatz wird das Feld geleert.';
+  }
 }

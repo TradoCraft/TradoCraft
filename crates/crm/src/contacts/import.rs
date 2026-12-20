@@ -298,7 +298,7 @@ impl Importable for Contacts {
         overlay_optional(cells.trimmed("job_title"), &mut input.job_title);
         cells.trimmed("title").apply(&mut input.title);
         cells.trimmed("address_form").apply(&mut input.address_form);
-        cells.trimmed("language").apply_opt(&mut input.language);
+        cells.language("language").apply_opt(&mut input.language);
         overlay_optional(cells.text("notes"), &mut input.notes);
         cells.boolean("active").apply(&mut input.active);
 

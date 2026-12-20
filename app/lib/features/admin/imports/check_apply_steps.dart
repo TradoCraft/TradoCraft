@@ -97,11 +97,60 @@ class CheckStep extends ConsumerWidget {
             job: job,
             planned: true,
             onCancel: () => wizard.cancel(dryRun: true),
+            errorActions: (e) => _errorActions(context, wizard, e),
           ),
         ],
       ],
     );
   }
+}
+
+/// The ways past a refused value without editing the file; null when there is none.
+Widget? _errorActions(
+  BuildContext context,
+  ImportWizard wizard,
+  StoredError e,
+) {
+  final l = context.l10n;
+  final leave = wizard.canLeaveRow(e);
+  final blank = wizard.canBlankValue(e);
+  if (leave == null && blank == null) return null;
+  Widget button(
+    String key,
+    String label,
+    String help,
+    bool open,
+    VoidCallback add,
+  ) => Tooltip(
+    message: help,
+    child: TextButton.icon(
+      key: ValueKey('$key-${e.row}-${e.column}'),
+      onPressed: open ? add : null,
+      icon: Icon(open ? AppIcons.add : AppIcons.checkCircle, size: 16),
+      label: Text(label),
+    ),
+  );
+  return Wrap(
+    spacing: 8,
+    children: [
+      if (leave != null)
+        button(
+          'imp-leave-row',
+          l.impLeaveRow,
+          l.impLeaveRowHelp(e.fileColumn!, e.value!),
+          leave,
+          () => wizard.leaveRow(e),
+        ),
+      if (blank != null)
+        button(
+          'imp-blank-value',
+          l.impBlankValue,
+          l.impBlankValueHelp(e.fileColumn!, e.value!),
+          blank,
+          () => wizard.blankValue(e),
+        ),
+    ],
+  );
 }
 
 /// Step 5: the real import, possible only after a clean check of the same settings.

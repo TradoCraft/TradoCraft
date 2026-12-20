@@ -87,6 +87,15 @@ Files from another system rarely name their columns like ours. The column step h
 - **Suggested fields.** A field whose name occurs as consecutive parts of the header (`ITEM_PRODUCT_TYPE_OLD` contains `product_type`) is listed first in that column's field list, marked *Suggested*, the longest match first. Suggestions are never chosen for you: a header that contains `external_id` is not necessarily the record's id. A header that names a field exactly is still paired by itself.
 - **New additional fields from unpaired columns.** With `custom_fields.admin`, for an entity with custom fields, a column left on Ignore offers **New additional field…**. The dialog proposes a key from the header (lowercase, other characters as `_`, `f_` in front when it does not start with a letter, `_2`, `_3`, ... when the key is taken), a readable label in your language and a kind read from the column's values: all yes/no-like (`true/false/yes/no/1/0`) gives yes/no; all `YYYY-MM-DD` dates gives date; all numbers gives number; all dates of one common pattern (`DD/MM/YYYY`, ...) gives date and sets that date format on the column; at most 20 distinct values that repeat, none of several lines, gives a choice with those options; anything else is text. Everything can be changed before **Create**. The field is created at once, joins the field list without losing your edits, and the column is paired with `cf_<key>`; the dialog cannot be closed while the field is being created. If the key turns out to be taken by an active field of the same kind (an earlier attempt whose answer was lost), that field is chosen for the column and the message says so. **New additional fields for unpaired columns…** lists every column on Ignore with a checkbox; the checked ones are created one after another and each row says whether it was created and chosen for its column, or why not. Save the mapping afterwards as usual.
 
+### Getting past a refused value
+
+A check writes nothing while any row has a problem. Under a problem that concerns one cell of your file you can add a rule instead of editing the file:
+
+- **Leave this row out** adds a condition under **Skip rows**: every row where that column has that value is left out. For a value that only one row has, such as a wrong VAT number, that is just this row.
+- **Import without this value** adds a change to the column that reads the value as an empty cell. The rest of the row is imported. On a record that exists already, an empty cell clears the field. It is not offered for key or required fields, or for a column that reads dates or looks up records.
+
+Run the check again after adding rules. Remove a condition under **Skip rows**, or a change under the column's value changes. "Save mapping" keeps the rules. A condition holds the value of your file, so a saved mapping leaves the same value out of later files too.
+
 ## Cutover procedure
 
 1. Rehearse in a test environment cloned from live, with the same files ([[Environments-and-Testing]]). Measure how long it takes and fix the files until the dry run has no errors.

@@ -13718,4 +13718,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String impNewFieldsDone(int created, int failed) {
     return '$created created, $failed failed.';
   }
+
+  @override
+  String get impLeaveRow => 'Leave this row out';
+
+  @override
+  String impLeaveRowHelp(String column, String value) {
+    return 'Adds a condition under Skip rows: every row where $column is “$value” is left out.';
+  }
+
+  @override
+  String get impBlankValue => 'Import without this value';
+
+  @override
+  String impBlankValueHelp(String column, String value) {
+    return 'Changes the values of $column: “$value” is read as an empty cell. On an existing record this clears the field.';
+  }
 }

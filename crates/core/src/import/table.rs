@@ -538,6 +538,19 @@ fn bind_by_mapping(
     (fields, errors)
 }
 
+/// The language of a locale code: `nl_BE` and `en-US` give `nl` and `en`. `None` when `code` is
+/// not an ISO 639-1 language followed by `_` or `-` and more.
+fn locale_language(code: &str) -> Option<String> {
+    let (language, rest) = code.split_once(['_', '-'])?;
+    let language = language.to_ascii_lowercase();
+    (crate::language::is_iso_639_1(&language)
+        && !rest.is_empty()
+        && rest
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-'))
+    .then_some(language)
+}
+
 /// What a cell holds: the column is not in the file, the cell is empty, or it has a value.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Cell<T> {
@@ -697,6 +710,15 @@ impl<'a> Cells<'a> {
             Cell::Absent => Cell::Absent,
             Cell::Blank => Cell::Blank,
             Cell::Value(v) => Cell::Value(v.to_string()),
+        }
+    }
+
+    /// A language cell. A locale code is read as its language (`nl_BE` gives `nl`); anything else
+    /// is returned as written, for the caller to check.
+    pub fn language(&self, column: &str) -> Cell<String> {
+        match self.trimmed(column) {
+            Cell::Value(v) => Cell::Value(locale_language(&v).unwrap_or(v)),
+            other => other,
         }
     }
 
@@ -1348,5 +1370,20 @@ mod tests {
         assert_eq!(t.width_errors[0].row, 4);
         assert_eq!(t.width_errors[0].column.as_deref(), Some("Terms"));
         assert!(t.width_errors[0].message.contains("\"99\""));
+    }
+}
+
+#[cfg(test)]
+mod locale_tests {
+    use super::locale_language;
+
+    #[test]
+    fn a_locale_code_gives_its_language() {
+        for (code, language) in [("nl_BE", "nl"), ("en-US", "en"), ("ZH_Hant_TW", "zh")] {
+            assert_eq!(locale_language(code).as_deref(), Some(language), "{code}");
+        }
+        for code in ["nl", "nl_", "xx_BE", "english", "nl BE", "nl_B E"] {
+            assert_eq!(locale_language(code), None, "{code}");
+        }
     }
 }

@@ -173,6 +173,12 @@ pub struct StoredError {
     #[serde(default)]
     pub column: Option<String>,
     pub message: String,
+    /// The column of the file the refused value came from.
+    #[serde(default)]
+    pub file_column: Option<String>,
+    /// That cell as the file has it.
+    #[serde(default)]
+    pub value: Option<String>,
 }
 
 /// One import run (OpenAPI schema `ImportJob`).

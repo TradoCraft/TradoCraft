@@ -336,7 +336,7 @@ impl Importable for Customers {
         cells.text("postal_code").apply(&mut input.postal_code);
         cells.text("city").apply(&mut input.city);
         cells.trimmed("country_code").apply(&mut input.country_code);
-        cells.trimmed("language").apply(&mut input.language);
+        cells.language("language").apply(&mut input.language);
         cells.boolean("active").apply(&mut input.active);
         apply_general(cells, &mut input);
         let terms = cells.int("payment_terms_days");

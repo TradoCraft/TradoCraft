@@ -13,7 +13,7 @@ use tradocraft_api_client::custom_fields::{
 use tradocraft_api_client::imports::{
     ColumnKind, ColumnPair, CreateJob, FilterOp, ImportColumn, ImportDescription, ImportFile,
     ImportJob, ImportMapping, ImportPreview, ListImportJobsParams, MappingInput, MatchOn,
-    OnDuplicate, RowFilter,
+    OnDuplicate, Otherwise, RowFilter, StoredError, Translate, TranslateEntry,
 };
 use uuid::Uuid;
 
@@ -411,6 +411,72 @@ pub(crate) fn fixed_from_mapping(entity: &ImportDescription, m: &ImportMapping) 
         .filter(|p| p.column.is_none() && p.value.is_some() && is_field(entity, &p.field))
         .cloned()
         .collect()
+}
+
+// Getting past a refused value of a check without editing the file.
+
+/// Most conditions the server takes.
+const MAX_FILTERS: usize = 50;
+
+fn same_text(a: &str, b: &str) -> bool {
+    a.trim().to_lowercase() == b.trim().to_lowercase()
+}
+
+/// The condition that skips the rows holding the refused value of `error`; `None` when the
+/// problem does not trace back to a cell.
+fn leave_row_filter(error: &StoredError) -> Option<RowFilter> {
+    Some(RowFilter {
+        column: error.file_column.clone()?,
+        op: FilterOp::Equals,
+        value: Some(error.value.clone()?),
+    })
+}
+
+/// Whether `filters` already hold `wanted`.
+fn has_filter(filters: &[RowFilter], wanted: &RowFilter) -> bool {
+    filters.iter().any(|f| {
+        f.op == wanted.op
+            && same_text(&f.column, &wanted.column)
+            && same_text(
+                f.value.as_deref().unwrap_or(""),
+                wanted.value.as_deref().unwrap_or(""),
+            )
+    })
+}
+
+/// Whether `field` may be left empty by a change of values: not a key, not required, and not part
+/// of an external reference.
+fn can_blank_field(entity: &ImportDescription, field: &str) -> bool {
+    !field.starts_with("external_")
+        && !entity.key_columns.iter().any(|k| k == field)
+        && !entity.columns.iter().any(|c| c.name == field && c.required)
+}
+
+/// What reading `value` as empty does to a column: `None` when the column cannot do it,
+/// `Some(None)` when it already does, else the new change.
+fn blanked_change(
+    change: Option<&ColumnTransform>,
+    value: &str,
+) -> Option<Option<ColumnTransform>> {
+    let (mut values, otherwise) = match change {
+        None => (Vec::new(), Otherwise::Keep),
+        Some(ColumnTransform::Translate(t)) => (t.values.clone(), t.otherwise),
+        Some(_) => return None,
+    };
+    if values
+        .iter()
+        .any(|e| e.to.is_empty() && same_text(&e.from, value))
+    {
+        return Some(None);
+    }
+    values.retain(|e| !same_text(&e.from, value));
+    values.push(TranslateEntry {
+        from: value.to_string(),
+        to: String::new(),
+    });
+    let next = ColumnTransform::Translate(Translate { values, otherwise });
+    super::import_transforms::clean(&next).ok()?;
+    Some(Some(next))
 }
 
 /// The row filters, duplicate policy and match mode sent with a run and used in its signature.
@@ -1512,6 +1578,23 @@ impl Wizard {
         self.proposed_fields.set_value(None);
     }
 
+    /// The file column of `error` and its change with the refused value read as empty.
+    fn blanked(self, error: &StoredError) -> Option<(usize, Option<ColumnTransform>)> {
+        let column = error.file_column.as_deref()?;
+        let value = error.value.as_deref()?;
+        let index = self.header().iter().position(|h| same_text(h, column))?;
+        let field = self.fields.with(|f| f.get(index).cloned().flatten())?;
+        self.entity.with(|e| {
+            e.as_ref()
+                .filter(|e| can_blank_field(e, &field))
+                .map(|_| ())
+        })?;
+        let next = self
+            .transforms
+            .with(|t| blanked_change(t.get(index).and_then(Option::as_ref), value))?;
+        Some((index, next))
+    }
+
     fn set_duplicate_rule(self, rule: OnDuplicate) {
         self.rules.update(|rules| rules.on_duplicate = rule);
         self.duplicates_edited.set_value(true);
@@ -1774,6 +1857,80 @@ fn download_errors(ctx: AppContext, fb: Feedback, job_id: Uuid) {
 // ---------------------------------------------------------------------------------------------
 // Views.
 
+/// The buttons that add a rule to get past the refused value of `error`; nothing for a problem
+/// that does not trace back to a cell of the file.
+fn error_actions(w: Wizard, error: StoredError) -> impl IntoView {
+    let (Some(column), Some(value)) = (error.file_column.clone(), error.value.clone()) else {
+        return ().into_any();
+    };
+    let help = |key: &str, english: &str| {
+        crate::i18n::tr(key, english)
+            .replace("{column}", &column)
+            .replace("{value}", &value)
+    };
+    let leave_help = help(
+        "imports.errors.leave_row_help",
+        "Adds a condition under Skip rows: every row where {column} is “{value}” is left out.",
+    );
+    let blank_help = help(
+        "imports.errors.blank_value_help",
+        "Changes the values of {column}: “{value}” is read as an empty cell. On an existing record this clears the field.",
+    );
+    let leave = leave_row_filter(&error);
+    let added = {
+        let leave = leave.clone();
+        move || {
+            leave.as_ref().is_some_and(|f| {
+                w.rules
+                    .with(|r| r.filters.len() >= MAX_FILTERS || has_filter(&r.filters, f))
+            })
+        }
+    };
+    let blank_error = error.clone();
+    let blank = move || w.blanked(&blank_error);
+    let blank_open = blank.clone();
+    let blank_button = move || {
+        let blank = blank.clone();
+        let open = blank_open.clone();
+        let help = blank_help.clone();
+        blank_open().map(|_| {
+            view! {
+                <button type="button" class="tc-btn tc-btn-sm" title=help
+                    data-target=format!("admin-import-blank-value-{}", error.row)
+                    disabled=move || open().is_none_or(|(_, next)| next.is_none())
+                    on:click=move |_| {
+                        if let Some((index, Some(next))) = blank() {
+                            w.set_transform(index, Some(next));
+                        }
+                    }>
+                    {crate::i18n::tr("imports.errors.blank_value", "Import without this value")}
+                </button>
+            }
+        })
+    };
+    view! {
+        <span class="tc-block">
+            <button type="button" class="tc-btn tc-btn-sm" title=leave_help
+                data-target=format!("admin-import-leave-row-{}", error.row)
+                disabled=added
+                on:click=move |_| {
+                    if let Some(filter) = leave.clone() {
+                        w.edit_filters(|filters| {
+                            if filters.len() < MAX_FILTERS && !has_filter(filters, &filter) {
+                                filters.push(filter);
+                            }
+                        });
+                    }
+                }>
+                {crate::i18n::tr("imports.errors.leave_row", "Leave this row out")}
+            </button>
+            " "
+            {blank_button}
+        </span>
+    }
+    .into_any()
+}
+
 /// What a job shows by status: progress while it runs, the failure message, the errors of a
 /// finished run, or its counts. `planned` = a check (nothing was written).
 #[component]
@@ -1781,6 +1938,9 @@ fn JobOutcome(
     job: ImportJob,
     planned: bool,
     #[prop(optional)] on_cancel: Option<Callback<()>>,
+    /// The wizard to add rules to; without it the problems are only listed.
+    #[prop(optional)]
+    wizard: Option<Wizard>,
     prefix: &'static str,
 ) -> impl IntoView {
     let ctx = expect_context::<AppContext>();
@@ -1838,10 +1998,12 @@ fn JobOutcome(
                             Some(c) => format!("Row {}, column {}", e.row, c),
                             None => format!("Row {}", e.row),
                         };
+                        let actions = wizard.map(|w| error_actions(w, e.clone()));
                         view! {
                             <li data-target=format!("{prefix}-error-row")>
                                 <span>{e.message.clone()}</span>
                                 <span class="tc-label tc-block">{place}</span>
+                                {actions}
                             </li>
                         }
                     }).collect_view()}
@@ -3054,7 +3216,7 @@ fn CheckStep(w: Wizard) -> impl IntoView {
             </p>
         </Show>
         {move || w.dry.with(|r| r.job.clone()).map(|job| view! {
-            <JobOutcome job planned=true on_cancel=Callback::new(move |_| w.cancel(true)) prefix="admin-import-check" />
+            <JobOutcome job planned=true on_cancel=Callback::new(move |_| w.cancel(true)) wizard=w prefix="admin-import-check" />
         })}
     }
 }
@@ -3871,6 +4033,28 @@ mod tests {
         push_unique(&mut list, vec![job(2), job(3)]);
         let ids: Vec<_> = list.iter().map(|j| j.id.as_u128()).collect();
         assert_eq!(ids, vec![1, 2, 3]);
+    }
+
+    #[test]
+    fn a_refused_value_is_left_empty_or_its_row_left_out() {
+        let error = StoredError {
+            row: 3,
+            column: Some("vat_number".into()),
+            message: "bad".into(),
+            file_column: Some("VAT".into()),
+            value: Some("BE0".into()),
+        };
+        let condition = leave_row_filter(&error).unwrap();
+        assert_eq!(condition, filter("VAT", FilterOp::Equals, Some("BE0")));
+        assert!(has_filter(
+            &[filter("vat", FilterOp::Equals, Some("be0"))],
+            &condition
+        ));
+        let first = blanked_change(None, "BE0").unwrap().unwrap();
+        assert_eq!(blanked_change(Some(&first), "be0"), Some(None));
+        let date = ColumnTransform::Date("DD/MM/YYYY".into());
+        assert_eq!(blanked_change(Some(&date), "x"), None);
+        assert_eq!(blanked_change(None, &"x".repeat(201)), None);
     }
 
     #[test]
