@@ -36,6 +36,8 @@ New-Item -ItemType Directory -Force -Path $outputPath, $stage | Out-Null
 try {
     Push-Location -LiteralPath $repo
     try {
+        # aws-lc-rs assembles with NASM, which build machines often lack.
+        $env:AWS_LC_SYS_PREBUILT_NASM = '1'
         cargo build --locked --release -p tradocraft-api -p tradocraft-worker
         cargo test --locked --release -p tradocraft-core blob_store::tests
         Push-Location app
