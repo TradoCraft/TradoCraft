@@ -172,7 +172,17 @@ void main() {
         'FREQ=WEEKLY;COUNT=3',
       );
       // The end of a split series: one second before an occurrence, not the end of a day.
-      const split = 'FREQ=DAILY;UNTIL=20270405T085959Z';
+      // Built from a local 10:00 so that it is no end of a day in the machine's zone either.
+      final cut = DateTime(
+        2027,
+        4,
+        5,
+        10,
+      ).subtract(const Duration(seconds: 1)).toUtc();
+      String two(int n) => n.toString().padLeft(2, '0');
+      final split =
+          'FREQ=DAILY;UNTIL=${cut.year}${two(cut.month)}${two(cut.day)}'
+          'T${two(cut.hour)}${two(cut.minute)}${two(cut.second)}Z';
       expect(RecurrenceSpec.parse(split).custom, split);
       expect(RecurrenceSpec.parse(split).toRrule(), split);
       // The form's own last day reads back as that day.
@@ -462,6 +472,60 @@ void main() {
       );
     },
   );
+
+  testWidgets(
+    'a new zone for an all-day meeting sends its days again; a text change does not',
+    (t) async {
+      final event = CalendarEvent.fromJson(
+        _event()
+          ..['all_day'] = true
+          ..['start_date'] = '2027-03-01'
+          ..['end_date'] = '2027-03-01'
+          ..['starts_at'] = '2027-02-28T23:00:00Z'
+          ..['ends_at'] = '2027-03-01T23:00:00Z',
+      );
+      final http = await _open(
+        t,
+        existing: event,
+        extra: {'PATCH /api/v1/calendar/events/e1': (_) => _event()},
+      );
+      await t.enterText(
+        find.byKey(const ValueKey('meeting-zone')),
+        'America/Los_Angeles',
+      );
+      await t.tap(find.byKey(const ValueKey('meeting-save')));
+      await t.pumpAndSettle();
+      final body = http.bodies['PATCH /api/v1/calendar/events/e1']! as Map;
+      expect(body['time_zone'], 'America/Los_Angeles');
+      expect(body['start_date'], startsWith('2027-03-01'));
+      expect(body['end_date'], startsWith('2027-03-01'));
+      expect(body['starts_at'], isNull);
+    },
+  );
+
+  testWidgets('a text change of an all-day meeting leaves its days out', (
+    t,
+  ) async {
+    final event = CalendarEvent.fromJson(
+      _event()
+        ..['all_day'] = true
+        ..['start_date'] = '2027-03-01'
+        ..['end_date'] = '2027-03-01'
+        ..['starts_at'] = '2027-02-28T23:00:00Z'
+        ..['ends_at'] = '2027-03-01T23:00:00Z',
+    );
+    final http = await _open(
+      t,
+      existing: event,
+      extra: {'PATCH /api/v1/calendar/events/e1': (_) => _event()},
+    );
+    await t.enterText(find.byKey(const ValueKey('meeting-title')), 'Fair');
+    await t.tap(find.byKey(const ValueKey('meeting-save')));
+    await t.pumpAndSettle();
+    final body = http.bodies['PATCH /api/v1/calendar/events/e1']! as Map;
+    expect(body.containsKey('start_date'), isFalse);
+    expect(body.containsKey('time_zone'), isFalse);
+  });
 
   testWidgets('the weekdays name the zone they count in', (t) async {
     final l = lookupAppLocalizations(const Locale('en'));
