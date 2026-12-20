@@ -30,6 +30,7 @@ class StockMove {
     this.currency,
     this.enteredQuantity,
     this.enteredUom,
+    this.exchangeRate,
     this.lotId,
     this.lotNumber,
     this.referenceId,
@@ -39,6 +40,7 @@ class StockMove {
     this.serialNumber,
     this.serialUnitId,
     this.unitCost,
+    this.value,
   });
   
   factory StockMove.fromJson(Map<String, Object?> json) => _$StockMoveFromJson(json);
@@ -57,6 +59,11 @@ class StockMove {
   final String? enteredQuantity;
   @JsonKey(includeIfNull: false,name: 'entered_uom')
   final String? enteredUom;
+
+  /// Company currency per unit of `currency`, when that is another currency. Only with.
+  /// `inventory.cost`.
+  @JsonKey(includeIfNull: false,name: 'exchange_rate')
+  final String? exchangeRate;
   @JsonKey(name: 'from_location')
   final String fromLocation;
   @JsonKey(name: 'from_location_id')
@@ -107,10 +114,16 @@ class StockMove {
   /// The stock unit the quantity is in.
   final String unit;
 
-  /// Cost per stock unit: what the posting module booked, else the standard cost of the product.
-  /// at the time of the move. Only with `inventory.cost`.
+  /// Cost per stock unit: what a receipt paid or was given, else the average cost of the product.
+  /// when the move was posted (a reversal copies the cost of the move it undoes). Only with.
+  /// `inventory.cost`.
   @JsonKey(includeIfNull: false,name: 'unit_cost')
   final String? unitCost;
+
+  /// The value of the move in the company currency (empty for moves posted before average.
+  /// costing). Only with `inventory.cost`.
+  @JsonKey(includeIfNull: false)
+  final String? value;
 
   Map<String, Object?> toJson() => _$StockMoveToJson(this);
 }

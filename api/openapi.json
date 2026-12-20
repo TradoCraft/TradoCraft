@@ -10265,6 +10265,181 @@
         }
       }
     },
+    "/api/v1/exchange-rates": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Rates of the company, newest first.",
+        "operationId": "list_rates",
+        "parameters": [
+          {
+            "name": "currency",
+            "in": "query",
+            "description": "Only this currency.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Only rates from this date on.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Only rates up to this date.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExchangeRateList"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Enters the rate of a currency on a date; a rate already on that date is replaced.",
+        "operationId": "put_rate_route",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExchangeRateInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The rate on that date was replaced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExchangeRate"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExchangeRate"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/exchange-rates/{id}": {
+      "delete": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Deletes a rate (audited). Moves that used it keep the rate they booked.",
+        "operationId": "delete_rate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/external-refs": {
       "get": {
         "tags": [
@@ -15937,7 +16112,7 @@
         "tags": [
           "inventory"
         ],
-        "summary": "Recomputes balances and serial locations from the ledger.",
+        "summary": "Recomputes balances, serial locations and the cost projection from the ledger.",
         "operationId": "rebuild",
         "responses": {
           "200": {
@@ -16277,7 +16452,7 @@
         "tags": [
           "inventory"
         ],
-        "summary": "Compares the balances with the sum of the ledger.",
+        "summary": "Compares the balances and the cost projection with the ledger.",
         "operationId": "integrity",
         "responses": {
           "200": {
@@ -17610,6 +17785,52 @@
           },
           "422": {
             "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/valuation": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "The value of the stock at internal locations from the ledger: per product the quantity, the\nvalue (moves and cost adjustments) and the average cost, at a date or now.",
+        "operationId": "valuation",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "description": "The value at the end of this day (UTC); default: now.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockValuation"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -46160,6 +46381,36 @@
           }
         }
       },
+      "CostDifference": {
+        "type": "object",
+        "required": [
+          "product_id",
+          "ledger_quantity",
+          "ledger_value",
+          "cost_quantity",
+          "cost_value"
+        ],
+        "properties": {
+          "cost_quantity": {
+            "type": "string",
+            "description": "What the projection holds."
+          },
+          "cost_value": {
+            "type": "string"
+          },
+          "ledger_quantity": {
+            "type": "string",
+            "description": "Sum of the ledger."
+          },
+          "ledger_value": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "Count": {
         "type": "object",
         "required": [
@@ -49296,6 +49547,85 @@
           "cancelled"
         ]
       },
+      "ExchangeRate": {
+        "type": "object",
+        "required": [
+          "id",
+          "currency",
+          "rate_date",
+          "rate",
+          "source",
+          "updated_at"
+        ],
+        "properties": {
+          "currency": {
+            "type": "string",
+            "description": "The other currency, such as USD."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rate": {
+            "type": "string",
+            "description": "Units of the company currency for one unit of `currency`.",
+            "example": "0.92"
+          },
+          "rate_date": {
+            "type": "string",
+            "format": "date",
+            "description": "The rate holds from this date until the next rate of the currency."
+          },
+          "source": {
+            "type": "string",
+            "description": "manual | import"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ExchangeRateInput": {
+        "type": "object",
+        "required": [
+          "currency",
+          "rate_date",
+          "rate"
+        ],
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "rate": {
+            "type": "string",
+            "example": "0.92"
+          },
+          "rate_date": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "ExchangeRateList": {
+        "type": "object",
+        "required": [
+          "company_currency",
+          "items"
+        ],
+        "properties": {
+          "company_currency": {
+            "type": "string",
+            "description": "The company currency, which the rates convert to."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExchangeRate"
+            }
+          }
+        }
+      },
       "Explosion": {
         "type": "object",
         "required": [
@@ -51616,9 +51946,17 @@
         "type": "object",
         "required": [
           "ok",
-          "differences"
+          "differences",
+          "cost_differences"
         ],
         "properties": {
+          "cost_differences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CostDifference"
+            },
+            "description": "Products whose quantity or value in the cost projection differs from the moves and cost\nadjustments."
+          },
           "differences": {
             "type": "array",
             "items": {
@@ -51627,7 +51965,7 @@
           },
           "ok": {
             "type": "boolean",
-            "description": "The balance table equals the sum of the ledger."
+            "description": "The balance table equals the sum of the ledger, and so does the cost projection."
           }
         }
       },
@@ -63806,10 +64144,15 @@
       "Rebuilt": {
         "type": "object",
         "required": [
-          "balance_rows"
+          "balance_rows",
+          "cost_rows"
         ],
         "properties": {
           "balance_rows": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cost_rows": {
             "type": "integer",
             "format": "int64"
           }
@@ -63892,7 +64235,7 @@
               "string",
               "null"
             ],
-            "description": "What one stock unit cost (needs `inventory.cost`); default: the standard cost.",
+            "description": "What one stock unit cost (needs `inventory.cost`); default: the average cost of the product\n(its standard cost before it has one). A cost in another currency is converted at today's\nexchange rate, which must be entered.",
             "example": "12.5"
           },
           "uom": {
@@ -68120,6 +68463,13 @@
               "null"
             ]
           },
+          "exchange_rate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Company currency per unit of `currency`, when that is another currency. Only with\n`inventory.cost`."
+          },
           "from_location": {
             "type": "string"
           },
@@ -68235,7 +68585,14 @@
               "string",
               "null"
             ],
-            "description": "Cost per stock unit: what the posting module booked, else the standard cost of the product\nat the time of the move. Only with `inventory.cost`."
+            "description": "Cost per stock unit: what a receipt paid or was given, else the average cost of the product\nwhen the move was posted (a reversal copies the cost of the move it undoes). Only with\n`inventory.cost`."
+          },
+          "value": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The value of the move in the company currency (empty for moves posted before average\ncosting). Only with `inventory.cost`."
           }
         }
       },
@@ -68336,6 +68693,37 @@
           "total": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "StockValuation": {
+        "type": "object",
+        "required": [
+          "currency",
+          "total_value",
+          "lines"
+        ],
+        "properties": {
+          "currency": {
+            "type": "string",
+            "description": "The company currency."
+          },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The day the value is at the end of; empty for now."
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValuationLine"
+            }
+          },
+          "total_value": {
+            "type": "string"
           }
         }
       },
@@ -71188,6 +71576,47 @@
               "$ref": "#/components/schemas/UserSkillInput"
             },
             "description": "Replaces the technician's skills."
+          }
+        }
+      },
+      "ValuationLine": {
+        "type": "object",
+        "description": "One product in the stock valuation.",
+        "required": [
+          "product_id",
+          "product_code",
+          "product_name",
+          "unit",
+          "quantity",
+          "value"
+        ],
+        "properties": {
+          "average_cost": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "value / quantity; empty without stock."
+          },
+          "product_code": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product_name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string",
+            "description": "In the company currency."
           }
         }
       },

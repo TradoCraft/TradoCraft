@@ -75,8 +75,7 @@ pub(crate) fn apply_step(
     let quantity = state.quantity + step.quantity;
     let mut value = round_value(state.value + step.value);
     let mut adjustment = None;
-    let average_cost;
-    if step.reversal {
+    let average_cost = if step.reversal {
         // The remaining stock keeps the average it had: zero when none is left, never negative.
         let target = if quantity > Decimal::ZERO {
             match before {
@@ -90,25 +89,25 @@ pub(crate) fn apply_step(
             adjustment = Some((target - value, "reversal"));
             value = target;
         }
-        average_cost = before.or_else(|| {
+        before.or_else(|| {
             (quantity > Decimal::ZERO).then(|| round_average(value / quantity).max(Decimal::ZERO))
-        });
+        })
     } else if quantity <= Decimal::ZERO {
         if !value.is_zero() {
             adjustment = Some((-value, "rounding"));
             value = Decimal::ZERO;
         }
-        average_cost = if step.quantity > Decimal::ZERO {
+        if step.quantity > Decimal::ZERO {
             Some(round_average(step.value / step.quantity).max(Decimal::ZERO))
         } else {
             before
-        };
+        }
     } else if step.quantity > Decimal::ZERO || before.is_none() {
-        average_cost = Some(round_average(value / quantity).max(Decimal::ZERO));
+        Some(round_average(value / quantity).max(Decimal::ZERO))
     } else {
         // Out of stock at the average (rounded to the unit cost scale): the average stays.
-        average_cost = before;
-    }
+        before
+    };
     (
         CostState {
             quantity,
