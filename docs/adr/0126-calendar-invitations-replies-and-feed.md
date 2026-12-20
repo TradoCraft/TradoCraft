@@ -108,7 +108,7 @@ series). The feed is read by calendar programs on their own schedule (often hour
 take that long to show there; the link is a bearer secret: whoever has it can read the owner's
 meetings until it is revoked.
 
-**Delivered.** Migration `20270403000001_calendar_invites.sql`; `ical.rs` with tests (escaping and
+**Delivered.** Migration `20270404000001_calendar_invites.sql`; `ical.rs` with tests (escaping and
 line folding, VTIMEZONE for several zones, a weekly series across a clock change checked against
 the `rrule` crate, exceptions, all-day dates, `UNTIL` forms, cancellations, the feed, replies from
 two common calendar programs); the outbox columns and MIME structure with tests; sending on create,
