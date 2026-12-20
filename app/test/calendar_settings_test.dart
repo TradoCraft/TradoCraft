@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tradocraft_app/app/api.dart';
 import 'package:tradocraft_app/app/session.dart';
+import 'package:tradocraft_app/features/calendar/calendar_feed_section.dart';
 import 'package:tradocraft_app/features/calendar/calendar_repository.dart';
 import 'package:tradocraft_app/features/calendar/calendar_settings_dialog.dart';
 import 'package:tradocraft_app/l10n/app_localizations.dart';
@@ -113,4 +116,68 @@ void main() {
     expect(find.text('The link no longer works.'), findsOneWidget);
     expect(find.text('Create link'), findsOneWidget);
   });
+  testWidgets(
+    'a link that arrives after the section closed is shown when it opens again',
+    (t) async {
+      t.view.physicalSize = const Size(1000, 1400);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final answer = Completer<Object?>();
+      final http = FakeHttp({
+        'GET /api/v1/me': (_) => meJson(['calendar.read']),
+        'GET /api/v1/calendar/feed-token': (_) => {'active': true},
+        'POST /api/v1/calendar/feed-token': (_) => answer.future,
+      });
+      final shown = ValueNotifier(true);
+      await t.pumpWidget(
+        ProviderScope(
+          overrides: [
+            dioProvider.overrideWithValue(fakeDio(http)),
+            initialSessionProvider.overrideWithValue(
+              const Session(
+                serverUrl: 'https://erp.example.com/',
+                devUser: 'a@x',
+              ),
+            ),
+          ],
+          child: MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: ValueListenableBuilder<bool>(
+                valueListenable: shown,
+                builder: (_, on, _) =>
+                    on ? const CalendarFeedSection() : const SizedBox(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('settings-feed-create')));
+      await t.pump();
+      // Closed while the new link is on its way.
+      shown.value = false;
+      await t.pump();
+      answer.complete({
+        'token': 'tcf_0123',
+        'path': _path,
+        'created_at': '2027-03-01T08:00:00Z',
+      });
+      await t.pumpAndSettle();
+      shown.value = true;
+      await t.pumpAndSettle();
+      expect(find.text('https://erp.example.com$_path'), findsOneWidget);
+      // Shown once: not again the time after.
+      shown.value = false;
+      await t.pumpAndSettle();
+      shown.value = true;
+      await t.pumpAndSettle();
+      expect(find.text('https://erp.example.com$_path'), findsNothing);
+    },
+  );
 }

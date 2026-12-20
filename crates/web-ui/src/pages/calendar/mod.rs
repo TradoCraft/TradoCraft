@@ -1046,6 +1046,13 @@ fn feed_url(base_url: &str, path: &str) -> String {
     format!("{}{path}", resolve_base_url(base_url))
 }
 
+/// Whether `link` is still the feed link on screen (false once the section is gone).
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+fn still_shown(url: RwSignal<Option<String>>, link: &str) -> bool {
+    url.try_with_untracked(|u| u.as_deref() == Some(link))
+        .unwrap_or(false)
+}
+
 /// "Subscribe in your calendar app" (ADR 0125): make, renew or revoke the private link of the
 /// caller's calendar feed. A new link is shown once.
 #[component]
@@ -1138,7 +1145,10 @@ fn FeedSection() -> impl IntoView {
         if let (Some(window), Some(link)) = (web_sys::window(), url.get_untracked()) {
             let promise = window.navigator().clipboard().write_text(&link);
             leptos::task::spawn_local(async move {
-                if wasm_bindgen_futures::JsFuture::from(promise).await.is_ok() {
+                // "Copied" is about the link on screen: not when a new one replaced it meanwhile.
+                if wasm_bindgen_futures::JsFuture::from(promise).await.is_ok()
+                    && still_shown(url, &link)
+                {
                     set_alive(copied, true);
                 }
             });
@@ -1224,6 +1234,17 @@ mod tests {
             ),
             "https://erp.example.com/api/v1/calendar/feed/tcf_ab.ics"
         );
+    }
+
+    #[test]
+    fn copied_is_only_said_of_the_link_on_screen() {
+        let owner = Owner::new();
+        owner.set();
+        let url = RwSignal::new(Some("https://x/new.ics".to_string()));
+        assert!(still_shown(url, "https://x/new.ics"));
+        assert!(!still_shown(url, "https://x/old.ics"));
+        url.set(None);
+        assert!(!still_shown(url, "https://x/new.ics"));
     }
 
     #[test]
