@@ -85,6 +85,9 @@ class _MoveDialogState extends ConsumerState<MoveDialog> {
   /// retry carries the same id and content; to change anything the dialog is closed and reopened.
   bool _unresolved = false;
 
+  /// The last request sent, repeated as it is while [_unresolved].
+  Future<void> Function()? _lastRequest;
+
   TradocraftApi get _api => ref.read(apiProvider);
   bool get _receive => widget.kind == MoveKind.receive;
   bool get _issue => widget.kind == MoveKind.issue;
@@ -163,7 +166,7 @@ class _MoveDialogState extends ConsumerState<MoveDialog> {
       }
       return;
     }
-    if (!mounted) return;
+    if (!mounted || _busy || _unresolved) return;
     final fixed = widget.product?.id;
     final locations = r.matches.where((m) => m.kind == 'location').toList();
     var stock = r.matches
@@ -207,10 +210,39 @@ class _MoveDialogState extends ConsumerState<MoveDialog> {
       );
       return;
     }
+    // An issue or transfer takes stock that exists: a lot or serial number that is not in stock
+    // cannot be taken.
+    if (!_receive &&
+        ((m.lotNumber != null && m.lotId == null) ||
+            (m.serialNumber != null && m.serialUnitId == null))) {
+      setState(
+        () => _scan = ScanMessage.error(l.scanNotInStock(event.code)).play(),
+      );
+      return;
+    }
+    // A quantity typed or scanned for another product, lot or unit is not added to.
+    final pending = !_serialTracked && _qty.text.trim().isNotEmpty;
+    final lot = _lotNumber.text.trim();
+    final otherLot =
+        _lotTracked &&
+        (_receive
+            ? m.lotNumber != null && lot.isNotEmpty && m.lotNumber != lot
+            : m.lotId != null && _lotId != null && m.lotId != _lotId);
+    if (pending &&
+        (_product?.id != m.productId ||
+            otherLot ||
+            (_uom != null && _uom != _product?.unit))) {
+      setState(
+        () =>
+            _scan = ScanMessage.error(l.scanClearQuantityFirst(event.code))
+                .play(),
+      );
+      return;
+    }
     if (_product?.id != m.productId) {
       try {
         final p = await _api.products.getProduct(id: m.productId!);
-        if (!mounted) return;
+        if (!mounted || _busy || _unresolved) return;
         await _setProduct(p);
       } catch (e) {
         if (mounted) {
@@ -218,7 +250,7 @@ class _MoveDialogState extends ConsumerState<MoveDialog> {
         }
         return;
       }
-      if (!mounted) return;
+      if (!mounted || _busy || _unresolved) return;
     }
     setState(() {
       if (!_serialTracked && m.quantity != null) {
@@ -230,8 +262,13 @@ class _MoveDialogState extends ConsumerState<MoveDialog> {
       }
       if (_lotTracked) {
         if (_receive) {
-          if (m.lotNumber != null) _lotNumber.text = m.lotNumber!;
-          if (m.expiryDate != null) _expiry = m.expiryDate;
+          if (m.lotNumber != null && m.lotNumber != _lotNumber.text.trim()) {
+            // Another lot: its expiry date (or none) replaces the one of the previous lot.
+            _lotNumber.text = m.lotNumber!;
+            _expiry = m.expiryDate;
+          } else if (m.expiryDate != null) {
+            _expiry = m.expiryDate;
+          }
         } else if (m.lotId != null) {
           _lotId = m.lotId;
         }
@@ -255,6 +292,8 @@ class _MoveDialogState extends ConsumerState<MoveDialog> {
   };
 
   Future<void> _submit() async {
+    final retry = _lastRequest;
+    if (_unresolved && retry != null) return _send(retry);
     final l = context.l10n;
     final p = _product;
     final quantity = _serialTracked ? '1' : _qty.decimal;
@@ -264,58 +303,66 @@ class _MoveDialogState extends ConsumerState<MoveDialog> {
     }
     final uom = _uom == p.unit ? null : _uom;
     final note = _note.text.trim().isEmpty ? null : _note.text.trim();
+    final api = _api.inventory;
+    final Future<void> Function() request;
+    if (_receive) {
+      // Built now: a retry sends this same content.
+      final body = ReceiptInput(
+        id: _id,
+        productId: p.id,
+        locationId: _to ?? '',
+        quantity: quantity,
+        uom: uom,
+        lotNumber: _lotTracked ? _lotNumber.text.trim() : null,
+        expiryDate: _lotTracked ? _expiry : null,
+        serialNumber: _serialTracked ? _serial.text.trim() : null,
+        reason: _reason,
+        note: note,
+      );
+      request = () => api.receive(body: body);
+    } else if (_issue) {
+      // Built now: a retry sends this same content.
+      final body = IssueInput(
+        id: _id,
+        productId: p.id,
+        locationId: _from ?? '',
+        quantity: quantity,
+        uom: uom,
+        lotId: _lotId,
+        serialUnitId: _serialUnitId,
+        reason: _reason,
+        customerId: _customerId,
+        note: note,
+      );
+      request = () => api.issue(body: body);
+    } else {
+      // Built now: a retry sends this same content.
+      final body = TransferInput(
+        id: _id,
+        productId: p.id,
+        fromLocationId: _from ?? '',
+        toLocationId: _to ?? '',
+        quantity: quantity,
+        uom: uom,
+        lotId: _lotId,
+        serialUnitId: _serialUnitId,
+        reason: _reason,
+        note: note,
+      );
+      request = () => api.transfer(body: body);
+    }
+    _lastRequest = request;
+    await _send(request);
+  }
+
+  /// Sends [request]; kept in [_lastRequest], so a retry repeats exactly what was sent.
+  Future<void> _send(Future<void> Function() request) async {
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final api = _api.inventory;
-      if (_receive) {
-        await api.receive(
-          body: ReceiptInput(
-            id: _id,
-            productId: p.id,
-            locationId: _to ?? '',
-            quantity: quantity,
-            uom: uom,
-            lotNumber: _lotTracked ? _lotNumber.text.trim() : null,
-            expiryDate: _lotTracked ? _expiry : null,
-            serialNumber: _serialTracked ? _serial.text.trim() : null,
-            reason: _reason,
-            note: note,
-          ),
-        );
-      } else if (_issue) {
-        await api.issue(
-          body: IssueInput(
-            id: _id,
-            productId: p.id,
-            locationId: _from ?? '',
-            quantity: quantity,
-            uom: uom,
-            lotId: _lotId,
-            serialUnitId: _serialUnitId,
-            reason: _reason,
-            customerId: _customerId,
-            note: note,
-          ),
-        );
-      } else {
-        await api.transfer(
-          body: TransferInput(
-            id: _id,
-            productId: p.id,
-            fromLocationId: _from ?? '',
-            toLocationId: _to ?? '',
-            quantity: quantity,
-            uom: uom,
-            lotId: _lotId,
-            serialUnitId: _serialUnitId,
-            reason: _reason,
-            note: note,
-          ),
-        );
-      }
+      await request();
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:decimal/decimal.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -264,6 +266,12 @@ class _CountScreenState extends ConsumerState<CountScreen> {
   bool _busy = false;
   bool _changed = false;
 
+  /// Scans are handled one after the other, in the order they came in.
+  Future<void> _scanChain = Future.value();
+
+  /// While the dialog to add a line is open, scans on the count wait for it to close.
+  bool _adding = false;
+
   TradocraftApi get _api => ref.read(apiProvider);
 
   @override
@@ -358,11 +366,12 @@ class _CountScreenState extends ConsumerState<CountScreen> {
   }
 
   Future<void> _addLine({_Prefill? prefill}) async {
+    _adding = true;
     final added = await showDialog<CountEntry>(
       context: context,
       builder: (_) => _AddLineDialog(count: _d!.count, prefill: prefill),
-    );
-    if (added == null) return;
+    ).whenComplete(() => _adding = false);
+    if (added == null || !mounted) return;
     await _save();
     if (_error != null) return;
     await _run(
@@ -376,9 +385,19 @@ class _CountScreenState extends ConsumerState<CountScreen> {
   /// A scan on the count (ADR 0124): a location says where the next products are counted, a
   /// product, lot or GS1 code adds its quantity to its line. A product without a line here opens
   /// the dialog to add one.
-  Future<void> _onScan(ScanEvent event) async {
+  void _onScan(ScanEvent event) {
+    _scanChain = _scanChain.then((_) => _handleScan(event));
+  }
+
+  Future<void> _handleScan(ScanEvent event) async {
     final d = _d;
-    if (d == null || d.count.status != 'counting' || _busy) return;
+    if (!mounted ||
+        d == null ||
+        d.count.status != 'counting' ||
+        _busy ||
+        _adding) {
+      return;
+    }
     final l = context.l10n;
     ScanResult r;
     try {
@@ -449,12 +468,16 @@ class _CountScreenState extends ConsumerState<CountScreen> {
       return;
     }
     setState(() => _scan = ScanMessage.ok(l.countScanNoLine(m.label)).play());
-    await _addLine(
-      prefill: (
-        productId: m.productId!,
-        locationId: _scanLocation?.id ?? d.count.locationId,
-        lotNumber: m.lotNumber,
-        quantity: quantity.toString(),
+    // Not awaited: the next scans are not held up by the dialog (they are ignored while it is
+    // open).
+    unawaited(
+      _addLine(
+        prefill: (
+          productId: m.productId!,
+          locationId: _scanLocation?.id ?? d.count.locationId,
+          lotNumber: m.lotNumber,
+          quantity: quantity.toString(),
+        ),
       ),
     );
   }

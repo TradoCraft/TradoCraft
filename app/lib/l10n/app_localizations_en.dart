@@ -13793,6 +13793,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String scanClearQuantityFirst(String code) {
+    return '$code: first clear the quantity, which is for another product, lot or unit.';
+  }
+
+  @override
+  String scanNotInStock(String code) {
+    return '$code is not in stock: no such lot or serial unit to take.';
+  }
+
+  @override
+  String productBarcodeGs1WithoutGtin(String code) {
+    return '$code is a GS1 code without a GTIN; scan or type the product\'s own barcode.';
+  }
+
+  @override
   String scanNothingFound(String code) {
     return 'Nothing is known by the code $code.';
   }

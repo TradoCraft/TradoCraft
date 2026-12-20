@@ -240,42 +240,49 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
                 style: TextStyle(color: theme.colorScheme.error),
               ),
             ),
-          if (product != null && canWrite)
+          if (product != null)
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  FilledButton.icon(
-                    icon: const Icon(AppIcons.moveToInbox),
-                    label: Text(l.stockReceive),
-                    onPressed: () => _after(
-                      showMoveDialog(
-                        context,
-                        MoveKind.receive,
-                        product: product,
+                  if (canWrite) ...[
+                    FilledButton.icon(
+                      icon: const Icon(AppIcons.moveToInbox),
+                      label: Text(l.stockReceive),
+                      onPressed: () => _after(
+                        showMoveDialog(
+                          context,
+                          MoveKind.receive,
+                          product: product,
+                        ),
                       ),
                     ),
-                  ),
-                  OutlinedButton.icon(
-                    icon: const Icon(AppIcons.outbox),
-                    label: Text(l.stockIssue),
-                    onPressed: () => _after(
-                      showMoveDialog(context, MoveKind.issue, product: product),
-                    ),
-                  ),
-                  OutlinedButton.icon(
-                    icon: const Icon(AppIcons.swapHoriz),
-                    label: Text(l.stockTransfer),
-                    onPressed: () => _after(
-                      showMoveDialog(
-                        context,
-                        MoveKind.transfer,
-                        product: product,
+                    OutlinedButton.icon(
+                      icon: const Icon(AppIcons.outbox),
+                      label: Text(l.stockIssue),
+                      onPressed: () => _after(
+                        showMoveDialog(
+                          context,
+                          MoveKind.issue,
+                          product: product,
+                        ),
                       ),
                     ),
-                  ),
+                    OutlinedButton.icon(
+                      icon: const Icon(AppIcons.swapHoriz),
+                      label: Text(l.stockTransfer),
+                      onPressed: () => _after(
+                        showMoveDialog(
+                          context,
+                          MoveKind.transfer,
+                          product: product,
+                        ),
+                      ),
+                    ),
+                  ],
+                  // Printing labels reads the product only.
                   OutlinedButton.icon(
                     icon: const Icon(AppIcons.printLabels),
                     label: Text(l.labelsPrint),
@@ -283,7 +290,7 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
                       (kind: 'product', id: product.id, copies: 1),
                     ], fileName: '${product.code}-label.pdf'),
                   ),
-                  if (canAdmin && product.tracking != 'serial')
+                  if (canWrite && canAdmin && product.tracking != 'serial')
                     OutlinedButton.icon(
                       icon: const Icon(AppIcons.tune),
                       label: Text(l.stockAdjust),

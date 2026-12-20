@@ -24219,6 +24219,24 @@ abstract class AppLocalizations {
   /// **'{code} does not fit here.'**
   String scanDoesNotFit(String code);
 
+  /// No description provided for @scanClearQuantityFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'{code}: first clear the quantity, which is for another product, lot or unit.'**
+  String scanClearQuantityFirst(String code);
+
+  /// No description provided for @scanNotInStock.
+  ///
+  /// In en, this message translates to:
+  /// **'{code} is not in stock: no such lot or serial unit to take.'**
+  String scanNotInStock(String code);
+
+  /// No description provided for @productBarcodeGs1WithoutGtin.
+  ///
+  /// In en, this message translates to:
+  /// **'{code} is a GS1 code without a GTIN; scan or type the product\'s own barcode.'**
+  String productBarcodeGs1WithoutGtin(String code);
+
   /// No description provided for @scanNothingFound.
   ///
   /// In en, this message translates to:

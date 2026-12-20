@@ -155,12 +155,21 @@ class ScanListener extends ConsumerStatefulWidget {
 class _ScanListenerState extends ConsumerState<ScanListener> {
   VoidCallback? _unregister;
 
+  /// Receives scans only while visible: a workspace tab in the background, or a page under
+  /// another page, has its tickers off and leaves the scans to the one in front. Becoming
+  /// visible again registers anew, as the newest handler.
   @override
-  void initState() {
-    super.initState();
-    _unregister = ref
-        .read(scanServiceProvider)
-        .register((e) => widget.onScan(e));
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (visible && _unregister == null) {
+      _unregister = ref
+          .read(scanServiceProvider)
+          .register((e) => widget.onScan(e));
+    } else if (!visible && _unregister != null) {
+      _unregister!();
+      _unregister = null;
+    }
   }
 
   @override
@@ -206,7 +215,10 @@ class _ScanFieldState extends ConsumerState<ScanField> {
   }
 
   void _submit() {
-    final text = _controller.text;
+    // A scanner that types another character for the GS1 separator (the setting) gets it back.
+    final sep = ref.read(scanServiceProvider).settings.separatorChar;
+    var text = _controller.text;
+    if (sep.isNotEmpty) text = text.replaceAll(sep, gs1Separator);
     _controller.clear();
     if (text.trim().isEmpty) return;
     ref.read(scanServiceProvider).add(text, ScanSource.typed);
@@ -266,6 +278,7 @@ class _ScanSettingsDialog extends ConsumerStatefulWidget {
 
 class _ScanSettingsDialogState extends ConsumerState<_ScanSettingsDialog> {
   late final ScanSettings _s = ref.read(scanServiceProvider).settings;
+  bool _saving = false;
   late final _gap = TextEditingController(text: '${_s.maxGapMs}');
   late final _min = TextEditingController(text: '${_s.minLength}');
   late final _sep = TextEditingController(text: _s.separatorChar);
@@ -339,22 +352,32 @@ class _ScanSettingsDialogState extends ConsumerState<_ScanSettingsDialog> {
           child: Text(l.cancel),
         ),
         FilledButton(
-          onPressed: () async {
-            final next = _s.copyWith(
-              maxGapMs: int.tryParse(_gap.text.trim())?.clamp(5, 1000),
-              minLength: int.tryParse(_min.text.trim())?.clamp(1, 50),
-              separatorChar: _sep.text,
-              intentAction: _action.text.trim().isEmpty
-                  ? ScanSettings.defaultIntentAction
-                  : _action.text.trim(),
-              intentExtra: _extras.text.trim().isEmpty
-                  ? ScanSettings.defaultIntentExtra
-                  : _extras.text.trim(),
-            );
-            final navigator = Navigator.of(context);
-            await ref.read(scanServiceProvider).configure(next);
-            navigator.pop();
-          },
+          onPressed: _saving
+              ? null
+              : () async {
+                  setState(() => _saving = true);
+                  final next = _s.copyWith(
+                    maxGapMs: int.tryParse(_gap.text.trim())?.clamp(5, 1000),
+                    minLength: int.tryParse(_min.text.trim())?.clamp(1, 50),
+                    separatorChar: _sep.text,
+                    intentAction: _action.text.trim().isEmpty
+                        ? ScanSettings.defaultIntentAction
+                        : _action.text.trim(),
+                    intentExtra: _extras.text.trim().isEmpty
+                        ? ScanSettings.defaultIntentExtra
+                        : _extras.text.trim(),
+                  );
+                  try {
+                    await ref.read(scanServiceProvider).configure(next);
+                  } finally {
+                    if (mounted) setState(() => _saving = false);
+                  }
+                  // Closes this dialog only, not a route opened over it meanwhile.
+                  if (mounted &&
+                      ModalRoute.of(this.context)?.isCurrent == true) {
+                    Navigator.of(this.context).pop();
+                  }
+                },
           child: Text(l.save),
         ),
       ],

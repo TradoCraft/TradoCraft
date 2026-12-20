@@ -7375,6 +7375,24 @@
       "code": { "type": "String" }
     }
   },
+  "scanClearQuantityFirst": "{code}: first clear the quantity, which is for another product, lot or unit.",
+  "@scanClearQuantityFirst": {
+    "placeholders": {
+      "code": { "type": "String" }
+    }
+  },
+  "scanNotInStock": "{code} is not in stock: no such lot or serial unit to take.",
+  "@scanNotInStock": {
+    "placeholders": {
+      "code": { "type": "String" }
+    }
+  },
+  "productBarcodeGs1WithoutGtin": "{code} is a GS1 code without a GTIN; scan or type the product's own barcode.",
+  "@productBarcodeGs1WithoutGtin": {
+    "placeholders": {
+      "code": { "type": "String" }
+    }
+  },
   "scanNothingFound": "Nothing is known by the code {code}.",
   "@scanNothingFound": {
     "placeholders": {

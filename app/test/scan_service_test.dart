@@ -7,6 +7,7 @@ import 'package:tradocraft_app/features/products/product_barcodes_editor.dart';
 import 'package:tradocraft_app/api/generated/export.dart';
 import 'package:tradocraft_app/l10n/l10n.dart';
 import 'package:tradocraft_app/shared/scan/gtin.dart';
+import 'package:tradocraft_app/shared/scan/label_printing.dart';
 import 'package:tradocraft_app/shared/scan/scan_service.dart';
 import 'package:tradocraft_app/shared/scan/scan_widgets.dart';
 
@@ -264,5 +265,14 @@ void main() {
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }
+  });
+
+  test('label requests hold at most 1000 labels each', () {
+    final items = [
+      for (var i = 0; i < 5; i++) (kind: 'location', id: '$i', copies: 300),
+    ];
+    final batches = labelBatches(items);
+    expect(batches.map((b) => b.length), [3, 2]);
+    expect(labelBatches(items.take(3).toList()), hasLength(1));
   });
 }

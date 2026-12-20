@@ -5,6 +5,7 @@ import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/scan/gtin.dart';
+import '../../shared/scan/scan_repository.dart';
 import '../../shared/scan/scan_service.dart';
 import '../../shared/scan/scan_widgets.dart';
 
@@ -80,10 +81,36 @@ class _ProductBarcodesEditorState extends ConsumerState<ProductBarcodesEditor> {
     super.dispose();
   }
 
-  void _addCode(String raw, {bool scanned = false}) {
-    final code = raw.replaceAll(gs1Separator, '').trim();
+  /// A GS1 element string (a GS1-128 or DataMatrix scan, or typed with AIs in parentheses): its
+  /// GTIN is the barcode, not the whole string with batch and dates.
+  static bool _looksGs1(String raw) =>
+      raw.contains(gs1Separator) ||
+      raw.startsWith(']') ||
+      RegExp(r'^\(\d{2,4}\)').hasMatch(raw.trim());
+
+  Future<void> _addCode(String raw, {bool scanned = false}) async {
+    final l = context.l10n;
+    var code = raw.trim();
     if (code.isEmpty) return;
-    final problem = barcodeProblem(context.l10n, widget.barcodes, code);
+    if (_looksGs1(code)) {
+      String? gtin;
+      try {
+        gtin = (await ref.read(scanRepositoryProvider).resolve(code)).gs1?.gtin;
+      } catch (e) {
+        if (!mounted) return;
+        setState(() => _error = errorMessage(e));
+        if (scanned) ScanFeedback.error();
+        return;
+      }
+      if (!mounted) return;
+      if (gtin == null) {
+        setState(() => _error = l.productBarcodeGs1WithoutGtin(code));
+        if (scanned) ScanFeedback.error();
+        return;
+      }
+      code = gtin;
+    }
+    final problem = barcodeProblem(l, widget.barcodes, code);
     setState(() => _error = problem);
     if (scanned) {
       problem == null ? ScanFeedback.ok() : ScanFeedback.error();

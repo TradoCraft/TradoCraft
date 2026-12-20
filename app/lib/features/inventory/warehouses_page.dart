@@ -150,7 +150,7 @@ class _WarehouseCard extends ConsumerWidget {
                   key: ValueKey('labels-${w.id}'),
                   tooltip: l.labelsPrint,
                   icon: const Icon(AppIcons.printLabels),
-                  onPressed: w.locations.isEmpty
+                  onPressed: !w.locations.any((loc) => loc.active)
                       ? null
                       : () => printLabels(context, ref, [
                           for (final loc in w.locations)

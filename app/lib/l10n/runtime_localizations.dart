@@ -12575,6 +12575,18 @@ class RuntimeAppLocalizations extends AppLocalizations {
       _m('scanDoesNotFit', {'code': code}) ?? this.base.scanDoesNotFit(code);
 
   @override
+  String scanClearQuantityFirst(String code) =>
+      _m('scanClearQuantityFirst', {'code': code}) ?? this.base.scanClearQuantityFirst(code);
+
+  @override
+  String scanNotInStock(String code) =>
+      _m('scanNotInStock', {'code': code}) ?? this.base.scanNotInStock(code);
+
+  @override
+  String productBarcodeGs1WithoutGtin(String code) =>
+      _m('productBarcodeGs1WithoutGtin', {'code': code}) ?? this.base.productBarcodeGs1WithoutGtin(code);
+
+  @override
   String scanNothingFound(String code) =>
       _m('scanNothingFound', {'code': code}) ?? this.base.scanNothingFound(code);
 
@@ -16648,6 +16660,9 @@ const runtimeMessageKeys = <String>[
   'scanLocationSet',
   'scanAmbiguous',
   'scanDoesNotFit',
+  'scanClearQuantityFirst',
+  'scanNotInStock',
+  'productBarcodeGs1WithoutGtin',
   'scanNothingFound',
   'scanOtherProduct',
   'productBarcodes',
