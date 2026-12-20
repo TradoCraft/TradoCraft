@@ -32,6 +32,9 @@ pub struct CalendarSettings {
     pub email_notifications: bool,
     /// One mail when an activity assigned to the caller is due or overdue.
     pub activity_reminders: bool,
+    /// Invitations and changes come as a real invitation with an iCalendar file (which a
+    /// calendar program adds and answers) instead of the plain notice. Off until switched on.
+    pub invite_mails: bool,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -42,6 +45,8 @@ pub struct CalendarSettingsInput {
     pub reminder_minutes: Option<i32>,
     pub email_notifications: bool,
     pub activity_reminders: bool,
+    /// Absent: keep the current choice (off for someone who never chose).
+    pub invite_mails: Option<bool>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -54,13 +59,14 @@ struct SettingsRow {
     reminder_minutes: Option<i32>,
     email_notifications: bool,
     activity_reminders: bool,
+    invite_mails: bool,
 }
 
 async fn load(conn: &mut sqlx::PgConnection, user: &CurrentUser) -> AppResult<CalendarSettings> {
     let own = time_zone::user_zone(conn, user.user_id).await?;
     let company = time_zone::company_zone(conn, user.company_id).await?;
     let row: Option<SettingsRow> = sqlx::query_as(
-        "SELECT reminder_minutes, email_notifications, activity_reminders
+        "SELECT reminder_minutes, email_notifications, activity_reminders, invite_mails
          FROM calendar.user_settings WHERE user_id = $1 AND company_id = $2",
     )
     .bind(user.user_id)
@@ -77,6 +83,7 @@ async fn load(conn: &mut sqlx::PgConnection, user: &CurrentUser) -> AppResult<Ca
         },
         email_notifications: row.as_ref().is_none_or(|r| r.email_notifications),
         activity_reminders: row.as_ref().is_none_or(|r| r.activity_reminders),
+        invite_mails: row.as_ref().is_some_and(|r| r.invite_mails),
     })
 }
 
@@ -121,18 +128,21 @@ pub(crate) async fn put_settings(
     time_zone::set_user_zone(&mut tx, user.user_id, zone.as_deref()).await?;
     sqlx::query(
         "INSERT INTO calendar.user_settings
-            (user_id, company_id, reminder_minutes, email_notifications, activity_reminders)
-         VALUES ($1, $2, $3, $4, $5)
+            (user_id, company_id, reminder_minutes, email_notifications, activity_reminders,
+             invite_mails)
+         VALUES ($1, $2, $3, $4, $5, coalesce($6, false))
          ON CONFLICT (user_id, company_id) DO UPDATE SET
             reminder_minutes = excluded.reminder_minutes,
             email_notifications = excluded.email_notifications,
-            activity_reminders = excluded.activity_reminders, updated_at = now()",
+            activity_reminders = excluded.activity_reminders,
+            invite_mails = coalesce($6, calendar.user_settings.invite_mails), updated_at = now()",
     )
     .bind(user.user_id)
     .bind(user.company_id)
     .bind(input.reminder_minutes)
     .bind(input.email_notifications)
     .bind(input.activity_reminders)
+    .bind(input.invite_mails)
     .execute(&mut *tx)
     .await?;
     audit::record(
@@ -145,6 +155,7 @@ pub(crate) async fn put_settings(
             "time_zone": zone, "reminder_minutes": input.reminder_minutes,
             "email_notifications": input.email_notifications,
             "activity_reminders": input.activity_reminders,
+            "invite_mails": input.invite_mails,
         }),
     )
     .await?;

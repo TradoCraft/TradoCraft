@@ -1,7 +1,8 @@
 //! Mail to colleagues when a meeting they are invited to is created, changed or cancelled, in
 //! their own language (the company's default when they have none), queued in the caller's
-//! transaction. Outside people (contacts, free e-mail addresses) get invitations in a later
-//! phase (iCalendar). Nobody is mailed about what they did themselves, and a colleague who
+//! transaction. Outside people (contacts, free e-mail addresses), and colleagues who asked for
+//! them, get an invitation with an iCalendar file instead (see [`crate::invites`]), whose text is
+//! written here too. Nobody is mailed about what they did themselves, and a colleague who
 //! switched the mail off in their calendar settings is not mailed.
 
 use chrono::{DateTime, NaiveDate, Utc};
@@ -54,6 +55,10 @@ struct Texts {
     organizer: &'static str,
     repeats: &'static str,
     footer: &'static str,
+    /// Under an invitation with an iCalendar file.
+    answer: &'static str,
+    /// Under a cancellation with an iCalendar file.
+    remove: &'static str,
 }
 
 /// Subjects hold `{t}`, the title.
@@ -75,6 +80,8 @@ fn texts(lang: &str) -> Texts {
             organizer: "Organisator",
             repeats: "Herhaalde afspraak: de tijd geldt voor de eerste keer.",
             footer: "Zet in de agenda-instellingen van de app de e-mails over afspraken uit om ze te stoppen.",
+            answer: "Antwoord met Accepteren, Misschien of Weigeren in uw agendaprogramma; de bijlage invite.ics zet de afspraak in elke agenda.",
+            remove: "Uw agendaprogramma haalt de afspraak met de bijlage uit uw agenda.",
         },
         "fr" => Texts {
             invited: "Invitation : {t}",
@@ -92,6 +99,8 @@ fn texts(lang: &str) -> Texts {
             organizer: "Organisateur",
             repeats: "Réunion récurrente : l'horaire est celui de la première occurrence.",
             footer: "Pour ne plus recevoir ces e-mails, désactivez-les dans les paramètres de l'agenda de l'application.",
+            answer: "Répondez par Accepter, Provisoire ou Refuser dans votre agenda ; la pièce jointe invite.ics ajoute la réunion à tout agenda.",
+            remove: "Votre agenda retire la réunion grâce à la pièce jointe.",
         },
         "de" => Texts {
             invited: "Einladung: {t}",
@@ -109,6 +118,8 @@ fn texts(lang: &str) -> Texts {
             organizer: "Organisator",
             repeats: "Wiederkehrender Termin: Die Zeit gilt für das erste Mal.",
             footer: "Um diese E-Mails abzuschalten, deaktivieren Sie sie in den Kalendereinstellungen der App.",
+            answer: "Antworten Sie in Ihrem Kalenderprogramm mit Annehmen, Vorläufig oder Ablehnen; der Anhang invite.ics trägt den Termin in jeden Kalender ein.",
+            remove: "Ihr Kalenderprogramm entfernt den Termin mit dem Anhang aus Ihrem Kalender.",
         },
         "es" => Texts {
             invited: "Invitación: {t}",
@@ -126,6 +137,8 @@ fn texts(lang: &str) -> Texts {
             organizer: "Organizador",
             repeats: "Reunión periódica: la hora es la de la primera vez.",
             footer: "Para dejar de recibir estos correos, desactívelos en los ajustes del calendario de la aplicación.",
+            answer: "Responda con Aceptar, Quizás o Rechazar en su programa de calendario; el adjunto invite.ics añade la reunión a cualquier calendario.",
+            remove: "Su programa de calendario quita la reunión con el adjunto.",
         },
         _ => Texts {
             invited: "Invitation: {t}",
@@ -143,6 +156,8 @@ fn texts(lang: &str) -> Texts {
             organizer: "Organizer",
             repeats: "Repeating meeting: the time is that of the first occurrence.",
             footer: "To stop these e-mails, switch them off in the calendar settings of the app.",
+            answer: "Answer with Accept, Maybe or Decline in your calendar program; the attachment invite.ics adds the meeting to any calendar.",
+            remove: "Your calendar program removes the meeting with the attachment.",
         },
     }
 }
@@ -176,7 +191,29 @@ pub(crate) fn when_text(m: &MeetingMail<'_>, tz: chrono_tz::Tz) -> String {
 }
 
 pub(crate) fn render(kind: Kind, p: &Person, m: &MeetingMail<'_>, actor: &str) -> (String, String) {
-    let t = texts(&p.language);
+    render_text(kind, &p.language, p.tz(), m, actor, Footer::Settings)
+}
+
+/// What ends a mail.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Footer {
+    /// A colleague's notice: how to switch it off.
+    Settings,
+    /// An invitation with an iCalendar file: how to answer (or, for a cancellation, that the
+    /// calendar program removes it). A colleague's also says how to switch the mail off.
+    Invite { colleague: bool },
+}
+
+/// The subject and text of a meeting mail in `lang`, with times in `tz`.
+pub(crate) fn render_text(
+    kind: Kind,
+    lang: &str,
+    tz: chrono_tz::Tz,
+    m: &MeetingMail<'_>,
+    actor: &str,
+    footer: Footer,
+) -> (String, String) {
+    let t = texts(lang);
     let (subject, line) = match kind {
         Kind::Invited => (t.invited, t.invited_line),
         Kind::Changed => (t.changed, t.changed_line),
@@ -184,7 +221,7 @@ pub(crate) fn render(kind: Kind, p: &Person, m: &MeetingMail<'_>, actor: &str) -
         Kind::Reminder => (t.reminder, t.reminder_line),
     };
     let mut body = format!("{}\n\n{}\n", line.replace("{who}", actor), m.title);
-    body.push_str(&format!("{}: {}\n", t.when, when_text(m, p.tz())));
+    body.push_str(&format!("{}: {}\n", t.when, when_text(m, tz)));
     if !m.location.is_empty() {
         body.push_str(&format!("{}: {}\n", t.place, m.location));
     }
@@ -198,7 +235,20 @@ pub(crate) fn render(kind: Kind, p: &Person, m: &MeetingMail<'_>, actor: &str) -
     if m.repeats {
         body.push_str(&format!("\n{}\n", t.repeats));
     }
-    body.push_str(&format!("\n{}\n", t.footer));
+    match footer {
+        Footer::Settings => body.push_str(&format!("\n{}\n", t.footer)),
+        Footer::Invite { colleague } => {
+            let first = if kind == Kind::Cancelled {
+                t.remove
+            } else {
+                t.answer
+            };
+            body.push_str(&format!("\n{first}\n"));
+            if colleague {
+                body.push_str(&format!("{}\n", t.footer));
+            }
+        }
+    }
     (subject.replace("{t}", m.title), body)
 }
 
@@ -220,6 +270,10 @@ pub async fn send(
     let mut sent = 0;
     for p in people::load(conn, company_id, &others).await? {
         if !p.email_notifications || !p.as_user().can(Permission::CalendarRead) {
+            continue;
+        }
+        // They get the invitation with the iCalendar file instead (ADR 0125).
+        if p.invite_mails && kind != Kind::Reminder {
             continue;
         }
         let mut m = *meeting;

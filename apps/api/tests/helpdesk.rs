@@ -103,6 +103,8 @@ async fn mailbox_reply_reaches_the_open_ticket_stream(db: PgPool) {
     // Call the worker's entry point directly, outside the API router.
     let result = tradocraft_helpdesk::ingest::ingest_from(&db, &blobs, company_id, &reply, None)
         .await
+        .unwrap()
+        .ticket()
         .unwrap();
     assert!(!result.new_ticket);
     let frame = tokio::time::timeout(Duration::from_secs(5), stream.frame())
@@ -132,6 +134,8 @@ async fn mailbox_reply_reaches_the_open_ticket_stream(db: PgPool) {
 
     let duplicate = tradocraft_helpdesk::ingest::ingest_from(&db, &blobs, company_id, &reply, None)
         .await
+        .unwrap()
+        .ticket()
         .unwrap();
     assert!(duplicate.duplicate);
     assert!(

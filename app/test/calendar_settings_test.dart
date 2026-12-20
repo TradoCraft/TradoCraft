@@ -1,0 +1,116 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:tradocraft_app/app/api.dart';
+import 'package:tradocraft_app/app/session.dart';
+import 'package:tradocraft_app/features/calendar/calendar_repository.dart';
+import 'package:tradocraft_app/features/calendar/calendar_settings_dialog.dart';
+import 'package:tradocraft_app/l10n/app_localizations.dart';
+
+import 'fake_http.dart';
+
+Map<String, Object?> _settings({bool invites = false}) => {
+  'time_zone': null,
+  'company_time_zone': 'Europe/Brussels',
+  'effective_time_zone': 'Europe/Brussels',
+  'reminder_minutes': 15,
+  'email_notifications': true,
+  'activity_reminders': true,
+  'invite_mails': invites,
+};
+
+const _path = '/api/v1/calendar/feed/tcf_0123.ics';
+
+Widget _app(FakeHttp http) => ProviderScope(
+  overrides: [
+    dioProvider.overrideWithValue(fakeDio(http)),
+    initialSessionProvider.overrideWithValue(
+      const Session(serverUrl: 'https://erp.example.com/', devUser: 'a@x'),
+    ),
+  ],
+  child: MaterialApp(
+    locale: const Locale('en'),
+    localizationsDelegates: [
+      AppLocalizations.delegate,
+      ...GlobalMaterialLocalizations.delegates,
+    ],
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: const Scaffold(body: CalendarSettingsDialog()),
+  ),
+);
+
+void main() {
+  test('a feed link puts the server address in front of the path', () {
+    expect(
+      feedUrl('https://erp.example.com/', _path),
+      'https://erp.example.com$_path',
+    );
+    expect(
+      feedUrl('http://localhost:8080', _path),
+      'http://localhost:8080$_path',
+    );
+  });
+
+  testWidgets('the invitation switch is saved with the other settings', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(1000, 1400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final http = FakeHttp({
+      'GET /api/v1/me': (_) => meJson(['calendar.read']),
+      'GET /api/v1/calendar/settings': (_) => _settings(),
+      'PUT /api/v1/calendar/settings': (_) => _settings(invites: true),
+      'GET /api/v1/calendar/feed-token': (_) => {'active': false},
+    });
+    await t.pumpWidget(_app(http));
+    await t.pumpAndSettle();
+
+    expect(find.text('Invitations as calendar files'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('settings-invites')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('settings-save')));
+    await t.pumpAndSettle();
+    final sent = http.bodies['PUT /api/v1/calendar/settings']! as Map;
+    expect(sent['invite_mails'], true);
+    expect(sent['email_notifications'], true);
+  });
+
+  testWidgets('a feed link is made once, shown in full, and revoked', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(1000, 1400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final http = FakeHttp({
+      'GET /api/v1/me': (_) => meJson(['calendar.read']),
+      'GET /api/v1/calendar/settings': (_) => _settings(),
+      'GET /api/v1/calendar/feed-token': (_) => {'active': false},
+      'POST /api/v1/calendar/feed-token': (_) => {
+        'token': 'tcf_0123',
+        'path': _path,
+        'created_at': '2027-03-01T08:00:00Z',
+      },
+      'DELETE /api/v1/calendar/feed-token': (_) => null,
+    });
+    await t.pumpWidget(_app(http));
+    await t.pumpAndSettle();
+
+    expect(find.text('You have no link yet.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('settings-feed-revoke')), findsNothing);
+
+    await t.tap(find.byKey(const ValueKey('settings-feed-create')));
+    await t.pumpAndSettle();
+    expect(http.requests, contains('POST /api/v1/calendar/feed-token'));
+    expect(find.text('https://erp.example.com$_path'), findsOneWidget);
+    expect(find.byKey(const ValueKey('settings-feed-copy')), findsOneWidget);
+    expect(find.text('New link'), findsOneWidget);
+
+    await t.tap(find.byKey(const ValueKey('settings-feed-revoke')));
+    await t.pumpAndSettle();
+    expect(http.requests, contains('DELETE /api/v1/calendar/feed-token'));
+    expect(find.text('https://erp.example.com$_path'), findsNothing);
+    expect(find.text('The link no longer works.'), findsOneWidget);
+    expect(find.text('Create link'), findsOneWidget);
+  });
+}

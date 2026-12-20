@@ -4,13 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/api.dart';
 import '../../core/theme/tokens.dart';
 import '../../l10n/l10n.dart';
+import 'calendar_feed_section.dart';
 import 'calendar_repository.dart';
 
 /// Reminder choices in minutes before a meeting; null is "no reminder".
 const reminderChoices = <int?>[null, 0, 5, 10, 15, 30, 60, 120, 1440];
 
-/// The personal calendar settings (time zone, reminder, mail), and for administrators the
-/// company's time zone.
+/// The personal calendar settings (time zone, reminder, mail, invitations as calendar files, the
+/// feed link), and for administrators the company's time zone.
 Future<void> showCalendarSettings(BuildContext context) {
   return showDialog<void>(
     context: context,
@@ -32,6 +33,7 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
   int? _reminder;
   bool _mail = true;
   bool _activities = true;
+  bool _invites = false;
   bool _saving = false;
   String? _error;
 
@@ -50,6 +52,7 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
             _reminder = s.reminderMinutes;
             _mail = s.emailNotifications;
             _activities = s.activityReminders;
+            _invites = s.inviteMails;
           });
         })
         .catchError((Object e) {
@@ -87,6 +90,7 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
           reminderMinutes: _reminder,
           emailNotifications: _mail,
           activityReminders: _activities,
+          inviteMails: _invites,
         ),
       );
       if (!mounted) return;
@@ -171,6 +175,16 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
                       onChanged: (v) => setState(() => _mail = v),
                     ),
                     SwitchListTile(
+                      key: const ValueKey('settings-invites'),
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(l.calSettingsInvites),
+                      subtitle: Text(l.calSettingsInvitesHint),
+                      value: _invites,
+                      onChanged: _mail
+                          ? (v) => setState(() => _invites = v)
+                          : null,
+                    ),
+                    SwitchListTile(
                       key: const ValueKey('settings-activities'),
                       contentPadding: EdgeInsets.zero,
                       title: Text(l.calSettingsActivities),
@@ -185,6 +199,8 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
                           labelText: l.calSettingsCompanyZone,
                         ),
                       ),
+                    const Divider(height: Space.lg),
+                    const CalendarFeedSection(),
                     if (_error != null)
                       Padding(
                         padding: const EdgeInsets.only(top: Space.sm),

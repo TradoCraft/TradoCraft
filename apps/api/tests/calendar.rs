@@ -92,11 +92,15 @@ fn starts(a: &Value, kind: &str) -> Vec<String> {
         .collect()
 }
 
+/// The plain notices (invitations with an iCalendar file are tested in `calendar_invites.rs`).
 async fn outbox(db: &PgPool) -> Vec<(String, String, String)> {
-    sqlx::query_as("SELECT to_address, subject, body FROM core.mail_outbox ORDER BY created_at, id")
-        .fetch_all(db)
-        .await
-        .unwrap()
+    sqlx::query_as(
+        "SELECT to_address, subject, body FROM core.mail_outbox WHERE calendar_part IS NULL
+         ORDER BY created_at, id",
+    )
+    .fetch_all(db)
+    .await
+    .unwrap()
 }
 
 async fn clear_outbox(db: &PgPool) {
@@ -1092,7 +1096,7 @@ async fn colleagues_are_mailed_in_their_language_unless_they_opted_out(db: PgPoo
     )
     .await;
     let mails = outbox(&db).await;
-    // Colleagues only (outside people are mailed with iCalendar invitations in a later phase),
+    // Colleagues only (outside people get an invitation with an iCalendar file instead),
     // never the organizer.
     assert_eq!(mails.len(), 2, "{mails:?}");
     let nl = mails.iter().find(|m| m.0 == SALES).unwrap();

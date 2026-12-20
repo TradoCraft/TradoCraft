@@ -9,21 +9,27 @@ part 'inbound_result.g.dart';
 @JsonSerializable()
 class InboundResult {
   const InboundResult({
+    required this.calendarReply,
     required this.duplicate,
     required this.newTicket,
-    required this.ticketId,
-    required this.ticketNumber,
+    this.ticketId,
+    this.ticketNumber,
   });
   
   factory InboundResult.fromJson(Map<String, Object?> json) => _$InboundResultFromJson(json);
   
+  /// The mail answered a meeting invitation; the answer went to the calendar, no ticket.
+  @JsonKey(name: 'calendar_reply')
+  final bool calendarReply;
   final bool duplicate;
   @JsonKey(name: 'new_ticket')
   final bool newTicket;
-  @JsonKey(name: 'ticket_id')
-  final String ticketId;
-  @JsonKey(name: 'ticket_number')
-  final String ticketNumber;
+
+  /// Absent when the mail was an answer to a meeting invitation (`calendar_reply`).
+  @JsonKey(includeIfNull: false,name: 'ticket_id')
+  final String? ticketId;
+  @JsonKey(includeIfNull: false,name: 'ticket_number')
+  final String? ticketNumber;
 
   Map<String, Object?> toJson() => _$InboundResultToJson(this);
 }

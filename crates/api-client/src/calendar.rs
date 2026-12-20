@@ -321,6 +321,9 @@ pub struct CalendarSettings {
     pub reminder_minutes: Option<i32>,
     pub email_notifications: bool,
     pub activity_reminders: bool,
+    /// Meeting mails to this user carry a calendar file (ADR 0125).
+    #[serde(default)]
+    pub invite_mails: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -331,6 +334,28 @@ pub struct CalendarSettingsInput {
     pub reminder_minutes: Option<i32>,
     pub email_notifications: bool,
     pub activity_reminders: bool,
+    /// `None` keeps the saved value.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub invite_mails: Option<bool>,
+}
+
+/// Whether the caller has a calendar feed link (`GET /api/v1/calendar/feed-token`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FeedTokenStatus {
+    pub active: bool,
+    #[serde(default)]
+    pub created_at: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub used_at: Option<DateTime<Utc>>,
+}
+
+/// A new feed link, shown once (`POST /api/v1/calendar/feed-token`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FeedTokenCreated {
+    pub token: String,
+    /// `/api/v1/calendar/feed/{token}.ics`, relative to the API's address.
+    pub path: String,
+    pub created_at: DateTime<Utc>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -492,6 +517,21 @@ impl Client {
     ) -> Result<CalendarSettings, ApiError> {
         self.put_json("/api/v1/calendar/company-time-zone", input)
             .await
+    }
+
+    /// Whether the caller has a calendar feed link (`GET /api/v1/calendar/feed-token`).
+    pub async fn calendar_feed_token(&self) -> Result<FeedTokenStatus, ApiError> {
+        self.get_json("/api/v1/calendar/feed-token", &()).await
+    }
+
+    /// Makes a new feed link; the previous one stops working (`POST /api/v1/calendar/feed-token`).
+    pub async fn create_calendar_feed_token(&self) -> Result<FeedTokenCreated, ApiError> {
+        self.post_empty_json("/api/v1/calendar/feed-token").await
+    }
+
+    /// Revokes the caller's feed link (`DELETE /api/v1/calendar/feed-token`).
+    pub async fn revoke_calendar_feed_token(&self) -> Result<(), ApiError> {
+        self.delete_empty("/api/v1/calendar/feed-token").await
     }
 }
 

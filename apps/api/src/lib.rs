@@ -297,7 +297,8 @@ pub fn app_with_identity(
 #[derive(Debug, Clone)]
 pub struct ApiGuardConfig {
     /// Requests per minute per client IP on public/portal routes mounted on `apps/api`
-    /// (`/api/v1/portal/*`, `/api/v1/public/*`, `/api/v1/csat/*`, `/api/v1/mailing-unsubscribe/*`);
+    /// (`/api/v1/portal/*`, `/api/v1/public/*`, `/api/v1/csat/*`, `/api/v1/mailing-unsubscribe/*`,
+    /// `/api/v1/calendar/feed/*`);
     /// 0 = no limit.
     pub public_per_minute: u32,
     /// Requests per minute per client IP on sensitive auth/bootstrap endpoints
@@ -337,6 +338,7 @@ fn is_public_or_portal(path: &str) -> bool {
         || path.starts_with("/api/v1/public/")
         || path.starts_with("/api/v1/csat/")
         || path.starts_with("/api/v1/mailing-unsubscribe/")
+        || path.starts_with("/api/v1/calendar/feed/")
 }
 
 fn is_auth_sensitive(method: &Method, path: &str) -> bool {
@@ -448,6 +450,9 @@ pub fn app_with_guard(
     guard_config: ApiGuardConfig,
 ) -> Router {
     let (router, doc) = api();
+    // Answers to meeting invitations that arrive by mail (also through `/helpdesk/inbound`) go to
+    // the calendar, not into a ticket (ADR 0125).
+    tradocraft_calendar::install_reply_handler();
     // Bell motors for the product matching of the CRM come from the configurator tables.
     let motors: tradocraft_crm::product_matches::BellMotors =
         std::sync::Arc::new(tradocraft_configurator::motor::ConfiguratorMotors);
@@ -831,6 +836,15 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(res.status(), StatusCode::OK);
+    }
+
+    #[test]
+    fn the_calendar_feed_counts_as_a_public_route() {
+        assert!(super::is_public_or_portal(
+            "/api/v1/calendar/feed/tcf_abc.ics"
+        ));
+        assert!(!super::is_public_or_portal("/api/v1/calendar/feed-token"));
+        assert!(!super::is_public_or_portal("/api/v1/calendar/events"));
     }
 
     #[tokio::test]

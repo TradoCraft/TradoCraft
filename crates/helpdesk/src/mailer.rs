@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use anyhow::Context;
-use lettre::message::header::{HeaderName, HeaderValue};
+use lettre::message::header::{ContentTransferEncoding, ContentType, HeaderName, HeaderValue};
 use lettre::message::{Attachment, Mailbox, Message, MultiPart, SinglePart};
 use lettre::transport::smtp::authentication::Credentials;
 use lettre::{AsyncSmtpTransport, AsyncTransport, Tokio1Executor};
@@ -373,11 +373,60 @@ struct QueuedSystem {
     attachment_name: Option<String>,
     attachment_type: Option<String>,
     attachment_storage_key: Option<String>,
+    /// An iCalendar invitation or cancellation (ADR 0125) and its method.
+    calendar_part: Option<String>,
+    calendar_method: Option<String>,
     company_name: String,
     company_email: Option<String>,
     /// The company's default mailbox: its address is the sender and it is the transport.
     mailbox_id: Option<Uuid>,
     mailbox_address: Option<String>,
+}
+
+/// The body of an invitation as Outlook and Gmail expect it:
+///
+/// ```text
+/// multipart/mixed
+/// ├── multipart/alternative
+/// │   ├── text/plain; charset=utf-8
+/// │   └── text/calendar; method=REQUEST; charset=UTF-8   (inline: the program acts on it)
+/// ├── application/ics; name="invite.ics"                 (attachment, for everyone else)
+/// └── the outbox row's own attachment, if any
+/// ```
+fn calendar_body(
+    text: &str,
+    ics: &str,
+    method: &str,
+    file: Option<SinglePart>,
+) -> anyhow::Result<MultiPart> {
+    anyhow::ensure!(
+        matches!(method, "REQUEST" | "CANCEL"),
+        "unknown calendar method {method}"
+    );
+    let inline = SinglePart::builder()
+        .header(
+            ContentType::parse(&format!("text/calendar; method={method}; charset=UTF-8"))
+                .context("calendar content type")?,
+        )
+        .header(ContentTransferEncoding::Base64)
+        .body(ics.to_string());
+    let mut mixed = MultiPart::mixed()
+        .multipart(
+            MultiPart::alternative()
+                .singlepart(SinglePart::plain(text.to_string()))
+                .singlepart(inline),
+        )
+        .singlepart(
+            Attachment::new("invite.ics".into()).body(
+                ics.as_bytes().to_vec(),
+                ContentType::parse("application/ics; name=\"invite.ics\"")
+                    .context("ics content type")?,
+            ),
+        );
+    if let Some(file) = file {
+        mixed = mixed.singlepart(file);
+    }
+    Ok(mixed)
 }
 
 fn build_system(q: &QueuedSystem, attachment_data: Option<&[u8]>) -> anyhow::Result<Message> {
@@ -399,7 +448,7 @@ fn build_system(q: &QueuedSystem, attachment_data: Option<&[u8]>) -> anyhow::Res
         .from(from)
         .to(q.to_address.parse().context("invalid recipient address")?)
         .subject(&q.subject);
-    let mut m = match (&q.attachment_name, attachment_data) {
+    let file = match (&q.attachment_name, attachment_data) {
         (Some(name), Some(data)) => {
             let content_type = q
                 .attachment_type
@@ -407,13 +456,22 @@ fn build_system(q: &QueuedSystem, attachment_data: Option<&[u8]>) -> anyhow::Res
                 .unwrap_or("application/octet-stream")
                 .parse()
                 .context("invalid attachment type")?;
-            builder.multipart(
+            Some(Attachment::new(name.clone()).body(data.to_vec(), content_type))
+        }
+        _ => None,
+    };
+    let mut m = match (&q.calendar_part, &q.calendar_method) {
+        (Some(ics), Some(method)) => {
+            builder.multipart(calendar_body(&q.body, ics, method, file)?)?
+        }
+        _ => match file {
+            Some(file) => builder.multipart(
                 MultiPart::mixed()
                     .singlepart(SinglePart::plain(q.body.clone()))
-                    .singlepart(Attachment::new(name.clone()).body(data.to_vec(), content_type)),
-            )?
-        }
-        _ => builder.body(q.body.clone())?,
+                    .singlepart(file),
+            )?,
+            None => builder.body(q.body.clone())?,
+        },
     };
     m.headers_mut().insert_raw(HeaderValue::new(
         HeaderName::new_from_ascii_str("X-Tradocraft-Mail"),
@@ -460,7 +518,8 @@ pub async fn process_system_mail_with(
         let mut tx = db.begin().await?;
         let next: Option<QueuedSystem> = sqlx::query_as(
             "SELECT m.id, m.to_address, m.subject, m.body, m.auto_generated, m.attempts,
-                    m.attachment_name, m.attachment_type, m.attachment_storage_key, co.name AS company_name, co.email AS company_email,
+                    m.attachment_name, m.attachment_type, m.attachment_storage_key,
+                    m.calendar_part, m.calendar_method, co.name AS company_name, co.email AS company_email,
                     d.id AS mailbox_id, d.address AS mailbox_address
              FROM core.mail_outbox m JOIN core.companies co ON co.id = m.company_id
              LEFT JOIN helpdesk.mailboxes d ON d.company_id = m.company_id AND d.is_default AND d.active
@@ -607,5 +666,81 @@ mod tests {
         };
         let e = send_to(port).await;
         assert!(!outcome_unknown(&e), "{e:#}");
+    }
+
+    fn queued_system(calendar: Option<(&str, &str)>) -> QueuedSystem {
+        QueuedSystem {
+            id: Uuid::nil(),
+            to_address: "jan@alpha.example".into(),
+            subject: "Invitation: Review".into(),
+            body: "Ann invites you to a meeting.".into(),
+            auto_generated: false,
+            attempts: 0,
+            attachment_name: None,
+            attachment_type: None,
+            attachment_storage_key: None,
+            calendar_part: calendar.map(|(ics, _)| ics.to_string()),
+            calendar_method: calendar.map(|(_, m)| m.to_string()),
+            company_name: "Example NV".into(),
+            company_email: Some("office@example.com".into()),
+            mailbox_id: None,
+            mailbox_address: None,
+        }
+    }
+
+    const ICS: &str = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nMETHOD:REQUEST\r\nBEGIN:VEVENT\r\nUID:x@tradocraft\r\nSUMMARY:Caf\u{e9}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+
+    /// The tree Outlook and Gmail expect for an invitation: the text and the inline calendar part
+    /// as alternatives, and the same file once more as an attachment.
+    #[test]
+    fn an_invitation_has_an_inline_calendar_part_and_an_ics_attachment() {
+        let m = build_system(&queued_system(Some((ICS, "REQUEST"))), None).unwrap();
+        let raw = m.formatted();
+        let parsed = mail_parser::MessageParser::default().parse(&raw).unwrap();
+        let parts: Vec<_> = parsed.parts().collect();
+        let ct = |i: usize| {
+            let p = &parts[i];
+            let c = p.content_type().unwrap();
+            format!("{}/{}", c.ctype(), c.subtype().unwrap_or_default()).to_lowercase()
+        };
+        // 0 mixed, 1 alternative, 2 text, 3 calendar, 4 attachment
+        assert_eq!(parts.len(), 5, "{}", String::from_utf8_lossy(&raw));
+        assert_eq!(ct(0), "multipart/mixed");
+        assert_eq!(ct(1), "multipart/alternative");
+        assert_eq!(ct(2), "text/plain");
+        assert_eq!(ct(3), "text/calendar");
+        assert_eq!(ct(4), "application/ics");
+        let cal = parts[3].content_type().unwrap();
+        assert_eq!(cal.attribute("method"), Some("REQUEST"));
+        assert!(cal
+            .attribute("charset")
+            .is_some_and(|c| c.eq_ignore_ascii_case("utf-8")));
+        assert!(parts[3].content_disposition().is_none());
+        assert_eq!(std::str::from_utf8(&parts[3].decoded()).unwrap(), ICS);
+        let file = &parts[4];
+        assert_eq!(file.attachment_name(), Some("invite.ics"));
+        assert!(file.content_disposition().unwrap().is_attachment());
+        assert_eq!(file.decoded().as_ref(), ICS.as_bytes());
+        assert_eq!(
+            parsed.body_text(0).unwrap(),
+            "Ann invites you to a meeting."
+        );
+
+        let cancel = build_system(&queued_system(Some((ICS, "CANCEL"))), None).unwrap();
+        let raw = String::from_utf8(cancel.formatted()).unwrap();
+        assert!(
+            raw.to_ascii_lowercase()
+                .contains("text/calendar; method=cancel; charset=utf-8"),
+            "{raw}"
+        );
+        assert!(build_system(&queued_system(Some((ICS, "PUBLISH"))), None).is_err());
+    }
+
+    #[test]
+    fn a_mail_without_a_calendar_part_stays_plain_text() {
+        let m = build_system(&queued_system(None), None).unwrap();
+        let raw = String::from_utf8(m.formatted()).unwrap();
+        assert!(!raw.contains("multipart"));
+        assert!(!raw.contains("text/calendar"));
     }
 }

@@ -11,6 +11,7 @@ class CalendarSettingsInput {
   const CalendarSettingsInput({
     required this.activityReminders,
     required this.emailNotifications,
+    this.inviteMails,
     this.reminderMinutes,
     this.timeZone,
   });
@@ -21,6 +22,10 @@ class CalendarSettingsInput {
   final bool activityReminders;
   @JsonKey(name: 'email_notifications')
   final bool emailNotifications;
+
+  /// Absent: keep the current choice (off for someone who never chose).
+  @JsonKey(includeIfNull: false,name: 'invite_mails')
+  final bool? inviteMails;
 
   /// 0 to 10080 minutes; absent: no reminder mail.
   @JsonKey(includeIfNull: false,name: 'reminder_minutes')

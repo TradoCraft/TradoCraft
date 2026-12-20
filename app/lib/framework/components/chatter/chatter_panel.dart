@@ -649,6 +649,14 @@ List<String> _changeLines(AppLocalizations l, ThreadItem item, String who) {
       lines.add(l.chatterMeetingRescheduled(who, '${c['to']}'));
     } else if (field == 'meeting_cancelled') {
       lines.add(l.chatterMeetingCancelled(who, '${c['from']}'));
+    } else if (field == 'meeting_answered') {
+      final answer = switch ('${c['to']}') {
+        'accepted' => l.calRespAccepted,
+        'declined' => l.calRespDeclined,
+        'tentative' => l.calRespTentative,
+        final other => other,
+      };
+      lines.add(l.chatterMeetingAnswered(_value(c['from']), answer, item.body));
     } else if (field == 'activity_done') {
       lines.add(
         l.chatterActivityDone(

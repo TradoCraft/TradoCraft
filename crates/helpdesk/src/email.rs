@@ -24,7 +24,47 @@ pub struct InboundEmail {
 #[derive(Debug, Clone, PartialEq)]
 pub struct InboundAttachment {
     pub filename: String,
+    /// `type/subtype` in lower case, without parameters (`application/octet-stream` when absent).
+    pub content_type: String,
     pub data: Vec<u8>,
+}
+
+impl InboundEmail {
+    /// The iCalendar answer to an invitation (`text/calendar` with `METHOD:REPLY`) the mail
+    /// carries, if any (ADR 0125).
+    pub fn calendar_reply(&self) -> Option<&str> {
+        self.attachments
+            .iter()
+            .filter(|a| {
+                a.content_type == "text/calendar" || a.filename.to_lowercase().ends_with(".ics")
+            })
+            .filter_map(|a| std::str::from_utf8(&a.data).ok())
+            .find(|text| is_calendar_reply(text))
+    }
+}
+
+/// A calendar whose METHOD is REPLY (the line may be folded or in any case).
+pub fn is_calendar_reply(text: &str) -> bool {
+    let unfolded = text
+        .replace("\r\n ", "")
+        .replace("\r\n\t", "")
+        .replace("\n ", "");
+    unfolded.lines().any(|l| {
+        let l = l.trim();
+        l.len() >= 7
+            && l[..7].eq_ignore_ascii_case("METHOD:")
+            && l[7..].trim().eq_ignore_ascii_case("REPLY")
+    })
+}
+
+fn content_type_of(part: &mail_parser::MessagePart<'_>) -> String {
+    part.content_type()
+        .map(|c| match c.subtype() {
+            Some(sub) => format!("{}/{}", c.ctype(), sub),
+            None => c.ctype().to_string(),
+        })
+        .unwrap_or_else(|| "application/octet-stream".into())
+        .to_ascii_lowercase()
 }
 
 fn addresses(a: Option<AddressList<'_>>) -> Vec<String> {
@@ -147,13 +187,32 @@ pub fn parse(raw: &[u8]) -> Option<InboundEmail> {
             .replace('\u{a0}', " ")
             .trim()
             .to_string(),
-        attachments: m
-            .attachments()
-            .map(|a| InboundAttachment {
-                filename: a.attachment_name().unwrap_or_default().to_string(),
-                data: a.decoded().into_owned(),
-            })
-            .collect(),
+        attachments: {
+            let mut files: Vec<InboundAttachment> = m
+                .attachments()
+                .map(|a| InboundAttachment {
+                    filename: a.attachment_name().unwrap_or_default().to_string(),
+                    content_type: content_type_of(&a),
+                    data: a.decoded().into_owned(),
+                })
+                .collect();
+            // A calendar part inside multipart/alternative is a body, not an attachment, for
+            // the parser; keep it too, so an answer to an invitation is seen.
+            for part in m.parts() {
+                if part.is_multipart() || content_type_of(&part) != "text/calendar" {
+                    continue;
+                }
+                let data = part.decoded().into_owned();
+                if !files.iter().any(|f| f.data == data) {
+                    files.push(InboundAttachment {
+                        filename: part.attachment_name().unwrap_or_default().to_string(),
+                        content_type: "text/calendar".into(),
+                        data,
+                    });
+                }
+            }
+            files
+        },
     })
 }
 
@@ -250,6 +309,8 @@ Content-Transfer-Encoding: base64\r\n\r\nJVBERi0xLjQK\r\n--b1--\r\n";
         assert_eq!(e.body, "See attached");
         assert_eq!(e.attachments.len(), 1);
         assert_eq!(e.attachments[0].filename, "plan.pdf");
+        assert_eq!(e.attachments[0].content_type, "application/pdf");
+        assert!(e.calendar_reply().is_none());
         assert_eq!(e.attachments[0].data, b"%PDF-1.4\n");
     }
 
@@ -257,5 +318,39 @@ Content-Transfer-Encoding: base64\r\n\r\nJVBERi0xLjQK\r\n--b1--\r\n";
     fn html_only_mail_becomes_text() {
         let raw = b"From: x@y.example\r\nSubject: Hi\r\nContent-Type: text/html\r\n\r\n<p>Hello&nbsp;there</p><p>Second</p>";
         assert_eq!(parse(raw).unwrap().body, "Hello there\nSecond");
+    }
+
+    /// As Outlook answers an invitation: the calendar part is an alternative of the text.
+    const OUTLOOK_REPLY: &[u8] = b"From: Jan <jan@alpha.example>\r\nTo: office@example.com\r\n\
+Subject: Accepted: Review\r\nMIME-Version: 1.0\r\n\
+Content-Type: multipart/alternative; boundary=\"b1\"\r\n\r\n\
+--b1\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nSee you there\r\n\
+--b1\r\nContent-Type: text/calendar; charset=\"utf-8\"; method=REPLY\r\n\
+Content-Transfer-Encoding: base64\r\n\r\n\
+QkVHSU46VkNBTEVOREFSDQpNRVRIT0Q6UkVQTFkNClZFUlNJT046Mi4wDQpCRUdJTjpWRVZFTlQNClVJRDp4QHRyYWRvY3JhZnQNCkVORDpWRVZFTlQNCkVORDpWQ0FMRU5EQVINCg==\r\n\
+--b1--\r\n";
+
+    #[test]
+    fn a_calendar_answer_is_kept_with_its_type_and_recognised() {
+        let e = parse(OUTLOOK_REPLY).unwrap();
+        assert_eq!(e.body, "See you there");
+        let cal: Vec<_> = e
+            .attachments
+            .iter()
+            .filter(|a| a.content_type == "text/calendar")
+            .collect();
+        assert_eq!(cal.len(), 1, "{:?}", e.attachments);
+        let reply = e.calendar_reply().unwrap();
+        assert!(reply.contains("UID:x@tradocraft"));
+        // An invitation is not an answer.
+        assert!(!is_calendar_reply(
+            "BEGIN:VCALENDAR\r\nMETHOD:REQUEST\r\nEND:VCALENDAR"
+        ));
+        assert!(is_calendar_reply(
+            "BEGIN:VCALENDAR\r\nmethod:reply\r\nEND:VCALENDAR"
+        ));
+        assert!(is_calendar_reply(
+            "BEGIN:VCALENDAR\r\nMETH\r\n OD:REPLY\r\nEND:VCALENDAR"
+        ));
     }
 }

@@ -158,6 +158,8 @@ impl World {
             }),
         )
         .await
+        .unwrap()
+        .ticket()
         .unwrap();
         let (status, t) = call(
             &self.app,

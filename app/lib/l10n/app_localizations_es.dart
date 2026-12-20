@@ -14205,6 +14205,55 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get calSettingsInvites => 'Invitaciones como archivo de calendario';
+
+  @override
+  String get calSettingsInvitesHint =>
+      'Reciba una invitación real que su programa de calendario añade y responde, en lugar de un correo simple';
+
+  @override
+  String get calFeedTitle => 'Suscribirse en su aplicación de calendario';
+
+  @override
+  String get calFeedHint =>
+      'Un enlace privado a sus reuniones, desde hace 30 días hasta un año adelante. Quien tenga el enlace puede leerlas.';
+
+  @override
+  String get calFeedNone => 'Todavía no tiene un enlace.';
+
+  @override
+  String calFeedActive(String date) {
+    return 'Enlace creado el $date.';
+  }
+
+  @override
+  String get calFeedCreate => 'Crear enlace';
+
+  @override
+  String get calFeedRotate => 'Nuevo enlace';
+
+  @override
+  String get calFeedRevoke => 'Revocar enlace';
+
+  @override
+  String get calFeedCopy => 'Copiar enlace';
+
+  @override
+  String get calFeedCopied => 'Copiado';
+
+  @override
+  String get calFeedShownOnce =>
+      'Copie el enlace ahora y añádalo como suscripción en su aplicación de calendario: solo se muestra una vez. Un enlace nuevo anula el anterior.';
+
+  @override
+  String get calFeedRevoked => 'El enlace ya no funciona.';
+
+  @override
+  String chatterMeetingAnswered(String who, String answer, String title) {
+    return '$who respondió \"$answer\" a la invitación a la reunión \"$title\"';
+  }
+
+  @override
   String get calErrInterval => 'Introduzca un intervalo de 1 o más';
 
   @override
