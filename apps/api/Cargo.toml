@@ -19,6 +19,7 @@ tradocraft-reports.workspace = true
 tradocraft-mrp.workspace = true
 tradocraft-todo.workspace = true
 tradocraft-chatter.workspace = true
+tradocraft-calendar.workspace = true
 tradocraft-imports.workspace = true
 tradocraft-kb.workspace = true
 tradocraft-portal.workspace = true

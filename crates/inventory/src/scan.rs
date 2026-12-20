@@ -1,4 +1,4 @@
-//! What a scanned code is (ADR 0124): one endpoint for every screen that scans.
+//! What a scanned code is (ADR 0125): one endpoint for every screen that scans.
 //!
 //! A code may be a product barcode (possibly for a unit such as a box), a product code, a
 //! location code, a lot or serial number, the number of a delivery note, purchase order or

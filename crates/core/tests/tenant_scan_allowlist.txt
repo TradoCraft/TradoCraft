@@ -19,7 +19,7 @@ crates/chatter/src/routes.rs | delete_note: the row (or its parent) was loaded o
 crates/chatter/src/routes.rs | client-chosen file id: the collision check must be global (file ids are global keys); the record was opened with company_id | SELECT record_kind, record_id, uploaded_by FROM chatter.message_files WHERE file_id = $1
 crates/chatter/src/routes.rs | client-chosen file id: the collision check must be global (file ids are global keys); the record was opened with company_id | SELECT EXISTS (SELECT 1 FROM core.files WHERE id = $1)
 crates/chatter/src/routes.rs | complete_activity: the row (or its parent) was loaded or locked with company_id earlier in this function | UPDATE chatter.activities SET done_at = now(), done_by = $2, done_note = $3 WHERE id = $1
-crates/chatter/src/routes.rs | update_activity: the row (or its parent) was loaded or locked with company_id earlier in this function | UPDATE chatter.activities SET kind = coalesce($2, kind), summary = coalesce($3, summary), note = coalesce($4, note), assignee_id = coalesce($5, assignee_id), due_date = coalesce($6, due_date) WHERE id = $1
+crates/chatter/src/routes.rs | update_activity: the row (or its parent) was loaded or locked with company_id earlier in this function | UPDATE chatter.activities SET kind = coalesce($2, kind), summary = coalesce($3, summary), note = coalesce($4, note), assignee_id = coalesce($5, assignee_id), due_date = coalesce($6, due_date), reminded_at = CASE WHEN $5::uuid IS DISTINCT FROM NULL AND $5 <> assignee_id OR $6::date IS DISTINCT FROM NULL AND $6 <> due_date THEN NULL ELSE reminded_at END WHERE id = $1
 crates/chatter/src/routes.rs | delete_activity: the row (or its parent) was loaded or locked with company_id earlier in this function | DELETE FROM chatter.activities WHERE id = $1
 
 # crates/configurator/src/routes.rs
@@ -524,3 +524,13 @@ crates/todo/src/routes.rs | complete_item: the row (or its parent) was loaded or
 crates/todo/src/routes.rs | delete_item: the row (or its parent) was loaded or locked with company_id earlier in this function | SELECT id FROM todo.items WHERE parent_id = $1 ORDER BY id
 crates/todo/src/routes.rs | delete_item: the row (or its parent) was loaded or locked with company_id earlier in this function | DELETE FROM todo.items WHERE id = $1
 crates/imports/src/pending.rs | Upload retention runs for every company, like the delete it follows; it only removes keys from the errors of jobs without a file | UPDATE core.import_jobs SET errors = (SELECT jsonb_agg(e - 'value' - 'file_column' ORDER BY i) FROM jsonb_array_elements(errors) WITH ORDINALITY AS a(e, i)) WHERE file_id IS NULL AND jsonb_path_exists(errors, '$[*] ? (exists(@.value) || exists(@.file_column))')
+
+# crates/calendar/src/events.rs
+crates/calendar/src/events.rs | patch_event: the meeting was loaded and locked with company_id earlier in this function (load_row) | UPDATE calendar.events SET sequence = sequence + $2, updated_at = now() WHERE id = $1
+crates/calendar/src/events.rs | patch_event: the meeting was loaded and locked with company_id earlier in this function (load_row) | UPDATE calendar.events SET title = $2, description = $3, location = $4, online_url = $5, starts_at = $6, ends_at = $7, all_day = $8, time_zone = $9, rrule = $10, visibility = coalesce($11, visibility), record_kind = $12, record_id = $13, sequence = sequence + $14, updated_at = now() WHERE id = $1
+crates/calendar/src/events.rs | patch_event / cancel_event: the meeting was loaded and locked with company_id earlier in this function (load_row) | UPDATE calendar.events SET rrule = $2, sequence = sequence + 1, updated_at = now() WHERE id = $1
+crates/calendar/src/events.rs | cancel_event: the meeting was loaded and locked with company_id earlier in this function (load_row) | UPDATE calendar.events SET sequence = sequence + 1, updated_at = now() WHERE id = $1
+crates/calendar/src/events.rs | cancel_event: the meeting was loaded and locked with company_id earlier in this function (load_row) | UPDATE calendar.events SET status = 'cancelled', sequence = sequence + 1, updated_at = now() WHERE id = $1
+
+# crates/calendar/src/model.rs
+crates/calendar/src/model.rs | EVENT_SELECT: a prefix; every use appends a WHERE with e.company_id (VISIBLE or an explicit filter) | FROM calendar.events e JOIN core.users o ON o.id = e.organizer_id

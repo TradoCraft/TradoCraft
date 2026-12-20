@@ -1,4 +1,4 @@
-//! GS1 barcodes (ADR 0124): the check digit of GTINs (EAN-8, UPC-A, EAN-13, GTIN-14) and SSCCs,
+//! GS1 barcodes (ADR 0125): the check digit of GTINs (EAN-8, UPC-A, EAN-13, GTIN-14) and SSCCs,
 //! and the element strings of GS1-128, GS1 DataMatrix and GS1 QR codes.
 //!
 //! An element string is a row of application identifiers (AIs), each followed by its data:

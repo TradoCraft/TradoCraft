@@ -382,7 +382,7 @@ class _CountScreenState extends ConsumerState<CountScreen> {
     );
   }
 
-  /// A scan on the count (ADR 0124): a location says where the next products are counted, a
+  /// A scan on the count (ADR 0125): a location says where the next products are counted, a
   /// product, lot or GS1 code adds its quantity to its line. A product without a line here opens
   /// the dialog to add one.
   void _onScan(ScanEvent event) {

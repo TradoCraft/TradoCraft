@@ -1,4 +1,4 @@
-/// GTIN check digits on entry (ADR 0124), as the server checks them: a code of 8, 12, 13 or 14
+/// GTIN check digits on entry (ADR 0125), as the server checks them: a code of 8, 12, 13 or 14
 /// digits is a GTIN (EAN-8, UPC-A, EAN-13, GTIN-14) and needs the right last digit.
 library;
 

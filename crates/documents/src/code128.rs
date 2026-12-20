@@ -1,4 +1,4 @@
-//! Code 128 and GS1-128 symbols for labels (ADR 0124).
+//! Code 128 and GS1-128 symbols for labels (ADR 0125).
 //!
 //! [`encode`] turns text into the symbol values (start code, data, check value, stop) and
 //! [`pattern`] into the widths of its bars and spaces, which a template draws: one digit per

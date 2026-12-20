@@ -94,7 +94,7 @@ pub struct Product {
     #[schema(value_type = Option<String>, example = "12")]
     pub order_multiple: Option<Decimal>,
     pub lead_time_days: Option<i32>,
-    /// The barcodes of the product, the main one first (ADR 0124).
+    /// The barcodes of the product, the main one first (ADR 0125).
     #[sqlx(json)]
     #[schema(required = false)]
     #[serde(default)]
@@ -181,7 +181,7 @@ pub struct ProductInput {
     pub order_multiple: Option<Decimal>,
     pub lead_time_days: Option<i32>,
     /// Replaces the barcodes of the product when given (omitted: they stay as they are). A
-    /// code of 8, 12, 13 or 14 digits must be a GTIN with a correct check digit (ADR 0124).
+    /// code of 8, 12, 13 or 14 digits must be a GTIN with a correct check digit (ADR 0125).
     #[serde(default)]
     #[schema(required = false)]
     pub barcodes: Option<Vec<ProductBarcode>>,
@@ -206,7 +206,7 @@ fn deserialize_turnover_eligibility<'de, D: serde::Deserializer<'de>>(
     Option::<bool>::deserialize(deserializer).map(Some)
 }
 
-/// One barcode of a product (ADR 0124).
+/// One barcode of a product (ADR 0125).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct ProductBarcode {
     /// What the scanner reads. A code of 8, 12, 13 or 14 digits is a GTIN (EAN-8, UPC-A, EAN-13,

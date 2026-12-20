@@ -554,6 +554,18 @@ endpoints = [
         None,
         "[TodoItem]",
     ),
+    # Calendar
+    ("/api/v1/calendar/agenda", "get", ["from", "to", "users", "teams"], None, "Agenda"),
+    ("/api/v1/calendar/directory", "get", None, None, "CalendarDirectory"),
+    ("/api/v1/calendar/free-busy", "get", ["from", "to", "users", "teams", "exclude_event"], None, "FreeBusy"),
+    ("/api/v1/calendar/events", "post", None, "EventInput", "CalendarEvent"),
+    ("/api/v1/calendar/events/{id}", "get", ["occurrence"], None, "CalendarEvent"),
+    ("/api/v1/calendar/events/{id}", "patch", ["scope", "occurrence"], "EventPatch", "CalendarEvent"),
+    ("/api/v1/calendar/events/{id}", "delete", ["scope", "occurrence"], None, ""),
+    ("/api/v1/calendar/events/{id}/respond", "post", None, "RespondInput", "CalendarEvent"),
+    ("/api/v1/calendar/settings", "get", None, None, "CalendarSettings"),
+    ("/api/v1/calendar/settings", "put", None, "CalendarSettingsInput", "CalendarSettings"),
+    ("/api/v1/calendar/company-time-zone", "put", None, "CompanyTimeZoneInput", "CalendarSettings"),
     ("/api/v1/todo/items", "post", None, "TodoCreate", "TodoItem"),
     ("/api/v1/todo/items/counts", "get", None, None, "TodoCounts"),
     ("/api/v1/todo/items/{id}", "patch", None, "TodoPatch", "TodoItem"),
@@ -1308,6 +1320,25 @@ checks = [
     ("crates/api-client/src/imports.rs", "ProfileFieldReport", "ProfileFieldReport"),
     ("crates/api-client/src/imports.rs", "ProfileMappingReport", "ProfileMappingReport"),
     ("crates/api-client/src/imports.rs", "ProfileImportReport", "ProfileImportReport"),
+    # Calendar
+    ("crates/api-client/src/calendar.rs", "Attendee", "Attendee"),
+    ("crates/api-client/src/calendar.rs", "CalendarEvent", "CalendarEvent"),
+    ("crates/api-client/src/calendar.rs", "AttendeeInput", "AttendeeInput"),
+    ("crates/api-client/src/calendar.rs", "EventInput", "EventInput"),
+    ("crates/api-client/src/calendar.rs", "EventPatch", "EventPatch"),
+    ("crates/api-client/src/calendar.rs", "RespondInput", "RespondInput"),
+    ("crates/api-client/src/calendar.rs", "AgendaItem", "AgendaItem"),
+    ("crates/api-client/src/calendar.rs", "AgendaUser", "AgendaUser"),
+    ("crates/api-client/src/calendar.rs", "Agenda", "Agenda"),
+    ("crates/api-client/src/calendar.rs", "BusyBlock", "BusyBlock"),
+    ("crates/api-client/src/calendar.rs", "FreeBusyUser", "FreeBusyUser"),
+    ("crates/api-client/src/calendar.rs", "FreeBusy", "FreeBusy"),
+    ("crates/api-client/src/calendar.rs", "CalendarSettings", "CalendarSettings"),
+    ("crates/api-client/src/calendar.rs", "CalendarSettingsInput", "CalendarSettingsInput"),
+    ("crates/api-client/src/calendar.rs", "CompanyTimeZoneInput", "CompanyTimeZoneInput"),
+    ("crates/api-client/src/calendar.rs", "DirectoryUser", "DirectoryUser"),
+    ("crates/api-client/src/calendar.rs", "DirectoryTeam", "DirectoryTeam"),
+    ("crates/api-client/src/calendar.rs", "CalendarDirectory", "CalendarDirectory"),
     # To-do
     ("crates/api-client/src/todo.rs", "TodoItem", "TodoItem"),
     ("crates/api-client/src/todo.rs", "TodoCreate", "TodoCreate"),
@@ -1501,6 +1532,13 @@ rust_to_schema["VatStatus"] = "VatStatus"
 rust_to_schema["ViesState"] = "ViesState"
 rust_to_schema["ConflictKind"] = "ConflictKind"
 rust_to_schema["Severity"] = "Severity"
+rust_to_schema["MeetingVisibility"] = "MeetingVisibility"
+rust_to_schema["EventStatus"] = "EventStatus"
+rust_to_schema["AttendeeRole"] = "AttendeeRole"
+rust_to_schema["AttendeeResponse"] = "AttendeeResponse"
+rust_to_schema["RecurrenceScope"] = "RecurrenceScope"
+rust_to_schema["MeetingRecordKind"] = "MeetingRecordKind"
+rust_to_schema["AgendaKind"] = "AgendaKind"
 
 for rs_path, struct_name, schema_name in checks:
     check_schema_fields(rs_path, struct_name, schema_name, rust_to_schema)

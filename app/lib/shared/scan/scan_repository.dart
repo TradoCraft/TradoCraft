@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/api.dart';
 
-/// What scanned codes are, and labels to print (ADR 0124).
+/// What scanned codes are, and labels to print (ADR 0125).
 class ScanRepository {
   const ScanRepository(this._api, this._dio);
 

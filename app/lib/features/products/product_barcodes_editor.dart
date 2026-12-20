@@ -27,7 +27,7 @@ String? barcodeProblem(
   return null;
 }
 
-/// The barcodes of a product (ADR 0124): each scanned or typed, optionally for one of the
+/// The barcodes of a product (ADR 0125): each scanned or typed, optionally for one of the
 /// product's own units (a box). The first without a unit is the main barcode.
 class ProductBarcodesEditor extends ConsumerStatefulWidget {
   const ProductBarcodesEditor({

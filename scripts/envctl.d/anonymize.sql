@@ -124,4 +124,61 @@ UPDATE core.mail_outbox
    SET to_address = 'recipient-' || left(md5(id::text), 10) || '@example.test',
        attachment_name = NULL, attachment_type = NULL, attachment_storage_key = NULL;
 
+-- Calendar (ADR 0124): meeting titles, descriptions, places and links are free text typed by staff,
+-- and attendees can be outside people by e-mail address. Keep the shape (times, attendees, answers),
+-- drop what identifies people.
+-- Meeting mails (invitations, changes, cancellations, reminders) repeat the title, place and link:
+-- a mail whose subject ends in ": <title>" of a meeting of its company is replaced as a whole, and
+-- a meeting link anywhere else in a mail is replaced by the placeholder the meeting gets below.
+-- Runs before the meetings themselves are anonymized, while the originals can still be matched.
+UPDATE core.mail_outbox o
+   SET subject = 'Anonymized meeting mail', body = 'Anonymized meeting mail'
+ WHERE EXISTS (
+     SELECT 1 FROM calendar.events e
+      WHERE e.company_id = o.company_id AND e.title <> ''
+        AND right(o.subject, length(e.title) + 2) = ': ' || e.title
+     UNION ALL
+     SELECT 1 FROM calendar.exceptions x JOIN calendar.events e ON e.id = x.event_id
+      WHERE e.company_id = o.company_id AND coalesce(x.title, '') <> ''
+        AND right(o.subject, length(x.title) + 2) = ': ' || x.title);
+UPDATE core.mail_outbox o
+   SET body = replace(o.body, e.online_url, 'https://meet.example.test/' || left(md5(e.id::text), 8))
+  FROM calendar.events e
+ WHERE e.company_id = o.company_id AND e.online_url <> '' AND strpos(o.body, e.online_url) > 0;
+UPDATE core.mail_outbox o
+   SET body = replace(o.body, x.online_url, 'https://meet.example.test/' || left(md5(x.id::text), 8))
+  FROM calendar.exceptions x JOIN calendar.events e ON e.id = x.event_id
+ WHERE e.company_id = o.company_id AND coalesce(x.online_url, '') <> ''
+   AND strpos(o.body, x.online_url) > 0;
+-- The meeting messages on records (scheduled, time changed, cancelled) carry the title.
+UPDATE chatter.messages m
+   SET changes = (
+       SELECT jsonb_agg(
+                CASE WHEN c->>'field' IN ('meeting_scheduled', 'meeting_rescheduled', 'meeting_cancelled')
+                     THEN c || jsonb_build_object(
+                            'from', CASE WHEN jsonb_typeof(c->'from') = 'string'
+                                         THEN to_jsonb('Meeting'::text) ELSE c->'from' END,
+                            'to', CASE WHEN jsonb_typeof(c->'to') = 'string'
+                                       THEN to_jsonb('Meeting'::text) ELSE c->'to' END)
+                     ELSE c END
+                ORDER BY i)
+         FROM jsonb_array_elements(m.changes) WITH ORDINALITY AS a(c, i))
+ WHERE jsonb_typeof(m.changes) = 'array'
+   AND EXISTS (SELECT 1 FROM jsonb_array_elements(m.changes) c
+                WHERE c->>'field' IN ('meeting_scheduled', 'meeting_rescheduled', 'meeting_cancelled'));
+UPDATE calendar.events
+   SET title = 'Meeting ' || left(md5(id::text), 6),
+       description = '',
+       location = CASE WHEN location = '' THEN '' ELSE 'Location' END,
+       online_url = CASE WHEN online_url = '' THEN '' ELSE 'https://meet.example.test/' || left(md5(id::text), 8) END;
+UPDATE calendar.exceptions
+   SET title = CASE WHEN title IS NULL THEN NULL ELSE 'Meeting ' || left(md5(id::text), 6) END,
+       description = CASE WHEN description IS NULL THEN NULL ELSE '' END,
+       location = CASE WHEN location IS NULL OR location = '' THEN location ELSE 'Location' END,
+       online_url = CASE WHEN online_url IS NULL OR online_url = '' THEN online_url
+                         ELSE 'https://meet.example.test/' || left(md5(id::text), 8) END;
+UPDATE calendar.attendees
+   SET email = 'attendee-' || left(md5(id::text), 10) || '@example.test'
+ WHERE email IS NOT NULL;
+
 COMMIT;

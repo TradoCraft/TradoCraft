@@ -1,4 +1,4 @@
-/// Scanning (ADR 0124): every source of scans feeds one [ScanService], and screens take scans from
+/// Scanning (ADR 0125): every source of scans feeds one [ScanService], and screens take scans from
 /// it without knowing where they came from.
 ///
 /// Sources:

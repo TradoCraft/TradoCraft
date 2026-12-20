@@ -453,6 +453,65 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(assign))
 }
 
+/// The user ids of the members of the given teams of the company (inactive teams included: the
+/// shared calendar offers a team as a way to pick several colleagues, ADR 0124). Only people who
+/// can be invited: active members of the company, active and not a service account.
+pub async fn team_member_ids(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    team_ids: &[Uuid],
+) -> AppResult<Vec<Uuid>> {
+    Ok(sqlx::query_scalar(
+        "SELECT DISTINCT m.user_id FROM helpdesk.team_members m
+         JOIN helpdesk.teams t ON t.id = m.team_id
+         JOIN core.users u ON u.id = m.user_id AND u.active AND NOT u.is_service
+         JOIN core.user_companies uc ON uc.user_id = m.user_id AND uc.company_id = t.company_id AND uc.active
+         WHERE t.company_id = $1 AND m.team_id = ANY($2)",
+    )
+    .bind(company_id)
+    .bind(team_ids)
+    .fetch_all(&mut *conn)
+    .await?)
+}
+
+/// `number subject` of a ticket of the company, `None` when there is no such ticket.
+pub async fn ticket_label(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    id: Uuid,
+) -> AppResult<Option<String>> {
+    Ok(sqlx::query_scalar(
+        "SELECT number || ' ' || subject FROM helpdesk.tickets WHERE id = $1 AND company_id = $2",
+    )
+    .bind(id)
+    .bind(company_id)
+    .fetch_optional(&mut *conn)
+    .await?)
+}
+
+/// The active teams of the company with their members, for pickers outside the helpdesk (the
+/// shared calendar invites a whole team at once, ADR 0124). Ordered by name.
+pub async fn teams_with_members(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+) -> AppResult<Vec<(Uuid, String, Vec<Uuid>)>> {
+    Ok(sqlx::query_as(
+        "SELECT t.id, t.name,
+                coalesce(array_agg(m.user_id ORDER BY m.user_id) FILTER (WHERE m.user_id IS NOT NULL),
+                         '{}') AS members
+         FROM helpdesk.teams t
+         LEFT JOIN (helpdesk.team_members m
+                    JOIN core.users u ON u.id = m.user_id AND u.active AND NOT u.is_service
+                    JOIN core.user_companies uc ON uc.user_id = m.user_id AND uc.active)
+                ON m.team_id = t.id AND uc.company_id = t.company_id
+         WHERE t.company_id = $1 AND t.active
+         GROUP BY t.id, t.name ORDER BY t.name, t.id",
+    )
+    .bind(company_id)
+    .fetch_all(&mut *conn)
+    .await?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -98,7 +98,7 @@ pub const DEV_SEED_SQL: &str = include_str!("../../../seed/dev_seed.sql");
 #[openapi(
     info(title = "tradocraft API", description = "Business platform API (CRM, products, pricing, sales, engineering, helpdesk, customer portal)."),
     // Query parameters are not collected from the routes: list the enums they use.
-    components(schemas(tradocraft_todo::TodoScope, tradocraft_products::price_list_plan::RenderFormat)),
+    components(schemas(tradocraft_todo::TodoScope, tradocraft_calendar::RecurrenceScope, tradocraft_products::price_list_plan::RenderFormat)),
     modifiers(&Security),
     security(("bearer" = [])),
     tags(
@@ -115,6 +115,7 @@ pub const DEV_SEED_SQL: &str = include_str!("../../../seed/dev_seed.sql");
         (name = "custom_fields", description = "Integrator-defined custom fields: definitions per company and the values of customers, contacts, suppliers and products"),
         (name = "imports", description = "Data import: upload spreadsheets and CSV files, map their columns, dry-run and apply, with a history of the runs"),
         (name = "todo", description = "To-do items: private checklists with sub-items, hand-over to a colleague and links to records"),
+        (name = "calendar", description = "Shared calendar: meetings with attendees and recurrence, the agenda with field jobs, activities and absences, free/busy, reminders"),
         (name = "kb", description = "Knowledge base: entries in five languages, search, versions, public reading"),
         (name = "repairs", description = "Repairs, workshop departments and photos"),
         (name = "field", description = "Field jobs for technicians: tasks, work logs and photos"),
@@ -176,6 +177,7 @@ fn api() -> (Router<AppState>, OpenApiDoc) {
         .merge(tradocraft_mrp::router())
         .merge(tradocraft_todo::router())
         .merge(tradocraft_chatter::router())
+        .merge(tradocraft_calendar::router())
         .merge(tradocraft_imports::router())
         .merge(tradocraft_portal::router());
     let (router, mut doc) = OpenApiRouter::with_openapi(ApiDoc::openapi())

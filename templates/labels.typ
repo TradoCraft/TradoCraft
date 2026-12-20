@@ -1,4 +1,4 @@
-// Labels for locations, lots, serial units and products (ADR 0124). Data comes from data.json
+// Labels for locations, lots, serial units and products (ADR 0125). Data comes from data.json
 // (see crates/inventory/src/labels.rs): the page and label size, and per label its texts and
 // the widths of the bars and spaces of its Code 128 symbol, in modules.
 #let d = json("data.json")

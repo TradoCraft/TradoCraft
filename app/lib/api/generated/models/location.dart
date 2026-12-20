@@ -21,7 +21,7 @@ class Location {
   
   final bool active;
 
-  /// What a scanner reads on the location label (ADR 0124); unique in the company. Defaults to.
+  /// What a scanner reads on the location label (ADR 0125); unique in the company. Defaults to.
   /// `<warehouse code>-<location code>`.
   final String barcode;
   final String code;

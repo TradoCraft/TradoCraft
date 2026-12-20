@@ -40,6 +40,7 @@ import '../features/field/jobs_page.dart';
 import '../features/inventory/counts_page.dart' show CountsPage;
 import '../features/inventory/stock_page.dart';
 import '../features/inventory/warehouses_page.dart';
+import '../features/calendar/calendar_page.dart' show MeetingCalendarPage;
 import '../features/planning/planning_page.dart';
 import '../features/planning/planning_settings_page.dart';
 import '../features/orders/orders_page.dart';
@@ -254,6 +255,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, s) => DetailPortal(location: s.uri.toString()),
           ),
           GoRoute(path: '/planning', builder: (_, _) => const PlanningPage()),
+          GoRoute(path: '/calendar', builder: (_, _) => const MeetingCalendarPage()),
           GoRoute(
             path: '/planning/settings',
             builder: (_, _) => const PlanningSettingsPage(),

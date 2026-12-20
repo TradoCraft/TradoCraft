@@ -6,7 +6,7 @@ import '../../l10n/l10n.dart';
 import '../file_export.dart';
 import 'scan_repository.dart';
 
-/// Asks for a label size and saves the PDF of labels for [items] (ADR 0124): `(kind, id,
+/// Asks for a label size and saves the PDF of labels for [items] (ADR 0125): `(kind, id,
 /// copies)`, kind one of `location`, `lot`, `serial_unit`, `product`.
 Future<void> printLabels(
   BuildContext context,

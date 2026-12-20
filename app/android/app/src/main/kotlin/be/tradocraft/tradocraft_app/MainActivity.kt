@@ -12,7 +12,7 @@ import io.flutter.plugin.common.MethodChannel
 
 /**
  * Passes scans of Android handhelds that send them as broadcast intents (Zebra DataWedge,
- * Honeywell and similar) to the app's scan stream (ADR 0124). The app says which intent action
+ * Honeywell and similar) to the app's scan stream (ADR 0125). The app says which intent action
  * and which extras hold the code (`configure`); every scan is one event on `scans`.
  */
 class MainActivity : FlutterActivity() {

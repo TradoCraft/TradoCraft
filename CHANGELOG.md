@@ -23,7 +23,7 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Import: a problem in the check can be passed with a button, "Leave this row out" or "Import without
   this value", which adds a rule to the mapping instead of having you edit the file. Stored errors of
   an import job carry `file_column` and `value`.
-- Barcodes and scanning (ADR 0124): a product has several barcodes, each optionally for one of its units
+- Barcodes and scanning (ADR 0125): a product has several barcodes, each optionally for one of its units
   (a box barcode counts 12 pieces); a code of 8, 12, 13 or 14 digits must be a GTIN with a correct check
   digit. Every warehouse location has a code to scan (default `<warehouse>-<location>`).
   `GET /inventory/scan?code=` says what a scanned code is: a product with its unit and quantity, a

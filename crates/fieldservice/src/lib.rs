@@ -1331,3 +1331,59 @@ mod tests {
         assert!(!url_encode("a b&c").contains(' '));
     }
 }
+
+/// A scheduled job as the shared calendar shows it (ADR 0124).
+#[derive(Debug, Clone, FromRow)]
+pub struct AgendaJob {
+    pub id: Uuid,
+    pub number: String,
+    pub title: String,
+    pub status: String,
+    pub customer_name: String,
+    pub city: String,
+    pub scheduled_start: DateTime<Utc>,
+    pub scheduled_end: DateTime<Utc>,
+    /// The technician whose agenda the job is on.
+    pub technician_id: Uuid,
+}
+
+/// The most rows [`agenda_jobs`] returns; a caller that gets this many cannot tell whether more
+/// exist and must say its answer may be incomplete.
+pub const AGENDA_JOBS_LIMIT: usize = 2000;
+
+/// The scheduled jobs of `technicians` that overlap `from..to`, one row per job and technician.
+/// With `visible_to`, only the jobs that person may read (a technician only reads their own jobs,
+/// see [`sees_all`]); without, every job (for free/busy blocks that show no detail). Cancelled
+/// jobs are left out. The caller checks `field.read`.
+pub async fn agenda_jobs(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    visible_to: Option<&CurrentUser>,
+    technicians: &[Uuid],
+    from: DateTime<Utc>,
+    to: DateTime<Utc>,
+) -> AppResult<Vec<AgendaJob>> {
+    Ok(sqlx::query_as(
+        "SELECT j.id, j.number, j.title, j.status, c.name AS customer_name, j.city,
+                j.scheduled_start, coalesce(j.scheduled_end, j.scheduled_start + interval '1 hour')
+                    AS scheduled_end, t.user_id AS technician_id
+         FROM field.jobs j
+         JOIN field.job_technicians t ON t.job_id = j.id
+         JOIN crm.customers c ON c.id = j.customer_id
+         WHERE j.company_id = $1 AND t.user_id = ANY($2) AND j.status <> 'cancelled'
+           AND j.scheduled_start IS NOT NULL AND j.scheduled_start < $4
+           AND coalesce(j.scheduled_end, j.scheduled_start + interval '1 hour') > $3
+           AND ($5 OR EXISTS (SELECT 1 FROM field.job_technicians x
+                              WHERE x.job_id = j.id AND x.user_id = $6))
+         ORDER BY j.scheduled_start, j.id
+         LIMIT 2000",
+    )
+    .bind(company_id)
+    .bind(technicians)
+    .bind(from)
+    .bind(to)
+    .bind(visible_to.is_none_or(sees_all))
+    .bind(visible_to.map(|u| u.user_id))
+    .fetch_all(&mut *conn)
+    .await?)
+}

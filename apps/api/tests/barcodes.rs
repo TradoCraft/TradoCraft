@@ -1,4 +1,4 @@
-//! Barcodes and scanning (ADR 0124): several barcodes per product with units, location codes,
+//! Barcodes and scanning (ADR 0125): several barcodes per product with units, location codes,
 //! the scan endpoint with GS1 codes, permissions and company scope, and label PDFs.
 
 mod common;

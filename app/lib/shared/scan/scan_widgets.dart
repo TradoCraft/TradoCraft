@@ -1,4 +1,4 @@
-/// The shared scan widgets (ADR 0124): the camera button and page, the scan field, a listener
+/// The shared scan widgets (ADR 0125): the camera button and page, the scan field, a listener
 /// that gives a screen its scans, and the sound and vibration of a scan.
 library;
 

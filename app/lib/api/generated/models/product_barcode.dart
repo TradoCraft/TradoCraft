@@ -6,7 +6,7 @@ import 'package:json_annotation/json_annotation.dart';
 
 part 'product_barcode.g.dart';
 
-/// One barcode of a product (ADR 0124).
+/// One barcode of a product (ADR 0125).
 @JsonSerializable()
 class ProductBarcode {
   const ProductBarcode({

@@ -37,6 +37,7 @@
 - [[Helpdesk|Helpdesk-Daily-Work]]
 - [[Knowledge base|Knowledge-Base]]
 - [[To-do|To-Do]]
+- [[Calendar and meetings|Calendar]]
 - [[Purchasing and inventory|Purchasing-and-Inventory]]
 - [[Production and planning|Production-and-Planning]]
 - [[Field service|Field-Service]]

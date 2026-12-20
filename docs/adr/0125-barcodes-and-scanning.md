@@ -1,4 +1,4 @@
-# 0124 — Barcodes and scanning
+# 0125 — Barcodes and scanning
 
 **Status:** Accepted (implemented: phase WH1 of the accounting and warehouse plan)
 

@@ -48,7 +48,7 @@ class ProductInput {
   final bool? active;
 
   /// Replaces the barcodes of the product when given (omitted: they stay as they are). A.
-  /// code of 8, 12, 13 or 14 digits must be a GTIN with a correct check digit (ADR 0124).
+  /// code of 8, 12, 13 or 14 digits must be a GTIN with a correct check digit (ADR 0125).
   @JsonKey(includeIfNull: false)
   final List<ProductBarcode>? barcodes;
   final String code;

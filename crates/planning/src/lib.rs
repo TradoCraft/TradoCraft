@@ -836,3 +836,38 @@ pub fn router() -> OpenApiRouter<AppState> {
         .merge(calendar::router())
         .merge(skills::router())
 }
+
+/// An absence as the shared calendar shows it (ADR 0124).
+#[derive(Debug, Clone, FromRow)]
+pub struct AgendaAbsence {
+    pub id: Uuid,
+    pub user_id: Uuid,
+    pub kind: String,
+    pub from_date: NaiveDate,
+    /// Inclusive.
+    pub to_date: NaiveDate,
+}
+
+/// The most rows [`agenda_absences`] returns (see its `LIMIT`).
+pub const AGENDA_ABSENCES_LIMIT: usize = 2000;
+
+/// The absences of `users` that touch `from..=to` (dates). The caller checks `planning.read`.
+pub async fn agenda_absences(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    users: &[Uuid],
+    from: NaiveDate,
+    to: NaiveDate,
+) -> AppResult<Vec<AgendaAbsence>> {
+    Ok(sqlx::query_as(
+        "SELECT id, user_id, kind, from_date, to_date FROM planning.absences
+         WHERE company_id = $1 AND user_id = ANY($2) AND from_date <= $4 AND to_date >= $3
+         ORDER BY from_date, id LIMIT 2000",
+    )
+    .bind(company_id)
+    .bind(users)
+    .bind(from)
+    .bind(to)
+    .fetch_all(&mut *conn)
+    .await?)
+}

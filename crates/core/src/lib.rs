@@ -39,6 +39,7 @@ pub mod service_accounts;
 pub mod sort;
 pub mod staff_session;
 pub mod state;
+pub mod time_zone;
 pub mod translations;
 pub mod vat;
 pub mod vat_check;

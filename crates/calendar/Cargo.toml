@@ -1,0 +1,24 @@
+[package]
+name = "tradocraft-calendar"
+description = "Shared calendar: meetings with attendees and recurrence, the agenda that merges field jobs, activities and absences, free/busy and reminders."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+tradocraft-core.workspace = true
+tradocraft-chatter.workspace = true
+tradocraft-fieldservice.workspace = true
+tradocraft-helpdesk.workspace = true
+tradocraft-planning.workspace = true
+axum.workspace = true
+chrono.workspace = true
+chrono-tz = "0.10"
+rrule.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+utoipa.workspace = true
+utoipa-axum.workspace = true
+uuid.workspace = true

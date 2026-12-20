@@ -1,4 +1,4 @@
--- Barcodes and scanning (ADR 0124): several barcodes per product, each optionally for a unit of
+-- Barcodes and scanning (ADR 0125): several barcodes per product, each optionally for a unit of
 -- the product (the box barcode means 12 pieces), replacing products.barcode; and a scannable
 -- code on every stock location.
 

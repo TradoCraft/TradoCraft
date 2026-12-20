@@ -1,0 +1,1033 @@
+//! Calendar (`/calendar`): a week of meetings, jobs, activities and absences for yourself,
+//! colleagues or teams, the meeting form, and answering invitations (ADR 0124).
+
+mod form;
+pub mod layout;
+
+use chrono::{DateTime, Datelike, Days, NaiveDate, NaiveDateTime, Timelike, Utc};
+use leptos::prelude::*;
+use leptos_router::hooks::use_navigate;
+use leptos_router::NavigateOptions;
+use tradocraft_api_client::{
+    Agenda, AgendaItem, AgendaKind, AgendaParams, AttendeeResponse, CalendarDirectory,
+    CalendarEvent, CalendarSettingsInput, CompanyTimeZoneInput, EventStatus, RecurrenceScope,
+    ScopeParams,
+};
+use uuid::Uuid;
+
+use crate::components::async_ops::{set_alive, spawn_api, RequestGuard};
+use crate::components::feedback::{Feedback, FeedbackView};
+use crate::components::modal::Modal;
+use crate::i18n::tr;
+use crate::pages::planning::today_date;
+use crate::state::AppContext;
+use form::{FormSeed, MeetingForm};
+use layout::{place_day, week_start};
+
+/// Pixels of height of one hour in the day columns.
+const HOUR_PX: i64 = 40;
+
+#[cfg(target_arch = "wasm32")]
+pub fn local_to_utc(n: NaiveDateTime) -> DateTime<Utc> {
+    let d = js_sys::Date::new_with_year_month_day_hr_min_sec(
+        n.year() as u32,
+        n.month0() as i32,
+        n.day() as i32,
+        n.hour() as i32,
+        n.minute() as i32,
+        0,
+    );
+    DateTime::from_timestamp_millis(d.get_time() as i64).unwrap_or_default()
+}
+
+#[cfg(target_arch = "wasm32")]
+pub fn utc_to_local(dt: DateTime<Utc>) -> NaiveDateTime {
+    let d = js_sys::Date::new(&wasm_bindgen::JsValue::from_f64(
+        dt.timestamp_millis() as f64
+    ));
+    NaiveDate::from_ymd_opt(d.get_full_year() as i32, d.get_month() + 1, d.get_date())
+        .and_then(|date| date.and_hms_opt(d.get_hours(), d.get_minutes(), 0))
+        .unwrap_or_default()
+}
+
+/// Without a browser (tests) local time is UTC.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn local_to_utc(n: NaiveDateTime) -> DateTime<Utc> {
+    chrono::TimeZone::from_utc_datetime(&Utc, &n)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub fn utc_to_local(dt: DateTime<Utc>) -> NaiveDateTime {
+    dt.naive_utc()
+}
+
+/// The calendar date of `dt` in the IANA zone `zone`, through the browser's `Intl`; `None` when
+/// the browser does not know the zone.
+#[cfg(target_arch = "wasm32")]
+pub fn zone_date(dt: DateTime<Utc>, zone: &str) -> Option<NaiveDate> {
+    use js_sys::{Array, Function, Object, Reflect};
+    use wasm_bindgen::{JsCast, JsValue};
+    let intl = Reflect::get(&js_sys::global(), &JsValue::from_str("Intl")).ok()?;
+    let ctor: Function = Reflect::get(&intl, &JsValue::from_str("DateTimeFormat"))
+        .ok()?
+        .dyn_into()
+        .ok()?;
+    let options = Object::new();
+    for (k, v) in [
+        ("timeZone", zone),
+        ("year", "numeric"),
+        ("month", "2-digit"),
+        ("day", "2-digit"),
+    ] {
+        Reflect::set(&options, &JsValue::from_str(k), &JsValue::from_str(v)).ok()?;
+    }
+    // `en-CA` writes dates as YYYY-MM-DD. An unknown zone throws, which comes back as `Err`.
+    let format =
+        Reflect::construct(&ctor, &Array::of2(&JsValue::from_str("en-CA"), &options)).ok()?;
+    let call: Function = Reflect::get(&format, &JsValue::from_str("format"))
+        .ok()?
+        .dyn_into()
+        .ok()?;
+    let date = js_sys::Date::new(&JsValue::from_f64(dt.timestamp_millis() as f64));
+    let text = call.call1(&format, &date).ok()?.as_string()?;
+    NaiveDate::parse_from_str(text.trim(), "%Y-%m-%d").ok()
+}
+
+/// Without a browser (tests) every zone is UTC.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn zone_date(dt: DateTime<Utc>, _zone: &str) -> Option<NaiveDate> {
+    Some(dt.date_naive())
+}
+
+/// An agenda item in local time.
+#[derive(Clone)]
+struct Entry {
+    item: AgendaItem,
+    start: NaiveDateTime,
+    end: NaiveDateTime,
+}
+
+fn entries_of(agenda: &Agenda) -> Vec<Entry> {
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::new();
+    for item in &agenda.items {
+        if item.kind == AgendaKind::Meeting
+            && let Some(id) = item.event_id
+            && !seen.insert((id, item.recurrence_id))
+        {
+            continue;
+        }
+        let (start, end) = match (item.all_day, item.start_date) {
+            (true, Some(s)) => {
+                let e = item.end_date.unwrap_or(s) + Days::new(1);
+                (
+                    s.and_hms_opt(0, 0, 0).unwrap_or_default(),
+                    e.and_hms_opt(0, 0, 0).unwrap_or_default(),
+                )
+            }
+            _ => (utc_to_local(item.starts_at), utc_to_local(item.ends_at)),
+        };
+        out.push(Entry {
+            item: item.clone(),
+            start,
+            end,
+        });
+    }
+    out
+}
+
+fn kind_class(kind: AgendaKind) -> &'static str {
+    match kind {
+        AgendaKind::Meeting => "tc-cal-meeting",
+        AgendaKind::Busy => "tc-cal-busy",
+        AgendaKind::FieldJob => "tc-cal-job",
+        AgendaKind::Activity => "tc-cal-activity",
+        AgendaKind::Absence => "tc-cal-absence",
+    }
+}
+
+fn kind_label(kind: AgendaKind) -> String {
+    match kind {
+        AgendaKind::Meeting => tr("calendar.kind_meeting", "Meeting"),
+        AgendaKind::Busy => tr("calendar.busy", "Busy"),
+        AgendaKind::FieldJob => tr("calendar.kind_job", "Field job"),
+        AgendaKind::Activity => tr("calendar.kind_activity", "Activity"),
+        AgendaKind::Absence => tr("calendar.kind_absence", "Absence"),
+    }
+}
+
+fn day_label(d: NaiveDate) -> String {
+    const NAMES: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    format!(
+        "{} {:02}/{:02}",
+        NAMES[d.weekday().num_days_from_monday() as usize],
+        d.day(),
+        d.month()
+    )
+}
+
+fn time_label(t: NaiveDateTime) -> String {
+    format!("{:02}:{:02}", t.hour(), t.minute())
+}
+
+fn csv(ids: &[Uuid]) -> Option<String> {
+    (!ids.is_empty()).then(|| {
+        ids.iter()
+            .map(Uuid::to_string)
+            .collect::<Vec<_>>()
+            .join(",")
+    })
+}
+
+fn response_text(r: AttendeeResponse) -> String {
+    match r {
+        AttendeeResponse::NeedsAction => tr("calendar.resp_needs_action", "No answer yet"),
+        AttendeeResponse::Accepted => tr("calendar.resp_accepted", "Accepted"),
+        AttendeeResponse::Declined => tr("calendar.resp_declined", "Declined"),
+        AttendeeResponse::Tentative => tr("calendar.resp_tentative", "Maybe"),
+    }
+}
+
+/// Whether "Me" is ticked: chosen, or implied because nobody is (the server then shows the
+/// caller's own agenda).
+fn shows_me(people: &[Uuid], teams: &[Uuid], me: Uuid) -> bool {
+    people.contains(&me) || (people.is_empty() && teams.is_empty())
+}
+
+/// Before the first colleague or team is added, makes the implied "Me" explicit so that the
+/// caller's own agenda stays in the selection.
+fn keep_me(people: RwSignal<Vec<Uuid>>, teams: RwSignal<Vec<Uuid>>, me: Option<Uuid>) {
+    if let Some(me) = me
+        && people.with_untracked(Vec::is_empty)
+        && teams.with_untracked(Vec::is_empty)
+    {
+        people.set(vec![me]);
+    }
+}
+
+/// The meeting of a block that was clicked, to open.
+type Opened = (Uuid, Option<DateTime<Utc>>);
+
+#[component]
+pub fn CalendarPage() -> impl IntoView {
+    let ctx = expect_context::<AppContext>();
+    let has_perm = move |perm: &'static str| {
+        ctx.session
+            .with(|s| s.as_ref().is_some_and(|sess| sess.me.has_permission(perm)))
+    };
+    let can_read = move || has_perm("calendar.read");
+    let can_write = move || has_perm("calendar.write");
+    let me = move || ctx.session.with(|s| s.as_ref().map(|sess| sess.me.user_id));
+
+    let week = RwSignal::new(week_start(today_date()));
+    let agenda = RwSignal::new(Option::<Agenda>::None);
+    let directory = RwSignal::new(Option::<CalendarDirectory>::None);
+    let people = RwSignal::new(Vec::<Uuid>::new());
+    let teams = RwSignal::new(Vec::<Uuid>::new());
+    let loading = RwSignal::new(false);
+    let fb = Feedback::new();
+    let guard = RequestGuard::new();
+    let opened = RwSignal::new(Option::<Opened>::None);
+    // Set by the meeting detail when an answer or cancellation went through, so that every way
+    // of closing it (its own button, the modal's close button, Escape, the backdrop) reloads.
+    let detail_changed = RwSignal::new(false);
+    let form_seed = RwSignal::new(Option::<FormSeed>::None);
+    let settings_open = RwSignal::new(false);
+    let picker_open = RwSignal::new(false);
+
+    let reload = Callback::new(move |_| {
+        if !can_read() {
+            return;
+        }
+        let from = week.get_untracked();
+        let to = from + Days::new(7);
+        let users = csv(&people.get_untracked());
+        let team_ids = csv(&teams.get_untracked());
+        let seq = guard.bump();
+        set_alive(loading, true);
+        spawn_api(
+            ctx,
+            move |client| async move {
+                client
+                    .calendar_agenda(&AgendaParams {
+                        from: local_to_utc(from.and_hms_opt(0, 0, 0).unwrap_or_default()),
+                        to: local_to_utc(to.and_hms_opt(0, 0, 0).unwrap_or_default()),
+                        users,
+                        teams: team_ids,
+                    })
+                    .await
+            },
+            move |res| {
+                // An older answer leaves `loading` alone: the newer request is still under way.
+                if !guard.is_current(seq) {
+                    return;
+                }
+                set_alive(loading, false);
+                match res {
+                    Ok(loaded) => {
+                        set_alive(agenda, Some(loaded));
+                    }
+                    Err(err) => {
+                        fb.fail(err.user_message());
+                    }
+                }
+            },
+        );
+    });
+
+    Effect::new(move |_| {
+        let _ = ctx.session.get();
+        let _ = week.get();
+        let _ = people.get();
+        let _ = teams.get();
+        reload.run(());
+    });
+
+    let close_detail = Callback::new(move |_: ()| {
+        opened.set(None);
+        if detail_changed.get_untracked() {
+            detail_changed.set(false);
+            reload.run(());
+        }
+    });
+
+    Effect::new(move |_| {
+        if ctx.session.get().is_some() && can_read() && directory.get_untracked().is_none() {
+            spawn_api(
+                ctx,
+                move |client| async move { client.calendar_directory().await },
+                move |res| {
+                    if let Ok(d) = res {
+                        set_alive(directory, Some(d));
+                    }
+                },
+            );
+        }
+    });
+
+    let navigate = use_navigate();
+    let nav_sv = StoredValue::new(navigate);
+    let open_item = move |entry: &Entry| {
+        let item = &entry.item;
+        if item.kind == AgendaKind::Meeting
+            && let Some(id) = item.event_id
+        {
+            opened.set(Some((id, item.recurrence_id)));
+        } else if let Some(location) = &item.link_location {
+            // The link is a path of the app; the same path exists here where the record has a page.
+            nav_sv.with_value(|nav| nav(location, NavigateOptions::default()));
+        }
+    };
+
+    view! {
+        <section class="tc-page" data-target="calendar-page">
+            <div class="tc-page-header">
+                <div>
+                    <h1>{move || tr("calendar.title", "Calendar")}</h1>
+                    <p class="tc-muted">
+                        {move || tr("calendar.subtitle", "Meetings, field jobs, activities and absences of you and your colleagues.")}
+                    </p>
+                </div>
+                <div class="tc-inline-actions">
+                    <Show when=can_write>
+                        <button
+                            type="button"
+                            class="tc-btn tc-btn-primary"
+                            data-target="calendar-new"
+                            on:click=move |_| form_seed.set(Some(FormSeed::new_at(None)))
+                        >
+                            {move || tr("calendar.new_meeting", "New meeting")}
+                        </button>
+                    </Show>
+                    <button
+                        type="button"
+                        class="tc-btn tc-btn-secondary"
+                        data-target="calendar-settings"
+                        on:click=move |_| settings_open.set(true)
+                    >
+                        {move || tr("calendar.settings", "Settings")}
+                    </button>
+                </div>
+            </div>
+
+            <Show
+                when=can_read
+                fallback=move || view! {
+                    <div class="tc-card">
+                        <p class="tc-muted">
+                            {move || tr("calendar.no_access", "You need the calendar.read permission to see the calendar.")}
+                        </p>
+                    </div>
+                }
+            >
+                <FeedbackView fb prefix="calendar" dismissible=true />
+
+                <div class="tc-card tc-toolbar">
+                    <div class="tc-inline-actions">
+                        <button
+                            type="button"
+                            class="tc-btn tc-btn-secondary"
+                            data-target="calendar-prev"
+                            on:click=move |_| week.update(|d| *d = *d - Days::new(7))
+                        >
+                            {move || tr("calendar.previous", "Previous week")}
+                        </button>
+                        <button
+                            type="button"
+                            class="tc-btn tc-btn-secondary"
+                            data-target="calendar-today"
+                            on:click=move |_| week.set(week_start(today_date()))
+                        >
+                            {move || tr("calendar.today", "Today")}
+                        </button>
+                        <button
+                            type="button"
+                            class="tc-btn tc-btn-secondary"
+                            data-target="calendar-next"
+                            on:click=move |_| week.update(|d| *d = *d + Days::new(7))
+                        >
+                            {move || tr("calendar.next", "Next week")}
+                        </button>
+                        <strong data-target="calendar-range">
+                            {move || {
+                                let w = week.get();
+                                format!("{} - {}", day_label(w), day_label(w + Days::new(6)))
+                            }}
+                        </strong>
+                        <button
+                            type="button"
+                            class="tc-btn tc-btn-secondary"
+                            data-target="calendar-people"
+                            on:click=move |_| picker_open.update(|o| *o = !*o)
+                        >
+                            {move || {
+                                let only_me = me().is_some_and(|m| people.get() == vec![m]);
+                                let n = people.get().len() + teams.get().len();
+                                if n == 0 || (only_me && teams.get().is_empty()) {
+                                    tr("calendar.only_me", "Only me")
+                                } else {
+                                    format!("{} {}", n, tr("calendar.selected", "selected"))
+                                }
+                            }}
+                        </button>
+                    </div>
+                    <Show when=move || picker_open.get()>
+                        <div class="tc-card" data-target="calendar-people-panel">
+                            <p class="tc-label">{move || tr("calendar.teams", "Teams")}</p>
+                            <div class="tc-inline-actions">
+                                {move || directory.get().map(|d| d.teams).unwrap_or_default().into_iter().map(|t| {
+                                    let id = t.id;
+                                    view! {
+                                        <label class="tc-checkbox">
+                                            <input
+                                                type="checkbox"
+                                                prop:checked=move || teams.get().contains(&id)
+                                                on:change=move |ev| {
+                                                    let on = event_target_checked(&ev);
+                                                    keep_me(people, teams, me());
+                                                    teams.update(|v| {
+                                                        v.retain(|x| *x != id);
+                                                        if on { v.push(id); }
+                                                    });
+                                                }
+                                            />
+                                            <span>{t.name}</span>
+                                        </label>
+                                    }
+                                }).collect_view()}
+                            </div>
+                            <p class="tc-label">{move || tr("calendar.colleagues", "Colleagues")}</p>
+                            <div class="tc-inline-actions">
+                                {move || me().map(|my_id| view! {
+                                    <label class="tc-checkbox">
+                                        <input
+                                            type="checkbox"
+                                            data-target="calendar-people-me"
+                                            prop:checked=move || shows_me(&people.get(), &teams.get(), my_id)
+                                            on:change=move |ev| {
+                                                let on = event_target_checked(&ev);
+                                                people.update(|v| {
+                                                    v.retain(|x| *x != my_id);
+                                                    if on { v.push(my_id); }
+                                                });
+                                            }
+                                        />
+                                        <span>{tr("calendar.me", "Me")}</span>
+                                    </label>
+                                })}
+                                {move || directory.get().map(|d| d.users).unwrap_or_default().into_iter()
+                                    .filter(|u| Some(u.id) != me())
+                                    .map(|u| {
+                                        let id = u.id;
+                                        view! {
+                                            <label class="tc-checkbox">
+                                                <input
+                                                    type="checkbox"
+                                                    prop:checked=move || people.get().contains(&id)
+                                                    on:change=move |ev| {
+                                                        let on = event_target_checked(&ev);
+                                                        keep_me(people, teams, me());
+                                                        people.update(|v| {
+                                                            v.retain(|x| *x != id);
+                                                            if on { v.push(id); }
+                                                        });
+                                                    }
+                                                />
+                                                <span>{u.display_name}</span>
+                                            </label>
+                                        }
+                                    }).collect_view()}
+                            </div>
+                        </div>
+                    </Show>
+                </div>
+
+                <Show when=move || agenda.get().is_some_and(|a| a.truncated)>
+                    <div class="tc-alert-error" role="status">
+                        {move || tr("calendar.truncated", "Not everything is shown. Pick fewer people.")}
+                    </div>
+                </Show>
+
+                {move || {
+                    let entries = agenda.get().map(|a| entries_of(&a)).unwrap_or_default();
+                    let start = week.get();
+                    let days: Vec<NaiveDate> = (0..7).map(|i| start + Days::new(i)).collect();
+                    let today = today_date();
+                    let show_all_day = entries.iter().any(|e| e.item.all_day);
+                    let open_for_grid = open_item;
+                    let heads = days.iter().map(|d| {
+                        let d = *d;
+                        view! {
+                            <div class=if d == today { "tc-cal-head tc-cal-today" } else { "tc-cal-head" }>
+                                {day_label(d)}
+                            </div>
+                        }
+                    }).collect_view();
+                    let all_day_row = show_all_day.then(|| {
+                        let cells = days.iter().map(|d| {
+                            let d = *d;
+                            let next = d + Days::new(1);
+                            let items: Vec<Entry> = entries.iter()
+                                .filter(|e| e.item.all_day
+                                    && e.start.date() < next && e.end.date() > d)
+                                .cloned().collect();
+                            view! {
+                                <div class="tc-cal-allday-cell">
+                                    {items.into_iter().map(|e| {
+                                        let label = format!("{}, {}: {}", day_label(d), kind_label(e.item.kind), e.item.title);
+                                        let class = format!("tc-cal-chip {}", kind_class(e.item.kind));
+                                        let title = e.item.title.clone();
+                                        view! {
+                                            <button type="button" class=class aria-label=label
+                                                on:click=move |_| open_for_grid(&e)>
+                                                {title}
+                                            </button>
+                                        }
+                                    }).collect_view()}
+                                </div>
+                            }
+                        }).collect_view();
+                        view! { <div class="tc-cal-allday" data-target="calendar-allday"><div class="tc-cal-gutter"></div>{cells}</div> }
+                    });
+                    let timed: Vec<&Entry> = entries.iter().filter(|e| !e.item.all_day).collect();
+                    let spans: Vec<(NaiveDateTime, NaiveDateTime)> =
+                        timed.iter().map(|e| (e.start, e.end)).collect();
+                    let columns = days.iter().map(|d| {
+                        let d = *d;
+                        let blocks = place_day(d, &spans).into_iter().map(|p| {
+                            let e = (*timed[p.index]).clone();
+                            let top = p.start * HOUR_PX / 60;
+                            let height = ((p.end - p.start) * HOUR_PX / 60).max(18);
+                            let left = 100.0 * p.column as f64 / p.columns as f64;
+                            let width = 100.0 / p.columns as f64;
+                            let style = format!(
+                                "top:{top}px;height:{height}px;left:{left:.2}%;width:{width:.2}%"
+                            );
+                            let label = format!(
+                                "{}, {}: {}, {} - {}",
+                                day_label(d),
+                                kind_label(e.item.kind),
+                                e.item.title,
+                                time_label(e.start),
+                                time_label(e.end)
+                            );
+                            let class = format!("tc-cal-block {}", kind_class(e.item.kind));
+                            let title = e.item.title.clone();
+                            let when = format!("{} {}", time_label(e.start), e.item.location.clone().unwrap_or_default());
+                            view! {
+                                <button type="button" class=class style=style aria-label=label
+                                    data-target=format!("calendar-block-{}", e.item.key)
+                                    on:click=move |_| open_for_grid(&e)>
+                                    <span class="tc-cal-block-title">{title}</span>
+                                    <span class="tc-cal-block-when">{when}</span>
+                                </button>
+                            }
+                        }).collect_view();
+                        view! {
+                            <div class="tc-cal-col" style=format!("height:{}px", 24 * HOUR_PX)
+                                data-target=format!("calendar-col-{d}")>
+                                {blocks}
+                            </div>
+                        }
+                    }).collect_view();
+                    let hours = (1..24).map(|h| view! {
+                        <div class="tc-cal-hour" style=format!("top:{}px", h * HOUR_PX - 8)>
+                            {format!("{h:02}:00")}
+                        </div>
+                    }).collect_view();
+
+                    // The same items as a list per day: for small screens and screen readers.
+                    let list = days.iter().map(|d| {
+                        let d = *d;
+                        let next = d + Days::new(1);
+                        let mut day_items: Vec<Entry> = entries.iter()
+                            .filter(|e| e.start.date() < next && e.end.date() > d
+                                || (e.start.date() == d))
+                            .cloned().collect();
+                        day_items.sort_by_key(|e| (!e.item.all_day, e.start));
+                        view! {
+                            <li>
+                                <h3 class="tc-cal-list-day">{day_label(d)}</h3>
+                                {if day_items.is_empty() {
+                                    view! { <p class="tc-muted">{tr("calendar.empty_day", "Nothing planned")}</p> }.into_any()
+                                } else {
+                                    view! {
+                                        <ul class="tc-cal-list-items">
+                                            {day_items.into_iter().map(|e| {
+                                                let when = if e.item.all_day {
+                                                    tr("calendar.all_day", "All day")
+                                                } else {
+                                                    format!("{} - {}", time_label(e.start), time_label(e.end))
+                                                };
+                                                let class = format!("tc-cal-chip {}", kind_class(e.item.kind));
+                                                let title = e.item.title.clone();
+                                                view! {
+                                                    <li>
+                                                        <button type="button" class=class on:click=move |_| open_for_grid(&e)>
+                                                            {format!("{when} {title}")}
+                                                        </button>
+                                                    </li>
+                                                }
+                                            }).collect_view()}
+                                        </ul>
+                                    }.into_any()
+                                }}
+                            </li>
+                        }
+                    }).collect_view();
+
+                    view! {
+                        <div class="tc-card tc-cal" data-target="calendar-week" aria-busy=move || loading.get().to_string()>
+                            <div class="tc-cal-sticky">
+                                <div class="tc-cal-head-row"><div class="tc-cal-gutter"></div>{heads}</div>
+                                {all_day_row}
+                            </div>
+                            <div class="tc-cal-body">
+                                <div class="tc-cal-gutter tc-cal-hours" aria-hidden="true"
+                                    style=format!("height:{}px", 24 * HOUR_PX)>{hours}</div>
+                                {columns}
+                            </div>
+                        </div>
+                        <ul class="tc-cal-list" data-target="calendar-list" aria-label=tr("calendar.agenda_list", "Agenda")>
+                            {list}
+                        </ul>
+                    }
+                }}
+                <div class="tc-chip-row tc-cal-legend">
+                    {[AgendaKind::Meeting, AgendaKind::FieldJob, AgendaKind::Activity, AgendaKind::Absence, AgendaKind::Busy]
+                        .into_iter()
+                        .map(|k| view! { <span class=format!("tc-cal-chip {}", kind_class(k))>{kind_label(k)}</span> })
+                        .collect_view()}
+                </div>
+            </Show>
+
+            <Modal
+                open=Signal::derive(move || opened.get().is_some())
+                title=Signal::derive(move || tr("calendar.meeting", "Meeting"))
+                on_close=Callback::new(move |_| close_detail.run(()))
+                target="calendar-detail"
+            >
+                {move || opened.get().map(|(id, occurrence)| view! {
+                    <MeetingDetail
+                        id
+                        occurrence
+                        can_write=Signal::derive(can_write)
+                        changed=detail_changed
+                        on_close=Callback::new(move |_| close_detail.run(()))
+                        on_edit=Callback::new(move |(event, scope): (CalendarEvent, Option<RecurrenceScope>)| {
+                            opened.set(None);
+                            form_seed.set(Some(FormSeed::edit(event, scope)));
+                        })
+                    />
+                })}
+            </Modal>
+
+            <Modal
+                open=Signal::derive(move || form_seed.get().is_some())
+                title=Signal::derive(move || {
+                    if form_seed.get().is_some_and(|s| s.existing.is_some()) {
+                        tr("calendar.change_meeting", "Change meeting")
+                    } else {
+                        tr("calendar.new_meeting", "New meeting")
+                    }
+                })
+                on_close=Callback::new(move |_| form_seed.set(None))
+                close_on_backdrop=false
+                target="calendar-form"
+            >
+                {move || form_seed.get().map(|seed| view! {
+                    <MeetingForm
+                        seed
+                        directory=directory
+                        on_done=Callback::new(move |saved: bool| {
+                            form_seed.set(None);
+                            if saved { reload.run(()); }
+                        })
+                    />
+                })}
+            </Modal>
+
+            <Modal
+                open=Signal::derive(move || settings_open.get())
+                title=Signal::derive(move || tr("calendar.settings_title", "Calendar settings"))
+                on_close=Callback::new(move |_| settings_open.set(false))
+                target="calendar-settings-modal"
+            >
+                {move || settings_open.get().then(|| view! {
+                    <SettingsForm on_done=Callback::new(move |_| settings_open.set(false)) />
+                })}
+            </Modal>
+        </section>
+    }
+}
+
+/// One meeting with the answers of the invited people, and the buttons that apply.
+#[component]
+fn MeetingDetail(
+    id: Uuid,
+    occurrence: Option<DateTime<Utc>>,
+    can_write: Signal<bool>,
+    /// Set once an answer or a cancellation went through; the page reloads when the detail closes.
+    changed: RwSignal<bool>,
+    on_close: Callback<()>,
+    on_edit: Callback<(CalendarEvent, Option<RecurrenceScope>)>,
+) -> impl IntoView {
+    let ctx = expect_context::<AppContext>();
+    let event = RwSignal::new(Option::<CalendarEvent>::None);
+    let fb = Feedback::new();
+    let scope = RwSignal::new("this".to_string());
+    let busy = RwSignal::new(false);
+
+    spawn_api(
+        ctx,
+        move |client| async move { client.get_calendar_event(id, occurrence).await },
+        move |res| match res {
+            Ok(e) => {
+                set_alive(event, Some(e));
+            }
+            Err(err) => {
+                fb.fail(err.user_message());
+            }
+        },
+    );
+
+    let scope_value = move || match scope.get().as_str() {
+        "following" => RecurrenceScope::Following,
+        "all" => RecurrenceScope::All,
+        _ => RecurrenceScope::This,
+    };
+
+    let respond = move |response: AttendeeResponse| {
+        busy.set(true);
+        spawn_api(
+            ctx,
+            move |client| async move { client.respond_calendar_event(id, response).await },
+            move |res| {
+                set_alive(busy, false);
+                match res {
+                    Ok(answered) => {
+                        // The answer comes back as the series; keep the occurrence on screen and
+                        // take only the answers from it.
+                        let _ = event.try_update(|shown| {
+                            if let Some(shown) = shown {
+                                shown.my_response = answered.my_response;
+                                shown.attendees = answered.attendees;
+                            }
+                        });
+                        set_alive(changed, true);
+                        fb.ok(tr("calendar.answered", "Answer sent"));
+                    }
+                    Err(err) => {
+                        fb.fail(err.user_message());
+                    }
+                }
+            },
+        );
+    };
+
+    let cancel = move |_| {
+        let Some(ev) = event.get_untracked() else {
+            return;
+        };
+        let scope = ev.rrule.as_ref().map(|_| scope_value());
+        let occurrence = ev
+            .recurrence_id
+            .or(Some(ev.starts_at))
+            .filter(|_| scope.is_some());
+        busy.set(true);
+        spawn_api(
+            ctx,
+            move |client| async move {
+                client
+                    .cancel_calendar_event(ev.id, &ScopeParams { scope, occurrence })
+                    .await
+            },
+            move |res| {
+                set_alive(busy, false);
+                match res {
+                    Ok(()) => {
+                        set_alive(changed, true);
+                        on_close.run(());
+                    }
+                    Err(err) => {
+                        fb.fail(err.user_message());
+                    }
+                }
+            },
+        );
+    };
+
+    view! {
+        <div class="tc-stack" data-target="calendar-detail-body">
+            <FeedbackView fb prefix="calendar-detail" dismissible=true />
+            {move || event.get().map(|e| {
+                let when = if e.all_day {
+                    let s = e.start_date.unwrap_or_else(|| utc_to_local(e.starts_at).date());
+                    let en = e.end_date.unwrap_or(s);
+                    if s == en { format!("{s} ({})", tr("calendar.all_day", "All day")) } else { format!("{s} - {en}") }
+                } else {
+                    let s = utc_to_local(e.starts_at);
+                    let en = utc_to_local(e.ends_at);
+                    format!("{} {} - {}", s.date(), time_label(s), time_label(en))
+                };
+                let repeating = e.rrule.is_some();
+                let editable = e.can_edit && can_write.get() && e.status == EventStatus::Confirmed;
+                let can_answer = e.my_response.is_some() && !e.can_edit && can_write.get();
+                let my = e.my_response;
+                let for_edit = e.clone();
+                view! {
+                    <h3>{e.title.clone()}</h3>
+                    <p data-target="calendar-detail-when">{when}</p>
+                    {repeating.then(|| view! { <p class="tc-muted">{tr("calendar.repeating", "Repeating meeting")}</p> })}
+                    {(!e.location.is_empty()).then(|| view! { <p>{e.location.clone()}</p> })}
+                    {(!e.online_url.is_empty()).then(|| view! {
+                        <p><a href=e.online_url.clone() target="_blank" rel="noopener noreferrer">{tr("calendar.join", "Join online")}</a></p>
+                    })}
+                    <p class="tc-muted">{format!("{}: {}", tr("calendar.organizer", "Organizer"), e.organizer_name)}</p>
+                    {(!e.description.is_empty()).then(|| view! { <p>{e.description.clone()}</p> })}
+                    {e.record_label.clone().zip(e.record_location.clone()).map(|(label, loc)| view! {
+                        <p>
+                            <a href=crate::components::shell::app_href(&loc)>
+                                {format!("{} {}", tr("calendar.open_record", "Open"), label)}
+                            </a>
+                        </p>
+                    })}
+                    <p class="tc-label">{tr("calendar.attendees", "Invited")}</p>
+                    <ul data-target="calendar-detail-attendees">
+                        {e.attendees.iter().map(|a| view! {
+                            <li>{format!("{}{} - {}{}",
+                                a.display_name,
+                                if a.is_organizer { format!(" ({})", tr("calendar.organizer", "Organizer")) } else { String::new() },
+                                response_text(a.response),
+                                if a.role == tradocraft_api_client::AttendeeRole::Optional { format!(", {}", tr("calendar.optional", "optional")) } else { String::new() })}
+                            </li>
+                        }).collect_view()}
+                    </ul>
+                    {can_answer.then(|| view! {
+                        <div class="tc-inline-actions" role="group" aria-label=tr("calendar.your_answer", "Your answer")>
+                            {[
+                                (AttendeeResponse::Accepted, tr("calendar.accept", "Accept"), "calendar-accept"),
+                                (AttendeeResponse::Tentative, tr("calendar.maybe", "Maybe"), "calendar-tentative"),
+                                (AttendeeResponse::Declined, tr("calendar.decline", "Decline"), "calendar-decline"),
+                            ].into_iter().map(|(r, text, target)| view! {
+                                <button type="button"
+                                    class=if my == Some(r) { "tc-btn tc-btn-primary" } else { "tc-btn tc-btn-secondary" }
+                                    aria-pressed=(my == Some(r)).to_string()
+                                    disabled=move || busy.get()
+                                    data-target=target
+                                    on:click=move |_| respond(r)>
+                                    {text}
+                                </button>
+                            }).collect_view()}
+                        </div>
+                    })}
+                    {(editable && repeating).then(|| view! {
+                        <label class="tc-field">
+                            <span>{tr("calendar.applies_to", "Applies to")}</span>
+                            <select class="tc-select" data-target="calendar-scope"
+                                on:change=move |ev| scope.set(event_target_value(&ev))>
+                                <option value="this" selected=true>{tr("calendar.scope_this", "This meeting only")}</option>
+                                <option value="following">{tr("calendar.scope_following", "This and the following")}</option>
+                                <option value="all">{tr("calendar.scope_all", "All meetings")}</option>
+                            </select>
+                        </label>
+                    })}
+                    <div class="tc-inline-actions">
+                        {editable.then(|| view! {
+                            <button type="button" class="tc-btn tc-btn-primary" data-target="calendar-edit"
+                                disabled=move || busy.get()
+                                on:click=move |_| on_edit.run((for_edit.clone(), repeating.then(scope_value)))>
+                                {tr("calendar.edit", "Change")}
+                            </button>
+                            <button type="button" class="tc-btn tc-btn-secondary" data-target="calendar-cancel"
+                                disabled=move || busy.get()
+                                on:click=cancel>
+                                {tr("calendar.cancel_meeting", "Cancel meeting")}
+                            </button>
+                        })}
+                        <button type="button" class="tc-btn tc-btn-secondary" data-target="calendar-close"
+                            on:click=move |_| on_close.run(())>
+                            {tr("calendar.close", "Close")}
+                        </button>
+                    </div>
+                }
+            })}
+        </div>
+    }
+}
+
+/// The caller's calendar settings and, for an administrator, the company's time zone.
+#[component]
+fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
+    let ctx = expect_context::<AppContext>();
+    let fb = Feedback::new();
+    let loaded = RwSignal::new(false);
+    let zone = RwSignal::new(String::new());
+    let company_zone = RwSignal::new(String::new());
+    let original_company = RwSignal::new(String::new());
+    let reminder = RwSignal::new("15".to_string());
+    let mail = RwSignal::new(true);
+    let activities = RwSignal::new(true);
+    let is_admin = move || {
+        ctx.session.with(|s| {
+            s.as_ref()
+                .is_some_and(|x| x.me.has_permission("users.admin"))
+        })
+    };
+
+    spawn_api(
+        ctx,
+        move |client| async move { client.calendar_settings().await },
+        move |res| match res {
+            Ok(s) => {
+                set_alive(zone, s.time_zone.clone().unwrap_or_default());
+                set_alive(company_zone, s.company_time_zone.clone());
+                set_alive(original_company, s.company_time_zone);
+                set_alive(
+                    reminder,
+                    s.reminder_minutes
+                        .map(|m| m.to_string())
+                        .unwrap_or_default(),
+                );
+                set_alive(mail, s.email_notifications);
+                set_alive(activities, s.activity_reminders);
+                set_alive(loaded, true);
+            }
+            Err(err) => {
+                fb.fail(err.user_message());
+            }
+        },
+    );
+
+    let save = move |_| {
+        let input = CalendarSettingsInput {
+            time_zone: Some(zone.get_untracked().trim().to_string()).filter(|z| !z.is_empty()),
+            reminder_minutes: reminder.get_untracked().trim().parse::<i32>().ok(),
+            email_notifications: mail.get_untracked(),
+            activity_reminders: activities.get_untracked(),
+        };
+        let new_company = company_zone.get_untracked().trim().to_string();
+        let change_company = is_admin()
+            && !new_company.is_empty()
+            && new_company != original_company.get_untracked();
+        spawn_api(
+            ctx,
+            move |client| async move {
+                if change_company {
+                    client
+                        .save_company_time_zone(&CompanyTimeZoneInput {
+                            time_zone: new_company,
+                        })
+                        .await?;
+                }
+                client.save_calendar_settings(&input).await
+            },
+            move |res| match res {
+                Ok(_) => on_done.run(()),
+                Err(err) => {
+                    fb.fail(err.user_message());
+                }
+            },
+        );
+    };
+
+    view! {
+        <div class="tc-stack" data-target="calendar-settings-body">
+            <FeedbackView fb prefix="calendar-settings" dismissible=true />
+            <Show when=move || loaded.get()>
+                <label class="tc-field">
+                    <span>{tr("calendar.my_zone", "My time zone (empty: the company zone)")}</span>
+                    <input class="tc-input" type="text" placeholder="Europe/Brussels"
+                        prop:value=move || zone.get()
+                        on:input=move |ev| zone.set(event_target_value(&ev))
+                        data-target="calendar-settings-zone" />
+                </label>
+                <label class="tc-field">
+                    <span>{tr("calendar.reminder", "Reminder before a meeting (minutes, empty: none)")}</span>
+                    <input class="tc-input" type="number" min="0"
+                        prop:value=move || reminder.get()
+                        on:input=move |ev| reminder.set(event_target_value(&ev))
+                        data-target="calendar-settings-reminder" />
+                </label>
+                <label class="tc-checkbox">
+                    <input type="checkbox" prop:checked=move || mail.get()
+                        on:change=move |ev| mail.set(event_target_checked(&ev)) />
+                    <span>{tr("calendar.mail_me", "Mail me about invitations and changes")}</span>
+                </label>
+                <label class="tc-checkbox">
+                    <input type="checkbox" prop:checked=move || activities.get()
+                        on:change=move |ev| activities.set(event_target_checked(&ev)) />
+                    <span>{tr("calendar.mail_activities", "Mail me my due activities")}</span>
+                </label>
+                <Show when=is_admin>
+                    <label class="tc-field">
+                        <span>{tr("calendar.company_zone", "Company time zone")}</span>
+                        <input class="tc-input" type="text"
+                            prop:value=move || company_zone.get()
+                            on:input=move |ev| company_zone.set(event_target_value(&ev))
+                            data-target="calendar-settings-company-zone" />
+                    </label>
+                </Show>
+                <div class="tc-inline-actions">
+                    <button type="button" class="tc-btn tc-btn-primary" data-target="calendar-settings-save"
+                        on:click=save>{tr("calendar.save", "Save")}</button>
+                </div>
+            </Show>
+        </div>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn me_is_ticked_when_chosen_or_when_nobody_is() {
+        let me = Uuid::from_u128(1);
+        let other = Uuid::from_u128(2);
+        assert!(shows_me(&[], &[], me));
+        assert!(shows_me(&[other, me], &[], me));
+        assert!(!shows_me(&[other], &[], me));
+        assert!(!shows_me(&[], &[other], me));
+    }
+}

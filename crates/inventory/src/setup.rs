@@ -21,7 +21,7 @@ pub struct Location {
     pub warehouse_id: Uuid,
     pub code: String,
     pub name: String,
-    /// What a scanner reads on the location label (ADR 0124); unique in the company. Defaults to
+    /// What a scanner reads on the location label (ADR 0125); unique in the company. Defaults to
     /// `<warehouse code>-<location code>`.
     pub barcode: String,
     pub active: bool,

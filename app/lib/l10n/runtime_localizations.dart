@@ -12638,6 +12638,389 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get tplDocLabels => _m('tplDocLabels', const {}) ?? this.base.tplDocLabels;
+
+  @override
+  String get calTitle => _m('calTitle', const {}) ?? this.base.calTitle;
+
+  @override
+  String get moduleCalendar => _m('moduleCalendar', const {}) ?? this.base.moduleCalendar;
+
+  @override
+  String get calToday => _m('calToday', const {}) ?? this.base.calToday;
+
+  @override
+  String get calDay => _m('calDay', const {}) ?? this.base.calDay;
+
+  @override
+  String get calWeek => _m('calWeek', const {}) ?? this.base.calWeek;
+
+  @override
+  String get calMonth => _m('calMonth', const {}) ?? this.base.calMonth;
+
+  @override
+  String get calPrevious => _m('calPrevious', const {}) ?? this.base.calPrevious;
+
+  @override
+  String get calNext => _m('calNext', const {}) ?? this.base.calNext;
+
+  @override
+  String get calNewMeeting => _m('calNewMeeting', const {}) ?? this.base.calNewMeeting;
+
+  @override
+  String get calPlanMeeting => _m('calPlanMeeting', const {}) ?? this.base.calPlanMeeting;
+
+  @override
+  String get calPeople => _m('calPeople', const {}) ?? this.base.calPeople;
+
+  @override
+  String get calMe => _m('calMe', const {}) ?? this.base.calMe;
+
+  @override
+  String get calOnlyMe => _m('calOnlyMe', const {}) ?? this.base.calOnlyMe;
+
+  @override
+  String calPeopleCount(int count) =>
+      _m('calPeopleCount', {'count': count}) ?? this.base.calPeopleCount(count);
+
+  @override
+  String get calColleagues => _m('calColleagues', const {}) ?? this.base.calColleagues;
+
+  @override
+  String get calTeams => _m('calTeams', const {}) ?? this.base.calTeams;
+
+  @override
+  String get calShow => _m('calShow', const {}) ?? this.base.calShow;
+
+  @override
+  String get calTruncated => _m('calTruncated', const {}) ?? this.base.calTruncated;
+
+  @override
+  String get calEmptyDay => _m('calEmptyDay', const {}) ?? this.base.calEmptyDay;
+
+  @override
+  String get calBusy => _m('calBusy', const {}) ?? this.base.calBusy;
+
+  @override
+  String get calKindMeeting => _m('calKindMeeting', const {}) ?? this.base.calKindMeeting;
+
+  @override
+  String get calKindFieldJob => _m('calKindFieldJob', const {}) ?? this.base.calKindFieldJob;
+
+  @override
+  String get calKindActivity => _m('calKindActivity', const {}) ?? this.base.calKindActivity;
+
+  @override
+  String get calKindAbsence => _m('calKindAbsence', const {}) ?? this.base.calKindAbsence;
+
+  @override
+  String get calLoadFailed => _m('calLoadFailed', const {}) ?? this.base.calLoadFailed;
+
+  @override
+  String get calRetry => _m('calRetry', const {}) ?? this.base.calRetry;
+
+  @override
+  String get calAllDay => _m('calAllDay', const {}) ?? this.base.calAllDay;
+
+  @override
+  String get calSettings => _m('calSettings', const {}) ?? this.base.calSettings;
+
+  @override
+  String get calSettingsTimeZone => _m('calSettingsTimeZone', const {}) ?? this.base.calSettingsTimeZone;
+
+  @override
+  String calSettingsTimeZoneHint(String zone) =>
+      _m('calSettingsTimeZoneHint', {'zone': zone}) ?? this.base.calSettingsTimeZoneHint(zone);
+
+  @override
+  String get calSettingsReminder => _m('calSettingsReminder', const {}) ?? this.base.calSettingsReminder;
+
+  @override
+  String get calReminderOff => _m('calReminderOff', const {}) ?? this.base.calReminderOff;
+
+  @override
+  String calReminderMinutes(int minutes) =>
+      _m('calReminderMinutes', {'minutes': minutes}) ?? this.base.calReminderMinutes(minutes);
+
+  @override
+  String get calSettingsMail => _m('calSettingsMail', const {}) ?? this.base.calSettingsMail;
+
+  @override
+  String get calSettingsActivities => _m('calSettingsActivities', const {}) ?? this.base.calSettingsActivities;
+
+  @override
+  String get calSettingsCompanyZone => _m('calSettingsCompanyZone', const {}) ?? this.base.calSettingsCompanyZone;
+
+  @override
+  String get calSettingsSaved => _m('calSettingsSaved', const {}) ?? this.base.calSettingsSaved;
+
+  @override
+  String get calMeetingNew => _m('calMeetingNew', const {}) ?? this.base.calMeetingNew;
+
+  @override
+  String get calMeetingEdit => _m('calMeetingEdit', const {}) ?? this.base.calMeetingEdit;
+
+  @override
+  String get calFieldTitle => _m('calFieldTitle', const {}) ?? this.base.calFieldTitle;
+
+  @override
+  String get calStartDate => _m('calStartDate', const {}) ?? this.base.calStartDate;
+
+  @override
+  String get calEndDate => _m('calEndDate', const {}) ?? this.base.calEndDate;
+
+  @override
+  String get calFrom => _m('calFrom', const {}) ?? this.base.calFrom;
+
+  @override
+  String get calUntilTime => _m('calUntilTime', const {}) ?? this.base.calUntilTime;
+
+  @override
+  String get calDate => _m('calDate', const {}) ?? this.base.calDate;
+
+  @override
+  String get calTimeZone => _m('calTimeZone', const {}) ?? this.base.calTimeZone;
+
+  @override
+  String get calRepeat => _m('calRepeat', const {}) ?? this.base.calRepeat;
+
+  @override
+  String get calRepeatNone => _m('calRepeatNone', const {}) ?? this.base.calRepeatNone;
+
+  @override
+  String get calRepeatDaily => _m('calRepeatDaily', const {}) ?? this.base.calRepeatDaily;
+
+  @override
+  String get calRepeatWeekly => _m('calRepeatWeekly', const {}) ?? this.base.calRepeatWeekly;
+
+  @override
+  String get calRepeatMonthly => _m('calRepeatMonthly', const {}) ?? this.base.calRepeatMonthly;
+
+  @override
+  String get calRepeatCustom => _m('calRepeatCustom', const {}) ?? this.base.calRepeatCustom;
+
+  @override
+  String get calRepeatEvery => _m('calRepeatEvery', const {}) ?? this.base.calRepeatEvery;
+
+  @override
+  String get calUnitDays => _m('calUnitDays', const {}) ?? this.base.calUnitDays;
+
+  @override
+  String get calUnitWeeks => _m('calUnitWeeks', const {}) ?? this.base.calUnitWeeks;
+
+  @override
+  String get calUnitMonths => _m('calUnitMonths', const {}) ?? this.base.calUnitMonths;
+
+  @override
+  String get calRepeatOn => _m('calRepeatOn', const {}) ?? this.base.calRepeatOn;
+
+  @override
+  String get calRepeatEnds => _m('calRepeatEnds', const {}) ?? this.base.calRepeatEnds;
+
+  @override
+  String get calEndsNever => _m('calEndsNever', const {}) ?? this.base.calEndsNever;
+
+  @override
+  String get calEndsOnDate => _m('calEndsOnDate', const {}) ?? this.base.calEndsOnDate;
+
+  @override
+  String get calEndsAfter => _m('calEndsAfter', const {}) ?? this.base.calEndsAfter;
+
+  @override
+  String get calCount => _m('calCount', const {}) ?? this.base.calCount;
+
+  @override
+  String get calLocation => _m('calLocation', const {}) ?? this.base.calLocation;
+
+  @override
+  String get calOnlineUrl => _m('calOnlineUrl', const {}) ?? this.base.calOnlineUrl;
+
+  @override
+  String get calDescription => _m('calDescription', const {}) ?? this.base.calDescription;
+
+  @override
+  String get calVisibility => _m('calVisibility', const {}) ?? this.base.calVisibility;
+
+  @override
+  String get calPublic => _m('calPublic', const {}) ?? this.base.calPublic;
+
+  @override
+  String get calPrivate => _m('calPrivate', const {}) ?? this.base.calPrivate;
+
+  @override
+  String get calAbout => _m('calAbout', const {}) ?? this.base.calAbout;
+
+  @override
+  String get calNoRecord => _m('calNoRecord', const {}) ?? this.base.calNoRecord;
+
+  @override
+  String get calAttendees => _m('calAttendees', const {}) ?? this.base.calAttendees;
+
+  @override
+  String get calAddColleague => _m('calAddColleague', const {}) ?? this.base.calAddColleague;
+
+  @override
+  String get calAddTeam => _m('calAddTeam', const {}) ?? this.base.calAddTeam;
+
+  @override
+  String get calAddContact => _m('calAddContact', const {}) ?? this.base.calAddContact;
+
+  @override
+  String get calAddEmail => _m('calAddEmail', const {}) ?? this.base.calAddEmail;
+
+  @override
+  String get calEmail => _m('calEmail', const {}) ?? this.base.calEmail;
+
+  @override
+  String get calRequired => _m('calRequired', const {}) ?? this.base.calRequired;
+
+  @override
+  String get calOptional => _m('calOptional', const {}) ?? this.base.calOptional;
+
+  @override
+  String get calRemove => _m('calRemove', const {}) ?? this.base.calRemove;
+
+  @override
+  String calConflict(String names) =>
+      _m('calConflict', {'names': names}) ?? this.base.calConflict(names);
+
+  @override
+  String get calNoConflict => _m('calNoConflict', const {}) ?? this.base.calNoConflict;
+
+  @override
+  String get calErrTitle => _m('calErrTitle', const {}) ?? this.base.calErrTitle;
+
+  @override
+  String get calErrEnd => _m('calErrEnd', const {}) ?? this.base.calErrEnd;
+
+  @override
+  String get calErrUrl => _m('calErrUrl', const {}) ?? this.base.calErrUrl;
+
+  @override
+  String get calErrEmail => _m('calErrEmail', const {}) ?? this.base.calErrEmail;
+
+  @override
+  String get calErrCount => _m('calErrCount', const {}) ?? this.base.calErrCount;
+
+  @override
+  String get calErrWeekdays => _m('calErrWeekdays', const {}) ?? this.base.calErrWeekdays;
+
+  @override
+  String get calErrUntil => _m('calErrUntil', const {}) ?? this.base.calErrUntil;
+
+  @override
+  String calOrganizer(String name) =>
+      _m('calOrganizer', {'name': name}) ?? this.base.calOrganizer(name);
+
+  @override
+  String get calYourAnswer => _m('calYourAnswer', const {}) ?? this.base.calYourAnswer;
+
+  @override
+  String get calAccept => _m('calAccept', const {}) ?? this.base.calAccept;
+
+  @override
+  String get calTentative => _m('calTentative', const {}) ?? this.base.calTentative;
+
+  @override
+  String get calDecline => _m('calDecline', const {}) ?? this.base.calDecline;
+
+  @override
+  String get calRespNeedsAction => _m('calRespNeedsAction', const {}) ?? this.base.calRespNeedsAction;
+
+  @override
+  String get calRespAccepted => _m('calRespAccepted', const {}) ?? this.base.calRespAccepted;
+
+  @override
+  String get calRespDeclined => _m('calRespDeclined', const {}) ?? this.base.calRespDeclined;
+
+  @override
+  String get calRespTentative => _m('calRespTentative', const {}) ?? this.base.calRespTentative;
+
+  @override
+  String get calEdit => _m('calEdit', const {}) ?? this.base.calEdit;
+
+  @override
+  String get calCancelMeeting => _m('calCancelMeeting', const {}) ?? this.base.calCancelMeeting;
+
+  @override
+  String calCancelConfirm(String title) =>
+      _m('calCancelConfirm', {'title': title}) ?? this.base.calCancelConfirm(title);
+
+  @override
+  String get calKeep => _m('calKeep', const {}) ?? this.base.calKeep;
+
+  @override
+  String get calScopeTitle => _m('calScopeTitle', const {}) ?? this.base.calScopeTitle;
+
+  @override
+  String get calScopeChange => _m('calScopeChange', const {}) ?? this.base.calScopeChange;
+
+  @override
+  String get calScopeCancel => _m('calScopeCancel', const {}) ?? this.base.calScopeCancel;
+
+  @override
+  String get calScopeThis => _m('calScopeThis', const {}) ?? this.base.calScopeThis;
+
+  @override
+  String get calScopeFollowing => _m('calScopeFollowing', const {}) ?? this.base.calScopeFollowing;
+
+  @override
+  String get calScopeAll => _m('calScopeAll', const {}) ?? this.base.calScopeAll;
+
+  @override
+  String calOpenRecord(String label) =>
+      _m('calOpenRecord', {'label': label}) ?? this.base.calOpenRecord(label);
+
+  @override
+  String get calJoin => _m('calJoin', const {}) ?? this.base.calJoin;
+
+  @override
+  String get calSaved => _m('calSaved', const {}) ?? this.base.calSaved;
+
+  @override
+  String get calCancelled => _m('calCancelled', const {}) ?? this.base.calCancelled;
+
+  @override
+  String get calAnswered => _m('calAnswered', const {}) ?? this.base.calAnswered;
+
+  @override
+  String get calClose => _m('calClose', const {}) ?? this.base.calClose;
+
+  @override
+  String get calSave => _m('calSave', const {}) ?? this.base.calSave;
+
+  @override
+  String get calRepeating => _m('calRepeating', const {}) ?? this.base.calRepeating;
+
+  @override
+  String get calOrganizerShort => _m('calOrganizerShort', const {}) ?? this.base.calOrganizerShort;
+
+  @override
+  String get calPickDate => _m('calPickDate', const {}) ?? this.base.calPickDate;
+
+  @override
+  String get calPickTime => _m('calPickTime', const {}) ?? this.base.calPickTime;
+
+  @override
+  String chatterMeetingScheduled(String who, String title) =>
+      _m('chatterMeetingScheduled', {'who': who, 'title': title}) ?? this.base.chatterMeetingScheduled(who, title);
+
+  @override
+  String chatterMeetingRescheduled(String who, String title) =>
+      _m('chatterMeetingRescheduled', {'who': who, 'title': title}) ?? this.base.chatterMeetingRescheduled(who, title);
+
+  @override
+  String chatterMeetingCancelled(String who, String title) =>
+      _m('chatterMeetingCancelled', {'who': who, 'title': title}) ?? this.base.chatterMeetingCancelled(who, title);
+
+  @override
+  String get calErrInterval => _m('calErrInterval', const {}) ?? this.base.calErrInterval;
+
+  @override
+  String get calErrOccurrenceOnly => _m('calErrOccurrenceOnly', const {}) ?? this.base.calErrOccurrenceOnly;
+
+  @override
+  String calRepeatOnZone(String zone) =>
+      _m('calRepeatOnZone', {'zone': zone}) ?? this.base.calRepeatOnZone(zone);
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -16678,4 +17061,128 @@ const runtimeMessageKeys = <String>[
   'labelsSizeSheet',
   'locationBarcode',
   'tplDocLabels',
+  'calTitle',
+  'moduleCalendar',
+  'calToday',
+  'calDay',
+  'calWeek',
+  'calMonth',
+  'calPrevious',
+  'calNext',
+  'calNewMeeting',
+  'calPlanMeeting',
+  'calPeople',
+  'calMe',
+  'calOnlyMe',
+  'calPeopleCount',
+  'calColleagues',
+  'calTeams',
+  'calShow',
+  'calTruncated',
+  'calEmptyDay',
+  'calBusy',
+  'calKindMeeting',
+  'calKindFieldJob',
+  'calKindActivity',
+  'calKindAbsence',
+  'calLoadFailed',
+  'calRetry',
+  'calAllDay',
+  'calSettings',
+  'calSettingsTimeZone',
+  'calSettingsTimeZoneHint',
+  'calSettingsReminder',
+  'calReminderOff',
+  'calReminderMinutes',
+  'calSettingsMail',
+  'calSettingsActivities',
+  'calSettingsCompanyZone',
+  'calSettingsSaved',
+  'calMeetingNew',
+  'calMeetingEdit',
+  'calFieldTitle',
+  'calStartDate',
+  'calEndDate',
+  'calFrom',
+  'calUntilTime',
+  'calDate',
+  'calTimeZone',
+  'calRepeat',
+  'calRepeatNone',
+  'calRepeatDaily',
+  'calRepeatWeekly',
+  'calRepeatMonthly',
+  'calRepeatCustom',
+  'calRepeatEvery',
+  'calUnitDays',
+  'calUnitWeeks',
+  'calUnitMonths',
+  'calRepeatOn',
+  'calRepeatEnds',
+  'calEndsNever',
+  'calEndsOnDate',
+  'calEndsAfter',
+  'calCount',
+  'calLocation',
+  'calOnlineUrl',
+  'calDescription',
+  'calVisibility',
+  'calPublic',
+  'calPrivate',
+  'calAbout',
+  'calNoRecord',
+  'calAttendees',
+  'calAddColleague',
+  'calAddTeam',
+  'calAddContact',
+  'calAddEmail',
+  'calEmail',
+  'calRequired',
+  'calOptional',
+  'calRemove',
+  'calConflict',
+  'calNoConflict',
+  'calErrTitle',
+  'calErrEnd',
+  'calErrUrl',
+  'calErrEmail',
+  'calErrCount',
+  'calErrWeekdays',
+  'calErrUntil',
+  'calOrganizer',
+  'calYourAnswer',
+  'calAccept',
+  'calTentative',
+  'calDecline',
+  'calRespNeedsAction',
+  'calRespAccepted',
+  'calRespDeclined',
+  'calRespTentative',
+  'calEdit',
+  'calCancelMeeting',
+  'calCancelConfirm',
+  'calKeep',
+  'calScopeTitle',
+  'calScopeChange',
+  'calScopeCancel',
+  'calScopeThis',
+  'calScopeFollowing',
+  'calScopeAll',
+  'calOpenRecord',
+  'calJoin',
+  'calSaved',
+  'calCancelled',
+  'calAnswered',
+  'calClose',
+  'calSave',
+  'calRepeating',
+  'calOrganizerShort',
+  'calPickDate',
+  'calPickTime',
+  'chatterMeetingScheduled',
+  'chatterMeetingRescheduled',
+  'chatterMeetingCancelled',
+  'calErrInterval',
+  'calErrOccurrenceOnly',
+  'calRepeatOnZone',
 ];

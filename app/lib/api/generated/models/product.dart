@@ -51,7 +51,7 @@ class Product {
   
   final bool active;
 
-  /// The barcodes of the product, the main one first (ADR 0124).
+  /// The barcodes of the product, the main one first (ADR 0125).
   @JsonKey(includeIfNull: false)
   final List<ProductBarcode>? barcodes;
   final String code;

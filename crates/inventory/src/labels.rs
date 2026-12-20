@@ -1,4 +1,4 @@
-//! Labels to print and stick on locations, lots, serial units and products (ADR 0124): a PDF made
+//! Labels to print and stick on locations, lots, serial units and products (ADR 0125): a PDF made
 //! with the Typst template `labels`, in a label printer's size or on an A4 sheet.
 //!
 //! Each label carries a Code 128 symbol. A lot or serial unit of a product with a GTIN gets a

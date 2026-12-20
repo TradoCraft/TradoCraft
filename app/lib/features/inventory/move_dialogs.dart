@@ -151,7 +151,7 @@ class _MoveDialogState extends ConsumerState<MoveDialog> {
     }
   }
 
-  /// A scan while the dialog is open (ADR 0124): a location fills the location of the move, a
+  /// A scan while the dialog is open (ADR 0125): a location fills the location of the move, a
   /// product (or a lot, a serial unit, a GS1 code) the product, adds its quantity and fills in its
   /// lot or serial number. A code that is something else is refused with a message.
   Future<void> _onScan(ScanEvent event) async {
