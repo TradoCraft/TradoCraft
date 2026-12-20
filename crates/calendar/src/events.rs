@@ -933,7 +933,12 @@ pub(crate) async fn create_event(
     .bind(zone.name())
     .bind(&rrule)
     .bind(user.user_id)
-    .bind(input.visibility.unwrap_or(MeetingVisibility::Public).as_str())
+    .bind(
+        input
+            .visibility
+            .unwrap_or(MeetingVisibility::Public)
+            .as_str(),
+    )
     .bind(link.map(|(k, _)| k.as_str()))
     .bind(link.map(|(_, i)| i))
     .bind(input.client_id)

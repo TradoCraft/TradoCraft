@@ -1332,7 +1332,7 @@ mod tests {
     }
 }
 
-/// A scheduled job as the shared calendar shows it (ADR 0123).
+/// A scheduled job as the shared calendar shows it (ADR 0124).
 #[derive(Debug, Clone, FromRow)]
 pub struct AgendaJob {
     pub id: Uuid,

@@ -227,6 +227,7 @@ async fn load_custom<E: Importable>(
                 entity.as_str()
             ),
             limit: false,
+            names_file_column: false,
         })
         .collect();
     if !errors.is_empty() {
@@ -1066,6 +1067,7 @@ mod tests {
             column: None,
             message: String::new(),
             limit: false,
+            names_file_column: false,
         };
         let max = csv_io::MAX_REPORTED_ERRORS;
         // The reader's errors are all on lines after 10: row 10 is checked whatever they are.

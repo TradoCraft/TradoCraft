@@ -1,8 +1,8 @@
 //! Calendar (`/calendar`): a week of meetings, jobs, activities and absences for yourself,
-//! colleagues or teams, the meeting form, and answering invitations (ADR 0123).
+//! colleagues or teams, the meeting form, and answering invitations (ADR 0124).
 
-pub mod layout;
 mod form;
+pub mod layout;
 
 use chrono::{DateTime, Datelike, Days, NaiveDate, NaiveDateTime, TimeZone, Timelike, Utc};
 use leptos::prelude::*;
@@ -42,7 +42,9 @@ pub fn local_to_utc(n: NaiveDateTime) -> DateTime<Utc> {
 
 #[cfg(target_arch = "wasm32")]
 pub fn utc_to_local(dt: DateTime<Utc>) -> NaiveDateTime {
-    let d = js_sys::Date::new(&wasm_bindgen::JsValue::from_f64(dt.timestamp_millis() as f64));
+    let d = js_sys::Date::new(&wasm_bindgen::JsValue::from_f64(
+        dt.timestamp_millis() as f64
+    ));
     NaiveDate::from_ymd_opt(d.get_full_year() as i32, d.get_month() + 1, d.get_date())
         .and_then(|date| date.and_hms_opt(d.get_hours(), d.get_minutes(), 0))
         .unwrap_or_default()
@@ -672,7 +674,10 @@ fn MeetingDetail(
             return;
         };
         let scope = ev.rrule.as_ref().map(|_| scope_value());
-        let occurrence = ev.recurrence_id.or(Some(ev.starts_at)).filter(|_| scope.is_some());
+        let occurrence = ev
+            .recurrence_id
+            .or(Some(ev.starts_at))
+            .filter(|_| scope.is_some());
         busy.set(true);
         spawn_api(
             ctx,
@@ -805,8 +810,10 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
     let mail = RwSignal::new(true);
     let activities = RwSignal::new(true);
     let is_admin = move || {
-        ctx.session
-            .with(|s| s.as_ref().is_some_and(|x| x.me.has_permission("users.admin")))
+        ctx.session.with(|s| {
+            s.as_ref()
+                .is_some_and(|x| x.me.has_permission("users.admin"))
+        })
     };
 
     spawn_api(
@@ -819,7 +826,9 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
                 set_alive(original_company, s.company_time_zone);
                 set_alive(
                     reminder,
-                    s.reminder_minutes.map(|m| m.to_string()).unwrap_or_default(),
+                    s.reminder_minutes
+                        .map(|m| m.to_string())
+                        .unwrap_or_default(),
                 );
                 set_alive(mail, s.email_notifications);
                 set_alive(activities, s.activity_reminders);
@@ -839,8 +848,9 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
             activity_reminders: activities.get_untracked(),
         };
         let new_company = company_zone.get_untracked().trim().to_string();
-        let change_company =
-            is_admin() && !new_company.is_empty() && new_company != original_company.get_untracked();
+        let change_company = is_admin()
+            && !new_company.is_empty()
+            && new_company != original_company.get_untracked();
         spawn_api(
             ctx,
             move |client| async move {

@@ -13732,7 +13732,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String impBlankValueHelp(String column, String value) {
-    return 'Changes the values of $column: “$value” is read as an empty cell. On an existing record this clears the field.';
+    return 'Changes the values of $column: “$value” is read as an empty cell. On an existing record the field is cleared, or keeps its value if it cannot be empty.';
   }
 
   @override

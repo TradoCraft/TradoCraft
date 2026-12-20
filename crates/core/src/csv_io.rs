@@ -126,6 +126,11 @@ pub struct RowError {
     #[serde(skip)]
     #[schema(ignore)]
     pub limit: bool,
+    /// `column` is the file's own column (a transform or a lookup refused the cell) rather than
+    /// the field it feeds. Not part of the API.
+    #[serde(skip)]
+    #[schema(ignore)]
+    pub names_file_column: bool,
 }
 
 /// Outcome of an import (or of its dry run). `errors` is empty on success; with errors nothing was
@@ -282,6 +287,7 @@ pub(crate) fn format_error(row: usize, message: impl Into<String>) -> RowError {
         column: None,
         message: message.into(),
         limit: false,
+        names_file_column: false,
     }
 }
 
@@ -289,6 +295,7 @@ pub(crate) fn format_error(row: usize, message: impl Into<String>) -> RowError {
 pub(crate) fn limit_error(row: usize, message: impl Into<String>) -> RowError {
     RowError {
         limit: true,
+        names_file_column: false,
         ..format_error(row, message)
     }
 }

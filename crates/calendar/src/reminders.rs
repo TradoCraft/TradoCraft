@@ -1,4 +1,4 @@
-//! The reminder pass of the background worker (ADR 0123).
+//! The reminder pass of the background worker (ADR 0124).
 //!
 //! * Meeting reminders: one mail per person and occurrence, `reminder_minutes` before it starts
 //!   (15 unless the person chose otherwise or switched it off in their calendar settings). A

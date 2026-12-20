@@ -13814,7 +13814,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String impBlankValueHelp(String column, String value) {
-    return 'Cambia los valores de $column: «$value» se lee como una celda vacía. En un registro existente, el campo se vacía.';
+    return 'Cambia los valores de $column: «$value» se lee como una celda vacía. En un registro existente, el campo se vacía o conserva su valor si no puede estar vacío.';
   }
 
   @override

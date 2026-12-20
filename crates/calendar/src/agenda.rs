@@ -19,7 +19,9 @@ use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::link::MeetingRecordKind;
-use crate::model::{event_columns, exceptions_of, EventRow, ExceptionRow, AttendeeResponse, MeetingVisibility};
+use crate::model::{
+    event_columns, exceptions_of, AttendeeResponse, EventRow, ExceptionRow, MeetingVisibility,
+};
 use crate::people::{self, Person};
 use crate::recur::{self, Exception, Occurrence};
 use crate::tz;
@@ -278,7 +280,8 @@ pub(crate) async fn meeting_occurrences(
             out.push(MeetingOcc {
                 row: r.event.clone(),
                 user_id: r.agenda_user,
-                response: AttendeeResponse::parse(&r.my_response).unwrap_or(AttendeeResponse::NeedsAction),
+                response: AttendeeResponse::parse(&r.my_response)
+                    .unwrap_or(AttendeeResponse::NeedsAction),
                 involved: r.involved,
                 occ: o.clone(),
                 exc: o.exception.and_then(|i| own.get(i)).cloned(),

@@ -90,7 +90,11 @@ fn looks_like_email(text: &str) -> bool {
 pub fn split_emails(raw: &str) -> (Vec<String>, Vec<String>) {
     let mut good: Vec<String> = Vec::new();
     let mut bad = Vec::new();
-    for word in raw.split([',', ';', '\n', ' ']).map(str::trim).filter(|w| !w.is_empty()) {
+    for word in raw
+        .split([',', ';', '\n', ' '])
+        .map(str::trim)
+        .filter(|w| !w.is_empty())
+    {
         if looks_like_email(word) {
             if !good.iter().any(|g| g.eq_ignore_ascii_case(word)) {
                 good.push(word.to_string());
@@ -116,11 +120,15 @@ pub fn MeetingForm(
     let occurrence = existing
         .as_ref()
         .and_then(|e| e.recurrence_id.or(Some(e.starts_at)));
-    let me = ctx.session.with_untracked(|s| s.as_ref().map(|x| x.me.user_id));
+    let me = ctx
+        .session
+        .with_untracked(|s| s.as_ref().map(|x| x.me.user_id));
 
     let (start0, end0, all_day0) = match &existing {
         Some(e) if e.all_day => {
-            let s = e.start_date.unwrap_or_else(|| utc_to_local(e.starts_at).date());
+            let s = e
+                .start_date
+                .unwrap_or_else(|| utc_to_local(e.starts_at).date());
             let en = e.end_date.unwrap_or(s);
             (
                 s.and_hms_opt(9, 0, 0).unwrap_or_default(),
@@ -130,11 +138,9 @@ pub fn MeetingForm(
         }
         Some(e) => (utc_to_local(e.starts_at), utc_to_local(e.ends_at), false),
         None => {
-            let s = seed.start.unwrap_or_else(|| {
-                today_date()
-                    .and_hms_opt(9, 0, 0)
-                    .unwrap_or_default()
-            });
+            let s = seed
+                .start
+                .unwrap_or_else(|| today_date().and_hms_opt(9, 0, 0).unwrap_or_default());
             (s, s + chrono::Duration::hours(1), false)
         }
     };
@@ -143,17 +149,41 @@ pub fn MeetingForm(
         .and_then(|e| e.rrule.as_deref())
         .map(parse_rrule);
 
-    let title = RwSignal::new(existing.as_ref().map(|e| e.title.clone()).unwrap_or_default());
+    let title = RwSignal::new(
+        existing
+            .as_ref()
+            .map(|e| e.title.clone())
+            .unwrap_or_default(),
+    );
     let all_day = RwSignal::new(all_day0);
     let start = RwSignal::new(local_input(start0));
     let end = RwSignal::new(local_input(end0));
     let start_day = RwSignal::new(start0.date().to_string());
     let end_day = RwSignal::new(end0.date().to_string());
-    let zone = RwSignal::new(existing.as_ref().map(|e| e.time_zone.clone()).unwrap_or_default());
-    let location = RwSignal::new(existing.as_ref().map(|e| e.location.clone()).unwrap_or_default());
-    let url = RwSignal::new(existing.as_ref().map(|e| e.online_url.clone()).unwrap_or_default());
-    let description =
-        RwSignal::new(existing.as_ref().map(|e| e.description.clone()).unwrap_or_default());
+    let zone = RwSignal::new(
+        existing
+            .as_ref()
+            .map(|e| e.time_zone.clone())
+            .unwrap_or_default(),
+    );
+    let location = RwSignal::new(
+        existing
+            .as_ref()
+            .map(|e| e.location.clone())
+            .unwrap_or_default(),
+    );
+    let url = RwSignal::new(
+        existing
+            .as_ref()
+            .map(|e| e.online_url.clone())
+            .unwrap_or_default(),
+    );
+    let description = RwSignal::new(
+        existing
+            .as_ref()
+            .map(|e| e.description.clone())
+            .unwrap_or_default(),
+    );
     let private = RwSignal::new(
         existing
             .as_ref()
@@ -185,7 +215,13 @@ pub fn MeetingForm(
         }
         .to_string(),
     );
-    let count = RwSignal::new(rule0.as_ref().and_then(|r| r.count).unwrap_or(10).to_string());
+    let count = RwSignal::new(
+        rule0
+            .as_ref()
+            .and_then(|r| r.count)
+            .unwrap_or(10)
+            .to_string(),
+    );
     let until = RwSignal::new(
         rule0
             .as_ref()
@@ -291,7 +327,10 @@ pub fn MeetingForm(
                         from,
                         to,
                         users: Some(
-                            ids.iter().map(Uuid::to_string).collect::<Vec<_>>().join(","),
+                            ids.iter()
+                                .map(Uuid::to_string)
+                                .collect::<Vec<_>>()
+                                .join(","),
                         ),
                         teams: None,
                         exclude_event: exclude,
@@ -309,7 +348,11 @@ pub fn MeetingForm(
                     let text = if names.is_empty() {
                         tr("calendar.all_free", "Everybody is free at this time.")
                     } else {
-                        format!("{}: {}", tr("calendar.busy_then", "Busy at this time"), names.join(", "))
+                        format!(
+                            "{}: {}",
+                            tr("calendar.busy_then", "Busy at this time"),
+                            names.join(", ")
+                        )
                     };
                     set_alive(busy_note, Some(text));
                 }
@@ -337,12 +380,19 @@ pub fn MeetingForm(
         };
         let link = url.get_untracked().trim().to_string();
         if !link.is_empty() && !link.starts_with("http://") && !link.starts_with("https://") {
-            fb.fail(tr("calendar.err_url", "The link must start with http:// or https://."));
+            fb.fail(tr(
+                "calendar.err_url",
+                "The link must start with http:// or https://.",
+            ));
             return;
         }
         let (mails, bad) = split_emails(&emails.get_untracked());
         if !bad.is_empty() {
-            fb.fail(format!("{}: {}", tr("calendar.err_email", "Not a valid e-mail address"), bad.join(", ")));
+            fb.fail(format!(
+                "{}: {}",
+                tr("calendar.err_email", "Not a valid e-mail address"),
+                bad.join(", ")
+            ));
             return;
         }
         // The repeat rule.
@@ -367,7 +417,10 @@ pub fn MeetingForm(
                 "until" => match parse_day(&until.get_untracked()) {
                     Some(d) => {
                         if d.and_hms_opt(23, 59, 59).unwrap_or_default() < start0 {
-                            fb.fail(tr("calendar.err_until", "The last day must not be before the first meeting."));
+                            fb.fail(tr(
+                                "calendar.err_until",
+                                "The last day must not be before the first meeting.",
+                            ));
                             return;
                         }
                         // Through the whole of the chosen day, as a UTC instant.
@@ -375,13 +428,21 @@ pub fn MeetingForm(
                         RepeatEnd::Until(at.naive_utc() + chrono::Duration::seconds(59))
                     }
                     None => {
-                        fb.fail(tr("calendar.err_until", "The last day must not be before the first meeting."));
+                        fb.fail(tr(
+                            "calendar.err_until",
+                            "The last day must not be before the first meeting.",
+                        ));
                         return;
                     }
                 },
                 _ => RepeatEnd::Never,
             };
-            let n = interval.get_untracked().trim().parse::<u32>().unwrap_or(1).max(1);
+            let n = interval
+                .get_untracked()
+                .trim()
+                .parse::<u32>()
+                .unwrap_or(1)
+                .max(1);
             build_rrule(f, n, &days, end_rule)
         };
 
@@ -489,7 +550,11 @@ pub fn MeetingForm(
                     end_date: day_to.filter(|_| all),
                     time_zone: (series && !zone_text.is_empty() && zone_text != ev.time_zone)
                         .then_some(zone_text),
-                    rrule: if series && rule_changed { rule.clone() } else { None },
+                    rrule: if series && rule_changed {
+                        rule.clone()
+                    } else {
+                        None
+                    },
                     clear_rrule: series && rule_changed && rule.is_none(),
                     visibility: (series && visibility != ev.visibility).then_some(visibility),
                     attendees: (series && people_changed).then_some(attendees),
@@ -502,9 +567,7 @@ pub fn MeetingForm(
                 let id = ev.id;
                 spawn_api(
                     ctx,
-                    move |client| async move {
-                        client.update_calendar_event(id, &params, &patch).await
-                    },
+                    move |client| async move { client.update_calendar_event(id, &params, &patch).await },
                     move |res| {
                         set_alive(saving, false);
                         match res {

@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/api.dart';
 
-/// The calendar endpoints (ADR 0123) over the generated client (ADR 0078 pattern). Errors pass
+/// The calendar endpoints (ADR 0124) over the generated client (ADR 0078 pattern). Errors pass
 /// through unchanged.
 class CalendarRepository {
   const CalendarRepository(this._c);

@@ -305,7 +305,7 @@ pub const SOURCE: &[(&str, &str)] = &[
     ("imports.errors.leave_row", "Leave this row out"),
     ("imports.errors.leave_row_help", "Adds a condition under Skip rows: every row where {column} is “{value}” is left out."),
     ("imports.errors.blank_value", "Import without this value"),
-    ("imports.errors.blank_value_help", "Changes the values of {column}: “{value}” is read as an empty cell. On an existing record this clears the field."),
+    ("imports.errors.blank_value_help", "Changes the values of {column}: “{value}” is read as an empty cell. On an existing record the field is cleared, or keeps its value if it cannot be empty."),
     ("imports.new_field.undo", "Undo (delete this field)"),
     ("imports.new_field.bulk_select", "Create an additional field for"),
     ("imports.new_field.key", "Key"),

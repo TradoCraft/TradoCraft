@@ -1,4 +1,4 @@
-//! Calendar DTOs and endpoints (`/api/v1/calendar/...`, ADR 0123).
+//! Calendar DTOs and endpoints (`/api/v1/calendar/...`, ADR 0124).
 
 use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
@@ -559,6 +559,9 @@ mod tests {
             ..Default::default()
         })
         .unwrap();
-        assert_eq!(json, serde_json::json!({"title": "Kick-off", "all_day": false}));
+        assert_eq!(
+            json,
+            serde_json::json!({"title": "Kick-off", "all_day": false})
+        );
     }
 }

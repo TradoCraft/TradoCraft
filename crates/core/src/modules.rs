@@ -28,7 +28,7 @@ pub enum Module {
     Finance,
     /// To-do items: private checklists with sub-items and links to records (ADR 0061).
     Todo,
-    /// Shared calendar and meetings with attendees (ADR 0123).
+    /// Shared calendar and meetings with attendees (ADR 0124).
     Calendar,
 }
 

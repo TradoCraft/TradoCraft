@@ -1,4 +1,4 @@
-//! What the shared calendar and the reminder pass read from the activities (ADR 0123): the open
+//! What the shared calendar and the reminder pass read from the activities (ADR 0124): the open
 //! activities of some people, by due date. Only this module reads the activity table.
 
 use chrono::NaiveDate;

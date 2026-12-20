@@ -1,5 +1,6 @@
 pub mod admin;
 pub mod answers;
+pub mod calendar;
 pub mod configurator;
 pub mod customer_details;
 pub mod customers;
@@ -22,7 +23,6 @@ pub mod order_extras;
 pub mod orders;
 pub mod packages;
 pub mod placeholder;
-pub mod calendar;
 pub mod planning;
 pub mod portal;
 pub mod portal_extras;

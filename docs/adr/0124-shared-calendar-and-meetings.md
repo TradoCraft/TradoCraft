@@ -1,4 +1,4 @@
-# 0123 — Shared calendar and meetings
+# 0124 — Shared calendar and meetings
 
 **Status:** Accepted (API, reminders). The screens (Flutter and web) follow in a later change.
 Builds on [ADR 0086](0086-generic-chatter-and-activities.md) (activities and chatter),

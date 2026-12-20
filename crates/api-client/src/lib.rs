@@ -61,6 +61,13 @@ pub use auth::{
     Auth, Company, EnvKind, EnvironmentInfo, Me, MeModule, Membership, PublicProvider, Session,
     ShortcutBinding, UserPreferences,
 };
+pub use calendar::{
+    Agenda, AgendaItem, AgendaKind, AgendaParams, AgendaUser, Attendee, AttendeeInput,
+    AttendeeResponse, AttendeeRole, BusyBlock, CalendarDirectory, CalendarEvent, CalendarSettings,
+    CalendarSettingsInput, CompanyTimeZoneInput, DirectoryTeam, DirectoryUser, EventInput,
+    EventPatch, EventStatus, FreeBusy, FreeBusyParams, FreeBusyUser, MeetingRecordKind,
+    MeetingVisibility, RecurrenceScope, RespondInput, ScopeParams,
+};
 pub use chatter::{
     Activity, ActivityDoneInput, ActivityInput, ActivityKind, ActivityPatch, ChatterNoteEdit,
     ChatterNoteInput, Follower, FollowerInput, Followers, Inbox, InboxActivity, InboxRecord,
@@ -216,13 +223,6 @@ pub use suppliers::{
     SupplierClosureInput, SupplierInput, SupplierProduct, SupplierProductInput,
     UpdatePurchaseOrderInput, UpdateSupplierInput, UpdateSupplierRequest, VatCheck, VatCheckParams,
     VatDuplicate, VatStatus, ViesLookup, ViesState,
-};
-pub use calendar::{
-    Agenda, AgendaItem, AgendaKind, AgendaParams, AgendaUser, Attendee, AttendeeInput,
-    AttendeeResponse, AttendeeRole, BusyBlock, CalendarDirectory, CalendarEvent, CalendarSettings,
-    CalendarSettingsInput, CompanyTimeZoneInput, DirectoryTeam, DirectoryUser, EventInput,
-    EventPatch, EventStatus, FreeBusy, FreeBusyParams, FreeBusyUser, MeetingRecordKind,
-    MeetingVisibility, RecurrenceScope, RespondInput, ScopeParams,
 };
 pub use todo::{ListTodosParams, TodoCounts, TodoCreate, TodoItem, TodoPatch, TodoScope};
 pub use vat::{CountryVatRate, CountryVatRateInput};

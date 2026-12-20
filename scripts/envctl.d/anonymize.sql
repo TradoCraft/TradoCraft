@@ -124,7 +124,7 @@ UPDATE core.mail_outbox
    SET to_address = 'recipient-' || left(md5(id::text), 10) || '@example.test',
        attachment_name = NULL, attachment_type = NULL, attachment_storage_key = NULL;
 
--- Calendar (ADR 0123): meeting titles, descriptions, places and links are free text typed by staff,
+-- Calendar (ADR 0124): meeting titles, descriptions, places and links are free text typed by staff,
 -- and attendees can be outside people by e-mail address. Keep the shape (times, attendees, answers),
 -- drop what identifies people.
 UPDATE calendar.events

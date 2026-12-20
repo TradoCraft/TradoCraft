@@ -301,9 +301,9 @@ pub enum Permission {
     /// over to oneself (ADR 0061). Not a `.read` permission, so the read-only viewer role has none.
     TodoUse,
     /// See the shared calendar: colleagues' agendas (private meetings only as busy blocks), the
-    /// meetings one is invited to and free/busy (ADR 0123).
+    /// meetings one is invited to and free/busy (ADR 0124).
     CalendarRead,
-    /// Create, change and cancel meetings one organizes, and answer invitations (ADR 0123).
+    /// Create, change and cancel meetings one organizes, and answer invitations (ADR 0124).
     CalendarWrite,
     /// Use the data import screen: upload files, map their columns, run and read import jobs
     /// (ADR 0067). Running an import also needs the write permission of the entity.
@@ -529,7 +529,7 @@ pub fn role_grants(role: &str, p: Permission) -> bool {
             .iter()
             .any(|r| *r == role && !matches!(role, "viewer" | "integration" | "deployer"));
     }
-    // Everyone who works in the company has a calendar; the read-only viewer may look (ADR 0123).
+    // Everyone who works in the company has a calendar; the read-only viewer may look (ADR 0124).
     // The service accounts for machines have none.
     if matches!(p, CalendarRead | CalendarWrite) {
         return ROLES.iter().any(|r| {

@@ -150,4 +150,4 @@ The calendar is served under `/api/v1/calendar/...` and described in `api/openap
 `agenda`, `free-busy`, `settings`, `company-time-zone` and `directory`. A repeat rule is the RRULE
 value of RFC 5545 without DTSTART, for example `FREQ=WEEKLY;BYDAY=MO,WE;COUNT=10`. Each meeting has an
 iCalendar `uid` and a `sequence` for the invitations and sync that follow. The design is in
-[ADR 0123](../adr/0123-shared-calendar-and-meetings.md).
+[ADR 0124](../adr/0124-shared-calendar-and-meetings.md).
