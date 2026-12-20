@@ -15,7 +15,8 @@ our own processes.
 > numbers, helpdesk, knowledge base and customer portal, field service with an offline technician
 > queue, reports, data import and an audit log. Clients: a Flutter app (Windows, Android, iOS, web) and a
 > Leptos web frontend at `/app/` that so far covers only some workflows (see the roadmap).
-> Statutory accounting stays in an external package ([ADR 0008](docs/adr/0008-accounting-stays-external.md)).
+> A double-entry accounting ledger is planned: exported to an external accounting package by default, or
+> kept as the statutory book of record per company ([ADR 0123](docs/adr/0123-accounting-ledger.md)).
 > Staff MFA uses the identity provider and supports
 > [per-role enforcement](docs/runbooks/identity-provider-setup.md#staff-multi-factor-authentication).
 > First-release work includes several security findings, a signed Android build and real-world testing of some features
