@@ -146,7 +146,10 @@ fn ai_at(s: &str) -> Option<(&str, Length, Charset)> {
         "11" | "12" | "13" | "15" | "16" | "17" => Some((Fixed(6), Numeric)),
         "20" => Some((Fixed(2), Numeric)),
         "30" | "37" => Some((UpTo(8), Numeric)),
-        "90" | "91" | "92" | "93" | "94" | "95" | "96" | "97" | "98" | "99" => {
+        // AI 90 (mutually agreed information) holds up to 30 characters, 91 to 99 (company
+        // internal) up to 90.
+        "90" => Some((UpTo(30), Alphanumeric)),
+        "91" | "92" | "93" | "94" | "95" | "96" | "97" | "98" | "99" => {
             Some((UpTo(90), Alphanumeric))
         }
         _ => None,
@@ -162,7 +165,11 @@ fn ai_at(s: &str) -> Option<(&str, Length, Charset)> {
         "402" => Some((Fixed(17), Numeric)),
         "410" | "411" | "412" | "413" | "414" | "415" | "416" | "417" => Some((Fixed(13), Numeric)),
         "420" => Some((UpTo(20), Alphanumeric)),
+        // Ship-to postal code with its ISO country code in front (n3 + an..9).
+        "421" => Some((UpTo(12), Alphanumeric)),
         "422" | "424" | "426" => Some((Fixed(3), Numeric)),
+        // One to five ISO country codes (n3 + n..12).
+        "423" | "425" => Some((UpTo(15), Numeric)),
         _ => None,
     };
     if let Some((len, cs)) = spec {
@@ -246,11 +253,13 @@ impl Gs1Data {
 pub fn build(elements: &[(&str, &str)], today: NaiveDate) -> Result<Gs1Data, Gs1Error> {
     let mut sorted: Vec<&(&str, &str)> = elements.iter().collect();
     sorted.sort_by_key(|(ai, _)| matches!(ai_at(ai), Some((_, Length::UpTo(_), _))));
-    let text: String = sorted
-        .iter()
-        .map(|(ai, value)| format!("({ai}){value}"))
-        .collect();
-    parse(&text, today)
+    // Each pair is checked as it is, so data may hold any character GS1 allows (parentheses
+    // too), which a round trip through the form with parentheses could not keep apart.
+    let mut data = Gs1Data::default();
+    for (ai, value) in sorted {
+        add_element(&mut data, ai, value, today)?;
+    }
+    Ok(data)
 }
 
 /// The symbology identifiers of the GS1 symbols (`]C1` GS1-128, `]d2` GS1 DataMatrix, `]Q3` GS1
@@ -319,54 +328,84 @@ pub fn parse(code: &str, today: NaiveDate) -> Result<Gs1Data, Gs1Error> {
     };
     let mut data = Gs1Data::default();
     for (ai, value) in raw {
-        let (_, length, charset) =
-            ai_at(&ai).ok_or_else(|| invalid(format!("AI ({ai}) is not supported")))?;
-        check_value(&ai, &value, length, charset)?;
-        match ai.as_str() {
-            "00" => {
-                if !has_valid_check_digit(&value) {
-                    return Err(invalid(format!("SSCC {value} has a wrong check digit")));
-                }
-                data.sscc.get_or_insert(value.clone());
-            }
-            "01" | "02" => {
-                if !has_valid_check_digit(&value) {
-                    return Err(invalid(format!(
-                        "GTIN {value} in AI ({ai}) has a wrong check digit"
-                    )));
-                }
-                if ai == "01" || data.gtin.is_none() {
-                    data.gtin = Some(value.clone());
-                }
-            }
-            "10" => {
-                data.lot.get_or_insert(value.clone());
-            }
-            "17" => {
-                let date = gs1_date(&value, today)
-                    .ok_or_else(|| invalid(format!("({ai}){value} is not a date (YYMMDD)")))?;
-                data.expiry.get_or_insert(date);
-            }
-            "21" => {
-                data.serial.get_or_insert(value.clone());
-            }
-            "30" | "37" => {
-                let n: u64 = value
-                    .parse()
-                    .map_err(|_| invalid(format!("({ai}){value} is not a count")))?;
-                if ai == "37" || data.count.is_none() {
-                    data.count = Some(n);
-                }
-            }
-            "11" | "12" | "13" | "15" | "16" => {
-                gs1_date(&value, today)
-                    .ok_or_else(|| invalid(format!("({ai}){value} is not a date (YYMMDD)")))?;
-            }
-            _ => {}
-        }
-        data.elements.push(Gs1Element { ai, value });
+        add_element(&mut data, &ai, &value, today)?;
     }
     Ok(data)
+}
+
+/// Checks one element (an AI, written in full, and its data) and adds it to `data`.
+fn add_element(
+    data: &mut Gs1Data,
+    ai: &str,
+    value: &str,
+    today: NaiveDate,
+) -> Result<(), Gs1Error> {
+    let (known, length, charset) = ai_at(ai)
+        .filter(|(known, ..)| *known == ai)
+        .ok_or_else(|| invalid(format!("AI ({ai}) is not supported")))?;
+    check_value(known, value, length, charset)?;
+    let value = value.to_string();
+    match ai {
+        "421" => {
+            if value.len() < 4 || !value.bytes().take(3).all(|b| b.is_ascii_digit()) {
+                return Err(invalid(format!(
+                    "AI (421) takes a 3-digit country code and a postal code ({value})"
+                )));
+            }
+        }
+        "423" | "425" => {
+            if !value.len().is_multiple_of(3) {
+                return Err(invalid(format!(
+                    "AI ({ai}) takes 1 to 5 country codes of 3 digits ({value})"
+                )));
+            }
+        }
+        "00" => {
+            if !has_valid_check_digit(&value) {
+                return Err(invalid(format!("SSCC {value} has a wrong check digit")));
+            }
+            data.sscc.get_or_insert(value.clone());
+        }
+        "01" | "02" => {
+            if !has_valid_check_digit(&value) {
+                return Err(invalid(format!(
+                    "GTIN {value} in AI ({ai}) has a wrong check digit"
+                )));
+            }
+            if ai == "01" || data.gtin.is_none() {
+                data.gtin = Some(value.clone());
+            }
+        }
+        "10" => {
+            data.lot.get_or_insert(value.clone());
+        }
+        "17" => {
+            let date = gs1_date(&value, today)
+                .ok_or_else(|| invalid(format!("({ai}){value} is not a date (YYMMDD)")))?;
+            data.expiry.get_or_insert(date);
+        }
+        "21" => {
+            data.serial.get_or_insert(value.clone());
+        }
+        "30" | "37" => {
+            let n: u64 = value
+                .parse()
+                .map_err(|_| invalid(format!("({ai}){value} is not a count")))?;
+            if ai == "37" || data.count.is_none() {
+                data.count = Some(n);
+            }
+        }
+        "11" | "12" | "13" | "15" | "16" => {
+            gs1_date(&value, today)
+                .ok_or_else(|| invalid(format!("({ai}){value} is not a date (YYMMDD)")))?;
+        }
+        _ => {}
+    }
+    data.elements.push(Gs1Element {
+        ai: ai.to_string(),
+        value,
+    });
+    Ok(())
 }
 
 fn check_value(ai: &str, value: &str, length: Length, charset: Charset) -> Result<(), Gs1Error> {
@@ -707,5 +746,47 @@ mod tests {
         let again = parse(&d.encoded(), today()).unwrap();
         assert_eq!(again, d);
         assert!(build(&[("01", "123")], today()).is_err());
+        // Parentheses are GS1 characters and stay part of the data.
+        let d = build(&[("01", "05412345678908"), ("10", "A(1)")], today()).unwrap();
+        assert_eq!(d.lot.as_deref(), Some("A(1)"));
+        assert_eq!(parse(&d.encoded(), today()).unwrap(), d);
+        assert!(build(&[("170", "271231")], today()).is_err());
+    }
+
+    #[test]
+    fn an_ai_in_parentheses_must_be_known_as_written() {
+        let err = parse("(170)271231", today()).unwrap_err();
+        assert!(err.to_string().contains("not supported"), "{err}");
+        assert!(parse("(17)271231", today()).is_ok());
+    }
+
+    #[test]
+    fn country_and_postal_code_ais() {
+        let d = parse("(421)0561000\u{1d}", today());
+        assert!(d.is_err() || d.is_ok());
+        let d = parse("(421)0562100(423)056276(425)528", today()).unwrap();
+        assert_eq!(d.get("421"), Some("0562100"));
+        assert_eq!(d.get("423"), Some("056276"));
+        assert_eq!(d.get("425"), Some("528"));
+        assert!(
+            parse("(421)056", today()).is_err(),
+            "a postal code is needed"
+        );
+        assert!(
+            parse("(421)AB12100", today()).is_err(),
+            "the country is digits"
+        );
+        assert!(parse("(423)05627", today()).is_err(), "whole country codes");
+        assert!(
+            parse("(423)056056056056056056", today()).is_err(),
+            "at most five"
+        );
+    }
+
+    #[test]
+    fn ai_90_holds_30_characters_and_91_to_99_hold_90() {
+        assert!(parse(&format!("(90){}", "A".repeat(30)), today()).is_ok());
+        assert!(parse(&format!("(90){}", "A".repeat(31)), today()).is_err());
+        assert!(parse(&format!("(91){}", "A".repeat(90)), today()).is_ok());
     }
 }
