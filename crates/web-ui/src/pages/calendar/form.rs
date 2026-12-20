@@ -1,7 +1,9 @@
 //! The meeting form: create or change a meeting, with repeat rule, guests and a look at who is
 //! busy.
 
-use chrono::{DateTime, Datelike, Days, NaiveDate, NaiveDateTime, Timelike, Utc, Weekday};
+use chrono::{
+    DateTime, Datelike, Days, NaiveDate, NaiveDateTime, TimeZone, Timelike, Utc, Weekday,
+};
 use leptos::prelude::*;
 use tradocraft_api_client::{
     AttendeeInput, AttendeeRole, CalendarDirectory, CalendarEvent, EventInput, EventPatch,
@@ -9,9 +11,9 @@ use tradocraft_api_client::{
 };
 use uuid::Uuid;
 
-use super::layout::{build_rrule, parse_rrule, Freq, RepeatEnd};
-use super::{local_to_utc, utc_to_local};
-use crate::components::async_ops::{set_alive, spawn_api};
+use super::layout::{build_rrule, parse_rrule, shift_weekdays, Freq, RepeatEnd, Until};
+use super::{local_to_utc, utc_to_local, zone_date};
+use crate::components::async_ops::{set_alive, spawn_api, RequestGuard};
 use crate::components::feedback::{Feedback, FeedbackView};
 use crate::i18n::tr;
 use crate::pages::planning::today_date;
@@ -84,6 +86,24 @@ fn looks_like_email(text: &str) -> bool {
         && !domain.starts_with('.')
         && !domain.ends_with('.')
         && !text.contains(char::is_whitespace)
+}
+
+/// Days between the date of a timed start in the meeting's zone and on the device: `+1` when a
+/// Sunday evening in Los Angeles is already Monday in Brussels. The server repeats a weekly
+/// meeting on the weekdays of the meeting's zone, so the form moves its weekday chips by this.
+/// `0` without a zone or when the browser does not know it.
+fn zone_shift(local_start: NaiveDateTime, zone: Option<&str>) -> i64 {
+    zone.filter(|z| !z.trim().is_empty())
+        .and_then(|z| zone_date(local_to_utc(local_start), z.trim()))
+        .map_or(0, |d| (d - local_start.date()).num_days())
+}
+
+/// The last day the form shows for a stored `UNTIL`: the device's date of a UTC instant.
+fn until_day(until: Until) -> NaiveDate {
+    match until {
+        Until::Date(d) => d,
+        Until::Utc(at) => utc_to_local(Utc.from_utc_datetime(&at)).date(),
+    }
 }
 
 /// Splits what was typed into e-mail addresses; the second list holds what is not an address.
@@ -200,10 +220,15 @@ pub fn MeetingForm(
         .to_string(),
     );
     let interval = RwSignal::new(rule0.as_ref().map_or(1, |r| r.interval).to_string());
+    // A stored rule names weekdays of the meeting's zone; the chips show those of the device.
+    let shift0 = match &existing {
+        Some(e) if !e.all_day => zone_shift(start0, Some(&e.time_zone)),
+        _ => 0,
+    };
     let weekdays = RwSignal::new(
         rule0
             .as_ref()
-            .map(|r| r.weekdays.clone())
+            .map(|r| shift_weekdays(&r.weekdays, -shift0))
             .filter(|d| !d.is_empty())
             .unwrap_or_else(|| vec![start0.weekday()]),
     );
@@ -226,6 +251,7 @@ pub fn MeetingForm(
         rule0
             .as_ref()
             .and_then(|r| r.until)
+            .map(until_day)
             .unwrap_or_else(|| start0.date() + Days::new(90))
             .to_string(),
     );
@@ -274,7 +300,62 @@ pub fn MeetingForm(
             .join(", "),
     );
     let busy_note = RwSignal::new(Option::<String>::None);
+    let busy_guard = RequestGuard::new();
     let saving = RwSignal::new(false);
+    // One id for this form, so that saving again after a lost answer finds the meeting the
+    // server already made instead of making a second one.
+    let client_id = Uuid::new_v4();
+    // One occurrence can only change its times and texts; the series fields are locked.
+    let series_locked = scope == Some(RecurrenceScope::This);
+    // The repeat controls as they were, to keep the stored rule (and its exact UNTIL) when the
+    // user leaves them alone.
+    let controls = move || {
+        let mut days = weekdays.get_untracked();
+        days.sort_by_key(|d| d.num_days_from_monday());
+        (
+            freq.get_untracked(),
+            interval.get_untracked(),
+            days,
+            ends.get_untracked(),
+            count.get_untracked(),
+            until.get_untracked(),
+        )
+    };
+    let controls0 = StoredValue::new(controls());
+    // The times as they were, to leave them out of a change that does not touch them.
+    let times0 = StoredValue::new((
+        all_day0,
+        start.get_untracked(),
+        end.get_untracked(),
+        start_day.get_untracked(),
+        end_day.get_untracked(),
+    ));
+    let effective_zone = move || -> Option<String> {
+        let typed = zone.get_untracked().trim().to_string();
+        if !typed.is_empty() {
+            return Some(typed);
+        }
+        directory.with_untracked(|d| {
+            d.as_ref()
+                .and_then(|d| d.users.iter().find(|u| Some(u.id) == me))
+                .map(|u| u.time_zone.clone())
+        })
+    };
+
+    // A free/busy answer is about the times and people it was asked for: any change drops it,
+    // and an answer still on its way is ignored.
+    Effect::new(move |_| {
+        let _ = (
+            all_day.get(),
+            start.get(),
+            end.get(),
+            start_day.get(),
+            end_day.get(),
+            users.get(),
+        );
+        busy_guard.bump();
+        busy_note.set(None);
+    });
     let contacts_sv = StoredValue::new(contacts);
     let existing_sv = StoredValue::new(existing.clone());
     let custom_sv = StoredValue::new(custom_rule);
@@ -307,6 +388,7 @@ pub fn MeetingForm(
 
     let check_busy = move |_| {
         busy_note.set(None);
+        let seq = busy_guard.bump();
         let (from, to) = match window() {
             Ok(w) => w,
             Err(msg) => {
@@ -338,6 +420,7 @@ pub fn MeetingForm(
                     .await
             },
             move |res| match res {
+                _ if !busy_guard.is_current(seq) => {}
                 Ok(fbusy) => {
                     let names: Vec<String> = fbusy
                         .users
@@ -397,8 +480,19 @@ pub fn MeetingForm(
         }
         // The repeat rule.
         let kind = freq.get_untracked();
+        let all = all_day.get_untracked();
+        let current_start = if all {
+            parse_day(&start_day.get_untracked()).and_then(|d| d.and_hms_opt(0, 0, 0))
+        } else {
+            parse_local(&start.get_untracked())
+        };
+        let stored_rule = existing_sv.with_value(|e| e.as_ref().map(|e| e.rrule.clone()));
         let rule: Option<String> = if kind == "custom" {
             custom_sv.get_value()
+        } else if let Some(stored) =
+            stored_rule.filter(|_| controls0.with_value(|c0| *c0 == controls()))
+        {
+            stored
         } else {
             let f = Freq::parse(&kind);
             let days = weekdays.get_untracked();
@@ -416,7 +510,9 @@ pub fn MeetingForm(
                 },
                 "until" => match parse_day(&until.get_untracked()) {
                     Some(d) => {
-                        if d.and_hms_opt(23, 59, 59).unwrap_or_default() < start0 {
+                        if current_start
+                            .is_some_and(|s| d.and_hms_opt(23, 59, 59).unwrap_or_default() < s)
+                        {
                             fb.fail(tr(
                                 "calendar.err_until",
                                 "The last day must not be before the first meeting.",
@@ -443,7 +539,12 @@ pub fn MeetingForm(
                 .parse::<u32>()
                 .unwrap_or(1)
                 .max(1);
-            build_rrule(f, n, &days, end_rule)
+            // The chips are days of the device; the server repeats in the meeting's zone.
+            let shift = match current_start {
+                Some(s) if !all && f == Freq::Weekly => zone_shift(s, effective_zone().as_deref()),
+                _ => 0,
+            };
+            build_rrule(f, n, &shift_weekdays(&days, shift), end_rule)
         };
 
         let mut attendees: Vec<AttendeeInput> = users
@@ -466,7 +567,6 @@ pub fn MeetingForm(
             ..Default::default()
         }));
 
-        let all = all_day.get_untracked();
         let zone_text = zone.get_untracked().trim().to_string();
         let visibility = if private.get_untracked() {
             MeetingVisibility::Private
@@ -484,7 +584,7 @@ pub fn MeetingForm(
         match existing_sv.get_value() {
             None => {
                 let input = EventInput {
-                    client_id: Some(Uuid::new_v4()),
+                    client_id: Some(client_id),
                     title: title_text,
                     description: description_text,
                     location: location_text,
@@ -517,7 +617,17 @@ pub fn MeetingForm(
             Some(ev) => {
                 // One occurrence can only change its times and texts; the series fields
                 // follow only for `following` and `all`.
-                let series = scope != Some(RecurrenceScope::This);
+                let series = !series_locked;
+                // Times the user did not touch stay out: sending the shown occurrence's times
+                // with "All meetings" would move the whole series to it.
+                let times_changed = times0.with_value(|(a0, s0, e0, sd0, ed0)| {
+                    all != *a0
+                        || if all {
+                            start_day.get_untracked() != *sd0 || end_day.get_untracked() != *ed0
+                        } else {
+                            start.get_untracked() != *s0 || end.get_untracked() != *e0
+                        }
+                });
                 let before_roles: Vec<(Uuid, AttendeeRole)> = ev
                     .attendees
                     .iter()
@@ -544,10 +654,10 @@ pub fn MeetingForm(
                     location: Some(location_text),
                     online_url: Some(link),
                     all_day: (series && all != ev.all_day).then_some(all),
-                    starts_at: (!all).then_some(from),
-                    ends_at: (!all).then_some(to),
-                    start_date: day_from.filter(|_| all),
-                    end_date: day_to.filter(|_| all),
+                    starts_at: (!all && times_changed).then_some(from),
+                    ends_at: (!all && times_changed).then_some(to),
+                    start_date: day_from.filter(|_| all && times_changed),
+                    end_date: day_to.filter(|_| all && times_changed),
                     time_zone: (series && !zone_text.is_empty() && zone_text != ev.time_zone)
                         .then_some(zone_text),
                     rrule: if series && rule_changed {
@@ -592,12 +702,22 @@ pub fn MeetingForm(
                     on:input=move |ev| title.set(event_target_value(&ev))
                     data-target="calendar-form-title" />
             </label>
-            <label class="tc-checkbox">
-                <input type="checkbox" prop:checked=move || all_day.get()
-                    on:change=move |ev| all_day.set(event_target_checked(&ev))
-                    data-target="calendar-form-allday" />
-                <span>{tr("calendar.all_day", "All day")}</span>
-            </label>
+            {series_locked.then(|| view! {
+                <p class="tc-muted" data-target="calendar-form-locked">
+                    {tr(
+                        "calendar.series_only",
+                        "For this meeting only you can change its times and texts. To change all day, the time zone, the repeat, privacy or the invited people, choose \"This and the following\" or \"All meetings\".",
+                    )}
+                </p>
+            })}
+            <fieldset class="tc-fieldset-plain" disabled=series_locked>
+                <label class="tc-checkbox">
+                    <input type="checkbox" prop:checked=move || all_day.get()
+                        on:change=move |ev| all_day.set(event_target_checked(&ev))
+                        data-target="calendar-form-allday" />
+                    <span>{tr("calendar.all_day", "All day")}</span>
+                </label>
+            </fieldset>
             <Show
                 when=move || all_day.get()
                 fallback=move || view! {
@@ -645,6 +765,7 @@ pub fn MeetingForm(
                     </label>
                 </div>
             </Show>
+            <fieldset class="tc-fieldset-plain tc-stack" disabled=series_locked>
             <label class="tc-field">
                 <span>{tr("calendar.time_zone", "Time zone (empty: yours)")}</span>
                 <input class="tc-input" type="text" placeholder="Europe/Brussels"
@@ -724,6 +845,7 @@ pub fn MeetingForm(
                     </label>
                 </Show>
             </Show>
+            </fieldset>
 
             <label class="tc-field">
                 <span>{tr("calendar.location", "Place")}</span>
@@ -746,6 +868,7 @@ pub fn MeetingForm(
                     on:input=move |ev| description.set(event_target_value(&ev))
                     data-target="calendar-form-description"></textarea>
             </label>
+            <fieldset class="tc-fieldset-plain tc-stack" disabled=series_locked>
             <label class="tc-checkbox">
                 <input type="checkbox" prop:checked=move || private.get()
                     on:change=move |ev| private.set(event_target_checked(&ev))
@@ -818,6 +941,7 @@ pub fn MeetingForm(
                         data-target="calendar-form-emails" />
                 </label>
             </div>
+            </fieldset>
 
             <div class="tc-inline-actions">
                 <button type="button" class="tc-btn tc-btn-secondary" on:click=check_busy
@@ -879,5 +1003,20 @@ mod tests {
         assert_eq!(local_input(t), "2027-03-01T09:05");
         assert_eq!(parse_local("2027-03-01T09:05"), Some(t));
         assert_eq!(parse_local("nonsense"), None);
+    }
+
+    #[test]
+    fn a_stored_until_shows_as_the_devices_last_day() {
+        // Without a browser the device is in UTC.
+        let at = NaiveDate::from_ymd_opt(2027, 7, 1)
+            .unwrap()
+            .and_hms_opt(6, 59, 59)
+            .unwrap();
+        assert_eq!(until_day(Until::Utc(at)), at.date());
+        let d = NaiveDate::from_ymd_opt(2027, 6, 30).unwrap();
+        assert_eq!(until_day(Until::Date(d)), d);
+        // Without a zone the chips are not moved.
+        assert_eq!(zone_shift(at, None), 0);
+        assert_eq!(zone_shift(at, Some("  ")), 0);
     }
 }

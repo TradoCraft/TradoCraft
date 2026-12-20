@@ -166,6 +166,13 @@ pub fn build_rrule(
     Some(parts.join(";"))
 }
 
+/// The `UNTIL` of a stored rule: a UTC instant (`...T085959Z`) or a floating date.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Until {
+    Utc(NaiveDateTime),
+    Date(NaiveDate),
+}
+
 /// What the form can show of a stored rule; a rule it cannot edit is kept as it is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ParsedRule {
@@ -173,7 +180,7 @@ pub struct ParsedRule {
     pub interval: u32,
     pub weekdays: Vec<Weekday>,
     pub count: Option<u32>,
-    pub until: Option<NaiveDate>,
+    pub until: Option<Until>,
     /// The rule, when the form cannot edit it.
     pub custom: Option<String>,
 }
@@ -213,14 +220,11 @@ pub fn parse_rrule(rule: &str) -> ParsedRule {
                 Ok(n) if n >= 1 => count = Some(n),
                 _ => return custom(rule),
             },
-            "UNTIL" => match value
-                .get(..8)
-                .and_then(|d| NaiveDate::parse_from_str(d, "%Y%m%d").ok())
-            {
-                Some(d) => until = Some(d),
+            "UNTIL" => match parse_until(value) {
+                Some(u) => until = Some(u),
                 None => return custom(rule),
             },
-            "BYDAY" if freq != Freq::Monthly => {
+            "BYDAY" => {
                 for d in value.split(',') {
                     match DAYS.iter().position(|x| x.eq_ignore_ascii_case(d)) {
                         Some(i) => weekdays.push(weekday_of(i)),
@@ -231,7 +235,12 @@ pub fn parse_rrule(rule: &str) -> ParsedRule {
             _ => return custom(rule),
         }
     }
-    if freq == Freq::None || (count.is_some() && until.is_some()) {
+    // Only a weekly rule has weekday chips in the form; any other rule with BYDAY would lose it
+    // when the form builds the rule again.
+    if freq == Freq::None
+        || (count.is_some() && until.is_some())
+        || (!weekdays.is_empty() && freq != Freq::Weekly)
+    {
         return custom(rule);
     }
     ParsedRule {
@@ -242,6 +251,33 @@ pub fn parse_rrule(rule: &str) -> ParsedRule {
         until,
         custom: None,
     }
+}
+
+fn parse_until(value: &str) -> Option<Until> {
+    if let Some(stamp) = value.strip_suffix('Z') {
+        NaiveDateTime::parse_from_str(stamp, "%Y%m%dT%H%M%S")
+            .ok()
+            .map(Until::Utc)
+    } else if value.len() == 8 {
+        NaiveDate::parse_from_str(value, "%Y%m%d")
+            .ok()
+            .map(Until::Date)
+    } else {
+        None
+    }
+}
+
+/// Weekday chips moved by `days` (the meeting zone's date of the start minus the device's), so
+/// that a day picked on the device's calendar names the same day in the meeting's zone, where
+/// the server repeats the meeting.
+pub fn shift_weekdays(weekdays: &[Weekday], days: i64) -> Vec<Weekday> {
+    weekdays
+        .iter()
+        .map(|d| {
+            let i = (i64::from(d.num_days_from_monday()) + days).rem_euclid(7);
+            weekday_of(i as usize)
+        })
+        .collect()
 }
 
 fn weekday_of(index: usize) -> Weekday {
@@ -346,14 +382,37 @@ mod tests {
         assert_eq!(p.count, Some(4));
         assert!(p.custom.is_none());
         let u = parse_rrule("FREQ=DAILY;UNTIL=20270630T215959Z");
-        assert_eq!(u.until, NaiveDate::from_ymd_opt(2027, 6, 30));
+        assert_eq!(
+            u.until,
+            NaiveDate::from_ymd_opt(2027, 6, 30)
+                .and_then(|d| d.and_hms_opt(21, 59, 59))
+                .map(Until::Utc)
+        );
+        let d = parse_rrule("FREQ=DAILY;UNTIL=20270630");
+        assert_eq!(
+            d.until,
+            NaiveDate::from_ymd_opt(2027, 6, 30).map(Until::Date)
+        );
         for foreign in [
             "FREQ=YEARLY",
             "FREQ=MONTHLY;BYDAY=2TU",
+            "FREQ=MONTHLY;BYDAY=MO",
+            "BYDAY=MO;FREQ=MONTHLY",
+            "FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR",
+            "FREQ=DAILY;UNTIL=2027063",
             "FREQ=DAILY;BYHOUR=3",
             "nonsense",
         ] {
             assert_eq!(parse_rrule(foreign).custom.as_deref(), Some(foreign));
         }
+    }
+
+    #[test]
+    fn weekday_chips_move_to_the_meeting_zone_and_back() {
+        let days = [Weekday::Sun, Weekday::Wed];
+        assert_eq!(shift_weekdays(&days, 1), vec![Weekday::Mon, Weekday::Thu]);
+        assert_eq!(shift_weekdays(&days, -1), vec![Weekday::Sat, Weekday::Tue]);
+        assert_eq!(shift_weekdays(&shift_weekdays(&days, 1), -1), days.to_vec());
+        assert_eq!(shift_weekdays(&days, 0), days.to_vec());
     }
 }

@@ -156,6 +156,11 @@ pub const SOURCE: &[(&str, &str)] = &[
     ("calendar.outside_emails", "E-mail addresses of outside people (separated by commas)"),
     ("calendar.check_busy", "Check who is free"),
     ("calendar.create", "Plan meeting"),
+    ("calendar.me", "Me"),
+    (
+        "calendar.series_only",
+        "For this meeting only you can change its times and texts. To change all day, the time zone, the repeat, privacy or the invited people, choose \"This and the following\" or \"All meetings\".",
+    ),
     ("home.title", "Overview"),
     (
         "home.subtitle",
