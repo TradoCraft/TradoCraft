@@ -38,6 +38,8 @@ const DAYS_BACK: i64 = 30;
 const DAYS_AHEAD: i64 = 365;
 /// The most meetings one feed lists.
 const MAX_EVENTS: i64 = 2000;
+/// At most this many pages of [`MAX_EVENTS`] meetings are read for one feed.
+const MAX_PAGES: usize = 5;
 
 /// A new random token and its hash.
 fn new_token() -> (String, Vec<u8>) {
@@ -259,42 +261,62 @@ async fn feed_text(
         now - Duration::days(DAYS_BACK),
         now + Duration::days(DAYS_AHEAD),
     );
-    let rows: Vec<EventRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "{EVENT_SELECT}
-         WHERE e.company_id = $1 AND e.status = 'confirmed'
-           AND (e.organizer_id = $2 OR EXISTS (
-                SELECT 1 FROM calendar.attendees a
-                WHERE a.event_id = e.id AND a.user_id = $2 AND a.response <> 'declined'))
-           AND (e.ends_at >= $3 OR e.rrule IS NOT NULL) AND e.starts_at < $4
-         ORDER BY e.starts_at, e.id
-         LIMIT {MAX_EVENTS}"
-    )))
-    .bind(person.company_id)
-    .bind(person.user_id)
-    .bind(from)
-    .bind(to)
-    .fetch_all(&mut *conn)
-    .await?;
-    let ids: Vec<Uuid> = rows.iter().map(|r| r.id).collect();
-    let excs = exceptions_of(conn, &ids).await?;
-    let mut events = Vec::with_capacity(rows.len());
-    for r in &rows {
-        let own: Vec<ExceptionRow> = excs
-            .iter()
-            .filter(|x| x.event_id == r.id)
-            .cloned()
-            .collect();
-        if r.rrule.is_some() {
-            let as_exc: Vec<recur::Exception> =
-                own.iter().map(ExceptionRow::as_exception).collect();
-            let found = recur::expand(&r.timing(), &as_exc, from, to)
-                .map(|x| !x.occurrences.is_empty())
-                .unwrap_or(false);
-            if !found {
-                continue;
+    // Read in pages and keep what has an occurrence in the window, so that many old series
+    // cannot push current meetings out of the limit.
+    let mut events = Vec::new();
+    let mut after: Option<(DateTime<Utc>, Uuid)> = None;
+    'pages: for _ in 0..MAX_PAGES {
+        let rows: Vec<EventRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+            "{EVENT_SELECT}
+             WHERE e.company_id = $1 AND e.status = 'confirmed'
+               AND (e.organizer_id = $2 OR EXISTS (
+                    SELECT 1 FROM calendar.attendees a
+                    WHERE a.event_id = e.id AND a.user_id = $2 AND a.response <> 'declined'))
+               AND (e.ends_at >= $3 OR e.rrule IS NOT NULL)
+               AND (e.starts_at < $4
+                    OR (e.rrule IS NOT NULL AND EXISTS (
+                        SELECT 1 FROM calendar.exceptions x
+                        WHERE x.event_id = e.id AND NOT x.cancelled AND x.starts_at < $4)))
+               AND ($5::timestamptz IS NULL OR (e.starts_at, e.id) > ($5, $6))
+             ORDER BY e.starts_at, e.id
+             LIMIT {MAX_EVENTS}"
+        )))
+        .bind(person.company_id)
+        .bind(person.user_id)
+        .bind(from)
+        .bind(to)
+        .bind(after.map(|a| a.0))
+        .bind(after.map(|a| a.1))
+        .fetch_all(&mut *conn)
+        .await?;
+        let full = rows.len() as i64 >= MAX_EVENTS;
+        after = rows.last().map(|r| (r.starts_at, r.id));
+        let ids: Vec<Uuid> = rows.iter().map(|r| r.id).collect();
+        let excs = exceptions_of(conn, &ids).await?;
+        for r in &rows {
+            let own: Vec<ExceptionRow> = excs
+                .iter()
+                .filter(|x| x.event_id == r.id)
+                .cloned()
+                .collect();
+            if r.rrule.is_some() {
+                let as_exc: Vec<recur::Exception> =
+                    own.iter().map(ExceptionRow::as_exception).collect();
+                let found = recur::expand(&r.timing(), &as_exc, from, to)
+                    .map(|x| !x.occurrences.is_empty())
+                    .unwrap_or(false);
+                if !found {
+                    continue;
+                }
+            }
+            events.push(ics_event(r, &own, None, Vec::new()));
+            if events.len() as i64 >= MAX_EVENTS {
+                break 'pages;
             }
         }
-        events.push(ics_event(r, &own, None, Vec::new()));
+        if !full {
+            break;
+        }
     }
     Ok(ical::calendar(
         None,

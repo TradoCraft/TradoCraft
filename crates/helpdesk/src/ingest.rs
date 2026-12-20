@@ -248,6 +248,14 @@ pub async fn ingest_from(
     let mut tx = db.begin().await?;
 
     if let (Some(ics), Some(handler)) = (mail.calendar_reply(), CALENDAR_REPLIES.get()) {
+        // An answer counts only from the attendee's own address; one whose sender the
+        // receiving server could not confirm is not taken (and makes no ticket either).
+        if mail.sender_failed_check {
+            tracing::warn!("calendar answer from an address that failed the mail checks ignored");
+            return Ok(Ingested::CalendarReply(CalendarReplyOutcome::Ignored(
+                "the sender's address failed the mail server's checks".into(),
+            )));
+        }
         let outcome = handler
             .apply(&mut tx, company_id, &mail.from_address, ics)
             .await?;

@@ -102,7 +102,7 @@ async fn attendees(
         .filter_map(|r| r.user_id)
         .filter(|u| *u != organizer)
         .collect();
-    let colleagues = people::load(conn, company_id, &colleague_ids).await?;
+    let colleagues = people::load_for_mail(conn, company_id, &colleague_ids).await?;
     let mut out = Vec::new();
     for r in rows {
         if r.user_id == Some(organizer) {

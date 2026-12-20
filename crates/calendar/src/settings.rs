@@ -125,6 +125,12 @@ pub(crate) async fn put_settings(
         None => None,
     };
     let mut tx = state.db.begin().await?;
+    // The meeting mails read the settings under a shared lock of the person's row (see
+    // `people::load_for_mail`): wait for one being written, and hold off the next.
+    sqlx::query("SELECT 1 FROM core.users WHERE id = $1 FOR NO KEY UPDATE")
+        .bind(user.user_id)
+        .execute(&mut *tx)
+        .await?;
     time_zone::set_user_zone(&mut tx, user.user_id, zone.as_deref()).await?;
     sqlx::query(
         "INSERT INTO calendar.user_settings

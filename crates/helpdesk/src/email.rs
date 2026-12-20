@@ -19,6 +19,10 @@ pub struct InboundEmail {
     pub body: String,
     /// Files attached to the message (name as sent, may be empty).
     pub attachments: Vec<InboundAttachment>,
+    /// The receiving mail server says the From address failed its checks (the topmost
+    /// `Authentication-Results`: DMARC failed, or SPF failed without a passing DKIM signature).
+    /// A mail without that header counts as not failed: there is nothing to go on.
+    pub sender_failed_check: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -51,8 +55,9 @@ pub fn is_calendar_reply(text: &str) -> bool {
         .replace("\n ", "");
     unfolded.lines().any(|l| {
         let l = l.trim();
-        l.len() >= 7
-            && l[..7].eq_ignore_ascii_case("METHOD:")
+        // `get` and not slicing: the line may start with multi-byte characters.
+        l.get(..7)
+            .is_some_and(|m| m.eq_ignore_ascii_case("METHOD:"))
             && l[7..].trim().eq_ignore_ascii_case("REPLY")
     })
 }
@@ -178,6 +183,12 @@ pub fn parse(raw: &[u8]) -> Option<InboundEmail> {
         to: addresses(m.to()),
         cc: addresses(m.cc()),
         subject: m.subject().unwrap_or_default().trim().to_string(),
+        sender_failed_check: m
+            .headers()
+            .iter()
+            .find(|h| h.raw_name().eq_ignore_ascii_case("Authentication-Results"))
+            .and_then(|h| std::str::from_utf8(h.raw_value()).ok())
+            .is_some_and(authentication_failed),
         auto_submitted: m.headers().iter().any(|header| {
             std::str::from_utf8(header.raw_value())
                 .is_ok_and(|value| suppress_automatic_reply(header.raw_name(), value))
@@ -203,7 +214,12 @@ pub fn parse(raw: &[u8]) -> Option<InboundEmail> {
                     continue;
                 }
                 let data = part.decoded().into_owned();
-                if !files.iter().any(|f| f.data == data) {
+                // Only a calendar copy counts as the same part: the same bytes sent as an
+                // attachment of another type would not be read as an answer.
+                if !files
+                    .iter()
+                    .any(|f| f.content_type == "text/calendar" && f.data == data)
+                {
                     files.push(InboundAttachment {
                         filename: part.attachment_name().unwrap_or_default().to_string(),
                         content_type: "text/calendar".into(),
@@ -214,6 +230,17 @@ pub fn parse(raw: &[u8]) -> Option<InboundEmail> {
             files
         },
     })
+}
+
+/// Whether an `Authentication-Results` value says the sender's address failed: DMARC failed, or
+/// SPF failed and no DKIM signature passed.
+fn authentication_failed(value: &str) -> bool {
+    let v = value.to_ascii_lowercase();
+    let has = |result: &str| {
+        v.split(|c: char| c == ';' || c.is_whitespace())
+            .any(|w| w == result)
+    };
+    has("dmarc=fail") || (has("spf=fail") && !has("dkim=pass"))
 }
 
 /// Very small HTML-to-text conversion for HTML-only mails: drops tags, keeps line breaks.
@@ -351,6 +378,47 @@ QkVHSU46VkNBTEVOREFSDQpNRVRIT0Q6UkVQTFkNClZFUlNJT046Mi4wDQpCRUdJTjpWRVZFTlQNClVJ
         ));
         assert!(is_calendar_reply(
             "BEGIN:VCALENDAR\r\nMETH\r\n OD:REPLY\r\nEND:VCALENDAR"
+        ));
+        // Lines starting with multi-byte characters are no reason to stop.
+        assert!(!is_calendar_reply(
+            "BEGIN:VCALENDAR\r\néééé\r\nEND:VCALENDAR"
+        ));
+        assert!(is_calendar_reply("éééé\r\nMETHOD:REPLY"));
+    }
+
+    #[test]
+    fn a_calendar_part_is_kept_when_the_same_bytes_come_as_another_attachment() {
+        let ics = "BEGIN:VCALENDAR\r\nMETHOD:REPLY\r\nBEGIN:VEVENT\r\nUID:y@tradocraft\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+        let raw = format!(
+            "From: a@b.example\r\nTo: s@x.example\r\nSubject: x\r\nMIME-Version: 1.0\r\n\
+Content-Type: multipart/mixed; boundary=\"m\"\r\n\r\n--m\r\n\
+Content-Type: application/octet-stream\r\n\
+Content-Disposition: attachment\r\n\r\n{ics}--m\r\n\
+Content-Type: text/calendar; method=REPLY\r\n\r\n{ics}--m--\r\n"
+        );
+        let e = parse(raw.as_bytes()).unwrap();
+        assert!(e.calendar_reply().is_some(), "{:?}", e.attachments);
+    }
+
+    #[test]
+    fn the_receiving_servers_verdict_on_the_sender_is_read() {
+        let mail = |headers: &str| {
+            parse(format!("{headers}From: a@b.example\r\nSubject: x\r\n\r\nHi\r\n").as_bytes())
+                .unwrap()
+                .sender_failed_check
+        };
+        assert!(!mail(""));
+        assert!(!mail(
+            "Authentication-Results: mx; spf=pass; dkim=pass; dmarc=pass\r\n"
+        ));
+        assert!(mail(
+            "Authentication-Results: mx; spf=pass; dkim=fail; dmarc=fail\r\n"
+        ));
+        assert!(mail("Authentication-Results: mx; spf=fail; dkim=none\r\n"));
+        assert!(!mail("Authentication-Results: mx; spf=fail; dkim=pass\r\n"));
+        // Only the topmost one, added by the receiving server, counts.
+        assert!(!mail(
+            "Authentication-Results: mx; dmarc=pass\r\nAuthentication-Results: forged; dmarc=fail\r\n"
         ));
     }
 }

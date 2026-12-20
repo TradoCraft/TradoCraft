@@ -63,6 +63,27 @@ pub(crate) const SELECT: &str = "SELECT u.id AS user_id, uc.company_id, u.displa
     JOIN core.companies c ON c.id = uc.company_id
     LEFT JOIN calendar.user_settings s ON s.user_id = u.id AND s.company_id = uc.company_id";
 
+/// [`load`] for mailing about a meeting: the people's rows stay locked (shared) until the
+/// transaction ends. The plain notice ([`crate::notify`]) and the invitation with the file
+/// ([`crate::invites`]) both read the `invite_mails` setting; a change of settings, which locks
+/// the person's row first, lands before both reads or after both, so nobody gets both mails or
+/// neither.
+pub(crate) async fn load_for_mail(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    ids: &[Uuid],
+) -> AppResult<Vec<Person>> {
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "{SELECT} WHERE uc.company_id = $1 AND u.id = ANY($2) AND u.active AND NOT u.is_service
+         ORDER BY u.display_name, u.id
+         FOR SHARE OF u"
+    )))
+    .bind(company_id)
+    .bind(ids)
+    .fetch_all(&mut *conn)
+    .await?)
+}
+
 /// The active, non-service members of the company among `ids`.
 pub async fn load(
     conn: &mut PgConnection,

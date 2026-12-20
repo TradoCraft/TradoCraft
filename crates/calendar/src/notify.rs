@@ -268,7 +268,7 @@ pub async fn send(
         return Ok(0);
     }
     let mut sent = 0;
-    for p in people::load(conn, company_id, &others).await? {
+    for p in people::load_for_mail(conn, company_id, &others).await? {
         if !p.email_notifications || !p.as_user().can(Permission::CalendarRead) {
             continue;
         }

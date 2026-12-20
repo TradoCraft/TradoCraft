@@ -811,3 +811,153 @@ async fn the_feed_lists_ones_own_meetings_and_hides_those_of_others(db: PgPool) 
     assert!(!body.contains("ATTENDEE"));
     assert!(body.contains("X-WR-CALNAME:Sales User"));
 }
+
+/// [`reply_mail`] written at `stamp` (DTSTAMP), with extra headers.
+fn reply_mail_at(partstat: &str, uid: &str, stamp: &str, headers: &str) -> Vec<u8> {
+    let raw = String::from_utf8(reply_mail(JAN_MAIL, uid, partstat, 0, JAN_MAIL)).unwrap();
+    raw.replace("DTSTAMP:20270402T080000Z", &format!("DTSTAMP:{stamp}"))
+        .replacen("From: ", &format!("{headers}From: "), 1)
+        .into_bytes()
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn answers_count_in_the_order_they_were_written_and_from_checked_senders(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let ev = create(
+        &app,
+        ADMIN,
+        meeting(json!({"attendees": [{"contact_id": JAN}]})),
+    )
+    .await;
+    let uid = format!("{}@tradocraft", id(&ev));
+    let before = tickets(&db).await;
+    import(
+        &app,
+        reply_mail_at("DECLINED", &uid, "20261201T100000Z", ""),
+    )
+    .await;
+    assert_eq!(answer(&db, &id(&ev)).await.0, "declined");
+    // An answer written earlier arrives later: it does not undo the newer one.
+    import(
+        &app,
+        reply_mail_at("ACCEPTED", &uid, "20261201T090000Z", ""),
+    )
+    .await;
+    assert_eq!(answer(&db, &id(&ev)).await.0, "declined");
+    // The same mail imported again changes nothing either.
+    import(
+        &app,
+        reply_mail_at("DECLINED", &uid, "20261201T100000Z", ""),
+    )
+    .await;
+    assert_eq!(answer(&db, &id(&ev)).await.0, "declined");
+    // A newer answer from an address the receiving server could not confirm is not taken,
+    // and makes no ticket.
+    let r = import(
+        &app,
+        reply_mail_at(
+            "ACCEPTED",
+            &uid,
+            "20261202T100000Z",
+            "Authentication-Results: mx.example; spf=fail smtp.mailfrom=alpha.example; dkim=none; dmarc=fail\r\n",
+        ),
+    )
+    .await;
+    assert_eq!(r["calendar_reply"], true, "{r}");
+    assert_eq!(answer(&db, &id(&ev)).await.0, "declined");
+    assert_eq!(tickets(&db).await, before);
+    // Checked, it is.
+    import(
+        &app,
+        reply_mail_at(
+            "ACCEPTED",
+            &uid,
+            "20261202T100000Z",
+            "Authentication-Results: mx.example; spf=pass; dkim=pass; dmarc=pass\r\n",
+        ),
+    )
+    .await;
+    assert_eq!(answer(&db, &id(&ev)).await.0, "accepted");
+    // A reply without SEQUENCE answers the first version: stale once the time changed.
+    send(
+        &app,
+        ADMIN,
+        Method::PATCH,
+        &format!("/calendar/events/{}", id(&ev)),
+        Some(json!({"starts_at": "2027-04-06T09:00:00Z", "ends_at": "2027-04-06T10:00:00Z"})),
+    )
+    .await;
+    let no_sequence = String::from_utf8(reply_mail_at("ACCEPTED", &uid, "20261203T100000Z", ""))
+        .unwrap()
+        .replace("SEQUENCE:0\r\n", "");
+    import(&app, no_sequence.into_bytes()).await;
+    assert_eq!(answer(&db, &id(&ev)).await.0, "needs_action");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn someone_added_from_one_occurrence_on_is_invited_to_the_new_series(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let series = create(
+        &app,
+        ADMIN,
+        meeting(
+            json!({"rrule": "FREQ=WEEKLY;BYDAY=TU;COUNT=4", "attendees": [{"contact_id": JAN}]}),
+        ),
+    )
+    .await;
+    clear_outbox(&db).await;
+    let (s, v) = send(
+        &app,
+        ADMIN,
+        Method::PATCH,
+        &format!(
+            "/calendar/events/{}?scope=following&occurrence=2027-04-13T08:00:00Z",
+            id(&series)
+        ),
+        Some(json!({"attendees": [{"contact_id": JAN}, {"email": GUEST}]})),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let mails = outbox(&db).await;
+    let guest = to(&mails, GUEST);
+    assert_eq!(guest.len(), 1, "{mails:?}");
+    assert_eq!(guest[0].subject, "Uitnodiging: Review");
+    // Jan already had the series: the new one is a change for him.
+    assert!(to(&mails, JAN_MAIL)
+        .iter()
+        .all(|m| !m.subject.starts_with("Invitation")));
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_feed_finds_an_occurrence_moved_into_its_window(db: PgPool) {
+    let app = setup(db.clone()).await;
+    use chrono::{DurationRound, TimeDelta};
+    let far = (chrono::Utc::now() + chrono::Duration::days(400))
+        .duration_trunc(TimeDelta::hours(1))
+        .unwrap();
+    let series = create(
+        &app,
+        SALES,
+        json!({"title": "Far away", "starts_at": far.to_rfc3339(),
+               "ends_at": (far + chrono::Duration::hours(1)).to_rfc3339(),
+               "time_zone": "Europe/Brussels", "rrule": "FREQ=DAILY;COUNT=2"}),
+    )
+    .await;
+    let near = far - chrono::Duration::days(390);
+    let (s, v) = send(
+        &app,
+        SALES,
+        Method::PATCH,
+        &format!(
+            "/calendar/events/{}?scope=this&occurrence={}",
+            id(&series),
+            far.format("%Y-%m-%dT%H:%M:%SZ")
+        ),
+        Some(json!({"starts_at": near.to_rfc3339(), "ends_at": (near + chrono::Duration::hours(1)).to_rfc3339()})),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let path = new_feed(&app, SALES).await;
+    let (_, body, _) = fetch(&app, &path).await;
+    assert!(body.contains("SUMMARY:Far away"), "{body}");
+}

@@ -1565,6 +1565,10 @@ pub(crate) async fn patch_event(
             Ok(Json(ev))
         }
         RecurrenceScope::Following => {
+            // Who had the invitation before: the new series is a change for them and a first
+            // invitation for people added now.
+            let before =
+                invites::recipients(&mut tx, user.company_id, id, cur.organizer_id).await?;
             let o = occ.expect("following has an occurrence");
             let o_local = tz::to_local(zone, o);
             let local = match merged {
@@ -1733,7 +1737,26 @@ pub(crate) async fn patch_event(
             // Calendar programs end the old series (its rule now has an UNTIL) and take the new
             // one, which has a UID of its own.
             invites::send(&mut tx, &user, id, Send::Request { new: false }, None).await?;
-            invites::send(&mut tx, &user, new_id_, Send::Request { new: false }, None).await?;
+            let after =
+                invites::recipients(&mut tx, user.company_id, new_id_, cur.organizer_id).await?;
+            let new_people = invites::added(&before, &after);
+            let stayed = invites::removed(&after, &new_people);
+            invites::send(
+                &mut tx,
+                &user,
+                new_id_,
+                Send::Request { new: false },
+                Some(stayed),
+            )
+            .await?;
+            invites::send(
+                &mut tx,
+                &user,
+                new_id_,
+                Send::Request { new: true },
+                Some(new_people),
+            )
+            .await?;
             let ev = to_events(&mut tx, &user, vec![row]).await?.remove(0);
             tx.commit().await?;
             Ok(Json(ev))

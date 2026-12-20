@@ -102,6 +102,13 @@ fn is_utc(tz: Tz) -> bool {
         || tz.name() == "Universal"
 }
 
+/// Whether `t` is the second instant of a local time that happens twice in `tz`.
+fn in_repeated_hour(tz: Tz, t: DateTime<Utc>) -> bool {
+    tz.from_local_datetime(&to_local(tz, t))
+        .earliest()
+        .is_some_and(|first| first.with_timezone(&Utc) != t)
+}
+
 fn utc_stamp(t: DateTime<Utc>) -> String {
     t.format("%Y%m%dT%H%M%SZ").to_string()
 }
@@ -115,12 +122,16 @@ fn date_stamp(d: NaiveDate) -> String {
 }
 
 /// A date-time property (DTSTART, DTEND, EXDATE, RECURRENCE-ID) of an instant of `ev`.
-fn time_property(key: &str, ev: &IcsEvent, t: DateTime<Utc>) -> Property {
+///
+/// A local time that happens twice (the hour the clocks go back) means its first instant
+/// (RFC 5545 3.3.5); an instant in the repeated hour is therefore written in UTC when `exact`.
+/// The start and end of a series stay local, so that the series repeats in its zone.
+fn time_property(key: &str, ev: &IcsEvent, t: DateTime<Utc>, exact: bool) -> Property {
     if ev.all_day {
         let mut p = Property::new(key, date_stamp(to_local(ev.tz, t).date()));
         p.add_parameter("VALUE", "DATE");
         p
-    } else if is_utc(ev.tz) {
+    } else if is_utc(ev.tz) || (exact && in_repeated_hour(ev.tz, t)) {
         Property::new(key, utc_stamp(t))
     } else {
         let mut p = Property::new(key, local_stamp(to_local(ev.tz, t)));
@@ -253,11 +264,12 @@ fn master(ev: &IcsEvent, method: Option<Method>, stamp: DateTime<Utc>) -> Event 
         Some(o) => (o, o + (ev.ends_at - ev.starts_at)),
         None => (ev.starts_at, ev.ends_at),
     };
-    e.append_property(time_property("DTSTART", ev, start));
-    e.append_property(time_property("DTEND", ev, end));
+    let series = ev.rrule.is_some() && ev.recurrence_id.is_none();
+    e.append_property(time_property("DTSTART", ev, start, !series));
+    e.append_property(time_property("DTEND", ev, end, !series));
     match ev.recurrence_id {
         Some(o) => {
-            e.append_property(time_property("RECURRENCE-ID", ev, o));
+            e.append_property(time_property("RECURRENCE-ID", ev, o, true));
         }
         None => {
             if let Some(rule) = &ev.rrule {
@@ -266,7 +278,7 @@ fn master(ev: &IcsEvent, method: Option<Method>, stamp: DateTime<Utc>) -> Event 
                     rule_for_file(rule, ev.all_day, ev.tz),
                 ));
                 for x in &ev.exdates {
-                    e.append_multi_property(time_property("EXDATE", ev, *x));
+                    e.append_multi_property(time_property("EXDATE", ev, *x, true));
                 }
             }
         }
@@ -297,9 +309,9 @@ fn override_event(
     stamp: DateTime<Utc>,
 ) -> Event {
     let mut e = base_event(ev, stamp);
-    e.append_property(time_property("RECURRENCE-ID", ev, o.recurrence_id));
-    e.append_property(time_property("DTSTART", ev, o.starts_at));
-    e.append_property(time_property("DTEND", ev, o.ends_at));
+    e.append_property(time_property("RECURRENCE-ID", ev, o.recurrence_id, true));
+    e.append_property(time_property("DTSTART", ev, o.starts_at, true));
+    e.append_property(time_property("DTEND", ev, o.ends_at, true));
     texts(&mut e, &o.title, &o.description, &o.location, &o.online_url);
     people(&mut e, ev, method);
     e.append_property(Property::new("STATUS", "CONFIRMED"));
@@ -343,18 +355,37 @@ pub fn calendar(
     let text = cal.to_string();
     // icalendar has no VTIMEZONE builder (and adds DTSTAMP/UID to any component it writes), so
     // the zones are written here and put before the first event.
-    let mut zones: Vec<(Tz, i32)> = Vec::new();
+    // The years each zone is used in: from the first start to the last end, and for a series
+    // that keeps going, ZONE_YEARS_AHEAD past the later of its start and now.
+    let mut zones: Vec<(Tz, i32, i32)> = Vec::new();
     for ev in events.iter().filter(|e| !e.all_day && !is_utc(e.tz)) {
-        let year = to_local(ev.tz, ev.starts_at).year();
-        match zones.iter_mut().find(|(z, _)| *z == ev.tz) {
-            Some((_, y)) => *y = (*y).min(year),
-            None => zones.push((ev.tz, year)),
+        let first = to_local(ev.tz, ev.starts_at).year();
+        let mut last = ev
+            .overrides
+            .iter()
+            .map(|o| o.ends_at)
+            .chain([ev.ends_at])
+            .map(|t| to_local(ev.tz, t).year())
+            .max()
+            .unwrap_or(first);
+        if ev.rrule.is_some() && ev.recurrence_id.is_none() {
+            last = last.max(stamp.year()) + ZONE_YEARS_AHEAD;
+        }
+        match zones.iter_mut().find(|(z, _, _)| *z == ev.tz) {
+            Some((_, a, b)) => {
+                *a = (*a).min(first);
+                *b = (*b).max(last);
+            }
+            None => zones.push((ev.tz, first, last)),
         }
     }
     if zones.is_empty() {
         return text;
     }
-    let block: String = zones.iter().map(|(z, y)| vtimezone(*z, *y)).collect();
+    let block: String = zones
+        .iter()
+        .map(|(z, a, b)| vtimezone(*z, *a, *b))
+        .collect();
     match text.find("BEGIN:VEVENT") {
         Some(i) => format!("{}{}{}", &text[..i], block, &text[i..]),
         None => text.replacen("END:VCALENDAR", &format!("{block}END:VCALENDAR"), 1),
@@ -387,6 +418,16 @@ struct Transition {
     at: DateTime<Utc>,
     from: i32,
     to: i32,
+}
+
+impl Transition {
+    fn copy(&self) -> Transition {
+        Transition {
+            at: self.at,
+            from: self.from,
+            to: self.to,
+        }
+    }
 }
 
 /// The changes of offset of `tz` during `year`.
@@ -467,11 +508,32 @@ fn nth_weekday(year: i32, month: u32, weekday: Weekday, n: i32) -> NaiveDate {
     }
 }
 
-/// A VTIMEZONE for `tz` with the rules that hold in `year`: one yearly rule per change of
-/// offset ("the last Sunday of March at 02:00"), anchored in 1970 as calendar programs do, or a
-/// single fixed offset when the zone does not change that year.
-pub fn vtimezone(tz: Tz, year: i32) -> String {
-    let mut out = format!("BEGIN:VTIMEZONE\r\nTZID:{}\r\n", tz.name());
+/// How many years past now (or past its start) the zone rules of a repeating meeting are written.
+const ZONE_YEARS_AHEAD: i32 = 10;
+
+/// One yearly change of offset: "the last Sunday of March at 02:00, from +0100 to +0200".
+#[derive(Debug, Clone, PartialEq)]
+struct Rule {
+    daylight: bool,
+    month: u32,
+    /// From 1, or -1 for the last.
+    n: i32,
+    weekday: Weekday,
+    /// The local time before the change.
+    time: chrono::NaiveTime,
+    from: i32,
+    to: i32,
+    name: Option<String>,
+}
+
+/// The rules of one year: its changes of offset, or one offset all year.
+#[derive(Debug, Clone, PartialEq)]
+enum YearRules {
+    Fixed { offset: i32, name: Option<String> },
+    Changes(Vec<Rule>),
+}
+
+fn year_rules(tz: Tz, year: i32) -> (YearRules, Vec<Transition>) {
     let changes = transitions(tz, year);
     if changes.is_empty() {
         let t = Utc
@@ -479,22 +541,16 @@ pub fn vtimezone(tz: Tz, year: i32) -> String {
             .single()
             .expect("valid");
         let off = tz.offset_from_utc_datetime(&t.naive_utc());
-        let o = offset_text(off.fix().local_minus_utc());
-        out.push_str("BEGIN:STANDARD\r\nDTSTART:19700101T000000\r\n");
-        out.push_str(&format!("TZOFFSETFROM:{o}\r\nTZOFFSETTO:{o}\r\n"));
-        if let Some(name) = off.abbreviation() {
-            out.push_str(&format!("TZNAME:{name}\r\n"));
-        }
-        out.push_str("END:STANDARD\r\n");
-    } else {
-        for c in &changes {
+        let rules = YearRules::Fixed {
+            offset: off.fix().local_minus_utc(),
+            name: off.abbreviation().map(str::to_string),
+        };
+        return (rules, changes);
+    }
+    let rules = changes
+        .iter()
+        .map(|c| {
             let after = tz.offset_from_utc_datetime(&c.at.naive_utc());
-            let kind = if after.dst_offset().is_zero() {
-                "STANDARD"
-            } else {
-                "DAYLIGHT"
-            };
-            // The observance starts at the local time before the change.
             let local = c.at.naive_utc() + Duration::seconds(i64::from(c.from));
             let d = local.date();
             let n = if d.day() + 7 > days_in_month(d.year(), d.month()) {
@@ -502,24 +558,108 @@ pub fn vtimezone(tz: Tz, year: i32) -> String {
             } else {
                 ((d.day() - 1) / 7 + 1) as i32
             };
-            let anchor = nth_weekday(1970, d.month(), d.weekday(), n).and_time(local.time());
-            out.push_str(&format!("BEGIN:{kind}\r\n"));
-            out.push_str(&format!("DTSTART:{}\r\n", local_stamp(anchor)));
-            out.push_str(&format!(
-                "RRULE:FREQ=YEARLY;BYMONTH={};BYDAY={}{}\r\n",
-                d.month(),
+            Rule {
+                daylight: !after.dst_offset().is_zero(),
+                month: d.month(),
                 n,
-                weekday_code(d.weekday())
-            ));
-            out.push_str(&format!(
-                "TZOFFSETFROM:{}\r\nTZOFFSETTO:{}\r\n",
-                offset_text(c.from),
-                offset_text(c.to)
-            ));
-            if let Some(name) = after.abbreviation() {
-                out.push_str(&format!("TZNAME:{name}\r\n"));
+                weekday: d.weekday(),
+                time: local.time(),
+                from: c.from,
+                to: c.to,
+                name: after.abbreviation().map(str::to_string),
             }
-            out.push_str(&format!("END:{kind}\r\n"));
+        })
+        .collect();
+    (YearRules::Changes(rules), changes)
+}
+
+/// A VTIMEZONE for `tz` covering the years `first` to `last`. Years with the same rules share
+/// one set of yearly observances ("the last Sunday of March at 02:00"); a set that a later
+/// change of rules replaces ends with an UNTIL, and the next starts at its first change. The
+/// first set is anchored in 1970, as calendar programs do. A year without changes is one fixed
+/// offset.
+pub fn vtimezone(tz: Tz, first: i32, last: i32) -> String {
+    let mut out = format!("BEGIN:VTIMEZONE\r\nTZID:{}\r\n", tz.name());
+    // (rules, first year, its changes, last year's changes)
+    let mut groups: Vec<(YearRules, i32, Vec<Transition>, Vec<Transition>)> = Vec::new();
+    for year in first..=last.max(first) {
+        let (rules, changes) = year_rules(tz, year);
+        match groups.last_mut() {
+            Some(g) if g.0 == rules => g.3 = changes,
+            _ => {
+                let copy = changes.iter().map(Transition::copy).collect();
+                groups.push((rules, year, changes, copy));
+            }
+        }
+    }
+    let count = groups.len();
+    for (gi, (rules, year, first_changes, last_changes)) in groups.iter().enumerate() {
+        let ends = gi + 1 < count;
+        match rules {
+            YearRules::Fixed { offset, name } => {
+                let begin = if gi == 0 {
+                    "19700101T000000".to_string()
+                } else {
+                    local_stamp(
+                        NaiveDate::from_ymd_opt(*year, 1, 1)
+                            .expect("valid")
+                            .and_hms_opt(0, 0, 0)
+                            .expect("valid"),
+                    )
+                };
+                let from = if gi == 0 {
+                    *offset
+                } else {
+                    let before = Utc
+                        .with_ymd_and_hms(*year, 1, 1, 0, 0, 0)
+                        .single()
+                        .expect("valid")
+                        - Duration::days(1);
+                    offset_at(tz, before)
+                };
+                out.push_str(&format!("BEGIN:STANDARD\r\nDTSTART:{begin}\r\n"));
+                out.push_str(&format!(
+                    "TZOFFSETFROM:{}\r\nTZOFFSETTO:{}\r\n",
+                    offset_text(from),
+                    offset_text(*offset)
+                ));
+                if let Some(name) = name {
+                    out.push_str(&format!("TZNAME:{name}\r\n"));
+                }
+                out.push_str("END:STANDARD\r\n");
+            }
+            YearRules::Changes(list) => {
+                for (i, r) in list.iter().enumerate() {
+                    let kind = if r.daylight { "DAYLIGHT" } else { "STANDARD" };
+                    let begin = if gi == 0 {
+                        nth_weekday(1970, r.month, r.weekday, r.n).and_time(r.time)
+                    } else {
+                        first_changes[i].at.naive_utc() + Duration::seconds(i64::from(r.from))
+                    };
+                    let until = if ends {
+                        format!(";UNTIL={}", utc_stamp(last_changes[i].at))
+                    } else {
+                        String::new()
+                    };
+                    out.push_str(&format!("BEGIN:{kind}\r\n"));
+                    out.push_str(&format!("DTSTART:{}\r\n", local_stamp(begin)));
+                    out.push_str(&format!(
+                        "RRULE:FREQ=YEARLY;BYMONTH={};BYDAY={}{}{until}\r\n",
+                        r.month,
+                        r.n,
+                        weekday_code(r.weekday)
+                    ));
+                    out.push_str(&format!(
+                        "TZOFFSETFROM:{}\r\nTZOFFSETTO:{}\r\n",
+                        offset_text(r.from),
+                        offset_text(r.to)
+                    ));
+                    if let Some(name) = &r.name {
+                        out.push_str(&format!("TZNAME:{name}\r\n"));
+                    }
+                    out.push_str(&format!("END:{kind}\r\n"));
+                }
+            }
         }
     }
     out.push_str("END:VTIMEZONE\r\n");
@@ -541,6 +681,9 @@ pub struct Reply {
     pub sequence: Option<i32>,
     /// The answer is about one occurrence only.
     pub recurrence_id: bool,
+    /// When the attendee's program wrote the answer (DTSTAMP, UTC); orders answers that arrive
+    /// out of order.
+    pub stamp: Option<DateTime<Utc>>,
 }
 
 /// Reads a `METHOD:REPLY` calendar; `None` for anything else.
@@ -596,7 +739,13 @@ pub fn parse_reply(text: &str) -> Option<Reply> {
             _ => None,
         }
     });
+    let stamp = prop("DTSTAMP").and_then(|p| {
+        NaiveDateTime::parse_from_str(p.val.as_str().trim(), "%Y%m%dT%H%M%SZ")
+            .ok()
+            .map(|n| Utc.from_utc_datetime(&n))
+    });
     Some(Reply {
+        stamp,
         uid,
         attendee: email.filter(|e| e.contains('@')),
         response,
@@ -757,7 +906,7 @@ mod tests {
 
     #[test]
     fn the_brussels_zone_has_its_summer_and_winter_rules() {
-        let z = vtimezone(chrono_tz::Europe::Brussels, 2027);
+        let z = vtimezone(chrono_tz::Europe::Brussels, 2027, 2027);
         assert!(z.contains(
             "BEGIN:DAYLIGHT\r\nDTSTART:19700329T020000\r\nRRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU\r\nTZOFFSETFROM:+0100\r\nTZOFFSETTO:+0200\r\nTZNAME:CEST\r\nEND:DAYLIGHT"
         ), "{z}");
@@ -765,7 +914,7 @@ mod tests {
             "BEGIN:STANDARD\r\nDTSTART:19701025T030000\r\nRRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU\r\nTZOFFSETFROM:+0200\r\nTZOFFSETTO:+0100\r\nTZNAME:CET\r\nEND:STANDARD"
         ), "{z}");
         // New York: second Sunday of March, first Sunday of November.
-        let ny = vtimezone(chrono_tz::America::New_York, 2027);
+        let ny = vtimezone(chrono_tz::America::New_York, 2027, 2027);
         assert!(ny.contains("RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU"), "{ny}");
         assert!(
             ny.contains("RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU"),
@@ -773,7 +922,7 @@ mod tests {
         );
         assert!(ny.contains("DTSTART:19700308T020000"), "{ny}");
         // A zone without summer time has one fixed offset.
-        let tokyo = vtimezone(chrono_tz::Asia::Tokyo, 2027);
+        let tokyo = vtimezone(chrono_tz::Asia::Tokyo, 2027, 2027);
         assert!(
             tokyo.contains("TZOFFSETFROM:+0900\r\nTZOFFSETTO:+0900"),
             "{tokyo}"
@@ -781,7 +930,81 @@ mod tests {
         assert_eq!(count(&tokyo, "BEGIN:STANDARD"), 1);
         assert_eq!(count(&tokyo, "BEGIN:DAYLIGHT"), 0);
         // Half-hour offsets.
-        assert!(vtimezone(chrono_tz::Asia::Kolkata, 2027).contains("+0530"));
+        assert!(vtimezone(chrono_tz::Asia::Kolkata, 2027, 2027).contains("+0530"));
+    }
+
+    #[test]
+    fn a_change_of_the_zone_rules_ends_the_old_rules_and_starts_the_new() {
+        // The United States moved summer time in 2007: April/October before, March/November
+        // after. A series from 2006 must carry both, the old ending with an UNTIL.
+        let ny = vtimezone(chrono_tz::America::New_York, 2006, 2008);
+        assert!(
+            ny.contains("RRULE:FREQ=YEARLY;BYMONTH=4;BYDAY=1SU;UNTIL=20060402T070000Z"),
+            "{ny}"
+        );
+        assert!(
+            ny.contains("RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU;UNTIL=20061029T060000Z"),
+            "{ny}"
+        );
+        assert!(
+            ny.contains("DTSTART:20070311T020000\r\nRRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU\r\n"),
+            "{ny}"
+        );
+        assert!(
+            ny.contains("DTSTART:20071104T020000\r\nRRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU\r\n"),
+            "{ny}"
+        );
+        assert_eq!(count(&ny, "BEGIN:DAYLIGHT"), 2);
+        // A series written now covers ten years ahead in one set while the rules hold.
+        let ev = IcsEvent {
+            rrule: Some("FREQ=WEEKLY".into()),
+            ..event()
+        };
+        let text = calendar(
+            Some(Method::Request),
+            None,
+            &[ev],
+            utc("2027-01-01T00:00:00Z"),
+        );
+        assert_eq!(count(&text, "BEGIN:DAYLIGHT"), 1, "{text}");
+    }
+
+    #[test]
+    fn a_time_in_the_repeated_hour_is_written_in_utc() {
+        // 7 November 2027, New York: 01:30 happens at 05:30Z (EDT) and again at 06:30Z (EST).
+        let second = IcsEvent {
+            tz: chrono_tz::America::New_York,
+            starts_at: utc("2027-11-07T06:30:00Z"),
+            ends_at: utc("2027-11-07T07:30:00Z"),
+            ..event()
+        };
+        let text = calendar(
+            Some(Method::Request),
+            None,
+            &[second],
+            utc("2027-01-01T00:00:00Z"),
+        );
+        assert!(text.contains("DTSTART:20271107T063000Z"), "{text}");
+        assert!(
+            text.contains("DTEND;TZID=America/New_York:20271107T023000"),
+            "{text}"
+        );
+        let first = IcsEvent {
+            tz: chrono_tz::America::New_York,
+            starts_at: utc("2027-11-07T05:30:00Z"),
+            ends_at: utc("2027-11-07T06:00:00Z"),
+            ..event()
+        };
+        let text = calendar(
+            Some(Method::Request),
+            None,
+            &[first],
+            utc("2027-01-01T00:00:00Z"),
+        );
+        assert!(
+            text.contains("DTSTART;TZID=America/New_York:20271107T013000"),
+            "{text}"
+        );
     }
 
     /// The rules in the VTIMEZONE give the same instants as the zone database for every

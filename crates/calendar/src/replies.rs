@@ -5,10 +5,13 @@
 //! ATTENDEE of the answer, else the sender). The sender must be that attendee: one of the
 //! contact's addresses, the free address, or the colleague's. An answer to one occurrence only,
 //! to a cancelled meeting, or to an older version of the meeting (a lower SEQUENCE: the time
-//! changed since and the answers started over) changes nothing. An unknown UID is only logged.
+//! changed since and the answers started over) changes nothing, and so does one written before
+//! the answer on record (DTSTAMP): answers may arrive out of order or twice. An unknown UID is
+//! only logged.
 
 use std::sync::Arc;
 
+use chrono::{DateTime, Utc};
 use sqlx::{FromRow, PgConnection};
 use tradocraft_core::audit;
 use tradocraft_helpdesk::ingest::{
@@ -57,6 +60,7 @@ struct AttendeeHit {
     name: String,
     /// The sender is an address of this attendee.
     from_matches: bool,
+    responded_at: Option<DateTime<Utc>>,
 }
 
 fn ignored(why: &str) -> anyhow::Result<CalendarReplyOutcome> {
@@ -75,8 +79,11 @@ pub async fn apply(
         return ignored("not a readable answer");
     };
     let event: Option<EventHit> = sqlx::query_as(
+        // Locked: an edit by the organizer (which may start the answers over) and this answer
+        // happen one after the other.
         "SELECT id, sequence, status, title, record_kind, record_id, visibility
-         FROM calendar.events WHERE company_id = $1 AND uid = $2",
+         FROM calendar.events WHERE company_id = $1 AND uid = $2
+         FOR UPDATE",
     )
     .bind(company_id)
     .bind(&reply.uid)
@@ -95,7 +102,8 @@ pub async fn apply(
         tracing::info!(event = %event.id, "answer to one occurrence ignored");
         return ignored("answers to one occurrence are not kept");
     }
-    if reply.sequence.is_some_and(|s| s < event.sequence) {
+    // A reply without SEQUENCE answers version 0 (RFC 5545 3.8.7.4).
+    if reply.sequence.unwrap_or(0) < event.sequence {
         tracing::info!(event = %event.id, "answer to an older version of the meeting ignored");
         return ignored("the answer is about an older version of the meeting");
     }
@@ -115,7 +123,8 @@ pub async fn apply(
                 coalesce(a.email = $4 OR lower(u.email) = $4
                          OR EXISTS (SELECT 1 FROM crm.contact_emails f
                                     WHERE f.contact_id = a.contact_id AND f.email = $4),
-                         false) AS from_matches
+                         false) AS from_matches,
+                a.responded_at
          FROM calendar.attendees a
          JOIN calendar.events e ON e.id = a.event_id
          LEFT JOIN core.users u ON u.id = a.user_id
@@ -142,11 +151,24 @@ pub async fn apply(
         tracing::warn!(event = %event.id, "answer for an attendee sent from another address ignored");
         return ignored("the answer was sent from another address than the attendee's");
     }
-    sqlx::query("UPDATE calendar.attendees SET response = $2, responded_at = now() WHERE id = $1")
-        .bind(attendee.id)
-        .bind(response.as_str())
-        .execute(&mut *conn)
-        .await?;
+    // Answers can arrive out of order, or the same mail twice: only one written after the
+    // answer on record counts (one without DTSTAMP only when there is none yet).
+    let stamp = reply.stamp.map(|s| s.min(Utc::now()));
+    if let Some(before) = attendee.responded_at
+        && stamp.is_none_or(|s| s <= before)
+    {
+        tracing::info!(event = %event.id, "answer older than the one on record ignored");
+        return ignored("a more recent answer is already recorded");
+    }
+    sqlx::query(
+        "UPDATE calendar.attendees SET response = $2, responded_at = coalesce($3, now())
+         WHERE id = $1",
+    )
+    .bind(attendee.id)
+    .bind(response.as_str())
+    .bind(stamp)
+    .execute(&mut *conn)
+    .await?;
     audit::record_system(
         conn,
         company_id,

@@ -20,7 +20,11 @@ without this design changing.
 1. **The file.** `crates/calendar/src/ical.rs` writes VCALENDAR text with the `icalendar` crate:
    `METHOD:REQUEST` or `CANCEL` (none for the feed), one VEVENT per meeting with `UID`,
    `SEQUENCE`, `DTSTAMP`, `DTSTART`/`DTEND` in the meeting's zone with a `VTIMEZONE` built from
-   the tz database (standard and daylight rules with yearly `RRULE`s; UTC for UTC), `VALUE=DATE`
+   the tz database (standard and daylight rules with yearly `RRULE`s, one set per period in which
+   the zone's rules stay the same, a replaced set ending with an `UNTIL`; for a series the years up
+   to ten past now; UTC for UTC). A local time that happens twice means its first instant, so an
+   instant in the repeated hour is written in UTC (not the start and end of a series, which must
+   repeat in their zone). `VALUE=DATE`
    for all-day meetings (end exclusive), `SUMMARY`, `DESCRIPTION` (with the online link), `LOCATION`,
    `URL`, `CLASS`, `STATUS`, `ORGANIZER` and one `ATTENDEE` per invitee with `ROLE`, `PARTSTAT` and
    `RSVP=TRUE` (requests only). A series carries its `RRULE` (an `UNTIL` as a date for all-day
@@ -41,11 +45,13 @@ without this design changing.
    addresses always; colleagues only if they switched **Invite e-mails** on in their calendar
    settings (`calendar.user_settings.invite_mails`, default off; it also needs their mail switch on
    and `calendar.read`). Colleagues who did not keep the plain notice of ADR 0124; nobody gets
-   both. The text is in the person's language (a contact's own, else the customer's, else the
+   both: both mails read the setting under a shared lock of the person's row, which a change of
+   settings takes first. The text is in the person's language (a contact's own, else the customer's, else the
    company's default; nl, fr, de, es, en) with the time in the meeting's zone (a colleague's own
    zone). Sent: a `REQUEST` when a meeting is created; a `REQUEST` with the raised `SEQUENCE` when
    the time, place, title, link or rule changes (scope `all`, `this` and `following`; a split
-   series sends the old series ended and the new one); a `REQUEST` to people added; a `CANCEL` to
+   series sends the old series ended and the new one, as an invitation to people added with the
+   split); a `REQUEST` to people added; a `CANCEL` to
    people removed; a `CANCEL` when the meeting is cancelled, and for one occurrence a `CANCEL` with
    its `RECURRENCE-ID`. A change of a single occurrence sends the series again with its override.
    The record a meeting is about is named only to colleagues who may read it.
@@ -56,9 +62,15 @@ without this design changing.
    worker), so the helpdesk does not depend on the calendar. The meeting is found by `UID` in the
    mailbox's company. The answer counts only when the `ATTENDEE` address is an invitee of that
    meeting (a colleague, a contact's address or a free address; not the organizer) and the mail's
-   sender is that same invitee; it is ignored when its `SEQUENCE` is older than the meeting's, when
-   it answers a single occurrence, when the meeting is cancelled, or when it is not accept, decline
-   or tentative. A counted answer sets `response` and `responded_at`, writes the audit event
+   sender is that same invitee; it is ignored when the receiving mail server's topmost
+   `Authentication-Results` says that sender failed (DMARC failed, or SPF failed without a passing
+   DKIM signature; without that header nothing more can be checked), when its `SEQUENCE` is older
+   than the meeting's (none counts as 0), when it answers a single occurrence, when the meeting is
+   cancelled, when it is not accept, decline or tentative, or when it was written (`DTSTAMP`) no
+   later than the answer on record, so answers arriving out of order or the same mail imported
+   twice change nothing. The meeting is locked while the answer is applied, after or before an
+   edit by the organizer, never in between. A counted answer sets `response` and `responded_at`
+   (its `DTSTAMP`, at most now), writes the audit event
    `calendar_event responded` (`by: email`) and, for a meeting about a record with a chatter, a
    system message `meeting_answered`. No reply ever makes a ticket; a reply to an unknown UID is
    logged and dropped. `POST /helpdesk/inbound` answers `calendar_reply: true` and no ticket for
@@ -66,7 +78,9 @@ without this design changing.
 6. **The feed.** `GET /api/v1/calendar/feed/{token}.ics` serves, without a sign-in, the meetings
    of the token's owner from 30 days back to a year ahead: the ones they organize or are invited to
    and did not decline, confirmed only, with series, exceptions and full details, including their
-   own private ones; other people's meetings never appear. It is a public route of the API and
+   own private ones; other people's meetings never appear. A series whose moved occurrence falls
+   in that window is included, and the limit of 2000 meetings counts only meetings with an
+   occurrence in it (read in pages). It is a public route of the API and
    counts towards its per-address rate limit, is logged by route template (not by token), and
    checks the owner's account and `calendar.read` on every request, so a disabled user's feed
    stops. Tokens are `tcf_` plus 64 hex characters, stored only as their SHA-256 in
@@ -77,7 +91,9 @@ without this design changing.
    for a copied environment revokes all feed tokens.
 7. **Screens.** The calendar settings (Flutter and web) have the Invite e-mails switch and a
    "Subscribe in your calendar app" section: make, renew or revoke the link, shown once with a copy
-   button. The chatter shows `meeting_answered`.
+   button; a new link that arrives after the section closed is shown when it opens again, and a
+   tap outside does not close the dialog while it is being made. The chatter shows
+   `meeting_answered`.
 8. **The sync seam.** `invites::send` asks `provider_sends_invitations(company, organizer)` before
    it sends anything. When the organizer's calendar is synced with Microsoft 365 or Google, that
    provider sends invitations from the organizer's own mailbox and collects the answers, and this
