@@ -34,6 +34,7 @@ Map<String, Object?> _warehouses() => {
       'id': 'l1',
       'warehouse_id': 'w1',
       'code': 'MAIN',
+      'barcode': 'WH1-MAIN',
       'name': '',
       'active': true,
     },
@@ -41,6 +42,7 @@ Map<String, Object?> _warehouses() => {
       'id': 'l2',
       'warehouse_id': 'w1',
       'code': 'A-01',
+      'barcode': 'WH1-A-01',
       'name': 'Shelf A',
       'active': true,
     },
@@ -60,6 +62,7 @@ Map<String, Object?> _van() => {
       'id': 'l9',
       'warehouse_id': 'w2',
       'code': 'VAN',
+      'barcode': 'VAN-1-VAN',
       'name': '',
       'active': true,
     },
@@ -76,7 +79,7 @@ Map<String, Object?> _productStock({
   'name': 'Frame assembly',
   'unit': 'pcs',
   'tracking': 'none',
-  'barcode': '5412345678901',
+  'barcodes': ['5412345678908'],
   'reorder_min': '5.0000',
   'reorder_max': null,
   'lead_time_days': 14,
@@ -104,7 +107,9 @@ Map<String, Object?> _product({String? cost}) => {
   'reorder_min': '5',
   'reorder_max': null,
   'lead_time_days': 14,
-  'barcode': '5412345678901',
+  'barcodes': [
+    {'code': '5412345678908', 'uom_code': null},
+  ],
 };
 
 Map<String, Object?> _move({
@@ -218,7 +223,10 @@ Future<void> _pump(WidgetTester tester, FakeHttp http, Widget home) async {
       child: MaterialApp.router(
         routerConfig: router,
         locale: const Locale('en'),
-        localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
       ),
     ),
@@ -298,6 +306,79 @@ void main() {
       );
     },
   );
+
+  testWidgets('scans fill the location and add the quantity of a box', (
+    tester,
+  ) async {
+    Map<String, Object?> scan = {};
+    final http = _http(_write, {
+      'GET /api/v1/inventory/stock/products': (_) => {
+        'items': [_productStock()],
+        'total': 1,
+      },
+      'GET /api/v1/inventory/scan': (_) => scan,
+      'POST /api/v1/inventory/receipts': (_) => _move(),
+    });
+    await _pump(tester, http, const ProductStockScreen(id: 'p1'));
+    await tester.tap(find.text('Receive').first);
+    await tester.pumpAndSettle();
+    final field = find.byKey(const ValueKey('scan-field'));
+
+    scan = {
+      'code': 'WH1-A-01',
+      'matches': [
+        {
+          'kind': 'location',
+          'id': 'l2',
+          'label': 'WH1/A-01',
+          'warehouse_id': 'w1',
+          'location_id': 'l2',
+        },
+      ],
+    };
+    await tester.enterText(field, 'WH1-A-01');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(http.queries.last['code'], 'WH1-A-01');
+
+    // A box of six, twice.
+    scan = {
+      'code': '15412345678905',
+      'matches': [
+        {
+          'kind': 'product',
+          'id': 'p1',
+          'label': 'FRAME-A · Frame assembly',
+          'product_id': 'p1',
+          'product_code': 'FRAME-A',
+          'product_name': 'Frame assembly',
+          'tracking': 'none',
+          'unit': 'pcs',
+          'uom_code': 'box6',
+          'quantity': '6',
+        },
+      ],
+    };
+    for (var i = 0; i < 2; i++) {
+      await tester.enterText(field, '15412345678905');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+    }
+
+    // A code that is not a product or a location here is refused.
+    scan = {'code': 'NOPE', 'matches': []};
+    await tester.enterText(field, 'NOPE');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('NOPE'), findsWidgets);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Receive').last);
+    await tester.pumpAndSettle();
+    final body = http.bodies['POST /api/v1/inventory/receipts'] as Map;
+    expect(body['product_id'], 'p1');
+    expect(body['location_id'], 'l2');
+    expect(body['quantity'], '12');
+  });
 
   testWidgets('a refused move shows the server message and stays open', (
     tester,
@@ -564,7 +645,7 @@ void main() {
         find.text('Standard cost'),
         withCost ? findsOneWidget : findsNothing,
       );
-      expect(find.text('Barcode'), findsOneWidget);
+      expect(find.text('Barcodes'), findsOneWidget);
       expect(find.text('Reorder minimum'), findsOneWidget);
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
@@ -572,7 +653,9 @@ void main() {
       expect(body['standard_cost'], withCost ? '812.5' : isNull);
       expect(body['reorder_min'], '5');
       expect(body['lead_time_days'], 14);
-      expect(body['barcode'], '5412345678901');
+      expect(body['barcodes'], [
+        {'code': '5412345678908'},
+      ]);
     }
   });
 

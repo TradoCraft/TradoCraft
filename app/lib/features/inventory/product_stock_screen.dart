@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
+import '../../shared/scan/label_printing.dart';
 import '../../shared/format.dart';
 import '../../shared/photos.dart' show newClientId;
 import '../products/product_screen.dart' show productProvider;
@@ -275,6 +276,13 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
                       ),
                     ),
                   ),
+                  OutlinedButton.icon(
+                    icon: const Icon(AppIcons.printLabels),
+                    label: Text(l.labelsPrint),
+                    onPressed: () => printLabels(context, ref, [
+                      (kind: 'product', id: product.id, copies: 1),
+                    ], fileName: '${product.code}-label.pdf'),
+                  ),
                   if (canAdmin && product.tracking != 'serial')
                     OutlinedButton.icon(
                       icon: const Icon(AppIcons.tune),
@@ -296,7 +304,7 @@ class _ProductStockScreenState extends ConsumerState<ProductStockScreen> {
                 InfoItem(l.stockReorderMin, number(t.reorderMin)),
                 InfoItem(l.stockReorderMax, number(t.reorderMax)),
                 InfoItem(l.stockLeadTime, t.leadTimeDays?.toString() ?? ''),
-                InfoItem(l.stockBarcode, t.barcode ?? ''),
+                InfoItem(l.stockBarcode, t.barcodes.join(', ')),
                 if (product?.standardCost != null)
                   InfoItem(l.stockStandardCost, money(product!.standardCost)),
               ],

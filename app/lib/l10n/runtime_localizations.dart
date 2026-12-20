@@ -12524,6 +12524,108 @@ class RuntimeAppLocalizations extends AppLocalizations {
   @override
   String impBlankValueHelp(String column, String value) =>
       _m('impBlankValueHelp', {'column': column, 'value': value}) ?? this.base.impBlankValueHelp(column, value);
+
+  @override
+  String get scanWithCamera => _m('scanWithCamera', const {}) ?? this.base.scanWithCamera;
+
+  @override
+  String get scanTorch => _m('scanTorch', const {}) ?? this.base.scanTorch;
+
+  @override
+  String scanCameraUnavailable(String error) =>
+      _m('scanCameraUnavailable', {'error': error}) ?? this.base.scanCameraUnavailable(error);
+
+  @override
+  String get scanFieldLabel => _m('scanFieldLabel', const {}) ?? this.base.scanFieldLabel;
+
+  @override
+  String get scanFieldHint => _m('scanFieldHint', const {}) ?? this.base.scanFieldHint;
+
+  @override
+  String get scanSettings => _m('scanSettings', const {}) ?? this.base.scanSettings;
+
+  @override
+  String get scanSettingsHelp => _m('scanSettingsHelp', const {}) ?? this.base.scanSettingsHelp;
+
+  @override
+  String get scanSettingsMaxGap => _m('scanSettingsMaxGap', const {}) ?? this.base.scanSettingsMaxGap;
+
+  @override
+  String get scanSettingsMinLength => _m('scanSettingsMinLength', const {}) ?? this.base.scanSettingsMinLength;
+
+  @override
+  String get scanSettingsSeparator => _m('scanSettingsSeparator', const {}) ?? this.base.scanSettingsSeparator;
+
+  @override
+  String get scanSettingsIntentAction => _m('scanSettingsIntentAction', const {}) ?? this.base.scanSettingsIntentAction;
+
+  @override
+  String get scanSettingsIntentExtras => _m('scanSettingsIntentExtras', const {}) ?? this.base.scanSettingsIntentExtras;
+
+  @override
+  String scanLocationSet(String location) =>
+      _m('scanLocationSet', {'location': location}) ?? this.base.scanLocationSet(location);
+
+  @override
+  String scanAmbiguous(String code) =>
+      _m('scanAmbiguous', {'code': code}) ?? this.base.scanAmbiguous(code);
+
+  @override
+  String scanDoesNotFit(String code) =>
+      _m('scanDoesNotFit', {'code': code}) ?? this.base.scanDoesNotFit(code);
+
+  @override
+  String scanNothingFound(String code) =>
+      _m('scanNothingFound', {'code': code}) ?? this.base.scanNothingFound(code);
+
+  @override
+  String scanOtherProduct(String code, String product) =>
+      _m('scanOtherProduct', {'code': code, 'product': product}) ?? this.base.scanOtherProduct(code, product);
+
+  @override
+  String get productBarcodes => _m('productBarcodes', const {}) ?? this.base.productBarcodes;
+
+  @override
+  String get productBarcodeAdd => _m('productBarcodeAdd', const {}) ?? this.base.productBarcodeAdd;
+
+  @override
+  String productBarcodeCheckDigit(String code, String kind, String digit) =>
+      _m('productBarcodeCheckDigit', {'code': code, 'kind': kind, 'digit': digit}) ?? this.base.productBarcodeCheckDigit(code, kind, digit);
+
+  @override
+  String productBarcodeTwice(String code) =>
+      _m('productBarcodeTwice', {'code': code}) ?? this.base.productBarcodeTwice(code);
+
+  @override
+  String countScanAt(String location) =>
+      _m('countScanAt', {'location': location}) ?? this.base.countScanAt(location);
+
+  @override
+  String countScanCounted(String product, String quantity, String location) =>
+      _m('countScanCounted', {'product': product, 'quantity': quantity, 'location': location}) ?? this.base.countScanCounted(product, quantity, location);
+
+  @override
+  String countScanWhichLocation(String product) =>
+      _m('countScanWhichLocation', {'product': product}) ?? this.base.countScanWhichLocation(product);
+
+  @override
+  String countScanNoLine(String product) =>
+      _m('countScanNoLine', {'product': product}) ?? this.base.countScanNoLine(product);
+
+  @override
+  String get labelsPrint => _m('labelsPrint', const {}) ?? this.base.labelsPrint;
+
+  @override
+  String get labelsSize => _m('labelsSize', const {}) ?? this.base.labelsSize;
+
+  @override
+  String get labelsSizeSheet => _m('labelsSizeSheet', const {}) ?? this.base.labelsSizeSheet;
+
+  @override
+  String get locationBarcode => _m('locationBarcode', const {}) ?? this.base.locationBarcode;
+
+  @override
+  String get tplDocLabels => _m('tplDocLabels', const {}) ?? this.base.tplDocLabels;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -16531,4 +16633,34 @@ const runtimeMessageKeys = <String>[
   'impLeaveRowHelp',
   'impBlankValue',
   'impBlankValueHelp',
+  'scanWithCamera',
+  'scanTorch',
+  'scanCameraUnavailable',
+  'scanFieldLabel',
+  'scanFieldHint',
+  'scanSettings',
+  'scanSettingsHelp',
+  'scanSettingsMaxGap',
+  'scanSettingsMinLength',
+  'scanSettingsSeparator',
+  'scanSettingsIntentAction',
+  'scanSettingsIntentExtras',
+  'scanLocationSet',
+  'scanAmbiguous',
+  'scanDoesNotFit',
+  'scanNothingFound',
+  'scanOtherProduct',
+  'productBarcodes',
+  'productBarcodeAdd',
+  'productBarcodeCheckDigit',
+  'productBarcodeTwice',
+  'countScanAt',
+  'countScanCounted',
+  'countScanWhichLocation',
+  'countScanNoLine',
+  'labelsPrint',
+  'labelsSize',
+  'labelsSizeSheet',
+  'locationBarcode',
+  'tplDocLabels',
 ];

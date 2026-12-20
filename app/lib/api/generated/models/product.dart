@@ -4,6 +4,8 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
+import 'product_barcode.dart';
+
 part 'product.g.dart';
 
 @JsonSerializable()
@@ -36,7 +38,7 @@ class Product {
     this.safetyStock,
     this.standardCost,
     this.defaultMediaKind,
-    this.barcode,
+    this.barcodes,
     this.vatCategory,
     this.leadTimeDays,
     this.vatRateOverride,
@@ -48,8 +50,10 @@ class Product {
   factory Product.fromJson(Map<String, Object?> json) => _$ProductFromJson(json);
   
   final bool active;
+
+  /// The barcodes of the product, the main one first (ADR 0124).
   @JsonKey(includeIfNull: false)
-  final String? barcode;
+  final List<ProductBarcode>? barcodes;
   final String code;
 
   /// The default picture or video of the product (`GET /products/{id}/media/{id}`), if it has.

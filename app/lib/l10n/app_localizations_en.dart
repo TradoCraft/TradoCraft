@@ -13734,4 +13734,123 @@ class AppLocalizationsEn extends AppLocalizations {
   String impBlankValueHelp(String column, String value) {
     return 'Changes the values of $column: “$value” is read as an empty cell. On an existing record the field is cleared, or keeps its value if it cannot be empty.';
   }
+
+  @override
+  String get scanWithCamera => 'Scan with the camera';
+
+  @override
+  String get scanTorch => 'Light';
+
+  @override
+  String scanCameraUnavailable(String error) {
+    return 'The camera cannot be used: $error';
+  }
+
+  @override
+  String get scanFieldLabel => 'Scan';
+
+  @override
+  String get scanFieldHint => 'Scan, or type a code and press Enter';
+
+  @override
+  String get scanSettings => 'Scanner settings';
+
+  @override
+  String get scanSettingsHelp =>
+      'These settings apply to this device only. A scanner in keyboard mode should end every code with Enter.';
+
+  @override
+  String get scanSettingsMaxGap =>
+      'Longest pause between two characters of a scan (ms)';
+
+  @override
+  String get scanSettingsMinLength => 'Shortest code';
+
+  @override
+  String get scanSettingsSeparator =>
+      'Character the scanner sends for the GS1 separator';
+
+  @override
+  String get scanSettingsIntentAction => 'Intent action (Android handheld)';
+
+  @override
+  String get scanSettingsIntentExtras =>
+      'Intent extras with the code, separated by commas';
+
+  @override
+  String scanLocationSet(String location) {
+    return 'Location $location';
+  }
+
+  @override
+  String scanAmbiguous(String code) {
+    return '$code stands for several records: choose by hand.';
+  }
+
+  @override
+  String scanDoesNotFit(String code) {
+    return '$code does not fit here.';
+  }
+
+  @override
+  String scanNothingFound(String code) {
+    return 'Nothing is known by the code $code.';
+  }
+
+  @override
+  String scanOtherProduct(String code, String product) {
+    return '$code is product $product, not the product of this move.';
+  }
+
+  @override
+  String get productBarcodes => 'Barcodes';
+
+  @override
+  String get productBarcodeAdd => 'Add a barcode';
+
+  @override
+  String productBarcodeCheckDigit(String code, String kind, String digit) {
+    return '$code looks like an $kind, but its check digit is wrong: the last digit should be $digit.';
+  }
+
+  @override
+  String productBarcodeTwice(String code) {
+    return '$code is already a barcode of this product.';
+  }
+
+  @override
+  String countScanAt(String location) {
+    return 'Scanning at $location';
+  }
+
+  @override
+  String countScanCounted(String product, String quantity, String location) {
+    return '$product: $quantity counted at $location';
+  }
+
+  @override
+  String countScanWhichLocation(String product) {
+    return '$product is counted at several locations: scan the location first.';
+  }
+
+  @override
+  String countScanNoLine(String product) {
+    return '$product has no line here yet: add it.';
+  }
+
+  @override
+  String get labelsPrint => 'Print labels';
+
+  @override
+  String get labelsSize => 'Label size';
+
+  @override
+  String get labelsSizeSheet => 'A4 sheet, 3 × 8 labels';
+
+  @override
+  String get locationBarcode => 'Code to scan';
+
+  @override
+  String get tplDocLabels =>
+      'Labels for locations, lots, serial units and products';
 }
