@@ -21,6 +21,9 @@ pub struct Location {
     pub warehouse_id: Uuid,
     pub code: String,
     pub name: String,
+    /// What a scanner reads on the location label (ADR 0124); unique in the company. Defaults to
+    /// `<warehouse code>-<location code>`.
+    pub barcode: String,
     pub active: bool,
 }
 
@@ -66,6 +69,9 @@ pub struct LocationInput {
     pub code: String,
     #[serde(default)]
     pub name: String,
+    /// The code to scan. Omitted or blank: the default when creating, unchanged when updating.
+    #[serde(default)]
+    pub barcode: Option<String>,
     pub active: Option<bool>,
 }
 
@@ -145,7 +151,7 @@ async fn load_warehouses(
     .fetch_all(&state.db)
     .await?;
     let locations: Vec<Location> = sqlx::query_as(
-        "SELECT id, warehouse_id, code, name, active FROM inventory.locations
+        "SELECT id, warehouse_id, code, name, barcode, active FROM inventory.locations
          WHERE company_id = $1 AND warehouse_id IS NOT NULL ORDER BY code",
     )
     .bind(company_id)
@@ -348,6 +354,53 @@ async fn update_warehouse(
     Ok(Json(w.into_iter().next().unwrap()))
 }
 
+/// A location code as given: trimmed, blank as none; refused with a control character or when
+/// longer than a label holds.
+fn location_barcode(given: Option<&str>) -> AppResult<Option<String>> {
+    let Some(code) = given.map(str::trim).filter(|c| !c.is_empty()) else {
+        return Ok(None);
+    };
+    if code.chars().any(char::is_control) {
+        return Err(AppError::Validation(
+            "barcode cannot contain control characters".into(),
+        ));
+    }
+    if code.chars().count() > 60 {
+        return Err(AppError::Validation(
+            "barcode can be at most 60 characters".into(),
+        ));
+    }
+    Ok(Some(code.to_string()))
+}
+
+/// A location code is unique in the company (whatever the case of its letters).
+async fn check_location_barcode(
+    conn: &mut sqlx::PgConnection,
+    company_id: Uuid,
+    id: Uuid,
+    barcode: Option<&str>,
+) -> AppResult<()> {
+    let Some(barcode) = barcode else {
+        return Ok(());
+    };
+    let taken: Option<String> = sqlx::query_scalar(
+        "SELECT w.code || '/' || l.code FROM inventory.locations l
+         JOIN inventory.warehouses w ON w.id = l.warehouse_id
+         WHERE l.company_id = $1 AND upper(l.barcode) = upper($2) AND l.id <> $3",
+    )
+    .bind(company_id)
+    .bind(barcode)
+    .bind(id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    match taken {
+        Some(other) => Err(AppError::Conflict(format!(
+            "barcode {barcode} is used by location {other}"
+        ))),
+        None => Ok(()),
+    }
+}
+
 #[utoipa::path(post, path = "/inventory/locations", tag = "inventory", request_body = LocationInput,
     responses((status = 201, body = Location), (status = 409, body = ErrorBody), (status = 422, body = ErrorBody)))]
 async fn create_location(
@@ -372,11 +425,13 @@ async fn create_location(
     if !ok {
         return Err(AppError::NotFound("warehouse"));
     }
+    let barcode = location_barcode(input.barcode.as_deref())?;
     let id = new_id();
     let mut tx = state.db.begin().await?;
+    check_location_barcode(&mut tx, user.company_id, id, barcode.as_deref()).await?;
     sqlx::query(
-        "INSERT INTO inventory.locations (id, company_id, warehouse_id, code, name, active)
-         VALUES ($1, $2, $3, $4, $5, $6)",
+        "INSERT INTO inventory.locations (id, company_id, warehouse_id, code, name, active, barcode)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)",
     )
     .bind(id)
     .bind(user.company_id)
@@ -384,6 +439,7 @@ async fn create_location(
     .bind(input.code.trim())
     .bind(input.name.trim())
     .bind(input.active.unwrap_or(true))
+    .bind(&barcode)
     .execute(&mut *tx)
     .await?;
     audit::record(
@@ -396,7 +452,7 @@ async fn create_location(
     )
     .await?;
     let l = sqlx::query_as(
-        "SELECT id, warehouse_id, code, name, active FROM inventory.locations WHERE id = $1",
+        "SELECT id, warehouse_id, code, name, barcode, active FROM inventory.locations WHERE id = $1",
     )
     .bind(id)
     .fetch_one(&mut *tx)
@@ -436,11 +492,17 @@ async fn update_location(
             "the location still holds stock; move it out first".into(),
         ));
     }
-    sqlx::query("UPDATE inventory.locations SET code = $2, name = $3, active = $4 WHERE id = $1")
+    let barcode = location_barcode(input.barcode.as_deref())?;
+    check_location_barcode(&mut tx, user.company_id, id, barcode.as_deref()).await?;
+    sqlx::query(
+        "UPDATE inventory.locations SET code = $2, name = $3, active = $4, barcode = COALESCE($5, barcode)
+         WHERE id = $1",
+    )
         .bind(id)
         .bind(input.code.trim())
         .bind(input.name.trim())
         .bind(active)
+        .bind(&barcode)
         .execute(&mut *tx)
         .await?;
     audit::record(
@@ -453,7 +515,7 @@ async fn update_location(
     )
     .await?;
     let l = sqlx::query_as(
-        "SELECT id, warehouse_id, code, name, active FROM inventory.locations WHERE id = $1",
+        "SELECT id, warehouse_id, code, name, barcode, active FROM inventory.locations WHERE id = $1",
     )
     .bind(id)
     .fetch_one(&mut *tx)
@@ -624,6 +686,21 @@ async fn set_product_uoms(
                 )));
             }
         }
+    }
+    let kept: Vec<&str> = input.uoms.iter().map(|u| u.uom_code.as_str()).collect();
+    let used: Option<(String, String)> = sqlx::query_as(
+        "SELECT code, uom_code FROM inventory.product_barcodes
+         WHERE product_id = $1 AND uom_code IS NOT NULL AND NOT (uom_code = ANY($2))
+         ORDER BY position LIMIT 1",
+    )
+    .bind(id)
+    .bind(&kept)
+    .fetch_optional(&mut *tx)
+    .await?;
+    if let Some((code, uom)) = used {
+        return Err(AppError::Conflict(format!(
+            "unit {uom} is used by barcode {code}; change or remove the barcode first"
+        )));
     }
     sqlx::query("DELETE FROM inventory.product_uoms WHERE product_id = $1")
         .bind(id)

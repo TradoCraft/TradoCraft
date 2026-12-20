@@ -66,7 +66,7 @@ Key: `code`. Permission: `products.write`. The product cost (`standard_cost`) is
 | `included_in_turnover` | no | boolean; blank clears |
 | `reorder_min`, `reorder_max` | no | not negative, at most 4 decimals; max at least min |
 | `lead_time_days` | no | whole number, not negative |
-| `barcode` | no | unique across products |
+| `barcode` | no | the main barcode (the first for one stock unit; other barcodes are kept); unique across products, a GTIN (8, 12, 13 or 14 digits) needs a correct check digit (ADR 0124) |
 | `packaging_category_code` | no | code of an active packaging category |
 | `length_mm`, `width_mm`, `height_mm`, `weight_g` | no | whole numbers above 0 |
 | `default_production_remark` | no | free text |

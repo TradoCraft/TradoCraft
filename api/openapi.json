@@ -51371,11 +51371,16 @@
           "warehouse_id",
           "code",
           "name",
+          "barcode",
           "active"
         ],
         "properties": {
           "active": {
             "type": "boolean"
+          },
+          "barcode": {
+            "type": "string",
+            "description": "What a scanner reads on the location label (ADR 0124); unique in the company. Defaults to\n`<warehouse code>-<location code>`."
           },
           "code": {
             "type": "string"
@@ -51404,6 +51409,13 @@
               "boolean",
               "null"
             ]
+          },
+          "barcode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The code to scan. Omitted or blank: the default when creating, unchanged when updating."
           },
           "code": {
             "type": "string"
@@ -57456,11 +57468,12 @@
           "active": {
             "type": "boolean"
           },
-          "barcode": {
-            "type": [
-              "string",
-              "null"
-            ]
+          "barcodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductBarcode"
+            },
+            "description": "The barcodes of the product, the main one first (ADR 0124)."
           },
           "code": {
             "type": "string"
@@ -57691,6 +57704,26 @@
           }
         }
       },
+      "ProductBarcode": {
+        "type": "object",
+        "description": "One barcode of a product (ADR 0124).",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "What the scanner reads. A code of 8, 12, 13 or 14 digits is a GTIN (EAN-8, UPC-A, EAN-13,\nGTIN-14) and must have a correct check digit."
+          },
+          "uom_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "One of the product's own units (`PUT /inventory/products/{id}/uoms`): a scan of this code\nis one of that unit, for example a box of 12. Null: one stock unit."
+          }
+        }
+      },
       "ProductDivision": {
         "type": "object",
         "description": "The division that normally builds a product.",
@@ -57762,11 +57795,15 @@
           "active": {
             "type": "boolean"
           },
-          "barcode": {
+          "barcodes": {
             "type": [
-              "string",
+              "array",
               "null"
-            ]
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ProductBarcode"
+            },
+            "description": "Replaces the barcodes of the product when given (omitted: they stay as they are). A\ncode of 8, 12, 13 or 14 digits must be a GTIN with a correct check digit (ADR 0124)."
           },
           "code": {
             "type": "string"
@@ -58296,6 +58333,7 @@
           "name",
           "unit",
           "tracking",
+          "barcodes",
           "on_hand",
           "in_vans",
           "reserved",
@@ -58306,11 +58344,12 @@
           "available": {
             "type": "string"
           },
-          "barcode": {
-            "type": [
-              "string",
-              "null"
-            ]
+          "barcodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The barcodes of the product, the main one first."
           },
           "below_reorder": {
             "type": "boolean",

@@ -58,6 +58,14 @@ pub struct StockParams {
     pub offset: Option<i64>,
 }
 
+/// A product has a barcode that matches the search pattern in `param`.
+fn barcode_match(param: &str) -> String {
+    format!(
+        "EXISTS (SELECT 1 FROM inventory.product_barcodes pb WHERE pb.product_id = p.id AND {})",
+        tradocraft_core::search::matches("pb.code", param)
+    )
+}
+
 fn stock_rows() -> String {
     format!(
         "SELECT * FROM (
@@ -83,7 +91,7 @@ fn stock_rows() -> String {
 ) s",
         m_code = tradocraft_core::search::matches("p.code", "$6"),
         m_name = tradocraft_core::search::matches("p.name", "$6"),
-        m_bar = tradocraft_core::search::matches("COALESCE(p.barcode, '')", "$6"),
+        m_bar = barcode_match("$6"),
         m_lot = tradocraft_core::search::matches("COALESCE(lot.lot_number, '')", "$6"),
     )
 }
@@ -136,7 +144,8 @@ pub struct ProductStock {
     pub name: String,
     pub unit: String,
     pub tracking: String,
-    pub barcode: Option<String>,
+    /// The barcodes of the product, the main one first.
+    pub barcodes: Vec<String>,
     #[schema(value_type = Option<String>)]
     pub reorder_min: Option<Decimal>,
     #[schema(value_type = Option<String>)]
@@ -180,7 +189,9 @@ pub struct ProductStockParams {
 fn product_stock() -> String {
     format!(
         "SELECT * FROM (
-    SELECT p.id AS product_id, p.code, p.name, p.unit, p.tracking, p.barcode, p.reorder_min, p.reorder_max,
+    SELECT p.id AS product_id, p.code, p.name, p.unit, p.tracking,
+           ARRAY(SELECT pb.code FROM inventory.product_barcodes pb WHERE pb.product_id = p.id
+                 ORDER BY pb.position, pb.code) AS barcodes, p.reorder_min, p.reorder_max,
            p.lead_time_days,
            COALESCE(s.on_hand, 0) AS on_hand, COALESCE(s.in_vans, 0) AS in_vans, COALESCE(r.reserved, 0) AS reserved,
            COALESCE(s.on_hand, 0) - COALESCE(r.reserved, 0) AS available,
@@ -211,7 +222,7 @@ fn product_stock() -> String {
 WHERE ($5::boolean IS NOT TRUE OR on_hand <> 0 OR in_vans <> 0) AND ($6::boolean IS NOT TRUE OR below_reorder)",
         m_code = tradocraft_core::search::matches("p.code", "$4"),
         m_name = tradocraft_core::search::matches("p.name", "$4"),
-        m_bar = tradocraft_core::search::matches("COALESCE(p.barcode, '')", "$4"),
+        m_bar = barcode_match("$4"),
     )
 }
 

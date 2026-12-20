@@ -68,7 +68,17 @@ fn OverviewTab(product: Product) -> impl IntoView {
             ("Unit", p.unit),
             ("VAT (%)", p.vat_rate.to_string()),
             ("Tracking", p.tracking),
-            ("Barcode", p.barcode.unwrap_or_default()),
+            (
+                "Barcode",
+                p.barcodes
+                    .iter()
+                    .map(|b| match &b.uom_code {
+                        Some(u) => format!("{} ({u})", b.code),
+                        None => b.code.clone(),
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", "),
+            ),
             ("Family", p.family_code.unwrap_or_default()),
             ("Packaging", p.packaging_category_code.unwrap_or_default()),
             ("Description", p.description),

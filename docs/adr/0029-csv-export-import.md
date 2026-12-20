@@ -115,7 +115,7 @@ customer without terms.
 | `active` | boolean | `true` |
 | `reorder_min`, `reorder_max` | not negative, at most 4 decimals, max >= min | none |
 | `lead_time_days` | whole number, not negative | none |
-| `barcode` | unique across products | none |
+| `barcode` | unique across products; the main barcode (ADR 0124) | none |
 | `packaging_category_code` | code of an active packaging category | none |
 | `length_mm`, `width_mm`, `height_mm`, `weight_g` | whole numbers > 0 | none |
 
