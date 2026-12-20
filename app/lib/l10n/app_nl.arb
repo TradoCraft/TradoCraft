@@ -4711,5 +4711,19 @@
   "calPickTime": "Tijd kiezen",
   "chatterMeetingScheduled": "{who} plande de afspraak \"{title}\"",
   "chatterMeetingRescheduled": "{who} wijzigde het tijdstip van de afspraak \"{title}\"",
-  "chatterMeetingCancelled": "{who} annuleerde de afspraak \"{title}\""
+  "chatterMeetingCancelled": "{who} annuleerde de afspraak \"{title}\"",
+  "calSettingsInvites": "Uitnodigingen als agendabestand",
+  "calSettingsInvitesHint": "Ontvang een echte uitnodiging die uw agendaprogramma toevoegt en beantwoordt, in plaats van een gewone e-mail",
+  "calFeedTitle": "Abonneren in uw agenda-app",
+  "calFeedHint": "Een privélink naar uw afspraken, van 30 dagen geleden tot een jaar vooruit. Wie de link heeft, kan ze lezen.",
+  "calFeedNone": "U hebt nog geen link.",
+  "calFeedActive": "Link gemaakt op {date}.",
+  "calFeedCreate": "Link maken",
+  "calFeedRotate": "Nieuwe link",
+  "calFeedRevoke": "Link intrekken",
+  "calFeedCopy": "Link kopiëren",
+  "calFeedCopied": "Gekopieerd",
+  "calFeedShownOnce": "Kopieer de link nu en voeg hem als abonnement toe aan uw agenda-app: hij wordt maar één keer getoond. Een nieuwe link stopt de oude.",
+  "calFeedRevoked": "De link werkt niet meer.",
+  "chatterMeetingAnswered": "{who} antwoordde \"{answer}\" op de uitnodiging voor \"{title}\""
 }

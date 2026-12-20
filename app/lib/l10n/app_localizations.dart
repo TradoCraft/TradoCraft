@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_de.dart';
@@ -81,7 +81,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -89,7 +90,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -24854,6 +24857,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{who} cancelled the meeting \"{title}\"'**
   String chatterMeetingCancelled(String who, String title);
+
+  /// No description provided for @calSettingsInvites.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitations as calendar files'**
+  String get calSettingsInvites;
+
+  /// No description provided for @calSettingsInvitesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Get a real invitation that your calendar program adds and answers, instead of a plain mail'**
+  String get calSettingsInvitesHint;
+
+  /// No description provided for @calFeedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe in your calendar app'**
+  String get calFeedTitle;
+
+  /// No description provided for @calFeedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A private link to your meetings, from 30 days ago to a year ahead. Anyone who has the link can read them.'**
+  String get calFeedHint;
+
+  /// No description provided for @calFeedNone.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no link yet.'**
+  String get calFeedNone;
+
+  /// No description provided for @calFeedActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Link made on {date}.'**
+  String calFeedActive(String date);
+
+  /// No description provided for @calFeedCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create link'**
+  String get calFeedCreate;
+
+  /// No description provided for @calFeedRotate.
+  ///
+  /// In en, this message translates to:
+  /// **'New link'**
+  String get calFeedRotate;
+
+  /// No description provided for @calFeedRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke link'**
+  String get calFeedRevoke;
+
+  /// No description provided for @calFeedCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get calFeedCopy;
+
+  /// No description provided for @calFeedCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get calFeedCopied;
+
+  /// No description provided for @calFeedShownOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the link now and add it to your calendar app as a subscription: it is shown only once. A new link stops the old one.'**
+  String get calFeedShownOnce;
+
+  /// No description provided for @calFeedRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'The link no longer works.'**
+  String get calFeedRevoked;
+
+  /// No description provided for @chatterMeetingAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} answered \"{answer}\" to the meeting invitation \"{title}\"'**
+  String chatterMeetingAnswered(String who, String answer, String title);
 }
 
 class _AppLocalizationsDelegate

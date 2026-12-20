@@ -14197,4 +14197,53 @@ class AppLocalizationsNl extends AppLocalizations {
   String chatterMeetingCancelled(String who, String title) {
     return '$who annuleerde de afspraak \"$title\"';
   }
+
+  @override
+  String get calSettingsInvites => 'Uitnodigingen als agendabestand';
+
+  @override
+  String get calSettingsInvitesHint =>
+      'Ontvang een echte uitnodiging die uw agendaprogramma toevoegt en beantwoordt, in plaats van een gewone e-mail';
+
+  @override
+  String get calFeedTitle => 'Abonneren in uw agenda-app';
+
+  @override
+  String get calFeedHint =>
+      'Een privélink naar uw afspraken, van 30 dagen geleden tot een jaar vooruit. Wie de link heeft, kan ze lezen.';
+
+  @override
+  String get calFeedNone => 'U hebt nog geen link.';
+
+  @override
+  String calFeedActive(String date) {
+    return 'Link gemaakt op $date.';
+  }
+
+  @override
+  String get calFeedCreate => 'Link maken';
+
+  @override
+  String get calFeedRotate => 'Nieuwe link';
+
+  @override
+  String get calFeedRevoke => 'Link intrekken';
+
+  @override
+  String get calFeedCopy => 'Link kopiëren';
+
+  @override
+  String get calFeedCopied => 'Gekopieerd';
+
+  @override
+  String get calFeedShownOnce =>
+      'Kopieer de link nu en voeg hem als abonnement toe aan uw agenda-app: hij wordt maar één keer getoond. Een nieuwe link stopt de oude.';
+
+  @override
+  String get calFeedRevoked => 'De link werkt niet meer.';
+
+  @override
+  String chatterMeetingAnswered(String who, String answer, String title) {
+    return '$who antwoordde \"$answer\" op de uitnodiging voor \"$title\"';
+  }
 }

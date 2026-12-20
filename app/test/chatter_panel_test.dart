@@ -139,7 +139,17 @@ void main() {
         msg('meeting_scheduled', null, 'Kick-off'),
         msg('meeting_rescheduled', null, 'Kick-off'),
         msg('meeting_cancelled', 'Kick-off', null),
+        {
+          ...msg('meeting_answered', 'An Peeters', 'accepted'),
+          'body': 'Kick-off',
+        },
       ],
+    );
+    expect(
+      find.text(
+        'An Peeters answered "Accepted" to the meeting invitation "Kick-off"',
+      ),
+      findsOneWidget,
     );
     expect(find.text('Jo scheduled the meeting "Kick-off"'), findsOneWidget);
     expect(

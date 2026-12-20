@@ -4711,5 +4711,19 @@
   "calPickTime": "Uhrzeit wählen",
   "chatterMeetingScheduled": "{who} hat den Termin „{title}“ angesetzt",
   "chatterMeetingRescheduled": "{who} hat die Zeit des Termins „{title}“ geändert",
-  "chatterMeetingCancelled": "{who} hat den Termin „{title}“ abgesagt"
+  "chatterMeetingCancelled": "{who} hat den Termin „{title}“ abgesagt",
+  "calSettingsInvites": "Einladungen als Kalenderdatei",
+  "calSettingsInvitesHint": "Erhalten Sie eine echte Einladung, die Ihr Kalenderprogramm einträgt und beantwortet, statt einer einfachen E-Mail",
+  "calFeedTitle": "In Ihrer Kalender-App abonnieren",
+  "calFeedHint": "Ein privater Link zu Ihren Terminen, von vor 30 Tagen bis ein Jahr im Voraus. Wer den Link hat, kann sie lesen.",
+  "calFeedNone": "Sie haben noch keinen Link.",
+  "calFeedActive": "Link erstellt am {date}.",
+  "calFeedCreate": "Link erstellen",
+  "calFeedRotate": "Neuer Link",
+  "calFeedRevoke": "Link widerrufen",
+  "calFeedCopy": "Link kopieren",
+  "calFeedCopied": "Kopiert",
+  "calFeedShownOnce": "Kopieren Sie den Link jetzt und fügen Sie ihn in Ihrer Kalender-App als Abonnement hinzu: Er wird nur einmal angezeigt. Ein neuer Link ersetzt den alten.",
+  "calFeedRevoked": "Der Link funktioniert nicht mehr.",
+  "chatterMeetingAnswered": "{who} hat auf die Einladung zu „{title}“ mit „{answer}“ geantwortet"
 }

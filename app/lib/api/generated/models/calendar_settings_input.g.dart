@@ -11,6 +11,7 @@ CalendarSettingsInput _$CalendarSettingsInputFromJson(
 ) => CalendarSettingsInput(
   activityReminders: json['activity_reminders'] as bool,
   emailNotifications: json['email_notifications'] as bool,
+  inviteMails: json['invite_mails'] as bool?,
   reminderMinutes: (json['reminder_minutes'] as num?)?.toInt(),
   timeZone: json['time_zone'] as String?,
 );
@@ -20,6 +21,7 @@ Map<String, dynamic> _$CalendarSettingsInputToJson(
 ) => <String, dynamic>{
   'activity_reminders': instance.activityReminders,
   'email_notifications': instance.emailNotifications,
+  'invite_mails': ?instance.inviteMails,
   'reminder_minutes': ?instance.reminderMinutes,
   'time_zone': ?instance.timeZone,
 };
