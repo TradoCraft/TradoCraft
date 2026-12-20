@@ -40,6 +40,21 @@ const PAGE_SIZE: i64 = 50;
 // ---------------------------------------------------------------------------------------------
 // Pure rules of the column mapping step (mapping_logic.dart).
 
+/// `header` without surrounding space and without what Salesforce appends to the names of
+/// custom fields, relations and the parts of compound fields (`Colour__c`): the name to
+/// recognize it by.
+pub(crate) fn bare_name(header: &str) -> &str {
+    let text = header.trim();
+    ["__c", "__pc", "__r", "__pr", "__s"]
+        .iter()
+        .find_map(|suffix| {
+            let at = text.len().checked_sub(suffix.len())?;
+            let end = text.get(at..)?;
+            (at > 0 && end.eq_ignore_ascii_case(suffix)).then(|| &text[..at])
+        })
+        .unwrap_or(text)
+}
+
 /// File column names are compared trimmed and case-insensitively, as the server does.
 pub(crate) fn normalize_name(s: &str) -> String {
     s.trim().to_lowercase()
@@ -235,24 +250,30 @@ pub(crate) fn same_name_fields(
     header: &[String],
     entity: &ImportDescription,
 ) -> Vec<Option<String>> {
+    let field = |h: &str| {
+        entity
+            .columns
+            .iter()
+            .find(|c| !c.per_language && !c.per_key && normalize_name(&c.name) == normalize_name(h))
+            .map(|c| c.name.clone())
+            .or_else(|| entity.columns.iter().find_map(|c| family_field(c, h)))
+            .or_else(|| keyed_field(entity, h))
+            .or_else(|| {
+                EXTERNAL_REF_FIELDS
+                    .iter()
+                    .find(|f| entity.external_refs && normalize_name(f) == normalize_name(h))
+                    .map(|f| (*f).to_owned())
+            })
+    };
+    let as_written: Vec<Option<String>> = header.iter().map(|h| field(h)).collect();
+    // A header with a source suffix takes a field no other header is named exactly.
     let named: Vec<Option<String>> = header
         .iter()
-        .map(|h| {
-            entity
-                .columns
-                .iter()
-                .find(|c| {
-                    !c.per_language && !c.per_key && normalize_name(&c.name) == normalize_name(h)
-                })
-                .map(|c| c.name.clone())
-                .or_else(|| entity.columns.iter().find_map(|c| family_field(c, h)))
-                .or_else(|| keyed_field(entity, h))
-                .or_else(|| {
-                    EXTERNAL_REF_FIELDS
-                        .iter()
-                        .find(|f| entity.external_refs && normalize_name(f) == normalize_name(h))
-                        .map(|f| (*f).to_owned())
-                })
+        .zip(&as_written)
+        .map(|(h, written)| {
+            written.clone().or_else(|| {
+                field(bare_name(h)).filter(|f| !as_written.iter().flatten().any(|w| w == f))
+            })
         })
         .collect();
     let mut used: Vec<String> = Vec::new();
