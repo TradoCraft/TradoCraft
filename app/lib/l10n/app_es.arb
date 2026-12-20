@@ -3388,6 +3388,7 @@
   "impEntityOpenQuotations": "Presupuestos abiertos",
   "impEntityOpenSalesOrders": "Pedidos de venta abiertos",
   "impEntitySerialOpeningBalances": "Saldos iniciales por número de serie",
+  "impEntityExchangeRates": "Tipos de cambio",
   "impExtRefsHint": "Este tipo de registro guarda los identificadores de otro sistema: asigne el identificador antiguo a external_id y dé a external_source un valor fijo que nombre el sistema (por ejemplo legacy). Las importaciones posteriores solo encuentran los registros por estos identificadores si Emparejar filas por está en Identificador externo.",
   "impExtSourceMissing": "external_id necesita external_source: asígnele una columna o dele un valor fijo.",
   "impMatchOn": "Emparejar filas por",

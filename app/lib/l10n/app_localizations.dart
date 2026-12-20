@@ -17400,6 +17400,12 @@ abstract class AppLocalizations {
   /// **'Serial-tracked opening balances'**
   String get impEntitySerialOpeningBalances;
 
+  /// No description provided for @impEntityExchangeRates.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange rates'**
+  String get impEntityExchangeRates;
+
   /// No description provided for @impExtRefsHint.
   ///
   /// In en, this message translates to:

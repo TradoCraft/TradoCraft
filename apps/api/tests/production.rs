@@ -1688,3 +1688,51 @@ async fn a_parent_order_must_be_open_and_use_the_product(db: PgPool) {
     .await;
     assert_eq!(status, StatusCode::CONFLICT, "{r}");
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_output_is_booked_at_the_cost_of_its_components_and_operations(db: PgPool) {
+    let e = env(db).await;
+    for (product, quantity, cost) in [(PROFILE, "20", "2"), (BOLT, "100", "0.1")] {
+        let (status, m) = post(&e.app, ADMIN, "/inventory/receipts", json!({ "id": uid(), "product_id": product, "location_id": e.main, "quantity": quantity, "unit_cost": cost })).await;
+        assert_eq!(status, StatusCode::CREATED, "{m}");
+    }
+    let (order, line) = e.order(FRAME, "2").await;
+    let (_, po) = e.release(&order, &line, json!({})).await;
+    let n = id(&po);
+    let (status, done) = e
+        .complete(
+            &n,
+            json!({ "output": { "quantity": "2", "location_id": e.main } }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{done}");
+    // 14.3 m of profile at 2 and 48.96 bolts at 0.1, plus the operations at their rates.
+    let labour: Decimal = sqlx::query_scalar(
+        "SELECT COALESCE(sum(actual_minutes::numeric / 60 * cost_rate), 0)
+         FROM production.order_operations WHERE production_order_id = $1::uuid AND status = 'done'",
+    )
+    .bind(&n)
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    let expected = ((q("33.496") + labour) / q("2")).round_dp(4);
+    let (unit_cost, value): (Decimal, Decimal) = sqlx::query_as(
+        "SELECT unit_cost, value FROM inventory.stock_moves
+         WHERE reference_type = 'production_order' AND reference_id = $1::uuid AND reason = 'production_output'",
+    )
+    .bind(&n)
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    assert_eq!(unit_cost, expected);
+    assert_eq!(value, expected * q("2"));
+    let average: Option<Decimal> = sqlx::query_scalar(
+        "SELECT average_cost FROM inventory.product_costs WHERE product_id = $1::uuid",
+    )
+    .bind(FRAME)
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    assert_eq!(average, Some(expected));
+    e.integrity_ok().await;
+}

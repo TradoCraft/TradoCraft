@@ -5,7 +5,9 @@
 //! Other modules post stock changes with [`ledger::post_move`] in their own transaction; they
 //! never write the inventory tables themselves.
 
+pub mod costing;
 pub mod counts;
+pub mod exchange_rates;
 pub mod ledger;
 pub mod moves;
 pub mod opening_balances;
@@ -29,4 +31,5 @@ pub fn router() -> OpenApiRouter<AppState> {
         .merge(stock::router())
         .merge(reservations::router())
         .merge(counts::router())
+        .merge(exchange_rates::router())
 }

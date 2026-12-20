@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgConnection, QueryBuilder};
 use std::collections::HashMap;
 use tradocraft_core::{audit, new_id, numbering, today, AppError, AppResult, CurrentUser};
+use tradocraft_inventory::costing;
 use tradocraft_purchasing::orders::PurchaseOrderDetail;
 use tradocraft_purchasing::{orders as po_orders, receipts, suppliers};
 use utoipa::ToSchema;
@@ -969,6 +970,63 @@ pub async fn submit_match(
     load(conn, user.company_id, id).await
 }
 
+/// Revalues the stock of the products on an invoice whose price differs from the purchase order
+/// (ADR 0123 decision 4): for the received quantity of each order line it bills, the price
+/// difference converted at the rate of the invoice date. `approved` false withdraws what an
+/// earlier approval booked.
+async fn revalue_stock(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    inv: &InvoiceSummary,
+    lines: &[InvoiceLine],
+    approved: bool,
+) -> AppResult<()> {
+    let Some(po_id) = inv.purchase_order_id else {
+        return Ok(());
+    };
+    let po = po_orders::load(conn, user.company_id, po_id).await?;
+    let mut rate = None;
+    for l in lines {
+        let Some(pl) = l
+            .purchase_order_line_id
+            .and_then(|p| po.lines.iter().find(|pl| pl.id == p))
+        else {
+            continue;
+        };
+        let received = l.quantity.min(pl.quantity_received).max(Decimal::ZERO);
+        let difference = if approved && l.unit_price != pl.unit_price && received > Decimal::ZERO {
+            let rate = match rate {
+                Some(r) => r,
+                None => {
+                    let r = costing::rate_on(
+                        &mut *conn,
+                        user.company_id,
+                        &inv.currency,
+                        inv.invoice_date,
+                    )
+                    .await?;
+                    rate = Some(r);
+                    r
+                }
+            };
+            (l.unit_price - pl.unit_price) * received * rate
+        } else {
+            Decimal::ZERO
+        };
+        costing::revalue_for_invoice(
+            &mut *conn,
+            user.company_id,
+            user.user_id,
+            pl.product_id,
+            received,
+            difference,
+            ("supplier_invoice_line", l.id),
+        )
+        .await?;
+    }
+    Ok(())
+}
+
 /// Approves an invoice. Needs a clean match now; otherwise an `override_reason` is required and
 /// recorded. Only draft and matched invoices can be approved (audited).
 pub async fn approve(
@@ -1008,6 +1066,7 @@ pub async fn approve(
     .bind(override_reason)
     .execute(&mut *conn)
     .await?;
+    revalue_stock(conn, user, &inv, &lines, true).await?;
     audit::record(
         conn,
         user,
@@ -1052,6 +1111,10 @@ pub async fn dispute(
     .bind(&reason)
     .execute(&mut *conn)
     .await?;
+    if inv.status == "approved" {
+        let lines = load_lines(conn, id).await?;
+        revalue_stock(conn, user, &inv, &lines, false).await?;
+    }
     audit::record(
         conn,
         user,

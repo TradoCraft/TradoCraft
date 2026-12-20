@@ -926,3 +926,74 @@ async fn dates_accept_the_date_time_format_the_app_sends(db: PgPool) {
     assert_eq!(status, StatusCode::OK, "{paid}");
     assert_eq!(paid["status"], "paid");
 }
+
+/// (quantity, value, average) of a product in the cost projection.
+async fn cost_of(db: &PgPool, product: &str) -> (Decimal, Decimal, Option<Decimal>) {
+    sqlx::query_as(
+        "SELECT quantity, value, average_cost FROM inventory.product_costs
+         WHERE company_id = $1::uuid AND product_id = $2::uuid",
+    )
+    .bind(COMPANY)
+    .bind(product)
+    .fetch_one(db)
+    .await
+    .unwrap()
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_invoice_price_revalues_the_stock_still_on_hand(db: PgPool) {
+    let e = env(db).await;
+    let s = e.supplier("S1").await;
+    let po = e.po(&s).await;
+    e.receive(&po, "10", "0").await;
+    let (status, m) = post(&e.app, ADMIN, "/inventory/issues", json!({ "id": Uuid::now_v7(), "product_id": FRAME, "location_id": e.main, "quantity": "6" })).await;
+    assert_eq!(status, StatusCode::CREATED, "{m}");
+    assert_eq!(
+        cost_of(&e.db, FRAME).await,
+        (q("4"), q("50"), Some(q("12.5")))
+    );
+    // One more per frame: 4 still on hand carry it, the 6 issued are a price difference.
+    let inv = e.invoice(&po, "INV-P", &[(0, "10", "13.50")]).await;
+    let (status, a) = e
+        .act(
+            FIN,
+            &inv["id"],
+            "approve",
+            json!({ "override_reason": "agreed surcharge" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{a}");
+    assert_eq!(
+        cost_of(&e.db, FRAME).await,
+        (q("4"), q("54"), Some(q("13.5")))
+    );
+    let rows: Vec<(Decimal, Decimal)> = sqlx::query_as(
+        "SELECT amount, price_difference FROM inventory.cost_adjustments
+         WHERE reason = 'invoice_price' AND product_id = $1::uuid ORDER BY seq",
+    )
+    .bind(FRAME)
+    .fetch_all(&e.db)
+    .await
+    .unwrap();
+    assert_eq!(rows, [(q("4"), q("6"))]);
+    // Disputing the approved invoice takes it back.
+    let (status, d) = e
+        .act(
+            FIN,
+            &inv["id"],
+            "dispute",
+            json!({ "reason": "price not agreed" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{d}");
+    assert_eq!(
+        cost_of(&e.db, FRAME).await,
+        (q("4"), q("50"), Some(q("12.5")))
+    );
+    let (status, i) = get(&e.app, ADMIN, "/inventory/integrity").await;
+    assert_eq!(
+        (status, i["ok"].clone()),
+        (StatusCode::OK, json!(true)),
+        "{i}"
+    );
+}

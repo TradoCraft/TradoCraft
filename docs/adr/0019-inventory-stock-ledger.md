@@ -2,7 +2,7 @@
 
 **Status:** Accepted. Supersedes the stock part of [ADR 0007](0007-ledgers.md); the money and
 finance ledgers of 0007 are accepted by [ADR 0123](0123-accounting-ledger.md), which also
-replaces the valuation below with weighted average cost (phase L1b).
+replaces the valuation with weighted average cost (phase L1b, done: see *Average cost*).
 
 **Context.** Purchasing (B2), delivery (B3), production (C1) and MRP (C2) all move or reserve
 stock, and repairs and field service (A3) will consume parts. They must build on one shape, so the
@@ -59,7 +59,8 @@ tables below are explicit. The crate is `crates/inventory`, schema `inventory`, 
   administrator can pass `force` to reverse anyway (the orders then lack stock, shown as negative
   available). A reversal copies the cost and currency of the original.
 * Money values use the project's decimals (ADR 0002): `numeric(18,4)` unit cost, strings in JSON,
-  `rust_decimal` in Rust. Nothing here rounds money. Quantities are `numeric(18,4)`.
+  `rust_decimal` in Rust. Quantities are `numeric(18,4)`. Average costing keeps values with 8
+  decimals and averages with 6; a move out of stock is booked at the average rounded to 4.
 
 ### Balances: `inventory.stock_balances`
 * One row per `(company, product, location, lot)` (lot may be `NULL`, unique through an expression
@@ -219,12 +220,57 @@ transfer with reason `van_replenishment`. A two-step transfer with a transit loc
 
 ### Cost on moves
 **Decision.** `stock_moves.unit_cost` is the cost per stock unit and `currency` its currency (both set
-or both `NULL`). `NewMove.unit_cost`/`currency` let the posting module book the real cost (purchasing:
-the price paid); when absent the move gets the product's standard cost in the currency of the company
-(`NULL` when the product has none). A **reversal copies the cost and currency of the original** move
-exactly, also when they are empty. The HTTP receipt accepts `unit_cost`/`currency` only with
-`inventory.cost` (403 otherwise). Cost and currency are removed from every move in every response for
-users without `inventory.cost`. Valuation (FIFO, average, landed cost) stays out of scope.
+or both `NULL`). Since average costing (phase L1b of [ADR 0123](0123-accounting-ledger.md),
+migration `20270404000001_average_cost`) every move also stores `value`, its value in the company
+currency, and `exchange_rate` when `currency` is another one; moves posted before keep `value`
+empty. The HTTP receipt accepts `unit_cost`/`currency` only with `inventory.cost` (403 otherwise).
+Cost, currency, rate and value are removed from every move in every response for users without
+`inventory.cost`.
+
+### Average cost
+**Decision.** The inventory keeps **one weighted average cost per company and product**
+(`inventory.product_costs`: quantity at internal locations, value and average), written by
+`post_move` in the transaction of the move, in ledger order. The row is locked before any balance of
+the product (`lock_balance` and `lock_balances` take it first too), so moves cannot deadlock on it.
+
+* **Into stock.** A move into stock adds its quantity and value and the average becomes value /
+  quantity. Its cost is the caller's (purchase receipt: the price paid; production output: the
+  average cost of the components consumed and scrapped plus the operation minutes at the work
+  centres' rates, over the quantity built; opening balances: the cost in the import file, else the
+  standard cost; a manual receipt: the cost given), else the current average (stock found by an
+  adjustment or a count, a return without a cost), else the standard cost before the product has
+  an average, else zero.
+* **Currencies.** A cost in another currency is converted at the rate of the posting date from
+  `core.exchange_rates` (the latest rate dated on or before it): the average is only ever computed
+  from company currency values. A receipt without a rate is refused (422) and names the currency and
+  date. Purchase orders have no fixed rate yet; when they get one it replaces the dated rate. Rates
+  are entered by hand (`/exchange-rates`, `inventory.cost` to read, also `inventory.admin` to write)
+  or imported (entity `exchange_rates`); a daily import from a rate provider by the worker is left
+  for later. A move keeps the rate it used.
+* **Out of stock.** Issues, shipments, scrap and consumption are booked at the current average (the
+  `unit_cost` of the move, four decimals); a caller cannot give a cost for them. Transfers between
+  internal locations do not change the average.
+* **Reversals** still copy the cost (and the value) of the original move, but never change the
+  average: a **cost adjustment** in the same transaction sets the remaining value to the remaining
+  quantity × the average before the reversal (zero when nothing is left, never negative).
+* **Rounding.** Whenever the quantity reaches zero (or less) the value left over is taken out by a
+  rounding adjustment.
+* **Cost adjustments** (`inventory.cost_adjustments`: product, move, amount, price difference,
+  reason `reversal`, `rounding`, `opening` or `invoice_price`) are append-only and take their `seq`
+  from the stock move sequence, so moves and adjustments together are the ledger of stock value.
+  The accounting ledger (L2) posts each one.
+* **Supplier invoices.** When an approved invoice prices a received order line differently from the
+  order, the difference (at the rate of the invoice date) revalues the stock for the share still on
+  hand; the share already issued is kept as the price difference of the adjustment. Disputing an
+  approved invoice books the opposite; a new approval books only the change.
+* **No back-dated recalculation.** A move posted late uses the average when it is posted.
+* **Start.** The migration values the stock on hand at the standard cost (zero without one) with an
+  `opening` adjustment per product.
+* **Integrity.** `GET /inventory/integrity` also compares the projection with the sum of the moves'
+  values and the adjustments (`cost_differences`); `POST /inventory/balances/rebuild` recomputes it
+  (the average from value / quantity, the last average kept where there is no stock).
+* **Valuation.** `GET /inventory/valuation?date=` gives quantity, value and average per product at
+  the end of a day (UTC) or now, from the ledger, with `inventory.cost`.
 
 ### Products and cost
 `products.products` gains `standard_cost` (`numeric(18,4)`), `reorder_min`, `reorder_max`,
@@ -276,8 +322,8 @@ and every query filters on it; an id of another company is "not found".
 ## Consequences
 * Availability is a cheap read of the balance table; history is complete and auditable
   (`audit.events` for configuration, the ledger itself for moves).
-* Valuation is limited to the cost stored on each move (booked or standard); FIFO/average costing,
-  landed cost and the export to the accounting package are later work.
+* Stock is valued at weighted average cost per company and product (see *Average cost*); landed
+  cost and posting to the accounting ledger are later phases of ADR 0123.
 * The reservation shape is fixed for B2, B3 and C1: they reserve and consume through
   `set_reserved`, `release_reference` and `NewMove.consume_reservation`, and add their reference
   type to the CHECK in the migration. A reversal never recreates a consumed reservation.
@@ -289,6 +335,6 @@ Purchasing receipts (B2) and delivery consumption (B3) will post moves with thei
 references; production (C1a, [ADR 0036](0036-production.md)) posts `production_output`, `consumption` and `scrap`. Deferred: two-step
 transfers and deliveries through the `transit` location (the kind exists, nothing posts to it yet),
 putaway rules, bin capacity, quarantine locations, stock on open POs/MOs in ATP, cycle-count
-scheduling, valuation, reorder proposals (MRP, done: [ADR 0091](0091-material-requirements-planning.md)); in the app, naming the reservation to consume
+scheduling, reorder proposals (MRP, done: [ADR 0091](0091-material-requirements-planning.md)); in the app, naming the reservation to consume
 when issuing (the API has it) and an HTTP endpoint for non-sales reservations (the Rust function
 exists).

@@ -11,6 +11,9 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
 
+use crate::costing::{
+    check_costs, company_currency, rebuild_costs, valuation_at, CostDifference, ValuationLine,
+};
 use crate::ledger::{check_balances, rebuild_balances, BalanceDifference};
 
 /// Stock of one product at one location and lot.
@@ -254,33 +257,41 @@ async fn list_product_stock(
 
 #[derive(Debug, Serialize, ToSchema)]
 pub struct Integrity {
-    /// The balance table equals the sum of the ledger.
+    /// The balance table equals the sum of the ledger, and so does the cost projection.
     pub ok: bool,
     pub differences: Vec<BalanceDifference>,
+    /// Products whose quantity or value in the cost projection differs from the moves and cost
+    /// adjustments.
+    pub cost_differences: Vec<CostDifference>,
 }
 
-/// Compares the balances with the sum of the ledger.
+/// Compares the balances and the cost projection with the ledger.
 #[utoipa::path(get, path = "/inventory/integrity", tag = "inventory", responses((status = 200, body = Integrity)))]
 async fn integrity(State(state): State<AppState>, user: CurrentUser) -> AppResult<Json<Integrity>> {
     user.require(Permission::InventoryAdmin)?;
     let mut conn = state.db.acquire().await?;
     let differences = check_balances(&mut conn, user.company_id).await?;
+    let cost_differences = check_costs(&mut conn, user.company_id).await?;
     Ok(Json(Integrity {
-        ok: differences.is_empty(),
+        ok: differences.is_empty() && cost_differences.is_empty(),
         differences,
+        cost_differences,
     }))
 }
 
 #[derive(Debug, Serialize, ToSchema)]
 pub struct Rebuilt {
     pub balance_rows: i64,
+    pub cost_rows: i64,
 }
 
-/// Recomputes balances and serial locations from the ledger.
+/// Recomputes balances, serial locations and the cost projection from the ledger.
 #[utoipa::path(post, path = "/inventory/balances/rebuild", tag = "inventory", responses((status = 200, body = Rebuilt)))]
 async fn rebuild(State(state): State<AppState>, user: CurrentUser) -> AppResult<Json<Rebuilt>> {
     user.require(Permission::InventoryAdmin)?;
     let mut tx = state.db.begin().await?;
+    // Costs first: a move locks its cost row before its balances, so must this.
+    let cost_rows = rebuild_costs(&mut tx, user.company_id).await?;
     let rows = rebuild_balances(&mut tx, user.company_id).await?;
     audit::record(
         &mut tx,
@@ -288,12 +299,58 @@ async fn rebuild(State(state): State<AppState>, user: CurrentUser) -> AppResult<
         "inventory",
         new_id(),
         "balances_rebuilt",
-        serde_json::json!({ "rows": rows }),
+        serde_json::json!({ "rows": rows, "cost_rows": cost_rows }),
     )
     .await?;
     tx.commit().await?;
     Ok(Json(Rebuilt {
         balance_rows: rows as i64,
+        cost_rows: cost_rows as i64,
+    }))
+}
+
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct ValuationParams {
+    /// The value at the end of this day (UTC); default: now.
+    pub date: Option<chrono::NaiveDate>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct StockValuation {
+    /// The day the value is at the end of; empty for now.
+    pub date: Option<chrono::NaiveDate>,
+    /// The company currency.
+    pub currency: String,
+    #[schema(value_type = String)]
+    pub total_value: Decimal,
+    pub lines: Vec<ValuationLine>,
+}
+
+/// The value of the stock at internal locations from the ledger: per product the quantity, the
+/// value (moves and cost adjustments) and the average cost, at a date or now.
+#[utoipa::path(get, path = "/inventory/valuation", tag = "inventory", params(ValuationParams),
+    responses((status = 200, body = StockValuation), (status = 403, body = tradocraft_core::error::ErrorBody)))]
+async fn valuation(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Query(p): Query<ValuationParams>,
+) -> AppResult<Json<StockValuation>> {
+    user.require(Permission::InventoryRead)?;
+    user.require(Permission::InventoryCost)?;
+    let at = p.date.map(|d| {
+        (d + chrono::Duration::days(1))
+            .and_hms_opt(0, 0, 0)
+            .expect("midnight exists")
+            .and_utc()
+            - chrono::Duration::microseconds(1)
+    });
+    let mut conn = state.db.acquire().await?;
+    let lines = valuation_at(&mut conn, user.company_id, at).await?;
+    Ok(Json(StockValuation {
+        date: p.date,
+        currency: company_currency(&mut conn, user.company_id).await?,
+        total_value: lines.iter().map(|l| l.value).sum(),
+        lines,
     }))
 }
 
@@ -303,4 +360,5 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(list_product_stock))
         .routes(routes!(integrity))
         .routes(routes!(rebuild))
+        .routes(routes!(valuation))
 }
