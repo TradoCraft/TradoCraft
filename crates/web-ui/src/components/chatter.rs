@@ -48,6 +48,15 @@ pub fn format_change_entry(v: &serde_json::Value) -> Option<String> {
     let field = v.get("field").and_then(|f| f.as_str())?;
     let from = value_brief(v.get("from"));
     let to = value_brief(v.get("to"));
+    // Meetings planned from the calendar name the meeting in `to` (`from` when cancelled).
+    match (field, from.as_deref(), to.as_deref()) {
+        ("meeting_scheduled", _, Some(t)) => return Some(format!("Meeting scheduled: {t}")),
+        ("meeting_rescheduled", _, Some(t)) => {
+            return Some(format!("Meeting time changed: {t}"));
+        }
+        ("meeting_cancelled", Some(f), _) => return Some(format!("Meeting cancelled: {f}")),
+        _ => {}
+    }
     match (from.as_deref(), to.as_deref()) {
         (Some(f), Some(t)) => Some(format!("{field}: {f} -> {t}")),
         (None, Some(t)) => Some(format!("{field}: -> {t}")),
@@ -974,6 +983,26 @@ mod tests {
     use tradocraft_api_client::chatter::{InboxActivity, InboxRecord};
 
     use super::*;
+
+    #[test]
+    fn meeting_messages_name_the_meeting() {
+        let line = |field: &str, from: serde_json::Value, to: serde_json::Value| {
+            format_change_entry(&serde_json::json!({"field": field, "from": from, "to": to}))
+        };
+        let null = serde_json::Value::Null;
+        assert_eq!(
+            line("meeting_scheduled", null.clone(), "Kick-off".into()).as_deref(),
+            Some("Meeting scheduled: Kick-off")
+        );
+        assert_eq!(
+            line("meeting_rescheduled", null.clone(), "Kick-off".into()).as_deref(),
+            Some("Meeting time changed: Kick-off")
+        );
+        assert_eq!(
+            line("meeting_cancelled", "Kick-off".into(), null).as_deref(),
+            Some("Meeting cancelled: Kick-off")
+        );
+    }
 
     #[test]
     fn inbox_badge_counts_unread_and_overdue() {

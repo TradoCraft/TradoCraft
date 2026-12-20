@@ -22,6 +22,7 @@ pub mod order_extras;
 pub mod orders;
 pub mod packages;
 pub mod placeholder;
+pub mod calendar;
 pub mod planning;
 pub mod portal;
 pub mod portal_extras;

@@ -197,6 +197,16 @@ const NAV_GROUPS: &[NavGroup] = &[
                 when_signed_out: false,
             },
             NavItem {
+                id: "nav-calendar",
+                path: "/calendar",
+                label: "Calendar",
+                live: true,
+                permission: Some("calendar.read"),
+                also_for: &[],
+                module: Some("calendar"),
+                when_signed_out: false,
+            },
+            NavItem {
                 id: "nav-repairs",
                 path: "/repairs",
                 label: "Repairs",

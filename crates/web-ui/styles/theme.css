@@ -1899,3 +1899,152 @@ div.tc-error {
     font-size: 16px;
   }
 }
+
+/* Calendar (ADR 0123): week grid with positioned blocks, and the same items as a list. */
+.tc-cal {
+  overflow-x: auto;
+  padding: 0;
+}
+
+.tc-cal-head-row,
+.tc-cal-allday,
+.tc-cal-body {
+  display: grid;
+  grid-template-columns: 48px repeat(7, minmax(110px, 1fr));
+}
+
+.tc-cal-head {
+  padding: var(--space-sm);
+  text-align: center;
+  font-weight: 600;
+  border-left: 1px solid var(--outline-variant);
+}
+
+.tc-cal-today {
+  color: var(--primary);
+}
+
+.tc-cal-allday {
+  border-top: 1px solid var(--outline-variant);
+  border-bottom: 1px solid var(--outline-variant);
+}
+
+.tc-cal-allday-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px;
+  border-left: 1px solid var(--outline-variant);
+}
+
+.tc-cal-body {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.tc-cal-hours {
+  position: relative;
+}
+
+.tc-cal-hour {
+  position: absolute;
+  right: 4px;
+  font-size: 11px;
+  color: var(--on-surface-variant);
+}
+
+.tc-cal-col {
+  position: relative;
+  border-left: 1px solid var(--outline-variant);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 39px,
+    var(--outline-variant) 39px,
+    var(--outline-variant) 40px
+  );
+}
+
+.tc-cal-block,
+.tc-cal-chip {
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tc-cal-block {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 2px 4px;
+  box-sizing: border-box;
+  border: 1px solid var(--surface);
+}
+
+.tc-cal-block-title {
+  font-weight: 600;
+}
+
+.tc-cal-block-when {
+  font-size: 10px;
+  opacity: 0.85;
+}
+
+.tc-cal-chip {
+  padding: 2px 6px;
+}
+
+.tc-cal-block:focus-visible,
+.tc-cal-chip:focus-visible {
+  outline: 2px solid var(--on-surface);
+  outline-offset: 1px;
+}
+
+/* Colours with at least 4.5:1 against the white text. */
+.tc-cal-meeting { background: #2f5d62; }
+.tc-cal-busy { background: #5f6b6b; }
+.tc-cal-job { background: #9a4a06; }
+.tc-cal-activity { background: #146c34; }
+.tc-cal-absence { background: #7e22ce; }
+
+.tc-cal-legend {
+  margin-top: var(--space-sm);
+}
+
+.tc-cal-list {
+  display: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tc-cal-list-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+@media (max-width: 720px) {
+  .tc-cal {
+    display: none;
+  }
+
+  .tc-cal-list {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-cal-block,
+  .tc-cal-chip {
+    transition: none;
+  }
+}

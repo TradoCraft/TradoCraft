@@ -1,8 +1,8 @@
 # Calendar and meetings
 
 **Purpose:** plan meetings with colleagues and customers, see what is on a colleague's day, answer
-invitations, and get a reminder shortly before. Back to the [[User-Guide]]. In the app, the calendar
-screens come with a later release; this page describes what the server does and what an
+invitations, and get a reminder shortly before. Back to the [[User-Guide]]. The calendar is in the app
+and in the web interface under **Calendar**; this page describes how to use it and what an
 administrator can set. See [[Mail-and-Mailboxes]] for how mail leaves the system.
 
 **Who can do it:**
@@ -14,6 +14,63 @@ administrator can set. See [[Mail-and-Mailboxes]] for how mail leaves the system
 | Set the company's time zone | `users.admin` | admin |
 
 The module **Calendar** (`calendar`) can be switched off for the company or for a single user.
+
+## Using the calendar
+
+**Views.** The app shows a **day**, a **week** or a **month**; the web interface shows the week. Use
+**Today** and the arrows to move around. In the day and week view the hours run down the page, an
+all-day meeting stands in a row on top, a red line marks the current time, and meetings that overlap
+stand side by side. In the month view each day lists its first three items and "+n" for the rest;
+choose a day to open it. On a phone the day and the week are a list per day and a new meeting is
+the round button.
+
+**Whose calendar.** By default you see yourself. Choose **People** (in the web interface the button
+next to the date) to add colleagues or whole teams; the calendar then shows everyone, and a meeting
+that several of them share appears once. If there is too much to show, a notice asks you to pick
+fewer people or a shorter period.
+
+**Colours.** Meetings, field jobs, activities (on their due date), absences and "busy" blocks of
+private meetings each have their own colour; the legend is below the calendar. A meeting you
+declined is dimmed. Choose a meeting to open it. Choose a job, activity or absence to go to the
+record it belongs to; those cannot be changed here.
+
+**Plan a meeting.** Choose **New meeting**, or an empty spot in the week view (app). Fill in:
+
+- a **title**, and **all day** or a start and an end (an all-day meeting has a first and a last day);
+- the **time zone** (it starts as yours);
+- **Repeat**: does not repeat, daily, weekly (on the days you tick), or monthly, every 1 or more
+  days, weeks or months, ending never, on a date, or after a number of times. A rule that was set
+  some other way is shown as "custom rule" and kept as it is until you pick another;
+- a **place**, a **link to an online meeting** (it must start with `http://` or `https://`) and a
+  **description**;
+- **visibility**: public, or private so that others see only "busy";
+- the people to **invite**: colleagues, a whole team (its members are added one by one), contacts of
+  the linked customer, and e-mail addresses of outside people. Each is **required** or
+  **optional**.
+
+While you choose people and times, a note says whether anyone invited is busy at that time (in the
+web interface press **Check who is free**). It is a hint: you can still plan the meeting.
+
+**Plan a meeting about a record.** On a customer, opportunity, quotation or order, **Plan meeting**
+in the chatter panel opens the form with that record linked; on a ticket it is the calendar button
+at the top. The chatter of the record then shows "scheduled", "time changed" and "cancelled"
+messages.
+
+**Answer an invitation.** Open the meeting and choose **Accept**, **Maybe** or **Decline**. The list
+of invited people shows everyone's answer.
+
+**Change or cancel.** Only the organizer can. For a repeating meeting you first choose what it is
+for: this meeting only, this and the following, or all meetings (see above). One occurrence can
+change its time, title, description, place and link; the people, visibility and repeat rule belong
+to the series. A cancelled meeting tells the people invited.
+
+**Your settings.** The settings button opens your time zone (empty: the company's), the reminder
+(from 0 minutes to a week before, or none), and whether you receive mail about invitations and
+changes and about your due activities. An administrator can also set the company's time zone here.
+
+Times in the app and in the web interface are shown in the time zone of your device. A meeting is
+planned and repeats in its own time zone; if that is not the zone of your device, the clock time you
+enter is your device's.
 
 ## Meetings
 

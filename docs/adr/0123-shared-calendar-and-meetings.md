@@ -121,12 +121,20 @@ tests; routes `/calendar/events` (list, create), `/calendar/events/{id}` (get, p
 `/calendar/company-time-zone`, `/calendar/directory`; the worker step; integration tests; the
 anonymizer rules for titles, descriptions, places, links and attendee addresses.
 
+**Delivered (screens).** Flutter: `app/lib/framework/views/calendar/` (day, week and month views built
+in-house), `app/lib/features/calendar/` (page, meeting form with the attendee picker and free/busy
+hint, meeting detail with answers, scope prompt, settings, repository), the route and menu entry,
+"Plan meeting" in the chatter panel and on tickets. Web: `crates/web-ui/src/pages/calendar/` (week
+grid and list, meeting form, detail with answers, settings), the navigation entry and the
+hand-written DTOs in `crates/api-client/src/calendar.rs`. Both show times in the zone of the
+device.
+
 **Not yet.**
 - Invitations and replies by e-mail with an iCalendar file to contacts and outside addresses, and
   the feed of a user's calendar (next change; UID, SEQUENCE and the answers are ready).
 - Sync with Microsoft 365 and Google calendars.
-- The Flutter and web screens (day, week and month views, the meeting form with the attendee picker,
-  "Plan meeting" on a record).
+- Showing times in the person's configured zone in the screens (they use the device's zone), a zone
+  picker instead of a free text field, and dragging a meeting to a new time.
 - Answers per occurrence of a series, rooms and resources, working hours in the free/busy answer,
   suggesting a free time, attachments on a meeting, reminders for all-day meetings, changing the
   organizer, and archiving ended series.

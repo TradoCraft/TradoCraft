@@ -1,0 +1,820 @@
+//! The meeting form: create or change a meeting, with repeat rule, guests and a look at who is
+//! busy.
+
+use chrono::{DateTime, Datelike, Days, NaiveDate, NaiveDateTime, Timelike, Utc, Weekday};
+use leptos::prelude::*;
+use tradocraft_api_client::{
+    AttendeeInput, AttendeeRole, CalendarDirectory, CalendarEvent, EventInput, EventPatch,
+    FreeBusyParams, MeetingVisibility, RecurrenceScope, ScopeParams,
+};
+use uuid::Uuid;
+
+use super::layout::{build_rrule, parse_rrule, Freq, RepeatEnd};
+use super::{local_to_utc, utc_to_local};
+use crate::components::async_ops::{set_alive, spawn_api};
+use crate::components::feedback::{Feedback, FeedbackView};
+use crate::i18n::tr;
+use crate::pages::planning::today_date;
+use crate::state::AppContext;
+
+/// What the form starts from.
+#[derive(Clone)]
+pub struct FormSeed {
+    /// The meeting being changed (an occurrence of a series when it has a `recurrence_id`).
+    pub existing: Option<CalendarEvent>,
+    /// For a repeating meeting: which occurrences the change is for.
+    pub scope: Option<RecurrenceScope>,
+    /// Start of a new meeting.
+    pub start: Option<NaiveDateTime>,
+}
+
+impl FormSeed {
+    pub fn new_at(start: Option<NaiveDateTime>) -> Self {
+        Self {
+            existing: None,
+            scope: None,
+            start,
+        }
+    }
+
+    pub fn edit(event: CalendarEvent, scope: Option<RecurrenceScope>) -> Self {
+        Self {
+            existing: Some(event),
+            scope,
+            start: None,
+        }
+    }
+}
+
+const WEEKDAYS: [(Weekday, &str); 7] = [
+    (Weekday::Mon, "Mon"),
+    (Weekday::Tue, "Tue"),
+    (Weekday::Wed, "Wed"),
+    (Weekday::Thu, "Thu"),
+    (Weekday::Fri, "Fri"),
+    (Weekday::Sat, "Sat"),
+    (Weekday::Sun, "Sun"),
+];
+
+fn local_input(t: NaiveDateTime) -> String {
+    format!(
+        "{:04}-{:02}-{:02}T{:02}:{:02}",
+        t.year(),
+        t.month(),
+        t.day(),
+        t.hour(),
+        t.minute()
+    )
+}
+
+fn parse_local(raw: &str) -> Option<NaiveDateTime> {
+    NaiveDateTime::parse_from_str(raw.trim(), "%Y-%m-%dT%H:%M").ok()
+}
+
+fn parse_day(raw: &str) -> Option<NaiveDate> {
+    NaiveDate::parse_from_str(raw.trim(), "%Y-%m-%d").ok()
+}
+
+fn looks_like_email(text: &str) -> bool {
+    let Some((local, domain)) = text.split_once('@') else {
+        return false;
+    };
+    !local.is_empty()
+        && domain.contains('.')
+        && !domain.starts_with('.')
+        && !domain.ends_with('.')
+        && !text.contains(char::is_whitespace)
+}
+
+/// Splits what was typed into e-mail addresses; the second list holds what is not an address.
+pub fn split_emails(raw: &str) -> (Vec<String>, Vec<String>) {
+    let mut good: Vec<String> = Vec::new();
+    let mut bad = Vec::new();
+    for word in raw.split([',', ';', '\n', ' ']).map(str::trim).filter(|w| !w.is_empty()) {
+        if looks_like_email(word) {
+            if !good.iter().any(|g| g.eq_ignore_ascii_case(word)) {
+                good.push(word.to_string());
+            }
+        } else {
+            bad.push(word.to_string());
+        }
+    }
+    (good, bad)
+}
+
+#[component]
+pub fn MeetingForm(
+    seed: FormSeed,
+    directory: RwSignal<Option<CalendarDirectory>>,
+    on_done: Callback<bool>,
+) -> impl IntoView {
+    let ctx = expect_context::<AppContext>();
+    let fb = Feedback::new();
+    let existing = seed.existing.clone();
+    let scope = seed.scope;
+    let editing = existing.is_some();
+    let occurrence = existing
+        .as_ref()
+        .and_then(|e| e.recurrence_id.or(Some(e.starts_at)));
+    let me = ctx.session.with_untracked(|s| s.as_ref().map(|x| x.me.user_id));
+
+    let (start0, end0, all_day0) = match &existing {
+        Some(e) if e.all_day => {
+            let s = e.start_date.unwrap_or_else(|| utc_to_local(e.starts_at).date());
+            let en = e.end_date.unwrap_or(s);
+            (
+                s.and_hms_opt(9, 0, 0).unwrap_or_default(),
+                en.and_hms_opt(10, 0, 0).unwrap_or_default(),
+                true,
+            )
+        }
+        Some(e) => (utc_to_local(e.starts_at), utc_to_local(e.ends_at), false),
+        None => {
+            let s = seed.start.unwrap_or_else(|| {
+                today_date()
+                    .and_hms_opt(9, 0, 0)
+                    .unwrap_or_default()
+            });
+            (s, s + chrono::Duration::hours(1), false)
+        }
+    };
+    let rule0 = existing
+        .as_ref()
+        .and_then(|e| e.rrule.as_deref())
+        .map(parse_rrule);
+
+    let title = RwSignal::new(existing.as_ref().map(|e| e.title.clone()).unwrap_or_default());
+    let all_day = RwSignal::new(all_day0);
+    let start = RwSignal::new(local_input(start0));
+    let end = RwSignal::new(local_input(end0));
+    let start_day = RwSignal::new(start0.date().to_string());
+    let end_day = RwSignal::new(end0.date().to_string());
+    let zone = RwSignal::new(existing.as_ref().map(|e| e.time_zone.clone()).unwrap_or_default());
+    let location = RwSignal::new(existing.as_ref().map(|e| e.location.clone()).unwrap_or_default());
+    let url = RwSignal::new(existing.as_ref().map(|e| e.online_url.clone()).unwrap_or_default());
+    let description =
+        RwSignal::new(existing.as_ref().map(|e| e.description.clone()).unwrap_or_default());
+    let private = RwSignal::new(
+        existing
+            .as_ref()
+            .is_some_and(|e| e.visibility == MeetingVisibility::Private),
+    );
+    let freq = RwSignal::new(
+        match rule0.as_ref().map(|r| (r.custom.is_some(), r.freq)) {
+            Some((false, Freq::Daily)) => "daily",
+            Some((false, Freq::Weekly)) => "weekly",
+            Some((false, Freq::Monthly)) => "monthly",
+            Some((true, _)) => "custom",
+            _ => "none",
+        }
+        .to_string(),
+    );
+    let interval = RwSignal::new(rule0.as_ref().map_or(1, |r| r.interval).to_string());
+    let weekdays = RwSignal::new(
+        rule0
+            .as_ref()
+            .map(|r| r.weekdays.clone())
+            .filter(|d| !d.is_empty())
+            .unwrap_or_else(|| vec![start0.weekday()]),
+    );
+    let ends = RwSignal::new(
+        match rule0.as_ref() {
+            Some(r) if r.count.is_some() => "count",
+            Some(r) if r.until.is_some() => "until",
+            _ => "never",
+        }
+        .to_string(),
+    );
+    let count = RwSignal::new(rule0.as_ref().and_then(|r| r.count).unwrap_or(10).to_string());
+    let until = RwSignal::new(
+        rule0
+            .as_ref()
+            .and_then(|r| r.until)
+            .unwrap_or_else(|| start0.date() + Days::new(90))
+            .to_string(),
+    );
+    let custom_rule = rule0.as_ref().and_then(|r| r.custom.clone());
+
+    // Guests: colleagues by id (with the optional ones), contacts kept as they are, e-mails typed.
+    type Guest = (Option<Uuid>, Option<Uuid>, Option<String>, AttendeeRole);
+    let before: Vec<Guest> = existing
+        .as_ref()
+        .map(|e| {
+            e.attendees
+                .iter()
+                .filter(|a| !a.is_organizer)
+                .map(|a| (a.user_id, a.contact_id, a.email.clone(), a.role))
+                .collect()
+        })
+        .unwrap_or_default();
+    let users = RwSignal::new(
+        before
+            .iter()
+            .filter_map(|(u, _, _, _)| *u)
+            .collect::<Vec<Uuid>>(),
+    );
+    let optional = RwSignal::new(
+        before
+            .iter()
+            .filter_map(|(u, _, _, r)| u.filter(|_| *r == AttendeeRole::Optional))
+            .collect::<Vec<Uuid>>(),
+    );
+    let contacts: Vec<AttendeeInput> = before
+        .iter()
+        .filter_map(|(_, c, _, r)| {
+            c.map(|c| AttendeeInput {
+                contact_id: Some(c),
+                role: Some(*r),
+                ..Default::default()
+            })
+        })
+        .collect();
+    let emails = RwSignal::new(
+        before
+            .iter()
+            .filter(|(u, c, _, _)| u.is_none() && c.is_none())
+            .filter_map(|(_, _, e, _)| e.clone())
+            .collect::<Vec<_>>()
+            .join(", "),
+    );
+    let busy_note = RwSignal::new(Option::<String>::None);
+    let saving = RwSignal::new(false);
+    let contacts_sv = StoredValue::new(contacts);
+    let existing_sv = StoredValue::new(existing.clone());
+    let custom_sv = StoredValue::new(custom_rule);
+
+    // The window of the meeting (first occurrence) as UTC instants, or why there is none.
+    let window = move || -> Result<(DateTime<Utc>, DateTime<Utc>), String> {
+        if all_day.get_untracked() {
+            let s = parse_day(&start_day.get_untracked())
+                .ok_or_else(|| tr("calendar.err_start", "Enter a start date."))?;
+            let e = parse_day(&end_day.get_untracked())
+                .ok_or_else(|| tr("calendar.err_end_missing", "Enter an end date."))?;
+            if e < s {
+                return Err(tr("calendar.err_end", "The end must be after the start."));
+            }
+            Ok((
+                local_to_utc(s.and_hms_opt(0, 0, 0).unwrap_or_default()),
+                local_to_utc((e + Days::new(1)).and_hms_opt(0, 0, 0).unwrap_or_default()),
+            ))
+        } else {
+            let s = parse_local(&start.get_untracked())
+                .ok_or_else(|| tr("calendar.err_start", "Enter a start date."))?;
+            let e = parse_local(&end.get_untracked())
+                .ok_or_else(|| tr("calendar.err_end_missing", "Enter an end date."))?;
+            if e <= s {
+                return Err(tr("calendar.err_end", "The end must be after the start."));
+            }
+            Ok((local_to_utc(s), local_to_utc(e)))
+        }
+    };
+
+    let check_busy = move |_| {
+        busy_note.set(None);
+        let (from, to) = match window() {
+            Ok(w) => w,
+            Err(msg) => {
+                fb.fail(msg);
+                return;
+            }
+        };
+        let mut ids = users.get_untracked();
+        if let Some(me) = me {
+            ids.push(me);
+        }
+        let exclude = existing_sv.with_value(|e| e.as_ref().map(|e| e.id));
+        spawn_api(
+            ctx,
+            move |client| async move {
+                client
+                    .calendar_free_busy(&FreeBusyParams {
+                        from,
+                        to,
+                        users: Some(
+                            ids.iter().map(Uuid::to_string).collect::<Vec<_>>().join(","),
+                        ),
+                        teams: None,
+                        exclude_event: exclude,
+                    })
+                    .await
+            },
+            move |res| match res {
+                Ok(fbusy) => {
+                    let names: Vec<String> = fbusy
+                        .users
+                        .into_iter()
+                        .filter(|u| u.busy.iter().any(|b| b.starts_at < to && b.ends_at > from))
+                        .map(|u| u.display_name)
+                        .collect();
+                    let text = if names.is_empty() {
+                        tr("calendar.all_free", "Everybody is free at this time.")
+                    } else {
+                        format!("{}: {}", tr("calendar.busy_then", "Busy at this time"), names.join(", "))
+                    };
+                    set_alive(busy_note, Some(text));
+                }
+                Err(err) => {
+                    fb.fail(err.user_message());
+                }
+            },
+        );
+    };
+
+    let save = move |ev: leptos::ev::SubmitEvent| {
+        ev.prevent_default();
+        fb.clear();
+        let title_text = title.get_untracked().trim().to_string();
+        if title_text.is_empty() {
+            fb.fail(tr("calendar.err_title", "Enter a title."));
+            return;
+        }
+        let (from, to) = match window() {
+            Ok(w) => w,
+            Err(msg) => {
+                fb.fail(msg);
+                return;
+            }
+        };
+        let link = url.get_untracked().trim().to_string();
+        if !link.is_empty() && !link.starts_with("http://") && !link.starts_with("https://") {
+            fb.fail(tr("calendar.err_url", "The link must start with http:// or https://."));
+            return;
+        }
+        let (mails, bad) = split_emails(&emails.get_untracked());
+        if !bad.is_empty() {
+            fb.fail(format!("{}: {}", tr("calendar.err_email", "Not a valid e-mail address"), bad.join(", ")));
+            return;
+        }
+        // The repeat rule.
+        let kind = freq.get_untracked();
+        let rule: Option<String> = if kind == "custom" {
+            custom_sv.get_value()
+        } else {
+            let f = Freq::parse(&kind);
+            let days = weekdays.get_untracked();
+            if f == Freq::Weekly && days.is_empty() {
+                fb.fail(tr("calendar.err_weekdays", "Pick at least one weekday."));
+                return;
+            }
+            let end_rule = match ends.get_untracked().as_str() {
+                "count" => match count.get_untracked().trim().parse::<u32>() {
+                    Ok(n) if n >= 1 => RepeatEnd::Count(n),
+                    _ => {
+                        fb.fail(tr("calendar.err_count", "Enter a number of 1 or more."));
+                        return;
+                    }
+                },
+                "until" => match parse_day(&until.get_untracked()) {
+                    Some(d) => {
+                        if d.and_hms_opt(23, 59, 59).unwrap_or_default() < start0 {
+                            fb.fail(tr("calendar.err_until", "The last day must not be before the first meeting."));
+                            return;
+                        }
+                        // Through the whole of the chosen day, as a UTC instant.
+                        let at = local_to_utc(d.and_hms_opt(23, 59, 0).unwrap_or_default());
+                        RepeatEnd::Until(at.naive_utc() + chrono::Duration::seconds(59))
+                    }
+                    None => {
+                        fb.fail(tr("calendar.err_until", "The last day must not be before the first meeting."));
+                        return;
+                    }
+                },
+                _ => RepeatEnd::Never,
+            };
+            let n = interval.get_untracked().trim().parse::<u32>().unwrap_or(1).max(1);
+            build_rrule(f, n, &days, end_rule)
+        };
+
+        let mut attendees: Vec<AttendeeInput> = users
+            .get_untracked()
+            .into_iter()
+            .map(|u| AttendeeInput {
+                user_id: Some(u),
+                role: Some(if optional.get_untracked().contains(&u) {
+                    AttendeeRole::Optional
+                } else {
+                    AttendeeRole::Required
+                }),
+                ..Default::default()
+            })
+            .collect();
+        attendees.extend(contacts_sv.get_value());
+        attendees.extend(mails.into_iter().map(|m| AttendeeInput {
+            email: Some(m),
+            role: Some(AttendeeRole::Required),
+            ..Default::default()
+        }));
+
+        let all = all_day.get_untracked();
+        let zone_text = zone.get_untracked().trim().to_string();
+        let visibility = if private.get_untracked() {
+            MeetingVisibility::Private
+        } else {
+            MeetingVisibility::Public
+        };
+        let (day_from, day_to) = (
+            parse_day(&start_day.get_untracked()),
+            parse_day(&end_day.get_untracked()),
+        );
+        let description_text = description.get_untracked().trim().to_string();
+        let location_text = location.get_untracked().trim().to_string();
+        saving.set(true);
+
+        match existing_sv.get_value() {
+            None => {
+                let input = EventInput {
+                    client_id: Some(Uuid::new_v4()),
+                    title: title_text,
+                    description: description_text,
+                    location: location_text,
+                    online_url: link,
+                    all_day: all,
+                    starts_at: (!all).then_some(from),
+                    ends_at: (!all).then_some(to),
+                    start_date: day_from.filter(|_| all),
+                    end_date: day_to.filter(|_| all),
+                    time_zone: Some(zone_text).filter(|z| !z.is_empty()),
+                    rrule: rule,
+                    visibility: Some(visibility),
+                    attendees,
+                    ..Default::default()
+                };
+                spawn_api(
+                    ctx,
+                    move |client| async move { client.create_calendar_event(&input).await },
+                    move |res| {
+                        set_alive(saving, false);
+                        match res {
+                            Ok(_) => on_done.run(true),
+                            Err(err) => {
+                                fb.fail(err.user_message());
+                            }
+                        }
+                    },
+                );
+            }
+            Some(ev) => {
+                // One occurrence can only change its times and texts; the series fields
+                // follow only for `following` and `all`.
+                let series = scope != Some(RecurrenceScope::This);
+                let before_roles: Vec<(Uuid, AttendeeRole)> = ev
+                    .attendees
+                    .iter()
+                    .filter(|a| !a.is_organizer)
+                    .filter_map(|a| a.user_id.map(|u| (u, a.role)))
+                    .collect();
+                let now_roles: Vec<(Uuid, AttendeeRole)> = attendees
+                    .iter()
+                    .filter_map(|a| a.user_id.map(|u| (u, a.role.unwrap_or_default())))
+                    .collect();
+                let people_changed = {
+                    let mut a = before_roles.clone();
+                    let mut b = now_roles.clone();
+                    a.sort_by_key(|x| x.0);
+                    b.sort_by_key(|x| x.0);
+                    a != b
+                } || attendees.len()
+                    != ev.attendees.iter().filter(|a| !a.is_organizer).count()
+                    || mails_changed(&ev, &attendees);
+                let rule_changed = rule != ev.rrule;
+                let patch = EventPatch {
+                    title: Some(title_text),
+                    description: Some(description_text),
+                    location: Some(location_text),
+                    online_url: Some(link),
+                    all_day: (series && all != ev.all_day).then_some(all),
+                    starts_at: (!all).then_some(from),
+                    ends_at: (!all).then_some(to),
+                    start_date: day_from.filter(|_| all),
+                    end_date: day_to.filter(|_| all),
+                    time_zone: (series && !zone_text.is_empty() && zone_text != ev.time_zone)
+                        .then_some(zone_text),
+                    rrule: if series && rule_changed { rule.clone() } else { None },
+                    clear_rrule: series && rule_changed && rule.is_none(),
+                    visibility: (series && visibility != ev.visibility).then_some(visibility),
+                    attendees: (series && people_changed).then_some(attendees),
+                    ..Default::default()
+                };
+                let params = ScopeParams {
+                    scope,
+                    occurrence: scope.and(occurrence),
+                };
+                let id = ev.id;
+                spawn_api(
+                    ctx,
+                    move |client| async move {
+                        client.update_calendar_event(id, &params, &patch).await
+                    },
+                    move |res| {
+                        set_alive(saving, false);
+                        match res {
+                            Ok(_) => on_done.run(true),
+                            Err(err) => {
+                                fb.fail(err.user_message());
+                            }
+                        }
+                    },
+                );
+            }
+        }
+    };
+
+    view! {
+        <form class="tc-stack" on:submit=save data-target="calendar-form-body">
+            <FeedbackView fb prefix="calendar-form" dismissible=true />
+            <label class="tc-field">
+                <span>{tr("calendar.field_title", "Title")}</span>
+                <input class="tc-input" type="text" required=true
+                    prop:value=move || title.get()
+                    on:input=move |ev| title.set(event_target_value(&ev))
+                    data-target="calendar-form-title" />
+            </label>
+            <label class="tc-checkbox">
+                <input type="checkbox" prop:checked=move || all_day.get()
+                    on:change=move |ev| all_day.set(event_target_checked(&ev))
+                    data-target="calendar-form-allday" />
+                <span>{tr("calendar.all_day", "All day")}</span>
+            </label>
+            <Show
+                when=move || all_day.get()
+                fallback=move || view! {
+                    <div class="tc-grid-2">
+                        <label class="tc-field">
+                            <span>{tr("calendar.starts", "Starts")}</span>
+                            <input class="tc-input" type="datetime-local"
+                                prop:value=move || start.get()
+                                on:input=move |ev| {
+                                    let value = event_target_value(&ev);
+                                    // The end moves with the start.
+                                    if let (Some(old), Some(new), Some(e)) =
+                                        (parse_local(&start.get_untracked()), parse_local(&value), parse_local(&end.get_untracked()))
+                                    {
+                                        end.set(local_input(e + (new - old)));
+                                    }
+                                    start.set(value);
+                                }
+                                data-target="calendar-form-start" />
+                        </label>
+                        <label class="tc-field">
+                            <span>{tr("calendar.ends", "Ends")}</span>
+                            <input class="tc-input" type="datetime-local"
+                                prop:value=move || end.get()
+                                on:input=move |ev| end.set(event_target_value(&ev))
+                                data-target="calendar-form-end" />
+                        </label>
+                    </div>
+                }
+            >
+                <div class="tc-grid-2">
+                    <label class="tc-field">
+                        <span>{tr("calendar.first_day", "First day")}</span>
+                        <input class="tc-input" type="date"
+                            prop:value=move || start_day.get()
+                            on:input=move |ev| start_day.set(event_target_value(&ev))
+                            data-target="calendar-form-start-day" />
+                    </label>
+                    <label class="tc-field">
+                        <span>{tr("calendar.last_day", "Last day")}</span>
+                        <input class="tc-input" type="date"
+                            prop:value=move || end_day.get()
+                            on:input=move |ev| end_day.set(event_target_value(&ev))
+                            data-target="calendar-form-end-day" />
+                    </label>
+                </div>
+            </Show>
+            <label class="tc-field">
+                <span>{tr("calendar.time_zone", "Time zone (empty: yours)")}</span>
+                <input class="tc-input" type="text" placeholder="Europe/Brussels"
+                    prop:value=move || zone.get()
+                    on:input=move |ev| zone.set(event_target_value(&ev))
+                    data-target="calendar-form-zone" />
+            </label>
+
+            <label class="tc-field">
+                <span>{tr("calendar.repeat", "Repeat")}</span>
+                <select class="tc-select" data-target="calendar-form-repeat"
+                    prop:value=move || freq.get()
+                    on:change=move |ev| freq.set(event_target_value(&ev))>
+                    <option value="none">{tr("calendar.repeat_none", "Does not repeat")}</option>
+                    <option value="daily">{tr("calendar.repeat_daily", "Daily")}</option>
+                    <option value="weekly">{tr("calendar.repeat_weekly", "Weekly")}</option>
+                    <option value="monthly">{tr("calendar.repeat_monthly", "Monthly")}</option>
+                    <Show when=move || freq.get() == "custom">
+                        <option value="custom">{tr("calendar.repeat_custom", "Custom rule (kept as it is)")}</option>
+                    </Show>
+                </select>
+            </label>
+            <Show when=move || matches!(freq.get().as_str(), "daily" | "weekly" | "monthly")>
+                <div class="tc-grid-2">
+                    <label class="tc-field">
+                        <span>{tr("calendar.every", "Every (number)")}</span>
+                        <input class="tc-input" type="number" min="1"
+                            prop:value=move || interval.get()
+                            on:input=move |ev| interval.set(event_target_value(&ev))
+                            data-target="calendar-form-interval" />
+                    </label>
+                    <label class="tc-field">
+                        <span>{tr("calendar.ends_label", "Ends")}</span>
+                        <select class="tc-select" data-target="calendar-form-ends"
+                            prop:value=move || ends.get()
+                            on:change=move |ev| ends.set(event_target_value(&ev))>
+                            <option value="never">{tr("calendar.ends_never", "Never")}</option>
+                            <option value="until">{tr("calendar.ends_until", "On a date")}</option>
+                            <option value="count">{tr("calendar.ends_count", "After a number of times")}</option>
+                        </select>
+                    </label>
+                </div>
+                <Show when=move || freq.get() == "weekly">
+                    <div class="tc-inline-actions" role="group" aria-label=tr("calendar.on_days", "On")>
+                        {WEEKDAYS.into_iter().map(|(day, name)| view! {
+                            <label class="tc-checkbox">
+                                <input type="checkbox"
+                                    prop:checked=move || weekdays.get().contains(&day)
+                                    on:change=move |ev| {
+                                        let on = event_target_checked(&ev);
+                                        weekdays.update(|v| {
+                                            v.retain(|d| *d != day);
+                                            if on { v.push(day); }
+                                        });
+                                    } />
+                                <span>{name}</span>
+                            </label>
+                        }).collect_view()}
+                    </div>
+                </Show>
+                <Show when=move || ends.get() == "until">
+                    <label class="tc-field">
+                        <span>{tr("calendar.last_day", "Last day")}</span>
+                        <input class="tc-input" type="date"
+                            prop:value=move || until.get()
+                            on:input=move |ev| until.set(event_target_value(&ev))
+                            data-target="calendar-form-until" />
+                    </label>
+                </Show>
+                <Show when=move || ends.get() == "count">
+                    <label class="tc-field">
+                        <span>{tr("calendar.times", "Times")}</span>
+                        <input class="tc-input" type="number" min="1"
+                            prop:value=move || count.get()
+                            on:input=move |ev| count.set(event_target_value(&ev))
+                            data-target="calendar-form-count" />
+                    </label>
+                </Show>
+            </Show>
+
+            <label class="tc-field">
+                <span>{tr("calendar.location", "Place")}</span>
+                <input class="tc-input" type="text"
+                    prop:value=move || location.get()
+                    on:input=move |ev| location.set(event_target_value(&ev))
+                    data-target="calendar-form-location" />
+            </label>
+            <label class="tc-field">
+                <span>{tr("calendar.online_url", "Link to online meeting")}</span>
+                <input class="tc-input" type="url"
+                    prop:value=move || url.get()
+                    on:input=move |ev| url.set(event_target_value(&ev))
+                    data-target="calendar-form-url" />
+            </label>
+            <label class="tc-field">
+                <span>{tr("calendar.description", "Description")}</span>
+                <textarea class="tc-input" rows="3"
+                    prop:value=move || description.get()
+                    on:input=move |ev| description.set(event_target_value(&ev))
+                    data-target="calendar-form-description"></textarea>
+            </label>
+            <label class="tc-checkbox">
+                <input type="checkbox" prop:checked=move || private.get()
+                    on:change=move |ev| private.set(event_target_checked(&ev))
+                    data-target="calendar-form-private" />
+                <span>{tr("calendar.private", "Private: others see only \"busy\"")}</span>
+            </label>
+
+            <div>
+                <p class="tc-label">{tr("calendar.attendees", "Invited")}</p>
+                <Show when=move || directory.get().is_some_and(|d| !d.teams.is_empty())>
+                    <div class="tc-inline-actions">
+                        {move || directory.get().map(|d| d.teams).unwrap_or_default().into_iter().map(|t| {
+                            let members = t.member_ids.clone();
+                            let name = t.name.clone();
+                            view! {
+                                <button type="button" class="tc-btn tc-btn-secondary"
+                                    on:click=move |_| users.update(|v| {
+                                        for m in &members {
+                                            if Some(*m) != me && !v.contains(m) { v.push(*m); }
+                                        }
+                                    })>
+                                    {format!("{} {}", tr("calendar.add_team", "Add team"), name)}
+                                </button>
+                            }
+                        }).collect_view()}
+                    </div>
+                </Show>
+                <div class="tc-checkbox-grid" data-target="calendar-form-colleagues">
+                    {move || directory.get().map(|d| d.users).unwrap_or_default().into_iter()
+                        .filter(|u| Some(u.id) != me)
+                        .map(|u| {
+                            let id = u.id;
+                            view! {
+                                <div class="tc-checkbox-row">
+                                    <label class="tc-checkbox">
+                                        <input type="checkbox"
+                                            prop:checked=move || users.get().contains(&id)
+                                            on:change=move |ev| {
+                                                let on = event_target_checked(&ev);
+                                                users.update(|v| {
+                                                    v.retain(|x| *x != id);
+                                                    if on { v.push(id); }
+                                                });
+                                            } />
+                                        <span>{u.display_name}</span>
+                                    </label>
+                                    <Show when=move || users.get().contains(&id)>
+                                        <label class="tc-checkbox">
+                                            <input type="checkbox"
+                                                prop:checked=move || optional.get().contains(&id)
+                                                on:change=move |ev| {
+                                                    let on = event_target_checked(&ev);
+                                                    optional.update(|v| {
+                                                        v.retain(|x| *x != id);
+                                                        if on { v.push(id); }
+                                                    });
+                                                } />
+                                            <span>{tr("calendar.optional", "optional")}</span>
+                                        </label>
+                                    </Show>
+                                </div>
+                            }
+                        }).collect_view()}
+                </div>
+                <label class="tc-field">
+                    <span>{tr("calendar.outside_emails", "E-mail addresses of outside people (separated by commas)")}</span>
+                    <input class="tc-input" type="text"
+                        prop:value=move || emails.get()
+                        on:input=move |ev| emails.set(event_target_value(&ev))
+                        data-target="calendar-form-emails" />
+                </label>
+            </div>
+
+            <div class="tc-inline-actions">
+                <button type="button" class="tc-btn tc-btn-secondary" on:click=check_busy
+                    data-target="calendar-form-check">
+                    {tr("calendar.check_busy", "Check who is free")}
+                </button>
+                <span role="status" data-target="calendar-form-busy">{move || busy_note.get().unwrap_or_default()}</span>
+            </div>
+
+            <div class="tc-inline-actions">
+                <button type="submit" class="tc-btn tc-btn-primary" disabled=move || saving.get()
+                    data-target="calendar-form-save">
+                    {if editing { tr("calendar.save", "Save") } else { tr("calendar.create", "Plan meeting") }}
+                </button>
+                <button type="button" class="tc-btn tc-btn-secondary" on:click=move |_| on_done.run(false)
+                    data-target="calendar-form-cancel">
+                    {tr("shell.cancel", "Cancel")}
+                </button>
+            </div>
+        </form>
+    }
+}
+
+/// Whether the typed e-mail addresses differ from those the meeting has.
+fn mails_changed(ev: &CalendarEvent, now: &[AttendeeInput]) -> bool {
+    let mut a: Vec<String> = ev
+        .attendees
+        .iter()
+        .filter(|a| !a.is_organizer && a.user_id.is_none() && a.contact_id.is_none())
+        .filter_map(|a| a.email.as_ref().map(|e| e.to_ascii_lowercase()))
+        .collect();
+    let mut b: Vec<String> = now
+        .iter()
+        .filter_map(|a| a.email.as_ref().map(|e| e.to_ascii_lowercase()))
+        .collect();
+    a.sort();
+    b.sort();
+    a != b
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn typed_addresses_are_split_deduplicated_and_checked() {
+        let (good, bad) = split_emails("a@x.com, B@y.org;a@X.com\nnot-an-address  c@d");
+        assert_eq!(good, vec!["a@x.com", "B@y.org"]);
+        assert_eq!(bad, vec!["not-an-address", "c@d"]);
+        assert_eq!(split_emails("   "), (vec![], vec![]));
+    }
+
+    #[test]
+    fn local_input_round_trips() {
+        let t = NaiveDate::from_ymd_opt(2027, 3, 1)
+            .unwrap()
+            .and_hms_opt(9, 5, 0)
+            .unwrap();
+        assert_eq!(local_input(t), "2027-03-01T09:05");
+        assert_eq!(parse_local("2027-03-01T09:05"), Some(t));
+        assert_eq!(parse_local("nonsense"), None);
+    }
+}
