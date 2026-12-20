@@ -115,8 +115,8 @@ The ADR also settles:
   document twice returns the existing entry, the same pattern as stock moves.
 * **Projection:** `account_balances` per company, account, period and partner, plus
   `analytic_balances` per account, period and dimension value, written in the same transaction. It has `rebuild` and `check` like the stock balances.
-* **Exchange rates** (`exchange_rates`): manual entry plus an optional worker job that imports
-  daily rates. Revaluation of open items in foreign currency is in L3.
+* **Exchange rates** (`exchange_rates`): delivered by L1b (manual entry plus an optional worker
+  job that imports daily rates); L1 uses them for document currencies. Revaluation of open items in foreign currency is in L3.
 * **Permissions:** `accounting.read`, `accounting.write` (draft entries), `accounting.post`,
   `accounting.admin` (chart, periods, journals) and a new role `accountant`. Everything is scoped
   by `company_id` and audited.
@@ -131,13 +131,20 @@ The ADR also settles:
   quantity and value and recomputes the average. A cost in another currency is converted to
   company currency first, at the rate on the receipt date from `exchange_rates` (L1), or at the
   purchase order's fixed rate where it has one; the average is only ever computed from company
-  currency values. Receipts in a foreign currency therefore need L1's exchange rates: until L1
-  lands, L1b refuses them (422) instead of mixing currencies. Every issue, scrap and consumption is booked at
+  currency values. L1b therefore delivers the `exchange_rates` table (manual entry plus the
+  optional worker import) itself, and L1 reuses it, so foreign-currency receipts that purchasing
+  accepts today keep working without mixing currencies. A receipt with no rate for its date is
+  refused (422) and names the missing rate. Every issue, scrap and consumption is booked at
   the current average, which replaces the standard-cost fallback for `unit_cost` on moves.
 * Transfers inside the company don't change the average (one average per company, not per
-  warehouse). Reversals still copy the cost of the original move, as ADR 0019 requires; value left
-  without quantity after a reversal, or whenever the quantity reaches zero, is cleared by a
-  revaluation to the price difference account (ADR 0123, decision 4).
+  warehouse). Reversals still copy the cost of the original move, as ADR 0019 requires, but never
+  change the average: a cost adjustment in the same transaction sets the remaining value to the
+  remaining quantity × the average before the reversal (zero when no quantity is left, never
+  negative), and clears rounding residue whenever the quantity reaches zero (ADR 0123, decision 4).
+* `inventory.cost_adjustments (company_id, product_id, move_id, seq, amount, reason)`: append-only,
+  in ledger order, replayed by `rebuild` with the moves. They need no ledger; L2 posts each one
+  (stock against price difference) in the same transaction once it is active, and its backfill
+  posts those made earlier.
 * Stock found by an adjustment or count enters at the current average; opening balances take a
   cost from the import, defaulting to the standard cost.
 * Production output is valued at the average cost of the components it consumed plus operation
@@ -167,11 +174,12 @@ product, and VAT rates mapped to accounts and tax grids. A missing mapping block
 | Adjustment, count, scrap (inventory) | Stock against inventory differences or scrap expense |
 | Repair or field-service parts use | Stock against service cost of sales (or the analytic job) |
 | Stock move reversal | A reversal of the linked entry |
+| Cost adjustment (inventory, L1b) | Stock against the price difference account |
 
 * Posting runs in the same transaction as the source document, so the source and its entry
   commit together or not at all.
-* A backfill command posts entries for documents that existed before the ledger. It is
-  idempotent through the source link.
+* A backfill command posts entries for documents that existed before the ledger, including L1b's
+  cost adjustments. It is idempotent through the source link.
 * **Export** (mode `export`): a journal export as CSV and a generic accounting XML, filtered by
   period and journal, which remembers what was already exported. A connector for the existing
   accounting package's API follows if needed.
@@ -309,7 +317,11 @@ product, and VAT rates mapped to accounts and tax grids. A missing mapping block
   cost. WH4 therefore needs L1b. Issues recorded before L1b carry the standard-cost `unit_cost` of
   ADR 0019; L1b marks the moves it costs (`cost_method = 'average'`), and the classification values
   older issues at their recorded standard cost, keeps them apart in its report and shows the share
-  of value they contribute, so they are never presented as average cost. A worker job runs it. Each class has a count frequency (for example A monthly, B quarterly,
+  of value they contribute, so they are never presented as average cost. Older issues with no cost
+  at all (`unit_cost` is null because the product had no standard cost) are not counted as zero:
+  the report lists them separately with their quantity as "cost unknown", they are left out of the
+  value totals and class shares, and a product with such issues in the period is flagged so its
+  class can be checked by hand. A worker job runs it. Each class has a count frequency (for example A monthly, B quarterly,
   C yearly).
 * **Count planning:** a worker job creates counts on the existing `inventory.counts` table for the
   locations and products that are due, spread over working days.
@@ -342,8 +354,8 @@ L1b average cost ─► WH4 cycle counts
 
 * L1b (average cost) lives in the inventory crate and does not need the ledger, so it can go first:
   it changes what every move costs, and L2 must post those costs. L1b must also land before WH4,
-  whose ABC classification uses the average cost of each issue. L1b takes foreign-currency receipts
-  only once L1's exchange rates exist. Otherwise the two tracks are independent. Run one track at a time, or alternate PRs (one building agent at a time on this
+  whose ABC classification uses the average cost of each issue. L1b brings the exchange rates that
+  L1 later uses, so it does not depend on L1. Otherwise the two tracks are independent. Run one track at a time, or alternate PRs (one building agent at a time on this
   machine).
 * **Suggested start:** L0 (the ADR, no code) and WH1 (visible, unlocks scanning). Then L1b, L1
   and L2, which carry the most design risk, so they should be reviewed early.

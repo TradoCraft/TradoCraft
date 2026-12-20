@@ -73,13 +73,21 @@ wired to it. ADR 0007 proposed a money ledger with the same rules as the stock l
    and product** (not per warehouse), updated in the same transaction as each move in ledger order
    (phase L1b, before the ledger itself). Receipts with a cost add quantity and value; issues,
    consumption, scrap and shipments are booked at the current average. Transfers inside a company
-   do not change it; a reversal still copies the cost of the move it reverses (ADR 0019). When
-   that leaves value without quantity (for example: 1 unit received at 100 and 1 at 0, average 50;
-   1 issued at 50; the receipt at 0 is reversed, leaving 0 units and a value of 50), the reversal is
-   booked unchanged and a separate **revaluation entry** in the same transaction takes the remaining
-   value (here 50) out of stock to the price difference account, so the stock account shows zero
-   units at zero value. The same adjustment clears any residual value whenever the quantity reaches
-   zero. A late
+   do not change it; a reversal still copies the cost of the move it reverses (ADR 0019).
+   **A reversal never changes the average.** The reversal is booked unchanged at its original
+   cost, and a **cost adjustment** in the same transaction sets the remaining value to the remaining
+   quantity × the average before the reversal; the difference goes to the price difference account.
+   This keeps the value at zero when no quantity is left and never lets it go negative. Examples:
+   1 unit received at 100 and 1 at 0 (average 50), 1 issued at 50, the receipt at 0 reversed: 0 units
+   and a value of 50 remain, and the adjustment takes the 50 out of stock. 10 received at 100 and
+   10 at 0 (average 50), 5 issued at 50, the receipt at 100 reversed: 5 units and a value of -250
+   remain, and the adjustment brings the value to 250 (5 × 50). The same adjustment clears any value
+   left (rounding) whenever the quantity reaches zero.
+   Cost adjustments are **inventory records** (`inventory.cost_adjustments`, linked to the move that
+   caused them, in ledger order), so L1b can store and replay them before the ledger exists. Once
+   L2 is active, each adjustment is posted to the ledger in its own transaction (stock against price
+   difference, source `cost_adjustment`); adjustments made before L2 are posted by L2's backfill
+   through the same idempotent source link. A late
    move uses the average at the time it is posted (no back-dated recalculation). Supplier price
    differences revalue the share still in stock; the rest goes to a price difference account.
    **Standard cost is no longer used for valuation**; it stays for quotations, cost roll-ups and
