@@ -60,7 +60,11 @@ async fn snapshot(db: &PgPool, entity: &str) -> String {
             "SELECT coalesce(md5(string_agg(c::text || coalesce(t::text, ''), '|' ORDER BY c.code)), '') || count(*)
              FROM crm.customers c LEFT JOIN crm.customer_terms t ON t.customer_id = c.id"
         }
-        _ => "SELECT coalesce(md5(string_agg(p::text, '|' ORDER BY p.code)), '') || count(*) FROM products.products p",
+        // The barcodes too: an import changes them through their own table.
+        _ => "SELECT coalesce(md5(string_agg(p::text, '|' ORDER BY p.code)), '') || count(*)
+                     || (SELECT coalesce(md5(string_agg(b::text, '|' ORDER BY b.code)), '') || count(*)
+                         FROM inventory.product_barcodes b)
+              FROM products.products p",
     };
     sqlx::query_scalar(sql).fetch_one(db).await.unwrap()
 }
@@ -380,6 +384,32 @@ async fn product_row_errors_are_reported_together_and_nothing_is_written(db: PgP
     assert!(has(10, "barcode"), "{e:?}");
     assert!(has(12, "code"), "{e:?}");
     assert!(!e.iter().any(|(r, ..)| *r == 2 || *r == 11));
+    assert_eq!(snapshot(&db, "products").await, before);
+}
+
+/// A blank barcode cell is refused for a product with several barcodes for one stock unit, so
+/// importing the same file twice cannot remove one barcode after the other.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn blank_barcode_with_several_main_candidates_is_refused(db: PgPool) {
+    let app = setup(db.clone()).await;
+    sqlx::query(
+        "INSERT INTO inventory.product_barcodes (id, product_id, code, position)
+         SELECT gen_random_uuid(), id, c, n FROM products.products,
+                (VALUES ('FIRST-1', 0), ('SECOND-1', 1)) AS v(c, n)
+         WHERE code = 'PUMP-05'",
+    )
+    .execute(&db)
+    .await
+    .unwrap();
+    let before = snapshot(&db, "products").await;
+    let (status, r) = import(&app, ADMIN, "products", false, "code,barcode\nPUMP-05,\n").await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
+    assert!(
+        errors(&r)
+            .iter()
+            .any(|(row, c, m)| *row == 2 && c == "barcode" && m.contains("2 barcodes")),
+        "{r}"
+    );
     assert_eq!(snapshot(&db, "products").await, before);
 }
 

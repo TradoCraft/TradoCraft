@@ -253,6 +253,13 @@ pub fn barcode_problems(barcodes: &[ProductBarcode]) -> Vec<String> {
             ));
             continue;
         }
+        // Labels print a barcode as a Code 128 symbol, which holds printable ASCII only.
+        if !code.chars().all(|c| (' '..='~').contains(&c)) {
+            out.push(format!(
+                "barcode {code} can only hold printable ASCII characters (letters without accents, digits, signs)"
+            ));
+            continue;
+        }
         if let Err(e) = tradocraft_core::gs1::check_entered_code(code) {
             out.push(format!("barcode {e}"));
             continue;
@@ -1158,6 +1165,16 @@ pub(crate) async fn update_product_row(
     }
     if let Some(barcodes) = &input.barcodes {
         write_barcodes(conn, id, &input.unit, barcodes).await?;
+    } else {
+        // The barcodes stay, but one for the (new) stock unit is one stock unit, as
+        // `normalized_barcodes` writes it when the list is given.
+        sqlx::query(
+            "UPDATE inventory.product_barcodes SET uom_code = NULL WHERE product_id = $1 AND uom_code = $2",
+        )
+        .bind(id)
+        .bind(&input.unit)
+        .execute(&mut *conn)
+        .await?;
     }
     Ok(())
 }

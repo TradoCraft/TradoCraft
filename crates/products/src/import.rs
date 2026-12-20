@@ -145,6 +145,27 @@ fn translation_target(
 }
 
 /// The translations of `ids`, per product.
+/// The barcodes of the products, in their order.
+async fn load_barcodes(
+    conn: &mut PgConnection,
+    ids: &[Uuid],
+) -> AppResult<HashMap<Uuid, Vec<ProductBarcode>>> {
+    let rows: Vec<(Uuid, String, Option<String>)> = sqlx::query_as(
+        "SELECT product_id, code, uom_code FROM inventory.product_barcodes
+         WHERE product_id = ANY($1) ORDER BY product_id, position, code",
+    )
+    .bind(ids)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut out: HashMap<Uuid, Vec<ProductBarcode>> = HashMap::new();
+    for (id, code, uom_code) in rows {
+        out.entry(id)
+            .or_default()
+            .push(ProductBarcode { code, uom_code });
+    }
+    Ok(out)
+}
+
 async fn load_translations(
     conn: &mut PgConnection,
     ids: &[Uuid],
@@ -294,12 +315,26 @@ fn same(p: &Product, i: &ProductInput) -> bool {
 /// The barcodes of a product after the `barcode` column of a file: the column is the main
 /// barcode (the first one for a stock unit); a value replaces it, or comes first when there is
 /// none, a blank removes it. The other barcodes stay.
-fn with_main_barcode(current: Option<&Product>, code: Option<String>) -> Vec<ProductBarcode> {
+///
+/// A blank is refused when the product has more than one barcode for a stock unit: removing the
+/// first would make the next one the main barcode, and the same file imported again would remove
+/// that one too. With one or none, importing the file again changes nothing.
+fn with_main_barcode(
+    current: Option<&Product>,
+    code: Option<String>,
+) -> Result<Vec<ProductBarcode>, String> {
     let mut barcodes = current.map(|p| p.barcodes.clone()).unwrap_or_default();
     let main = barcodes.iter().position(|b| b.uom_code.is_none());
     match (main, code) {
         (Some(i), Some(code)) => barcodes[i].code = code,
         (Some(i), None) => {
+            let unitless = barcodes.iter().filter(|b| b.uom_code.is_none()).count();
+            if unitless > 1 {
+                return Err(format!(
+                    "the product has {unitless} barcodes for one stock unit; a blank barcode would \
+                     remove only the first, so remove them in the product instead"
+                ));
+            }
             barcodes.remove(i);
         }
         (None, Some(code)) => barcodes.insert(
@@ -311,7 +346,7 @@ fn with_main_barcode(current: Option<&Product>, code: Option<String>) -> Vec<Pro
         ),
         (None, None) => {}
     }
-    barcodes
+    Ok(barcodes)
 }
 
 /// What two spellings of one barcode share: the GTIN-14 of a GTIN, else the code.
@@ -486,6 +521,13 @@ impl Importable for Products {
             tradocraft_core::today(),
         );
         let ids: Vec<Uuid> = products.iter().map(|p| p.id).collect();
+        // The barcodes are read again now that the products are locked: the aggregate in the
+        // statement above saw the rows as they were when it started, which may be before a
+        // product edit it waited for had committed its barcodes.
+        let mut barcodes = load_barcodes(conn, &ids).await?;
+        for p in &mut products {
+            p.barcodes = barcodes.remove(&p.id).unwrap_or_default();
+        }
         let mut translations = load_translations(conn, &ids).await?;
         let mut attributes = attribute_import::load(conn, &ids).await?;
         Ok(products
@@ -674,8 +716,14 @@ impl Importable for Products {
             .apply_opt(&mut input.lead_time_days);
         match cells.trimmed("barcode") {
             Cell::Absent => {}
-            Cell::Blank => input.barcodes = Some(with_main_barcode(current, None)),
-            Cell::Value(code) => input.barcodes = Some(with_main_barcode(current, Some(code))),
+            Cell::Blank => match with_main_barcode(current, None) {
+                Ok(b) => input.barcodes = Some(b),
+                Err(m) => cells.error(Some("barcode"), m),
+            },
+            Cell::Value(code) => match with_main_barcode(current, Some(code)) {
+                Ok(b) => input.barcodes = Some(b),
+                Err(m) => cells.error(Some("barcode"), m),
+            },
         }
         cells.int("length_mm").apply_opt(&mut input.length_mm);
         cells.int("width_mm").apply_opt(&mut input.width_mm);
