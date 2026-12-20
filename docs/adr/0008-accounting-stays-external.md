@@ -1,6 +1,7 @@
 # 0008 — Statutory accounting stays in the accounting package; Peppol via an access point
 
-**Status:** Accepted
+**Status:** Superseded by [ADR 0123](0123-accounting-ledger.md). TradoCraft keeps its own ledger;
+the Peppol access point decision below is carried over unchanged.
 
 **Decision.**
 * the accounting package remains the general ledger, VAT returns and annual accounts until the operational

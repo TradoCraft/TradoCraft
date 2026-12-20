@@ -1,7 +1,8 @@
 # 0019 — Inventory: stock ledger, balances, lots, reservations and counts
 
 **Status:** Accepted. Supersedes the stock part of [ADR 0007](0007-ledgers.md); the money and
-finance ledgers in 0007 stay *Proposed*.
+finance ledgers of 0007 are accepted by [ADR 0123](0123-accounting-ledger.md), which also
+replaces the valuation below with weighted average cost (phase A1b).
 
 **Context.** Purchasing (B2), delivery (B3), production (C1) and MRP (C2) all move or reserve
 stock, and repairs and field service (A3) will consume parts. They must build on one shape, so the
