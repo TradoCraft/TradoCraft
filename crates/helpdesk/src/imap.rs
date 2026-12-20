@@ -102,10 +102,12 @@ async fn poll_with_limits(
     }
     let mut roots = RootCertStore::empty();
     roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+    // rustls deprecates `builder()` and the `ring` provider (no post-quantum key exchange).
+    // Moving to another provider is a change of its own.
+    #[allow(deprecated)]
+    let config = ClientConfig::builder();
     let tls = TlsConnector::from(Arc::new(
-        ClientConfig::builder()
-            .with_root_certificates(roots)
-            .with_no_client_auth(),
+        config.with_root_certificates(roots).with_no_client_auth(),
     ));
     let stream = timed(
         limits.connect_timeout,
