@@ -292,17 +292,22 @@ pub fn CalendarPage() -> impl IntoView {
         }
     });
 
+    // The colleagues with their zones; read again after the settings change, since the form
+    // counts weekdays in the caller's own zone.
+    let load_directory = move || {
+        spawn_api(
+            ctx,
+            move |client| async move { client.calendar_directory().await },
+            move |res| {
+                if let Ok(d) = res {
+                    set_alive(directory, Some(d));
+                }
+            },
+        );
+    };
     Effect::new(move |_| {
         if ctx.session.get().is_some() && can_read() && directory.get_untracked().is_none() {
-            spawn_api(
-                ctx,
-                move |client| async move { client.calendar_directory().await },
-                move |res| {
-                    if let Ok(d) = res {
-                        set_alive(directory, Some(d));
-                    }
-                },
-            );
+            load_directory();
         }
     });
 
@@ -695,7 +700,10 @@ pub fn CalendarPage() -> impl IntoView {
                 target="calendar-settings-modal"
             >
                 {move || settings_open.get().then(|| view! {
-                    <SettingsForm on_done=Callback::new(move |_| settings_open.set(false)) />
+                    <SettingsForm on_done=Callback::new(move |_| {
+                        settings_open.set(false);
+                        load_directory();
+                    }) />
                 })}
             </Modal>
         </section>

@@ -328,6 +328,29 @@ fn instant(
     })
 }
 
+/// Both instants of new local times `l`: [`instant`] for each end, except that an end left out
+/// next to a given start follows that start (on the night the clocks go back the old end's
+/// instant can lie before it). The pair is checked in UTC, whatever the scope.
+fn instants(
+    zone: Tz,
+    l: Local,
+    before: Local,
+    before_at: (DateTime<Utc>, DateTime<Utc>),
+    given: (Option<DateTime<Utc>>, Option<DateTime<Utc>>),
+) -> AppResult<(DateTime<Utc>, DateTime<Utc>)> {
+    let s = instant(zone, l.start, before.start, before_at.0, given.0);
+    let mut e = instant(zone, l.end, before.end, before_at.1, given.1);
+    if given.0.is_some() && given.1.is_none() && e <= s {
+        e = s + (l.end - l.start);
+    }
+    if e <= s {
+        return Err(AppError::Validation(
+            "the meeting must end after it starts".into(),
+        ));
+    }
+    Ok((s, e))
+}
+
 /// Applies `starts_at`/`ends_at` of a patch to the current local times (in `tz`).
 fn apply_instants(tz: Tz, cur: Local, p: &EventPatch) -> Local {
     let start = p.starts_at.map_or(cur.start, |s| tz::to_local(tz, s));
@@ -1279,10 +1302,10 @@ pub(crate) async fn patch_event(
                 return Err(AppError::NotFound("occurrence"));
             }
             let (s, e) = match merged {
-                Some((_, l)) => (
-                    Some(instant(zone, l.start, base.start, base_at.0, p.starts_at)),
-                    Some(instant(zone, l.end, base.end, base_at.1, p.ends_at)),
-                ),
+                Some((_, l)) => {
+                    let (s, e) = instants(zone, l, base, base_at, (p.starts_at, p.ends_at))?;
+                    (Some(s), Some(e))
+                }
                 None => (None, None),
             };
             sqlx::query(
@@ -1378,26 +1401,23 @@ pub(crate) async fn patch_event(
             // Unchanged ends keep their instants; given instants are taken as they are.
             let (starts_at, ends_at) = match (new_local, occ) {
                 (None, _) => (cur.starts_at, cur.ends_at),
-                (Some(l), Some(_)) => (
-                    instant(zone, l.start, series_local.start, cur.starts_at, None),
-                    instant(zone, l.end, series_local.end, cur.ends_at, None),
-                ),
-                (Some(l), None) => (
-                    instant(
-                        zone,
-                        l.start,
-                        series_local.start,
-                        cur.starts_at,
+                (Some(l), Some(_)) => instants(
+                    zone,
+                    l,
+                    series_local,
+                    (cur.starts_at, cur.ends_at),
+                    (None, None),
+                )?,
+                (Some(l), None) => instants(
+                    zone,
+                    l,
+                    series_local,
+                    (cur.starts_at, cur.ends_at),
+                    (
                         p.starts_at.filter(|_| !new_all_day),
-                    ),
-                    instant(
-                        zone,
-                        l.end,
-                        series_local.end,
-                        cur.ends_at,
                         p.ends_at.filter(|_| !new_all_day),
                     ),
-                ),
+                )?,
             };
             let time_changed = starts_at != cur.starts_at
                 || ends_at != cur.ends_at
@@ -1555,20 +1575,19 @@ pub(crate) async fn patch_event(
                 },
             };
             let o_end = recur::end_of_occurrence(&timing, o);
-            let starts_at = instant(
+            let (starts_at, ends_at) = instants(
                 zone,
-                local.start,
-                o_local,
-                o,
-                p.starts_at.filter(|_| !new_all_day),
-            );
-            let ends_at = instant(
-                zone,
-                local.end,
-                tz::to_local(zone, o_end),
-                o_end,
-                p.ends_at.filter(|_| !new_all_day),
-            );
+                local,
+                Local {
+                    start: o_local,
+                    end: tz::to_local(zone, o_end),
+                },
+                (o, o_end),
+                (
+                    p.starts_at.filter(|_| !new_all_day),
+                    p.ends_at.filter(|_| !new_all_day),
+                ),
+            )?;
             let old_rule = cur.rrule.clone().expect("recurring");
             let done = recur::count_before(&timing, o).map_err(AppError::Validation)?;
             let rule = if p.clear_rrule {

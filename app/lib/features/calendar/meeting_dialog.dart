@@ -652,6 +652,10 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
         // Times the user did not touch are left out, so a text change of a moved occurrence
         // does not move the series.
         final timesChanged = _timesChanged;
+        final zoneChanged = series && zone.isNotEmpty && zone != ev.timeZone;
+        // All-day days are local midnights of the meeting's zone: a new zone needs them again,
+        // or the server would keep the old instants and read them as other days.
+        final daysSent = _allDay && (timesChanged || zoneChanged);
         final patch = EventPatch(
           title: _title.text.trim(),
           description: _description.text.trim(),
@@ -660,11 +664,9 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
           allDay: series && _allDay != ev.allDay ? _allDay : null,
           startsAt: timesChanged && !_allDay ? _from.toUtc() : null,
           endsAt: timesChanged && !_allDay ? _to.toUtc() : null,
-          startDate: timesChanged && _allDay ? _startDay : null,
-          endDate: timesChanged && _allDay ? _endDay : null,
-          timeZone: series && zone.isNotEmpty && zone != ev.timeZone
-              ? zone
-              : null,
+          startDate: daysSent ? _startDay : null,
+          endDate: daysSent ? _endDay : null,
+          timeZone: zoneChanged ? zone : null,
           rrule: series && ruleChanged ? rule : null,
           clearRrule: series && ruleChanged && rule == null ? true : null,
           visibility: series && _visibility != ev.visibility

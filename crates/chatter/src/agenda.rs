@@ -50,27 +50,31 @@ pub async fn open_activities(
     .await?)
 }
 
-/// Marks the open activities of `assignees` that are due on or before `to` and were not
-/// reminded yet as reminded, and returns them: the reminder pass mails each one once. Changing
-/// an activity's due date or assignee clears the mark. At most 2000 rows per call, the rest
-/// follow in the next pass.
+/// Marks the open activities of `assignee` on records of `record_kinds` that are due on or
+/// before `to` and were not reminded yet as reminded, and returns them: the reminder pass mails
+/// each one once. Changing an activity's due date or assignee clears the mark. Activities on
+/// other kinds of record (the ones the assignee may not read) stay unmarked and never take a
+/// place in the batch. At most 2000 rows per call, the rest follow in the next pass.
 pub async fn claim_activities_to_remind(
     conn: &mut PgConnection,
     company_id: Uuid,
-    assignees: &[Uuid],
+    assignee: Uuid,
+    record_kinds: &[&str],
     to: NaiveDate,
 ) -> AppResult<Vec<OpenActivity>> {
     Ok(sqlx::query_as(
         "UPDATE chatter.activities SET reminded_at = now()
          WHERE id IN (SELECT id FROM chatter.activities
-                      WHERE company_id = $1 AND assignee_id = ANY($2) AND done_at IS NULL
+                      WHERE company_id = $1 AND assignee_id = $2 AND done_at IS NULL
                         AND reminded_at IS NULL AND due_date <= $3
+                        AND record_kind = ANY($4)
                       ORDER BY due_date, id LIMIT 2000 FOR UPDATE SKIP LOCKED)
          RETURNING id, company_id, record_kind, record_id, kind, summary, assignee_id, due_date",
     )
     .bind(company_id)
-    .bind(assignees)
+    .bind(assignee)
     .bind(to)
+    .bind(record_kinds)
     .fetch_all(&mut *conn)
     .await?)
 }
