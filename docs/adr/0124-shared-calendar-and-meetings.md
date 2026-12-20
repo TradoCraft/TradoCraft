@@ -111,7 +111,8 @@ they add to the schema and do not reshape it.
     per person with the open activities assigned to them that are due today (in their zone) or
     overdue, each activity once (`chatter.activities.reminded_at`, cleared when its due date or
     assignee changes), unless `activity_reminders` is off. Only activities on records the person
-    may still read are in it, and an activity is only marked reminded when it was mailed. Only the outbox is written; the outbox
+    may still read are claimed and mailed; the others stay unmarked and never take a place in the
+    batch. Only the outbox is written; the outbox
     policy of ADR 0048 decides whether anything leaves the building.
 11. **Settings and directory.** `GET/PUT /calendar/settings` (own zone, reminder lead time, mail
     switches), `PUT /calendar/company-time-zone` (`users.admin`) and `GET /calendar/directory`
