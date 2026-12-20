@@ -23,6 +23,8 @@ pub struct Person {
     pub user_disabled: Vec<String>,
     pub company_disabled: Vec<String>,
     pub email_notifications: bool,
+    /// Wants an invitation with an iCalendar file instead of the plain notice (ADR 0124).
+    pub invite_mails: bool,
     pub reminder_minutes: Option<i32>,
 }
 
@@ -53,6 +55,7 @@ pub(crate) const SELECT: &str = "SELECT u.id AS user_id, uc.company_id, u.displa
         c.time_zone AS company_zone, uc.roles, uc.disabled_modules AS user_disabled,
         c.disabled_modules AS company_disabled,
         coalesce(s.email_notifications, true) AS email_notifications,
+        coalesce(s.invite_mails, false) AS invite_mails,
         CASE WHEN s.user_id IS NULL THEN 15 ELSE s.reminder_minutes END AS reminder_minutes,
         coalesce(s.activity_reminders, true) AS activity_reminders
     FROM core.users u

@@ -7,12 +7,16 @@
 
 mod agenda;
 mod events;
+mod feed;
+pub mod ical;
+mod invites;
 mod link;
 mod model;
 mod notify;
 mod people;
 mod recur;
 mod reminders;
+mod replies;
 mod settings;
 mod tz;
 
@@ -23,6 +27,7 @@ use utoipa_axum::routes;
 pub use link::MeetingRecordKind;
 pub use model::RecurrenceScope;
 pub use reminders::send_due_reminders;
+pub use replies::install_reply_handler;
 
 pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
@@ -38,4 +43,10 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(settings::get_settings, settings::put_settings))
         .routes(routes!(settings::put_company_zone))
         .routes(routes!(settings::directory))
+        .routes(routes!(
+            feed::get_token,
+            feed::create_token,
+            feed::revoke_token
+        ))
+        .routes(routes!(feed::feed))
 }

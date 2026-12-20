@@ -359,10 +359,13 @@ pub struct CallInput {
 
 #[derive(Debug, Serialize, ToSchema)]
 pub struct InboundResult {
-    pub ticket_id: Uuid,
-    pub ticket_number: String,
+    /// Absent when the mail was an answer to a meeting invitation (`calendar_reply`).
+    pub ticket_id: Option<Uuid>,
+    pub ticket_number: Option<String>,
     pub new_ticket: bool,
     pub duplicate: bool,
+    /// The mail answered a meeting invitation; the answer went to the calendar, no ticket.
+    pub calendar_reply: bool,
 }
 
 // Use separate predicates so PostgreSQL can use the source and target indexes.
@@ -1813,11 +1816,21 @@ async fn inbound(
     let r = crate::ingest::ingest(&state.db, &state.blobs, user.company_id, &body)
         .await
         .map_err(|e| AppError::Validation(e.to_string()))?;
-    Ok(Json(InboundResult {
-        ticket_id: r.ticket_id,
-        ticket_number: r.ticket_number,
-        new_ticket: r.new_ticket,
-        duplicate: r.duplicate,
+    Ok(Json(match r {
+        crate::ingest::Ingested::Ticket(r) => InboundResult {
+            ticket_id: Some(r.ticket_id),
+            ticket_number: Some(r.ticket_number),
+            new_ticket: r.new_ticket,
+            duplicate: r.duplicate,
+            calendar_reply: false,
+        },
+        crate::ingest::Ingested::CalendarReply(_) => InboundResult {
+            ticket_id: None,
+            ticket_number: None,
+            new_ticket: false,
+            duplicate: false,
+            calendar_reply: true,
+        },
     }))
 }
 

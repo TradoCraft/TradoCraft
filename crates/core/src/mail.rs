@@ -51,6 +51,72 @@ async fn enqueue_text(
     Ok(())
 }
 
+/// The iTIP method of a calendar invitation (RFC 5546).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CalendarMethod {
+    Request,
+    Cancel,
+}
+
+impl CalendarMethod {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            CalendarMethod::Request => "REQUEST",
+            CalendarMethod::Cancel => "CANCEL",
+        }
+    }
+}
+
+/// Queues a meeting invitation or cancellation: the text, and the iCalendar file `ics` that the
+/// mailer sends both inline (`text/calendar; method=...`, which calendar programs act on) and as
+/// `invite.ics`.
+pub async fn enqueue_invite(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    to_address: &str,
+    subject: &str,
+    body: &str,
+    method: CalendarMethod,
+    ics: &str,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO core.mail_outbox (id, company_id, to_address, subject, body, calendar_part,
+                                       calendar_method)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)",
+    )
+    .bind(crate::new_id())
+    .bind(company_id)
+    .bind(to_address)
+    .bind(subject)
+    .bind(body)
+    .bind(ics)
+    .bind(method.as_str())
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+/// The address system mail of the company leaves from: its default helpdesk mailbox when it has
+/// an active one, else the company's own address (the mailer's rule). Invitations name it as
+/// the organizer's address so that answers come back to an inbox the system reads.
+pub async fn system_sender(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+) -> Result<Option<String>, sqlx::Error> {
+    let address: Option<String> = sqlx::query_scalar(
+        "SELECT coalesce(
+                    (SELECT d.address FROM helpdesk.mailboxes d
+                      WHERE d.company_id = c.id AND d.is_default AND d.active LIMIT 1),
+                    c.email)
+         FROM core.companies c WHERE c.id = $1",
+    )
+    .bind(company_id)
+    .fetch_optional(conn)
+    .await?
+    .flatten();
+    Ok(address.filter(|a| a.contains('@')))
+}
+
 /// Queues a plain-text e-mail with one attachment (e.g. a PDF document).
 pub async fn enqueue_with_attachment(
     conn: &mut PgConnection,

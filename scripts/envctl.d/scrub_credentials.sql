@@ -19,6 +19,9 @@ UPDATE core.users SET oidc_subject = NULL;
 -- be able to sign in to the clone with it. Revoked rather than deleted, so the clone still shows
 -- which keys existed; an administrator issues new keys for the test environment.
 UPDATE core.access_keys SET revoked_at = now() WHERE revoked_at IS NULL;
+-- Calendar feed links (ADR 0124) live in people's calendar programs: they must not read the
+-- clone. Revoked like the access keys; a person creates a new link in the test environment.
+UPDATE calendar.feed_tokens SET revoked_at = now() WHERE revoked_at IS NULL;
 
 -- Mail that was still waiting to be sent in live must never be sent from the clone.
 UPDATE core.mail_outbox

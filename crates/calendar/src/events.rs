@@ -17,6 +17,7 @@ use tradocraft_core::{new_id, AppError, AppResult, AppState, CurrentUser, Permis
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
+use crate::invites::{self, Send};
 use crate::link::MeetingRecordKind;
 use crate::model::*;
 use crate::notify::{self, Kind, MeetingMail};
@@ -933,7 +934,12 @@ pub(crate) async fn create_event(
     .bind(zone.name())
     .bind(&rrule)
     .bind(user.user_id)
-    .bind(input.visibility.unwrap_or(MeetingVisibility::Public).as_str())
+    .bind(
+        input
+            .visibility
+            .unwrap_or(MeetingVisibility::Public)
+            .as_str(),
+    )
     .bind(link.map(|(k, _)| k.as_str()))
     .bind(link.map(|(_, i)| i))
     .bind(input.client_id)
@@ -1004,6 +1010,7 @@ pub(crate) async fn create_event(
         &invited,
     )
     .await?;
+    invites::send(&mut tx, &user, id, Send::Request { new: true }, None).await?;
     let ev = to_events(&mut tx, &user, vec![row]).await?.remove(0);
     tx.commit().await?;
     Ok((StatusCode::CREATED, Json(ev)))
@@ -1250,6 +1257,8 @@ pub(crate) async fn patch_event(
                 data.repeats = false;
                 let to = user_attendees(&mut tx, id).await?;
                 send_mail(&mut tx, &user, Kind::Changed, &data, &to).await?;
+                // The whole series goes out again, with this occurrence as its own VEVENT.
+                invites::send(&mut tx, &user, id, Send::Request { new: false }, None).await?;
             }
             tx.commit().await?;
             Ok(Json(view))
@@ -1306,6 +1315,8 @@ pub(crate) async fn patch_event(
                 .clone()
                 .unwrap_or_else(|| cur.online_url.clone());
             let bump = time_changed || rule_changed || location != cur.location;
+            let before =
+                invites::recipients(&mut tx, user.company_id, id, cur.organizer_id).await?;
             sqlx::query(
                 "UPDATE calendar.events SET title = $2, description = $3, location = $4,
                     online_url = $5, starts_at = $6, ends_at = $7, all_day = $8, time_zone = $9,
@@ -1370,6 +1381,36 @@ pub(crate) async fn patch_event(
             send_mail(&mut tx, &user, Kind::Invited, &data, &added).await?;
             let old = MailData::of(&cur, label);
             send_mail(&mut tx, &user, Kind::Cancelled, &old, &removed).await?;
+            let after = invites::recipients(&mut tx, user.company_id, id, cur.organizer_id).await?;
+            let new_people = invites::added(&before, &after);
+            if time_changed || rule_changed || text.material(&cur) {
+                let stayed = invites::removed(&after, &new_people);
+                invites::send(
+                    &mut tx,
+                    &user,
+                    id,
+                    Send::Request { new: false },
+                    Some(stayed),
+                )
+                .await?;
+            }
+            invites::send(
+                &mut tx,
+                &user,
+                id,
+                Send::Request { new: true },
+                Some(new_people),
+            )
+            .await?;
+            let gone = invites::removed(&before, &after);
+            invites::send(
+                &mut tx,
+                &user,
+                id,
+                Send::Cancel { occurrence: None },
+                Some(gone),
+            )
+            .await?;
             if time_changed || rule_changed {
                 let utz = caller_zone(&mut tx, &user).await?;
                 log_chatter(
@@ -1517,6 +1558,10 @@ pub(crate) async fn patch_event(
             let data = MailData::of(&row, label);
             let to = user_attendees(&mut tx, new_id_).await?;
             send_mail(&mut tx, &user, Kind::Changed, &data, &to).await?;
+            // Calendar programs end the old series (its rule now has an UNTIL) and take the new
+            // one, which has a UID of its own.
+            invites::send(&mut tx, &user, id, Send::Request { new: false }, None).await?;
+            invites::send(&mut tx, &user, new_id_, Send::Request { new: false }, None).await?;
             let ev = to_events(&mut tx, &user, vec![row]).await?.remove(0);
             tx.commit().await?;
             Ok(Json(ev))
@@ -1640,6 +1685,15 @@ pub(crate) async fn cancel_event(
     .await?;
     let to = user_attendees(&mut tx, id).await?;
     send_mail(&mut tx, &user, Kind::Cancelled, &data, &to).await?;
+    let what = match (scope, occ) {
+        (RecurrenceScope::This, Some(o)) => Send::Cancel {
+            occurrence: Some(o),
+        },
+        // The series goes on until just before the occurrence.
+        (RecurrenceScope::Following, Some(_)) => Send::Request { new: false },
+        _ => Send::Cancel { occurrence: None },
+    };
+    invites::send(&mut tx, &user, id, what, None).await?;
     tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
 }

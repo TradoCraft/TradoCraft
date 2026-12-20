@@ -115,6 +115,8 @@ async fn main() -> anyhow::Result<()> {
             EnvFilter::try_from_default_env().unwrap_or_else(|_| "info,sqlx=warn".into()),
         )
         .init();
+    // Answers to meeting invitations in the polled mailboxes go to the calendar (ADR 0124).
+    tradocraft_calendar::install_reply_handler();
     let db = PgPoolOptions::new()
         .max_connections(5)
         .connect(&env("DATABASE_URL").context("DATABASE_URL is required")?)
