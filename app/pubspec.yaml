@@ -18,17 +18,17 @@ dependencies:
     sdk: flutter
   flutter_riverpod: ^3.4.3
   flutter_secure_storage: ^11.2.0
-  flutter_svg: ^2.5.1
+  flutter_svg: ^2.6.0
   flutter_web_plugins:
     sdk: flutter
-  go_router: ^18.2.0
+  go_router: ^18.2.1
   image_picker: ^1.1.2
   intl: ^0.20.3
   json_annotation: ^4.12.0
-  material_ui: ^1.13.0
+  material_ui: ^1.14.0
   oidc: 5.0.2
   oidc_core: 4.0.0
-  http: ^1.6.0
+  http: ^1.7.0
   path: ^1.9.1
   path_provider: ^2.1.5
   printing: ^5.15.1
@@ -48,9 +48,9 @@ dev_dependencies:
   crypto: ^3.0.6
   jose_plus: 1.0.1
   swagger_parser: ^1.46.0
-  build_runner: ^2.17.1
+  build_runner: ^2.17.2
   json_serializable: ^6.15.2
-  retrofit_generator: ^10.3.3
+  retrofit_generator: ^10.3.4
 
 flutter:
   generate: true
