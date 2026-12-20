@@ -8,7 +8,9 @@ mod notify;
 mod routes;
 mod track;
 
-pub use agenda::{claim_activities_to_remind, open_activities, OpenActivity};
+pub use agenda::{
+    claim_activities_to_remind, open_activities, OpenActivity, OPEN_ACTIVITIES_LIMIT,
+};
 pub use cleanup::remove_orphans;
 pub use kind::RecordKind;
 pub use routes::router;

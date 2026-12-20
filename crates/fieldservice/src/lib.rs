@@ -1347,6 +1347,10 @@ pub struct AgendaJob {
     pub technician_id: Uuid,
 }
 
+/// The most rows [`agenda_jobs`] returns; a caller that gets this many cannot tell whether more
+/// exist and must say its answer may be incomplete.
+pub const AGENDA_JOBS_LIMIT: usize = 2000;
+
 /// The scheduled jobs of `technicians` that overlap `from..to`, one row per job and technician.
 /// With `visible_to`, only the jobs that person may read (a technician only reads their own jobs,
 /// see [`sees_all`]); without, every job (for free/busy blocks that show no detail). Cancelled

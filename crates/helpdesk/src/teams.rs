@@ -454,7 +454,8 @@ pub fn router() -> OpenApiRouter<AppState> {
 }
 
 /// The user ids of the members of the given teams of the company (inactive teams included: the
-/// shared calendar offers a team as a way to pick several colleagues, ADR 0124).
+/// shared calendar offers a team as a way to pick several colleagues, ADR 0124). Only people who
+/// can be invited: active members of the company, active and not a service account.
 pub async fn team_member_ids(
     conn: &mut PgConnection,
     company_id: Uuid,
@@ -463,6 +464,8 @@ pub async fn team_member_ids(
     Ok(sqlx::query_scalar(
         "SELECT DISTINCT m.user_id FROM helpdesk.team_members m
          JOIN helpdesk.teams t ON t.id = m.team_id
+         JOIN core.users u ON u.id = m.user_id AND u.active AND NOT u.is_service
+         JOIN core.user_companies uc ON uc.user_id = m.user_id AND uc.company_id = t.company_id AND uc.active
          WHERE t.company_id = $1 AND m.team_id = ANY($2)",
     )
     .bind(company_id)
@@ -496,7 +499,11 @@ pub async fn teams_with_members(
         "SELECT t.id, t.name,
                 coalesce(array_agg(m.user_id ORDER BY m.user_id) FILTER (WHERE m.user_id IS NOT NULL),
                          '{}') AS members
-         FROM helpdesk.teams t LEFT JOIN helpdesk.team_members m ON m.team_id = t.id
+         FROM helpdesk.teams t
+         LEFT JOIN (helpdesk.team_members m
+                    JOIN core.users u ON u.id = m.user_id AND u.active AND NOT u.is_service
+                    JOIN core.user_companies uc ON uc.user_id = m.user_id AND uc.active)
+                ON m.team_id = t.id AND uc.company_id = t.company_id
          WHERE t.company_id = $1 AND t.active
          GROUP BY t.id, t.name ORDER BY t.name, t.id",
     )

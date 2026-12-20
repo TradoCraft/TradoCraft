@@ -8,7 +8,7 @@
 
 use std::str::FromStr;
 
-use chrono::{DateTime, Duration, NaiveDateTime, Utc};
+use chrono::{DateTime, Datelike, Duration, NaiveDateTime, Utc};
 use chrono_tz::Tz;
 use rrule::{RRule, RRuleSet, Unvalidated};
 
@@ -16,6 +16,9 @@ use crate::tz::{local_to_utc, to_local};
 
 /// The most occurrences one expansion returns. A longer answer is cut and flagged.
 pub const MAX_OCCURRENCES: u16 = 1000;
+
+/// How many batches of [`MAX_OCCURRENCES`] starts one expansion reads before it gives up.
+const MAX_BATCHES: usize = 20;
 
 /// The part of an event that decides when it happens.
 #[derive(Debug, Clone)]
@@ -81,12 +84,41 @@ fn set_for(timing: &Timing, rule: &str) -> Result<RRuleSet, String> {
     Ok(RRuleSet::new(start).rrule(valid))
 }
 
-/// Refuses a rule the expansion would not accept (syntax, or inconsistent with the start).
+/// Refuses a rule the expansion would not accept (syntax, or inconsistent with the start). A
+/// weekly rule with days must repeat on the weekday the first meeting falls on in the meeting's
+/// zone: otherwise the first meeting would silently not take place (a client that picks the days
+/// in another zone than the meeting's can end up a day off).
 pub fn validate(timing: &Timing) -> Result<(), String> {
-    match &timing.rrule {
-        Some(rule) => set_for(timing, rule).map(|_| ()),
-        None => Ok(()),
+    let Some(rule) = &timing.rrule else {
+        return Ok(());
+    };
+    set_for(timing, rule)?;
+    let parts: Vec<(String, String)> = rule
+        .split(';')
+        .filter_map(|p| p.split_once('='))
+        .map(|(k, v)| (k.trim().to_ascii_uppercase(), v.trim().to_ascii_uppercase()))
+        .collect();
+    let get = |k: &str| {
+        parts
+            .iter()
+            .find(|(key, _)| key == k)
+            .map(|(_, v)| v.as_str())
+    };
+    if get("FREQ") == Some("WEEKLY")
+        && let Some(days) = get("BYDAY")
+    {
+        let first = timing.starts_at.with_timezone(&timing.tz).weekday();
+        let code = &format!("{first:?}")[..2].to_ascii_uppercase();
+        let listed = days.split(',').any(|d| d.trim().ends_with(code.as_str()));
+        if !listed {
+            return Err(format!(
+                "the first meeting is on a {first} in {zone}, but the rule repeats on {days}: \
+                 include that day or move the start",
+                zone = timing.tz.name(),
+            ));
+        }
     }
+    Ok(())
 }
 
 fn local_len(timing: &Timing) -> Duration {
@@ -134,16 +166,42 @@ pub fn expand(
     // a day (the length is a wall-clock length, which can differ by an hour from elapsed time).
     let back = len + Duration::days(1);
     let tz = rrule::Tz::from(timing.tz);
-    let set = set_for(timing, rule)?
-        .after((from - back).with_timezone(&tz))
-        .before(to.with_timezone(&tz));
-    let found = set.all(MAX_OCCURRENCES);
-    let mut truncated = found.limited;
+    let base = set_for(timing, rule)?.before(to.with_timezone(&tz));
+    // Starts are read in batches from `from - back` on, and only those that overlap the window
+    // count towards the cap: a minutely rule has more starts in the look-back than the cap.
+    let mut starts: Vec<DateTime<Utc>> = Vec::new();
+    let mut truncated = false;
+    let mut cursor = from - back;
+    let mut overlapping = 0usize;
+    for batch in 0.. {
+        if batch == MAX_BATCHES {
+            truncated = true;
+            break;
+        }
+        let found = base
+            .clone()
+            .after(cursor.with_timezone(&tz))
+            .all(MAX_OCCURRENCES);
+        for d in &found.dates {
+            let start = d.with_timezone(&Utc);
+            if end_of(timing.tz, start, len).max(start + Duration::seconds(1)) > from {
+                overlapping += 1;
+            }
+            starts.push(start);
+        }
+        if overlapping > usize::from(MAX_OCCURRENCES) {
+            truncated = true;
+            break;
+        }
+        match found.dates.last() {
+            Some(last) if found.limited => cursor = last.with_timezone(&Utc) + Duration::seconds(1),
+            _ => break,
+        }
+    }
     let by_id = |id: DateTime<Utc>| exceptions.iter().position(|e| e.recurrence_id == id);
     let mut out: Vec<Occurrence> = Vec::new();
     let mut seen: Vec<usize> = Vec::new();
-    for d in found.dates {
-        let start = d.with_timezone(&Utc);
+    for start in starts {
         let (mut s, mut e, mut exc) = (start, end_of(timing.tz, start, len), None);
         if let Some(i) = by_id(start) {
             seen.push(i);
@@ -280,6 +338,59 @@ mod tests {
             tz: chrono_tz::Europe::Brussels,
             rrule: Some("FREQ=WEEKLY;BYDAY=MO".into()),
         }
+    }
+
+    #[test]
+    fn a_minutely_series_still_has_its_occurrences_in_a_window_after_a_long_look_back() {
+        let t = Timing {
+            starts_at: utc("2027-03-01T08:00:00Z"),
+            ends_at: utc("2027-03-01T08:05:00Z"),
+            tz: chrono_tz::Europe::Brussels,
+            rrule: Some("FREQ=MINUTELY;INTERVAL=1".into()),
+        };
+        let x = expand(
+            &t,
+            &[],
+            utc("2027-03-10T12:00:00Z"),
+            utc("2027-03-10T12:30:00Z"),
+        )
+        .unwrap();
+        // Starts from 11:56 on still overlap 12:00 (five minutes long), up to 12:29.
+        assert_eq!(x.occurrences.len(), 34);
+        assert_eq!(x.occurrences[0].starts_at, utc("2027-03-10T11:56:00Z"));
+        assert!(!x.truncated);
+        let wide = expand(
+            &t,
+            &[],
+            utc("2027-03-10T00:00:00Z"),
+            utc("2027-03-12T00:00:00Z"),
+        )
+        .unwrap();
+        assert_eq!(wide.occurrences.len(), usize::from(MAX_OCCURRENCES));
+        assert!(wide.truncated);
+    }
+
+    #[test]
+    fn a_weekly_rule_must_repeat_on_the_weekday_of_its_start_in_the_meeting_zone() {
+        // Monday 2027-03-01 20:00 in Los Angeles is Tuesday 05:00 in Brussels.
+        let mut t = Timing {
+            starts_at: utc("2027-03-02T04:00:00Z"),
+            ends_at: utc("2027-03-02T05:00:00Z"),
+            tz: chrono_tz::Europe::Brussels,
+            rrule: Some("FREQ=WEEKLY;BYDAY=MO".into()),
+        };
+        let err = validate(&t).unwrap_err();
+        assert!(
+            err.contains("Tue") && err.contains("Europe/Brussels"),
+            "{err}"
+        );
+        t.rrule = Some("FREQ=WEEKLY;BYDAY=MO,TU".into());
+        assert!(validate(&t).is_ok());
+        t.rrule = Some("FREQ=WEEKLY;COUNT=3".into());
+        assert!(validate(&t).is_ok());
+        t.tz = chrono_tz::America::Los_Angeles;
+        t.rrule = Some("FREQ=WEEKLY;BYDAY=MO".into());
+        assert!(validate(&t).is_ok());
     }
 
     #[test]

@@ -848,6 +848,9 @@ pub struct AgendaAbsence {
     pub to_date: NaiveDate,
 }
 
+/// The most rows [`agenda_absences`] returns (see its `LIMIT`).
+pub const AGENDA_ABSENCES_LIMIT: usize = 2000;
+
 /// The absences of `users` that touch `from..=to` (dates). The caller checks `planning.read`.
 pub async fn agenda_absences(
     conn: &mut PgConnection,

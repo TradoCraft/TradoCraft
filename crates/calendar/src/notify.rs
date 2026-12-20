@@ -22,6 +22,7 @@ pub enum Kind {
 }
 
 /// What the mail is about.
+#[derive(Clone, Copy)]
 pub struct MeetingMail<'a> {
     pub title: &'a str,
     pub starts_at: DateTime<Utc>,
@@ -31,6 +32,9 @@ pub struct MeetingMail<'a> {
     pub online_url: &'a str,
     pub organizer: &'a str,
     pub record_label: Option<&'a str>,
+    /// The permission needed to read the linked record: recipients without it get the mail
+    /// without [`Self::record_label`].
+    pub record_permission: Option<Permission>,
     pub repeats: bool,
 }
 
@@ -218,7 +222,13 @@ pub async fn send(
         if !p.email_notifications || !p.as_user().can(Permission::CalendarRead) {
             continue;
         }
-        let (subject, body) = render(kind, &p, meeting, actor_name);
+        let mut m = *meeting;
+        if m.record_permission
+            .is_some_and(|perm| !p.as_user().can(perm))
+        {
+            m.record_label = None;
+        }
+        let (subject, body) = render(kind, &p, &m, actor_name);
         mail::enqueue(conn, company_id, &p.email, &subject, &body).await?;
         sent += 1;
     }
@@ -243,6 +253,7 @@ mod tests {
             online_url: "",
             organizer: "Ann",
             record_label: None,
+            record_permission: None,
             repeats: false,
         }
     }

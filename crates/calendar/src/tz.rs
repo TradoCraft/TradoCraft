@@ -25,9 +25,11 @@ pub fn local_to_utc(tz: Tz, local: NaiveDateTime) -> DateTime<Utc> {
         chrono::LocalResult::Single(t) => t.with_timezone(&Utc),
         chrono::LocalResult::Ambiguous(first, _) => first.with_timezone(&Utc),
         chrono::LocalResult::None => {
-            // Shift by the size of the gap: interpret the time with the offset from before it.
+            // Shift by the size of the gap: interpret the time with the offset from before it. A
+            // day earlier (read as UTC) is before the gap whatever the zone's offset, and no zone
+            // changes its offset twice within a day.
             let before = tz
-                .offset_from_utc_datetime(&(local - Duration::hours(3)))
+                .offset_from_utc_datetime(&(local - Duration::hours(24)))
                 .fix()
                 .local_minus_utc();
             let utc = local - Duration::seconds(i64::from(before));
@@ -78,6 +80,11 @@ mod tests {
         assert_eq!(
             local_to_utc(tz, naive("2027-10-31 02:30")).to_rfc3339(),
             "2027-10-31T00:30:00+00:00"
+        );
+        // Sydney skips 02:00-03:00 on 2027-10-03 (+10 to +11): 02:30 becomes 03:30 local.
+        assert_eq!(
+            local_to_utc(chrono_tz::Australia::Sydney, naive("2027-10-03 02:30")).to_rfc3339(),
+            "2027-10-02T16:30:00+00:00"
         );
     }
 

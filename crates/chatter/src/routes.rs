@@ -1073,7 +1073,8 @@ async fn update_activity(
              kind = coalesce($2, kind), summary = coalesce($3, summary),
              note = coalesce($4, note), assignee_id = coalesce($5, assignee_id),
              due_date = coalesce($6, due_date),
-             reminded_at = CASE WHEN $5::uuid IS NOT NULL OR $6::date IS NOT NULL
+             reminded_at = CASE WHEN $5::uuid IS DISTINCT FROM NULL AND $5 <> assignee_id
+                                  OR $6::date IS DISTINCT FROM NULL AND $6 <> due_date
                                 THEN NULL ELSE reminded_at END
          WHERE id = $1",
     )

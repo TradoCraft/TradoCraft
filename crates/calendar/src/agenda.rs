@@ -243,7 +243,11 @@ pub(crate) async fn meeting_occurrences(
          JOIN core.users o ON o.id = e.organizer_id
          JOIN calendar.attendees a ON a.event_id = e.id AND a.user_id = ANY($3)
          WHERE e.company_id = $1 AND e.status = 'confirmed' AND a.response <> 'declined'
-           AND e.starts_at < $5 AND (e.ends_at >= $4 OR e.rrule IS NOT NULL)
+           AND (e.starts_at < $5
+                OR (e.rrule IS NOT NULL AND EXISTS (
+                    SELECT 1 FROM calendar.exceptions x
+                    WHERE x.event_id = e.id AND NOT x.cancelled AND x.starts_at < $5)))
+           AND (e.ends_at >= $4 OR e.rrule IS NOT NULL)
            AND ($6::uuid IS NULL OR e.id <> $6)
          ORDER BY e.starts_at, e.id",
         event_columns!()
@@ -295,10 +299,28 @@ pub(crate) async fn meeting_occurrences(
     Ok((out, truncated))
 }
 
+/// Gives a private meeting's busy block a key made of what the block shows (whose agenda, when),
+/// not of the meeting: the same meeting must not be recognisable across colleagues' agendas.
+fn hide_busy_keys(items: &mut [AgendaItem]) {
+    let mut seen: HashMap<String, usize> = HashMap::new();
+    for item in items.iter_mut().filter(|i| i.kind == AgendaKind::Busy) {
+        let base = format!(
+            "busy:{}:{}:{}",
+            item.user_id,
+            item.starts_at.timestamp(),
+            item.ends_at.timestamp()
+        );
+        let n = seen.entry(base.clone()).or_default();
+        item.key = format!("{base}:{n}");
+        *n += 1;
+    }
+}
+
 fn day_bounds(tz: Tz, from: DateTime<Utc>, to: DateTime<Utc>) -> (NaiveDate, NaiveDate) {
     (
         tz::to_local(tz, from).date(),
-        tz::to_local(tz, to - Duration::seconds(1)).date(),
+        // `to` is exclusive; the last day is the one of the instant just before it.
+        tz::to_local(tz, to - Duration::nanoseconds(1)).date(),
     )
 }
 
@@ -437,6 +459,7 @@ pub(crate) async fn agenda(
             q.to,
         )
         .await?;
+        truncated |= jobs.len() >= tradocraft_fieldservice::AGENDA_JOBS_LIMIT;
         for j in jobs {
             items.push(AgendaItem {
                 key: format!("field_job:{}:{}", j.id, j.technician_id),
@@ -467,6 +490,7 @@ pub(crate) async fn agenda(
         last_day,
     )
     .await?;
+    truncated |= activities.len() >= tradocraft_chatter::OPEN_ACTIVITIES_LIMIT;
     for a in activities {
         let Some(kind) =
             RecordKind::parse(&a.record_kind).filter(|k| user.can(k.read_permission()))
@@ -490,17 +514,24 @@ pub(crate) async fn agenda(
         items.push(item);
     }
     if user.can(Permission::PlanningRead) {
-        for a in tradocraft_planning::agenda_absences(
+        // An absence covers the colleague's own days, in their zone, as free/busy reads it; the
+        // dates are a day wider than the viewer's so that zones ahead or behind are found.
+        let absences = tradocraft_planning::agenda_absences(
             &mut conn,
             user.company_id,
             &ids,
-            first_day,
-            last_day,
+            first_day - Duration::days(1),
+            last_day + Duration::days(1),
         )
-        .await?
-        {
+        .await?;
+        truncated |= absences.len() >= tradocraft_planning::AGENDA_ABSENCES_LIMIT;
+        for a in absences {
+            let zone = who
+                .iter()
+                .find(|p| p.user_id == a.user_id)
+                .map_or(viewer_tz, Person::tz);
             let mut item = dated_item(
-                viewer_tz,
+                zone,
                 format!("absence:{}", a.id),
                 AgendaKind::Absence,
                 a.user_id,
@@ -508,10 +539,14 @@ pub(crate) async fn agenda(
                 a.from_date,
                 a.to_date,
             );
+            if item.starts_at >= q.to || item.ends_at <= q.from {
+                continue;
+            }
             item.sub_kind = Some(a.kind);
             items.push(item);
         }
     }
+    hide_busy_keys(&mut items);
     items.sort_by(|a, b| (a.starts_at, &a.key).cmp(&(b.starts_at, &b.key)));
     if items.len() > MAX_ITEMS {
         items.truncate(MAX_ITEMS);
@@ -563,7 +598,7 @@ pub(crate) async fn free_busy(
     let mut conn = state.db.acquire().await?;
     let who = resolve_people(&mut conn, &user, q.users.as_deref(), q.teams.as_deref()).await?;
     let ids: Vec<Uuid> = who.iter().map(|p| p.user_id).collect();
-    let (meetings, _) = meeting_occurrences(
+    let (meetings, cut) = meeting_occurrences(
         &mut conn,
         user.company_id,
         user.user_id,
@@ -577,6 +612,12 @@ pub(crate) async fn free_busy(
     let jobs =
         tradocraft_fieldservice::agenda_jobs(&mut conn, user.company_id, None, &ids, q.from, q.to)
             .await?;
+    // A gap in an incomplete answer would read as free time: ask for less instead.
+    if cut || jobs.len() >= tradocraft_fieldservice::AGENDA_JOBS_LIMIT {
+        return Err(AppError::Validation(
+            "too much is planned in this window to answer completely: ask for fewer people or a shorter period".into(),
+        ));
+    }
     let mut blocks: HashMap<Uuid, Vec<Block>> = HashMap::new();
     for m in &meetings {
         blocks
@@ -597,6 +638,11 @@ pub(crate) async fn free_busy(
     );
     let absences =
         tradocraft_planning::agenda_absences(&mut conn, user.company_id, &ids, first, last).await?;
+    if absences.len() >= tradocraft_planning::AGENDA_ABSENCES_LIMIT {
+        return Err(AppError::Validation(
+            "too much is planned in this window to answer completely: ask for fewer people or a shorter period".into(),
+        ));
+    }
     for a in absences {
         if let Some(p) = who.iter().find(|p| p.user_id == a.user_id) {
             let z = p.tz();

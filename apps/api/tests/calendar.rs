@@ -1296,7 +1296,12 @@ async fn due_activities_are_mailed_once_in_one_digest(db: PgPool) {
     let app = setup(db.clone()).await;
     english(&db).await;
     let mut ids = Vec::new();
-    for (summary, due) in [("Call Alpha", "2027-04-07"), ("Send quote", "2027-04-07")] {
+    // Due a month from now, whenever the test runs.
+    let later = (chrono::Utc::now().date_naive() + chrono::Duration::days(30)).to_string();
+    for (summary, due) in [
+        ("Call Alpha", later.as_str()),
+        ("Send quote", later.as_str()),
+    ] {
         let (s, a) = post(
             &app,
             ADMIN,
@@ -1361,4 +1366,95 @@ async fn due_activities_are_mailed_once_in_one_digest(db: PgPool) {
         tradocraft_calendar::send_due_reminders(&db).await.unwrap(),
         0
     );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn review_fixes_privacy_scopes_and_validation(db: PgPool) {
+    let app = setup(db.clone()).await;
+    // A private meeting linked to a record leaves no trace in the record's chatter.
+    let private = create(
+        &app,
+        SALES,
+        meeting(json!({"title": "Salary talk", "visibility": "private",
+                       "record_kind": "customer", "record_id": ALPHA})),
+    )
+    .await;
+    let (_, t) = get(&app, ADMIN, &format!("/chatter/customer/{ALPHA}/thread")).await;
+    assert!(!t.to_string().contains("meeting_"), "{t}");
+    assert_eq!(
+        delete(&app, SALES, &format!("/calendar/events/{}", id(&private))).await,
+        StatusCode::NO_CONTENT
+    );
+    let (_, t) = get(&app, ADMIN, &format!("/chatter/customer/{ALPHA}/thread")).await;
+    assert!(!t.to_string().contains("meeting_"), "{t}");
+
+    // A mail names the linked record only to colleagues who may read it.
+    clear_outbox(&db).await;
+    create(
+        &app,
+        SALES,
+        meeting(
+            json!({"title": "Site visit", "record_kind": "customer", "record_id": ALPHA,
+                       "attendees": [{"user_id": ADMIN_ID}, {"user_id": TOM}]}),
+        ),
+    )
+    .await;
+    let mails = outbox(&db).await;
+    let to_admin = mails.iter().find(|m| m.0 == ADMIN).unwrap();
+    assert!(to_admin.2.contains("Alpha"), "{}", to_admin.2);
+    let to_tech = mails.iter().find(|m| m.0 == TECH).unwrap();
+    assert!(!to_tech.2.contains("Alpha"), "{}", to_tech.2);
+
+    // A weekly rule must repeat on the weekday of its first meeting (22 March 2027 is a Monday).
+    let (s, v) = post(
+        &app,
+        ADMIN,
+        "/calendar/events",
+        json!({"title": "Stand-up", "starts_at": "2027-03-22T08:00:00Z", "ends_at": "2027-03-22T08:30:00Z",
+               "time_zone": "Europe/Brussels", "rrule": "FREQ=WEEKLY;BYDAY=TU"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
+
+    // A cancelled occurrence cannot be edited back into existence by the "this" scope.
+    let series = create(
+        &app,
+        ADMIN,
+        json!({"title": "Stand-up", "starts_at": "2027-03-22T08:00:00Z", "ends_at": "2027-03-22T08:30:00Z",
+               "time_zone": "Europe/Brussels", "rrule": "FREQ=WEEKLY;BYDAY=MO"}),
+    )
+    .await;
+    let this = format!(
+        "/calendar/events/{}?scope=this&occurrence=2027-03-29T07:00:00Z",
+        id(&series)
+    );
+    assert_eq!(delete(&app, ADMIN, &this).await, StatusCode::NO_CONTENT);
+    assert_eq!(
+        patch(&app, ADMIN, &this, json!({"title": "Back"})).await.0,
+        StatusCode::NOT_FOUND
+    );
+
+    // The same client id from two people makes two meetings; from one person, one.
+    let a = create(
+        &app,
+        ADMIN,
+        meeting(json!({"client_id": "00000000-0000-7000-8000-00000000c1d1"})),
+    )
+    .await;
+    let b = create(
+        &app,
+        SALES,
+        meeting(json!({"client_id": "00000000-0000-7000-8000-00000000c1d1"})),
+    )
+    .await;
+    assert_ne!(id(&a), id(&b));
+    let (s, again) = post(
+        &app,
+        ADMIN,
+        "/calendar/events",
+        meeting(json!({"client_id": "00000000-0000-7000-8000-00000000c1d1"})),
+    )
+    .await;
+    assert!(s.is_success(), "{again}");
+    assert_eq!(id(&again), id(&a));
 }

@@ -34,6 +34,8 @@ pub const MAX_ATTENDEES: usize = 200;
 /// The longest one occurrence may run.
 const MAX_LENGTH_DAYS: i64 = 366;
 const LIST_LIMIT: i64 = 500;
+/// Pages of [`LIST_LIMIT`] candidates one listing reads at most.
+const LIST_PAGES: usize = 10;
 
 // ---------------------------------------------------------------------------------------------
 // Inputs
@@ -306,6 +308,25 @@ fn times_for_patch(
     )))
 }
 
+/// The instant of one end of a meeting after a patch: the one the client gave, else the instant
+/// it had when its local time did not change, else the local time read in the zone. Avoids
+/// turning the second 02:30 of the night the clocks go back into the first.
+fn instant(
+    zone: Tz,
+    local: NaiveDateTime,
+    before_local: NaiveDateTime,
+    before: DateTime<Utc>,
+    given: Option<DateTime<Utc>>,
+) -> DateTime<Utc> {
+    given.unwrap_or_else(|| {
+        if local == before_local {
+            before
+        } else {
+            tz::local_to_utc(zone, local)
+        }
+    })
+}
+
 /// Applies `starts_at`/`ends_at` of a patch to the current local times (in `tz`).
 fn apply_instants(tz: Tz, cur: Local, p: &EventPatch) -> Local {
     let start = p.starts_at.map_or(cur.start, |s| tz::to_local(tz, s));
@@ -562,15 +583,20 @@ fn check_rule(timing: &Timing) -> AppResult<()> {
 // Chatter and mail around a change
 // ---------------------------------------------------------------------------------------------
 
+/// Writes a meeting's lifecycle message on the record it is about. Not for a private meeting:
+/// whoever may read the record would read the meeting's title and time there.
 async fn log_chatter(
     conn: &mut PgConnection,
     user: &CurrentUser,
-    link: Option<(MeetingRecordKind, Uuid)>,
+    row: &EventRow,
     field: &str,
     title: &str,
     when: &str,
 ) -> AppResult<()> {
-    if let Some((kind, id)) = link
+    if row.visibility == MeetingVisibility::Private.as_str() {
+        return Ok(());
+    }
+    if let Some((kind, id)) = row.link()
         && let Some(ck) = kind.chatter()
     {
         let (from, to) = if field == "meeting_cancelled" {
@@ -603,6 +629,7 @@ struct MailData {
     online_url: String,
     organizer: String,
     record_label: Option<String>,
+    record_permission: Option<Permission>,
     repeats: bool,
 }
 
@@ -617,6 +644,7 @@ impl MailData {
             online_url: r.online_url.clone(),
             organizer: r.organizer_name.clone(),
             record_label,
+            record_permission: r.link().map(|(k, _)| k.read_permission()),
             repeats: r.rrule.is_some(),
         }
     }
@@ -631,6 +659,7 @@ impl MailData {
             online_url: &self.online_url,
             organizer: &self.organizer,
             record_label: self.record_label.as_deref(),
+            record_permission: self.record_permission,
             repeats: self.repeats,
         }
     }
@@ -677,6 +706,7 @@ fn when_for_log(user_tz: Tz, start: DateTime<Utc>, end: DateTime<Utc>, all_day: 
         online_url: "",
         organizer: "",
         record_label: None,
+        record_permission: None,
         repeats: false,
     };
     notify::when_text(&m, user_tz)
@@ -707,11 +737,41 @@ pub(crate) async fn list_events(
         return Err(AppError::Validation("to is before from".into()));
     }
     let mut conn = state.db.acquire().await?;
-    let rows: Vec<EventRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+    // Repeating meetings pass the SQL filter on their series and are checked occurrence by
+    // occurrence below, so the limit applies to what is left after that check: candidates are
+    // read page by page (keyset on start and id) until enough match.
+    let mut rows: Vec<EventRow> = Vec::new();
+    let mut after: Option<(DateTime<Utc>, Uuid)> = None;
+    for _ in 0..LIST_PAGES {
+        let page = list_page(&mut conn, &user, &q, after).await?;
+        let full = page.len() as i64 == LIST_LIMIT;
+        after = page.last().map(|r| (r.starts_at, r.id));
+        let page = in_window(&mut conn, page, q.from, q.to).await?;
+        rows.extend(page);
+        if !full || rows.len() as i64 >= LIST_LIMIT {
+            break;
+        }
+    }
+    rows.truncate(LIST_LIMIT as usize);
+    Ok(Json(to_events(&mut conn, &user, rows).await?))
+}
+
+/// One page of candidate meetings for [`list_events`], after the keyset `after`.
+async fn list_page(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    q: &ListQuery,
+    after: Option<(DateTime<Utc>, Uuid)>,
+) -> AppResult<Vec<EventRow>> {
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "{EVENT_SELECT}
          WHERE {VISIBLE}
            AND ($3::timestamptz IS NULL OR e.ends_at >= $3 OR e.rrule IS NOT NULL)
-           AND ($4::timestamptz IS NULL OR e.starts_at < $4)
+           AND ($4::timestamptz IS NULL OR e.starts_at < $4
+                OR (e.rrule IS NOT NULL AND EXISTS (
+                    SELECT 1 FROM calendar.exceptions x
+                    WHERE x.event_id = e.id AND NOT x.cancelled AND x.starts_at < $4)))
+           AND ($10::timestamptz IS NULL OR (e.starts_at, e.id) > ($10, $11))
            AND ($5::text IS NULL OR (e.record_kind = $5 AND e.record_id = $6))
            AND ($7::uuid IS NULL OR e.organizer_id = $7)
            AND ($8::text IS NULL OR e.title ILIKE '%' || replace(replace(replace($8, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%')
@@ -728,17 +788,27 @@ pub(crate) async fn list_events(
     .bind(q.organizer_id)
     .bind(q.q.as_deref().map(str::trim).filter(|s| !s.is_empty()))
     .bind(q.include_cancelled)
+    .bind(after.map(|(s, _)| s))
+    .bind(after.map(|(_, i)| i))
     .fetch_all(&mut *conn)
-    .await?;
-    // A repeating meeting is in the window only when one of its occurrences is.
-    let rows = match (q.from, q.to) {
+    .await?)
+}
+
+/// Drops the repeating meetings none of whose occurrences overlaps `from..to`.
+async fn in_window(
+    conn: &mut PgConnection,
+    rows: Vec<EventRow>,
+    from: Option<DateTime<Utc>>,
+    to: Option<DateTime<Utc>>,
+) -> AppResult<Vec<EventRow>> {
+    Ok(match (from, to) {
         (Some(from), Some(to)) => {
             let ids: Vec<Uuid> = rows
                 .iter()
                 .filter(|r| r.rrule.is_some())
                 .map(|r| r.id)
                 .collect();
-            let excs = exceptions_of(&mut conn, &ids).await?;
+            let excs = exceptions_of(conn, &ids).await?;
             rows.into_iter()
                 .filter(|r| {
                     if r.rrule.is_none() {
@@ -756,8 +826,7 @@ pub(crate) async fn list_events(
                 .collect()
         }
         _ => rows,
-    };
-    Ok(Json(to_events(&mut conn, &user, rows).await?))
+    })
 }
 
 /// The event with one occurrence's own times and changes applied.
@@ -873,10 +942,15 @@ pub(crate) async fn create_event(
         None => caller_zone(&mut tx, &user).await?,
     };
     let local = times_for_create(zone, &input)?;
-    let (starts_at, ends_at) = (
-        tz::local_to_utc(zone, local.start),
-        tz::local_to_utc(zone, local.end),
-    );
+    // A timed meeting keeps the instants it was given (a local time that happens twice when the
+    // clocks go back would otherwise become its first occurrence); days become local midnights.
+    let (starts_at, ends_at) = match (input.all_day, input.starts_at, input.ends_at) {
+        (false, Some(s), Some(e)) => (s, e),
+        _ => (
+            tz::local_to_utc(zone, local.start),
+            tz::local_to_utc(zone, local.end),
+        ),
+    };
     let rrule = input
         .rrule
         .as_deref()
@@ -917,7 +991,7 @@ pub(crate) async fn create_event(
              all_day, time_zone, rrule, organizer_id, visibility, record_kind, record_id,
              client_id, created_by)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $13)
-         ON CONFLICT (company_id, client_id) WHERE client_id IS NOT NULL DO NOTHING
+         ON CONFLICT (company_id, created_by, client_id) WHERE client_id IS NOT NULL DO NOTHING
          RETURNING id",
     )
     .bind(id)
@@ -947,10 +1021,12 @@ pub(crate) async fn create_event(
     if inserted.is_none() {
         // Another request with the same client id won the race.
         let existing: Uuid = sqlx::query_scalar(
-            "SELECT id FROM calendar.events WHERE company_id = $1 AND client_id = $2",
+            "SELECT id FROM calendar.events
+             WHERE company_id = $1 AND client_id = $2 AND created_by = $3",
         )
         .bind(user.company_id)
         .bind(input.client_id)
+        .bind(user.user_id)
         .fetch_one(&mut *tx)
         .await?;
         return Ok((
@@ -985,7 +1061,7 @@ pub(crate) async fn create_event(
     log_chatter(
         &mut tx,
         &user,
-        link,
+        &row,
         "meeting_scheduled",
         &title,
         &when_for_log(zone, starts_at, ends_at, input.all_day),
@@ -1141,20 +1217,24 @@ pub(crate) async fn patch_event(
         start: tz::to_local(zone, cur.starts_at),
         end: tz::to_local(zone, cur.ends_at),
     };
-    let base = match occ {
+    let base: (Local, (DateTime<Utc>, DateTime<Utc>)) = match occ {
         Some(o) => {
             let moved = excs
                 .iter()
                 .find(|x| x.recurrence_id == o && scope == RecurrenceScope::This)
                 .and_then(|x| x.starts_at.zip(x.ends_at));
             let (s, e) = moved.unwrap_or((o, recur::end_of_occurrence(&timing, o)));
-            Local {
-                start: tz::to_local(zone, s),
-                end: tz::to_local(zone, e),
-            }
+            (
+                Local {
+                    start: tz::to_local(zone, s),
+                    end: tz::to_local(zone, e),
+                },
+                (s, e),
+            )
         }
-        None => series_local,
+        None => (series_local, (cur.starts_at, cur.ends_at)),
     };
+    let (base, base_at) = base;
     let merged = merged_times(zone, base, cur.all_day, &p)?;
     let new_all_day = merged.map_or(cur.all_day, |(a, _)| a);
     let visibility = p.visibility;
@@ -1192,10 +1272,14 @@ pub(crate) async fn patch_event(
                 ));
             }
             let o = occ.expect("this has an occurrence");
+            if excs.iter().any(|x| x.recurrence_id == o && x.cancelled) {
+                // Editing must not bring a cancelled occurrence back.
+                return Err(AppError::NotFound("occurrence"));
+            }
             let (s, e) = match merged {
                 Some((_, l)) => (
-                    Some(tz::local_to_utc(zone, l.start)),
-                    Some(tz::local_to_utc(zone, l.end)),
+                    Some(instant(zone, l.start, base.start, base_at.0, p.starts_at)),
+                    Some(instant(zone, l.end, base.end, base_at.1, p.ends_at)),
                 ),
                 None => (None, None),
             };
@@ -1205,7 +1289,6 @@ pub(crate) async fn patch_event(
                      location, online_url)
                  VALUES ($1, $2, $3, false, $4, $5, $6, $7, $8, $9)
                  ON CONFLICT (event_id, recurrence_id) DO UPDATE SET
-                    cancelled = false,
                     starts_at = coalesce(excluded.starts_at, calendar.exceptions.starts_at),
                     ends_at = coalesce(excluded.ends_at, calendar.exceptions.ends_at),
                     title = coalesce(excluded.title, calendar.exceptions.title),
@@ -1224,7 +1307,8 @@ pub(crate) async fn patch_event(
             .bind(&text.online_url)
             .execute(&mut *tx)
             .await?;
-            let timed = s.is_some_and(|s| s != o);
+            // Moved when either end differs from the occurrence as it was (moved or not).
+            let timed = s.zip(e).is_some_and(|t| t != base_at);
             let bump = timed || text.location.as_ref().is_some_and(|l| *l != cur.location);
             sqlx::query(
                 "UPDATE calendar.events SET sequence = sequence + $2, updated_at = now() WHERE id = $1",
@@ -1256,6 +1340,18 @@ pub(crate) async fn patch_event(
                 let to = user_attendees(&mut tx, id).await?;
                 send_mail(&mut tx, &user, Kind::Changed, &data, &to).await?;
             }
+            if timed {
+                let utz = caller_zone(&mut tx, &user).await?;
+                log_chatter(
+                    &mut tx,
+                    &user,
+                    &cur,
+                    "meeting_rescheduled",
+                    &view.title,
+                    &when_for_log(utz, view.starts_at, view.ends_at, view.all_day),
+                )
+                .await?;
+            }
             tx.commit().await?;
             Ok(Json(view))
         }
@@ -1275,9 +1371,30 @@ pub(crate) async fn patch_event(
                 (None, _) => None,
             };
             let tz_changed = zone != cur.tz();
-            let local = new_local.unwrap_or(series_local);
-            let starts_at = tz::local_to_utc(zone, local.start);
-            let ends_at = tz::local_to_utc(zone, local.end);
+            // Unchanged ends keep their instants; given instants are taken as they are.
+            let (starts_at, ends_at) = match (new_local, occ) {
+                (None, _) => (cur.starts_at, cur.ends_at),
+                (Some(l), Some(_)) => (
+                    instant(zone, l.start, series_local.start, cur.starts_at, None),
+                    instant(zone, l.end, series_local.end, cur.ends_at, None),
+                ),
+                (Some(l), None) => (
+                    instant(
+                        zone,
+                        l.start,
+                        series_local.start,
+                        cur.starts_at,
+                        p.starts_at.filter(|_| !new_all_day),
+                    ),
+                    instant(
+                        zone,
+                        l.end,
+                        series_local.end,
+                        cur.ends_at,
+                        p.ends_at.filter(|_| !new_all_day),
+                    ),
+                ),
+            };
             let time_changed = starts_at != cur.starts_at
                 || ends_at != cur.ends_at
                 || new_all_day != cur.all_day
@@ -1380,7 +1497,7 @@ pub(crate) async fn patch_event(
                 log_chatter(
                     &mut tx,
                     &user,
-                    row.link(),
+                    &row,
                     "meeting_rescheduled",
                     &row.title,
                     &when_for_log(utz, row.starts_at, row.ends_at, row.all_day),
@@ -1401,8 +1518,21 @@ pub(crate) async fn patch_event(
                     end: o_local + (series_local.end - series_local.start),
                 },
             };
-            let starts_at = tz::local_to_utc(zone, local.start);
-            let ends_at = tz::local_to_utc(zone, local.end);
+            let o_end = recur::end_of_occurrence(&timing, o);
+            let starts_at = instant(
+                zone,
+                local.start,
+                o_local,
+                o,
+                p.starts_at.filter(|_| !new_all_day),
+            );
+            let ends_at = instant(
+                zone,
+                local.end,
+                tz::to_local(zone, o_end),
+                o_end,
+                p.ends_at.filter(|_| !new_all_day),
+            );
             let old_rule = cur.rrule.clone().expect("recurring");
             let done = recur::count_before(&timing, o).map_err(AppError::Validation)?;
             let rule = if p.clear_rrule {
@@ -1485,9 +1615,10 @@ pub(crate) async fn patch_event(
             .bind(cur.organizer_id)
             .execute(&mut *tx)
             .await?;
-            if let Some(w) = &wanted {
-                sync_attendees(&mut tx, new_id_, cur.organizer_id, w).await?;
-            }
+            let (added, removed) = match &wanted {
+                Some(w) => sync_attendees(&mut tx, new_id_, cur.organizer_id, w).await?,
+                None => (Vec::new(), Vec::new()),
+            };
             // Exceptions from the occurrence on belong to the new series, unless it moved.
             if starts_at == o && ends_at == recur::end_of_occurrence(&timing, o) {
                 sqlx::query(
@@ -1519,9 +1650,31 @@ pub(crate) async fn patch_event(
             .await?;
             let row = load_row(&mut tx, &user, new_id_, false).await?;
             let label = record_label_of(&mut tx, user.company_id, row.link()).await?;
-            let data = MailData::of(&row, label);
-            let to = user_attendees(&mut tx, new_id_).await?;
+            let data = MailData::of(&row, label.clone());
+            let to: Vec<Uuid> = user_attendees(&mut tx, new_id_)
+                .await?
+                .into_iter()
+                .filter(|u| !added.contains(u))
+                .collect();
             send_mail(&mut tx, &user, Kind::Changed, &data, &to).await?;
+            send_mail(&mut tx, &user, Kind::Invited, &data, &added).await?;
+            // People taken off the later meetings: those are cancelled for them.
+            let mut gone = MailData::of(&cur, label);
+            gone.starts_at = o;
+            gone.ends_at = o_end;
+            send_mail(&mut tx, &user, Kind::Cancelled, &gone, &removed).await?;
+            if starts_at != o || ends_at != o_end || p.rrule.is_some() || p.clear_rrule {
+                let utz = caller_zone(&mut tx, &user).await?;
+                log_chatter(
+                    &mut tx,
+                    &user,
+                    &row,
+                    "meeting_rescheduled",
+                    &row.title,
+                    &when_for_log(utz, row.starts_at, row.ends_at, row.all_day),
+                )
+                .await?;
+            }
             let ev = to_events(&mut tx, &user, vec![row]).await?.remove(0);
             tx.commit().await?;
             Ok(Json(ev))
@@ -1622,18 +1775,20 @@ pub(crate) async fn cancel_event(
             .bind(id)
             .execute(&mut *tx)
             .await?;
-            let utz = caller_zone(&mut tx, &user).await?;
-            log_chatter(
-                &mut tx,
-                &user,
-                row.link(),
-                "meeting_cancelled",
-                &row.title,
-                &when_for_log(utz, row.starts_at, row.ends_at, row.all_day),
-            )
-            .await?;
         }
     }
+    // The record's history says what was cancelled: the meeting, one occurrence, or the
+    // meetings from one on.
+    let utz = caller_zone(&mut tx, &user).await?;
+    log_chatter(
+        &mut tx,
+        &user,
+        &row,
+        "meeting_cancelled",
+        &row.title,
+        &when_for_log(utz, data.starts_at, data.ends_at, row.all_day),
+    )
+    .await?;
     audit::record(
         &mut tx,
         &user,

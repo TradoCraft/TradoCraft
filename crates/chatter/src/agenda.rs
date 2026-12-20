@@ -22,6 +22,9 @@ pub struct OpenActivity {
     pub due_date: NaiveDate,
 }
 
+/// The most rows [`open_activities`] returns (see its `LIMIT`).
+pub const OPEN_ACTIVITIES_LIMIT: usize = 2000;
+
 /// The open activities of `assignees` in `company_id` due from `from` (`None`: no lower bound,
 /// i.e. overdue ones too) up to and including `to`. The caller checks the read permission of the
 /// record kinds. At most 2000 rows, oldest due date first.
