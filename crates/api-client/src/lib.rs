@@ -7,6 +7,7 @@ pub mod admin;
 pub mod attributes;
 pub mod audit;
 pub mod auth;
+pub mod calendar;
 pub mod chatter;
 pub mod client;
 pub mod configurator;
@@ -215,6 +216,13 @@ pub use suppliers::{
     SupplierClosureInput, SupplierInput, SupplierProduct, SupplierProductInput,
     UpdatePurchaseOrderInput, UpdateSupplierInput, UpdateSupplierRequest, VatCheck, VatCheckParams,
     VatDuplicate, VatStatus, ViesLookup, ViesState,
+};
+pub use calendar::{
+    Agenda, AgendaItem, AgendaKind, AgendaParams, AgendaUser, Attendee, AttendeeInput,
+    AttendeeResponse, AttendeeRole, BusyBlock, CalendarDirectory, CalendarEvent, CalendarSettings,
+    CalendarSettingsInput, CompanyTimeZoneInput, DirectoryTeam, DirectoryUser, EventInput,
+    EventPatch, EventStatus, FreeBusy, FreeBusyParams, FreeBusyUser, MeetingRecordKind,
+    MeetingVisibility, RecurrenceScope, RespondInput, ScopeParams,
 };
 pub use todo::{ListTodosParams, TodoCounts, TodoCreate, TodoItem, TodoPatch, TodoScope};
 pub use vat::{CountryVatRate, CountryVatRateInput};
