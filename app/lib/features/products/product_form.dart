@@ -14,6 +14,7 @@ import '../../shared/glb_viewer.dart';
 import '../../shared/photos.dart';
 import '../../shared/search_picker.dart';
 import 'families_dialog.dart';
+import 'product_barcodes_editor.dart';
 import 'packaging_dialog.dart';
 import '../../l10n/l10n.dart';
 import '../tutorial/targets.dart';
@@ -109,7 +110,7 @@ class _ProductFormState extends ConsumerState<ProductForm> {
   late final _leadTime = TextEditingController(
     text: p?.leadTimeDays?.toString() ?? '',
   );
-  late final _barcode = TextEditingController(text: p?.barcode);
+  late List<ProductBarcode> _barcodes = [...?p?.barcodes];
   late String? _familyId = p?.familyId;
   late bool _nonDiscountable = p?.nonDiscountable ?? false;
   late bool _priceOnRequest = p?.priceOnRequest ?? false;
@@ -149,7 +150,6 @@ class _ProductFormState extends ConsumerState<ProductForm> {
     _safetyStock,
     _orderMultiple,
     _leadTime,
-    _barcode,
     _length,
     _width,
     _height,
@@ -393,7 +393,7 @@ class _ProductFormState extends ConsumerState<ProductForm> {
       safetyStock: safety,
       orderMultiple: multiple,
       leadTimeDays: lead,
-      barcode: _barcode.text.trim().isEmpty ? null : _barcode.text.trim(),
+      barcodes: _barcodes,
       packagingCategoryId: _packagingId,
       lengthMm: length,
       widthMm: width,
@@ -578,7 +578,8 @@ class _ProductFormState extends ConsumerState<ProductForm> {
                               SizedBox(
                                 width: 120,
                                 height: 90,
-                                child: isGlbBytes(_media[i].bytes) ||
+                                child:
+                                    isGlbBytes(_media[i].bytes) ||
                                         (!_isVideoFilename(
                                               _media[i].filename,
                                             ) &&
@@ -790,18 +791,18 @@ class _ProductFormState extends ConsumerState<ProductForm> {
   }
 
   List<Widget> _actions(BuildContext context) => [
-        TextButton(
-          onPressed: _saving ? null : _cancel,
-          child: Text(context.l10n.cancel),
-        ),
-        TutorialTarget(
-          id: 'product-form-save',
-          child: FilledButton(
-            onPressed: _saving ? null : _save,
-            child: Text(context.l10n.save),
-          ),
-        ),
-      ];
+    TextButton(
+      onPressed: _saving ? null : _cancel,
+      child: Text(context.l10n.cancel),
+    ),
+    TutorialTarget(
+      id: 'product-form-save',
+      child: FilledButton(
+        onPressed: _saving ? null : _save,
+        child: Text(context.l10n.save),
+      ),
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -856,335 +857,333 @@ class _ProductFormState extends ConsumerState<ProductForm> {
   Widget _formBody(BuildContext context) {
     const gap = SizedBox(height: 12, width: 12);
     return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (p == null && _created == null) ...[
-              SearchPicker<Product>(
-                key: const ValueKey('product-copy-from'),
-                label: context.l10n.copyFromProduct,
-                initial: _copiedFrom,
-                display: (item) => '${item.code} · ${item.name}',
-                search: (q) async => (await ref
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (p == null && _created == null) ...[
+          SearchPicker<Product>(
+            key: const ValueKey('product-copy-from'),
+            label: context.l10n.copyFromProduct,
+            initial: _copiedFrom,
+            display: (item) => '${item.code} · ${item.name}',
+            search: (q) async =>
+                (await ref
                         .read(apiProvider)
                         .products
                         .listProducts(q: q, limit: 20))
                     .items,
-                onSelected: _copyFrom,
+            onSelected: _copyFrom,
+          ),
+          if (_copiedFrom != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Chip(
+                  key: const ValueKey('product-copied-chip'),
+                  avatar: const Icon(AppIcons.copy, size: 16),
+                  label: Text(
+                    context.l10n.copiedFromProduct(_copiedFrom!.code),
+                  ),
+                ),
               ),
-              if (_copiedFrom != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Chip(
-                      key: const ValueKey('product-copied-chip'),
-                      avatar: const Icon(AppIcons.copy, size: 16),
-                      label: Text(
-                        context.l10n.copiedFromProduct(_copiedFrom!.code),
-                      ),
+            ),
+          gap,
+        ],
+        Row(
+          children: [
+            SizedBox(
+              width: 160,
+              child: TextField(
+                controller: _code,
+                decoration: InputDecoration(labelText: context.l10n.code),
+              ),
+            ),
+            gap,
+            Expanded(
+              child: TextField(
+                controller: _name,
+                decoration: InputDecoration(labelText: context.l10n.name),
+              ),
+            ),
+          ],
+        ),
+        gap,
+        TextField(
+          controller: _description,
+          decoration: InputDecoration(labelText: context.l10n.description),
+        ),
+        gap,
+        Row(
+          children: [
+            Expanded(
+              child: DropdownButtonFormField<String>(
+                key: ValueKey('type-${_copiedFrom?.id ?? ''}'),
+                initialValue: _type,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: context.l10n.type),
+                items: [
+                  for (final t in productTypes)
+                    DropdownMenuItem(
+                      value: t,
+                      child: Text(context.l10n.productType(t)),
                     ),
-                  ),
-                ),
-              gap,
-            ],
-            Row(
-              children: [
-                SizedBox(
-                  width: 160,
-                  child: TextField(
-                    controller: _code,
-                    decoration: InputDecoration(labelText: context.l10n.code),
-                  ),
-                ),
-                gap,
-                Expanded(
-                  child: TextField(
-                    controller: _name,
-                    decoration: InputDecoration(labelText: context.l10n.name),
-                  ),
-                ),
-              ],
+                ],
+                onChanged: (v) => _setDirtyState(() => _type = v!),
+              ),
             ),
             gap,
-            TextField(
-              controller: _description,
-              decoration: InputDecoration(labelText: context.l10n.description),
+            SizedBox(
+              width: 90,
+              child: TextField(
+                controller: _unit,
+                decoration: InputDecoration(labelText: context.l10n.unit),
+              ),
             ),
-            gap,
-            Row(
-              children: [
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    key: ValueKey('type-${_copiedFrom?.id ?? ''}'),
-                    initialValue: _type,
+          ],
+        ),
+        gap,
+        _vatFields(context, gap),
+        gap,
+        Row(
+          children: [
+            Expanded(
+              child: Builder(
+                builder: (context) {
+                  final families =
+                      ref.watch(familiesProvider).value ?? <ProductFamily>[];
+                  return DropdownButtonFormField<String?>(
+                    key: ValueKey(
+                      'family-${_copiedFrom?.id ?? ''}-${families.length}',
+                    ),
+                    initialValue: families.any((f) => f.id == _familyId)
+                        ? _familyId
+                        : null,
                     isExpanded: true,
-                    decoration: InputDecoration(labelText: context.l10n.type),
+                    decoration: InputDecoration(labelText: context.l10n.family),
                     items: [
-                      for (final t in productTypes)
-                        DropdownMenuItem(
-                          value: t,
-                          child: Text(context.l10n.productType(t)),
+                      DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text(context.l10n.none),
+                      ),
+                      for (final f in families)
+                        DropdownMenuItem<String?>(
+                          value: f.id,
+                          child: Text('${f.code} · ${f.name}'),
                         ),
                     ],
-                    onChanged: (v) => _setDirtyState(() => _type = v!),
-                  ),
-                ),
-                gap,
-                SizedBox(
-                  width: 90,
-                  child: TextField(
-                    controller: _unit,
-                    decoration: InputDecoration(labelText: context.l10n.unit),
-                  ),
-                ),
-              ],
-            ),
-            gap,
-            _vatFields(context, gap),
-            gap,
-            Row(
-              children: [
-                Expanded(
-                  child: Builder(
-                    builder: (context) {
-                      final families =
-                          ref.watch(familiesProvider).value ?? <ProductFamily>[];
-                      return DropdownButtonFormField<String?>(
-                        key: ValueKey('family-${_copiedFrom?.id ?? ''}-${families.length}'),
-                        initialValue: families.any((f) => f.id == _familyId)
-                            ? _familyId
-                            : null,
-                        isExpanded: true,
-                        decoration: InputDecoration(labelText: context.l10n.family),
-                        items: [
-                          DropdownMenuItem<String?>(
-                            value: null,
-                            child: Text(context.l10n.none),
-                          ),
-                          for (final f in families)
-                            DropdownMenuItem<String?>(
-                              value: f.id,
-                              child: Text('${f.code} · ${f.name}'),
-                            ),
-                        ],
-                        onChanged: (v) => _setDirtyState(() => _familyId = v),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-            gap,
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                context.l10n.pricing,
-                style: Theme.of(context).textTheme.labelLarge,
+                    onChanged: (v) => _setDirtyState(() => _familyId = v),
+                  );
+                },
               ),
             ),
-            CheckboxListTile(
-              key: const ValueKey('pricing-non-discountable'),
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              controlAffinity: ListTileControlAffinity.leading,
-              title: Text(context.l10n.pricingNetHelp),
-              value: _nonDiscountable,
-              onChanged: (v) =>
-                  _setDirtyState(() => _nonDiscountable = v ?? false),
+          ],
+        ),
+        gap,
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(
+            context.l10n.pricing,
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
+        ),
+        CheckboxListTile(
+          key: const ValueKey('pricing-non-discountable'),
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          controlAffinity: ListTileControlAffinity.leading,
+          title: Text(context.l10n.pricingNetHelp),
+          value: _nonDiscountable,
+          onChanged: (v) => _setDirtyState(() => _nonDiscountable = v ?? false),
+        ),
+        CheckboxListTile(
+          key: const ValueKey('pricing-on-request'),
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          controlAffinity: ListTileControlAffinity.leading,
+          title: Text(context.l10n.pricingOnRequestHelp),
+          value: _priceOnRequest,
+          onChanged: (v) => _setDirtyState(() => _priceOnRequest = v ?? false),
+        ),
+        CheckboxListTile(
+          key: const ValueKey('pricing-indicative'),
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          controlAffinity: ListTileControlAffinity.leading,
+          title: Text(context.l10n.pricingIndicativeHelp),
+          value: _priceIsIndicative,
+          onChanged: (v) =>
+              _setDirtyState(() => _priceIsIndicative = v ?? false),
+        ),
+        gap,
+        DropdownButtonFormField<bool?>(
+          key: ValueKey('included-in-turnover-${_copiedFrom?.id ?? ''}'),
+          initialValue: _includedInTurnover,
+          isExpanded: true,
+          decoration: InputDecoration(
+            labelText: context.l10n.productIncludedInTurnover,
+          ),
+          hint: Text(context.l10n.productTurnoverUnclassified),
+          items: [
+            DropdownMenuItem<bool?>(
+              value: null,
+              child: Text(context.l10n.productTurnoverUnclassified),
             ),
-            CheckboxListTile(
-              key: const ValueKey('pricing-on-request'),
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              controlAffinity: ListTileControlAffinity.leading,
-              title: Text(context.l10n.pricingOnRequestHelp),
-              value: _priceOnRequest,
-              onChanged: (v) =>
-                  _setDirtyState(() => _priceOnRequest = v ?? false),
+            DropdownMenuItem<bool?>(value: true, child: Text(context.l10n.yes)),
+            DropdownMenuItem<bool?>(value: false, child: Text(context.l10n.no)),
+          ],
+          onChanged: (value) => _setDirtyState(() {
+            _includedInTurnover = value;
+            _includedInTurnoverEdited = true;
+          }),
+        ),
+        gap,
+        DropdownButtonFormField<String>(
+          key: ValueKey('tracking-${_copiedFrom?.id ?? ''}'),
+          initialValue: _tracking,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: context.l10n.tracking),
+          items: [
+            DropdownMenuItem(value: 'none', child: Text(context.l10n.none)),
+            DropdownMenuItem(
+              value: 'serial',
+              child: Text(context.l10n.serialNumbers),
             ),
-            CheckboxListTile(
-              key: const ValueKey('pricing-indicative'),
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              controlAffinity: ListTileControlAffinity.leading,
-              title: Text(context.l10n.pricingIndicativeHelp),
-              value: _priceIsIndicative,
-              onChanged: (v) =>
-                  _setDirtyState(() => _priceIsIndicative = v ?? false),
+            DropdownMenuItem(
+              value: 'lot',
+              child: Text(context.l10n.stockLotTrackingHelp),
             ),
-            gap,
-            DropdownButtonFormField<bool?>(
-              key: ValueKey('included-in-turnover-${_copiedFrom?.id ?? ''}'),
-              initialValue: _includedInTurnover,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: context.l10n.productIncludedInTurnover,
-              ),
-              hint: Text(context.l10n.productTurnoverUnclassified),
-              items: [
-                DropdownMenuItem<bool?>(
-                  value: null,
-                  child: Text(context.l10n.productTurnoverUnclassified),
+          ],
+          onChanged: _type == 'service'
+              ? null
+              : (v) => _setDirtyState(() => _tracking = v!),
+        ),
+        gap,
+        Row(
+          children: [
+            Expanded(
+              child: DecimalField(
+                controller: _reorderMin,
+                decoration: InputDecoration(
+                  labelText: context.l10n.stockReorderMin,
                 ),
-                DropdownMenuItem<bool?>(value: true, child: Text(context.l10n.yes)),
-                DropdownMenuItem<bool?>(value: false, child: Text(context.l10n.no)),
-              ],
-              onChanged: (value) => _setDirtyState(() {
-                _includedInTurnover = value;
-                _includedInTurnoverEdited = true;
-              }),
-            ),
-            gap,
-            DropdownButtonFormField<String>(
-              key: ValueKey('tracking-${_copiedFrom?.id ?? ''}'),
-              initialValue: _tracking,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: context.l10n.tracking),
-              items: [
-                DropdownMenuItem(value: 'none', child: Text(context.l10n.none)),
-                DropdownMenuItem(
-                  value: 'serial',
-                  child: Text(context.l10n.serialNumbers),
-                ),
-                DropdownMenuItem(
-                  value: 'lot',
-                  child: Text(context.l10n.stockLotTrackingHelp),
-                ),
-              ],
-              onChanged: _type == 'service'
-                  ? null
-                  : (v) => _setDirtyState(() => _tracking = v!),
-            ),
-            gap,
-            Row(
-              children: [
-                Expanded(
-                  child: DecimalField(
-                    controller: _reorderMin,
-                    decoration: InputDecoration(
-                      labelText: context.l10n.stockReorderMin,
-                    ),
-                  ),
-                ),
-                gap,
-                Expanded(
-                  child: DecimalField(
-                    controller: _reorderMax,
-                    decoration: InputDecoration(
-                      labelText: context.l10n.stockReorderMax,
-                    ),
-                  ),
-                ),
-                gap,
-                Expanded(
-                  child: TextField(
-                    controller: _leadTime,
-                    decoration: InputDecoration(
-                      labelText: context.l10n.stockLeadTime,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            gap,
-            // What the planning (MRP) keeps on hand and rounds its orders to.
-            Row(
-              children: [
-                Expanded(
-                  child: DecimalField(
-                    controller: _safetyStock,
-                    decoration: InputDecoration(
-                      labelText: context.l10n.productSafetyStock,
-                    ),
-                  ),
-                ),
-                gap,
-                Expanded(
-                  child: DecimalField(
-                    controller: _orderMultiple,
-                    decoration: InputDecoration(
-                      labelText: context.l10n.productOrderMultiple,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            gap,
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _barcode,
-                    decoration: InputDecoration(
-                      labelText: context.l10n.stockBarcode,
-                    ),
-                  ),
-                ),
-                // Cost is only offered to people who may see it (the server also enforces it).
-                if (ref
-                        .watch(meProvider)
-                        .value
-                        ?.permissions
-                        .contains('inventory.cost') ??
-                    false) ...[
-                  gap,
-                  Expanded(
-                    child: DecimalField(
-                      controller: _cost,
-                      decoration: InputDecoration(
-                        labelText: context.l10n.stockStandardCost,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            gap,
-            _packagingField(),
-            gap,
-            Row(
-              children: [
-                for (final (i, f) in [
-                  (_length, context.l10n.lengthMm),
-                  (_width, context.l10n.widthMm),
-                  (_height, context.l10n.heightMm),
-                  (_weight, context.l10n.weightG),
-                ].indexed) ...[
-                  if (i > 0) gap,
-                  Expanded(
-                    child: TextField(
-                      controller: f.$1,
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(labelText: f.$2),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            gap,
-            TextField(
-              key: const ValueKey('default-production-remark'),
-              controller: _defaultRemark,
-              minLines: 1,
-              maxLines: 3,
-              decoration: InputDecoration(
-                labelText: context.l10n.defaultProductionRemark,
-                helperText: context.l10n.remarkProductionHelp,
               ),
             ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(context.l10n.active),
-              value: _active,
-              onChanged: (v) => _setDirtyState(() => _active = v),
+            gap,
+            Expanded(
+              child: DecimalField(
+                controller: _reorderMax,
+                decoration: InputDecoration(
+                  labelText: context.l10n.stockReorderMax,
+                ),
+              ),
             ),
-            if (p == null) ...[gap, _mediaSection(context)],
-            if (_error != null)
-              Text(
-                _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+            gap,
+            Expanded(
+              child: TextField(
+                controller: _leadTime,
+                decoration: InputDecoration(
+                  labelText: context.l10n.stockLeadTime,
+                ),
+              ),
+            ),
+          ],
+        ),
+        gap,
+        // What the planning (MRP) keeps on hand and rounds its orders to.
+        Row(
+          children: [
+            Expanded(
+              child: DecimalField(
+                controller: _safetyStock,
+                decoration: InputDecoration(
+                  labelText: context.l10n.productSafetyStock,
+                ),
+              ),
+            ),
+            gap,
+            Expanded(
+              child: DecimalField(
+                controller: _orderMultiple,
+                decoration: InputDecoration(
+                  labelText: context.l10n.productOrderMultiple,
+                ),
+              ),
+            ),
+          ],
+        ),
+        gap,
+        ProductBarcodesEditor(
+          barcodes: _barcodes,
+          unit: _unit.text.trim(),
+          productId: (_created ?? p)?.id,
+          onChanged: (b) => _setDirtyState(() => _barcodes = b),
+        ),
+        gap,
+        Row(
+          children: [
+            // Cost is only offered to people who may see it (the server also enforces it).
+            if (ref
+                    .watch(meProvider)
+                    .value
+                    ?.permissions
+                    .contains('inventory.cost') ??
+                false)
+              Expanded(
+                child: DecimalField(
+                  controller: _cost,
+                  decoration: InputDecoration(
+                    labelText: context.l10n.stockStandardCost,
+                  ),
+                ),
               ),
           ],
+        ),
+        gap,
+        _packagingField(),
+        gap,
+        Row(
+          children: [
+            for (final (i, f) in [
+              (_length, context.l10n.lengthMm),
+              (_width, context.l10n.widthMm),
+              (_height, context.l10n.heightMm),
+              (_weight, context.l10n.weightG),
+            ].indexed) ...[
+              if (i > 0) gap,
+              Expanded(
+                child: TextField(
+                  controller: f.$1,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(labelText: f.$2),
+                ),
+              ),
+            ],
+          ],
+        ),
+        gap,
+        TextField(
+          key: const ValueKey('default-production-remark'),
+          controller: _defaultRemark,
+          minLines: 1,
+          maxLines: 3,
+          decoration: InputDecoration(
+            labelText: context.l10n.defaultProductionRemark,
+            helperText: context.l10n.remarkProductionHelp,
+          ),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(context.l10n.active),
+          value: _active,
+          onChanged: (v) => _setDirtyState(() => _active = v),
+        ),
+        if (p == null) ...[gap, _mediaSection(context)],
+        if (_error != null)
+          Text(
+            _error!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+      ],
     );
   }
 }

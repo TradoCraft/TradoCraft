@@ -12,6 +12,7 @@ import '../models/count_input.dart';
 import '../models/count_page.dart';
 import '../models/integrity.dart';
 import '../models/issue_input.dart';
+import '../models/label_request.dart';
 import '../models/line_reservation.dart';
 import '../models/location.dart';
 import '../models/location_input.dart';
@@ -27,6 +28,7 @@ import '../models/receipt_input.dart';
 import '../models/reservation_row.dart';
 import '../models/reserve_input.dart';
 import '../models/reverse_input.dart';
+import '../models/scan_result.dart';
 import '../models/stock_move.dart';
 import '../models/stock_row_page.dart';
 import '../models/transfer_input.dart';
@@ -107,6 +109,12 @@ abstract class InventoryClient {
   @POST('/api/v1/inventory/issues')
   Future<StockMove> issue({
     @Body() required IssueInput body,
+  });
+
+  /// Labels as a PDF, in the order of the items, each as many times as asked.
+  @POST('/api/v1/inventory/labels')
+  Future<void> labelsPdf({
+    @Body() required LabelRequest body,
   });
 
   @POST('/api/v1/inventory/locations')
@@ -211,6 +219,15 @@ abstract class InventoryClient {
     @Query('order_id') String? orderId,
     @Query('limit') int? limit,
     @Query('offset') int? offset,
+  });
+
+  /// Resolves a scanned code.
+  ///
+  /// [code] - The code as the scanner sent it; a GS1 code with its group separators (ASCII 29) or in.
+  /// the form with parentheses.
+  @GET('/api/v1/inventory/scan')
+  Future<ScanResult> scan({
+    @Query('code') required String code,
   });
 
   /// [q] - Searches product code, name, barcode and lot number.

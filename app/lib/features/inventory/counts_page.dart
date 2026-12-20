@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:decimal/decimal.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +13,9 @@ import '../../shared/entity_list.dart';
 import '../../shared/format.dart';
 import '../../shared/search_picker.dart';
 import 'inventory_common.dart';
+import '../../shared/scan/scan_repository.dart';
+import '../../shared/scan/scan_service.dart';
+import '../../shared/scan/scan_widgets.dart';
 import '../../shared/app_icons.dart';
 
 /// Stock counts: start one for a warehouse or location, count, then post the differences.
@@ -252,10 +257,20 @@ class CountScreen extends ConsumerStatefulWidget {
 
 class _CountScreenState extends ConsumerState<CountScreen> {
   CountDetail? _d;
+  ScanMessage? _scan;
+
+  /// Where scanned products are counted: the last scanned location.
+  ({String id, String label})? _scanLocation;
   final _controllers = <String, DecimalInputController>{};
   String? _error;
   bool _busy = false;
   bool _changed = false;
+
+  /// Scans are handled one after the other, in the order they came in.
+  Future<void> _scanChain = Future.value();
+
+  /// While the dialog to add a line is open, scans on the count wait for it to close.
+  bool _adding = false;
 
   TradocraftApi get _api => ref.read(apiProvider);
 
@@ -350,18 +365,118 @@ class _CountScreenState extends ConsumerState<CountScreen> {
     if (ok == true) await _run(() => _api.inventory.postCount(id: widget.id));
   }
 
-  Future<void> _addLine() async {
+  Future<void> _addLine({_Prefill? prefill}) async {
+    _adding = true;
     final added = await showDialog<CountEntry>(
       context: context,
-      builder: (_) => _AddLineDialog(count: _d!.count),
-    );
-    if (added == null) return;
+      builder: (_) => _AddLineDialog(count: _d!.count, prefill: prefill),
+    ).whenComplete(() => _adding = false);
+    if (added == null || !mounted) return;
     await _save();
     if (_error != null) return;
     await _run(
       () => _api.inventory.enterCounts(
         id: widget.id,
         body: CountEntries(entries: [added]),
+      ),
+    );
+  }
+
+  /// A scan on the count (ADR 0125): a location says where the next products are counted, a
+  /// product, lot or GS1 code adds its quantity to its line. A product without a line here opens
+  /// the dialog to add one.
+  void _onScan(ScanEvent event) {
+    _scanChain = _scanChain.then((_) => _handleScan(event));
+  }
+
+  /// Whether a scan can change the count now: open, nothing being saved, no dialog open.
+  bool get _scannable =>
+      mounted && _d?.count.status == 'counting' && !_busy && !_adding;
+
+  Future<void> _handleScan(ScanEvent event) async {
+    if (!_scannable) return;
+    final l = context.l10n;
+    ScanResult r;
+    try {
+      r = await ref.read(scanRepositoryProvider).resolve(event.code);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _scan = ScanMessage.error(errorMessage(e)).play());
+      }
+      return;
+    }
+    // A save or the add-line dialog may have started meanwhile; the count as it is now.
+    if (!_scannable) return;
+    final d = _d!;
+    final locations = r.matches.where((m) => m.kind == 'location').toList();
+    var stock = r.matches
+        .where((m) => m.kind == 'product' || m.kind == 'lot')
+        .toList();
+    if (d.count.productId != null) {
+      stock = stock.where((m) => m.productId == d.count.productId).toList();
+    }
+    if (locations.length == 1 && stock.isEmpty) {
+      final loc = locations.single;
+      final inCount = d.count.locationId == null
+          ? d.count.warehouseId == loc.warehouseId
+          : d.count.locationId == loc.locationId;
+      setState(() {
+        if (inCount) {
+          _scanLocation = (id: loc.locationId!, label: loc.label);
+          _scan = ScanMessage.ok(l.countScanAt(loc.label)).play();
+        } else {
+          _scan = ScanMessage.error(l.scanDoesNotFit(event.code)).play();
+        }
+      });
+      return;
+    }
+    if (stock.length != 1 || locations.isNotEmpty) {
+      final message = stock.length > 1 || locations.isNotEmpty
+          ? l.scanAmbiguous(event.code)
+          : r.matches.isNotEmpty
+          ? l.scanDoesNotFit(event.code)
+          : (r.problem ?? l.scanNothingFound(event.code));
+      setState(() => _scan = ScanMessage.error(message).play());
+      return;
+    }
+    final m = stock.single;
+    final lines = [
+      for (final line in d.lines)
+        if (line.productId == m.productId &&
+            (m.lotNumber == null || line.lotNumber == m.lotNumber) &&
+            (_scanLocation == null || line.locationId == _scanLocation!.id))
+          line,
+    ];
+    final quantity = Decimal.parse(m.quantity ?? '1');
+    if (lines.length == 1) {
+      final c = _controllers[lines.single.id]!;
+      final before = Decimal.tryParse(c.decimal ?? '') ?? Decimal.zero;
+      setState(() {
+        c.text = editableDecimal((before + quantity).toString());
+        _scan = ScanMessage.ok(
+          l.countScanCounted(m.label, number(c.decimal), lines.single.location),
+        ).play();
+      });
+      return;
+    }
+    if (lines.length > 1) {
+      setState(
+        () =>
+            _scan = ScanMessage.error(l.countScanWhichLocation(m.label)).play(),
+      );
+      return;
+    }
+    setState(() => _scan = ScanMessage.ok(l.countScanNoLine(m.label)).play());
+    // Not awaited: the next scans are not held up by the dialog (they are ignored while it is
+    // open).
+    unawaited(
+      _addLine(
+        prefill: (
+          productId: m.productId!,
+          locationId: _scanLocation?.id ?? d.count.locationId,
+          lotNumber: m.lotNumber,
+          quantity: quantity.toString(),
+        ),
       ),
     );
   }
@@ -384,193 +499,211 @@ class _CountScreenState extends ConsumerState<CountScreen> {
     }
     final c = d.count;
     final open = c.status == 'counting';
-    return Scaffold(
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Wrap(
-            spacing: 12,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              IconButton(
-                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                onPressed: () => context.canPop()
-                    ? context.pop(_changed)
-                    : context.go('/stock/counts'),
-                icon: const Icon(AppIcons.arrowBack),
+    return ScanListener(
+      onScan: _onScan,
+      child: Scaffold(
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (open && canWrite) ...[
+              ScanField(
+                label: _scanLocation == null
+                    ? null
+                    : l.countScanAt(_scanLocation!.label),
+                message: _scan?.error == false ? _scan!.text : null,
+                error: _scan?.error == true ? _scan!.text : null,
               ),
-              Text(c.number, style: theme.textTheme.headlineSmall),
-              Chip(
-                label: Text(l.countStatus(c.status)),
-                visualDensity: VisualDensity.compact,
-              ),
-              if (_busy)
-                const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
+              const SizedBox(height: 8),
             ],
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            children: [
-              InfoItem(
-                l.stockWarehouse,
-                c.locationCode == null
-                    ? c.warehouseCode
-                    : '${c.warehouseCode}/${c.locationCode}',
-              ),
-              InfoItem(l.countProgress, '${c.countedCount} / ${c.lineCount}'),
-              InfoItem(l.countedBy, c.createdByName),
-              InfoItem(l.date, date(c.createdAt)),
-              if (c.note.isNotEmpty) InfoItem(l.stockNote, c.note),
-            ],
-          ),
-          if (_error != null)
-            Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
-          if (open)
-            Card(
-              key: const ValueKey('count-warning'),
-              color: theme.colorScheme.errorContainer,
-              child: ListTile(
-                leading: Icon(
-                  AppIcons.warningAmber,
-                  color: theme.colorScheme.onErrorContainer,
-                ),
-                title: Text(
-                  l.countOverwriteWarning,
-                  style: TextStyle(color: theme.colorScheme.onErrorContainer),
-                ),
-              ),
-            ),
-          if (c.status == 'posted' && d.movedDuringCount > 0)
-            Card(
-              key: const ValueKey('count-moved'),
-              child: ListTile(
-                leading: const Icon(AppIcons.info),
-                title: Text(l.countMovedDuring(d.movedDuringCount)),
-              ),
-            ),
-          if (open && canWrite)
             Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: 12,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                FilledButton.icon(
-                  icon: const Icon(AppIcons.save),
-                  label: Text(l.save),
-                  onPressed: _busy ? null : _save,
+                IconButton(
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                  onPressed: () => context.canPop()
+                      ? context.pop(_changed)
+                      : context.go('/stock/counts'),
+                  icon: const Icon(AppIcons.arrowBack),
                 ),
-                OutlinedButton.icon(
-                  icon: const Icon(AppIcons.add),
-                  label: Text(l.countAddLine),
-                  onPressed: _busy ? null : _addLine,
+                Text(c.number, style: theme.textTheme.headlineSmall),
+                Chip(
+                  label: Text(l.countStatus(c.status)),
+                  visualDensity: VisualDensity.compact,
                 ),
-                if (canAdmin)
-                  FilledButton.tonalIcon(
-                    icon: const Icon(AppIcons.checkCircle),
-                    label: Text(l.countPost),
-                    onPressed: _busy ? null : _post,
+                if (_busy)
+                  const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   ),
-                TextButton(
-                  onPressed: _busy
-                      ? null
-                      : () => _run(
-                          () => _api.inventory.cancelCount(id: widget.id),
-                        ),
-                  child: Text(l.countCancel),
-                ),
               ],
             ),
-          const Divider(height: 32),
-          Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: Text(l.product, style: theme.textTheme.labelLarge),
-              ),
-              Expanded(
-                flex: 2,
-                child: Text(l.stockLocation, style: theme.textTheme.labelLarge),
-              ),
-              Expanded(
-                child: Text(l.stockLot, style: theme.textTheme.labelLarge),
-              ),
-              Expanded(
-                child: Text(
-                  l.countExpected,
-                  textAlign: TextAlign.end,
-                  style: theme.textTheme.labelLarge,
+            const SizedBox(height: 8),
+            Wrap(
+              children: [
+                InfoItem(
+                  l.stockWarehouse,
+                  c.locationCode == null
+                      ? c.warehouseCode
+                      : '${c.warehouseCode}/${c.locationCode}',
+                ),
+                InfoItem(l.countProgress, '${c.countedCount} / ${c.lineCount}'),
+                InfoItem(l.countedBy, c.createdByName),
+                InfoItem(l.date, date(c.createdAt)),
+                if (c.note.isNotEmpty) InfoItem(l.stockNote, c.note),
+              ],
+            ),
+            if (_error != null)
+              Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
+            if (open)
+              Card(
+                key: const ValueKey('count-warning'),
+                color: theme.colorScheme.errorContainer,
+                child: ListTile(
+                  leading: Icon(
+                    AppIcons.warningAmber,
+                    color: theme.colorScheme.onErrorContainer,
+                  ),
+                  title: Text(
+                    l.countOverwriteWarning,
+                    style: TextStyle(color: theme.colorScheme.onErrorContainer),
+                  ),
                 ),
               ),
-              SizedBox(
-                width: 120,
-                child: Text(
-                  l.countCounted,
-                  textAlign: TextAlign.end,
-                  style: theme.textTheme.labelLarge,
+            if (c.status == 'posted' && d.movedDuringCount > 0)
+              Card(
+                key: const ValueKey('count-moved'),
+                child: ListTile(
+                  leading: const Icon(AppIcons.info),
+                  title: Text(l.countMovedDuring(d.movedDuringCount)),
                 ),
               ),
-              SizedBox(
-                width: 80,
-                child: Text(
-                  l.countDifference,
-                  textAlign: TextAlign.end,
-                  style: theme.textTheme.labelLarge,
-                ),
-              ),
-            ],
-          ),
-          for (final line in d.lines)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                key: ValueKey(line.id),
+            if (open && canWrite)
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  Expanded(
-                    flex: 3,
-                    child: Text('${line.productCode} · ${line.productName}'),
+                  FilledButton.icon(
+                    icon: const Icon(AppIcons.save),
+                    label: Text(l.save),
+                    onPressed: _busy ? null : _save,
                   ),
-                  Expanded(flex: 2, child: Text(line.location)),
-                  Expanded(child: Text(line.lotNumber ?? '')),
-                  Expanded(
-                    child: Text(
-                      '${number(line.expectedQuantity)} ${line.unit}',
-                      textAlign: TextAlign.end,
+                  OutlinedButton.icon(
+                    icon: const Icon(AppIcons.add),
+                    label: Text(l.countAddLine),
+                    onPressed: _busy ? null : _addLine,
+                  ),
+                  if (canAdmin)
+                    FilledButton.tonalIcon(
+                      icon: const Icon(AppIcons.checkCircle),
+                      label: Text(l.countPost),
+                      onPressed: _busy ? null : _post,
                     ),
-                  ),
-                  SizedBox(
-                    width: 120,
-                    child: open && canWrite
-                        ? DecimalField(
-                            controller: _controllers[line.id]!,
-                            onChanged: (_) => setState(() {}),
-                            textAlign: TextAlign.end,
-                            decoration: const InputDecoration(isDense: true),
-                          )
-                        : Text(
-                            number(line.countedQuantity),
-                            textAlign: TextAlign.end,
+                  TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () => _run(
+                            () => _api.inventory.cancelCount(id: widget.id),
                           ),
-                  ),
-                  SizedBox(
-                    width: 80,
-                    child: Tooltip(
-                      message: line.quantityAtPost == null
-                          ? ''
-                          : l.countStockAtPost(number(line.quantityAtPost)),
-                      child: Text(
-                        _difference(line),
-                        textAlign: TextAlign.end,
-                        style: TextStyle(color: _differenceColor(theme, line)),
-                      ),
-                    ),
+                    child: Text(l.countCancel),
                   ),
                 ],
               ),
+            const Divider(height: 32),
+            Row(
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: Text(l.product, style: theme.textTheme.labelLarge),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    l.stockLocation,
+                    style: theme.textTheme.labelLarge,
+                  ),
+                ),
+                Expanded(
+                  child: Text(l.stockLot, style: theme.textTheme.labelLarge),
+                ),
+                Expanded(
+                  child: Text(
+                    l.countExpected,
+                    textAlign: TextAlign.end,
+                    style: theme.textTheme.labelLarge,
+                  ),
+                ),
+                SizedBox(
+                  width: 120,
+                  child: Text(
+                    l.countCounted,
+                    textAlign: TextAlign.end,
+                    style: theme.textTheme.labelLarge,
+                  ),
+                ),
+                SizedBox(
+                  width: 80,
+                  child: Text(
+                    l.countDifference,
+                    textAlign: TextAlign.end,
+                    style: theme.textTheme.labelLarge,
+                  ),
+                ),
+              ],
             ),
-        ],
+            for (final line in d.lines)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  key: ValueKey(line.id),
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: Text('${line.productCode} · ${line.productName}'),
+                    ),
+                    Expanded(flex: 2, child: Text(line.location)),
+                    Expanded(child: Text(line.lotNumber ?? '')),
+                    Expanded(
+                      child: Text(
+                        '${number(line.expectedQuantity)} ${line.unit}',
+                        textAlign: TextAlign.end,
+                      ),
+                    ),
+                    SizedBox(
+                      width: 120,
+                      child: open && canWrite
+                          ? DecimalField(
+                              controller: _controllers[line.id]!,
+                              onChanged: (_) => setState(() {}),
+                              textAlign: TextAlign.end,
+                              decoration: const InputDecoration(isDense: true),
+                            )
+                          : Text(
+                              number(line.countedQuantity),
+                              textAlign: TextAlign.end,
+                            ),
+                    ),
+                    SizedBox(
+                      width: 80,
+                      child: Tooltip(
+                        message: line.quantityAtPost == null
+                            ? ''
+                            : l.countStockAtPost(number(line.quantityAtPost)),
+                        child: Text(
+                          _difference(line),
+                          textAlign: TextAlign.end,
+                          style: TextStyle(
+                            color: _differenceColor(theme, line),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -595,9 +728,18 @@ class _CountScreenState extends ConsumerState<CountScreen> {
   }
 }
 
+/// What a scan fills in on a new count line.
+typedef _Prefill = ({
+  String productId,
+  String? locationId,
+  String? lotNumber,
+  String quantity,
+});
+
 class _AddLineDialog extends ConsumerStatefulWidget {
-  const _AddLineDialog({required this.count});
+  const _AddLineDialog({required this.count, this.prefill});
   final Count count;
+  final _Prefill? prefill;
 
   @override
   ConsumerState<_AddLineDialog> createState() => _AddLineDialogState();
@@ -608,6 +750,24 @@ class _AddLineDialogState extends ConsumerState<_AddLineDialog> {
   String? _location;
   final _qty = DecimalInputController();
   final _lot = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    final p = widget.prefill;
+    if (p == null) return;
+    _location = p.locationId;
+    _lot.text = p.lotNumber ?? '';
+    _qty.text = editableDecimal(p.quantity);
+    ref
+        .read(apiProvider)
+        .products
+        .getProduct(id: p.productId)
+        .then((product) {
+          if (mounted) setState(() => _product = product);
+        })
+        .catchError((Object _) {});
+  }
 
   @override
   void dispose() {
@@ -638,6 +798,8 @@ class _AddLineDialogState extends ConsumerState<_AddLineDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SearchPicker<Product>(
+              key: ValueKey('add-line-${_product?.id}'),
+              initial: _product,
               label: l.product,
               display: (p) => '${p.code} · ${p.name}',
               search: (q) async =>

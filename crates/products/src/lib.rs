@@ -94,7 +94,11 @@ pub struct Product {
     #[schema(value_type = Option<String>, example = "12")]
     pub order_multiple: Option<Decimal>,
     pub lead_time_days: Option<i32>,
-    pub barcode: Option<String>,
+    /// The barcodes of the product, the main one first (ADR 0125).
+    #[sqlx(json)]
+    #[schema(required = false)]
+    #[serde(default)]
+    pub barcodes: Vec<ProductBarcode>,
     pub packaging_category_id: Option<Uuid>,
     pub packaging_category_code: Option<String>,
     /// Outer dimensions of the packed product, in millimetres.
@@ -176,7 +180,11 @@ pub struct ProductInput {
     #[schema(value_type = Option<String>, example = "12")]
     pub order_multiple: Option<Decimal>,
     pub lead_time_days: Option<i32>,
-    pub barcode: Option<String>,
+    /// Replaces the barcodes of the product when given (omitted: they stay as they are). A
+    /// code of 8, 12, 13 or 14 digits must be a GTIN with a correct check digit (ADR 0125).
+    #[serde(default)]
+    #[schema(required = false)]
+    pub barcodes: Option<Vec<ProductBarcode>>,
     /// Must be an active packaging category.
     pub packaging_category_id: Option<Uuid>,
     /// Dimensions (mm) and weight (g) of the packed product; each must be positive when given.
@@ -198,12 +206,155 @@ fn deserialize_turnover_eligibility<'de, D: serde::Deserializer<'de>>(
     Option::<bool>::deserialize(deserializer).map(Some)
 }
 
-pub(crate) fn barcode(input: &ProductInput) -> Option<&str> {
-    input
-        .barcode
-        .as_deref()
-        .map(str::trim)
-        .filter(|b| !b.is_empty())
+/// One barcode of a product (ADR 0125).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct ProductBarcode {
+    /// What the scanner reads. A code of 8, 12, 13 or 14 digits is a GTIN (EAN-8, UPC-A, EAN-13,
+    /// GTIN-14) and must have a correct check digit.
+    pub code: String,
+    /// One of the product's own units (`PUT /inventory/products/{id}/uoms`): a scan of this code
+    /// is one of that unit, for example a box of 12. Null: one stock unit.
+    #[serde(default)]
+    #[schema(required = false)]
+    pub uom_code: Option<String>,
+}
+
+/// The longest barcode: more than any symbol holds that a scanner reads in one go.
+pub const MAX_BARCODE_LEN: usize = 100;
+
+/// The main barcode of a product: its first barcode for one stock unit.
+pub fn main_barcode(barcodes: &[ProductBarcode]) -> Option<&str> {
+    barcodes
+        .iter()
+        .find(|b| b.uom_code.is_none())
+        .map(|b| b.code.as_str())
+}
+
+/// What is wrong with a list of barcodes, each message starting with `barcode`.
+pub fn barcode_problems(barcodes: &[ProductBarcode]) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut seen: HashMap<String, &str> = HashMap::new();
+    for b in barcodes {
+        let code = b.code.trim();
+        if code.is_empty() {
+            out.push("barcode cannot be empty".to_string());
+            continue;
+        }
+        if code.chars().any(char::is_control) {
+            out.push(format!(
+                "barcode {} contains a control character",
+                code.escape_debug()
+            ));
+            continue;
+        }
+        if code.chars().count() > MAX_BARCODE_LEN {
+            out.push(format!(
+                "barcode {code} is longer than {MAX_BARCODE_LEN} characters"
+            ));
+            continue;
+        }
+        // Labels print a barcode as a Code 128 symbol, which holds printable ASCII only.
+        if !code.chars().all(|c| (' '..='~').contains(&c)) {
+            out.push(format!(
+                "barcode {code} can only hold printable ASCII characters (letters without accents, digits, signs)"
+            ));
+            continue;
+        }
+        if let Err(e) = tradocraft_core::gs1::check_entered_code(code) {
+            out.push(format!("barcode {e}"));
+            continue;
+        }
+        let key = tradocraft_core::gs1::gtin14(code).unwrap_or_else(|| code.to_string());
+        if let Some(first) = seen.insert(key, code) {
+            out.push(if first == code {
+                format!("barcode {code} is given twice")
+            } else {
+                format!("barcode {code} is the same GTIN as {first}")
+            });
+        }
+    }
+    out
+}
+
+/// The barcodes as stored: trimmed, the stock unit itself written as no unit.
+fn normalized_barcodes(barcodes: &[ProductBarcode], unit: &str) -> Vec<ProductBarcode> {
+    barcodes
+        .iter()
+        .map(|b| ProductBarcode {
+            code: b.code.trim().to_string(),
+            uom_code: b
+                .uom_code
+                .as_deref()
+                .map(str::trim)
+                .filter(|u| !u.is_empty() && *u != unit)
+                .map(str::to_string),
+        })
+        .collect()
+}
+
+/// Replaces the barcodes of a product (checked with [`barcode_problems`] by the caller). A unit
+/// must be one of the product's own units; a code of another product is a conflict that names it.
+pub(crate) async fn write_barcodes(
+    conn: &mut sqlx::PgConnection,
+    product_id: Uuid,
+    unit: &str,
+    barcodes: &[ProductBarcode],
+) -> AppResult<()> {
+    let barcodes = normalized_barcodes(barcodes, unit);
+    let units: Vec<String> =
+        sqlx::query_scalar("SELECT uom_code FROM inventory.product_uoms WHERE product_id = $1")
+            .bind(product_id)
+            .fetch_all(&mut *conn)
+            .await?;
+    for b in &barcodes {
+        if let Some(u) = &b.uom_code
+            && !units.contains(u)
+        {
+            return Err(AppError::Validation(format!(
+                "barcode {}: {u} is not a unit of this product (add it to the product's units first)",
+                b.code
+            )));
+        }
+    }
+    let codes: Vec<&str> = barcodes.iter().map(|b| b.code.as_str()).collect();
+    let gtins: Vec<String> = codes
+        .iter()
+        .filter_map(|c| tradocraft_core::gs1::gtin14(c))
+        .collect();
+    let taken: Option<(String, String)> = sqlx::query_as(
+        "SELECT b.code, p.code FROM inventory.product_barcodes b
+         JOIN products.products p ON p.id = b.product_id
+         WHERE b.product_id <> $1 AND (b.code = ANY($2) OR b.gtin14 = ANY($3))
+         ORDER BY b.code LIMIT 1",
+    )
+    .bind(product_id)
+    .bind(&codes)
+    .bind(&gtins)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if let Some((code, owner)) = taken {
+        return Err(AppError::Conflict(format!(
+            "barcode {code} is used by product {owner}"
+        )));
+    }
+    sqlx::query("DELETE FROM inventory.product_barcodes WHERE product_id = $1")
+        .bind(product_id)
+        .execute(&mut *conn)
+        .await?;
+    for (position, b) in barcodes.iter().enumerate() {
+        sqlx::query(
+            "INSERT INTO inventory.product_barcodes (id, product_id, code, uom_code, position)
+             VALUES ($1, $2, $3, $4, $5)",
+        )
+        .bind(new_id())
+        .bind(product_id)
+        .bind(&b.code)
+        .bind(&b.uom_code)
+        .bind(position as i32)
+        .execute(&mut *conn)
+        .await?;
+    }
+    Ok(())
 }
 
 fn default_tracking() -> String {
@@ -286,6 +437,9 @@ impl ProductInput {
         }
         if self.lead_time_days.is_some_and(|d| d < 0) {
             out.push("lead_time_days cannot be negative".to_string());
+        }
+        if let Some(barcodes) = &self.barcodes {
+            out.extend(barcode_problems(barcodes));
         }
         for (name, v) in [
             ("length_mm", self.length_mm),
@@ -439,7 +593,10 @@ macro_rules! product_columns {
                p.included_in_turnover,
                p.price_is_indicative, p.active, dm.file_id AS default_media_id,
                dm.kind AS default_media_kind, p.standard_cost, p.reorder_min,
-               p.reorder_max, p.safety_stock, p.order_multiple, p.lead_time_days, p.barcode,
+               p.reorder_max, p.safety_stock, p.order_multiple, p.lead_time_days,
+               COALESCE((SELECT json_agg(json_build_object('code', b.code, 'uom_code', b.uom_code)
+                                         ORDER BY b.position, b.code)
+                         FROM inventory.product_barcodes b WHERE b.product_id = p.id), '[]') AS barcodes,
                p.packaging_category_id,
                pc.code AS packaging_category_code, p.length_mm, p.width_mm, p.height_mm, p.weight_g,
                p.default_production_remark, p.version
@@ -859,12 +1016,12 @@ pub(crate) async fn insert_product(
     sqlx::query(
         "INSERT INTO products.products (id, code, name, description, unit, product_type, vat_rate, vat_category,
                                         vat_rate_override, active, tracking, family_id, non_discountable, standard_cost,
-                                        reorder_min, reorder_max, lead_time_days, barcode, packaging_category_id,
+                                        reorder_min, reorder_max, lead_time_days, packaging_category_id,
                                         length_mm, width_mm, height_mm, weight_g, default_production_remark,
                                         price_on_request, price_is_indicative, included_in_turnover,
                                         safety_stock, order_multiple)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24,
-                 $25, $26, $27, $28, $29)",
+                 $25, $26, $27, $28)",
     )
     .bind(id)
     .bind(input.code.trim())
@@ -883,7 +1040,6 @@ pub(crate) async fn insert_product(
     .bind(input.reorder_min)
     .bind(input.reorder_max)
     .bind(input.lead_time_days)
-    .bind(barcode(input))
     .bind(input.packaging_category_id)
     .bind(input.length_mm)
     .bind(input.width_mm)
@@ -897,6 +1053,9 @@ pub(crate) async fn insert_product(
     .bind(input.order_multiple)
     .execute(&mut *conn)
     .await?;
+    if let Some(barcodes) = &input.barcodes {
+        write_barcodes(conn, id, &input.unit, barcodes).await?;
+    }
     Ok(())
 }
 
@@ -958,14 +1117,14 @@ pub(crate) async fn update_product_row(
         .await?;
     let updated = sqlx::query(
         "UPDATE products.products SET code = $2, name = $3, description = $4, unit = $5, product_type = $6,
-                vat_rate = $7, vat_category = $24, vat_rate_override = $25, active = $8, tracking = $9,
-                family_id = $10, non_discountable = $11, price_on_request = $26, price_is_indicative = $27,
+                vat_rate = $7, vat_category = $23, vat_rate_override = $24, active = $8, tracking = $9,
+                family_id = $10, non_discountable = $11, price_on_request = $25, price_is_indicative = $26,
                 standard_cost = CASE WHEN $12 THEN $13 ELSE standard_cost END,
-                reorder_min = $14, reorder_max = $15, lead_time_days = $16, barcode = $17,
-                packaging_category_id = $18, length_mm = $19, width_mm = $20, height_mm = $21, weight_g = $22,
-                default_production_remark = $23,
-                included_in_turnover = CASE WHEN $28 THEN $29 ELSE included_in_turnover END,
-                safety_stock = $30, order_multiple = $31,
+                reorder_min = $14, reorder_max = $15, lead_time_days = $16,
+                packaging_category_id = $17, length_mm = $18, width_mm = $19, height_mm = $20, weight_g = $21,
+                default_production_remark = $22,
+                included_in_turnover = CASE WHEN $27 THEN $28 ELSE included_in_turnover END,
+                safety_stock = $29, order_multiple = $30,
                 updated_at = now()
          WHERE id = $1",
     )
@@ -985,7 +1144,6 @@ pub(crate) async fn update_product_row(
     .bind(input.reorder_min)
     .bind(input.reorder_max)
     .bind(input.lead_time_days)
-    .bind(barcode(input))
     .bind(input.packaging_category_id)
     .bind(input.length_mm)
     .bind(input.width_mm)
@@ -1004,6 +1162,19 @@ pub(crate) async fn update_product_row(
     .await?;
     if updated.rows_affected() == 0 {
         return Err(AppError::NotFound("product"));
+    }
+    if let Some(barcodes) = &input.barcodes {
+        write_barcodes(conn, id, &input.unit, barcodes).await?;
+    } else {
+        // The barcodes stay, but one for the (new) stock unit is one stock unit, as
+        // `normalized_barcodes` writes it when the list is given.
+        sqlx::query(
+            "UPDATE inventory.product_barcodes SET uom_code = NULL WHERE product_id = $1 AND uom_code = $2",
+        )
+        .bind(id)
+        .bind(&input.unit)
+        .execute(&mut *conn)
+        .await?;
     }
     Ok(())
 }

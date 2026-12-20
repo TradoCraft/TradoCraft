@@ -20,6 +20,7 @@ Warehouse _main() => Warehouse.fromJson({
       'company_id': 'co',
       'warehouse_id': 'w1',
       'code': 'MAIN',
+      'barcode': 'MAIN-MAIN',
       'name': 'Main warehouse',
       'active': true,
     },

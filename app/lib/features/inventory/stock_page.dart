@@ -10,6 +10,7 @@ import '../tutorial/targets.dart';
 import 'inventory_common.dart';
 import 'move_dialogs.dart';
 import '../../shared/app_icons.dart';
+import '../../shared/scan/scan_widgets.dart';
 
 /// Stock overview: one row per product with on hand, reserved and available, filterable by
 /// warehouse, with shortcuts to receive, issue and transfer.
@@ -121,6 +122,11 @@ class _StockPageState extends ConsumerState<StockPage> {
             label: Text(l.stockWarehouses),
             onPressed: () => context.push('/stock/warehouses'),
           ),
+        ),
+        OutlinedButton.icon(
+          icon: const Icon(AppIcons.scannerSettings),
+          label: Text(l.scanSettings),
+          onPressed: () => showScanSettingsDialog(context, ref),
         ),
       ],
       columns: [

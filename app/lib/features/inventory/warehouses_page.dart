@@ -8,6 +8,7 @@ import '../../shared/actions.dart';
 import '../tutorial/targets.dart';
 import 'inventory_common.dart';
 import '../../shared/app_icons.dart';
+import '../../shared/scan/label_printing.dart';
 
 /// Warehouses, service vans and their locations (inventory administrators change them).
 class WarehousesPage extends ConsumerWidget {
@@ -145,6 +146,18 @@ class _WarehouseCard extends ConsumerWidget {
                     ],
                   ),
                 ),
+                IconButton(
+                  key: ValueKey('labels-${w.id}'),
+                  tooltip: l.labelsPrint,
+                  icon: const Icon(AppIcons.printLabels),
+                  onPressed: !w.locations.any((loc) => loc.active)
+                      ? null
+                      : () => printLabels(context, ref, [
+                          for (final loc in w.locations)
+                            if (loc.active)
+                              (kind: 'location', id: loc.id, copies: 1),
+                        ], fileName: '${w.code}-labels.pdf'),
+                ),
                 if (canAdmin) ...[
                   IconButton(
                     tooltip: l.edit,
@@ -183,6 +196,7 @@ class _WarehouseCard extends ConsumerWidget {
                 title: Text(
                   loc.name.isEmpty ? loc.code : '${loc.code} · ${loc.name}',
                 ),
+                subtitle: Text('${l.locationBarcode}: ${loc.barcode}'),
                 trailing: canAdmin
                     ? Switch(
                         value: loc.active,

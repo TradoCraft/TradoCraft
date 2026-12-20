@@ -4,6 +4,8 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
+import 'product_barcode.dart';
+
 part 'product_input.g.dart';
 
 @JsonSerializable()
@@ -12,7 +14,7 @@ class ProductInput {
     required this.code,
     required this.name,
     this.active,
-    this.barcode,
+    this.barcodes,
     this.defaultProductionRemark,
     this.description,
     this.expectedVersion,
@@ -44,8 +46,11 @@ class ProductInput {
   
   @JsonKey(includeIfNull: false)
   final bool? active;
+
+  /// Replaces the barcodes of the product when given (omitted: they stay as they are). A.
+  /// code of 8, 12, 13 or 14 digits must be a GTIN with a correct check digit (ADR 0125).
   @JsonKey(includeIfNull: false)
-  final String? barcode;
+  final List<ProductBarcode>? barcodes;
   final String code;
 
   /// Internal remark that new quotation lines of this product start with (never printed for.

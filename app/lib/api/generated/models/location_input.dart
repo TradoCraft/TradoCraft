@@ -11,6 +11,7 @@ class LocationInput {
   const LocationInput({
     required this.code,
     this.active,
+    this.barcode,
     this.name,
     this.warehouseId,
   });
@@ -19,6 +20,10 @@ class LocationInput {
   
   @JsonKey(includeIfNull: false)
   final bool? active;
+
+  /// The code to scan. Omitted or blank: the default when creating, unchanged when updating.
+  @JsonKey(includeIfNull: false)
+  final String? barcode;
   final String code;
   @JsonKey(includeIfNull: false)
   final String? name;

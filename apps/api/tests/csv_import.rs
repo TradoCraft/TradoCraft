@@ -60,7 +60,11 @@ async fn snapshot(db: &PgPool, entity: &str) -> String {
             "SELECT coalesce(md5(string_agg(c::text || coalesce(t::text, ''), '|' ORDER BY c.code)), '') || count(*)
              FROM crm.customers c LEFT JOIN crm.customer_terms t ON t.customer_id = c.id"
         }
-        _ => "SELECT coalesce(md5(string_agg(p::text, '|' ORDER BY p.code)), '') || count(*) FROM products.products p",
+        // The barcodes too: an import changes them through their own table.
+        _ => "SELECT coalesce(md5(string_agg(p::text, '|' ORDER BY p.code)), '') || count(*)
+                     || (SELECT coalesce(md5(string_agg(b::text, '|' ORDER BY b.code)), '') || count(*)
+                         FROM inventory.product_barcodes b)
+              FROM products.products p",
     };
     sqlx::query_scalar(sql).fetch_one(db).await.unwrap()
 }
@@ -271,7 +275,7 @@ async fn products_create_update_dry_run_and_cost_is_kept(db: PgPool) {
         .unwrap();
     let csv = "vat_rate;name;code;family_code;reorder_min;length_mm;barcode\r\n\
                6;Pump five;PUMP-05;PUMPS;2,5;310;\r\n\
-               21;Brand new;NEW-1;MATERIALS;;;  8710000000001 \r\n";
+               21;Brand new;NEW-1;MATERIALS;;;  8710398123459 \r\n";
     let before = snapshot(&db, "products").await;
     let (status, r) = import(&app, ADMIN, "products", true, csv).await;
     assert_eq!(status, StatusCode::OK, "{r}");
@@ -287,7 +291,7 @@ async fn products_create_update_dry_run_and_cost_is_kept(db: PgPool) {
     assert_eq!(common::dec(&p["reorder_min"]).to_string(), "2.5000");
     assert_eq!(p["length_mm"], 310);
     assert_eq!(p["width_mm"], 200, "no column, kept");
-    assert_eq!(p["barcode"], Value::Null, "blank clears");
+    assert_eq!(p["barcodes"], serde_json::json!([]), "blank clears");
     assert_eq!(p["packaging_category_code"], "PARCEL", "no column, kept");
     let cost: String = sqlx::query_scalar(
         "SELECT standard_cost::text FROM products.products WHERE code = 'PUMP-05'",
@@ -297,7 +301,7 @@ async fn products_create_update_dry_run_and_cost_is_kept(db: PgPool) {
     .unwrap();
     assert_eq!(cost, "12.3456", "cost is never imported");
     let (_, n) = common::call(&app, ADMIN, Method::GET, "/api/v1/products?q=NEW-1", None).await;
-    assert_eq!(n["items"][0]["barcode"], "8710000000001");
+    assert_eq!(n["items"][0]["barcodes"][0]["code"], "8710398123459");
     assert_eq!(n["items"][0]["product_type"], "purchased");
     assert_eq!(n["items"][0]["unit"], "pcs");
 
@@ -335,10 +339,13 @@ async fn product_import_classifies_turnover_eligibility(db: PgPool) {
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn product_row_errors_are_reported_together_and_nothing_is_written(db: PgPool) {
     let app = setup(db.clone()).await;
-    sqlx::query("UPDATE products.products SET barcode = '123' WHERE code = 'PUMP-05'")
-        .execute(&db)
-        .await
-        .unwrap();
+    sqlx::query(
+        "INSERT INTO inventory.product_barcodes (id, product_id, code)
+         SELECT gen_random_uuid(), id, '123' FROM products.products WHERE code = 'PUMP-05'",
+    )
+    .execute(&db)
+    .await
+    .unwrap();
     let csv = "code,name,product_type,vat_rate,tracking,price_on_request,family_code,packaging_category_code,length_mm,barcode,reorder_min,reorder_max\n\
                OK-1,Fine,purchased,21,none,false,,,,,,\n\
                E-1,A,gadget,21,none,false,,,,,,\n\
@@ -377,6 +384,32 @@ async fn product_row_errors_are_reported_together_and_nothing_is_written(db: PgP
     assert!(has(10, "barcode"), "{e:?}");
     assert!(has(12, "code"), "{e:?}");
     assert!(!e.iter().any(|(r, ..)| *r == 2 || *r == 11));
+    assert_eq!(snapshot(&db, "products").await, before);
+}
+
+/// A blank barcode cell is refused for a product with several barcodes for one stock unit, so
+/// importing the same file twice cannot remove one barcode after the other.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn blank_barcode_with_several_main_candidates_is_refused(db: PgPool) {
+    let app = setup(db.clone()).await;
+    sqlx::query(
+        "INSERT INTO inventory.product_barcodes (id, product_id, code, position)
+         SELECT gen_random_uuid(), id, c, n FROM products.products,
+                (VALUES ('FIRST-1', 0), ('SECOND-1', 1)) AS v(c, n)
+         WHERE code = 'PUMP-05'",
+    )
+    .execute(&db)
+    .await
+    .unwrap();
+    let before = snapshot(&db, "products").await;
+    let (status, r) = import(&app, ADMIN, "products", false, "code,barcode\nPUMP-05,\n").await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
+    assert!(
+        errors(&r)
+            .iter()
+            .any(|(row, c, m)| *row == 2 && c == "barcode" && m.contains("2 barcodes")),
+        "{r}"
+    );
     assert_eq!(snapshot(&db, "products").await, before);
 }
 
@@ -790,10 +823,13 @@ async fn independent_row_errors_are_all_reported(db: PgPool) {
 async fn barcode_taken_during_the_import_is_a_row_error(db: PgPool) {
     let app = setup(db.clone()).await;
     let mut other = db.begin().await.unwrap();
-    sqlx::query("UPDATE products.products SET barcode = 'RACE-1' WHERE code = 'PUMP-05'")
-        .execute(&mut *other)
-        .await
-        .unwrap();
+    sqlx::query(
+        "INSERT INTO inventory.product_barcodes (id, product_id, code)
+         SELECT gen_random_uuid(), id, 'RACE-1' FROM products.products WHERE code = 'PUMP-05'",
+    )
+    .execute(&mut *other)
+    .await
+    .unwrap();
     let task = {
         let app = app.clone();
         tokio::spawn(async move {
