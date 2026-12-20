@@ -5,6 +5,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -135,7 +136,10 @@ class ScanButton extends ConsumerWidget {
       onPressed: () async {
         final service = ref.read(scanServiceProvider);
         final code = await scanWithCamera(context);
-        if (code != null) service.add(code, ScanSource.camera);
+        if (code == null) return;
+        // The screen under the camera takes scans again once it is back in view (next frame).
+        await SchedulerBinding.instance.endOfFrame;
+        service.add(code, ScanSource.camera);
       },
     );
   }
@@ -155,9 +159,13 @@ class ScanListener extends ConsumerStatefulWidget {
 class _ScanListenerState extends ConsumerState<ScanListener> {
   VoidCallback? _unregister;
 
+  /// Its place among the handlers, kept when it registers again.
+  late final int _order = ref.read(scanServiceProvider).nextOrder();
+
   /// Receives scans only while visible: a workspace tab in the background, or a page under
   /// another page, has its tickers off and leaves the scans to the one in front. Becoming
-  /// visible again registers anew, as the newest handler.
+  /// visible again registers in its old place: after the screens opened before it, before the
+  /// dialogs opened on it.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -165,7 +173,7 @@ class _ScanListenerState extends ConsumerState<ScanListener> {
     if (visible && _unregister == null) {
       _unregister = ref
           .read(scanServiceProvider)
-          .register((e) => widget.onScan(e));
+          .register((e) => widget.onScan(e), order: _order);
     } else if (!visible && _unregister != null) {
       _unregister!();
       _unregister = null;

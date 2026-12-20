@@ -389,15 +389,12 @@ class _CountScreenState extends ConsumerState<CountScreen> {
     _scanChain = _scanChain.then((_) => _handleScan(event));
   }
 
+  /// Whether a scan can change the count now: open, nothing being saved, no dialog open.
+  bool get _scannable =>
+      mounted && _d?.count.status == 'counting' && !_busy && !_adding;
+
   Future<void> _handleScan(ScanEvent event) async {
-    final d = _d;
-    if (!mounted ||
-        d == null ||
-        d.count.status != 'counting' ||
-        _busy ||
-        _adding) {
-      return;
-    }
+    if (!_scannable) return;
     final l = context.l10n;
     ScanResult r;
     try {
@@ -408,7 +405,9 @@ class _CountScreenState extends ConsumerState<CountScreen> {
       }
       return;
     }
-    if (!mounted) return;
+    // A save or the add-line dialog may have started meanwhile; the count as it is now.
+    if (!_scannable) return;
+    final d = _d!;
     final locations = r.matches.where((m) => m.kind == 'location').toList();
     var stock = r.matches
         .where((m) => m.kind == 'product' || m.kind == 'lot')

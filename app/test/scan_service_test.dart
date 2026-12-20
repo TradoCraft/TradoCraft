@@ -275,4 +275,18 @@ void main() {
     expect(batches.map((b) => b.length), [3, 2]);
     expect(labelBatches(items.take(3).toList()), hasLength(1));
   });
+
+  test('a handler registering again keeps its place before later ones', () {
+    final s = ScanService();
+    final got = <String>[];
+    final pageOrder = s.nextOrder();
+    var offPage = s.register((e) => got.add('page'), order: pageOrder);
+    s.register((e) => got.add('dialog'));
+    // The page is covered and uncovered (a route over it): it registers again.
+    offPage();
+    offPage = s.register((e) => got.add('page'), order: pageOrder);
+    s.add('X', ScanSource.typed);
+    expect(got, ['dialog']);
+    s.dispose();
+  });
 }

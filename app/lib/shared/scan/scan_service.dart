@@ -179,7 +179,10 @@ class ScanService {
 
   final _controller = StreamController<ScanEvent>.broadcast();
   final WedgeDetector _wedge;
-  final List<ScanHandler> _handlers = [];
+
+  /// The registered handlers by their order (see [register]); the last one receives the scans.
+  final List<({int order, ScanHandler handler})> _handlers = [];
+  int _lastOrder = 0;
   ScanSettings _settings;
   bool _keyboard = false;
   StreamSubscription<dynamic>? _intents;
@@ -195,15 +198,24 @@ class ScanService {
     if (clean.isEmpty) return;
     final event = ScanEvent(clean, source);
     _controller.add(event);
-    if (_handlers.isNotEmpty) _handlers.last(event);
+    if (_handlers.isNotEmpty) _handlers.last.handler(event);
   }
 
   /// Makes [handler] receive the scans until the returned function is called. The newest handler
   /// alone receives them, so a dialog takes the scans from the page under it.
-  VoidCallback register(ScanHandler handler) {
-    _handlers.add(handler);
-    return () => _handlers.remove(handler);
+  ///
+  /// [order] (from [nextOrder]) keeps a handler's place when it registers again, so a page that
+  /// comes back into view after a route over it closes does not take the scans from a dialog
+  /// opened on it later. Without it the handler is the newest.
+  VoidCallback register(ScanHandler handler, {int? order}) {
+    final entry = (order: order ?? nextOrder(), handler: handler);
+    final at = _handlers.indexWhere((h) => h.order > entry.order);
+    _handlers.insert(at < 0 ? _handlers.length : at, entry);
+    return () => _handlers.remove(entry);
   }
+
+  /// A place after every handler registered so far.
+  int nextOrder() => ++_lastOrder;
 
   /// Applies new settings (and keeps them on this device when [persist]).
   Future<void> configure(ScanSettings settings, {bool persist = true}) async {
