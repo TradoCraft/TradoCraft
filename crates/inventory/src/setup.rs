@@ -365,6 +365,13 @@ fn location_barcode(given: Option<&str>) -> AppResult<Option<String>> {
             "barcode cannot contain control characters".into(),
         ));
     }
+    // Labels carry the code as a Code 128 symbol, which holds printable ASCII only.
+    if !code.chars().all(|c| (' '..='~').contains(&c)) {
+        return Err(AppError::Validation(
+            "barcode can only hold printable ASCII characters (letters without accents, digits, signs)"
+                .into(),
+        ));
+    }
     if code.chars().count() > 60 {
         return Err(AppError::Validation(
             "barcode can be at most 60 characters".into(),

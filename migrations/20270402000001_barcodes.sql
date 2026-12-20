@@ -35,6 +35,36 @@ CREATE UNIQUE INDEX product_barcodes_gtin14_idx ON inventory.product_barcodes (g
 CREATE INDEX product_barcodes_upper_idx ON inventory.product_barcodes (upper(code));
 CREATE INDEX product_barcodes_product_idx ON inventory.product_barcodes (product_id, position);
 
+-- Preflight: the old column was unique only as written, so two products could hold one GTIN in
+-- two lengths (5412345678908 and 05412345678908), and it allowed control characters. Neither can
+-- be moved without dropping one assignment, so the migration stops and names every product
+-- concerned; fix them (or remove one of the codes) and run it again.
+DO $$
+DECLARE
+    clash text;
+    bad   text;
+BEGIN
+    SELECT string_agg(format('%s (%s)', g.codes, g.products), '; ') INTO clash
+    FROM (
+        SELECT string_agg(btrim(p.barcode), ' = ' ORDER BY p.code) AS codes,
+               string_agg(p.code, ', ' ORDER BY p.code) AS products
+        FROM products.products p
+        WHERE p.barcode IS NOT NULL AND btrim(p.barcode) ~ '^([0-9]{8}|[0-9]{12,14})$'
+        GROUP BY lpad(btrim(p.barcode), 14, '0')
+        HAVING count(*) > 1
+    ) g;
+    SELECT string_agg(p.code, ', ' ORDER BY p.code) INTO bad
+    FROM products.products p
+    WHERE p.barcode IS NOT NULL AND btrim(p.barcode) ~ '[[:cntrl:]]';
+    IF clash IS NOT NULL OR bad IS NOT NULL THEN
+        RAISE EXCEPTION 'product barcodes cannot be moved to inventory.product_barcodes'
+            USING DETAIL = concat_ws(E'\n',
+                CASE WHEN clash IS NOT NULL THEN 'one GTIN on several products: ' || clash END,
+                CASE WHEN bad IS NOT NULL THEN 'barcodes with control characters: ' || bad END),
+                  HINT = 'Change or clear products.barcode of these products, then run the migrations again.';
+    END IF;
+END $$;
+
 INSERT INTO inventory.product_barcodes (id, product_id, code, position)
 SELECT gen_random_uuid(), id, btrim(barcode), 0
 FROM products.products
@@ -68,7 +98,9 @@ BEGIN
     END IF;
     SELECT btrim(w.code) || '-' || btrim(NEW.code) INTO base
     FROM inventory.warehouses w WHERE w.id = NEW.warehouse_id;
-    base := regexp_replace(base, '[[:cntrl:]]', '', 'g');
+    -- A label prints the code as Code 128, which holds printable ASCII only: anything else
+    -- (control characters, accented letters) becomes '-'.
+    base := regexp_replace(base, '[^ -~]', '-', 'g');
     candidate := base;
     WHILE EXISTS (SELECT 1 FROM inventory.locations l
                   WHERE l.company_id = NEW.company_id AND upper(l.barcode) = upper(candidate)

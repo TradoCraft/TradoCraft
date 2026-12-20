@@ -237,10 +237,11 @@ fn date(d: Option<NaiveDate>) -> String {
 
 async fn make_label(
     conn: &mut sqlx::PgConnection,
-    company_id: Uuid,
+    user: &CurrentUser,
     page: &LabelPage,
     item: &LabelItem,
 ) -> AppResult<Label> {
+    let company_id = user.company_id;
     match item.kind.as_str() {
         "location" => {
             let (barcode, warehouse, code, name): (String, String, String, String) =
@@ -302,13 +303,17 @@ async fn make_label(
             )
         }
         "serial_unit" => {
+            // Without `serials.read`, only serial units that have been in stock (as the scan).
             let (number, product_id, code, name): (String, Uuid, String, String) = sqlx::query_as(
                 "SELECT s.serial_number, p.id, p.code, p.name
                      FROM engineering.serial_units s JOIN products.products p ON p.id = s.product_id
-                     WHERE s.id = $1 AND s.company_id = $2",
+                     WHERE s.id = $1 AND s.company_id = $2
+                       AND ($3 OR EXISTS (SELECT 1 FROM inventory.stock_moves m
+                                          WHERE m.company_id = s.company_id AND m.serial_unit_id = s.id))",
             )
             .bind(item.id)
             .bind(company_id)
+            .bind(user.can(Permission::SerialsRead))
             .fetch_optional(&mut *conn)
             .await?
             .ok_or(AppError::NotFound("serial unit"))?;
@@ -347,8 +352,34 @@ async fn make_label(
                 let human = data.human_readable();
                 return label(page, "product", texts, &data.encoded(), true, human);
             }
-            let plain = main.unwrap_or(code);
-            label(page, "product", texts, &plain, false, plain.clone())
+            // A main barcode is unique among barcodes, so a scan finds this product by it.
+            if let Some(main) = main {
+                return label(page, "product", texts, &main, false, main.clone());
+            }
+            // Without a barcode, the product code goes in a GS1 code (AI 240): a scan looks it up
+            // as a product code, not among the barcodes, where it could be another product's.
+            if let Some((ai, value)) = product_ai(None, &code)
+                && let Ok(data) = gs1::build(&[(ai, &value)], tradocraft_core::today())
+            {
+                let human = data.human_readable();
+                return label(page, "product", texts, &data.encoded(), true, human);
+            }
+            let other: Option<String> = sqlx::query_scalar(
+                "SELECT p.code FROM inventory.product_barcodes b
+                 JOIN products.products p ON p.id = b.product_id
+                 WHERE upper(b.code) = upper($1) AND b.product_id <> $2 LIMIT 1",
+            )
+            .bind(&code)
+            .bind(item.id)
+            .fetch_optional(&mut *conn)
+            .await?;
+            if let Some(other) = other {
+                return Err(AppError::Validation(format!(
+                    "{code}: the product code is also a barcode of product {other}, so a label \
+                     with it would scan as that product; give {code} a barcode first"
+                )));
+            }
+            label(page, "product", texts, &code, false, code.clone())
         }
         other => Err(AppError::Validation(format!(
             "kind must be location, lot, serial_unit or product, not {other}"
@@ -396,7 +427,7 @@ async fn labels_pdf(
     let mut conn = state.db.acquire().await?;
     let mut labels = Vec::new();
     for item in &input.items {
-        let l = make_label(&mut conn, user.company_id, &page, item).await?;
+        let l = make_label(&mut conn, &user, &page, item).await?;
         for _ in 0..item.copies.unwrap_or(1) {
             labels.push(l.clone());
         }

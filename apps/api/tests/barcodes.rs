@@ -476,6 +476,89 @@ async fn scanning_is_scoped_to_the_company_and_the_permissions(db: PgPool) {
     }
 }
 
+/// Barcodes a label cannot print are refused when they are saved; a barcode for the new stock
+/// unit becomes one stock unit when the unit changes; a serial unit that never was in stock is
+/// found only with `serials.read`.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn printable_codes_stock_unit_changes_and_serial_visibility(db: PgPool) {
+    let e = env(db).await;
+    let (status, r) = e.set_barcodes(FRAME, json!([{ "code": "CAFÉ-1" }])).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
+    let (status, r) = post(
+        &e.app,
+        ADMIN,
+        "/inventory/locations",
+        json!({ "warehouse_id": e.wh, "code": "B-01", "barcode": "ÉTAGE-1" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
+    // A location whose own code has an accent gets a default code a label can print.
+    let (status, r) = post(
+        &e.app,
+        ADMIN,
+        "/inventory/locations",
+        json!({ "warehouse_id": e.wh, "code": "É-02" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{r}");
+    assert_eq!(r["barcode"], "WH1---02", "{r}");
+
+    // A new product with a box barcode, whose stock unit then becomes the box.
+    sqlx::query("INSERT INTO inventory.uoms (code, name, category, factor) VALUES ('box', 'Box', 'unit', 1) ON CONFLICT DO NOTHING")
+        .execute(&e.db)
+        .await
+        .unwrap();
+    let (_, mut p) = get(&e.app, ADMIN, &format!("/products/{FRAME}")).await;
+    p["code"] = json!("UNIT-CHANGE");
+    p["barcodes"] = json!([]);
+    for field in ["id", "version"] {
+        p.as_object_mut().unwrap().remove(field);
+    }
+    let (status, p) = post(&e.app, ADMIN, "/products", p).await;
+    assert_eq!(status, StatusCode::CREATED, "{p}");
+    let id = p["id"].as_str().unwrap().to_string();
+    e.set_box(&id, "12").await;
+    let (status, r) = e
+        .set_barcodes(&id, json!([{ "code": "BOX-CODE-1", "uom_code": "box" }]))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    let (_, mut p) = get(&e.app, ADMIN, &format!("/products/{id}")).await;
+    p["unit"] = json!("box");
+    p.as_object_mut().unwrap().remove("barcodes");
+    let (status, r) = put(&e.app, ADMIN, &format!("/products/{id}"), p).await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    assert_eq!(
+        r["barcodes"],
+        json!([{ "code": "BOX-CODE-1", "uom_code": null }]),
+        "{r}"
+    );
+    let (_, r) = scan(&e.app, STORES, "BOX-CODE-1").await;
+    assert_eq!(r["matches"][0]["quantity"], "1", "{r}");
+
+    // A serial unit that was never in stock.
+    add_user(&e.db, "purchaser@example.com", "purchaser", COMPANY).await;
+    sqlx::query(
+        "INSERT INTO engineering.serial_units (id, company_id, product_id, serial_number, created_by)
+         SELECT $1, $2::uuid, $3::uuid, 'SN-NEVER-STOCKED', id FROM core.users WHERE email = $4",
+    )
+    .bind(Uuid::now_v7())
+    .bind(COMPANY)
+    .bind(PUMP)
+    .bind(ADMIN)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    let (_, r) = scan(&e.app, STORES, "SN-NEVER-STOCKED").await;
+    assert_eq!(kinds(&r), vec!["serial_unit"], "serials.read: {r}");
+    let (status, r) = scan(&e.app, "purchaser@example.com", "SN-NEVER-STOCKED").await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    assert_eq!(kinds(&r), Vec::<String>::new(), "inventory only: {r}");
+    // Once received, the purchaser finds it.
+    post(&e.app, STORES, "/inventory/receipts", json!({ "id": uid(), "product_id": PUMP, "location_id": e.main, "quantity": "1", "serial_number": "SN-STOCKED" })).await;
+    let (_, r) = scan(&e.app, "purchaser@example.com", "SN-STOCKED").await;
+    assert_eq!(kinds(&r), vec!["serial_unit"], "{r}");
+}
+
 /// Raw bytes of a request (a PDF).
 async fn raw(
     app: &axum::Router,
@@ -564,6 +647,13 @@ async fn labels_are_printed_for_locations_lots_serial_units_and_products(db: PgP
     )
     .await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    // FRAME has no barcode: its label holds its product code in a GS1 code (AI 240), so a scan
+    // finds FRAME even when another product has a barcode equal to that code.
+    let (_, frame) = get(&e.app, ADMIN, &format!("/products/{FRAME}")).await;
+    let frame_code = frame["code"].as_str().unwrap().to_string();
+    let (status, r) = scan(&e.app, STORES, &format!("(240){frame_code}")).await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    assert_eq!(r["matches"][0]["product_id"], FRAME, "{r}");
     if !typst_installed() {
         eprintln!("typst is not installed: the PDFs are not made");
         return;

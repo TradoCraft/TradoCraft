@@ -129,8 +129,26 @@ const PRODUCT_BY_CODE: &str =
     "SELECT p.id, p.code, p.name, p.unit, p.tracking, NULL::text AS uom_code, NULL::numeric AS factor
      FROM products.products p
      WHERE upper(p.code) = upper($1)
-     ORDER BY (p.code = $1) DESC
-     LIMIT 1";
+     ORDER BY (p.code = $1) DESC, p.code
+     LIMIT 5";
+
+/// The products whose code is `code`: the one written exactly so when there is one, else every
+/// product whose code differs only in case (more than one is ambiguous, never a guess).
+async fn products_by_code(conn: &mut sqlx::PgConnection, code: &str) -> AppResult<Vec<ProductHit>> {
+    let mut hits: Vec<ProductHit> = sqlx::query_as(PRODUCT_BY_CODE)
+        .bind(code)
+        .fetch_all(&mut *conn)
+        .await?;
+    if hits.first().is_some_and(|h| h.code == code) {
+        hits.truncate(1);
+    }
+    Ok(hits)
+}
+
+/// Who may find a serial unit by its number: with `serials.read` every serial unit of the
+/// company; with only the inventory permissions those that have been in stock (a stock move).
+const SERIAL_VISIBLE: &str = "($4 OR EXISTS (SELECT 1 FROM inventory.stock_moves m
+                                   WHERE m.company_id = s.company_id AND m.serial_unit_id = s.id))";
 
 /// Resolves a scanned code.
 #[utoipa::path(get, path = "/inventory/scan", tag = "inventory", params(ScanParams),
@@ -184,7 +202,14 @@ pub async fn resolve(
         match gs1::parse(code, today) {
             Ok(data) => {
                 if inventory {
-                    resolve_gs1(conn, user.company_id, &data, &mut result).await?;
+                    resolve_gs1(
+                        conn,
+                        user.company_id,
+                        user.can(Permission::SerialsRead),
+                        &data,
+                        &mut result,
+                    )
+                    .await?;
                 }
                 result.gs1 = Some(data);
                 return Ok(result);
@@ -203,17 +228,21 @@ pub async fn resolve(
             .fetch_all(&mut *conn)
             .await?;
         if products.is_empty() {
-            products = sqlx::query_as(PRODUCT_BY_CODE)
-                .bind(code)
-                .fetch_all(&mut *conn)
-                .await?;
+            products = products_by_code(conn, code).await?;
         }
         result
             .matches
             .extend(products.into_iter().map(|p| p.into_match(None)));
         locations(conn, user.company_id, code, &mut result.matches).await?;
         lots(conn, user.company_id, code, &mut result.matches).await?;
-        serial_units(conn, user.company_id, code, &mut result.matches).await?;
+        serial_units(
+            conn,
+            user.company_id,
+            user.can(Permission::SerialsRead),
+            code,
+            &mut result.matches,
+        )
+        .await?;
     }
     if user.can(Permission::DeliveryRead) {
         documents(
@@ -257,6 +286,7 @@ pub async fn resolve(
 async fn resolve_gs1(
     conn: &mut sqlx::PgConnection,
     company_id: Uuid,
+    all_serials: bool,
     data: &Gs1Data,
     result: &mut ScanResult,
 ) -> AppResult<()> {
@@ -271,12 +301,15 @@ async fn resolve_gs1(
             result.problem = Some(format!("no product has the GTIN {gtin}"));
         }
     } else if let Some(code) = data.get("240") {
-        product = sqlx::query_as(PRODUCT_BY_CODE)
-            .bind(code)
-            .fetch_optional(&mut *conn)
-            .await?;
-        if product.is_none() {
-            result.problem = Some(format!("no product has the code {code}"));
+        let mut hits = products_by_code(conn, code).await?;
+        match hits.len() {
+            0 => result.problem = Some(format!("no product has the code {code}")),
+            1 => product = hits.pop(),
+            _ => {
+                result.problem = Some(format!(
+                    "the code {code} names several products that differ only in case"
+                ))
+            }
         }
     }
     let Some(product) = product else {
@@ -310,17 +343,20 @@ async fn resolve_gs1(
         m.expiry_date = data.expiry;
     }
     if let Some(serial) = &data.serial {
-        let found: Option<(Uuid, String, String, Option<Uuid>)> = sqlx::query_as(
-            "SELECT s.id, s.serial_number, s.status, ss.location_id
-             FROM engineering.serial_units s
-             LEFT JOIN inventory.serial_stock ss ON ss.serial_unit_id = s.id
-             WHERE s.company_id = $1 AND s.product_id = $2 AND upper(s.serial_number) = upper($3)
-             ORDER BY (s.serial_number = $3) DESC LIMIT 1",
-        )
-        .bind(company_id)
-        .bind(product_id)
-        .bind(serial)
-        .fetch_optional(&mut *conn)
+        let found: Option<(Uuid, String, String, Option<Uuid>)> =
+            sqlx::query_as(sqlx::AssertSqlSafe(format!(
+                "SELECT s.id, s.serial_number, s.status, ss.location_id
+                 FROM engineering.serial_units s
+                 LEFT JOIN inventory.serial_stock ss ON ss.serial_unit_id = s.id
+                 WHERE s.company_id = $1 AND s.product_id = $2 AND upper(s.serial_number) = upper($3)
+                   AND {SERIAL_VISIBLE}
+                 ORDER BY (s.serial_number = $3) DESC LIMIT 1"
+            )))
+            .bind(company_id)
+            .bind(product_id)
+            .bind(serial)
+            .bind(all_serials)
+            .fetch_optional(&mut *conn)
         .await?;
         match found {
             Some((id, number, status, location)) => {
@@ -416,6 +452,7 @@ async fn lots(
 async fn serial_units(
     conn: &mut sqlx::PgConnection,
     company_id: Uuid,
+    all_serials: bool,
     code: &str,
     out: &mut Vec<ScanMatch>,
 ) -> AppResult<()> {
@@ -430,17 +467,18 @@ async fn serial_units(
         name: String,
         unit: String,
     }
-    let rows: Vec<Row> = sqlx::query_as(
+    let rows: Vec<Row> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "SELECT s.id, s.serial_number, s.status, ss.location_id, p.id AS product_id, p.code, p.name, p.unit
          FROM engineering.serial_units s
          JOIN products.products p ON p.id = s.product_id
          LEFT JOIN inventory.serial_stock ss ON ss.serial_unit_id = s.id
-         WHERE s.company_id = $1 AND upper(s.serial_number) = upper($2)
-         ORDER BY p.code LIMIT $3",
-    )
+         WHERE s.company_id = $1 AND upper(s.serial_number) = upper($2) AND {SERIAL_VISIBLE}
+         ORDER BY p.code LIMIT $3"
+    )))
     .bind(company_id)
     .bind(code)
     .bind(MAX_PER_KIND)
+    .bind(all_serials)
     .fetch_all(&mut *conn)
     .await?;
     out.extend(rows.into_iter().map(|r| ScanMatch {
