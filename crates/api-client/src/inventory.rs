@@ -16,6 +16,9 @@ pub struct Location {
     pub warehouse_id: Uuid,
     pub code: String,
     pub name: String,
+    /// The code to scan on the location label.
+    #[serde(default)]
+    pub barcode: String,
     pub active: bool,
 }
 
@@ -28,6 +31,9 @@ pub struct LocationInput {
     pub code: String,
     #[serde(default)]
     pub name: String,
+    /// The code to scan; none or blank: the default (create) or unchanged (update).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub barcode: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub active: Option<bool>,
 }
@@ -187,7 +193,7 @@ pub struct ProductStock {
     pub unit: String,
     pub tracking: String,
     #[serde(default)]
-    pub barcode: Option<String>,
+    pub barcodes: Vec<String>,
     #[serde(default)]
     pub lead_time_days: Option<i32>,
     #[serde(default)]

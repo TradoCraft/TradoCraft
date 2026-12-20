@@ -185,6 +185,7 @@ Map<String, Object?> _warehouse() => {
       'id': 'l1',
       'warehouse_id': 'w1',
       'code': 'MAIN',
+      'barcode': 'WH1-MAIN',
       'name': '',
       'active': true,
     },

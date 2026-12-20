@@ -26,6 +26,7 @@ pub(crate) fn template_title(name: &str) -> &str {
         "quotation" => "Quotation",
         "report" => "Report",
         "service_report" => "Field service report",
+        "labels" => "Labels for locations, lots, serial units and products",
         other => other,
     }
 }

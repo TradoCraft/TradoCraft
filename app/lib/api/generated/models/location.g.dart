@@ -8,6 +8,7 @@ part of 'location.dart';
 
 Location _$LocationFromJson(Map<String, dynamic> json) => Location(
   active: json['active'] as bool,
+  barcode: json['barcode'] as String,
   code: json['code'] as String,
   id: json['id'] as String,
   name: json['name'] as String,
@@ -16,6 +17,7 @@ Location _$LocationFromJson(Map<String, dynamic> json) => Location(
 
 Map<String, dynamic> _$LocationToJson(Location instance) => <String, dynamic>{
   'active': instance.active,
+  'barcode': instance.barcode,
   'code': instance.code,
   'id': instance.id,
   'name': instance.name,

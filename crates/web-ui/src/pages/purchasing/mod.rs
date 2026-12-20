@@ -114,7 +114,7 @@ impl PoLineDraft {
             order_multiple: None,
             safety_stock: None,
             lead_time_days: None,
-            barcode: None,
+            barcodes: Vec::new(),
             packaging_category_id: None,
             packaging_category_code: None,
             length_mm: None,

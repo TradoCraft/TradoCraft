@@ -274,7 +274,7 @@ the product (`lock_balance` and `lock_balances` take it first too), so moves can
 
 ### Products and cost
 `products.products` gains `standard_cost` (`numeric(18,4)`), `reorder_min`, `reorder_max`,
-`lead_time_days` and `barcode` (unique when set). **Cost is hidden** (ADR 0004): `standard_cost`
+`lead_time_days` and `barcode` (unique when set; replaced by several barcodes per product in ADR 0125). **Cost is hidden** (ADR 0004): `standard_cost`
 and the `unit_cost` of moves are only returned, and only accepted, with the permission
 `inventory.cost` (admin and product manager); everyone else gets `null`, and a product update
 without it leaves the stored cost untouched. No margin is shown anywhere today; when one is added it

@@ -24138,6 +24138,204 @@ abstract class AppLocalizations {
   /// **'Changes the values of {column}: “{value}” is read as an empty cell. On an existing record the field is cleared, or keeps its value if it cannot be empty.'**
   String impBlankValueHelp(String column, String value);
 
+  /// No description provided for @scanWithCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan with the camera'**
+  String get scanWithCamera;
+
+  /// No description provided for @scanTorch.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get scanTorch;
+
+  /// No description provided for @scanCameraUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera cannot be used: {error}'**
+  String scanCameraUnavailable(String error);
+
+  /// No description provided for @scanFieldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan'**
+  String get scanFieldLabel;
+
+  /// No description provided for @scanFieldHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan, or type a code and press Enter'**
+  String get scanFieldHint;
+
+  /// No description provided for @scanSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanner settings'**
+  String get scanSettings;
+
+  /// No description provided for @scanSettingsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'These settings apply to this device only. A scanner in keyboard mode should end every code with Enter.'**
+  String get scanSettingsHelp;
+
+  /// No description provided for @scanSettingsMaxGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest pause between two characters of a scan (ms)'**
+  String get scanSettingsMaxGap;
+
+  /// No description provided for @scanSettingsMinLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortest code'**
+  String get scanSettingsMinLength;
+
+  /// No description provided for @scanSettingsSeparator.
+  ///
+  /// In en, this message translates to:
+  /// **'Character the scanner sends for the GS1 separator'**
+  String get scanSettingsSeparator;
+
+  /// No description provided for @scanSettingsIntentAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Intent action (Android handheld)'**
+  String get scanSettingsIntentAction;
+
+  /// No description provided for @scanSettingsIntentExtras.
+  ///
+  /// In en, this message translates to:
+  /// **'Intent extras with the code, separated by commas'**
+  String get scanSettingsIntentExtras;
+
+  /// No description provided for @scanLocationSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Location {location}'**
+  String scanLocationSet(String location);
+
+  /// No description provided for @scanAmbiguous.
+  ///
+  /// In en, this message translates to:
+  /// **'{code} stands for several records: choose by hand.'**
+  String scanAmbiguous(String code);
+
+  /// No description provided for @scanDoesNotFit.
+  ///
+  /// In en, this message translates to:
+  /// **'{code} does not fit here.'**
+  String scanDoesNotFit(String code);
+
+  /// No description provided for @scanClearQuantityFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'{code}: first clear the quantity, which is for another product, lot or unit.'**
+  String scanClearQuantityFirst(String code);
+
+  /// No description provided for @scanNotInStock.
+  ///
+  /// In en, this message translates to:
+  /// **'{code} is not in stock: no such lot or serial unit to take.'**
+  String scanNotInStock(String code);
+
+  /// No description provided for @productBarcodeGs1WithoutGtin.
+  ///
+  /// In en, this message translates to:
+  /// **'{code} is a GS1 code without a GTIN; scan or type the product\'s own barcode.'**
+  String productBarcodeGs1WithoutGtin(String code);
+
+  /// No description provided for @scanNothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is known by the code {code}.'**
+  String scanNothingFound(String code);
+
+  /// No description provided for @scanOtherProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'{code} is product {product}, not the product of this move.'**
+  String scanOtherProduct(String code, String product);
+
+  /// No description provided for @productBarcodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcodes'**
+  String get productBarcodes;
+
+  /// No description provided for @productBarcodeAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a barcode'**
+  String get productBarcodeAdd;
+
+  /// No description provided for @productBarcodeCheckDigit.
+  ///
+  /// In en, this message translates to:
+  /// **'{code} looks like an {kind}, but its check digit is wrong: the last digit should be {digit}.'**
+  String productBarcodeCheckDigit(String code, String kind, String digit);
+
+  /// No description provided for @productBarcodeTwice.
+  ///
+  /// In en, this message translates to:
+  /// **'{code} is already a barcode of this product.'**
+  String productBarcodeTwice(String code);
+
+  /// No description provided for @countScanAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning at {location}'**
+  String countScanAt(String location);
+
+  /// No description provided for @countScanCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'{product}: {quantity} counted at {location}'**
+  String countScanCounted(String product, String quantity, String location);
+
+  /// No description provided for @countScanWhichLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'{product} is counted at several locations: scan the location first.'**
+  String countScanWhichLocation(String product);
+
+  /// No description provided for @countScanNoLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{product} has no line here yet: add it.'**
+  String countScanNoLine(String product);
+
+  /// No description provided for @labelsPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Print labels'**
+  String get labelsPrint;
+
+  /// No description provided for @labelsSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Label size'**
+  String get labelsSize;
+
+  /// No description provided for @labelsSizeSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'A4 sheet, 3 × 8 labels'**
+  String get labelsSizeSheet;
+
+  /// No description provided for @locationBarcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code to scan'**
+  String get locationBarcode;
+
+  /// No description provided for @tplDocLabels.
+  ///
+  /// In en, this message translates to:
+  /// **'Labels for locations, lots, serial units and products'**
+  String get tplDocLabels;
+
   /// No description provided for @calTitle.
   ///
   /// In en, this message translates to:

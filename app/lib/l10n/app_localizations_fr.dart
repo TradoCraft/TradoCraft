@@ -13844,6 +13844,141 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get scanWithCamera => 'Scanner avec la caméra';
+
+  @override
+  String get scanTorch => 'Lampe';
+
+  @override
+  String scanCameraUnavailable(String error) {
+    return 'La caméra ne peut pas être utilisée : $error';
+  }
+
+  @override
+  String get scanFieldLabel => 'Scanner';
+
+  @override
+  String get scanFieldHint => 'Scannez, ou tapez un code et appuyez sur Entrée';
+
+  @override
+  String get scanSettings => 'Réglages du scanner';
+
+  @override
+  String get scanSettingsHelp =>
+      'Ces réglages ne valent que pour cet appareil. Un scanner en mode clavier doit terminer chaque code par Entrée.';
+
+  @override
+  String get scanSettingsMaxGap =>
+      'Pause maximale entre deux caractères d’un scan (ms)';
+
+  @override
+  String get scanSettingsMinLength => 'Code le plus court';
+
+  @override
+  String get scanSettingsSeparator =>
+      'Caractère envoyé par le scanner pour le séparateur GS1';
+
+  @override
+  String get scanSettingsIntentAction =>
+      'Action de l’intent (terminal Android)';
+
+  @override
+  String get scanSettingsIntentExtras =>
+      'Extras de l’intent contenant le code, séparés par des virgules';
+
+  @override
+  String scanLocationSet(String location) {
+    return 'Emplacement $location';
+  }
+
+  @override
+  String scanAmbiguous(String code) {
+    return '$code correspond à plusieurs enregistrements : choisissez vous-même.';
+  }
+
+  @override
+  String scanDoesNotFit(String code) {
+    return '$code ne convient pas ici.';
+  }
+
+  @override
+  String scanClearQuantityFirst(String code) {
+    return '$code : effacez d\'abord la quantité, qui est pour un autre produit, lot ou unité.';
+  }
+
+  @override
+  String scanNotInStock(String code) {
+    return '$code n\'est pas en stock : aucun lot ou unité sérialisée à prendre.';
+  }
+
+  @override
+  String productBarcodeGs1WithoutGtin(String code) {
+    return '$code est un code GS1 sans GTIN ; scannez ou saisissez le code-barres propre du produit.';
+  }
+
+  @override
+  String scanNothingFound(String code) {
+    return 'Rien n’est connu sous le code $code.';
+  }
+
+  @override
+  String scanOtherProduct(String code, String product) {
+    return '$code est le produit $product, pas celui de ce mouvement.';
+  }
+
+  @override
+  String get productBarcodes => 'Codes-barres';
+
+  @override
+  String get productBarcodeAdd => 'Ajouter un code-barres';
+
+  @override
+  String productBarcodeCheckDigit(String code, String kind, String digit) {
+    return '$code ressemble à un $kind, mais sa clé de contrôle est fausse : le dernier chiffre devrait être $digit.';
+  }
+
+  @override
+  String productBarcodeTwice(String code) {
+    return '$code est déjà un code-barres de ce produit.';
+  }
+
+  @override
+  String countScanAt(String location) {
+    return 'Scan à $location';
+  }
+
+  @override
+  String countScanCounted(String product, String quantity, String location) {
+    return '$product : $quantity compté(s) à $location';
+  }
+
+  @override
+  String countScanWhichLocation(String product) {
+    return '$product est compté à plusieurs emplacements : scannez d’abord l’emplacement.';
+  }
+
+  @override
+  String countScanNoLine(String product) {
+    return '$product n’a pas encore de ligne ici : ajoutez-la.';
+  }
+
+  @override
+  String get labelsPrint => 'Imprimer des étiquettes';
+
+  @override
+  String get labelsSize => 'Format d’étiquette';
+
+  @override
+  String get labelsSizeSheet => 'Feuille A4, 3 × 8 étiquettes';
+
+  @override
+  String get locationBarcode => 'Code à scanner';
+
+  @override
+  String get tplDocLabels =>
+      'Étiquettes d’emplacements, de lots, de numéros de série et de produits';
+
+  @override
   String get calTitle => 'Agenda';
 
   @override

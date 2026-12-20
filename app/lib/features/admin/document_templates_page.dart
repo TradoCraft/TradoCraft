@@ -61,6 +61,7 @@ String templateTitle(AppLocalizations l, String name) => switch (name) {
   'quotation' => l.tplDocQuotation,
   'report' => l.tplDocReport,
   'service_report' => l.tplDocServiceReport,
+  'labels' => l.tplDocLabels,
   _ => name,
 };
 

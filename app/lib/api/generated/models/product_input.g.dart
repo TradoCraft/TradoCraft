@@ -10,7 +10,9 @@ ProductInput _$ProductInputFromJson(Map<String, dynamic> json) => ProductInput(
   code: json['code'] as String,
   name: json['name'] as String,
   active: json['active'] as bool?,
-  barcode: json['barcode'] as String?,
+  barcodes: (json['barcodes'] as List<dynamic>?)
+      ?.map((e) => ProductBarcode.fromJson(e as Map<String, dynamic>))
+      .toList(),
   defaultProductionRemark: json['default_production_remark'] as String?,
   description: json['description'] as String?,
   expectedVersion: (json['expected_version'] as num?)?.toInt(),
@@ -41,7 +43,7 @@ ProductInput _$ProductInputFromJson(Map<String, dynamic> json) => ProductInput(
 Map<String, dynamic> _$ProductInputToJson(ProductInput instance) =>
     <String, dynamic>{
       'active': ?instance.active,
-      'barcode': ?instance.barcode,
+      'barcodes': ?instance.barcodes,
       'code': instance.code,
       'default_production_remark': ?instance.defaultProductionRemark,
       'description': ?instance.description,

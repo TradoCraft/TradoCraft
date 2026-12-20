@@ -13815,6 +13815,140 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get scanWithCamera => 'Scannen met de camera';
+
+  @override
+  String get scanTorch => 'Lamp';
+
+  @override
+  String scanCameraUnavailable(String error) {
+    return 'De camera kan niet gebruikt worden: $error';
+  }
+
+  @override
+  String get scanFieldLabel => 'Scannen';
+
+  @override
+  String get scanFieldHint => 'Scan, of typ een code en druk op Enter';
+
+  @override
+  String get scanSettings => 'Scannerinstellingen';
+
+  @override
+  String get scanSettingsHelp =>
+      'Deze instellingen gelden alleen voor dit toestel. Een scanner in toetsenbordmodus sluit elke code af met Enter.';
+
+  @override
+  String get scanSettingsMaxGap =>
+      'Langste pauze tussen twee tekens van een scan (ms)';
+
+  @override
+  String get scanSettingsMinLength => 'Kortste code';
+
+  @override
+  String get scanSettingsSeparator =>
+      'Teken dat de scanner stuurt voor het GS1-scheidingsteken';
+
+  @override
+  String get scanSettingsIntentAction => 'Intent-actie (Android-handscanner)';
+
+  @override
+  String get scanSettingsIntentExtras =>
+      'Intent-extra’s met de code, gescheiden door komma’s';
+
+  @override
+  String scanLocationSet(String location) {
+    return 'Locatie $location';
+  }
+
+  @override
+  String scanAmbiguous(String code) {
+    return '$code staat voor meerdere records: kies zelf.';
+  }
+
+  @override
+  String scanDoesNotFit(String code) {
+    return '$code past hier niet.';
+  }
+
+  @override
+  String scanClearQuantityFirst(String code) {
+    return '$code: wis eerst de hoeveelheid, die is voor een ander product, lot of eenheid.';
+  }
+
+  @override
+  String scanNotInStock(String code) {
+    return '$code is niet in voorraad: er is geen zo\'n lot of serie-eenheid om te nemen.';
+  }
+
+  @override
+  String productBarcodeGs1WithoutGtin(String code) {
+    return '$code is een GS1-code zonder GTIN; scan of typ de eigen barcode van het product.';
+  }
+
+  @override
+  String scanNothingFound(String code) {
+    return 'Niets is gekend onder de code $code.';
+  }
+
+  @override
+  String scanOtherProduct(String code, String product) {
+    return '$code is product $product, niet het product van deze beweging.';
+  }
+
+  @override
+  String get productBarcodes => 'Barcodes';
+
+  @override
+  String get productBarcodeAdd => 'Barcode toevoegen';
+
+  @override
+  String productBarcodeCheckDigit(String code, String kind, String digit) {
+    return '$code lijkt een $kind, maar het controlecijfer klopt niet: het laatste cijfer moet $digit zijn.';
+  }
+
+  @override
+  String productBarcodeTwice(String code) {
+    return '$code is al een barcode van dit product.';
+  }
+
+  @override
+  String countScanAt(String location) {
+    return 'Scannen op $location';
+  }
+
+  @override
+  String countScanCounted(String product, String quantity, String location) {
+    return '$product: $quantity geteld op $location';
+  }
+
+  @override
+  String countScanWhichLocation(String product) {
+    return '$product wordt op meerdere locaties geteld: scan eerst de locatie.';
+  }
+
+  @override
+  String countScanNoLine(String product) {
+    return '$product heeft hier nog geen lijn: voeg ze toe.';
+  }
+
+  @override
+  String get labelsPrint => 'Etiketten afdrukken';
+
+  @override
+  String get labelsSize => 'Etiketformaat';
+
+  @override
+  String get labelsSizeSheet => 'A4-vel, 3 × 8 etiketten';
+
+  @override
+  String get locationBarcode => 'Code om te scannen';
+
+  @override
+  String get tplDocLabels =>
+      'Etiketten voor locaties, loten, serienummers en producten';
+
+  @override
   String get calTitle => 'Agenda';
 
   @override

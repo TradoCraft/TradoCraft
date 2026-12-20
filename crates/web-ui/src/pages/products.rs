@@ -45,7 +45,9 @@ struct ProductTab {
     safety_stock: String,
     order_multiple: String,
     lead_time_days: String,
+    /// The main barcode (the first for one stock unit); the others are kept as they are.
     barcode: String,
+    barcodes: Vec<tradocraft_api_client::products::ProductBarcode>,
     default_production_remark: String,
     family_id: Option<Uuid>,
     packaging_category_id: Option<Uuid>,
@@ -89,6 +91,7 @@ impl ProductTab {
             order_multiple: String::new(),
             lead_time_days: String::new(),
             barcode: String::new(),
+            barcodes: Vec::new(),
             default_production_remark: String::new(),
             family_id: None,
             packaging_category_id: None,
@@ -135,7 +138,13 @@ impl ProductTab {
             safety_stock: fmt_opt_display(p.safety_stock),
             order_multiple: fmt_opt_display(p.order_multiple),
             lead_time_days: fmt_opt_display(p.lead_time_days),
-            barcode: p.barcode.clone().unwrap_or_default(),
+            barcode: p
+                .barcodes
+                .iter()
+                .find(|b| b.uom_code.is_none())
+                .map(|b| b.code.clone())
+                .unwrap_or_default(),
+            barcodes: p.barcodes.clone(),
             default_production_remark: p.default_production_remark.clone(),
             family_id: p.family_id,
             packaging_category_id: p.packaging_category_id,
@@ -210,7 +219,10 @@ impl ProductTab {
             order_multiple: parse_opt_decimal("Order multiple", &self.order_multiple)?,
             safety_stock: parse_opt_decimal("Safety stock", &self.safety_stock)?,
             lead_time_days: parse_opt_i32("Lead time (days)", &self.lead_time_days)?,
-            barcode: opt_trimmed(&self.barcode),
+            barcodes: Some(with_main_barcode(
+                &self.barcodes,
+                opt_trimmed(&self.barcode),
+            )),
             packaging_category_id: self.packaging_category_id,
             length_mm: self.length_mm,
             width_mm: self.width_mm,
@@ -1042,6 +1054,31 @@ fn product_checkbox(
             <span>{label}</span>
         </label>
     }
+}
+
+/// The barcodes with the main one (the first for one stock unit) set to `main`: replaced, added
+/// in front, or removed when blank.
+fn with_main_barcode(
+    barcodes: &[tradocraft_api_client::products::ProductBarcode],
+    main: Option<String>,
+) -> Vec<tradocraft_api_client::products::ProductBarcode> {
+    let mut out = barcodes.to_vec();
+    let at = out.iter().position(|b| b.uom_code.is_none());
+    match (at, main) {
+        (Some(i), Some(code)) => out[i].code = code,
+        (Some(i), None) => {
+            out.remove(i);
+        }
+        (None, Some(code)) => out.insert(
+            0,
+            tradocraft_api_client::products::ProductBarcode {
+                code,
+                uom_code: None,
+            },
+        ),
+        (None, None) => {}
+    }
+    out
 }
 
 #[cfg(test)]

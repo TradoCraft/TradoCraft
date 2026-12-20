@@ -7341,6 +7341,119 @@
       "value": { "type": "String" }
     }
   },
+  "scanWithCamera": "Scan with the camera",
+  "scanTorch": "Light",
+  "scanCameraUnavailable": "The camera cannot be used: {error}",
+  "@scanCameraUnavailable": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "scanFieldLabel": "Scan",
+  "scanFieldHint": "Scan, or type a code and press Enter",
+  "scanSettings": "Scanner settings",
+  "scanSettingsHelp": "These settings apply to this device only. A scanner in keyboard mode should end every code with Enter.",
+  "scanSettingsMaxGap": "Longest pause between two characters of a scan (ms)",
+  "scanSettingsMinLength": "Shortest code",
+  "scanSettingsSeparator": "Character the scanner sends for the GS1 separator",
+  "scanSettingsIntentAction": "Intent action (Android handheld)",
+  "scanSettingsIntentExtras": "Intent extras with the code, separated by commas",
+  "scanLocationSet": "Location {location}",
+  "@scanLocationSet": {
+    "placeholders": {
+      "location": { "type": "String" }
+    }
+  },
+  "scanAmbiguous": "{code} stands for several records: choose by hand.",
+  "@scanAmbiguous": {
+    "placeholders": {
+      "code": { "type": "String" }
+    }
+  },
+  "scanDoesNotFit": "{code} does not fit here.",
+  "@scanDoesNotFit": {
+    "placeholders": {
+      "code": { "type": "String" }
+    }
+  },
+  "scanClearQuantityFirst": "{code}: first clear the quantity, which is for another product, lot or unit.",
+  "@scanClearQuantityFirst": {
+    "placeholders": {
+      "code": { "type": "String" }
+    }
+  },
+  "scanNotInStock": "{code} is not in stock: no such lot or serial unit to take.",
+  "@scanNotInStock": {
+    "placeholders": {
+      "code": { "type": "String" }
+    }
+  },
+  "productBarcodeGs1WithoutGtin": "{code} is a GS1 code without a GTIN; scan or type the product's own barcode.",
+  "@productBarcodeGs1WithoutGtin": {
+    "placeholders": {
+      "code": { "type": "String" }
+    }
+  },
+  "scanNothingFound": "Nothing is known by the code {code}.",
+  "@scanNothingFound": {
+    "placeholders": {
+      "code": { "type": "String" }
+    }
+  },
+  "scanOtherProduct": "{code} is product {product}, not the product of this move.",
+  "@scanOtherProduct": {
+    "placeholders": {
+      "code": { "type": "String" },
+      "product": { "type": "String" }
+    }
+  },
+  "productBarcodes": "Barcodes",
+  "productBarcodeAdd": "Add a barcode",
+  "productBarcodeCheckDigit": "{code} looks like an {kind}, but its check digit is wrong: the last digit should be {digit}.",
+  "@productBarcodeCheckDigit": {
+    "placeholders": {
+      "code": { "type": "String" },
+      "kind": { "type": "String" },
+      "digit": { "type": "String" }
+    }
+  },
+  "productBarcodeTwice": "{code} is already a barcode of this product.",
+  "@productBarcodeTwice": {
+    "placeholders": {
+      "code": { "type": "String" }
+    }
+  },
+  "countScanAt": "Scanning at {location}",
+  "@countScanAt": {
+    "placeholders": {
+      "location": { "type": "String" }
+    }
+  },
+  "countScanCounted": "{product}: {quantity} counted at {location}",
+  "@countScanCounted": {
+    "placeholders": {
+      "product": { "type": "String" },
+      "quantity": { "type": "String" },
+      "location": { "type": "String" }
+    }
+  },
+  "countScanWhichLocation": "{product} is counted at several locations: scan the location first.",
+  "@countScanWhichLocation": {
+    "placeholders": {
+      "product": { "type": "String" }
+    }
+  },
+  "countScanNoLine": "{product} has no line here yet: add it.",
+  "@countScanNoLine": {
+    "placeholders": {
+      "product": { "type": "String" }
+    }
+  },
+  "labelsPrint": "Print labels",
+  "labelsSize": "Label size",
+  "labelsSizeSheet": "A4 sheet, 3 × 8 labels",
+  "locationBarcode": "Code to scan",
+  "tplDocLabels": "Labels for locations, lots, serial units and products",
   "calTitle": "Calendar",
   "moduleCalendar": "Calendar",
   "calToday": "Today",
