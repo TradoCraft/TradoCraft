@@ -12,6 +12,10 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 
 ## [Unreleased]
 
+### Security
+- TLS uses `aws-lc-rs` instead of `ring`, with post-quantum key exchange preferred.
+- Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
+
 ### Added
 - Import: a column mapped to a per-language field takes any ISO 639-1 language, also one the company has
   not set up.

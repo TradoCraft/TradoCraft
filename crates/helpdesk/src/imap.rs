@@ -102,13 +102,14 @@ async fn poll_with_limits(
     }
     let mut roots = RootCertStore::empty();
     roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
-    // rustls deprecates `builder()` and the `ring` provider (no post-quantum key exchange).
-    // Moving to another provider is a change of its own.
-    #[allow(deprecated)]
-    let config = ClientConfig::builder();
-    let tls = TlsConnector::from(Arc::new(
-        config.with_root_certificates(roots).with_no_client_auth(),
-    ));
+    // Named explicitly: aws-lc-rs offers post-quantum key exchange.
+    let provider = tokio_rustls::rustls::crypto::aws_lc_rs::default_provider();
+    let config = ClientConfig::builder_with_provider(Arc::new(provider))
+        .with_safe_default_protocol_versions()
+        .context("setting up TLS")?
+        .with_root_certificates(roots)
+        .with_no_client_auth();
+    let tls = TlsConnector::from(Arc::new(config));
     let stream = timed(
         limits.connect_timeout,
         "TLS handshake with IMAP server",
