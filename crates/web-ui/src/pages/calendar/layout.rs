@@ -24,8 +24,16 @@ pub fn place_day(day: NaiveDate, entries: &[(NaiveDateTime, NaiveDateTime)]) -> 
         .enumerate()
         .filter(|(_, (s, e))| *s < to && *e > from)
         .map(|(i, (s, e))| {
-            let start = if *s < from { 0 } else { (*s - from).num_minutes() };
-            let mut end = if *e > to { 1440 } else { (*e - from).num_minutes() };
+            let start = if *s < from {
+                0
+            } else {
+                (*s - from).num_minutes()
+            };
+            let mut end = if *e > to {
+                1440
+            } else {
+                (*e - from).num_minutes()
+            };
             if end <= start {
                 end = start + 1;
             }
@@ -294,7 +302,10 @@ mod tests {
     #[test]
     fn a_week_starts_on_monday() {
         let thursday = NaiveDate::from_ymd_opt(2027, 3, 4).unwrap();
-        assert_eq!(week_start(thursday), NaiveDate::from_ymd_opt(2027, 3, 1).unwrap());
+        assert_eq!(
+            week_start(thursday),
+            NaiveDate::from_ymd_opt(2027, 3, 1).unwrap()
+        );
     }
 
     #[test]
@@ -315,7 +326,13 @@ mod tests {
             "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,FR;COUNT=6"
         );
         assert_eq!(
-            build_rrule(Freq::Monthly, 1, &[Weekday::Mon], RepeatEnd::Until(at(31, 22, 59))).unwrap(),
+            build_rrule(
+                Freq::Monthly,
+                1,
+                &[Weekday::Mon],
+                RepeatEnd::Until(at(31, 22, 59))
+            )
+            .unwrap(),
             "FREQ=MONTHLY;UNTIL=20270331T225900Z"
         );
     }
@@ -330,7 +347,12 @@ mod tests {
         assert!(p.custom.is_none());
         let u = parse_rrule("FREQ=DAILY;UNTIL=20270630T215959Z");
         assert_eq!(u.until, NaiveDate::from_ymd_opt(2027, 6, 30));
-        for foreign in ["FREQ=YEARLY", "FREQ=MONTHLY;BYDAY=2TU", "FREQ=DAILY;BYHOUR=3", "nonsense"] {
+        for foreign in [
+            "FREQ=YEARLY",
+            "FREQ=MONTHLY;BYDAY=2TU",
+            "FREQ=DAILY;BYHOUR=3",
+            "nonsense",
+        ] {
             assert_eq!(parse_rrule(foreign).custom.as_deref(), Some(foreign));
         }
     }

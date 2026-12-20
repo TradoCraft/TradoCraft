@@ -256,7 +256,8 @@ async fn attendees_of(
                     email: r.email,
                     display_name: r.display_name,
                     role: AttendeeRole::parse(&r.role).unwrap_or(AttendeeRole::Required),
-                    response: AttendeeResponse::parse(&r.response).unwrap_or(AttendeeResponse::NeedsAction),
+                    response: AttendeeResponse::parse(&r.response)
+                        .unwrap_or(AttendeeResponse::NeedsAction),
                     responded_at: r.responded_at,
                     is_organizer: false,
                 },
@@ -337,7 +338,8 @@ pub(crate) async fn to_events(
             recurrence_id: None,
             organizer_id: r.organizer_id,
             organizer_name: r.organizer_name,
-            visibility: MeetingVisibility::parse(&r.visibility).unwrap_or(MeetingVisibility::Public),
+            visibility: MeetingVisibility::parse(&r.visibility)
+                .unwrap_or(MeetingVisibility::Public),
             status: EventStatus::parse(&r.status).unwrap_or(EventStatus::Confirmed),
             record_kind: readable.map(|(k, _)| k),
             record_id: readable.map(|(_, i)| i),
