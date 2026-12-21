@@ -2,9 +2,9 @@
 
 **Status:** Accepted (implemented in part: phase L2 of the
 [accounting and warehouse plan](../superpowers/plans/2026-12-20-accounting-and-warehouse.md).
-The mappings with their screens, the switch, customer invoices and credit notes, goods receipts
-and supplier invoices are done; shipments, production, counts, cost adjustments, the backfill
-and the export follow in later pull requests of L2.) Builds on [ADR 0123](0123-accounting-ledger.md) and
+The mappings with their screens, the switch, customer invoices and credit notes, goods receipts,
+supplier invoices and the stock moves of shipments, production, counts and manual moves are
+done; the backfill and the export follow in later pull requests of L2.) Builds on [ADR 0123](0123-accounting-ledger.md) and
 [ADR 0127](0127-general-ledger-core.md).
 
 **Context.** L1 gave TradoCraft a general ledger that only takes manual entries. ADR 0123 decided
@@ -130,6 +130,33 @@ documents; this ADR fixes the rules they all follow and is extended as each land
    entry was reversed by hand. Each approval and
    withdrawal is its own entry (purposes `approval 1`, `withdrawal 1`, `approval 2` and so on).
    Marking an invoice paid posts nothing: payments come with L3.
+
+10. **Stock moves.** Shipping a delivery note, completing a production order, posting a stock count
+   and the manual moves of the stock screens (a receipt without a purchase order, an issue, a
+   correction, a reversal) write one entry in the stock journal, dated on the day of the move,
+   with the moves they made. The source is the document (`delivery_note`, `production_order`,
+   `stock_count`), or `stock_move` for a manual move. Each move changes the stock account of its
+   product by its value in the company currency; the other side goes by where the stock went or
+   came from:
+   * a customer (shipments and returns): `cost_of_goods_sold`;
+   * a production order (its components, their scrap and its output): the company's
+     `work_in_progress`;
+   * repair use: `service_cost`;
+   * scrap: `scrap`;
+   * counts, corrections, receipts without a purchase order and other consumption:
+     `stock_adjustment`.
+
+   Transfers between locations of the company post nothing. A reversal takes the account of the
+   move it reverses, so it posts the opposite; it posts only when that move was posted and its
+   entry was not reversed by hand. The cost adjustments a move needed (a reversal restoring the
+   average, the value left over when the stock reaches zero) go to `price_difference`, and so
+   does the cent left after each account is rounded. A production order puts its output into
+   stock at its components plus the labour of its operations; that labour is credited to a new
+   role, `production_labour` (account 5500 of the generic chart, added to companies that ran the
+   setup), so work in progress is cleared when the order completes and the rounding of the
+   output's unit cost goes to `price_difference`. Opening balances are left to the backfill. A
+   retry of a move or a document posts nothing new; a move made while the switch was off is not
+   posted later, and neither is its reversal.
 
 ## Consequences
 

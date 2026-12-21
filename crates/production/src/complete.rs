@@ -445,6 +445,30 @@ async fn complete_order(
             }
         }
     }
+    // The components, their scrap and the output go to the ledger, through work in progress.
+    let moves: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM inventory.stock_moves
+          WHERE company_id = $1 AND reference_type = 'production_order' AND reference_id = $2
+          ORDER BY seq",
+    )
+    .bind(user.company_id)
+    .bind(id)
+    .fetch_all(&mut *tx)
+    .await?;
+    let (_, actual) = crate::cost::order_costs(&mut tx, id).await?;
+    tradocraft_inventory::posting::post_moves(
+        &mut tx,
+        &user,
+        tradocraft_inventory::posting::MovesEntry {
+            source_kind: "production_order",
+            source_id: id,
+            reference: po.number.clone(),
+            memo: String::new(),
+            labour: Some(actual.labour_cost),
+        },
+        &moves,
+    )
+    .await?;
     release_components(&mut tx, &user, id).await?;
     sqlx::query(
         "UPDATE production.production_orders

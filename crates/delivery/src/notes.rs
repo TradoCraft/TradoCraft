@@ -1057,6 +1057,7 @@ async fn ship_note(
         ));
     }
     let customer_location = virtual_location(&mut tx, user.company_id, "customer").await?;
+    let mut moved_ids = Vec::new();
     for l in lines.iter() {
         let n = l.position;
         let product = tradocraft_products::get_product(&mut *tx, l.product_id).await?;
@@ -1120,6 +1121,7 @@ async fn ship_note(
                 m.serial_effect = SerialEffect::Deliver(Some(note.customer_id));
             }
             let moved = post_move(&mut tx, &m).await?.into_move();
+            moved_ids.push(moved.id);
             if i == 0 {
                 sqlx::query(
                     "UPDATE delivery.delivery_note_lines SET stock_move_id = $2 WHERE id = $1",
@@ -1131,6 +1133,20 @@ async fn ship_note(
             }
         }
     }
+    // The cost of what was shipped goes to the ledger with the shipment.
+    tradocraft_inventory::posting::post_moves(
+        &mut tx,
+        &user,
+        tradocraft_inventory::posting::MovesEntry {
+            source_kind: "delivery_note",
+            source_id: id,
+            reference: note.number.clone(),
+            memo: note.customer_name.clone(),
+            labour: None,
+        },
+        &moved_ids,
+    )
+    .await?;
     // A shipped note keeps the product as it was shipped.
     sqlx::query(
         "UPDATE delivery.delivery_note_lines l

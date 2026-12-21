@@ -826,8 +826,12 @@ void postingTests() {
     expect(save().onPressed, isNotNull);
   });
 
-  test('entries of goods receipts and customer documents lead to them', () {
+  test('entries of stock and customer documents lead to them', () {
     expect(sourceLocation('goods_receipt', 'g1'), '/goods-receipts/g1');
+    expect(sourceLocation('delivery_note', 'd1'), '/delivery/d1');
+    expect(sourceLocation('production_order', 'p1'), '/production/p1');
+    expect(sourceLocation('stock_count', 'c1'), '/stock/counts/c1');
+    expect(sourceLocation('stock_move', 'm1'), isNull);
     expect(sourceLocation('customer_invoice', 'i1'), isNull);
   });
 }

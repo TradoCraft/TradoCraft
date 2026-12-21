@@ -65,9 +65,15 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   that did not post go to stock. A dispute posts the opposite of the approval entry, also with the
   switch off, and nothing after a manual reversal. A settings change keeps the fields it leaves
   out.
+  Stock moves post too, one entry per document in the stock journal: a shipment to cost of goods
+  sold, a production order through work in progress (its labour credited to the new
+  `production_labour` role, account 5500), a count or correction to stock adjustments, scrap to
+  scrap, repair use to service cost; a reversal posts the opposite when the move was posted, and
+  cost adjustments and rounding go to price differences.
 - Accounting screens: a **Posting** segment with the automatic posting switch, the account of each
   posting role and its overrides per product family or product, and the tax mappings. Entries of
-  goods receipts, customer invoices and credit notes open their document. In all five languages.
+  goods receipts, delivery notes, production orders, stock counts, customer invoices and credit
+  notes open their document. In all five languages.
 - Inventory: stock valuation at a date (`GET /inventory/valuation`), and the integrity check and
   rebuild also cover the cost projection.
 - Import: opening balances (stock, lot and serial) take an optional `unit_cost` column; the default

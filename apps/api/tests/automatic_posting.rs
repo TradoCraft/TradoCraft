@@ -1247,3 +1247,293 @@ async fn a_dispute_withdraws_only_what_is_still_posted(db: PgPool) {
     assert_eq!(s, StatusCode::OK);
     assert_eq!(integrity["ok"], true, "{integrity}");
 }
+
+const PROFILE: &str = "00000000-0000-7000-8000-000000000308"; // metres
+const BOLT: &str = "00000000-0000-7000-8000-000000000309";
+
+/// A manual receipt of `quantity` at `unit_cost` into the main location; returns the move.
+async fn stock_in(e: &Env, product: &str, quantity: &str, unit_cost: &str) -> Value {
+    let (s, m) = post(
+        &e.app,
+        ADMIN,
+        "/inventory/receipts",
+        json!({ "id": uid(), "product_id": product, "quantity": quantity,
+                "location_id": e.main, "unit_cost": unit_cost, "currency": "EUR" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{m}");
+    m
+}
+
+/// The value of the stock moves of a reference, in the company currency.
+async fn moved_value(e: &Env, reference_type: &str, reference_id: &str, to_kind: &str) -> Decimal {
+    sqlx::query_scalar(
+        "SELECT COALESCE(SUM(m.value), 0) FROM inventory.stock_moves m
+           JOIN inventory.locations t ON t.id = m.to_location_id
+          WHERE m.reference_type = $1 AND m.reference_id = $2::uuid AND t.kind = $3",
+    )
+    .bind(reference_type)
+    .bind(reference_id)
+    .bind(to_kind)
+    .fetch_one(&e.db)
+    .await
+    .unwrap()
+}
+
+fn money(v: Decimal) -> Decimal {
+    v.round_dp_with_strategy(2, rust_decimal::RoundingStrategy::MidpointAwayFromZero)
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn stock_moves_post_against_where_the_stock_went(db: PgPool) {
+    let e = Env::new(db).await;
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    let d = |v: i64| Decimal::new(v, 2);
+    let stock = e.account("1200").await;
+
+    // A receipt without a purchase order is a stock adjustment.
+    let m = stock_in(&e, FRAME, "10", "12.00").await;
+    let entry = e
+        .entry_of("stock_move", &id(&m))
+        .await
+        .expect("the receipt's entry");
+    assert_eq!(entry["journal_code"], "STK");
+    assert_eq!(on(&entry, &stock), (d(12000), Decimal::ZERO));
+    assert_eq!(
+        on(&entry, &e.account("5200").await),
+        (Decimal::ZERO, d(12000))
+    );
+
+    // A shipment costs what left stock.
+    let shipped = e.shipped("2").await;
+    let note = id(&shipped);
+    let entry = e
+        .entry_of("delivery_note", &note)
+        .await
+        .expect("the shipment's entry");
+    let cost = money(moved_value(&e, "delivery_note", &note, "customer").await);
+    assert!(cost > Decimal::ZERO);
+    assert_eq!(entry["reference"], shipped["number"]);
+    assert_eq!(on(&entry, &e.account("5000").await), (cost, Decimal::ZERO));
+    assert_eq!(on(&entry, &stock), (Decimal::ZERO, cost));
+
+    // Scrap, and its reversal posts the opposite.
+    let (s, scrapped) = post(
+        &e.app,
+        STORES,
+        "/inventory/issues",
+        json!({ "id": uid(), "product_id": FRAME, "location_id": e.main, "quantity": "1",
+                "reason": "scrap" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{scrapped}");
+    let value: Decimal =
+        sqlx::query_scalar("SELECT value FROM inventory.stock_moves WHERE id = $1::uuid")
+            .bind(id(&scrapped))
+            .fetch_one(&e.db)
+            .await
+            .unwrap();
+    let value = money(value);
+    let entry = e.entry_of("stock_move", &id(&scrapped)).await.unwrap();
+    assert_eq!(on(&entry, &e.account("5300").await), (value, Decimal::ZERO));
+    let (s, reversal) = post(
+        &e.app,
+        ADMIN,
+        &format!("/inventory/moves/{}/reverse", id(&scrapped)),
+        json!({ "id": uid(), "note": "found it" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{reversal}");
+    let entry = e.entry_of("stock_move", &id(&reversal)).await.unwrap();
+    assert_eq!(on(&entry, &e.account("5300").await), (Decimal::ZERO, value));
+    assert_eq!(on(&entry, &stock), (value, Decimal::ZERO));
+
+    // A count posts its differences as one entry.
+    let warehouse: Uuid =
+        sqlx::query_scalar("SELECT warehouse_id FROM inventory.locations WHERE id = $1::uuid")
+            .bind(&e.main)
+            .fetch_one(&e.db)
+            .await
+            .unwrap();
+    let (s, count) = post(
+        &e.app,
+        ADMIN,
+        "/inventory/counts",
+        json!({ "warehouse_id": warehouse, "product_id": FRAME }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{count}");
+    let line = count["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|l| l["location_id"] == e.main.as_str())
+        .unwrap()["id"]
+        .clone();
+    let (s, r) = put(
+        &e.app,
+        ADMIN,
+        &format!("/inventory/counts/{}/lines", id(&count["count"])),
+        json!({ "entries": [{ "line_id": line, "counted_quantity": "7" }] }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    let (s, r) = post(
+        &e.app,
+        ADMIN,
+        &format!("/inventory/counts/{}/post", id(&count["count"])),
+        json!({}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    let entry = e
+        .entry_of("stock_count", &id(&count["count"]))
+        .await
+        .expect("the count's entry");
+    let lost = money(moved_value(&e, "stock_count", &id(&count["count"]), "adjustment").await);
+    assert!(lost > Decimal::ZERO);
+    assert_eq!(on(&entry, &e.account("5200").await), (lost, Decimal::ZERO));
+
+    // Transfers post nothing; a move made while the switch was off is not reversed in the ledger.
+    let before = e.entries().await;
+    let (s, _) = e.automatic_posting(false).await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, off) = post(
+        &e.app,
+        STORES,
+        "/inventory/issues",
+        json!({ "id": uid(), "product_id": FRAME, "location_id": e.main, "quantity": "1",
+                "reason": "scrap" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{off}");
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, r) = post(
+        &e.app,
+        ADMIN,
+        &format!("/inventory/moves/{}/reverse", id(&off)),
+        json!({ "id": uid(), "note": "back" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{r}");
+    assert_eq!(e.entries().await, before);
+
+    // The ledger's stock follows the stock valuation.
+    let in_ledger: Decimal = sqlx::query_scalar(
+        "SELECT COALESCE(SUM(l.debit - l.credit), 0) FROM accounting.journal_lines l
+           JOIN accounting.journal_entries j ON j.id = l.entry_id
+          WHERE j.company_id = $1::uuid AND j.status = 'posted' AND l.account_id = $2::uuid",
+    )
+    .bind(COMPANY)
+    .bind(&stock)
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    let valued: Decimal = sqlx::query_scalar(
+        "SELECT value FROM inventory.product_costs WHERE company_id = $1::uuid AND product_id = $2::uuid",
+    )
+    .bind(COMPANY)
+    .bind(FRAME)
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    // The move made while the switch was off came back at the same value, so up to the cents.
+    assert!(
+        (in_ledger - money(valued)).abs() < Decimal::new(5, 2),
+        "{in_ledger} vs {valued}"
+    );
+
+    let (s, integrity) = get(&e.app, ADMIN, "/accounting/integrity").await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(integrity["ok"], true, "{integrity}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_production_order_clears_work_in_progress_and_credits_its_labour(db: PgPool) {
+    let e = Env::new(db).await;
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    stock_in(&e, PROFILE, "20", "3.00").await;
+    stock_in(&e, BOLT, "100", "0.10").await;
+    let (s, po) = post(
+        &e.app,
+        ADMIN,
+        "/production-orders",
+        json!({ "product_id": FRAME, "quantity": "2" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{po}");
+    let po_id = id(&po);
+    // One hour at 30.00 an hour was worked on it.
+    let (s, wc) = post(
+        &e.app,
+        ADMIN,
+        "/production/work-centres",
+        json!({ "code": "CUT", "name": "Cutting" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{wc}");
+    sqlx::query(
+        "INSERT INTO production.order_operations
+             (id, company_id, production_order_id, position, name, work_centre_id, setup_minutes,
+              run_minutes_per_unit, planned_minutes, planned_start, planned_end, status,
+              actual_minutes, cost_rate)
+         VALUES (gen_random_uuid(), $1::uuid, $2::uuid, 1, 'Cut', $3::uuid, 0, 30, 60,
+                 CURRENT_DATE, CURRENT_DATE, 'done', 60, 30)",
+    )
+    .bind(COMPANY)
+    .bind(&po_id)
+    .bind(id(&wc))
+    .execute(&e.db)
+    .await
+    .unwrap();
+    let (s, done) = post(
+        &e.app,
+        ADMIN,
+        &format!("/production-orders/{po_id}/complete"),
+        json!({ "output": { "quantity": "2", "location_id": e.main } }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{done}");
+
+    let entry = e
+        .entry_of("production_order", &po_id)
+        .await
+        .expect("the order's entry");
+    assert_eq!(entry["reference"], po["number"]);
+    let consumed = moved_value(&e, "production_order", &po_id, "production_consumption").await
+        + moved_value(&e, "production_order", &po_id, "scrap").await;
+    let output: Decimal = sqlx::query_scalar(
+        "SELECT SUM(m.value) FROM inventory.stock_moves m
+           JOIN inventory.locations f ON f.id = m.from_location_id
+          WHERE m.reference_type = 'production_order' AND m.reference_id = $1::uuid
+            AND f.kind = 'production_output'",
+    )
+    .bind(&po_id)
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    let labour = Decimal::from(30);
+    // The output is the components plus the labour, up to the rounding of its unit cost.
+    assert!(
+        (output - consumed - labour).abs() < Decimal::new(1, 2),
+        "{output} {consumed}"
+    );
+    // Work in progress is cleared, the labour is credited, and stock nets to what was added.
+    assert_eq!(
+        on(&entry, &e.account("1250").await),
+        (Decimal::ZERO, Decimal::ZERO)
+    );
+    assert_eq!(
+        on(&entry, &e.account("5500").await),
+        (Decimal::ZERO, labour)
+    );
+    let (debit, credit) = on(&entry, &e.account("1200").await);
+    assert_eq!(debit - credit, money(output) - money(consumed));
+
+    let (s, integrity) = get(&e.app, ADMIN, "/accounting/integrity").await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(integrity["ok"], true, "{integrity}");
+}
