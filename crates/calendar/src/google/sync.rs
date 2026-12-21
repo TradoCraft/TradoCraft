@@ -586,38 +586,54 @@ impl Pass<'_> {
                     None => return Ok(false),
                 },
             };
-            let written = match (&instance, x.cancelled) {
-                // Not in the calendar: never an occurrence there.
-                (None, _) => Ok(()),
-                (Some(i), true) => self.client.delete(self.account, mailbox, i).await,
-                (Some(i), false) => {
-                    let (s, e) = x.starts_at.zip(x.ends_at).unwrap_or((
-                        x.recurrence_id,
-                        crate::recur::end_of_occurrence(&timing, x.recurrence_id),
-                    ));
-                    let change = mapping::occurrence(
-                        &OccurrenceChange {
-                            starts_at: s,
-                            ends_at: e,
-                            title: x.title.as_deref().unwrap_or(&row.title),
-                            description: x.description.as_deref().unwrap_or(&row.description),
-                            location: x.location.as_deref().unwrap_or(&row.location),
-                            online_url: x.online_url.as_deref().unwrap_or(&row.online_url),
-                        },
-                        tz,
-                        row.all_day,
-                    );
-                    self.client.patch(self.account, mailbox, i, &change).await
+            let change = (!x.cancelled).then(|| {
+                let (s, e) = x.starts_at.zip(x.ends_at).unwrap_or((
+                    x.recurrence_id,
+                    crate::recur::end_of_occurrence(&timing, x.recurrence_id),
+                ));
+                mapping::occurrence(
+                    &OccurrenceChange {
+                        starts_at: s,
+                        ends_at: e,
+                        title: x.title.as_deref().unwrap_or(&row.title),
+                        description: x.description.as_deref().unwrap_or(&row.description),
+                        location: x.location.as_deref().unwrap_or(&row.location),
+                        online_url: x.online_url.as_deref().unwrap_or(&row.online_url),
+                    },
+                    tz,
+                    row.all_day,
+                )
+            });
+            let send = |i: String| {
+                let change = &change;
+                async move {
+                    match change {
+                        None => self.client.delete(self.account, mailbox, &i).await,
+                        Some(c) => self.client.patch(self.account, mailbox, &i, c).await,
+                    }
                 }
+            };
+            // Not in the calendar: never an occurrence there.
+            let written = match instance.clone() {
+                None => Ok(()),
+                Some(i) => send(i).await,
             };
             match written {
                 Ok(()) => {}
-                // The occurrence remembered is gone: either with its series, or on its own.
-                Err(e) if is_gone(&e) && known.is_some() => match find().await? {
+                // The occurrence remembered is gone: either with its series, or on its own, or
+                // Google holds it under another id, which is then written instead.
+                Err(err) if is_gone(&err) && known.is_some() => match find().await? {
                     None => return Ok(false),
+                    Some(Some(other)) if Some(&other) != known.as_ref() => {
+                        match send(other.clone()).await {
+                            Ok(()) => instance = Some(other),
+                            Err(err) if is_gone(&err) => instance = None,
+                            Err(err) => return Err(err),
+                        }
+                    }
                     Some(_) => instance = None,
                 },
-                Err(e) => return Err(e),
+                Err(err) => return Err(err),
             }
             p.applied.insert(key, Applied { fp, id: instance });
         }

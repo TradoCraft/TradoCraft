@@ -244,15 +244,30 @@ async fn held(conn: &mut PgConnection, company_id: Uuid) -> AppResult<i64> {
 /// The connection is removed: the meetings handed to Google that are over (or cancelled there)
 /// leave the sync, so a later change of one goes out as iCalendar mail.
 async fn retire(conn: &mut PgConnection, company_id: Uuid) -> AppResult<()> {
+    // Locked first and checked again once a change being saved is in, as for Microsoft 365: a
+    // meeting moved into the future meanwhile stays in the sync.
+    let over: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT e.id FROM calendar.events e
+         JOIN calendar.google_events g ON g.event_id = e.id AND g.company_id = e.company_id
+         WHERE e.company_id = $1 AND g.submitted_at IS NOT NULL
+           AND (g.cancelled OR (e.status = 'confirmed' AND e.rrule IS NULL AND e.ends_at <= now()))
+         ORDER BY e.id
+         FOR UPDATE OF e",
+    )
+    .bind(company_id)
+    .fetch_all(&mut *conn)
+    .await?;
     let gone: Vec<Uuid> = sqlx::query_scalar(
         "DELETE FROM calendar.google_events g
          USING calendar.events e
-         WHERE g.company_id = $1 AND e.id = g.event_id AND e.company_id = g.company_id
+         WHERE g.company_id = $1 AND g.event_id = ANY($2)
+           AND e.id = g.event_id AND e.company_id = g.company_id
            AND g.submitted_at IS NOT NULL
            AND (g.cancelled OR (e.status = 'confirmed' AND e.rrule IS NULL AND e.ends_at <= now()))
          RETURNING g.event_id",
     )
     .bind(company_id)
+    .bind(&over)
     .fetch_all(&mut *conn)
     .await?;
     sqlx::query(
