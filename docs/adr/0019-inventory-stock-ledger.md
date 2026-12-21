@@ -261,8 +261,19 @@ the product (`lock_balance` and `lock_balances` take it first too), so moves can
   The accounting ledger (L2) posts each one.
 * **Supplier invoices.** When an approved invoice prices a received order line differently from the
   order, the difference (at the rate of the invoice date) revalues the stock for the share still on
-  hand; the share already issued is kept as the price difference of the adjustment. Disputing an
-  approved invoice books the opposite; a new approval books only the change.
+  hand; the share already issued is kept as the price difference of the adjustment. What is still
+  on hand is what is left of the line's goods receipts: every move out of stock since a receipt took
+  the same share of it as of the stock, and a reversal brings that share back. The received units
+  are billed once across invoices, and what is left of them is shared by the invoices in proportion
+  to the units they bill. A lower price never takes the stock value below zero; the rest is price
+  difference. Disputing an approved invoice takes out what its approval put in, as far as that is
+  still in stock; a new approval books only the change.
+* **Capacity.** Values hold 20 integer digits (eight decimals), the quantity on hand 16 and the
+  average 14; a move or revaluation that would exceed them is refused with a 422 (a single move holds
+  14 integer digits of quantity). An opening value that does not fit stops the start migration
+  with a numeric overflow, so nothing is truncated.
+* **Lock order.** A move locks the product's cost row first, then the serial number and unit, then
+  the balances; an invoice locks the cost rows of its products in id order.
 * **No back-dated recalculation.** A move posted late uses the average when it is posted.
 * **Start.** The migration values the stock on hand at the standard cost (zero without one) with an
   `opening` adjustment per product.

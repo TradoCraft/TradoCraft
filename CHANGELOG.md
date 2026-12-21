@@ -36,8 +36,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Inventory: production output is booked at the average cost of the components consumed and
   scrapped plus the operation minutes at the work centres' rates.
 - Inventory: an approved supplier invoice whose price differs from the purchase order revalues the
-  stock still on hand; the share already issued is kept as a price difference. Disputing the
-  invoice reverses it.
+  stock still on hand (what is left of the order line's receipts, shared by the invoices that bill
+  them); the share already issued is kept as a price difference. Disputing the invoice reverses it.
 - Inventory: exchange rates per currency and date (`/exchange-rates`, and the import entity
   `exchange_rates`). A receipt at a cost in another currency is converted at the rate of its date
   and refused (422) when there is none.
