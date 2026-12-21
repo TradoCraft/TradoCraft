@@ -14686,7 +14686,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accBackfillHint =>
-      'Contabiliza lo registrado mientras la contabilización automática estaba desactivada, cada documento en su propia fecha, como si hubiera estado activada. Primero ve lo que se contabilizaría.';
+      'Contabiliza lo registrado mientras la contabilización automática estaba desactivada, cada documento en su propia fecha, con las cuentas asignadas ahora: revíselas primero. Primero ve lo que se contabilizaría.';
 
   @override
   String accBackfillPreview(int count) {

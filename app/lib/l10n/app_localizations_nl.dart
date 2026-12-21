@@ -14679,7 +14679,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get accBackfillHint =>
-      'Boekt wat werd vastgelegd terwijl automatisch boeken uit stond, elk document op zijn eigen datum, alsof het aan stond. U ziet eerst wat er geboekt zou worden.';
+      'Boekt wat werd vastgelegd terwijl automatisch boeken uit stond, elk document op zijn eigen datum, met de rekeningen die nu gekoppeld zijn: controleer die eerst. U ziet eerst wat er geboekt zou worden.';
 
   @override
   String accBackfillPreview(int count) {

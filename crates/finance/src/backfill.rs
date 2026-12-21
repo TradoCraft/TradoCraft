@@ -366,10 +366,12 @@ pub async fn run(
     .fetch_all(&mut *conn)
     .await?;
     for d in invoices {
-        seen(&d.kind);
-        crate::invoices::post_unposted_approval(&mut *conn, user, d.id)
+        if crate::invoices::post_unposted_approval(&mut *conn, user, d.id)
             .await
-            .map_err(|e| in_document(e, &format!("supplier invoice {}", d.label)))?;
+            .map_err(|e| in_document(e, &format!("supplier invoice {}", d.label)))?
+        {
+            seen(&d.kind);
+        }
     }
 
     // Revaluations of invoice lines replaced or deleted since, which no invoice entry takes.

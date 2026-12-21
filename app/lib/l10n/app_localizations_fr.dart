@@ -14708,7 +14708,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get accBackfillHint =>
-      'Comptabilise ce qui a été enregistré pendant que la comptabilisation automatique était désactivée, chaque document à sa propre date, comme si elle avait été activée. Vous voyez d\'abord ce qui serait comptabilisé.';
+      'Comptabilise ce qui a été enregistré pendant que la comptabilisation automatique était désactivée, chaque document à sa propre date, avec les comptes associés maintenant : vérifiez-les d\'abord. Vous voyez d\'abord ce qui serait comptabilisé.';
 
   @override
   String accBackfillPreview(int count) {

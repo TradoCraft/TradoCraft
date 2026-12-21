@@ -1339,8 +1339,23 @@ pub(crate) async fn post_unposted_approval(
     conn: &mut PgConnection,
     user: &CurrentUser,
     id: Uuid,
-) -> AppResult<()> {
+) -> AppResult<bool> {
     let inv = lock(conn, user.company_id, id).await?;
+    // Read again under the lock: a dispute, or a dispute and a new approval, may have committed
+    // since the backfill chose the invoice.
+    let outstanding: i64 = sqlx::query_scalar(
+        "SELECT count(*) FILTER (WHERE purpose LIKE 'approval %')
+              - count(*) FILTER (WHERE purpose LIKE 'withdrawal %')
+           FROM accounting.journal_entries
+          WHERE company_id = $1 AND source_type = 'supplier_invoice' AND source_id = $2",
+    )
+    .bind(user.company_id)
+    .bind(id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if !matches!(inv.status.as_str(), "approved" | "paid") || outstanding != 0 {
+        return Ok(false);
+    }
     let lines = load_lines(conn, id).await?;
     let line_ids: Vec<Uuid> = lines.iter().map(|l| l.id).collect();
     let revalued_after: i64 = sqlx::query_scalar(
@@ -1356,5 +1371,6 @@ pub(crate) async fn post_unposted_approval(
     .bind(id)
     .fetch_one(&mut *conn)
     .await?;
-    crate::ledger::post_supplier_invoice_approval(conn, user, &inv, &lines, revalued_after).await
+    crate::ledger::post_supplier_invoice_approval(conn, user, &inv, &lines, revalued_after).await?;
+    Ok(true)
 }

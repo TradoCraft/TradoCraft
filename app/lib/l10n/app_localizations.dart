@@ -25689,7 +25689,7 @@ abstract class AppLocalizations {
   /// No description provided for @accBackfillHint.
   ///
   /// In en, this message translates to:
-  /// **'Posts what was booked while automatic posting was off, each document on its own date, as if it had been on. You see what would be posted before anything is.'**
+  /// **'Posts what was booked while automatic posting was off, each document on its own date, with the accounts mapped now: check them first. You see what would be posted before anything is.'**
   String get accBackfillHint;
 
   /// No description provided for @accBackfillPreview.

@@ -14717,7 +14717,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get accBackfillHint =>
-      'Bucht, was erfasst wurde, während die automatische Buchung aus war, jeden Beleg an seinem eigenen Datum, als wäre sie an gewesen. Sie sehen zuerst, was gebucht würde.';
+      'Bucht, was erfasst wurde, während die automatische Buchung aus war, jeden Beleg an seinem eigenen Datum, mit den Konten, die jetzt zugeordnet sind: prüfen Sie diese zuerst. Sie sehen zuerst, was gebucht würde.';
 
   @override
   String accBackfillPreview(int count) {
