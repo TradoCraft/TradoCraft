@@ -1,0 +1,159 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/api.dart';
+import '../../framework/data/repository.dart';
+
+/// Accounts of the chart over the generated accounting client. The API returns the whole chart,
+/// so search and paging happen here; accounts are deactivated, never deleted.
+class AccountRepository
+    implements
+        Repository<Account, String>,
+        CreateSink<Account, AccountInput>,
+        UpdateSink<Account, String, AccountInput> {
+  const AccountRepository(this._client);
+  final AccountingClient _client;
+
+  /// The whole chart, by code. Filters: `kind` (one or more kinds), `active`.
+  Future<List<Account>> all({String? q, bool? active}) =>
+      _client.listAccounts(q: q, active: active);
+
+  @override
+  Future<Page<Account>> list(ListQuery query) async {
+    final kinds = query.csv('kind')?.split(',').toSet();
+    final all = await _client.listAccounts(
+      q: query.q,
+      active: query.flag('active'),
+    );
+    final matching = [
+      for (final a in all)
+        if (kinds == null || kinds.contains(a.kind)) a,
+    ];
+    final end = (query.offset + query.limit).clamp(0, matching.length);
+    final start = query.offset.clamp(0, end);
+    return Page(matching.sublist(start, end), total: matching.length);
+  }
+
+  @override
+  Future<Account> get(String id) => _client.getAccount(id: id);
+
+  @override
+  Future<Account> create(AccountInput input) =>
+      _client.createAccount(body: input);
+
+  @override
+  Future<Account> update(String id, AccountInput input) =>
+      _client.updateAccount(id: id, body: input);
+
+  /// The posted lines of the account with the running balance.
+  Future<AccountLedger> ledger(String id, {DateTime? from, DateTime? to}) =>
+      _client.accountLedger(id: id, from: from, to: to);
+}
+
+/// Journals over the generated accounting client (the API returns all of them).
+class JournalRepository
+    implements
+        Repository<Journal, String>,
+        CreateSink<Journal, JournalInput>,
+        UpdateSink<Journal, String, JournalInput> {
+  const JournalRepository(this._client);
+  final AccountingClient _client;
+
+  /// Every journal, active or not.
+  Future<List<Journal>> all() => _client.listJournals();
+
+  @override
+  Future<Page<Journal>> list(ListQuery query) async {
+    final q = query.q?.toLowerCase();
+    final active = query.flag('active');
+    final matching = [
+      for (final j in await _client.listJournals())
+        if ((q == null ||
+                j.code.toLowerCase().contains(q) ||
+                j.name.toLowerCase().contains(q)) &&
+            (active == null || j.active == active))
+          j,
+    ];
+    final end = (query.offset + query.limit).clamp(0, matching.length);
+    final start = query.offset.clamp(0, end);
+    return Page(matching.sublist(start, end), total: matching.length);
+  }
+
+  @override
+  Future<Journal> get(String id) async {
+    final all = await _client.listJournals();
+    return all.firstWhere((j) => j.id == id);
+  }
+
+  @override
+  Future<Journal> create(JournalInput input) =>
+      _client.createJournal(body: input);
+
+  @override
+  Future<Journal> update(String id, JournalInput input) =>
+      _client.updateJournal(id: id, body: input);
+}
+
+/// Journal entries over the generated accounting client. Filters: `status`, `journal_id`.
+class JournalEntryRepository
+    implements
+        ListSource<JournalEntrySummary>,
+        GetSource<JournalEntry, String>,
+        CreateSink<JournalEntry, JournalEntryInput>,
+        UpdateSink<JournalEntry, String, JournalEntryInput>,
+        DeleteSink<String> {
+  const JournalEntryRepository(this._client);
+  final AccountingClient _client;
+
+  @override
+  Future<Page<JournalEntrySummary>> list(ListQuery query) async {
+    final page = await _client.listEntries(
+      q: query.q,
+      status: query.csv('status'),
+      journalId: query.csv('journal_id'),
+      accountId: query.csv('account_id'),
+      offset: query.offset,
+      limit: query.limit,
+    );
+    return Page(page.items, total: page.total);
+  }
+
+  @override
+  Future<JournalEntry> get(String id) => _client.getEntry(id: id);
+
+  @override
+  Future<JournalEntry> create(JournalEntryInput input) =>
+      _client.createEntry(body: input);
+
+  @override
+  Future<JournalEntry> update(String id, JournalEntryInput input) =>
+      _client.updateEntry(id: id, body: input);
+
+  @override
+  Future<void> delete(String id, {int? version}) =>
+      _client.deleteEntry(id: id, version: version);
+
+  /// Posts a draft: it is numbered and can no longer change.
+  Future<JournalEntry> post(String id, int version) => _client.postEntry(
+    id: id,
+    body: PostInput(version: version),
+  );
+
+  /// Reverses a posted entry with a new posted entry; returns the reversal.
+  Future<JournalEntry> reverse(String id, {DateTime? date, String? memo}) =>
+      _client.reverseEntry(
+        id: id,
+        body: ReverseEntryInput(date: date, memo: memo),
+      );
+}
+
+final accountRepositoryProvider = Provider<AccountRepository>(
+  (ref) => AccountRepository(ref.watch(apiProvider).accounting),
+);
+
+final journalRepositoryProvider = Provider<JournalRepository>(
+  (ref) => JournalRepository(ref.watch(apiProvider).accounting),
+);
+
+final journalEntryRepositoryProvider = Provider<JournalEntryRepository>(
+  (ref) => JournalEntryRepository(ref.watch(apiProvider).accounting),
+);

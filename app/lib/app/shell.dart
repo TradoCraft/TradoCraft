@@ -189,6 +189,7 @@ final _allDestinations = [
     alsoFor: ['billing.read', 'rebates.admin'],
     alsoPaths: ['/supplier-invoices'],
   ),
+  _Dest('/accounting', (l) => l.accTitle, AppIcons.menuBook, 'accounting.read'),
   _Dest('/reports', (l) => l.crTitle, AppIcons.tableChart, 'reports.read'),
   _Dest('/todo', (l) => l.todoTitle, AppIcons.checklist, 'todo.use'),
   _Dest('/calendar', (l) => l.calTitle, AppIcons.event, 'calendar.read'),

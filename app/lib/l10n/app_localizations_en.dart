@@ -14371,4 +14371,200 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calMicrosoftWaiting => 'Not synced yet.';
+
+  @override
+  String get accTitle => 'Accounting';
+
+  @override
+  String get accEntries => 'Entries';
+
+  @override
+  String get accEntry => 'Journal entry';
+
+  @override
+  String get accChart => 'Chart of accounts';
+
+  @override
+  String get accJournals => 'Journals';
+
+  @override
+  String get accJournal => 'Journal';
+
+  @override
+  String get accKind => 'Kind';
+
+  @override
+  String get accKindAsset => 'Asset';
+
+  @override
+  String get accKindLiability => 'Liability';
+
+  @override
+  String get accKindEquity => 'Equity';
+
+  @override
+  String get accKindIncome => 'Income';
+
+  @override
+  String get accKindExpense => 'Expense';
+
+  @override
+  String get accKindFixedWhenUsed =>
+      'The kind cannot change once the account has entries.';
+
+  @override
+  String get accSubkind => 'Subkind';
+
+  @override
+  String get accSubkindHint =>
+      'For example receivable, payable, bank, cash, stock or vat';
+
+  @override
+  String get accReconcilable => 'Reconcilable';
+
+  @override
+  String get accNewAccount => 'New account';
+
+  @override
+  String get accLedger => 'Ledger';
+
+  @override
+  String get accNewJournal => 'New journal';
+
+  @override
+  String get accJournalGeneral => 'General';
+
+  @override
+  String get accJournalSales => 'Sales';
+
+  @override
+  String get accJournalPurchase => 'Purchases';
+
+  @override
+  String get accJournalBank => 'Bank';
+
+  @override
+  String get accJournalCash => 'Cash';
+
+  @override
+  String get accJournalStock => 'Stock';
+
+  @override
+  String get accJournalOpening => 'Opening';
+
+  @override
+  String get accJournalClosing => 'Closing';
+
+  @override
+  String get accDraft => 'Draft';
+
+  @override
+  String get accPosted => 'Posted';
+
+  @override
+  String get accNumber => 'Number';
+
+  @override
+  String get accReference => 'Reference';
+
+  @override
+  String get accMemo => 'Memo';
+
+  @override
+  String get accDebit => 'Debit';
+
+  @override
+  String get accCredit => 'Credit';
+
+  @override
+  String get accBalance => 'Balance';
+
+  @override
+  String get accAccount => 'Account';
+
+  @override
+  String get accAccountHint => 'Code or name';
+
+  @override
+  String get accLabel => 'Label';
+
+  @override
+  String get accNewEntry => 'New entry';
+
+  @override
+  String get accAddLine => 'Add line';
+
+  @override
+  String get accRemoveLine => 'Remove line';
+
+  @override
+  String get accSaveDraft => 'Save draft';
+
+  @override
+  String get accPost => 'Post';
+
+  @override
+  String get accEntryPosted => 'The entry is posted.';
+
+  @override
+  String get accReverse => 'Reverse';
+
+  @override
+  String get accReversalOf => 'Reversal of';
+
+  @override
+  String get accReversedBy => 'Reversed by';
+
+  @override
+  String get accSourceDocument => 'Source document';
+
+  @override
+  String get accDeleteDraft => 'Delete draft';
+
+  @override
+  String get accDeleteDraftConfirm =>
+      'Delete this draft entry? This cannot be undone.';
+
+  @override
+  String get accEntryChangedElsewhere =>
+      'This entry was changed by someone else. Reload it to see the latest version.';
+
+  @override
+  String get accJournalRequired => 'Choose a journal.';
+
+  @override
+  String get accDateInvalid => 'Enter a date as dd/mm/yyyy.';
+
+  @override
+  String get accAccountRequired =>
+      'Every line with an amount needs an account.';
+
+  @override
+  String get accAmountInvalid =>
+      'An amount is not a number; correct it or clear it.';
+
+  @override
+  String get accBalanced => 'Balanced';
+
+  @override
+  String get accEntryShortcuts =>
+      'Ctrl+S saves the draft, Ctrl+Enter posts it, Ctrl+L adds a line; Enter on the last credit also adds one.';
+
+  @override
+  String get accOpening => 'Opening balance';
+
+  @override
+  String get accClosing => 'Closing balance';
+
+  @override
+  String get accLedgerEmpty => 'No posted lines.';
+
+  @override
+  String get accLedgerTruncated =>
+      'Only the first lines are shown; narrow the period to see the rest.';
+
+  @override
+  String accOutOfBalance(String amount) {
+    return 'Out of balance by $amount';
+  }
 }

@@ -1,8 +1,8 @@
 # 0127 — General ledger core
 
 **Status:** Accepted (implemented: phase L1 of the
-[accounting and warehouse plan](../superpowers/plans/2026-12-20-accounting-and-warehouse.md), backend;
-the screens follow). Builds on [ADR 0123](0123-accounting-ledger.md), which fixed the decisions this
+[accounting and warehouse plan](../superpowers/plans/2026-12-20-accounting-and-warehouse.md), backend
+and the Flutter screens). Builds on [ADR 0123](0123-accounting-ledger.md), which fixed the decisions this
 phase turns into tables and rules.
 
 **Context.** ADR 0123 decided that TradoCraft keeps a double-entry general ledger in a new
@@ -99,5 +99,9 @@ analytic dimensions and the balances. Nothing posts automatically yet (that is L
   of earlier years on the income and expense accounts.
 * Partners are ids only; the ledger does not know whether a customer exists. Reconciliation (L3)
   matches lines per partner on the reconcilable accounts.
-* The Rust API client and the web pages do not cover the ledger yet; the Flutter screens (chart of
-  accounts, journals, the entry editor, the account ledger) follow in their own change.
+* The Flutter app has an Accounting section: the entries, the chart of accounts, the journals, a
+  keyboard-first entry editor that shows the balance as it is typed (Ctrl+S saves, Ctrl+Enter
+  posts, Ctrl+L adds a line that takes the open difference) and the account ledger with the running
+  balance, which opens each entry and its source document. Fiscal years, periods, analytic
+  dimensions and the settings are still API only. The Rust API client and the web pages do not
+  cover the ledger yet.

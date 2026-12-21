@@ -14456,4 +14456,200 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get calMicrosoftWaiting => 'Aún no sincronizado.';
+
+  @override
+  String get accTitle => 'Contabilidad';
+
+  @override
+  String get accEntries => 'Asientos';
+
+  @override
+  String get accEntry => 'Asiento contable';
+
+  @override
+  String get accChart => 'Plan de cuentas';
+
+  @override
+  String get accJournals => 'Diarios';
+
+  @override
+  String get accJournal => 'Diario';
+
+  @override
+  String get accKind => 'Tipo';
+
+  @override
+  String get accKindAsset => 'Activo';
+
+  @override
+  String get accKindLiability => 'Pasivo';
+
+  @override
+  String get accKindEquity => 'Patrimonio neto';
+
+  @override
+  String get accKindIncome => 'Ingreso';
+
+  @override
+  String get accKindExpense => 'Gasto';
+
+  @override
+  String get accKindFixedWhenUsed =>
+      'El tipo no puede cambiar una vez que la cuenta tiene asientos.';
+
+  @override
+  String get accSubkind => 'Subtipo';
+
+  @override
+  String get accSubkindHint =>
+      'Por ejemplo receivable, payable, bank, cash, stock o vat';
+
+  @override
+  String get accReconcilable => 'Conciliable';
+
+  @override
+  String get accNewAccount => 'Nueva cuenta';
+
+  @override
+  String get accLedger => 'Mayor';
+
+  @override
+  String get accNewJournal => 'Nuevo diario';
+
+  @override
+  String get accJournalGeneral => 'General';
+
+  @override
+  String get accJournalSales => 'Ventas';
+
+  @override
+  String get accJournalPurchase => 'Compras';
+
+  @override
+  String get accJournalBank => 'Banco';
+
+  @override
+  String get accJournalCash => 'Caja';
+
+  @override
+  String get accJournalStock => 'Existencias';
+
+  @override
+  String get accJournalOpening => 'Apertura';
+
+  @override
+  String get accJournalClosing => 'Cierre';
+
+  @override
+  String get accDraft => 'Borrador';
+
+  @override
+  String get accPosted => 'Contabilizado';
+
+  @override
+  String get accNumber => 'Número';
+
+  @override
+  String get accReference => 'Referencia';
+
+  @override
+  String get accMemo => 'Concepto';
+
+  @override
+  String get accDebit => 'Debe';
+
+  @override
+  String get accCredit => 'Haber';
+
+  @override
+  String get accBalance => 'Saldo';
+
+  @override
+  String get accAccount => 'Cuenta';
+
+  @override
+  String get accAccountHint => 'Código o nombre';
+
+  @override
+  String get accLabel => 'Descripción';
+
+  @override
+  String get accNewEntry => 'Nuevo asiento';
+
+  @override
+  String get accAddLine => 'Añadir línea';
+
+  @override
+  String get accRemoveLine => 'Quitar línea';
+
+  @override
+  String get accSaveDraft => 'Guardar borrador';
+
+  @override
+  String get accPost => 'Contabilizar';
+
+  @override
+  String get accEntryPosted => 'El asiento está contabilizado.';
+
+  @override
+  String get accReverse => 'Anular';
+
+  @override
+  String get accReversalOf => 'Anulación de';
+
+  @override
+  String get accReversedBy => 'Anulado por';
+
+  @override
+  String get accSourceDocument => 'Documento de origen';
+
+  @override
+  String get accDeleteDraft => 'Eliminar borrador';
+
+  @override
+  String get accDeleteDraftConfirm =>
+      '¿Eliminar este borrador de asiento? No se puede deshacer.';
+
+  @override
+  String get accEntryChangedElsewhere =>
+      'Otra persona ha cambiado este asiento. Vuelva a cargarlo para ver la última versión.';
+
+  @override
+  String get accJournalRequired => 'Elija un diario.';
+
+  @override
+  String get accDateInvalid => 'Introduzca una fecha como dd/mm/aaaa.';
+
+  @override
+  String get accAccountRequired =>
+      'Cada línea con un importe necesita una cuenta.';
+
+  @override
+  String get accAmountInvalid =>
+      'Un importe no es un número; corríjalo o bórrelo.';
+
+  @override
+  String get accBalanced => 'Cuadrado';
+
+  @override
+  String get accEntryShortcuts =>
+      'Ctrl+S guarda el borrador, Ctrl+Intro lo contabiliza, Ctrl+L añade una línea; Intro en el último haber también.';
+
+  @override
+  String get accOpening => 'Saldo inicial';
+
+  @override
+  String get accClosing => 'Saldo final';
+
+  @override
+  String get accLedgerEmpty => 'No hay líneas contabilizadas.';
+
+  @override
+  String get accLedgerTruncated =>
+      'Solo se muestran las primeras líneas; acote el período para ver el resto.';
+
+  @override
+  String accOutOfBalance(String amount) {
+    return 'Descuadre de $amount';
+  }
 }
