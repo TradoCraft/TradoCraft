@@ -7,10 +7,5 @@ description = "RSA and EC keys generated for the tests' mock identity provider (
 paths = ['''^apps/api/tests/common/keys/test_(rsa_[0-9]+|ec_p256)\.pem$''']
 
 [[allowlists]]
-description = "RSA key generated for the Google calendar sync tests (apps/api/tests/calendar_google.rs, on the calendar sync branch). It signs service-account tokens for the test run's stand-in Google endpoints only and protects nothing."
-condition = "AND"
-paths = ['''^apps/api/tests/calendar_google\.rs$''']
-regexTarget = "match"
-regexes = ['''-----BEGIN PRIVATE KEY-----''']
 description = "An RSA key made for the Google calendar sync's tests (apps/api/tests/calendar_google.rs) in one commit, before those tests moved to the identity provider's test keys above. It signs nothing outside the test run and protects nothing."
 commits = ["d64d7a0e5801fc02408ebb96959f1a8bfc4d74b8"]
