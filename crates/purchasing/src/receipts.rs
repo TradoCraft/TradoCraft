@@ -359,6 +359,14 @@ pub async fn receive(
                 )));
             }
 
+            // The product cost row is locked before any serial number (see
+            // `costing::lock_product_cost`).
+            tradocraft_inventory::costing::lock_product_cost(
+                &mut *conn,
+                user.company_id,
+                po_line.product_id,
+            )
+            .await?;
             for serial_num in serials_list {
                 let note = format!("Received on GR {}", gr_number);
                 let unit_id = serials::register_unit(

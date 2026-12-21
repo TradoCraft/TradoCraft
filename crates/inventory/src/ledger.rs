@@ -370,6 +370,12 @@ pub async fn post_move(conn: &mut PgConnection, m: &NewMove) -> AppResult<Posted
             "quantity has at most {QUANTITY_SCALE} decimals"
         )));
     }
+    // The ledger column holds 14 integer digits.
+    if m.quantity >= Decimal::from(100_000_000_000_000_i64) {
+        return Err(AppError::Validation(
+            "quantity is too large: at most 14 integer digits".into(),
+        ));
+    }
     if m.from_location_id == m.to_location_id {
         return Err(AppError::Validation(
             "from and to location must differ".into(),

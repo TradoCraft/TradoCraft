@@ -1215,3 +1215,39 @@ async fn a_dispute_after_a_reversed_issue_takes_the_restored_price_out(db: PgPoo
         [(q("10"), q("0")), (q("-10"), q("0"))]
     );
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_dispute_after_a_reversal_of_an_earlier_issue_takes_the_restored_price_out(db: PgPool) {
+    let e = env(db).await;
+    let s = e.supplier("S1").await;
+    let po = e.po(&s).await;
+    e.receive(&po, "10", "0").await;
+    let first = e.issue_frames("4").await;
+    let inv = e.invoice(&po, "INV-E", &[(0, "10", "13.50")]).await;
+    e.approve_with_override(&inv).await;
+    assert_eq!(cost_of(&e.db, FRAME).await.1, q("81"));
+    // The rest leaves, then the issue from before the invoice comes back at the last average.
+    e.issue_frames("6").await;
+    let (status, r) = post(
+        &e.app,
+        ADMIN,
+        &format!("/inventory/moves/{}/reverse", first["id"].as_str().unwrap()),
+        json!({ "id": Uuid::now_v7() }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{r}");
+    assert_eq!(cost_of(&e.db, FRAME).await.1, q("54"));
+    let (status, d) = e
+        .act(
+            FIN,
+            &inv["id"],
+            "dispute",
+            json!({ "reason": "price not agreed" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{d}");
+    assert_eq!(
+        cost_of(&e.db, FRAME).await,
+        (q("4"), q("50"), Some(q("12.5")))
+    );
+}

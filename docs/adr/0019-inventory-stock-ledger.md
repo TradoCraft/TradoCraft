@@ -269,8 +269,9 @@ the product (`lock_balance` and `lock_balances` take it first too), so moves can
   difference. Disputing an approved invoice takes out what its approval put in, as far as that is
   still in stock; a new approval books only the change.
 * **Capacity.** Values hold 20 integer digits (eight decimals), the quantity on hand 16 and the
-  average 14; a move or revaluation that would exceed them is refused with a 422, and the start
-  migration stops and names the products whose opening value would not fit.
+  average 14; a move or revaluation that would exceed them is refused with a 422 (a single move holds
+  14 integer digits of quantity). An opening value that does not fit stops the start migration
+  with a numeric overflow, so nothing is truncated.
 * **Lock order.** A move locks the product's cost row first, then the serial number and unit, then
   the balances; an invoice locks the cost rows of its products in id order.
 * **No back-dated recalculation.** A move posted late uses the average when it is posted.

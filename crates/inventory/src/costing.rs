@@ -386,7 +386,7 @@ pub async fn revalue_for_invoice(
             .await?
         }
     };
-    let left = still_in_stock(state.quantity, &arrivals, &moves);
+    let left = still_in_stock_exact(state.quantity, &arrivals, &moves);
     let on_hand = if received > Decimal::ZERO {
         left * invoiced.max(Decimal::ZERO) / received
     } else {
@@ -429,9 +429,19 @@ pub async fn revalue_for_invoice(
 /// and the stock changes since the first of them. Under average cost a move out of stock takes
 /// the same share of every part of the stock as of the quantity, and nothing is left once the
 /// stock reaches zero; a move into stock takes none. A reversal keeps the average, so it scales
-/// every part with the quantity; into an empty stock it brings back the share its original move
-/// took. `amount` can be a value or a quantity.
+/// every part with the quantity; into an empty stock it brings back units at the average the
+/// stock had before it emptied, so each part comes back with the share it had of that stock.
+/// `amount` can be a value or a quantity; the result is rounded as a value.
 pub(crate) fn still_in_stock(
+    now: Decimal,
+    additions: &[(i64, Decimal)],
+    moves: &[StockChange],
+) -> Decimal {
+    round_value(still_in_stock_exact(now, additions, moves))
+}
+
+/// [`still_in_stock`] without the final rounding, for a quantity that is multiplied further.
+fn still_in_stock_exact(
     now: Decimal,
     additions: &[(i64, Decimal)],
     moves: &[StockChange],
@@ -441,33 +451,37 @@ pub(crate) fn still_in_stock(
         let later: Vec<&StockChange> = moves.iter().filter(|m| m.seq > *seq).collect();
         let mut quantity = now - later.iter().map(|m| m.delta).sum::<Decimal>();
         let mut share = Decimal::ONE;
-        // The share each move out of stock took, for its reversal.
-        let mut taken: std::collections::HashMap<Uuid, Decimal> = Default::default();
+        // The share and quantity just before the stock last ran out: the restored units carry
+        // that stock's average.
+        let mut emptied: Option<(Decimal, Decimal)> = None;
         for m in later {
             let delta = m.delta;
-            let reversal = m.reversed_of.is_some();
             if delta < Decimal::ZERO {
-                let before = share;
-                share = if quantity <= Decimal::ZERO || quantity + delta <= Decimal::ZERO {
-                    Decimal::ZERO
+                if quantity <= Decimal::ZERO || quantity + delta <= Decimal::ZERO {
+                    if quantity > Decimal::ZERO {
+                        emptied = Some((share, quantity));
+                    }
+                    share = Decimal::ZERO;
                 } else {
-                    (share * (quantity + delta) / quantity).round_dp(12)
-                };
-                taken.insert(m.id, before - share);
-            } else if delta > Decimal::ZERO && reversal {
+                    share = (share * (quantity + delta) / quantity).round_dp(12);
+                }
+            } else if delta > Decimal::ZERO && m.reversed_of.is_some() {
                 share = if quantity > Decimal::ZERO {
                     (share * (quantity + delta) / quantity).round_dp(12)
+                } else if let Some((before, held)) = emptied {
+                    (before * delta / held).round_dp(12)
                 } else {
-                    m.reversed_of
-                        .and_then(|o| taken.get(&o).copied())
-                        .unwrap_or(share)
+                    share
                 };
+            } else if delta > Decimal::ZERO && quantity <= Decimal::ZERO {
+                // A new arrival into an empty stock sets a new average.
+                emptied = None;
             }
             quantity += delta;
         }
         total += amount * share;
     }
-    round_value(total)
+    total
 }
 
 /// Splits the change of an invoice line's booking into the part that changes the stock value and

@@ -90,29 +90,6 @@ CREATE TRIGGER cost_adjustments_no_truncate BEFORE TRUNCATE ON inventory.cost_ad
 -- Start: the stock on hand enters at the standard cost of the product (what moves were booked at
 -- until now), zero without one. Negative stock has no value.
 -- ---------------------------------------------------------------------------------------------
--- Values are held with 20 integer digits (the most the application can compute with at eight
--- decimals). A stock larger than that is not truncated: the upgrade stops and names the products,
--- whose standard cost or quantity must be corrected first.
-DO $$
-DECLARE
-    too_large text;
-BEGIN
-    SELECT string_agg(p.id::text, ', ' ORDER BY p.id) INTO too_large
-    FROM (
-        SELECT sb.company_id, sb.product_id, sum(sb.quantity) AS quantity
-        FROM inventory.stock_balances sb
-        JOIN inventory.locations l ON l.id = sb.location_id AND l.kind = 'internal'
-        GROUP BY sb.company_id, sb.product_id
-    ) b
-    JOIN products.products p ON p.id = b.product_id
-    WHERE abs(b.quantity) >= 1e16
-       OR (b.quantity > 0 AND b.quantity * COALESCE(p.standard_cost, 0) >= 1e20);
-    IF too_large IS NOT NULL THEN
-        RAISE EXCEPTION 'average costing cannot value the stock of these products: %', too_large
-            USING HINT = 'Correct their standard cost or quantity on hand (at most 20 integer digits of value, 16 of quantity), then run the upgrade again.';
-    END IF;
-END $$;
-
 INSERT INTO inventory.product_costs (company_id, product_id, quantity, value, average_cost)
 SELECT b.company_id, b.product_id, b.quantity,
        CASE WHEN b.quantity > 0 THEN b.quantity * COALESCE(p.standard_cost, 0) ELSE 0 END,
