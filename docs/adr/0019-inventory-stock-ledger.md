@@ -265,8 +265,11 @@ the product (`lock_balance` and `lock_balances` take it first too), so moves can
   on hand is what is left of the line's goods receipts: every move out of stock since a receipt took
   the same share of it as of the stock, and a reversal brings that share back. The received units
   are billed once across invoices, and what is left of them is shared by the invoices in proportion
-  to the units they bill. A lower price never takes the stock value below zero; the rest is price
-  difference. Disputing an approved invoice takes out what its approval put in, as far as that is
+  to the units they bill. An approval cannot bill more than has been received (ADR 0046), so every
+  approved invoice revalues all of its units. The share still in stock is measured when the invoice
+  is approved and is not recomputed by later receipts, so approvals interleaved with receipts and
+  issues can split the difference differently. A lower price never takes the stock value below
+  zero; the rest is price difference. Disputing an approved invoice takes out what its approval put in, as far as that is
   still in stock; a new approval books only the change.
 * **Capacity.** Values hold 20 integer digits (eight decimals), the quantity on hand 16 and the
   average 14; a move or revaluation that would exceed them is refused with a 422 (a single move holds
