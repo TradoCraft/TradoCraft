@@ -14,6 +14,7 @@ pub mod custom_fields;
 pub mod editor_drafts;
 pub mod environment;
 pub mod error;
+pub mod exchange_rates;
 pub mod files;
 pub mod filter;
 pub mod group;

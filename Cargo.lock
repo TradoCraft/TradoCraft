@@ -4568,6 +4568,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "tradocraft-accounting"
+version = "0.8.0"
+dependencies = [
+ "axum",
+ "chrono",
+ "rust_decimal",
+ "rust_decimal_macros",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tradocraft-core",
+ "utoipa",
+ "utoipa-axum",
+ "uuid",
+]
+
+[[package]]
 name = "tradocraft-api"
 version = "0.8.0"
 dependencies = [
@@ -4589,6 +4606,7 @@ dependencies = [
  "tower-http 0.7.1",
  "tracing",
  "tracing-subscriber",
+ "tradocraft-accounting",
  "tradocraft-calendar",
  "tradocraft-chatter",
  "tradocraft-configurator",

@@ -1,0 +1,288 @@
+// coverage:ignore-file
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// ignore_for_file: type=lint, unused_import, invalid_annotation_target, unnecessary_import
+
+import 'package:dio/dio.dart';
+import 'package:retrofit/retrofit.dart';
+
+import '../models/account.dart';
+import '../models/account_input.dart';
+import '../models/account_ledger.dart';
+import '../models/accounting_settings.dart';
+import '../models/analytic_account.dart';
+import '../models/analytic_account_input.dart';
+import '../models/analytic_balance.dart';
+import '../models/analytic_dimension.dart';
+import '../models/analytic_dimension_input.dart';
+import '../models/analytic_requirement.dart';
+import '../models/analytic_requirement_input.dart';
+import '../models/entry_list.dart';
+import '../models/fiscal_period.dart';
+import '../models/fiscal_year.dart';
+import '../models/fiscal_year_input.dart';
+import '../models/journal.dart';
+import '../models/journal_entry.dart';
+import '../models/journal_entry_input.dart';
+import '../models/journal_input.dart';
+import '../models/ledger_integrity.dart';
+import '../models/ledger_rebuilt.dart';
+import '../models/post_input.dart';
+import '../models/reverse_entry_input.dart';
+import '../models/setup_result.dart';
+import '../models/trial_balance.dart';
+
+part 'accounting_client.g.dart';
+
+@RestApi()
+abstract class AccountingClient {
+  factory AccountingClient(Dio dio, {String? baseUrl}) = _AccountingClient;
+
+  /// The chart of accounts, by code.
+  ///
+  /// [q] - Code or name contains this.
+  ///
+  /// [active] - Only active (true) or inactive (false) accounts.
+  @GET('/api/v1/accounting/accounts')
+  Future<List<Account>> listAccounts({
+    @Query('q') String? q,
+    @Query('kind') String? kind,
+    @Query('active') bool? active,
+  });
+
+  /// Adds an account to the chart (audited).
+  @POST('/api/v1/accounting/accounts')
+  Future<Account> createAccount({
+    @Body() required AccountInput body,
+  });
+
+  @GET('/api/v1/accounting/accounts/{id}')
+  Future<Account> getAccount({
+    @Path('id') required String id,
+  });
+
+  /// Changes an account (audited). The code and kind of an account with posted lines are fixed.
+  @PUT('/api/v1/accounting/accounts/{id}')
+  Future<Account> updateAccount({
+    @Path('id') required String id,
+    @Body() required AccountInput body,
+  });
+
+  /// The posted lines of an account in date order, with the running balance.
+  ///
+  /// [partnerId] - Only the lines of this partner.
+  @GET('/api/v1/accounting/accounts/{id}/ledger')
+  Future<AccountLedger> accountLedger({
+    @Path('id') required String id,
+    @Query('from') DateTime? from,
+    @Query('to') DateTime? to,
+    @Query('partner_id') String? partnerId,
+  });
+
+  @GET('/api/v1/accounting/analytic-accounts')
+  Future<List<AnalyticAccount>> listAnalyticAccounts({
+    @Query('dimension_id') String? dimensionId,
+    @Query('active') bool? active,
+  });
+
+  /// Adds a value to a dimension (audited).
+  @POST('/api/v1/accounting/analytic-accounts')
+  Future<AnalyticAccount> createAnalyticAccount({
+    @Body() required AnalyticAccountInput body,
+  });
+
+  /// Changes an analytic account's code, name or active flag (audited).
+  @PUT('/api/v1/accounting/analytic-accounts/{id}')
+  Future<AnalyticAccount> updateAnalyticAccount({
+    @Path('id') required String id,
+    @Body() required AnalyticAccountInput body,
+  });
+
+  /// Debits and credits per value of one analytic dimension and account, over the periods.
+  ///
+  /// [dimensionId] - The dimension to report on.
+  ///
+  /// [fiscalYearId] - Default: the fiscal year that holds today.
+  @GET('/api/v1/accounting/analytic-balances')
+  Future<AnalyticBalance> analyticBalance({
+    @Query('dimension_id') required String dimensionId,
+    @Query('fiscal_year_id') String? fiscalYearId,
+    @Query('from_period') int? fromPeriod,
+    @Query('to_period') int? toPeriod,
+  });
+
+  @GET('/api/v1/accounting/analytic-dimensions')
+  Future<List<AnalyticDimension>> listDimensions();
+
+  /// Adds a dimension (audited).
+  @POST('/api/v1/accounting/analytic-dimensions')
+  Future<AnalyticDimension> createDimension({
+    @Body() required AnalyticDimensionInput body,
+  });
+
+  /// Renames or (de)activates a dimension (audited). An inactive dimension is no longer required.
+  @PUT('/api/v1/accounting/analytic-dimensions/{id}')
+  Future<AnalyticDimension> updateDimension({
+    @Path('id') required String id,
+    @Body() required AnalyticDimensionInput body,
+  });
+
+  @GET('/api/v1/accounting/analytic-requirements')
+  Future<List<AnalyticRequirement>> listRequirements();
+
+  /// Requires a dimension on an account, or on every account of a kind (audited). Entries posted.
+  /// before keep what they had.
+  @POST('/api/v1/accounting/analytic-requirements')
+  Future<AnalyticRequirement> createRequirement({
+    @Body() required AnalyticRequirementInput body,
+  });
+
+  /// Drops a requirement (audited).
+  @DELETE('/api/v1/accounting/analytic-requirements/{id}')
+  Future<void> deleteRequirement({
+    @Path('id') required String id,
+  });
+
+  /// Entries, newest first.
+  ///
+  /// [status] - draft | posted.
+  ///
+  /// [accountId] - Only entries with a line on this account.
+  ///
+  /// [q] - Number, reference or memo contains this.
+  @GET('/api/v1/accounting/entries')
+  Future<EntryList> listEntries({
+    @Query('journal_id') String? journalId,
+    @Query('status') String? status,
+    @Query('from') DateTime? from,
+    @Query('to') DateTime? to,
+    @Query('account_id') String? accountId,
+    @Query('source_type') String? sourceType,
+    @Query('source_id') String? sourceId,
+    @Query('q') String? q,
+    @Query('limit') int? limit,
+    @Query('offset') int? offset,
+  });
+
+  /// Writes a draft entry. It need not balance until it is posted.
+  @POST('/api/v1/accounting/entries')
+  Future<JournalEntry> createEntry({
+    @Body() required JournalEntryInput body,
+  });
+
+  @GET('/api/v1/accounting/entries/{id}')
+  Future<JournalEntry> getEntry({
+    @Path('id') required String id,
+  });
+
+  /// Replaces a draft's header and lines.
+  @PUT('/api/v1/accounting/entries/{id}')
+  Future<JournalEntry> updateEntry({
+    @Path('id') required String id,
+    @Body() required JournalEntryInput body,
+  });
+
+  /// Deletes a draft. A posted entry cannot be deleted.
+  @DELETE('/api/v1/accounting/entries/{id}')
+  Future<void> deleteEntry({
+    @Path('id') required String id,
+    @Query('version') int? version,
+  });
+
+  /// Posts a draft: it must balance, use active accounts, carry the required dimensions and fall.
+  /// in an open period after the lock date. It is numbered and can no longer change.
+  @POST('/api/v1/accounting/entries/{id}/post')
+  Future<JournalEntry> postEntry({
+    @Path('id') required String id,
+    @Body() required PostInput body,
+  });
+
+  /// Reverses a posted entry with a new posted entry that swaps its debits and credits.
+  @POST('/api/v1/accounting/entries/{id}/reverse')
+  Future<JournalEntry> reverseEntry({
+    @Path('id') required String id,
+    @Body() required ReverseEntryInput body,
+  });
+
+  /// The fiscal years with their periods, newest first.
+  @GET('/api/v1/accounting/fiscal-years')
+  Future<List<FiscalYear>> listYears();
+
+  /// Opens a fiscal year with monthly periods (audited). Years cannot overlap.
+  @POST('/api/v1/accounting/fiscal-years')
+  Future<FiscalYear> createYear({
+    @Body() required FiscalYearInput body,
+  });
+
+  /// Compares the balance projections with the posted lines, and lists posted entries that do not.
+  /// balance (there should never be any).
+  @GET('/api/v1/accounting/integrity')
+  Future<LedgerIntegrity> integrity();
+
+  @GET('/api/v1/accounting/journals')
+  Future<List<Journal>> listJournals();
+
+  /// Adds a journal (audited).
+  @POST('/api/v1/accounting/journals')
+  Future<Journal> createJournal({
+    @Body() required JournalInput body,
+  });
+
+  /// Changes a journal's name, kind, default account or active flag (audited). The kind of a.
+  /// journal with entries is fixed.
+  @PUT('/api/v1/accounting/journals/{id}')
+  Future<Journal> updateJournal({
+    @Path('id') required String id,
+    @Body() required JournalInput body,
+  });
+
+  /// Closes an open period: nothing more can be posted into it until it is reopened.
+  @POST('/api/v1/accounting/periods/{id}/close')
+  Future<FiscalPeriod> closePeriod({
+    @Path('id') required String id,
+  });
+
+  /// Locks a closed period for good.
+  @POST('/api/v1/accounting/periods/{id}/lock')
+  Future<FiscalPeriod> lockPeriod({
+    @Path('id') required String id,
+  });
+
+  /// Reopens a closed period (audited). A locked period stays locked.
+  @POST('/api/v1/accounting/periods/{id}/reopen')
+  Future<FiscalPeriod> reopenPeriod({
+    @Path('id') required String id,
+  });
+
+  /// Rebuilds the balance projections from the posted lines (audited).
+  @POST('/api/v1/accounting/rebuild')
+  Future<LedgerRebuilt> rebuildRoute();
+
+  @GET('/api/v1/accounting/settings')
+  Future<AccountingSettings> getSettings();
+
+  /// Changes the ledger mode or the lock date (audited).
+  @PUT('/api/v1/accounting/settings')
+  Future<AccountingSettings> putSettings({
+    @Body() required AccountingSettings body,
+  });
+
+  /// Gives the company the generic chart of accounts, the journals, the standard analytic.
+  /// dimensions and a fiscal year for the current calendar year. Only what is missing is added.
+  @POST('/api/v1/accounting/setup')
+  Future<SetupResult> setup();
+
+  /// Per account: the balance before the periods, the debits and credits in them, and the.
+  /// balance after. Read from the account balance projection.
+  ///
+  /// [fiscalYearId] - Default: the fiscal year that holds today.
+  ///
+  /// [fromPeriod] - First period number (default 1).
+  ///
+  /// [toPeriod] - Last period number (default: the last of the year).
+  @GET('/api/v1/accounting/trial-balance')
+  Future<TrialBalance> trialBalance({
+    @Query('fiscal_year_id') String? fiscalYearId,
+    @Query('from_period') int? fromPeriod,
+    @Query('to_period') int? toPeriod,
+  });
+}

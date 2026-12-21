@@ -17,6 +17,17 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Accounting: a **general ledger** (ADR 0123, ADR 0127; phase L1, API only), in a new module
+  `accounting` with the permissions `accounting.read`, `accounting.write`, `accounting.post` and
+  `accounting.admin` and a new role `accountant`. It has a chart of accounts, fiscal years with monthly
+  periods that can be closed, reopened and locked, a lock date, and journals that number posted
+  entries per year without gaps. Entries are drafts until posted, and then never change; a
+  correction is a reversal. Lines can carry a document currency with its rate, a partner, tax tags,
+  a due date and one value per analytic dimension (cost centre, project, division and dimensions a
+  company adds), and a dimension can be required per account or account kind. It also offers the
+  trial balance, an analytic report, the account ledger with running balance, an integrity check
+  and rebuild of the balances, and `POST /accounting/setup` with a generic chart of accounts and
+  journals. Other modules can post through an idempotent API.
 - Inventory: stock is valued at **weighted average cost** per company and product (ADR 0019, ADR 0123
   phase L1b). Every move stores its value in the company currency; receipts with a cost update the
   average, issues, shipments, scrap and consumption are booked at it, and transfers leave it alone.

@@ -1,0 +1,63 @@
+//! General ledger (ADR 0123, phase L1): the chart of accounts, fiscal years and periods,
+//! journals, double-entry journal entries with analytic dimensions, and the balance projections.
+//!
+//! The crate owns the `accounting` schema and reads no other module's tables. Modules with
+//! documents post through [`posting::post_entry`] in their own transaction, so a document and
+//! its entry commit together or not at all.
+
+pub mod accounts;
+pub mod analytics;
+pub mod balances;
+pub mod entries;
+pub mod journals;
+pub mod periods;
+pub mod posting;
+pub mod setup;
+
+use tradocraft_core::AppState;
+use utoipa_axum::router::OpenApiRouter;
+use utoipa_axum::routes;
+
+pub use posting::{journal_of_kind, post_entry, JournalEntry, LineInput, NewEntry, Source};
+
+pub fn router() -> OpenApiRouter<AppState> {
+    OpenApiRouter::new()
+        .routes(routes!(accounts::list_accounts, accounts::create_account))
+        .routes(routes!(accounts::get_account, accounts::update_account))
+        .routes(routes!(balances::account_ledger))
+        .routes(routes!(journals::list_journals, journals::create_journal))
+        .routes(routes!(journals::update_journal))
+        .routes(routes!(periods::list_years, periods::create_year))
+        .routes(routes!(periods::close_period))
+        .routes(routes!(periods::reopen_period))
+        .routes(routes!(periods::lock_period))
+        .routes(routes!(periods::get_settings, periods::put_settings))
+        .routes(routes!(
+            analytics::list_dimensions,
+            analytics::create_dimension
+        ))
+        .routes(routes!(analytics::update_dimension))
+        .routes(routes!(
+            analytics::list_analytic_accounts,
+            analytics::create_analytic_account
+        ))
+        .routes(routes!(analytics::update_analytic_account))
+        .routes(routes!(
+            analytics::list_requirements,
+            analytics::create_requirement
+        ))
+        .routes(routes!(analytics::delete_requirement))
+        .routes(routes!(entries::list_entries, entries::create_entry))
+        .routes(routes!(
+            entries::get_entry,
+            entries::update_entry,
+            entries::delete_entry
+        ))
+        .routes(routes!(entries::post_entry))
+        .routes(routes!(entries::reverse_entry))
+        .routes(routes!(balances::trial_balance))
+        .routes(routes!(balances::analytic_balance))
+        .routes(routes!(balances::integrity))
+        .routes(routes!(balances::rebuild_route))
+        .routes(routes!(setup::setup))
+}

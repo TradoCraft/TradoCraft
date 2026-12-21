@@ -6945,6 +6945,9 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get userRoleFinance => _m('userRoleFinance', const {}) ?? this.base.userRoleFinance;
 
   @override
+  String get userRoleAccountant => _m('userRoleAccountant', const {}) ?? this.base.userRoleAccountant;
+
+  @override
   String get userRoleDeployer => _m('userRoleDeployer', const {}) ?? this.base.userRoleDeployer;
 
   @override
@@ -12649,6 +12652,9 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get moduleCalendar => _m('moduleCalendar', const {}) ?? this.base.moduleCalendar;
 
   @override
+  String get moduleAccounting => _m('moduleAccounting', const {}) ?? this.base.moduleAccounting;
+
+  @override
   String get calToday => _m('calToday', const {}) ?? this.base.calToday;
 
   @override
@@ -15291,6 +15297,7 @@ const runtimeMessageKeys = <String>[
   'finSettingsHelp',
   'finCreateInvoice',
   'userRoleFinance',
+  'userRoleAccountant',
   'userRoleDeployer',
   'moduleFinance',
   'productionDivisionMembers',
@@ -17111,6 +17118,7 @@ const runtimeMessageKeys = <String>[
   'tplDocLabels',
   'calTitle',
   'moduleCalendar',
+  'moduleAccounting',
   'calToday',
   'calDay',
   'calWeek',

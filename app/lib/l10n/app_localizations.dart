@@ -13422,6 +13422,12 @@ abstract class AppLocalizations {
   /// **'Finance'**
   String get userRoleFinance;
 
+  /// No description provided for @userRoleAccountant.
+  ///
+  /// In en, this message translates to:
+  /// **'Accountant'**
+  String get userRoleAccountant;
+
   /// No description provided for @userRoleDeployer.
   ///
   /// In en, this message translates to:
@@ -24347,6 +24353,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Calendar'**
   String get moduleCalendar;
+
+  /// No description provided for @moduleAccounting.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounting'**
+  String get moduleAccounting;
 
   /// No description provided for @calToday.
   ///
