@@ -4845,5 +4845,17 @@
   "accClosing": "Endsaldo",
   "accLedgerEmpty": "Keine gebuchten Zeilen.",
   "accLedgerTruncated": "Es werden nur die ersten Zeilen gezeigt; schränken Sie den Zeitraum ein, um den Rest zu sehen.",
-  "accOutOfBalance": "Nicht ausgeglichen, Differenz {amount}"
+  "accOutOfBalance": "Nicht ausgeglichen, Differenz {amount}",
+  "signInWith": "Anmelden mit {name}",
+  "signInOrOther": "oder",
+  "signInWaiting": "Fahren Sie im Browser fort. Dieses Fenster wartet, bis Sie sich dort angemeldet haben.",
+  "signInNoBrowserHint": "Kein Browser geöffnet? Kopieren Sie den Link und öffnen Sie ihn selbst.",
+  "signInCopyLink": "Link kopieren",
+  "signInLinkCopied": "Link kopiert",
+  "signInErrNoBrowserAnswer": "Vom Browser kam keine Antwort. Der Identitätsanbieter akzeptiert die Anmeldeadresse dieser App möglicherweise nicht; wenden Sie sich an Ihre Administration.",
+  "signInErrRejected": "Der Identitätsanbieter hat die Anmeldung abgelehnt.",
+  "signInErrUnreachable": "Der Identitätsanbieter ist nicht erreichbar. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
+  "signInErrInsecure": "Anmeldetoken werden nicht über eine unverschlüsselte Verbindung an einen anderen Rechner gesendet. Verwenden Sie eine https://-Adresse (reines http ist nur für localhost erlaubt).",
+  "signInExpired": "Ihre Anmeldung ist abgelaufen. Melden Sie sich erneut an, um fortzufahren.",
+  "signInMemoryOnly": "Die Anmeldung konnte auf diesem Gerät nicht sicher gespeichert werden; sie gilt daher nur, bis die App geschlossen wird."
 }

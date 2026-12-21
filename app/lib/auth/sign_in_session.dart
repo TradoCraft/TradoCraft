@@ -26,6 +26,41 @@ class SignInProvider {
   final List<String> scopes;
   final TokenUse tokenUse;
 
+  Map<String, Object?> toJson() => {
+    'issuer': '$issuer',
+    'client_id': clientId,
+    'scopes': scopes,
+    'token_use': tokenUse == TokenUse.accessToken ? 'access_token' : 'id_token',
+  };
+
+  /// Null when [json] is not a stored provider.
+  static SignInProvider? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final issuer = Uri.tryParse('${json['issuer'] ?? ''}');
+    final clientId = json['client_id'];
+    final scopes = json['scopes'];
+    if (issuer == null || !issuer.hasScheme || clientId is! String) return null;
+    return SignInProvider(
+      issuer: issuer,
+      clientId: clientId,
+      scopes: scopes is List
+          ? [for (final s in scopes) '$s']
+          : const ['openid'],
+      tokenUse: TokenUse.parse(json['token_use'] as String?),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is SignInProvider &&
+      other.issuer == issuer &&
+      other.clientId == clientId &&
+      other.tokenUse == tokenUse &&
+      other.scopes.join(' ') == scopes.join(' ');
+
+  @override
+  int get hashCode => Object.hash(issuer, clientId, tokenUse, scopes.join(' '));
+
   /// From the space-separated `scopes` the server returns; `openid` is always asked for.
   static List<String> parseScopes(String scopes) => {
     'openid',

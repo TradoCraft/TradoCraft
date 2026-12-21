@@ -13320,6 +13320,43 @@ class RuntimeAppLocalizations extends AppLocalizations {
   @override
   String accOutOfBalance(String amount) =>
       _m('accOutOfBalance', {'amount': amount}) ?? this.base.accOutOfBalance(amount);
+
+  @override
+  String signInWith(String name) =>
+      _m('signInWith', {'name': name}) ?? this.base.signInWith(name);
+
+  @override
+  String get signInOrOther => _m('signInOrOther', const {}) ?? this.base.signInOrOther;
+
+  @override
+  String get signInWaiting => _m('signInWaiting', const {}) ?? this.base.signInWaiting;
+
+  @override
+  String get signInNoBrowserHint => _m('signInNoBrowserHint', const {}) ?? this.base.signInNoBrowserHint;
+
+  @override
+  String get signInCopyLink => _m('signInCopyLink', const {}) ?? this.base.signInCopyLink;
+
+  @override
+  String get signInLinkCopied => _m('signInLinkCopied', const {}) ?? this.base.signInLinkCopied;
+
+  @override
+  String get signInErrNoBrowserAnswer => _m('signInErrNoBrowserAnswer', const {}) ?? this.base.signInErrNoBrowserAnswer;
+
+  @override
+  String get signInErrRejected => _m('signInErrRejected', const {}) ?? this.base.signInErrRejected;
+
+  @override
+  String get signInErrUnreachable => _m('signInErrUnreachable', const {}) ?? this.base.signInErrUnreachable;
+
+  @override
+  String get signInErrInsecure => _m('signInErrInsecure', const {}) ?? this.base.signInErrInsecure;
+
+  @override
+  String get signInExpired => _m('signInExpired', const {}) ?? this.base.signInExpired;
+
+  @override
+  String get signInMemoryOnly => _m('signInMemoryOnly', const {}) ?? this.base.signInMemoryOnly;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -17582,4 +17619,16 @@ const runtimeMessageKeys = <String>[
   'accLedgerEmpty',
   'accLedgerTruncated',
   'accOutOfBalance',
+  'signInWith',
+  'signInOrOther',
+  'signInWaiting',
+  'signInNoBrowserHint',
+  'signInCopyLink',
+  'signInLinkCopied',
+  'signInErrNoBrowserAnswer',
+  'signInErrRejected',
+  'signInErrUnreachable',
+  'signInErrInsecure',
+  'signInExpired',
+  'signInMemoryOnly',
 ];

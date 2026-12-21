@@ -1,8 +1,9 @@
 # 0053 — Interactive sign-in (OIDC authorization code with PKCE in the app)
 
-**Status:** Accepted. Implemented: phase 1 (the `token_use` server setting and admin form) and
-phase 2 (the core auth layer in `app/lib/auth/`, see "Phase 2 as built" below). Phases 3 to 5 are
-open.
+**Status:** Accepted. Implemented: phase 1 (the `token_use` server setting and admin form),
+phase 2 (the core auth layer in `app/lib/auth/`, see "Phase 2 as built" below), and phases 3 and 4
+(the sign-in screen and the Dio interceptor, see "Phases 3 and 4 as built"). Phase 5 (the platform
+checks, web last) is open.
 
 **Context.** The API verifies bearer tokens against the identity providers an administrator
 configures (ADR 0004, ADR 0055). Today the app gets a token by pasting it, which is fine for
@@ -230,6 +231,50 @@ signing in with the URL once known, signed in). `OidcSignInSession` implements i
   (also during start-up, and with a revocation endpoint that never answers), cancel (also while
   discovery loads, and a login finished after the cancel), no browser (copy the URL), and no
   answer.
+
+*Phases 3 and 4 as built.*
+- The login page asks the server in the address field for its providers
+  (`GET /api/v1/auth/providers`) and shows "Sign in with <name>" for each one with a `client_id`,
+  where the platform has a redirect URI (Linux, Windows, Android; not yet web, iOS or macOS). While
+  the browser is open it shows a waiting panel with Cancel and Copy link (the authorization URL,
+  for when no browser opened), and each failure gets its own message. Like a pasted token, the
+  interactive sign-in is refused for a plain-http server other than localhost.
+- After the browser flow the page asks the server `/me` with the new tokens; a person the server
+  does not accept is signed out of the provider session at once, so no tokens stay on the device.
+  The session, and a saved environment, record the provider and the person's `sub`, never the
+  tokens. The development and pasted-token sign-ins stay.
+- *Deviation from "Sessions" above:* a session is keyed by server address, issuer and client id,
+  not by environment id and provider id. Two environments on the same server with the same provider
+  share one sign-in, which is the same account on the same server; environments on different
+  servers stay apart. The key needs no environment id, so the sign-in screen can create a session
+  before an environment is saved. The secure-store keys are further namespaced by the profile.
+- `BearerInterceptor` (`app/lib/auth/bearer_interceptor.dart`) is added to the HTTP client of a
+  session with a provider. It restores the stored tokens once per run, adds the bearer token,
+  retries a 401 once with a forced renewal, and on `SignedOutException` signs out that environment
+  only (if it is still the current sign-in) and records the cause, which the sign-in screen shows
+  ("Your sign-in has ended"). An unreachable provider keeps the session and fails the request with
+  a "cannot reach the identity provider" message. A client made for one person sends nothing once
+  someone else is signed in to that provider session (checked before and after each token fetch,
+  so a 401 is not replayed with the new person's token); that fails the request without signing
+  anyone out.
+- When the server describes a provider differently (other scopes or `token_use`), its session is
+  made again for the new settings, on the same stored tokens.
+- Signing out (and "sign out everywhere") also signs out of the provider session: local tokens,
+  revocation, then the end-session URL opens in the browser. The provider session's sign-out
+  starts before the app session ends, so a new browser sign-in begun on the login page is never
+  ended by it; an automatic sign-out (`SignedOutException`) does the same. When the secure store
+  did not confirm the delete, the user is told, on the sign-in screen for an automatic sign-out
+  or for a person the server refused (the next sign-in replaces the stored record). Cancel also
+  stops an attempt while the server is asked, and its tokens are dropped. A one-time notice on
+  the sign-in screen says when the secure store fell back to memory.
+- What is kept per person on the device (offline data, the tutorial) is keyed by issuer and `sub`
+  for an interactive sign-in (`Session.storageSubject`): two providers may hand out the same `sub`.
+  A pasted token keeps its bare subject.
+- Tests: the login page with a fake session (provider button, waiting panel, Copy link, cancel,
+  cancel while the server is asked, no browser answer, a person the server refuses, an
+  unconfirmed removal, plain http), the interceptor (token added, one retry after a 401 and no
+  second one, signed out, provider unreachable, another person signed in), the session registry,
+  the sign-out order, the storage keys, and the stored session and environment.
 
 **Consequences.** Staff sign in with their company account and never handle tokens. The paste
 path stays for development. The server learns one setting; it stays free of client secrets.
