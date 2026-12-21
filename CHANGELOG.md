@@ -75,7 +75,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   booked while the switch was off, each document on its own date, in one transaction that names the
   document that blocks it; the opening values of the stock and the stock opening balances post
   against the new `opening_balance` role (account 3900), and an opening balance import posts once
-  the switch is on.
+  the switch is on. Revaluations booked on invoice lines that were replaced since post in one
+  entry. An entry a stock reversal took back in part can no longer be reversed by hand.
 - Accounting screens: a **Posting** segment with the automatic posting switch, the account of each
   posting role and its overrides per product family or product, and the tax mappings. Entries of
   goods receipts, delivery notes, production orders, stock counts, customer invoices and credit

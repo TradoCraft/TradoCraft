@@ -38,7 +38,16 @@ CREATE TABLE inventory.move_postings (
     CHECK ((partner_type IS NULL) = (partner_id IS NULL))
 );
 
--- Goods receipts were posted before this table existed: their moves get the accounts of their
+-- An entry a later document took back in part, as the reversal of one stock move takes back its
+-- part of a shipment or receipt entry: reversing it by hand would take that part back twice.
+CREATE TABLE accounting.partial_reversals (
+    entry_id     uuid NOT NULL REFERENCES accounting.journal_entries(id),
+    reversed_by  uuid NOT NULL REFERENCES accounting.journal_entries(id),
+    company_id   uuid NOT NULL REFERENCES core.companies(id),
+    PRIMARY KEY (entry_id, reversed_by)
+);
+
+-- Goods receipts were posted before move_postings existed: their moves get the accounts of their
 -- entry, so their reversals post back to them as well. Goods received not invoiced is the credit
 -- with the supplier, and the stock account is its debit. An entry that debited several stock
 -- accounts does not tell which product went to which, so its moves keep no record and their

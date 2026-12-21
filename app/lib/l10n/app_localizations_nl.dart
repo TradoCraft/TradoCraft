@@ -14692,7 +14692,8 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get accBackfillNothing => 'Elk document staat al in het grootboek.';
+  String get accBackfillNothing =>
+      'Er zijn geen eerdere documenten om te boeken.';
 
   @override
   String get accBackfillRun => 'Boeken';
@@ -14709,6 +14710,7 @@ class AppLocalizationsNl extends AppLocalizations {
       'stock_count': 'Voorraadtellingen',
       'stock_move': 'Voorraadbewegingen',
       'supplier_invoice': 'Inkoopfacturen',
+      'replaced_invoice_lines': 'Herwaarderingen van vervangen factuurregels',
       'other': '$kind',
     });
     return '$_temp0';

@@ -14613,7 +14613,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get accBackfillNothing => 'Every document is in the ledger already.';
+  String get accBackfillNothing => 'There are no earlier documents to post.';
 
   @override
   String get accBackfillRun => 'Post them';
@@ -14630,6 +14630,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'stock_count': 'Stock counts',
       'stock_move': 'Stock moves',
       'supplier_invoice': 'Supplier invoices',
+      'replaced_invoice_lines': 'Revaluations of replaced invoice lines',
       'other': '$kind',
     });
     return '$_temp0';

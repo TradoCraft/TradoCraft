@@ -25707,7 +25707,7 @@ abstract class AppLocalizations {
   /// No description provided for @accBackfillNothing.
   ///
   /// In en, this message translates to:
-  /// **'Every document is in the ledger already.'**
+  /// **'There are no earlier documents to post.'**
   String get accBackfillNothing;
 
   /// No description provided for @accBackfillRun.
@@ -25719,7 +25719,7 @@ abstract class AppLocalizations {
   /// No description provided for @accBackfillKind.
   ///
   /// In en, this message translates to:
-  /// **'{kind, select, customer_invoice{Customer invoices} customer_credit_note{Credit notes} goods_receipt{Goods receipts} stock_opening_value{Opening stock value} delivery_note{Shipments} production_order{Production orders} stock_count{Stock counts} stock_move{Stock moves} supplier_invoice{Supplier invoices} other{{kind}}}'**
+  /// **'{kind, select, customer_invoice{Customer invoices} customer_credit_note{Credit notes} goods_receipt{Goods receipts} stock_opening_value{Opening stock value} delivery_note{Shipments} production_order{Production orders} stock_count{Stock counts} stock_move{Stock moves} supplier_invoice{Supplier invoices} replaced_invoice_lines{Revaluations of replaced invoice lines} other{{kind}}}'**
   String accBackfillKind(String kind);
 
   /// No description provided for @accAccountMappings.

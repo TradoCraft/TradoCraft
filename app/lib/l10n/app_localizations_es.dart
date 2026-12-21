@@ -14700,7 +14700,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accBackfillNothing =>
-      'Todos los documentos ya están en el libro mayor.';
+      'No hay documentos anteriores que contabilizar.';
 
   @override
   String get accBackfillRun => 'Contabilizar';
@@ -14717,6 +14717,8 @@ class AppLocalizationsEs extends AppLocalizations {
       'stock_count': 'Recuentos de stock',
       'stock_move': 'Movimientos de stock',
       'supplier_invoice': 'Facturas de proveedor',
+      'replaced_invoice_lines':
+          'Revalorizaciones de líneas de factura sustituidas',
       'other': '$kind',
     });
     return '$_temp0';

@@ -14730,7 +14730,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get accBackfillNothing => 'Jeder Beleg ist bereits im Hauptbuch.';
+  String get accBackfillNothing => 'Es gibt keine früheren Belege zu buchen.';
 
   @override
   String get accBackfillRun => 'Buchen';
@@ -14747,6 +14747,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'stock_count': 'Inventuren',
       'stock_move': 'Lagerbewegungen',
       'supplier_invoice': 'Eingangsrechnungen',
+      'replaced_invoice_lines': 'Neubewertungen ersetzter Rechnungszeilen',
       'other': '$kind',
     });
     return '$_temp0';

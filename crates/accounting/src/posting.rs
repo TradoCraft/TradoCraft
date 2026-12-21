@@ -989,6 +989,48 @@ pub async fn post_draft_version(
 
 /// Reverses a posted entry with a new posted entry that swaps every debit and credit, dated
 /// `date` (default: the date of the original). Returns the reversal's id.
+/// Records that `reversed_by` took back part of entry `entry_id` (the reversal of one stock move
+/// of a shipment, say), so the entry can no longer be reversed by hand. The caller holds the lock
+/// of `entry_id` (see [`lock_posted_entry`]).
+pub async fn record_partial_reversal(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    entry_id: Uuid,
+    reversed_by: Uuid,
+) -> AppResult<()> {
+    sqlx::query(
+        "INSERT INTO accounting.partial_reversals (entry_id, reversed_by, company_id)
+         VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
+    )
+    .bind(entry_id)
+    .bind(reversed_by)
+    .bind(company_id)
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+/// Locks a posted entry for the rest of the transaction, as a reversal by hand does, and tells
+/// whether it still stands: not reversed. Read after the lock, so a reversal that committed while
+/// waiting counts.
+pub async fn lock_posted_entry(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    entry_id: Uuid,
+) -> AppResult<bool> {
+    lock_entry(&mut *conn, company_id, entry_id).await?;
+    Ok(sqlx::query_scalar(
+        "SELECT e.status = 'posted'
+                AND NOT EXISTS (SELECT 1 FROM accounting.journal_entries r
+                                 WHERE r.company_id = e.company_id AND r.reversed_of = e.id)
+           FROM accounting.journal_entries e WHERE e.company_id = $1 AND e.id = $2",
+    )
+    .bind(company_id)
+    .bind(entry_id)
+    .fetch_one(conn)
+    .await?)
+}
+
 pub async fn reverse_entry(
     conn: &mut PgConnection,
     user: &CurrentUser,
@@ -1008,6 +1050,24 @@ pub async fn reverse_entry(
             ALREADY_REVERSED,
             format!(
                 "{} is already reversed",
+                original.number.as_deref().unwrap_or_default()
+            ),
+        ));
+    }
+    let partly: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM accounting.partial_reversals
+                         WHERE company_id = $1 AND entry_id = $2)",
+    )
+    .bind(user.company_id)
+    .bind(id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if partly {
+        return Err(AppError::ConflictCode(
+            ALREADY_REVERSED,
+            format!(
+                "{} was already reversed in part by a later document (the reversal of a stock \
+                 move); post a correcting entry instead",
                 original.number.as_deref().unwrap_or_default()
             ),
         ));

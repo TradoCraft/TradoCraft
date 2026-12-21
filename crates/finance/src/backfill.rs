@@ -15,7 +15,12 @@
 //!    completed production orders, posted stock counts and moves made on their own, in the order
 //!    their last move was made;
 //! 4. approved supplier invoices without an outstanding approval entry, in the order they were
-//!    approved, after the receipts they clear.
+//!    approved, after the receipts they clear;
+//! 5. the revaluations booked on supplier invoice lines that were replaced or deleted since and
+//!    that no invoice entry took, in one entry of the company.
+//!
+//! A reversal of a goods receipt move whose accounts are not known (the receipt was posted to
+//! several stock accounts before each move kept its accounts) is left out: it is posted by hand.
 
 use std::collections::BTreeMap;
 
@@ -110,6 +115,37 @@ async fn backfill(
 }
 
 /// Adds the document to an error, so the administrator knows what to fix.
+/// Whether a goods receipt still has no entry and no approval of its order's invoices took its
+/// units to stock (an approval with outstanding entries books unposted receipts to stock).
+async fn receipt_still_unposted(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    id: Uuid,
+) -> AppResult<bool> {
+    Ok(sqlx::query_scalar(
+        "SELECT NOT EXISTS (
+                    SELECT 1 FROM accounting.journal_entries e
+                     WHERE e.company_id = gr.company_id AND e.source_type = 'goods_receipt'
+                       AND e.source_id = gr.id)
+                AND NOT EXISTS (
+                    SELECT 1 FROM finance.supplier_invoices i
+                     WHERE i.company_id = gr.company_id
+                       AND i.purchase_order_id = gr.purchase_order_id
+                       AND (SELECT count(*) FILTER (WHERE e.purpose LIKE 'approval %')
+                                 - count(*) FILTER (WHERE e.purpose LIKE 'withdrawal %')
+                              FROM accounting.journal_entries e
+                             WHERE e.company_id = i.company_id
+                               AND e.source_type = 'supplier_invoice'
+                               AND e.source_id = i.id) > 0)
+           FROM purchasing.goods_receipts gr
+          WHERE gr.company_id = $1 AND gr.id = $2",
+    )
+    .bind(company_id)
+    .bind(id)
+    .fetch_one(conn)
+    .await?)
+}
+
 fn in_document(e: AppError, what: &str) -> AppError {
     match e {
         AppError::Validation(m) => AppError::Validation(format!("{what}: {m}")),
@@ -187,6 +223,20 @@ pub async fn run(
     .fetch_all(&mut *conn)
     .await?;
     for d in receipts {
+        // As an approval does, under the lock of the order: an approval of its invoice that
+        // committed since the receipts were read took the units to stock, and one that waits on
+        // the lock sees this entry.
+        let order: Uuid = sqlx::query_scalar(
+            "SELECT purchase_order_id FROM purchasing.goods_receipts WHERE company_id = $1 AND id = $2",
+        )
+        .bind(company_id)
+        .bind(d.id)
+        .fetch_one(&mut *conn)
+        .await?;
+        tradocraft_purchasing::orders::lock(&mut *conn, company_id, order).await?;
+        if !receipt_still_unposted(&mut *conn, company_id, d.id).await? {
+            continue;
+        }
         seen(&d.kind);
         tradocraft_purchasing::ledger::post_goods_receipt(&mut *conn, user, d.id)
             .await
@@ -237,7 +287,8 @@ pub async fn run(
                FROM inventory.stock_moves m
                JOIN products.products p ON p.id = m.product_id
               WHERE m.company_id = $1 AND m.kind <> 'transfer'
-                AND (m.reference_type IS NULL OR m.reference_type = 'stock_move'))
+                AND (m.reference_type IS NULL
+                     OR m.reference_type IN ('stock_move', 'sales_order_line')))
          SELECT u.kind, u.id, u.label, (u.last_at AT TIME ZONE 'UTC')::date AS day
            FROM units u
           WHERE NOT EXISTS (
@@ -269,15 +320,31 @@ pub async fn run(
                 .bind(d.id)
                 .fetch_one(&mut *conn)
                 .await?;
-                if let Some(original) = original
-                    && !tradocraft_inventory::posting::move_was_posted(
-                        &mut *conn, company_id, original,
-                    )
-                    .await?
-                {
-                    continue;
+                match original {
+                    Some(original) => {
+                        // A reversal of a receipt move whose accounts are not known is posted by
+                        // hand (with automatic posting off when it is made).
+                        if tradocraft_inventory::posting::reversal_needs_manual_posting(
+                            &mut *conn, company_id, d.id,
+                        )
+                        .await?
+                        {
+                            continue;
+                        }
+                        match tradocraft_inventory::posting::post_reversal(
+                            &mut *conn, user, d.id, original, day,
+                        )
+                        .await
+                        {
+                            Ok(false) => continue,
+                            other => other.map(|_| ()),
+                        }
+                    }
+                    None => {
+                        tradocraft_inventory::posting::post_stock_move(&mut *conn, user, d.id, day)
+                            .await
+                    }
                 }
-                tradocraft_inventory::posting::post_stock_move(&mut *conn, user, d.id, day).await
             }
         };
         seen(&d.kind);
@@ -303,6 +370,14 @@ pub async fn run(
         crate::invoices::post_unposted_approval(&mut *conn, user, d.id)
             .await
             .map_err(|e| in_document(e, &format!("supplier invoice {}", d.label)))?;
+    }
+
+    // Revaluations of invoice lines replaced or deleted since, which no invoice entry takes.
+    if crate::ledger::post_replaced_line_revaluations(&mut *conn, user)
+        .await
+        .map_err(|e| in_document(e, "revaluations of replaced invoice lines"))?
+    {
+        seen(crate::ledger::REPLACED_LINES_SOURCE);
     }
 
     // The entries this transaction wrote, per source.

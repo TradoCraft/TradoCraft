@@ -152,8 +152,12 @@ documents; this ADR fixes the rules they all follow and is extended as each land
    database is upgraded, unless the entry debited several stock accounts: it does not tell which
    account a move went to, so the reversal of such a move is refused until automatic posting is
    turned off for it and its entry is posted by hand). A reversal posts back to those accounts, so
-   it posts the exact opposite even when a mapping changed in between; it posts only when that move was posted and
-   its entry was not reversed by hand. The cost adjustments a move needed (a reversal restoring the
+   it posts the exact opposite even when a mapping changed in between; it posts only when that
+   move was posted and its entry was not reversed by hand. It locks that entry, as a reversal by
+   hand does, and records that it took back part of it (`accounting.partial_reversals`): an entry
+   a stock reversal took back in part can no longer be reversed by hand, which would take that
+   part back twice; a correction is posted instead. A move worth nothing keeps its accounts too,
+   for the adjustment its reversal may post. The cost adjustments a move needed (a reversal restoring the
    average, the value left over when the stock reaches zero) go to `price_difference`, and so
    does the cent left after each account is rounded. A production order puts its output into
    stock at its components plus the labour of its operations; that labour is credited to a new
@@ -187,12 +191,21 @@ documents; this ADR fixes the rules they all follow and is extended as each land
    3. the stock, in the order the last move of each document was made: the opening values of the
       average cost (what the stock on hand was worth when it was first valued, source
       `stock_opening_value`), shipped delivery notes, completed production orders, posted counts
-      and the moves made on their own, opening balances included. A reversal posts only when the
-      move it reverses was posted, as when it is made;
+      and the moves made on their own (shipment issues that name a sales order line and opening
+      balances included). A reversal posts only when the move it reverses was posted, as when it
+      is made; the reversal of a receipt move whose accounts are not known is left out, as its
+      entry is posted by hand;
    4. approved and paid supplier invoices without an outstanding approval entry, in the order they
       were approved, so the receipts they clear are posted first. Their stock part is what their
       approvals and disputes that never reached the ledger added to the stock value: every
-      revaluation of their lines, or those after their last posted withdrawal.
+      revaluation of their lines, or those after their last posted withdrawal. A receipt is
+      posted under the lock of its purchase order, which an approval takes too, and only if no
+      approval took its units in the meantime;
+   5. the revaluations booked on supplier invoice lines that were replaced (a draft's lines are
+      replaced when it is edited) or deleted since, which no invoice entry takes any more: the
+      ones no entry was made with go into one entry of the company (source
+      `replaced_invoice_lines`), the stock against `price_difference`, as the approvals and
+      withdrawals of those lines would have posted together.
 
    The opening values and the stock opening balances post against a new role, `opening_balance`
    (account 3900 of the generic chart, mapped for the companies that ran the setup), which has

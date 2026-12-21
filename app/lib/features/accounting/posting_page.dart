@@ -173,6 +173,7 @@ class _PostingPageState extends ConsumerState<PostingPage> {
     final go = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: Text(l.accBackfill),
         content: Column(
           mainAxisSize: MainAxisSize.min,

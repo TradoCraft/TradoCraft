@@ -237,9 +237,6 @@ pub async fn post_moves(
             continue;
         };
         let value = r.value.unwrap_or_default() * stock_sign;
-        if value.is_zero() {
-            continue;
-        }
         if r.unknown_original {
             return Err(AppError::Validation(format!(
                 "{}: the goods receipt of this move was posted to several stock accounts before the \
@@ -273,12 +270,16 @@ pub async fn post_moves(
                 (stock, counter, None)
             }
         };
+        // A move worth nothing still keeps its accounts: the adjustment of its reversal uses them.
+        posted.push((r.id, stock, counter, partner.clone()));
+        if value.is_zero() {
+            continue;
+        }
         if role == "work_in_progress" {
             on_wip -= value;
         }
         *amounts.entry((stock, None)).or_default() += value;
-        *amounts.entry((counter, partner.clone())).or_default() -= value;
-        posted.push((r.id, stock, counter, partner));
+        *amounts.entry((counter, partner)).or_default() -= value;
     }
     let adjustments: Vec<AdjustmentRow> = sqlx::query_as(
         "SELECT a.product_id, p.code AS product_code, p.family_id, a.amount,
@@ -380,30 +381,105 @@ pub async fn post_moves(
     record_move_accounts(conn, company_id, &posted).await
 }
 
-/// Whether the move was posted to the ledger: an entry stands for it, or for the document it
-/// belongs to, that was not
-/// reversed by hand. A reversal posts only then, so it never posts the opposite of nothing, or
-/// undoes what was undone already.
+/// The entry the move was posted in, for it or for the document it belongs to, if it stands (not
+/// reversed by hand). The entry is locked for the rest of the transaction, as a reversal by hand
+/// locks it, so the two cannot both take it back. A reversal posts only when there is one, so it
+/// never posts the opposite of nothing, or undoes what was undone already.
+pub async fn posted_entry_of_move(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    move_id: Uuid,
+) -> AppResult<Option<Uuid>> {
+    let entries: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT e.id FROM inventory.stock_moves m
+           JOIN accounting.journal_entries e
+             ON e.company_id = m.company_id AND e.status = 'posted'
+            AND ((e.source_type = $3 AND e.source_id = m.id)
+                 OR (e.source_type = m.reference_type AND e.source_id = m.reference_id))
+          WHERE m.company_id = $1 AND m.id = $2
+          ORDER BY e.id",
+    )
+    .bind(company_id)
+    .bind(move_id)
+    .bind(STOCK_MOVE_SOURCE)
+    .fetch_all(&mut *conn)
+    .await?;
+    for entry in entries {
+        if accounting::posting::lock_posted_entry(&mut *conn, company_id, entry).await? {
+            return Ok(Some(entry));
+        }
+    }
+    Ok(None)
+}
+
+/// Whether the move was posted to the ledger (see [`posted_entry_of_move`]).
 pub async fn move_was_posted(
     conn: &mut PgConnection,
     company_id: Uuid,
     move_id: Uuid,
 ) -> AppResult<bool> {
+    Ok(posted_entry_of_move(conn, company_id, move_id)
+        .await?
+        .is_some())
+}
+
+/// Whether the reversal `reversal_id` reverses a goods receipt move whose accounts are not known
+/// (see the refusal in [`post_moves`]): its entry is posted by hand, with automatic posting off.
+pub async fn reversal_needs_manual_posting(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    reversal_id: Uuid,
+) -> AppResult<bool> {
     Ok(sqlx::query_scalar(
-        "SELECT EXISTS (
-             SELECT 1 FROM inventory.stock_moves m
-               JOIN accounting.journal_entries e
-                 ON e.company_id = m.company_id AND e.status = 'posted'
-                AND ((e.source_type = $3 AND e.source_id = m.id)
-                     OR (e.source_type = m.reference_type AND e.source_id = m.reference_id))
-                AND NOT EXISTS (SELECT 1 FROM accounting.journal_entries r WHERE r.reversed_of = e.id)
-              WHERE m.company_id = $1 AND m.id = $2)",
+        "SELECT COALESCE(o.reference_type = 'goods_receipt'
+                AND NOT EXISTS (SELECT 1 FROM inventory.move_postings mp
+                                 WHERE mp.company_id = m.company_id AND mp.move_id = o.id)
+                AND (SELECT count(*) FROM accounting.journal_lines l
+                       JOIN accounting.journal_entries e ON e.id = l.entry_id
+                      WHERE e.company_id = m.company_id AND e.source_type = 'goods_receipt'
+                        AND e.source_id = o.reference_id AND e.status = 'posted'
+                        AND e.reversed_of IS NULL AND l.debit > 0) > 1, false)
+           FROM inventory.stock_moves m
+           JOIN inventory.stock_moves o ON o.id = m.reversed_of
+          WHERE m.company_id = $1 AND m.id = $2",
     )
     .bind(company_id)
-    .bind(move_id)
+    .bind(reversal_id)
+    .fetch_optional(conn)
+    .await?
+    .unwrap_or(false))
+}
+
+/// Posts the reversal `reversal_id` of `original_id`, dated `entry_date`, when the original was
+/// posted; returns whether it was. The entry of the original is then marked as taken back in part,
+/// so it cannot be reversed by hand on top of this.
+pub async fn post_reversal(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    reversal_id: Uuid,
+    original_id: Uuid,
+    entry_date: NaiveDate,
+) -> AppResult<bool> {
+    let company_id = user.company_id;
+    let Some(original_entry) = posted_entry_of_move(&mut *conn, company_id, original_id).await?
+    else {
+        return Ok(false);
+    };
+    post_stock_move(&mut *conn, user, reversal_id, entry_date).await?;
+    let entry: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM accounting.journal_entries
+          WHERE company_id = $1 AND source_type = $2 AND source_id = $3",
+    )
+    .bind(company_id)
     .bind(STOCK_MOVE_SOURCE)
-    .fetch_one(conn)
-    .await?)
+    .bind(reversal_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if let Some(entry) = entry {
+        accounting::posting::record_partial_reversal(conn, company_id, original_entry, entry)
+            .await?;
+    }
+    Ok(true)
 }
 
 /// The day of the last of `moves` (UTC), for an entry posted after the moves were made; `None`

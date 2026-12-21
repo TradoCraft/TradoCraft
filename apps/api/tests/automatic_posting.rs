@@ -2073,4 +2073,166 @@ async fn a_receipt_split_over_stock_accounts_before_the_upgrade_is_not_reversed_
             .await
             .unwrap();
     assert_eq!(reversed, 0);
+
+    // The way out: reversed with automatic posting off, its entry posted by hand. The backfill
+    // leaves that reversal alone afterwards rather than refusing to run.
+    let (s, _) = e.automatic_posting(false).await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, reversal) = post(
+        &e.app,
+        ADMIN,
+        &format!("/inventory/moves/{bolts_move}/reverse"),
+        json!({ "id": uid(), "note": "sent back" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{reversal}");
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, report) = post(&e.app, ADMIN, "/accounting/backfill", json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{report}");
+    assert!(e.entry_of("stock_move", &id(&reversal)).await.is_none());
+}
+
+/// A shipment issue that names a sales order line is a move on its own: the backfill posts it.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_backfill_posts_an_issue_that_names_an_order_line(db: PgPool) {
+    let e = Env::new(db).await;
+    stock_in(&e, FRAME, "10", "12.00").await;
+    let line = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO inventory.reservations
+                (id, company_id, reference_type, reference_id, product_id, location_id, quantity)
+         VALUES ($1, $2::uuid, 'sales_order_line', $3, $4::uuid, $5::uuid, 2)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(COMPANY)
+    .bind(line)
+    .bind(FRAME)
+    .bind(&e.main)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    let (s, issue) = post(
+        &e.app,
+        STORES,
+        "/inventory/issues",
+        json!({ "id": uid(), "product_id": FRAME, "location_id": e.main, "quantity": "2",
+                "reason": "shipment", "consume_reservation_line": line }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{issue}");
+
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, report) = post(&e.app, ADMIN, "/accounting/backfill", json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{report}");
+    let entry = e
+        .entry_of("stock_move", &id(&issue))
+        .await
+        .expect("the issue's entry");
+    assert_eq!(
+        on(&entry, &e.account("1200").await),
+        (Decimal::ZERO, Decimal::from(24))
+    );
+}
+
+/// An entry a stock reversal took back cannot be reversed by hand on top of it.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_entry_a_stock_reversal_took_back_is_not_reversed_by_hand(db: PgPool) {
+    let e = Env::new(db).await;
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    let m = stock_in(&e, FRAME, "10", "12.00").await;
+    let entry = e.entry_of("stock_move", &id(&m)).await.unwrap();
+    let (s, r) = post(
+        &e.app,
+        ADMIN,
+        &format!("/inventory/moves/{}/reverse", id(&m)),
+        json!({ "id": uid(), "note": "wrong" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{r}");
+    let (s, r) = post(
+        &e.app,
+        ADMIN,
+        &format!("/accounting/entries/{}/reverse", id(&entry)),
+        json!({}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CONFLICT, "{r}");
+    assert!(r.to_string().contains("reversed in part"), "{r}");
+    assert_eq!(balance(&e, "1200").await, Decimal::ZERO);
+}
+
+/// The revaluation an approval booked on lines that were replaced afterwards still reaches the
+/// ledger in the backfill, so the ledger's stock follows the stock valuation.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_backfill_posts_revaluations_of_replaced_invoice_lines(db: PgPool) {
+    let e = Env::new(db).await;
+    let po = approved_order(&e, "RL1", "EUR", &[("10", "10.00")]).await;
+    receive(&e, &po, &[(0, "10")]).await;
+    let inv = approved_invoice(&e, &po, "RL-1", &[(0, "10", "12.00")]).await;
+    // Half of the stock leaves before the dispute: its share of the revaluation stays booked.
+    let (s, r) = post(
+        &e.app,
+        STORES,
+        "/inventory/issues",
+        json!({ "id": uid(), "product_id": FRAME, "location_id": e.main, "quantity": "5",
+                "reason": "scrap" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{r}");
+    let act = |what: &'static str, body: Value| {
+        let app = e.app.clone();
+        let inv = inv.clone();
+        async move {
+            post(
+                &app,
+                ADMIN,
+                &format!("/supplier-invoices/{inv}/{what}"),
+                body,
+            )
+            .await
+        }
+    };
+    let (s, r) = act("dispute", json!({ "reason": "wrong price" })).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    let (s, r) = act("reopen", json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    let (s, r) = put(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices/{inv}"),
+        json!({ "lines": [{ "purchase_order_line_id": po["lines"][0]["id"], "quantity": "10",
+                            "unit_price": "11.00", "vat_rate": "21" }] }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    let (s, r) = act("approve", json!({ "override_reason": "agreed" })).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, report) = post(&e.app, ADMIN, "/accounting/backfill", json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{report}");
+    assert_eq!(
+        backfilled(&report, "replaced_invoice_lines"),
+        (1, 1),
+        "{report}"
+    );
+    let valued: Decimal = sqlx::query_scalar(
+        "SELECT COALESCE(SUM(value), 0) FROM inventory.product_costs WHERE company_id = $1::uuid",
+    )
+    .bind(COMPANY)
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    let in_ledger = balance(&e, "1200").await;
+    assert!(
+        (in_ledger - money(valued)).abs() < Decimal::new(10, 2),
+        "{in_ledger} vs {valued}"
+    );
+    let (s, again) = post(&e.app, ADMIN, "/accounting/backfill", json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{again}");
+    assert_eq!(again["entries"], 0, "{again}");
 }

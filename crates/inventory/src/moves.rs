@@ -678,8 +678,8 @@ async fn reverse(
         .await?;
     }
     // The reversal posts the opposite of what the move posted, if it posted anything.
-    if crate::posting::move_was_posted(&mut tx, user.company_id, id).await? {
-        post_to_ledger(&mut tx, &user, &posted).await?;
+    if let Posted::Created(m) = &posted {
+        crate::posting::post_reversal(&mut tx, &user, m.id, id, tradocraft_core::today()).await?;
     }
     let (status, body, _) = reply(posted);
     tx.commit().await?;
