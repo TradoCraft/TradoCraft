@@ -117,7 +117,7 @@ attendee's next answer is recorded. An e-mail file uploaded by hand ("import e-m
 records an answer: anyone who may import can write such a file, so answers count only from mail
 fetched from the mail server.
 
-**Delivered.** Migration `20270404000001_calendar_invites.sql`; `ical.rs` with tests (escaping and
+**Delivered.** Migration `20270404000002_calendar_invites.sql`; `ical.rs` with tests (escaping and
 line folding, VTIMEZONE for several zones, a weekly series across a clock change checked against
 the `rrule` crate, exceptions, all-day dates, `UNTIL` forms, cancellations, the feed, replies from
 two common calendar programs); the outbox columns and MIME structure with tests; sending on create,
