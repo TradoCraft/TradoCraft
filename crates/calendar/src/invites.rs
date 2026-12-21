@@ -179,7 +179,7 @@ pub(crate) async fn recipients(
 }
 
 /// Hook for the calendar sync (ADR 0126): when the meeting is in the organizer's Microsoft 365
-/// (ADR 0128) or Google (ADR 0129) calendar, the provider sends the invitations from the
+/// (ADR 0128) or Google (ADR 0130) calendar, the provider sends the invitations from the
 /// organizer's own address and collects the answers, and this module stays quiet.
 async fn provider_sends_invitations(
     conn: &mut PgConnection,

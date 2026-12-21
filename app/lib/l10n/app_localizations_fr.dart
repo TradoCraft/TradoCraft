@@ -14496,4 +14496,200 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get calGoogleAccount => 'Compte de service (adresse)';
+
+  @override
+  String get accTitle => 'Comptabilité';
+
+  @override
+  String get accEntries => 'Écritures';
+
+  @override
+  String get accEntry => 'Écriture comptable';
+
+  @override
+  String get accChart => 'Plan comptable';
+
+  @override
+  String get accJournals => 'Journaux';
+
+  @override
+  String get accJournal => 'Journal';
+
+  @override
+  String get accKind => 'Type';
+
+  @override
+  String get accKindAsset => 'Actif';
+
+  @override
+  String get accKindLiability => 'Passif';
+
+  @override
+  String get accKindEquity => 'Capitaux propres';
+
+  @override
+  String get accKindIncome => 'Produit';
+
+  @override
+  String get accKindExpense => 'Charge';
+
+  @override
+  String get accKindFixedWhenUsed =>
+      'Le type ne peut plus changer une fois que le compte a des écritures.';
+
+  @override
+  String get accSubkind => 'Sous-type';
+
+  @override
+  String get accSubkindHint =>
+      'Par exemple receivable, payable, bank, cash, stock ou vat';
+
+  @override
+  String get accReconcilable => 'Lettrable';
+
+  @override
+  String get accNewAccount => 'Nouveau compte';
+
+  @override
+  String get accLedger => 'Grand livre';
+
+  @override
+  String get accNewJournal => 'Nouveau journal';
+
+  @override
+  String get accJournalGeneral => 'Opérations diverses';
+
+  @override
+  String get accJournalSales => 'Ventes';
+
+  @override
+  String get accJournalPurchase => 'Achats';
+
+  @override
+  String get accJournalBank => 'Banque';
+
+  @override
+  String get accJournalCash => 'Caisse';
+
+  @override
+  String get accJournalStock => 'Stock';
+
+  @override
+  String get accJournalOpening => 'Ouverture';
+
+  @override
+  String get accJournalClosing => 'Clôture';
+
+  @override
+  String get accDraft => 'Brouillon';
+
+  @override
+  String get accPosted => 'Comptabilisée';
+
+  @override
+  String get accNumber => 'Numéro';
+
+  @override
+  String get accReference => 'Référence';
+
+  @override
+  String get accMemo => 'Libellé de l\'écriture';
+
+  @override
+  String get accDebit => 'Débit';
+
+  @override
+  String get accCredit => 'Crédit';
+
+  @override
+  String get accBalance => 'Solde';
+
+  @override
+  String get accAccount => 'Compte';
+
+  @override
+  String get accAccountHint => 'Numéro ou nom';
+
+  @override
+  String get accLabel => 'Libellé';
+
+  @override
+  String get accNewEntry => 'Nouvelle écriture';
+
+  @override
+  String get accAddLine => 'Ajouter une ligne';
+
+  @override
+  String get accRemoveLine => 'Supprimer la ligne';
+
+  @override
+  String get accSaveDraft => 'Enregistrer le brouillon';
+
+  @override
+  String get accPost => 'Comptabiliser';
+
+  @override
+  String get accEntryPosted => 'L\'écriture est comptabilisée.';
+
+  @override
+  String get accReverse => 'Extourner';
+
+  @override
+  String get accReversalOf => 'Extourne de';
+
+  @override
+  String get accReversedBy => 'Extournée par';
+
+  @override
+  String get accSourceDocument => 'Pièce d\'origine';
+
+  @override
+  String get accDeleteDraft => 'Supprimer le brouillon';
+
+  @override
+  String get accDeleteDraftConfirm =>
+      'Supprimer ce brouillon d\'écriture ? Cette action est définitive.';
+
+  @override
+  String get accEntryChangedElsewhere =>
+      'Cette écriture a été modifiée par quelqu\'un d\'autre. Rechargez-la pour voir la dernière version.';
+
+  @override
+  String get accJournalRequired => 'Choisissez un journal.';
+
+  @override
+  String get accDateInvalid => 'Saisissez une date au format jj/mm/aaaa.';
+
+  @override
+  String get accAccountRequired =>
+      'Chaque ligne avec un montant doit avoir un compte.';
+
+  @override
+  String get accAmountInvalid =>
+      'Un montant n\'est pas un nombre ; corrigez-le ou videz-le.';
+
+  @override
+  String get accBalanced => 'Équilibrée';
+
+  @override
+  String get accEntryShortcuts =>
+      'Ctrl+S enregistre le brouillon, Ctrl+Entrée le comptabilise, Ctrl+L ajoute une ligne ; Entrée sur le dernier crédit aussi.';
+
+  @override
+  String get accOpening => 'Solde d\'ouverture';
+
+  @override
+  String get accClosing => 'Solde de clôture';
+
+  @override
+  String get accLedgerEmpty => 'Aucune ligne comptabilisée.';
+
+  @override
+  String get accLedgerTruncated =>
+      'Seules les premières lignes sont affichées ; réduisez la période pour voir la suite.';
+
+  @override
+  String accOutOfBalance(String amount) {
+    return 'Déséquilibre de $amount';
+  }
 }

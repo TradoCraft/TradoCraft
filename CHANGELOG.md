@@ -17,7 +17,7 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
-- Accounting: a **general ledger** (ADR 0123, ADR 0127; phase L1, API only), in a new module
+- Accounting: a **general ledger** (ADR 0123, ADR 0127; phase L1), in a new module
   `accounting` with the permissions `accounting.read`, `accounting.write`, `accounting.post` and
   `accounting.admin` and a new role `accountant`. It has a chart of accounts, fiscal years with monthly
   periods that can be closed, reopened and locked, a lock date, and journals that number posted
@@ -28,6 +28,12 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   trial balance, an analytic report, the account ledger with running balance, an integrity check
   and rebuild of the balances, and `POST /accounting/setup` with a generic chart of accounts and
   journals. Other modules can post through an idempotent API.
+- Accounting screens in the app: a new **Accounting** section (permission `accounting.read`) with
+  the journal entries, the chart of accounts and the journals; an entry editor for drafts that is
+  driven from the keyboard and shows the balance as it is typed, then posts or deletes the draft,
+  and reverses a posted entry; and the account ledger with the running balance, from which each
+  line opens its entry and, where the app has a screen for it, its source document. In all five
+  languages.
 - Inventory: stock is valued at **weighted average cost** per company and product (ADR 0019, ADR 0123
   phase L1b). Every move stores its value in the company currency; receipts with a cost update the
   average, issues, shipments, scrap and consumption are booked at it, and transfers leave it alone.
@@ -41,6 +47,15 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Inventory: exchange rates per currency and date (`/exchange-rates`, and the import entity
   `exchange_rates`). A receipt at a cost in another currency is converted at the rate of its date
   and refused (422) when there is none.
+- Accounting: **automatic posting** (ADR 0129; phase L2, first part). A company switch
+  `automatic_posting` in the accounting settings, off by default, makes documents post to the ledger
+  in the same transaction. Account mappings give each posting role an account for the company,
+  overridden per product family or product, and tax mappings give per VAT regime and rate the VAT
+  account, tax code and tax grid tags (`/accounting/posting-roles`, `/accounting/account-mappings`,
+  `/accounting/tax-mappings`). `POST /accounting/setup` now also adds work in progress, scrap and
+  service parts accounts, maps every role and adds the VAT rates of the company's country. A posted
+  customer invoice debits the receivable and credits revenue and VAT in the sales journal; a credit
+  note does the opposite. A missing mapping refuses the posting (422) and names what to add.
 - Inventory: stock valuation at a date (`GET /inventory/valuation`), and the integrity check and
   rebuild also cover the cost projection.
 - Import: opening balances (stock, lot and serial) take an optional `unit_cost` column; the default
@@ -64,6 +79,10 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   The product form edits the barcodes; receipts, transfers and counts take scans.
 
 ### Changed
+- **Breaking:** approving a supplier invoice is refused (409) when it would bill more of an order line
+  than has been received, counting the other approved and paid invoices; an `override_reason` no
+  longer covers that. Approve once the goods are in, or correct the quantities. Every approved invoice then revalues
+  all of its units; the share still in stock is measured when it is approved.
 - Inventory: a move without a cost of its own is booked at the average cost of the product instead
   of its standard cost; moves out of stock and transfers are always booked at the average.
 - **Breaking:** `Product.barcode` is replaced by `Product.barcodes` (code and unit), and `ProductInput.barcode`

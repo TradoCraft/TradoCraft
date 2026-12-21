@@ -1109,7 +1109,7 @@ pub(crate) async fn create_event(
         &invited,
     )
     .await?;
-    // In the organizer's Microsoft 365 or Google calendar when they sync it (ADR 0128, 0129); the
+    // In the organizer's Microsoft 365 or Google calendar when they sync it (ADR 0128, 0130); the
     // provider then sends the invitations and the call below sends none.
     crate::microsoft::claim(&mut tx, user.company_id, id).await?;
     crate::google::claim(&mut tx, user.company_id, id).await?;

@@ -503,9 +503,9 @@ order and the rules every phase follows are in the
 | Phase | Content | Status |
 |---|---|---|
 | L0 | Decision: ledger in TradoCraft, modes `export` and `book_of_record`, crate `accounting`, localisation packs | Done, [ADR 0123](adr/0123-accounting-ledger.md) |
-| L1b | Weighted average cost per company and product in the inventory crate, stock valuation report | Planned (before or with L1) |
-| L1 | General ledger core: chart of accounts, fiscal years and periods, journals, entries, analytic dimensions, balances, exchange rates | Planned |
-| L2 | Automatic posting from invoices, receipts, supplier invoices, shipments, production and counts; export of entries in mode `export` | Planned |
+| L1b | Weighted average cost per company and product in the inventory crate, stock valuation report | Done, [ADR 0019](adr/0019-inventory-stock-ledger.md) |
+| L1 | General ledger core: chart of accounts, fiscal years and periods, journals, entries, analytic dimensions, balances, exchange rates | Done, [ADR 0127](adr/0127-general-ledger-core.md); screens for the chart, journals, entries and the account ledger |
+| L2 | Automatic posting from invoices, receipts, supplier invoices, shipments, production and counts; export of entries in mode `export` | In progress, [ADR 0129](adr/0129-automatic-posting.md): mappings, the company switch, customer invoices and credit notes; receipts, supplier invoices, shipments, production, counts, cost adjustments, the backfill and the export follow |
 | L3 | Receivables and payables, payments, reconciliation, bank statements (CAMT.053, CODA), SEPA payment runs, aged balances; supplier invoice `paid` replaced by reconciliation (breaking) | Planned |
 | L6 | Financial reports: trial balance, general ledger, profit and loss, balance sheet, VAT by tax grid | Planned |
 | L4 | Fixed assets and depreciation | Planned |

@@ -43,7 +43,7 @@ class CalendarSettings {
   final bool googleAvailable;
 
   /// Meetings the caller organizes go to their Google calendar (that of their sign-in address),.
-  /// and Google sends the invitations (ADR 0129). Off until switched on; not with Microsoft 365.
+  /// and Google sends the invitations (ADR 0130). Off until switched on; not with Microsoft 365.
   @JsonKey(name: 'google_sync')
   final bool googleSync;
 

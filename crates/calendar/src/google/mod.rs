@@ -1,4 +1,4 @@
-//! Meetings in the organizer's Google calendar (ADR 0129).
+//! Meetings in the organizer's Google calendar (ADR 0130).
 //!
 //! A company connects its service account (its address, and the name of the worker variable that
 //! holds its key, like a helpdesk mailbox); a Workspace administrator grants it domain-wide

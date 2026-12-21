@@ -1,4 +1,4 @@
-//! Meetings in the organizer's Google calendar (ADR 0129), against a stand-in for the Google
+//! Meetings in the organizer's Google calendar (ADR 0130), against a stand-in for the Google
 //! Calendar API and its token endpoint that records every call. The stand-in checks the signed
 //! sign-in of the service account and that each token is used only for the calendar of the person
 //! it was issued for.

@@ -1,4 +1,4 @@
-//! The few Google Calendar API calls the calendar sync makes (ADR 0129), as the organizer, with
+//! The few Google Calendar API calls the calendar sync makes (ADR 0130), as the organizer, with
 //! the company's service account and domain-wide delegation: a JWT signed with the account's key
 //! is exchanged for a token for one organizer at a time.
 

@@ -9,12 +9,18 @@ part 'accounting_settings.g.dart';
 @JsonSerializable()
 class AccountingSettings {
   const AccountingSettings({
+    required this.automaticPosting,
     required this.mode,
     this.lockDate,
   });
   
   factory AccountingSettings.fromJson(Map<String, Object?> json) => _$AccountingSettingsFromJson(json);
   
+  /// Whether documents post to the ledger when they are posted, approved or moved (L2). It can.
+  /// only be switched on when every posting role has an account for the company.
+  @JsonKey(name: 'automatic_posting')
+  final bool automaticPosting;
+
   /// Nothing can be posted on or before this date.
   @JsonKey(includeIfNull: false,name: 'lock_date')
   final DateTime? lockDate;

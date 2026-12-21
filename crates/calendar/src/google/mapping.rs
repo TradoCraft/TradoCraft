@@ -1,4 +1,4 @@
-//! A meeting as the Google Calendar API writes it (ADR 0129): the event with its RRULE, and the
+//! A meeting as the Google Calendar API writes it (ADR 0130): the event with its RRULE, and the
 //! changes of one occurrence. Pure, so it is tested without Google.
 //!
 //! Times are wall-clock times with the meeting's IANA zone, so a series keeps its local time

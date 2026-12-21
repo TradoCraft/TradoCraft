@@ -7,7 +7,7 @@ import '../../l10n/l10n.dart';
 import 'calendar_microsoft_section.dart' show syncStatus;
 import 'calendar_repository.dart';
 
-/// The company's Google connection for the calendar sync (ADR 0129), for an administrator: the
+/// The company's Google connection for the calendar sync (ADR 0130), for an administrator: the
 /// service account and the name of the worker's secret that holds its key.
 class CalendarGoogleSection extends ConsumerStatefulWidget {
   const CalendarGoogleSection({super.key, this.onChanged});

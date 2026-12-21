@@ -1,4 +1,4 @@
-# 0129 — Meetings in the organizer's Google calendar
+# 0130 — Meetings in the organizer's Google calendar
 
 **Status:** Accepted (implemented).
 Builds on [ADR 0128](0128-calendar-sync-with-microsoft-365.md) (the same sync for Microsoft 365,
@@ -65,7 +65,7 @@ event ids, `originalStart` and the restoring of a deleted event by `status: conf
 against the documentation, not against a real Workspace. A test environment never writes to real
 calendars (live only, and a clone switches the connection off).
 
-**Delivered.** Migration `20270408000001_calendar_google.sql`; `crates/calendar/src/google/`
+**Delivered.** Migration `20270409000001_calendar_google.sql`; `crates/calendar/src/google/`
 (the connection endpoints and the decision, the Calendar API calls with the service-account
 sign-in, the mapping with tests, the worker pass); the worker step; the settings switch and the
 administrator's connection section in the Flutter app and the web UI in five languages; the

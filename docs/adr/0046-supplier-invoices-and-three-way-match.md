@@ -37,7 +37,10 @@ rejected (422).
 * `submit-match` (draft or matched): re-evaluates and sets `matched` when every line is ok,
   otherwise leaves (or puts) the invoice in `draft`; the report is returned either way.
 * `approve` (draft or matched): needs a clean match evaluated at that moment. Otherwise it needs an
-  `override_reason`; the reason is stored on the invoice and in the audit event. Approving from
+  `override_reason`; the reason is stored on the invoice and in the audit event. The override does not
+  cover billing more of an order line than has been received (with the other approved and paid
+  invoices): that approval is refused until the goods are in, because an approval revalues the
+  received stock (ADR 0019). Approving from
   `draft` is allowed when the live match is clean, so `submit-match` is a convenience, not a gate.
 * `dispute` (draft, matched or approved): a reason is required; an approval is withdrawn.
   A disputed invoice does not count as invoiced on its order lines.

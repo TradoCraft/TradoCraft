@@ -1329,7 +1329,7 @@ fn MicrosoftSection(on_changed: Callback<()>) -> impl IntoView {
     }
 }
 
-/// The company's Google Workspace service account for the calendar sync (ADR 0129), for an
+/// The company's Google Workspace service account for the calendar sync (ADR 0130), for an
 /// administrator. `on_changed` runs after the connection was saved or removed.
 #[component]
 fn GoogleSection(on_changed: Callback<()>) -> impl IntoView {

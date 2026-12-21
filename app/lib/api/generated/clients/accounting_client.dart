@@ -8,7 +8,10 @@ import 'package:retrofit/retrofit.dart';
 import '../models/account.dart';
 import '../models/account_input.dart';
 import '../models/account_ledger.dart';
+import '../models/account_mapping.dart';
+import '../models/account_mapping_input.dart';
 import '../models/accounting_settings.dart';
+import '../models/accounting_settings_input.dart';
 import '../models/analytic_account.dart';
 import '../models/analytic_account_input.dart';
 import '../models/analytic_balance.dart';
@@ -27,8 +30,11 @@ import '../models/journal_input.dart';
 import '../models/ledger_integrity.dart';
 import '../models/ledger_rebuilt.dart';
 import '../models/post_input.dart';
+import '../models/posting_role.dart';
 import '../models/reverse_entry_input.dart';
 import '../models/setup_result.dart';
+import '../models/tax_mapping.dart';
+import '../models/tax_mapping_input.dart';
 import '../models/trial_balance.dart';
 
 part 'accounting_client.g.dart';
@@ -36,6 +42,32 @@ part 'accounting_client.g.dart';
 @RestApi()
 abstract class AccountingClient {
   factory AccountingClient(Dio dio, {String? baseUrl}) = _AccountingClient;
+
+  @GET('/api/v1/accounting/account-mappings')
+  Future<List<AccountMapping>> listMappings();
+
+  /// Maps a role to an account, for the company or one product family or product (audited).
+  @POST('/api/v1/accounting/account-mappings')
+  Future<AccountMapping> createMapping({
+    @Body() required AccountMappingInput body,
+  });
+
+  /// Changes the account of a mapping (audited). Its role and scope are fixed.
+  @PUT('/api/v1/accounting/account-mappings/{id}')
+  Future<AccountMapping> updateMapping({
+    @Path('id') required String id,
+    @Body() required AccountMappingInput body,
+  });
+
+  /// Removes a mapping (audited). A company mapping cannot be removed while automatic posting is.
+  /// on, because every document would then fail to post.
+  ///
+  /// [version] - The version that was read.
+  @DELETE('/api/v1/accounting/account-mappings/{id}')
+  Future<void> deleteMapping({
+    @Path('id') required String id,
+    @Query('version') int? version,
+  });
 
   /// The chart of accounts, by code.
   ///
@@ -144,7 +176,9 @@ abstract class AccountingClient {
 
   /// Entries, newest first.
   ///
-  /// [status] - draft | posted.
+  /// [journalId] - One or more journal ids, comma separated.
+  ///
+  /// [status] - draft | posted, or both comma separated.
   ///
   /// [accountId] - Only entries with a line on this account.
   ///
@@ -253,6 +287,10 @@ abstract class AccountingClient {
     @Path('id') required String id,
   });
 
+  /// The posting roles and what each is for.
+  @GET('/api/v1/accounting/posting-roles')
+  Future<List<PostingRole>> listRoles();
+
   /// Rebuilds the balance projections from the posted lines (audited).
   @POST('/api/v1/accounting/rebuild')
   Future<LedgerRebuilt> rebuildRoute();
@@ -260,16 +298,43 @@ abstract class AccountingClient {
   @GET('/api/v1/accounting/settings')
   Future<AccountingSettings> getSettings();
 
-  /// Changes the ledger mode or the lock date (audited).
+  /// Changes the ledger mode, the lock date or automatic posting (audited).
   @PUT('/api/v1/accounting/settings')
   Future<AccountingSettings> putSettings({
-    @Body() required AccountingSettings body,
+    @Body() required AccountingSettingsInput body,
   });
 
   /// Gives the company the generic chart of accounts, the journals, the standard analytic.
-  /// dimensions and a fiscal year for the current calendar year. Only what is missing is added.
+  /// dimensions, an account for every posting role, the VAT mappings of its country and a fiscal.
+  /// year for the current calendar year. Only what is missing is added.
   @POST('/api/v1/accounting/setup')
   Future<SetupResult> setup();
+
+  @GET('/api/v1/accounting/tax-mappings')
+  Future<List<TaxMapping>> listTaxMappings();
+
+  /// Adds a tax mapping (audited).
+  @POST('/api/v1/accounting/tax-mappings')
+  Future<TaxMapping> createTaxMapping({
+    @Body() required TaxMappingInput body,
+  });
+
+  /// Changes the account, tax code or tags of a tax mapping (audited). Its direction, regime and.
+  /// rate are fixed.
+  @PUT('/api/v1/accounting/tax-mappings/{id}')
+  Future<TaxMapping> updateTaxMapping({
+    @Path('id') required String id,
+    @Body() required TaxMappingInput body,
+  });
+
+  /// Removes a tax mapping (audited). Documents with that regime and rate then fail to post.
+  ///
+  /// [version] - The version that was read.
+  @DELETE('/api/v1/accounting/tax-mappings/{id}')
+  Future<void> deleteTaxMapping({
+    @Path('id') required String id,
+    @Query('version') int? version,
+  });
 
   /// Per account: the balance before the periods, the debits and credits in them, and the.
   /// balance after. Read from the account balance projection.

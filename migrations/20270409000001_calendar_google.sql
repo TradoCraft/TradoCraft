@@ -1,4 +1,4 @@
--- Meetings in the organizer's Google calendar (ADR 0129). The worker writes a meeting to the
+-- Meetings in the organizer's Google calendar (ADR 0130). The worker writes a meeting to the
 -- organizer's Google Workspace calendar through the Calendar API, acting as the organizer with the
 -- company's service account (domain-wide delegation); Google then sends the invitations and
 -- collects the answers, which the worker reads back.

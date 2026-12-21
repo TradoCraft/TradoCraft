@@ -186,7 +186,7 @@ UPDATE calendar.microsoft_events
    SET mailbox = 'organizer-' || left(md5(event_id::text), 10) || '@example.test',
        last_error = NULL;
 UPDATE calendar.microsoft_connections SET last_error = NULL;
--- The same for the Google calendar sync (ADR 0129).
+-- The same for the Google calendar sync (ADR 0130).
 UPDATE calendar.google_events
    SET mailbox = 'organizer-' || left(md5(event_id::text), 10) || '@example.test',
        last_error = NULL, answers_seen = '{}'::jsonb;

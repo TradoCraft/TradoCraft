@@ -46,7 +46,7 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
   int _checkRound = 0;
   // Whether the company's connection is in force, so the switch is on offer.
   bool _available = false;
-  // The same for Google (ADR 0129). A person syncs with one of the two.
+  // The same for Google (ADR 0130). A person syncs with one of the two.
   bool _google = false;
   bool _googleTouched = false;
   bool _googleAvailable = false;

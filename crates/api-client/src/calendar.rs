@@ -330,7 +330,7 @@ pub struct CalendarSettings {
     /// The company has connected Microsoft 365, so the sync can be switched on.
     #[serde(default)]
     pub microsoft_available: bool,
-    /// Meetings this user organizes go to their Google calendar (ADR 0129).
+    /// Meetings this user organizes go to their Google calendar (ADR 0130).
     #[serde(default)]
     pub google_sync: bool,
     /// The company has connected Google, so the sync can be switched on.
@@ -357,7 +357,7 @@ pub struct CalendarSettingsInput {
     pub google_sync: Option<bool>,
 }
 
-/// The company's Google service account for the calendar sync (ADR 0129).
+/// The company's Google service account for the calendar sync (ADR 0130).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GoogleConnection {
     pub client_email: String,

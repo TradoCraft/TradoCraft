@@ -1,4 +1,4 @@
-//! The worker's pass over the Google calendar sync (ADR 0129).
+//! The worker's pass over the Google calendar sync (ADR 0130).
 //!
 //! For every company whose connection is in force:
 //!

@@ -99,7 +99,7 @@ class CalendarRepository {
   Future<void> deleteMicrosoftConnection() =>
       _c.calendarMicrosoftConnectionDelete();
 
-  /// The company's Google connection (ADR 0129); null when it has none. Administrators.
+  /// The company's Google connection (ADR 0130); null when it has none. Administrators.
   Future<GoogleConnection?> googleConnection() async =>
       (await _c.calendarGoogleConnectionGet()).connection;
 

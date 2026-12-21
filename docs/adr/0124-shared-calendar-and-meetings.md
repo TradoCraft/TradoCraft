@@ -149,7 +149,7 @@ device.
 outside addresses (and to colleagues who ask for them), and the feed of a user's calendar:
 [ADR 0126](0126-calendar-invitations-replies-and-feed.md). The sync with Microsoft 365 calendars:
 [ADR 0128](0128-calendar-sync-with-microsoft-365.md); with Google calendars:
-[ADR 0129](0129-calendar-sync-with-google.md).
+[ADR 0130](0130-calendar-sync-with-google.md).
 
 **Not yet.**
 - Showing times in the person's configured zone in the screens (they use the device's zone), a zone

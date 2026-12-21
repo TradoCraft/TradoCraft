@@ -105,7 +105,7 @@ pub(crate) async fn lock_settings(
     .execute(&mut *conn)
     .await?;
     Ok(sqlx::query_as(
-        "SELECT mode, lock_date FROM accounting.settings WHERE company_id = $1 FOR UPDATE",
+        "SELECT mode, lock_date, automatic_posting FROM accounting.settings WHERE company_id = $1 FOR UPDATE",
     )
     .bind(company_id)
     .fetch_one(conn)
@@ -349,6 +349,18 @@ pub struct AccountingSettings {
     pub mode: String,
     /// Nothing can be posted on or before this date.
     pub lock_date: Option<NaiveDate>,
+    /// Whether documents post to the ledger when they are posted, approved or moved (L2). It can
+    /// only be switched on when every posting role has an account for the company.
+    pub automatic_posting: bool,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct AccountingSettingsInput {
+    /// export | book_of_record
+    pub mode: String,
+    pub lock_date: Option<NaiveDate>,
+    /// Left as it is when not given.
+    pub automatic_posting: Option<bool>,
 }
 
 #[utoipa::path(get, path = "/accounting/settings", tag = "accounting",
@@ -358,24 +370,26 @@ pub(crate) async fn get_settings(
     user: CurrentUser,
 ) -> AppResult<Json<AccountingSettings>> {
     user.require(Permission::AccountingRead)?;
-    let s: Option<AccountingSettings> =
-        sqlx::query_as("SELECT mode, lock_date FROM accounting.settings WHERE company_id = $1")
-            .bind(user.company_id)
-            .fetch_optional(&state.db)
-            .await?;
+    let s: Option<AccountingSettings> = sqlx::query_as(
+        "SELECT mode, lock_date, automatic_posting FROM accounting.settings WHERE company_id = $1",
+    )
+    .bind(user.company_id)
+    .fetch_optional(&state.db)
+    .await?;
     Ok(Json(s.unwrap_or(AccountingSettings {
         mode: "export".into(),
         lock_date: None,
+        automatic_posting: false,
     })))
 }
 
-/// Changes the ledger mode or the lock date (audited).
-#[utoipa::path(put, path = "/accounting/settings", tag = "accounting", request_body = AccountingSettings,
+/// Changes the ledger mode, the lock date or automatic posting (audited).
+#[utoipa::path(put, path = "/accounting/settings", tag = "accounting", request_body = AccountingSettingsInput,
     responses((status = 200, body = AccountingSettings), (status = 403, body = ErrorBody), (status = 422, body = ErrorBody)))]
 pub(crate) async fn put_settings(
     State(state): State<AppState>,
     user: CurrentUser,
-    Json(input): Json<AccountingSettings>,
+    Json(input): Json<AccountingSettingsInput>,
 ) -> AppResult<Json<AccountingSettings>> {
     user.require(Permission::AccountingAdmin)?;
     if !matches!(input.mode.as_str(), "export" | "book_of_record") {
@@ -385,13 +399,24 @@ pub(crate) async fn put_settings(
     }
     let mut tx = state.db.begin().await?;
     let old = lock_settings(&mut tx, user.company_id).await?;
+    let automatic_posting = input.automatic_posting.unwrap_or(old.automatic_posting);
+    if automatic_posting && !old.automatic_posting {
+        let missing = crate::mappings::missing_company_roles(&mut tx, user.company_id).await?;
+        if !missing.is_empty() {
+            return Err(AppError::Validation(format!(
+                "automatic posting needs an account for every posting role; missing: {}",
+                missing.join(", ")
+            )));
+        }
+    }
     let saved: AccountingSettings = sqlx::query_as(
-        "UPDATE accounting.settings SET mode = $2, lock_date = $3, updated_at = now()
-          WHERE company_id = $1 RETURNING mode, lock_date",
+        "UPDATE accounting.settings SET mode = $2, lock_date = $3, automatic_posting = $4, updated_at = now()
+          WHERE company_id = $1 RETURNING mode, lock_date, automatic_posting",
     )
     .bind(user.company_id)
     .bind(&input.mode)
     .bind(input.lock_date)
+    .bind(automatic_posting)
     .fetch_one(&mut *tx)
     .await?;
     audit::record(

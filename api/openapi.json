@@ -10,6 +10,246 @@
     "version": "0.8.0"
   },
   "paths": {
+    "/api/v1/accounting/account-mappings": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "operationId": "list_mappings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccountMapping"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Maps a role to an account, for the company or one product family or product (audited).",
+        "operationId": "create_mapping",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountMappingInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountMapping"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/account-mappings/{id}": {
+      "put": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Changes the account of a mapping (audited). Its role and scope are fixed.",
+        "operationId": "update_mapping",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountMappingInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountMapping"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Removes a mapping (audited). A company mapping cannot be removed while automatic posting is\non, because every document would then fail to post.",
+        "operationId": "delete_mapping",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "description": "The version that was read.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/accounting/accounts": {
       "get": {
         "tags": [
@@ -971,19 +1211,19 @@
           {
             "name": "journal_id",
             "in": "query",
+            "description": "One or more journal ids, comma separated.",
             "required": false,
             "schema": {
               "type": [
                 "string",
                 "null"
-              ],
-              "format": "uuid"
+              ]
             }
           },
           {
             "name": "status",
             "in": "query",
-            "description": "draft | posted",
+            "description": "draft | posted, or both comma separated.",
             "required": false,
             "schema": {
               "type": [
@@ -2006,6 +2246,40 @@
         }
       }
     },
+    "/api/v1/accounting/posting-roles": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "The posting roles and what each is for.",
+        "operationId": "list_roles",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PostingRole"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/accounting/rebuild": {
       "post": {
         "tags": [
@@ -2070,13 +2344,13 @@
         "tags": [
           "accounting"
         ],
-        "summary": "Changes the ledger mode or the lock date (audited).",
+        "summary": "Changes the ledger mode, the lock date or automatic posting (audited).",
         "operationId": "put_settings",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AccountingSettings"
+                "$ref": "#/components/schemas/AccountingSettingsInput"
               }
             }
           },
@@ -2121,7 +2395,7 @@
         "tags": [
           "accounting"
         ],
-        "summary": "Gives the company the generic chart of accounts, the journals, the standard analytic\ndimensions and a fiscal year for the current calendar year. Only what is missing is added.",
+        "summary": "Gives the company the generic chart of accounts, the journals, the standard analytic\ndimensions, an account for every posting role, the VAT mappings of its country and a fiscal\nyear for the current calendar year. Only what is missing is added.",
         "operationId": "setup",
         "responses": {
           "200": {
@@ -2146,6 +2420,246 @@
           },
           "409": {
             "description": "A fiscal year overlaps the current calendar year without holding today",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/tax-mappings": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "operationId": "list_tax_mappings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TaxMapping"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Adds a tax mapping (audited).",
+        "operationId": "create_tax_mapping",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaxMappingInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxMapping"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/tax-mappings/{id}": {
+      "put": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Changes the account, tax code or tags of a tax mapping (audited). Its direction, regime and\nrate are fixed.",
+        "operationId": "update_tax_mapping",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaxMappingInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxMapping"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Removes a tax mapping (audited). Documents with that regime and rate then fail to post.",
+        "operationId": "delete_tax_mapping",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "description": "The version that was read.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -39000,7 +39514,7 @@
         "tags": [
           "finance"
         ],
-        "summary": "Approves a matched invoice, or any draft or matched one with an override reason.",
+        "summary": "Approves a matched invoice, or any draft or matched one with an override reason. An override\ndoes not allow billing more of an order line than has been received (409).",
         "operationId": "approve_invoice",
         "parameters": [
           {
@@ -44147,12 +44661,106 @@
           }
         }
       },
+      "AccountMapping": {
+        "type": "object",
+        "required": [
+          "id",
+          "role",
+          "account_id",
+          "account_code",
+          "account_name",
+          "version"
+        ],
+        "properties": {
+          "account_code": {
+            "type": "string"
+          },
+          "account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "account_name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product_family_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Set when the mapping is for one product family."
+          },
+          "product_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Set when the mapping is for one product."
+          },
+          "role": {
+            "type": "string",
+            "description": "One of the posting roles, such as `sales_goods`."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "AccountMappingInput": {
+        "type": "object",
+        "required": [
+          "role",
+          "account_id"
+        ],
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product_family_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "product_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string"
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The version that was read, for `PUT`."
+          }
+        }
+      },
       "AccountingSettings": {
         "type": "object",
         "required": [
-          "mode"
+          "mode",
+          "automatic_posting"
         ],
         "properties": {
+          "automatic_posting": {
+            "type": "boolean",
+            "description": "Whether documents post to the ledger when they are posted, approved or moved (L2). It can\nonly be switched on when every posting role has an account for the company."
+          },
           "lock_date": {
             "type": [
               "string",
@@ -44164,6 +44772,32 @@
           "mode": {
             "type": "string",
             "description": "export: the ledger is kept and exported to the external accounting package;\nbook_of_record: TradoCraft is the statutory ledger."
+          }
+        }
+      },
+      "AccountingSettingsInput": {
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "properties": {
+          "automatic_posting": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Left as it is when not given."
+          },
+          "lock_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "mode": {
+            "type": "string",
+            "description": "export | book_of_record"
           }
         }
       },
@@ -47211,7 +47845,7 @@
           },
           "google_sync": {
             "type": "boolean",
-            "description": "Meetings the caller organizes go to their Google calendar (that of their sign-in address),\nand Google sends the invitations (ADR 0129). Off until switched on; not with Microsoft 365."
+            "description": "Meetings the caller organizes go to their Google calendar (that of their sign-in address),\nand Google sends the invitations (ADR 0130). Off until switched on; not with Microsoft 365."
           },
           "invite_mails": {
             "type": "boolean",
@@ -62598,6 +63232,26 @@
           }
         }
       },
+      "PostingRole": {
+        "type": "object",
+        "required": [
+          "code",
+          "description",
+          "per_product"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "per_product": {
+            "type": "boolean",
+            "description": "Whether a product family or a product can have its own account for this role."
+          }
+        }
+      },
       "PowerCompatibilityReport": {
         "type": "object",
         "required": [
@@ -71974,7 +72628,9 @@
         "required": [
           "accounts_created",
           "journals_created",
-          "dimensions_created"
+          "dimensions_created",
+          "mappings_created",
+          "tax_mappings_created"
         ],
         "properties": {
           "accounts_created": {
@@ -71998,6 +72654,18 @@
           "journals_created": {
             "type": "integer",
             "format": "int32",
+            "minimum": 0
+          },
+          "mappings_created": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Posting roles that got the account of the generic chart.",
+            "minimum": 0
+          },
+          "tax_mappings_created": {
+            "type": "integer",
+            "format": "int32",
+            "description": "VAT mappings added for the rates of the company's country.",
             "minimum": 0
           }
         }
@@ -73493,6 +74161,117 @@
           },
           "description": {
             "type": "string"
+          }
+        }
+      },
+      "TaxMapping": {
+        "type": "object",
+        "required": [
+          "id",
+          "direction",
+          "vat_regime",
+          "vat_rate",
+          "tax_code",
+          "base_tags",
+          "tax_tags",
+          "version"
+        ],
+        "properties": {
+          "account_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The VAT account. Only needed when there is VAT to post."
+          },
+          "base_tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Tax grid tags of the base (net) lines."
+          },
+          "direction": {
+            "type": "string",
+            "description": "sales | purchase"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tax_code": {
+            "type": "string"
+          },
+          "tax_tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Tax grid tags of the VAT line."
+          },
+          "vat_rate": {
+            "type": "string",
+            "description": "The rate charged; 0 for the regimes without VAT.",
+            "example": "21.00"
+          },
+          "vat_regime": {
+            "type": "string",
+            "description": "domestic | domestic_reverse_charge | intra_eu | outside_eu"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "TaxMappingInput": {
+        "type": "object",
+        "required": [
+          "direction",
+          "vat_regime",
+          "vat_rate"
+        ],
+        "properties": {
+          "account_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "base_tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "direction": {
+            "type": "string"
+          },
+          "tax_code": {
+            "type": "string"
+          },
+          "tax_tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "vat_rate": {
+            "type": "string",
+            "example": "21.00"
+          },
+          "vat_regime": {
+            "type": "string"
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The version that was read, for `PUT`."
           }
         }
       },

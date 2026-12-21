@@ -25,7 +25,7 @@ UPDATE calendar.feed_tokens SET revoked_at = now() WHERE revoked_at IS NULL;
 -- The Microsoft 365 calendar sync (ADR 0128) writes to real people's calendars: switched off in
 -- the clone, whatever its worker's variables say, with the live status cleared.
 UPDATE calendar.microsoft_connections SET active = false, last_ok_at = NULL, last_error = NULL;
--- The same for the Google calendar sync (ADR 0129).
+-- The same for the Google calendar sync (ADR 0130).
 UPDATE calendar.google_connections SET active = false, last_ok_at = NULL, last_error = NULL;
 
 -- Mail that was still waiting to be sent in live must never be sent from the clone.

@@ -207,7 +207,8 @@ async fn submit_match(
     Ok(Json(d))
 }
 
-/// Approves a matched invoice, or any draft or matched one with an override reason.
+/// Approves a matched invoice, or any draft or matched one with an override reason. An override
+/// does not allow billing more of an order line than has been received (409).
 #[utoipa::path(
     post,
     path = "/supplier-invoices/{id}/approve",

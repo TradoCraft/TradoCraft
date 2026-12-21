@@ -151,7 +151,7 @@ fn cr(account: &str, amount: &str) -> Value {
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn setup_gives_a_chart_journals_dimensions_and_a_year_and_can_run_again(db: PgPool) {
     let l = Ledger::new(db).await;
-    assert_eq!(l.accounts.len(), 26);
+    assert_eq!(l.accounts.len(), 29);
     assert_eq!(l.journals.len(), 8);
     let (_, again) = post(&l.app, ADMIN, "/accounting/setup", json!({})).await;
     assert_eq!(again["accounts_created"], 0);
@@ -185,20 +185,22 @@ async fn setup_gives_a_chart_journals_dimensions_and_a_year_and_can_run_again(db
 async fn a_draft_balances_before_it_is_posted_and_is_numbered_per_journal_and_year(db: PgPool) {
     let l = Ledger::new(db).await;
     let date = l.date(3, 15);
-    // A draft may be out of balance.
+    // A draft may be out of balance. The date may come as a datetime at midnight, as the app
+    // sends it.
     let (s, draft) = post(
         &l.app,
         ADMIN,
         "/accounting/entries",
         l.entry(
             "GEN",
-            &date,
+            &format!("{date}T00:00:00.000Z"),
             json!([dr(l.a("6000"), "100.00"), cr(l.a("1000"), "90")]),
         ),
     )
     .await;
     assert_eq!(s, StatusCode::CREATED, "{draft}");
     assert_eq!(draft["status"], "draft");
+    assert_eq!(draft["entry_date"], date);
     assert!(draft["number"].is_null());
     let id = draft["id"].as_str().unwrap().to_string();
     let (s, body) = post(
@@ -353,6 +355,22 @@ async fn a_draft_balances_before_it_is_posted_and_is_numbered_per_journal_and_ye
     )
     .await;
     assert_eq!(list["total"], 2);
+    // Filters take several values, comma separated.
+    let (s, all) = get(
+        &l.app,
+        ADMIN,
+        &format!(
+            "/accounting/entries?status=draft,posted&journal_id={},{}&account_id={}",
+            l.journals["GEN"],
+            l.journals["SAL"],
+            l.a("6000")
+        ),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{all}");
+    assert_eq!(all["total"], 2);
+    let (s, _) = get(&l.app, ADMIN, "/accounting/entries?journal_id=nope").await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
     let (s, tb) = get(&l.app, ADMIN, "/accounting/trial-balance").await;
     assert_eq!(s, StatusCode::OK, "{tb}");
     assert_eq!(dec(&tb["total_debit"]), q("110"));

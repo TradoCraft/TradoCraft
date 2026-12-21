@@ -41,7 +41,7 @@ pub struct CalendarSettings {
     /// Whether the company has connected Microsoft 365, so that the sync can be switched on.
     pub microsoft_available: bool,
     /// Meetings the caller organizes go to their Google calendar (that of their sign-in address),
-    /// and Google sends the invitations (ADR 0129). Off until switched on; not with Microsoft 365.
+    /// and Google sends the invitations (ADR 0130). Off until switched on; not with Microsoft 365.
     pub google_sync: bool,
     /// Whether the company has connected Google, so that the sync can be switched on.
     pub google_available: bool,

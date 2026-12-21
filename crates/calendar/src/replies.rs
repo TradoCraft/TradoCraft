@@ -186,7 +186,7 @@ pub async fn apply(
     Ok(CalendarReplyOutcome::Recorded)
 }
 
-/// An answer a calendar provider collected (ADR 0128, 0129), for the attendee with that address:
+/// An answer a calendar provider collected (ADR 0128, 0130), for the attendee with that address:
 /// recorded when it is newer than the answer on record (`stamp`, capped at now). The same answer
 /// given again later moves its time on without a new message, so an older answer by mail that
 /// arrives late does not count as newer. Returns whether a new answer was recorded.
