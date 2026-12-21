@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -495,5 +497,27 @@ void main() {
       find.byKey(const ValueKey('acc-ledger-clear-period')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('no line is added while a save runs', (tester) async {
+    final answer = Completer<Object?>();
+    final http = FakeHttp({
+      ..._routes(_all),
+      'GET /api/v1/accounting/entries/e1': (_) => _entry(),
+      'PUT /api/v1/accounting/entries/e1': (_) => answer.future,
+    });
+    await _app(tester, http, initial: '/accounting/entries/e1');
+    await tester.tap(find.byKey(const ValueKey('acc-entry-save')));
+    await tester.pump();
+    final add = find.byKey(const ValueKey('acc-entry-add-line'));
+    expect(tester.widget<TextButton>(add).onPressed, isNull);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyL);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+    expect(find.byKey(const ValueKey('acc-line-credit-2')), findsNothing);
+    answer.complete(_entry());
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextButton>(add).onPressed, isNotNull);
   });
 }

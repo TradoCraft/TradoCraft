@@ -232,6 +232,8 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
   }
 
   void _addLine({bool focus = true}) {
+    // A line added while a request runs would be lost when its answer is shown.
+    if (_busy) return;
     final line = _Line();
     // A new line takes the difference that is still open, on the side that balances it.
     final diff = _totalDebit - _totalCredit;
@@ -507,7 +509,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
                   alignment: Alignment.centerLeft,
                   child: TextButton.icon(
                     key: const ValueKey('acc-entry-add-line'),
-                    onPressed: _addLine,
+                    onPressed: _busy ? null : _addLine,
                     icon: const Icon(Icons.add),
                     label: Text(l.accAddLine),
                   ),
