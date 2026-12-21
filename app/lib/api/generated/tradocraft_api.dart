@@ -21,12 +21,12 @@ import 'clients/customer_billing_client.dart';
 import 'clients/delivery_client.dart';
 import 'clients/repairs_client.dart';
 import 'clients/documents_client.dart';
+import 'clients/inventory_client.dart';
 import 'clients/imports_client.dart';
 import 'clients/favorites_client.dart';
 import 'clients/field_client.dart';
 import 'clients/finance_client.dart';
 import 'clients/purchasing_client.dart';
-import 'clients/inventory_client.dart';
 import 'clients/kb_client.dart';
 import 'clients/mrp_client.dart';
 import 'clients/sales_client.dart';
@@ -66,12 +66,12 @@ class TradocraftApi {
   DeliveryClient? _delivery;
   RepairsClient? _repairs;
   DocumentsClient? _documents;
+  InventoryClient? _inventory;
   ImportsClient? _imports;
   FavoritesClient? _favorites;
   FieldClient? _field;
   FinanceClient? _finance;
   PurchasingClient? _purchasing;
-  InventoryClient? _inventory;
   KbClient? _kb;
   MrpClient? _mrp;
   SalesClient? _sales;
@@ -113,6 +113,8 @@ class TradocraftApi {
 
   DocumentsClient get documents => _documents ??= DocumentsClient(_dio, baseUrl: _baseUrl);
 
+  InventoryClient get inventory => _inventory ??= InventoryClient(_dio, baseUrl: _baseUrl);
+
   ImportsClient get imports => _imports ??= ImportsClient(_dio, baseUrl: _baseUrl);
 
   FavoritesClient get favorites => _favorites ??= FavoritesClient(_dio, baseUrl: _baseUrl);
@@ -122,8 +124,6 @@ class TradocraftApi {
   FinanceClient get finance => _finance ??= FinanceClient(_dio, baseUrl: _baseUrl);
 
   PurchasingClient get purchasing => _purchasing ??= PurchasingClient(_dio, baseUrl: _baseUrl);
-
-  InventoryClient get inventory => _inventory ??= InventoryClient(_dio, baseUrl: _baseUrl);
 
   KbClient get kb => _kb ??= KbClient(_dio, baseUrl: _baseUrl);
 

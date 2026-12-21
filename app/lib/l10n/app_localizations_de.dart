@@ -9871,6 +9871,9 @@ class AppLocalizationsDe extends AppLocalizations {
       'Anfangsbestände nach Seriennummer';
 
   @override
+  String get impEntityExchangeRates => 'Wechselkurse';
+
+  @override
   String get impExtRefsHint =>
       'Diese Art von Datensatz speichert die IDs eines anderen Systems: Ordnen Sie die alte ID external_id zu und geben Sie external_source einen festen Wert, der das System benennt (zum Beispiel legacy). Spätere Importe finden die Datensätze nur dann über diese IDs, wenn Zeilen zuordnen über auf Externe ID steht.';
 

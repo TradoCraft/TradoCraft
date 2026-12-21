@@ -366,6 +366,10 @@ async fn complete_order(
         .execute(&mut *tx)
         .await?;
     }
+    // Operations are closed first: their minutes are part of the cost of the output.
+    let (operations_done, operations_skipped) =
+        close_operations(&mut tx, &user, id, &input.operations).await?;
+    let output_cost = output_unit_cost(&mut tx, user.company_id, id, out.quantity).await?;
     // The output: a lot, or one unit per serial number with the components built into it.
     let source = virtual_location(&mut tx, user.company_id, "production_output").await?;
     let receipt = |move_id: Uuid, quantity: Decimal| {
@@ -380,6 +384,7 @@ async fn complete_order(
             "production_output",
         );
         m.reference = Some(("production_order".to_string(), id));
+        m.unit_cost = Some(output_cost);
         m
     };
     let mut output_units: Vec<Uuid> = Vec::new();
@@ -441,8 +446,6 @@ async fn complete_order(
         }
     }
     release_components(&mut tx, &user, id).await?;
-    let (operations_done, operations_skipped) =
-        close_operations(&mut tx, &user, id, &input.operations).await?;
     sqlx::query(
         "UPDATE production.production_orders
          SET status = 'completed', completed_at = now(), completed_quantity = $2,
@@ -474,6 +477,28 @@ async fn complete_order(
     let result = load_order(&mut tx, &user, id).await?;
     tx.commit().await?;
     Ok(Json(result))
+}
+
+/// What one unit of the output costs (ADR 0063, ADR 0123): the average cost of the components it
+/// consumed and scrapped, plus the operation minutes at the work centres' rates, over the quantity
+/// built. In the company currency.
+async fn output_unit_cost(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    order_id: Uuid,
+    built: Decimal,
+) -> AppResult<Decimal> {
+    let material = tradocraft_inventory::costing::issued_value(
+        &mut *conn,
+        company_id,
+        ("production_order", order_id),
+        &["consumption", "scrap"],
+    )
+    .await?;
+    let (_, actual) = crate::cost::order_costs(&mut *conn, order_id).await?;
+    Ok(((material + actual.labour_cost) / built)
+        .round_dp_with_strategy(4, RoundingStrategy::MidpointAwayFromZero)
+        .max(Decimal::ZERO))
 }
 
 /// Notes what a completion put into stock.

@@ -229,13 +229,14 @@ S0001,UNIT-100,2027-01-01,50,92.00
 
 ## stock_opening_balances
 
-For products **without** tracking. Key: `product_code` + `warehouse_code` + `location_code`. Permission: `inventory.admin`. All four columns are required. The import posts an opening receipt.
+For products **without** tracking. Key: `product_code` + `warehouse_code` + `location_code`. Permission: `inventory.admin`. `unit_cost` is optional; the other columns are required. The import posts an opening receipt.
 
 | Column | Rules |
 |---|---|
 | `product_code` | an active stock product (not a service) with tracking `none` |
 | `warehouse_code`, `location_code` | an active internal location in an active warehouse |
 | `quantity` | positive, at most 14 integer digits and 4 decimals |
+| `unit_cost` | optional: cost per stock unit in the company currency, 0 or more, at most 4 decimals; needs `inventory.cost`. Default: the standard cost of the product. It sets the average cost (ADR 0019) |
 
 An error if the location already holds stock of that product. A key already posted with the same quantity is unchanged; with a different quantity it is an error (use a stock adjustment).
 
@@ -252,6 +253,7 @@ For **lot-tracked** products. Key: `product_code` + `warehouse_code` + `location
 |---|---|
 | `product_code`, `warehouse_code`, `location_code`, `lot_number`, `quantity` | required, as above |
 | `expiry_date` | optional, `YYYY-MM-DD`; a lot must have the same expiry date everywhere in the file, and the same date as an existing lot of that number |
+| `unit_cost` | optional, as above |
 
 ```csv
 product_code,warehouse_code,location_code,lot_number,expiry_date,quantity
@@ -260,17 +262,33 @@ UNIT-200,MAIN,A-02,L2026-11,2028-06-30,40
 
 ## serial_opening_balances
 
-For **serial-tracked** products: one row per physical unit. Key: `product_code` + `serial_number`. Permission: `inventory.admin`. All four columns are required.
+For **serial-tracked** products: one row per physical unit. Key: `product_code` + `serial_number`. Permission: `inventory.admin`. `unit_cost` is optional; the other columns are required.
 
 | Column | Rules |
 |---|---|
 | `product_code` | an active stock product with tracking `serial` |
 | `warehouse_code`, `location_code` | an active internal location in an active warehouse |
 | `serial_number` | not already stocked or unavailable for opening stock; a serial already posted to another location is an error (use a stock transfer) |
+| `unit_cost` | optional, as above |
 
 ```csv
 product_code,warehouse_code,location_code,serial_number
 UNIT-300,MAIN,A-03,SN-000123
+```
+
+## exchange_rates
+
+Rates of other currencies against the company currency, one row per currency and date. Key: `currency` + `rate_date`. Permission: `inventory.admin` and `inventory.cost`. A rate holds from its date until the next rate of that currency; a receipt at a cost in another currency is converted at the rate of its date (ADR 0019). A row for a date that has a rate replaces it.
+
+| Column | Rules |
+|---|---|
+| `currency` | three letters, not the company currency |
+| `rate_date` | `YYYY-MM-DD` |
+| `rate` | units of the company currency for one unit of `currency`; more than 0, at most 8 decimals |
+
+```csv
+currency,rate_date,rate
+USD,2027-01-04,0.9612
 ```
 
 ## open_sales_orders

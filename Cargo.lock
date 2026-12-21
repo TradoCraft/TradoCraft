@@ -4846,6 +4846,7 @@ dependencies = [
  "sqlx",
  "tradocraft-core",
  "tradocraft-documents",
+ "tradocraft-inventory",
  "tradocraft-purchasing",
  "utoipa",
  "utoipa-axum",

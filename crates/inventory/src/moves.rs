@@ -46,7 +46,9 @@ pub struct ReceiptInput {
     pub reason: Option<String>,
     #[serde(default)]
     pub note: String,
-    /// What one stock unit cost (needs `inventory.cost`); default: the standard cost.
+    /// What one stock unit cost (needs `inventory.cost`); default: the average cost of the product
+    /// (its standard cost before it has one). A cost in another currency is converted at today's
+    /// exchange rate, which must be entered.
     #[schema(value_type = Option<String>, example = "12.5")]
     pub unit_cost: Option<Decimal>,
     /// Currency of `unit_cost` (default: the currency of the company).

@@ -27,6 +27,7 @@ StockMove _$StockMoveFromJson(Map<String, dynamic> json) => StockMove(
   currency: json['currency'] as String?,
   enteredQuantity: json['entered_quantity'] as String?,
   enteredUom: json['entered_uom'] as String?,
+  exchangeRate: json['exchange_rate'] as String?,
   lotId: json['lot_id'] as String?,
   lotNumber: json['lot_number'] as String?,
   referenceId: json['reference_id'] as String?,
@@ -36,6 +37,7 @@ StockMove _$StockMoveFromJson(Map<String, dynamic> json) => StockMove(
   serialNumber: json['serial_number'] as String?,
   serialUnitId: json['serial_unit_id'] as String?,
   unitCost: json['unit_cost'] as String?,
+  value: json['value'] as String?,
 );
 
 Map<String, dynamic> _$StockMoveToJson(StockMove instance) => <String, dynamic>{
@@ -44,6 +46,7 @@ Map<String, dynamic> _$StockMoveToJson(StockMove instance) => <String, dynamic>{
   'currency': ?instance.currency,
   'entered_quantity': ?instance.enteredQuantity,
   'entered_uom': ?instance.enteredUom,
+  'exchange_rate': ?instance.exchangeRate,
   'from_location': instance.fromLocation,
   'from_location_id': instance.fromLocationId,
   'id': instance.id,
@@ -68,4 +71,5 @@ Map<String, dynamic> _$StockMoveToJson(StockMove instance) => <String, dynamic>{
   'to_location_id': instance.toLocationId,
   'unit': instance.unit,
   'unit_cost': ?instance.unitCost,
+  'value': ?instance.value,
 };

@@ -10,6 +10,9 @@ import '../models/count_detail.dart';
 import '../models/count_entries.dart';
 import '../models/count_input.dart';
 import '../models/count_page.dart';
+import '../models/exchange_rate.dart';
+import '../models/exchange_rate_input.dart';
+import '../models/exchange_rate_list.dart';
 import '../models/integrity.dart';
 import '../models/issue_input.dart';
 import '../models/label_request.dart';
@@ -31,6 +34,7 @@ import '../models/reverse_input.dart';
 import '../models/scan_result.dart';
 import '../models/stock_move.dart';
 import '../models/stock_row_page.dart';
+import '../models/stock_valuation.dart';
 import '../models/transfer_input.dart';
 import '../models/uom.dart';
 import '../models/uom_input.dart';
@@ -43,13 +47,39 @@ part 'inventory_client.g.dart';
 abstract class InventoryClient {
   factory InventoryClient(Dio dio, {String? baseUrl}) = _InventoryClient;
 
+  /// Rates of the company, newest first.
+  ///
+  /// [currency] - Only this currency.
+  ///
+  /// [from] - Only rates from this date on.
+  ///
+  /// [to] - Only rates up to this date.
+  @GET('/api/v1/exchange-rates')
+  Future<ExchangeRateList> listRates({
+    @Query('currency') String? currency,
+    @Query('from') DateTime? from,
+    @Query('to') DateTime? to,
+  });
+
+  /// Enters the rate of a currency on a date; a rate already on that date is replaced.
+  @POST('/api/v1/exchange-rates')
+  Future<ExchangeRate> putRateRoute({
+    @Body() required ExchangeRateInput body,
+  });
+
+  /// Deletes a rate (audited). Moves that used it keep the rate they booked.
+  @DELETE('/api/v1/exchange-rates/{id}')
+  Future<void> deleteRate({
+    @Path('id') required String id,
+  });
+
   /// Corrects the stock at a location to a counted quantity, or by a difference.
   @POST('/api/v1/inventory/adjustments')
   Future<StockMove> adjust({
     @Body() required AdjustmentInput body,
   });
 
-  /// Recomputes balances and serial locations from the ledger.
+  /// Recomputes balances, serial locations and the cost projection from the ledger.
   @POST('/api/v1/inventory/balances/rebuild')
   Future<Rebuilt> rebuild();
 
@@ -100,7 +130,7 @@ abstract class InventoryClient {
     @Path('id') required String id,
   });
 
-  /// Compares the balances with the sum of the ledger.
+  /// Compares the balances and the cost projection with the ledger.
   @GET('/api/v1/inventory/integrity')
   Future<Integrity> integrity();
 
@@ -275,6 +305,15 @@ abstract class InventoryClient {
   @POST('/api/v1/inventory/uoms')
   Future<Uom> createUom({
     @Body() required UomInput body,
+  });
+
+  /// The value of the stock at internal locations from the ledger: per product the quantity, the.
+  /// value (moves and cost adjustments) and the average cost, at a date or now.
+  ///
+  /// [date] - The value at the end of this day (UTC); default: now.
+  @GET('/api/v1/inventory/valuation')
+  Future<StockValuation> valuation({
+    @Query('date') DateTime? date,
   });
 
   @GET('/api/v1/inventory/warehouses')

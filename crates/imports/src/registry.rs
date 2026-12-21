@@ -17,6 +17,7 @@ pub fn entities() -> Vec<ImportEntity> {
         tradocraft_inventory::opening_balances::opening_balances_import(),
         tradocraft_inventory::opening_balances::lot_opening_balances_import(),
         tradocraft_inventory::serial_opening_balances::serial_opening_balances_import(),
+        tradocraft_inventory::exchange_rates::exchange_rates_import(),
         tradocraft_sales::order_import::open_sales_orders_import(),
         tradocraft_sales::quotation_import::open_quotations_import(),
         tradocraft_helpdesk::ticket_import::open_helpdesk_tickets_import(),
@@ -52,6 +53,7 @@ mod tests {
                 "stock_opening_balances",
                 "lot_opening_balances",
                 "serial_opening_balances",
+                "exchange_rates",
                 "open_sales_orders",
                 "open_quotations",
                 "open_helpdesk_tickets"

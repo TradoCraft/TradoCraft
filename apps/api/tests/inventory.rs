@@ -2759,6 +2759,14 @@ async fn cost_is_stored_copied_by_a_reversal_and_hidden_without_permission(db: P
         "{rev}"
     );
     // A booked cost wins over the standard cost; a currency can be given; purchasing-style.
+    let (status, rate) = post(
+        &e.app,
+        ADMIN,
+        "/exchange-rates",
+        json!({ "currency": "USD", "rate_date": "2000-01-01", "rate": "0.9" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{rate}");
     let (status, r) = post(&e.app, ADMIN, "/inventory/receipts", json!({ "id": uid(), "product_id": FRAME, "location_id": e.main, "quantity": "2", "unit_cost": "10.25", "currency": "usd" })).await;
     assert_eq!(status, StatusCode::CREATED, "{r}");
     assert_eq!(
@@ -2808,7 +2816,7 @@ async fn cost_is_stored_copied_by_a_reversal_and_hidden_without_permission(db: P
         rev["unit_cost"].is_string(),
         "the admin holds the permission"
     );
-    // A product without a standard cost books no cost.
+    // A product without a standard cost or an average cost is booked at zero.
     let (_, other) = post(
         &e.app,
         ADMIN,
@@ -2816,7 +2824,10 @@ async fn cost_is_stored_copied_by_a_reversal_and_hidden_without_permission(db: P
         json!({ "id": uid(), "product_id": PROFILE, "location_id": e.main, "quantity": "1" }),
     )
     .await;
-    assert!(other["unit_cost"].is_null() && other["currency"].is_null());
+    assert_eq!(
+        (dec(&other["unit_cost"]), other["currency"].as_str()),
+        (q("0"), Some("EUR"))
+    );
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
@@ -3559,6 +3570,14 @@ async fn a_set_to_retry_racing_its_original_is_replayed(db: PgPool) {
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn a_receipt_retry_in_another_currency_is_a_conflict(db: PgPool) {
     let e = env(db).await;
+    let (status, rate) = post(
+        &e.app,
+        ADMIN,
+        "/exchange-rates",
+        json!({ "currency": "USD", "rate_date": "2000-01-01", "rate": "0.9" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{rate}");
     let body = json!({ "id": uid(), "product_id": FRAME, "location_id": e.main, "quantity": "2",
                        "unit_cost": "10", "currency": "USD" });
     let (status, m) = post(&e.app, ADMIN, "/inventory/receipts", body.clone()).await;

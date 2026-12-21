@@ -20,6 +20,8 @@ const COLUMNS: &[Column] = &[
     Column::new("warehouse_code", ColumnKind::Code, true),
     Column::new("location_code", ColumnKind::Code, true),
     Column::new("serial_number", ColumnKind::Code, true),
+    // Cost of the unit in the company currency; default: the standard cost of the product.
+    Column::new("unit_cost", ColumnKind::Decimal, false),
 ];
 
 struct SerialOpeningBalances;
@@ -31,6 +33,7 @@ struct Stored {
     warehouse_code: String,
     location_code: String,
     serial_number: String,
+    unit_cost: Option<Decimal>,
 }
 
 struct Change {
@@ -39,12 +42,13 @@ struct Change {
     location_code: String,
     location_id: Uuid,
     serial_number: String,
+    unit_cost: Option<Decimal>,
 }
 
 async fn posted(conn: &mut PgConnection, company_id: Uuid) -> AppResult<Vec<Stored>> {
     Ok(sqlx::query_as(
         "SELECT m.id, p.code AS product_code, w.code AS warehouse_code,
-                l.code AS location_code, s.serial_number
+                l.code AS location_code, s.serial_number, m.unit_cost
          FROM inventory.stock_moves m
          JOIN products.products p ON p.id = m.product_id
          JOIN inventory.locations l ON l.id = m.to_location_id AND l.company_id = m.company_id
@@ -135,8 +139,34 @@ impl Importable for SerialOpeningBalances {
             location_code: cells.trimmed("location_code").value().unwrap_or_default(),
             location_id: Uuid::nil(),
             serial_number: parts[1].clone(),
+            unit_cost: cells.decimal("unit_cost").value(),
         };
+        if let Some(cost) = change.unit_cost {
+            if !user.can(Permission::InventoryCost) {
+                cells.error(
+                    Some("unit_cost"),
+                    "Importing a cost needs the inventory.cost permission.",
+                );
+            } else if cost < Decimal::ZERO
+                || cost.round_dp(4) != cost
+                || cost >= Decimal::from(100_000_000_000_000_i64)
+            {
+                cells.error(
+                    Some("unit_cost"),
+                    "Enter a cost of 0 or more with up to 14 integer digits and four decimals.",
+                );
+            }
+        }
         if let Some(current) = current {
+            if change
+                .unit_cost
+                .is_some_and(|c| current.unit_cost != Some(c))
+            {
+                cells.error(
+                    Some("unit_cost"),
+                    "An opening balance has already been posted at another cost.",
+                );
+            }
             if !Self::unchanged(current, &change) {
                 cells.error(
                     Some("location_code"),
@@ -246,6 +276,16 @@ impl Importable for SerialOpeningBalances {
             REASON,
         );
         movement.serial_unit_id = Some(unit);
+        // The cost from the file, else the standard cost (else the average cost of the product).
+        movement.unit_cost = match change.unit_cost {
+            Some(cost) => Some(cost),
+            None => {
+                sqlx::query_scalar("SELECT standard_cost FROM products.products WHERE id = $1")
+                    .bind(change.product_id)
+                    .fetch_one(&mut *conn)
+                    .await?
+            }
+        };
         post_move(conn, &movement).await?;
         Ok(())
     }
@@ -283,6 +323,12 @@ impl Importable for SerialOpeningBalances {
                     CellValue::Text(row.warehouse_code),
                     CellValue::Text(row.location_code),
                     CellValue::Text(row.serial_number),
+                    match row.unit_cost {
+                        Some(cost) if user.can(Permission::InventoryCost) => {
+                            CellValue::Number(cost)
+                        }
+                        _ => CellValue::Empty,
+                    },
                 ]
             })
             .collect();

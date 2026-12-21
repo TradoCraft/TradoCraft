@@ -13,6 +13,8 @@ use tradocraft_products::{get_product_for_share, Product};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
+use crate::costing;
+
 /// Quantities have four decimals.
 pub const QUANTITY_SCALE: u32 = 4;
 
@@ -49,12 +51,21 @@ pub struct StockMove {
     #[schema(value_type = Option<String>)]
     pub entered_quantity: Option<Decimal>,
     pub entered_uom: Option<String>,
-    /// Cost per stock unit: what the posting module booked, else the standard cost of the product
-    /// at the time of the move. Only with `inventory.cost`.
+    /// Cost per stock unit: what a receipt paid or was given, else the average cost of the product
+    /// when the move was posted (a reversal copies the cost of the move it undoes). Only with
+    /// `inventory.cost`.
     #[schema(value_type = Option<String>)]
     pub unit_cost: Option<Decimal>,
     /// Currency of `unit_cost`. Only with `inventory.cost`.
     pub currency: Option<String>,
+    /// Company currency per unit of `currency`, when that is another currency. Only with
+    /// `inventory.cost`.
+    #[schema(value_type = Option<String>)]
+    pub exchange_rate: Option<Decimal>,
+    /// The value of the move in the company currency (empty for moves posted before average
+    /// costing). Only with `inventory.cost`.
+    #[schema(value_type = Option<String>)]
+    pub value: Option<Decimal>,
     /// The move this one reverses.
     pub reversed_of: Option<Uuid>,
     /// The move that reversed this one.
@@ -69,6 +80,8 @@ impl StockMove {
         if !user.can(Permission::InventoryCost) {
             self.unit_cost = None;
             self.currency = None;
+            self.exchange_rate = None;
+            self.value = None;
         }
         self
     }
@@ -78,7 +91,7 @@ pub const SELECT_MOVE: &str = "SELECT m.id, m.seq, m.product_id, p.code AS produ
         m.quantity, m.from_location_id, COALESCE(fw.code || '/' || fl.code, fl.kind) AS from_location,
         m.to_location_id, COALESCE(tw.code || '/' || tl.code, tl.kind) AS to_location,
         m.lot_id, lot.lot_number, m.serial_unit_id, su.serial_number, m.kind, m.reason, m.reference_type,
-        m.reference_id, m.note, m.entered_quantity, m.entered_uom, m.unit_cost, m.currency::text AS currency, m.reversed_of,
+        m.reference_id, m.note, m.entered_quantity, m.entered_uom, m.unit_cost, m.currency::text AS currency, m.exchange_rate, m.value, m.reversed_of,
         rev.id AS reversed_by, m.occurred_at, u.display_name AS created_by_name, m.created_at
      FROM inventory.stock_moves m
      JOIN products.products p ON p.id = m.product_id
@@ -146,8 +159,11 @@ pub struct NewMove {
     pub respect_reservations: bool,
     /// Opening balances may only be posted into a balance with zero stock.
     pub(crate) require_empty_destination: bool,
-    /// Cost per stock unit booked by the caller (purchasing: the price paid). When absent the
-    /// standard cost of the product is used, in the currency of the company.
+    /// Cost per stock unit of a move into stock, booked by the caller (purchasing: the price
+    /// paid; production: the cost of the output). When absent, and always for a move out of stock
+    /// or between locations, the average cost of the product is used (its standard cost before
+    /// it has one), in the currency of the company. A cost in another currency is converted at
+    /// today's exchange rate.
     pub unit_cost: Option<Decimal>,
     /// Currency of `unit_cost`; default: the currency of the company.
     pub currency: Option<String>,
@@ -410,12 +426,13 @@ pub async fn post_move(conn: &mut PgConnection, m: &NewMove) -> AppResult<Posted
         )));
     }
 
-    let cost = move_cost(conn, m, &product).await?;
+    // The cost row is locked before any balance (see `costing::lock_product_cost`).
+    let cost = move_cost(conn, m, &product, from_internal, to_internal).await?;
     let inserted = sqlx::query(
         "INSERT INTO inventory.stock_moves (id, company_id, product_id, quantity, from_location_id, to_location_id,
              lot_id, serial_unit_id, kind, reason, reference_type, reference_id, note, entered_quantity,
-             entered_uom, unit_cost, currency, reversed_of, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
+             entered_uom, unit_cost, currency, reversed_of, created_by, exchange_rate, value)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
          ON CONFLICT (id) DO NOTHING",
     )
     .bind(m.id)
@@ -433,10 +450,12 @@ pub async fn post_move(conn: &mut PgConnection, m: &NewMove) -> AppResult<Posted
     .bind(m.note.trim())
     .bind(m.entered.as_ref().map(|e| e.0))
     .bind(m.entered.as_ref().map(|e| e.1.clone()))
-    .bind(cost.as_ref().map(|c| c.0))
-    .bind(cost.as_ref().map(|c| c.1.as_str()))
+    .bind(cost.unit_cost)
+    .bind(cost.currency.as_deref())
     .bind(m.reversed_of)
     .bind(m.user_id)
+    .bind(cost.exchange_rate)
+    .bind(cost.value)
     .execute(&mut *conn)
     .await?;
     // A concurrent retry with this id committed between the check above and the insert: replay it.
@@ -444,6 +463,27 @@ pub async fn post_move(conn: &mut PgConnection, m: &NewMove) -> AppResult<Posted
         return replay(conn, m).await?.ok_or_else(|| {
             AppError::Conflict(format!("the move id {} could not be posted", m.id))
         });
+    }
+
+    let (next, adjustment) = costing::apply_step(cost.state, cost.step);
+    if next != cost.state {
+        costing::store_product_cost(conn, m.company_id, m.product_id, &next).await?;
+    }
+    if let Some((amount, reason)) = adjustment {
+        costing::add_adjustment(
+            conn,
+            &costing::NewAdjustment {
+                company_id: m.company_id,
+                product_id: m.product_id,
+                move_id: Some(m.id),
+                amount,
+                price_difference: Decimal::ZERO,
+                reason,
+                reference: None,
+                user_id: Some(m.user_id),
+            },
+        )
+        .await?;
     }
 
     // Balances: always in the order of the location ids, so concurrent moves cannot deadlock.
@@ -472,47 +512,127 @@ pub async fn post_move(conn: &mut PgConnection, m: &NewMove) -> AppResult<Posted
     Ok(Posted::Created(load_move(conn, m.company_id, m.id).await?))
 }
 
-/// The cost stored on the move: the caller's, the copied one of a reversal, or the standard cost of
-/// the product (all in a currency; the company's when none is given).
-async fn move_cost(
-    conn: &mut PgConnection,
-    m: &NewMove,
-    product: &Product,
-) -> AppResult<Option<(Decimal, String)>> {
-    if m.currency.is_some() && m.unit_cost.is_none() && !m.inherit_cost {
-        return Err(AppError::Validation("a currency needs a unit cost".into()));
-    }
-    let explicit = if m.inherit_cost || m.unit_cost.is_some() {
-        m.unit_cost
-    } else {
-        product.standard_cost
-    };
-    let Some(cost) = explicit else {
-        if m.currency.is_some() {
-            return Err(AppError::Validation("a currency needs a unit cost".into()));
-        }
-        return Ok(None);
-    };
-    if cost < Decimal::ZERO {
-        return Err(AppError::Validation("unit cost cannot be negative".into()));
-    }
-    let currency = match &m.currency {
-        Some(c) if m.unit_cost.is_some() || m.inherit_cost => c.trim().to_uppercase(),
-        _ => {
-            sqlx::query_scalar::<_, String>(
-                "SELECT currency::text FROM core.companies WHERE id = $1",
-            )
-            .bind(m.company_id)
-            .fetch_one(conn)
-            .await?
-        }
-    };
+/// What a move costs and what it does to the cost projection of its product.
+struct MoveCost {
+    unit_cost: Option<Decimal>,
+    currency: Option<String>,
+    exchange_rate: Option<Decimal>,
+    value: Option<Decimal>,
+    /// The locked projection before the move.
+    state: costing::CostState,
+    step: costing::CostStep,
+}
+
+fn check_currency(currency: &str) -> AppResult<()> {
     if currency.len() != 3 || !currency.chars().all(|c| c.is_ascii_uppercase()) {
         return Err(AppError::Validation(
             "currency must be a three-letter code such as EUR".into(),
         ));
     }
-    Ok(Some((cost, currency)))
+    Ok(())
+}
+
+/// The cost of a move (ADR 0123 decision 4). A move into stock is booked at the caller's cost
+/// (converted to the company currency at today's rate) or else at the current average cost; a
+/// move out of stock and a transfer at the current average cost; a reversal at the cost of the
+/// move it undoes. Locks the product's cost row.
+async fn move_cost(
+    conn: &mut PgConnection,
+    m: &NewMove,
+    product: &Product,
+    from_internal: bool,
+    to_internal: bool,
+) -> AppResult<MoveCost> {
+    if m.currency.is_some() && m.unit_cost.is_none() && !m.inherit_cost {
+        return Err(AppError::Validation("a currency needs a unit cost".into()));
+    }
+    if m.unit_cost.is_some_and(|c| c < Decimal::ZERO) {
+        return Err(AppError::Validation("unit cost cannot be negative".into()));
+    }
+    let inflow = to_internal && !from_internal;
+    let outflow = from_internal && !to_internal;
+    if m.unit_cost.is_some() && !m.inherit_cost && !inflow {
+        return Err(AppError::Validation(
+            "a move out of stock or between locations is booked at the average cost; it takes no unit cost"
+                .into(),
+        ));
+    }
+    let state = costing::lock_product_cost(&mut *conn, m.company_id, m.product_id).await?;
+    let company_currency = costing::company_currency(&mut *conn, m.company_id).await?;
+    let current = costing::round_unit_cost(costing::current_cost(&state, product.standard_cost));
+    let (unit_cost, currency, exchange_rate, value) = if let Some(original) = m.reversed_of {
+        // A reversal copies the cost of the move it undoes, and its value.
+        let (value, rate): (Option<Decimal>, Option<Decimal>) = sqlx::query_as(
+            "SELECT value, exchange_rate FROM inventory.stock_moves WHERE id = $1 AND company_id = $2",
+        )
+        .bind(original)
+        .bind(m.company_id)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(AppError::NotFound("stock move"))?;
+        let currency = m.currency.as_deref().map(|c| c.trim().to_uppercase());
+        // Moves from before average costing have no value: their cost when it is in the company
+        // currency, else the current cost (the cost adjustment then keeps the average).
+        let value = value.unwrap_or_else(|| match (m.unit_cost, currency.as_deref()) {
+            (Some(c), Some(cur)) if cur == company_currency => costing::round_value(m.quantity * c),
+            _ => costing::round_value(m.quantity * current),
+        });
+        (m.unit_cost, currency, rate, value)
+    } else if inflow {
+        let (cost, currency) = match m.unit_cost {
+            Some(c) => (
+                c,
+                m.currency
+                    .as_deref()
+                    .map(|c| c.trim().to_uppercase())
+                    .unwrap_or_else(|| company_currency.clone()),
+            ),
+            None => (current, company_currency.clone()),
+        };
+        check_currency(&currency)?;
+        let rate = if currency == company_currency {
+            None
+        } else {
+            let today = costing::today(&mut *conn).await?;
+            Some(costing::rate_on(&mut *conn, m.company_id, &currency, today).await?)
+        };
+        let value = costing::round_value(m.quantity * cost * rate.unwrap_or(Decimal::ONE));
+        (Some(cost), Some(currency), rate, value)
+    } else {
+        (
+            Some(current),
+            Some(company_currency.clone()),
+            None,
+            costing::round_value(m.quantity * current),
+        )
+    };
+    let step = if inflow {
+        costing::CostStep {
+            quantity: m.quantity,
+            value,
+            reversal: m.reversed_of.is_some(),
+        }
+    } else if outflow {
+        costing::CostStep {
+            quantity: -m.quantity,
+            value: -value,
+            reversal: m.reversed_of.is_some(),
+        }
+    } else {
+        costing::CostStep {
+            quantity: Decimal::ZERO,
+            value: Decimal::ZERO,
+            reversal: false,
+        }
+    };
+    Ok(MoveCost {
+        unit_cost,
+        currency,
+        exchange_rate,
+        value: Some(value),
+        state,
+        step,
+    })
 }
 
 /// A move with this id that already exists: the same content is a retry and returns that move,
@@ -763,6 +883,8 @@ pub async fn lock_balance(
     location_id: Uuid,
     lot_id: Option<Uuid>,
 ) -> AppResult<Decimal> {
+    // Every move locks the product's cost row before its balances; so does this.
+    costing::lock_product_cost(&mut *conn, company_id, product_id).await?;
     sqlx::query(
         "INSERT INTO inventory.stock_balances (company_id, product_id, location_id, lot_id, quantity, allow_negative)
          VALUES ($1, $2, $3, $4, 0, false)
@@ -813,6 +935,13 @@ pub async fn lock_balances(
 ) -> AppResult<()> {
     keys.sort();
     keys.dedup_by_key(|k| (k.product_id, k.location_id, k.lot_id));
+    // The cost rows first, in product order: every move locks its product's cost row before its
+    // balances.
+    let mut products: Vec<Uuid> = keys.iter().map(|k| k.product_id).collect();
+    products.dedup();
+    for product_id in products {
+        costing::lock_product_cost(&mut *conn, company_id, product_id).await?;
+    }
     for k in keys {
         sqlx::query(
             "INSERT INTO inventory.stock_balances (company_id, product_id, location_id, lot_id, quantity, allow_negative)

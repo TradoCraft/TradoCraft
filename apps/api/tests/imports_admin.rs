@@ -188,6 +188,7 @@ async fn running_a_job_also_needs_the_write_permission_of_the_entity(db: PgPool)
             "stock_opening_balances",
             "lot_opening_balances",
             "serial_opening_balances",
+            "exchange_rates",
             "open_sales_orders",
             "open_quotations",
             "open_helpdesk_tickets"
@@ -227,6 +228,7 @@ async fn running_a_job_also_needs_the_write_permission_of_the_entity(db: PgPool)
             "stock_opening_balances",
             "lot_opening_balances",
             "serial_opening_balances",
+            "exchange_rates",
             "open_sales_orders",
             "open_quotations",
             "open_helpdesk_tickets"

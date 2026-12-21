@@ -10,6 +10,7 @@ publish.workspace = true
 tradocraft-core.workspace = true
 tradocraft-documents.workspace = true
 tradocraft-purchasing.workspace = true
+tradocraft-inventory.workspace = true
 axum.workspace = true
 chrono.workspace = true
 rust_decimal.workspace = true
