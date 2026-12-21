@@ -59,13 +59,15 @@ pub fn event_id(id: Uuid, n: i32) -> String {
     }
 }
 
+/// A time as Google takes it: the wall-clock time with its offset (so the hour that comes twice
+/// when the clocks go back is told apart), and the zone the series repeats in.
 fn when(tz: Tz, t: DateTime<Utc>, all_day: bool) -> Value {
-    let l = t.with_timezone(&tz).naive_local();
+    let l = t.with_timezone(&tz);
     if all_day {
-        json!({ "date": l.date().format("%Y-%m-%d").to_string() })
+        json!({ "date": l.date_naive().format("%Y-%m-%d").to_string() })
     } else {
         json!({
-            "dateTime": l.format("%Y-%m-%dT%H:%M:%S").to_string(),
+            "dateTime": l.format("%Y-%m-%dT%H:%M:%S%:z").to_string(),
             "timeZone": tz.name(),
         })
     }
@@ -171,6 +173,21 @@ pub fn response(google: &str) -> Option<AttendeeResponse> {
 mod tests {
     use super::*;
     use chrono::TimeZone;
+    #[test]
+    fn the_hour_that_comes_twice_keeps_its_offset() {
+        let tz: Tz = "Europe/Brussels".parse().unwrap();
+        let first = Utc.with_ymd_and_hms(2027, 10, 31, 0, 30, 0).unwrap();
+        let second = Utc.with_ymd_and_hms(2027, 10, 31, 1, 30, 0).unwrap();
+        assert_eq!(
+            when(tz, first, false)["dateTime"],
+            "2027-10-31T02:30:00+02:00"
+        );
+        assert_eq!(
+            when(tz, second, false)["dateTime"],
+            "2027-10-31T02:30:00+01:00"
+        );
+        assert_eq!(when(tz, second, true), json!({"date": "2027-10-31"}));
+    }
 
     fn meeting<'a>(attendees: &'a [GoogleAttendee]) -> Meeting<'a> {
         Meeting {
@@ -210,7 +227,7 @@ mod tests {
         let v = event(&meeting(&people));
         assert_eq!(
             v["start"],
-            json!({"dateTime": "2027-04-06T10:00:00", "timeZone": "Europe/Brussels"})
+            json!({"dateTime": "2027-04-06T10:00:00+02:00", "timeZone": "Europe/Brussels"})
         );
         assert_eq!(v["status"], "confirmed");
         assert_eq!(v["location"], "https://meet.example/abc");

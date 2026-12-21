@@ -130,7 +130,7 @@ pub const SOURCE: &[(&str, &str)] = &[
     ),
     (
         "calendar.microsoft_sync_hint",
-        "Meetings you organize from now on go to the Outlook calendar of your sign-in address, and Outlook sends the invitations and collects the answers. A meeting that repeats in a way Outlook cannot (for example on the 31st) keeps its invitations by e-mail.",
+        "Meetings you organize from now on go to the Outlook calendar of your e-mail address in TradoCraft, and Outlook sends the invitations and collects the answers. A meeting that repeats in a way Outlook cannot (for example on the 31st) keeps its invitations by e-mail.",
     ),
     ("calendar.microsoft_title", "Microsoft 365 calendars"),
     (
@@ -153,7 +153,7 @@ pub const SOURCE: &[(&str, &str)] = &[
     ),
     (
         "calendar.google_sync_hint",
-        "Meetings you organize from now on go to the Google calendar of your sign-in address, and Google sends the invitations and collects the answers. Your meetings go to one calendar: Microsoft 365 or Google.",
+        "Meetings you organize from now on go to the Google calendar of your e-mail address in TradoCraft, and Google sends the invitations and collects the answers. Your meetings go to one calendar: Microsoft 365 or Google.",
     ),
     ("calendar.google_title", "Google calendars"),
     (

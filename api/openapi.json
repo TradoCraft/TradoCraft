@@ -47845,7 +47845,7 @@
           },
           "google_sync": {
             "type": "boolean",
-            "description": "Meetings the caller organizes go to their Google calendar (that of their sign-in address),\nand Google sends the invitations (ADR 0130). Off until switched on; not with Microsoft 365."
+            "description": "Meetings the caller organizes go to their Google calendar (that of their e-mail address in TradoCraft),\nand Google sends the invitations (ADR 0130). Off until switched on; not with Microsoft 365."
           },
           "invite_mails": {
             "type": "boolean",
@@ -47857,7 +47857,7 @@
           },
           "microsoft_sync": {
             "type": "boolean",
-            "description": "Meetings the caller organizes go to their Microsoft 365 calendar (that of their sign-in\naddress), and Exchange sends the invitations (ADR 0128). Off until switched on."
+            "description": "Meetings the caller organizes go to their Microsoft 365 calendar (that of their e-mail\naddress in TradoCraft), and Exchange sends the invitations (ADR 0128). Off until switched on."
           },
           "reminder_minutes": {
             "type": [

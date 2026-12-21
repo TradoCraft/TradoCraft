@@ -35,12 +35,12 @@ pub struct CalendarSettings {
     /// Invitations and changes come as a real invitation with an iCalendar file (which a
     /// calendar program adds and answers) instead of the plain notice. Off until switched on.
     pub invite_mails: bool,
-    /// Meetings the caller organizes go to their Microsoft 365 calendar (that of their sign-in
-    /// address), and Exchange sends the invitations (ADR 0128). Off until switched on.
+    /// Meetings the caller organizes go to their Microsoft 365 calendar (that of their e-mail
+    /// address in TradoCraft), and Exchange sends the invitations (ADR 0128). Off until switched on.
     pub microsoft_sync: bool,
     /// Whether the company has connected Microsoft 365, so that the sync can be switched on.
     pub microsoft_available: bool,
-    /// Meetings the caller organizes go to their Google calendar (that of their sign-in address),
+    /// Meetings the caller organizes go to their Google calendar (that of their e-mail address in TradoCraft),
     /// and Google sends the invitations (ADR 0130). Off until switched on; not with Microsoft 365.
     pub google_sync: bool,
     /// Whether the company has connected Google, so that the sync can be switched on.
@@ -169,6 +169,21 @@ pub(crate) async fn put_settings(
             "the company has not connected Google for the calendar".into(),
         ));
     }
+    // One provider per person: a meeting goes to one calendar. The database holds to it as well
+    // (`user_settings_one_calendar_check`); this says why.
+    let (ms_now, google_now): (bool, bool) = sqlx::query_as(
+        "SELECT coalesce(bool_or(microsoft_sync), false), coalesce(bool_or(google_sync), false)
+         FROM calendar.user_settings WHERE user_id = $1 AND company_id = $2",
+    )
+    .bind(user.user_id)
+    .bind(user.company_id)
+    .fetch_one(&mut *tx)
+    .await?;
+    if input.microsoft_sync.unwrap_or(ms_now) && input.google_sync.unwrap_or(google_now) {
+        return Err(AppError::Validation(
+            "meetings go to one calendar: switch Microsoft 365 off to use Google, or the other way round".into(),
+        ));
+    }
     time_zone::set_user_zone(&mut tx, user.user_id, zone.as_deref()).await?;
     sqlx::query(
         "INSERT INTO calendar.user_settings
@@ -193,20 +208,6 @@ pub(crate) async fn put_settings(
     .bind(input.google_sync)
     .execute(&mut *tx)
     .await?;
-    // One provider per person: a meeting goes to one calendar.
-    let both: bool = sqlx::query_scalar(
-        "SELECT microsoft_sync AND google_sync FROM calendar.user_settings
-         WHERE user_id = $1 AND company_id = $2",
-    )
-    .bind(user.user_id)
-    .bind(user.company_id)
-    .fetch_one(&mut *tx)
-    .await?;
-    if both {
-        return Err(AppError::Validation(
-            "meetings go to one calendar: switch Microsoft 365 off to use Google, or the other way round".into(),
-        ));
-    }
     audit::record(
         &mut tx,
         &user,

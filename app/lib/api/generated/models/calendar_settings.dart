@@ -42,7 +42,7 @@ class CalendarSettings {
   @JsonKey(name: 'google_available')
   final bool googleAvailable;
 
-  /// Meetings the caller organizes go to their Google calendar (that of their sign-in address),.
+  /// Meetings the caller organizes go to their Google calendar (that of their e-mail address in TradoCraft),.
   /// and Google sends the invitations (ADR 0130). Off until switched on; not with Microsoft 365.
   @JsonKey(name: 'google_sync')
   final bool googleSync;
@@ -56,8 +56,8 @@ class CalendarSettings {
   @JsonKey(name: 'microsoft_available')
   final bool microsoftAvailable;
 
-  /// Meetings the caller organizes go to their Microsoft 365 calendar (that of their sign-in.
-  /// address), and Exchange sends the invitations (ADR 0128). Off until switched on.
+  /// Meetings the caller organizes go to their Microsoft 365 calendar (that of their e-mail.
+  /// address in TradoCraft), and Exchange sends the invitations (ADR 0128). Off until switched on.
   @JsonKey(name: 'microsoft_sync')
   final bool microsoftSync;
 

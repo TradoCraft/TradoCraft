@@ -182,7 +182,7 @@ answers.
    and fills in the tenant, the application (client) id and the secret name. The status line shows
    the last sync, or what went wrong.
 4. **Each person.** In their calendar settings, a person switches on **Put my meetings in my
-   Microsoft 365 calendar**. The calendar is the one of their sign-in address.
+   Microsoft 365 calendar**. The calendar is the one of their e-mail address in TradoCraft (not the address they sign in with, if that differs).
 
 Meetings the person organizes from then on are written to their calendar by the worker, within a
 pass or two, with the changed and cancelled occurrences of a series. A meeting made before the switch
@@ -207,17 +207,19 @@ A company on Google Workspace can put meetings in the organizer's own Google cal
 sends the invitations from the organizer's address and collects the answers, and TradoCraft shows
 the answers.
 
-1. **The service account.** In Google Cloud, make a service account and a JSON key for it. In the
-   Workspace admin console, give it domain-wide delegation for the scope
+1. **The service account.** In Google Cloud, turn on the **Google Calendar API** in the project
+   of the service account (APIs & Services → Library), and make a service account and a JSON key
+   for it. In the Workspace admin console, give it domain-wide delegation for the scope
    `https://www.googleapis.com/auth/calendar.events`. Such an account can write every calendar of
    the Workspace: keep its key where only the worker can read it.
 2. **The secret.** Give the worker `MAILBOX_SECRET_<name>` (the JSON key file, or its private key
    in PEM) and `MAILBOX_BIND_<name>=<company id>`, as for a helpdesk mailbox.
 3. **The connection.** An administrator opens **Calendar → Settings → Google calendars** and fills
    in the service account's address and the secret name. The status line shows the last sync, or
-   what went wrong.
+   what went wrong; it shows a sync only once a meeting was written or read, since the account
+   signs in as each organizer.
 4. **Each person.** In their calendar settings, a person switches on **Put my meetings in my Google
-   calendar**. The calendar is the one of their sign-in address. Meetings go to one calendar:
+   calendar**. The calendar is the one of their e-mail address in TradoCraft (not the address they sign in with, if that differs). Meetings go to one calendar:
    switching Google on switches Microsoft 365 off, and the other way round.
 
 Meetings the person organizes from then on are written to their calendar by the worker, within a

@@ -250,7 +250,8 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
                         onChanged: (v) => setState(() {
                           _microsoft = v;
                           _microsoftTouched = true;
-                          if (v && _google) {
+                          // Even when already off: a later look keeps it off.
+                          if (v) {
                             _google = false;
                             _googleTouched = true;
                           }
@@ -266,7 +267,7 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
                         onChanged: (v) => setState(() {
                           _google = v;
                           _googleTouched = true;
-                          if (v && _microsoft) {
+                          if (v) {
                             _microsoft = false;
                             _microsoftTouched = true;
                           }

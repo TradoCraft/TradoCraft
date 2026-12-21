@@ -14437,7 +14437,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get calSettingsMicrosoftHint =>
-      'Les réunions que vous organisez à partir de maintenant vont dans l\'agenda Outlook de votre adresse de connexion, et Outlook envoie les invitations et recueille les réponses. Une réunion qui se répète d\'une façon qu\'Outlook ne permet pas (par exemple le 31) garde ses invitations par e-mail.';
+      'Les réunions que vous organisez à partir de maintenant vont dans l\'agenda Outlook de votre adresse e-mail dans TradoCraft, et Outlook envoie les invitations et recueille les réponses. Une réunion qui se répète d\'une façon qu\'Outlook ne permet pas (par exemple le 31) garde ses invitations par e-mail.';
 
   @override
   String get calMicrosoftTitle => 'Agendas Microsoft 365';
@@ -14485,7 +14485,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get calSettingsGoogleHint =>
-      'Les réunions que vous organisez à partir de maintenant vont dans l\'agenda Google de votre adresse de connexion, et Google envoie les invitations et recueille les réponses. Vos réunions vont dans un seul agenda : Microsoft 365 ou Google.';
+      'Les réunions que vous organisez à partir de maintenant vont dans l\'agenda Google de votre adresse e-mail dans TradoCraft, et Google envoie les invitations et recueille les réponses. Vos réunions vont dans un seul agenda : Microsoft 365 ou Google.';
 
   @override
   String get calGoogleTitle => 'Agendas Google';

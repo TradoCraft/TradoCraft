@@ -1097,7 +1097,8 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
                                 let on = event_target_checked(&ev);
                                 microsoft.set(on);
                                 microsoft_touched.set(true);
-                                if on && google.get_untracked() {
+                                // Even when already off: a later look keeps it off.
+                                if on {
                                     google.set(false);
                                     google_touched.set(true);
                                 }
@@ -1107,7 +1108,7 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
                     </label>
                     <p class="tc-label">{tr(
                         "calendar.microsoft_sync_hint",
-                        "Meetings you organize from now on go to the Outlook calendar of your sign-in address, and Outlook sends the invitations and collects the answers. A meeting that repeats in a way Outlook cannot (for example on the 31st) keeps its invitations by e-mail.",
+                        "Meetings you organize from now on go to the Outlook calendar of your e-mail address in TradoCraft, and Outlook sends the invitations and collects the answers. A meeting that repeats in a way Outlook cannot (for example on the 31st) keeps its invitations by e-mail.",
                     )}</p>
                 </Show>
                 <Show when=move || google_available.get()>
@@ -1117,7 +1118,7 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
                                 let on = event_target_checked(&ev);
                                 google.set(on);
                                 google_touched.set(true);
-                                if on && microsoft.get_untracked() {
+                                if on {
                                     microsoft.set(false);
                                     microsoft_touched.set(true);
                                 }
@@ -1127,7 +1128,7 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
                     </label>
                     <p class="tc-label">{tr(
                         "calendar.google_sync_hint",
-                        "Meetings you organize from now on go to the Google calendar of your sign-in address, and Google sends the invitations and collects the answers. Your meetings go to one calendar: Microsoft 365 or Google.",
+                        "Meetings you organize from now on go to the Google calendar of your e-mail address in TradoCraft, and Google sends the invitations and collects the answers. Your meetings go to one calendar: Microsoft 365 or Google.",
                     )}</p>
                 </Show>
                 <Show when=is_admin>
@@ -1239,7 +1240,8 @@ fn MicrosoftSection(on_changed: Callback<()>) -> impl IntoView {
                     Ok(v) => {
                         show(v.connection);
                         fb.ok(saved_msg);
-                        on_changed.run(());
+                        // Not when the settings closed meanwhile.
+                        let _ = on_changed.try_run(());
                     }
                     Err(err) => {
                         fb.fail(err.user_message());
@@ -1263,7 +1265,8 @@ fn MicrosoftSection(on_changed: Callback<()>) -> impl IntoView {
                         set_alive(client_id, String::new());
                         set_alive(secret_ref, String::new());
                         set_alive(active, true);
-                        on_changed.run(());
+                        // Not when the settings closed meanwhile.
+                        let _ = on_changed.try_run(());
                     }
                     Err(err) => {
                         fb.fail(err.user_message());
@@ -1385,7 +1388,8 @@ fn GoogleSection(on_changed: Callback<()>) -> impl IntoView {
                     Ok(v) => {
                         show(v.connection);
                         fb.ok(saved_msg);
-                        on_changed.run(());
+                        // Not when the settings closed meanwhile.
+                        let _ = on_changed.try_run(());
                     }
                     Err(err) => {
                         fb.fail(err.user_message());
@@ -1408,7 +1412,8 @@ fn GoogleSection(on_changed: Callback<()>) -> impl IntoView {
                         set_alive(account, String::new());
                         set_alive(secret_ref, String::new());
                         set_alive(active, true);
-                        on_changed.run(());
+                        // Not when the settings closed meanwhile.
+                        let _ = on_changed.try_run(());
                     }
                     Err(err) => {
                         fb.fail(err.user_message());

@@ -1507,6 +1507,16 @@ pub(crate) async fn patch_event(
                 .bind(cur.organizer_id)
                 .execute(&mut *tx)
                 .await?;
+                // The answers last seen in Google are for the old time: the next read takes
+                // every answer as new.
+                sqlx::query(
+                    "UPDATE calendar.google_events SET answers_seen = '{}'::jsonb
+                     WHERE event_id = $1 AND company_id = $2",
+                )
+                .bind(id)
+                .bind(user.company_id)
+                .execute(&mut *tx)
+                .await?;
             }
             let (added, removed) = match &wanted {
                 Some(w) => sync_attendees(&mut tx, id, cur.organizer_id, w).await?,

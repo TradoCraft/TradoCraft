@@ -353,6 +353,19 @@ pub(crate) async fn available(conn: &mut PgConnection, company_id: Uuid) -> AppR
     .await?)
 }
 
+/// Whether the connection is in force, for a meeting being made: the connection is held (FOR
+/// SHARE) until the meeting is saved, so switching it off or removing it waits, and then finds
+/// the meeting and gives it back to iCalendar mail if it was never handed over.
+async fn in_force(conn: &mut PgConnection, company_id: Uuid) -> AppResult<bool> {
+    Ok(sqlx::query_scalar(
+        "SELECT active FROM calendar.google_connections WHERE company_id = $1 FOR SHARE",
+    )
+    .bind(company_id)
+    .fetch_optional(&mut *conn)
+    .await?
+    .unwrap_or(false))
+}
+
 /// For a meeting just made: written to the organizer's Google calendar when the company's
 /// connection is in force and the organizer switched the sync on. Decided once, for the
 /// meeting's life. Google repeats every rule the calendar takes, so no meeting is turned away.
@@ -369,7 +382,7 @@ pub(crate) async fn claim(
     .fetch_optional(&mut *conn)
     .await?
     .ok_or(AppError::NotFound("meeting"))?;
-    if synced.is_some() || !available(conn, company_id).await? {
+    if synced.is_some() || !in_force(conn, company_id).await? {
         return Ok(());
     }
     let wants: bool = sqlx::query_scalar(

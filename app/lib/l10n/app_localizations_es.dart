@@ -14414,7 +14414,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get calSettingsMicrosoftHint =>
-      'Las reuniones que organice a partir de ahora van al calendario de Outlook de su dirección de inicio de sesión, y Outlook envía las invitaciones y recoge las respuestas. Una reunión que se repite de una forma que Outlook no admite (por ejemplo, el día 31) conserva sus invitaciones por correo electrónico.';
+      'Las reuniones que organice a partir de ahora van al calendario de Outlook de su dirección de correo electrónico en TradoCraft, y Outlook envía las invitaciones y recoge las respuestas. Una reunión que se repite de una forma que Outlook no admite (por ejemplo, el día 31) conserva sus invitaciones por correo electrónico.';
 
   @override
   String get calMicrosoftTitle => 'Calendarios de Microsoft 365';
@@ -14463,7 +14463,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get calSettingsGoogleHint =>
-      'Las reuniones que organice a partir de ahora van al calendario de Google de su dirección de inicio de sesión, y Google envía las invitaciones y recoge las respuestas. Sus reuniones van a un solo calendario: Microsoft 365 o Google.';
+      'Las reuniones que organice a partir de ahora van al calendario de Google de su dirección de correo electrónico en TradoCraft, y Google envía las invitaciones y recoge las respuestas. Sus reuniones van a un solo calendario: Microsoft 365 o Google.';
 
   @override
   String get calGoogleTitle => 'Calendarios de Google';

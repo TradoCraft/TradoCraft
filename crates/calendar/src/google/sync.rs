@@ -89,6 +89,7 @@ pub async fn sync_google(
                     "the worker has no {SECRET_ENV_PREFIX}{r} variable, or {BIND_ENV_PREFIX}{r} does not allow this company",
                     r = c.secret_ref
                 )),
+                false,
             )
             .await?;
             continue;
@@ -96,7 +97,14 @@ pub async fn sync_google(
         let account = match Account::from_secret(&c.client_email, &secret) {
             Ok(a) => a,
             Err(e) => {
-                status(db, c.company_id, c.generation, Some(format!("{e:#}"))).await?;
+                status(
+                    db,
+                    c.company_id,
+                    c.generation,
+                    Some(format!("{e:#}")),
+                    false,
+                )
+                .await?;
                 continue;
             }
         };
@@ -139,7 +147,21 @@ async fn pending(db: &PgPool, company_id: Uuid) -> anyhow::Result<Option<String>
     .bind(company_id)
     .fetch_one(db)
     .await?;
-    Ok(error.map(|e| format!("{n} meeting(s) wait to be written again: {e}")))
+    if let Some(e) = error {
+        return Ok(Some(format!(
+            "{n} meeting(s) wait to be written again: {e}"
+        )));
+    }
+    let (n, error): (i64, Option<String>) = sqlx::query_as(
+        "SELECT count(*), min(g.answers_error) FROM calendar.google_events g
+         JOIN calendar.events e ON e.id = g.event_id AND e.company_id = g.company_id
+         WHERE g.company_id = $1 AND g.answers_error IS NOT NULL AND e.synced_to = 'google'
+           AND NOT g.cancelled",
+    )
+    .bind(company_id)
+    .fetch_one(db)
+    .await?;
+    Ok(error.map(|e| format!("the answers of {n} meeting(s) could not be read: {e}")))
 }
 
 /// Writes the outcome of a pass on the connection, if it is still the generation the pass
@@ -149,16 +171,19 @@ async fn status(
     company_id: Uuid,
     generation: Uuid,
     error: Option<String>,
+    answered: bool,
 ) -> anyhow::Result<()> {
     let error = error.map(|e| e.chars().take(500).collect::<String>());
     sqlx::query(
         "UPDATE calendar.google_connections
-         SET last_error = $2, last_ok_at = CASE WHEN $2 IS NULL THEN now() ELSE last_ok_at END
+         SET last_error = $2,
+             last_ok_at = CASE WHEN $2 IS NULL AND $4 THEN now() ELSE last_ok_at END
          WHERE company_id = $1 AND generation = $3",
     )
     .bind(company_id)
     .bind(error)
     .bind(generation)
+    .bind(answered)
     .execute(db)
     .await?;
     Ok(())
@@ -219,13 +244,18 @@ fn occurrence_fingerprint(x: &ExceptionRow) -> String {
 impl Pass<'_> {
     async fn run(&self, report: &mut SyncReport) -> anyhow::Result<()> {
         let mut first_error = None;
+        // Google answered at least once: only then is the connection shown as synced.
+        let mut answered = false;
         for id in self.due_writes().await? {
             // The connection changed meanwhile: what remains is for the new one.
             let Some(fence) = self.fence().await? else {
                 return Ok(());
             };
             match self.write(id).await {
-                Ok(()) => report.written += 1,
+                Ok(()) => {
+                    report.written += 1;
+                    answered = true;
+                }
                 Err(e) => {
                     report.failed += 1;
                     tracing::warn!(event = %id, error = %e, "writing a meeting to Google failed");
@@ -239,7 +269,10 @@ impl Pass<'_> {
                 return Ok(());
             };
             match self.read_answers(id, &mailbox, creates, version).await {
-                Ok(n) => report.answers += n,
+                Ok(n) => {
+                    report.answers += n;
+                    answered = true;
+                }
                 Err(e) => {
                     report.failed += 1;
                     tracing::warn!(event = %id, error = %e, "reading answers from Google failed");
@@ -252,7 +285,8 @@ impl Pass<'_> {
             Some(e) => Some(e),
             None => pending(self.db, self.company_id).await?,
         };
-        status(self.db, self.company_id, self.generation, error).await
+        // Nothing asked of Google: an earlier error is cleared, but the last sync stays as it was.
+        status(self.db, self.company_id, self.generation, error, answered).await
     }
 
     /// Holds the connection as this pass knows it (FOR SHARE) for one meeting; `None` once it was
@@ -717,11 +751,12 @@ impl Pass<'_> {
                 // Tried: the meeting goes to the back of the queue, so a calendar that refuses
                 // does not keep the others from being read.
                 sqlx::query(
-                    "UPDATE calendar.google_events SET answers_read_at = now()
+                    "UPDATE calendar.google_events SET answers_read_at = now(), answers_error = $3
                      WHERE event_id = $1 AND company_id = $2",
                 )
                 .bind(id)
                 .bind(self.company_id)
+                .bind(format!("{e:#}").chars().take(500).collect::<String>())
                 .execute(self.db)
                 .await?;
                 return Err(e);
@@ -786,7 +821,8 @@ impl Pass<'_> {
             seen = now_seen;
         }
         sqlx::query(
-            "UPDATE calendar.google_events SET answers_read_at = now(), answers_seen = $3
+            "UPDATE calendar.google_events
+             SET answers_read_at = now(), answers_seen = $3, answers_error = NULL
              WHERE event_id = $1 AND company_id = $2",
         )
         .bind(id)

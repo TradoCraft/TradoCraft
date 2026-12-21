@@ -14445,7 +14445,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get calSettingsMicrosoftHint =>
-      'Termine, die Sie ab jetzt organisieren, kommen in den Outlook-Kalender Ihrer Anmeldeadresse; Outlook verschickt die Einladungen und sammelt die Antworten. Ein Termin, der sich so wiederholt, wie Outlook es nicht kann (zum Beispiel am 31.), behält seine Einladungen per E-Mail.';
+      'Termine, die Sie ab jetzt organisieren, kommen in den Outlook-Kalender Ihrer E-Mail-Adresse in TradoCraft; Outlook verschickt die Einladungen und sammelt die Antworten. Ein Termin, der sich so wiederholt, wie Outlook es nicht kann (zum Beispiel am 31.), behält seine Einladungen per E-Mail.';
 
   @override
   String get calMicrosoftTitle => 'Microsoft 365-Kalender';
@@ -14494,7 +14494,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get calSettingsGoogleHint =>
-      'Termine, die Sie ab jetzt organisieren, kommen in den Google-Kalender Ihrer Anmeldeadresse; Google verschickt die Einladungen und sammelt die Antworten. Ihre Termine gehen in einen Kalender: Microsoft 365 oder Google.';
+      'Termine, die Sie ab jetzt organisieren, kommen in den Google-Kalender Ihrer E-Mail-Adresse in TradoCraft; Google verschickt die Einladungen und sammelt die Antworten. Ihre Termine gehen in einen Kalender: Microsoft 365 oder Google.';
 
   @override
   String get calGoogleTitle => 'Google-Kalender';

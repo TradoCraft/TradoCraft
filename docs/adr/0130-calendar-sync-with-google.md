@@ -18,17 +18,21 @@ that makes it harder (an answer carries no time).
    /calendar/google-connection`, `users.admin`): the service account's address and `secret_ref`.
    The worker reads the account's key (the JSON key file Google gives, or its PEM private key) from
    `MAILBOX_SECRET_<secret_ref>`, only for the company named in `MAILBOX_BIND_<secret_ref>`; the
-   database holds no secret. A Workspace administrator grants the account domain-wide delegation
+   database holds no secret. The Google Calendar API is turned on in the account's Cloud project,
+   and a Workspace administrator grants the account domain-wide delegation
    for the scope `https://www.googleapis.com/auth/calendar.events`; the worker then acts as each
    organizer (a JWT with `sub` = the organizer's address, signed RS256, exchanged at Google's token
    endpoint). Personal Gmail accounts are not covered: they cannot delegate, and per-person
    consent would put refresh tokens in the database.
 2. **A person opts in** (`calendar.user_settings.google_sync`), only while the connection is in
-   force, for the calendar of their sign-in address. A person syncs with one provider: switching
-   on Google while Microsoft 365 is on (or the other way round) is refused (422).
+   force, for the calendar of their e-mail address in TradoCraft (`core.users.email`). A person
+   syncs with one provider: switching on Google while Microsoft 365 is on (or the other way round)
+   is refused (422), and the database holds to it too (`user_settings_one_calendar_check`).
 3. **Decided when the meeting is made.** `synced_to = 'google'`, as in ADR 0128, point 3. Google
    repeats every rule the calendar accepts, so no meeting is turned away for its repetition, and no
-   occurrence move is refused.
+   occurrence move is refused. The connection is read under a share lock for the decision, held
+   until the meeting is saved, so switching the connection off or removing it waits for the
+   meeting and then gives it back to iCalendar mail.
 4. **Google invites.** `provider_sends_invitations` answers yes for a meeting synced to Google, as
    for Exchange (ADR 0128, point 4): one handed to Google stays Google's, its changes wait while
    the connection is off, and one never handed over goes back to iCalendar mail. The connection
@@ -43,7 +47,8 @@ that makes it harder (an answer carries no time).
      known.
    - Every write passes `sendUpdates=all`, so Google mails the attendees.
    - The series carries `RRULE:` with `UNTIL` in UTC (a date for an all-day meeting), as the
-     iCalendar file does; times are wall-clock times with the IANA zone.
+     iCalendar file does; times are wall-clock times with their UTC offset (so the hour that comes
+     twice when the clocks go back is told apart) and the IANA zone the series repeats in.
    - A changed or cancelled occurrence is found with `instances?originalStart=`, then patched or
      deleted; its id is remembered.
    - A meeting deleted in Google is kept by Google as cancelled: the next change writes
@@ -55,8 +60,12 @@ that makes it harder (an answer carries no time).
    in ADR 0128, point 7. Google gives no time with an answer, so the worker keeps what Google said
    last for each attendee (`google_events.answers_seen`) and records only an answer that changed
    in Google since then, with the event's `updated` time (never later than now), and only if that
-   is newer than the answer on record (`by: google`).
-7. **Status** and **one way** as in ADR 0128, points 8 and 9.
+   is newer than the answer on record (`by: google`). A new time or rule resets the answers in
+   TradoCraft and empties `answers_seen`, so the next read takes every answer Google gives as new.
+   A read that fails keeps its error (`answers_error`) until one works.
+7. **Status** and **one way** as in ADR 0128, points 8 and 9, except that a pass in which Google
+   was not asked anything leaves the status as it was: the account signs in as each organizer, so
+   only a meeting written or read shows that the delegation works.
 
 **Consequences.** Companies on Google Workspace get the same behaviour as those on Exchange
 Online. A service account with domain-wide delegation can write every calendar of the Workspace;

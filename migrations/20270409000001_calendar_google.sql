@@ -17,10 +17,11 @@ CREATE TABLE calendar.google_connections (
     updated_at    timestamptz NOT NULL DEFAULT now()
 );
 
--- A person who wants the meetings they organize in their Google calendar (that of their sign-in
--- address). One provider per person.
+-- A person who wants the meetings they organize in their Google calendar (that of their e-mail
+-- address in TradoCraft). One provider per person, also for a server that does not know it.
 ALTER TABLE calendar.user_settings
-    ADD COLUMN google_sync boolean NOT NULL DEFAULT false;
+    ADD COLUMN google_sync boolean NOT NULL DEFAULT false,
+    ADD CONSTRAINT user_settings_one_calendar_check CHECK (NOT (microsoft_sync AND google_sync));
 
 ALTER TABLE calendar.events DROP CONSTRAINT events_synced_to_check;
 ALTER TABLE calendar.events
@@ -48,6 +49,8 @@ CREATE TABLE calendar.google_events (
     -- with an answer, so only one that changed since is recorded.
     answers_seen    jsonb NOT NULL DEFAULT '{}'::jsonb,
     answers_read_at timestamptz,
+    -- Why the last read of the answers failed; cleared by a read that works.
+    answers_error   text,
     attempts        integer NOT NULL DEFAULT 0,
     next_try_at     timestamptz,
     last_error      text,

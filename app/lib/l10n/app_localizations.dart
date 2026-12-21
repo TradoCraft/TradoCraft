@@ -25185,7 +25185,7 @@ abstract class AppLocalizations {
   /// No description provided for @calSettingsMicrosoftHint.
   ///
   /// In en, this message translates to:
-  /// **'Meetings you organize from now on go to the Outlook calendar of your sign-in address, and Outlook sends the invitations and collects the answers. A meeting that repeats in a way Outlook cannot (for example on the 31st) keeps its invitations by e-mail.'**
+  /// **'Meetings you organize from now on go to the Outlook calendar of your e-mail address in TradoCraft, and Outlook sends the invitations and collects the answers. A meeting that repeats in a way Outlook cannot (for example on the 31st) keeps its invitations by e-mail.'**
   String get calSettingsMicrosoftHint;
 
   /// No description provided for @calMicrosoftTitle.
@@ -25269,7 +25269,7 @@ abstract class AppLocalizations {
   /// No description provided for @calSettingsGoogleHint.
   ///
   /// In en, this message translates to:
-  /// **'Meetings you organize from now on go to the Google calendar of your sign-in address, and Google sends the invitations and collects the answers. Your meetings go to one calendar: Microsoft 365 or Google.'**
+  /// **'Meetings you organize from now on go to the Google calendar of your e-mail address in TradoCraft, and Google sends the invitations and collects the answers. Your meetings go to one calendar: Microsoft 365 or Google.'**
   String get calSettingsGoogleHint;
 
   /// No description provided for @calGoogleTitle.

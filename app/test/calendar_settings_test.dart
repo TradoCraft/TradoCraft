@@ -306,6 +306,32 @@ void main() {
     },
   );
 
+  testWidgets(
+    'switching Google on also sends Microsoft 365 off when it already looked off',
+    (t) async {
+      t.view.physicalSize = const Size(1000, 2000);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final http = FakeHttp({
+        'GET /api/v1/me': (_) => meJson(['calendar.read']),
+        'GET /api/v1/calendar/settings': (_) =>
+            _settings(available: true, googleAvailable: true),
+        'GET /api/v1/calendar/feed-token': (_) => {'active': false},
+        'PUT /api/v1/calendar/settings': (_) =>
+            _settings(available: true, googleAvailable: true, google: true),
+      });
+      await t.pumpWidget(_app(http));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('settings-google')));
+      await t.pump();
+      await t.tap(find.byKey(const ValueKey('settings-save')));
+      await t.pumpAndSettle();
+      final sent = http.bodies['PUT /api/v1/calendar/settings']! as Map;
+      expect(sent['google_sync'], true);
+      expect(sent['microsoft_sync'], false);
+    },
+  );
+
   testWidgets('an administrator connects Google and the switch is offered', (
     t,
   ) async {
@@ -403,7 +429,9 @@ void main() {
       }
       await t.pumpAndSettle();
       expect(find.byKey(const ValueKey('settings-microsoft')), findsOneWidget);
-      first.complete(const FakeStatus(500, {'error': 'internal', 'message': 'down'}));
+      first.complete(
+        const FakeStatus(500, {'error': 'internal', 'message': 'down'}),
+      );
       await t.pumpAndSettle();
       expect(find.byKey(const ValueKey('settings-microsoft')), findsOneWidget);
       final save = find.byKey(const ValueKey('settings-save'));

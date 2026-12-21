@@ -658,7 +658,18 @@ async fn an_administrator_connects_the_company_and_a_person_chooses_one_calendar
         .unwrap()
         .to_string();
     assert!(e.contains("cannot be read"), "{e}");
+    // Fixed: the error goes, but nothing was asked of Google yet, so nothing shows as synced.
     w.pass().await;
+    let c = w.connection().await;
+    assert!(
+        c["last_error"].is_null() && c["last_ok_at"].is_null(),
+        "{c}"
+    );
+    // The first meeting written shows the delegation works.
+    w.switch(ADMIN, json!({"google_sync": true})).await;
+    w.create(json!({})).await;
+    let r = w.pass().await;
+    assert_eq!(r.written, 1, "{r:?}");
     let c = w.connection().await;
     assert!(
         c["last_error"].is_null() && !c["last_ok_at"].is_null(),
@@ -684,7 +695,7 @@ async fn a_meeting_goes_to_the_organizers_calendar_and_google_invites(db: PgPool
     assert_eq!(e.body["id"], g);
     assert_eq!(
         e.body["start"],
-        json!({"dateTime": "2027-04-06T10:00:00", "timeZone": "Europe/Brussels"})
+        json!({"dateTime": "2027-04-06T10:00:00+02:00", "timeZone": "Europe/Brussels"})
     );
     assert_eq!(e.body["summary"], "Review");
     let mut people: Vec<(String, bool)> = e.body["attendees"]
@@ -776,7 +787,7 @@ async fn a_series_and_its_changed_occurrences_are_written_once(db: PgPool) {
     let moved = w.standin.instance(&second).changes.unwrap();
     assert_eq!(
         moved["start"],
-        json!({"dateTime": "2027-04-21T14:00:00", "timeZone": "Europe/Brussels"})
+        json!({"dateTime": "2027-04-21T14:00:00+02:00", "timeZone": "Europe/Brussels"})
     );
     assert!(w.standin.instance(&third).deleted);
     // Written once: the next change of the series alone writes the series alone.
@@ -846,6 +857,57 @@ async fn answers_that_changed_in_google_are_recorded(db: PgPool) {
     let r = w.pass().await;
     assert_eq!((r.written, r.answers, r.failed), (0, 0, 1), "{r:?}");
     assert_eq!(w.standin.calls(), [format!("PATCH events/{g}")]);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_new_time_asks_again_and_the_same_answer_counts(db: PgPool) {
+    let w = world(db).await;
+    let id = w.create(json!({})).await;
+    let g = gid(&id);
+    w.pass().await;
+    w.standin
+        .answer(&g, JAN_MAIL, "accepted", "2026-03-01T09:00:00.000Z");
+    w.due().await;
+    assert_eq!(w.pass().await.answers, 1);
+    assert_eq!(w.jan_answer(&id).await, "accepted");
+    // A new time asks everyone again, in TradoCraft and in Google.
+    let (s, v) = w
+        .patch(
+            &format!("/calendar/events/{id}"),
+            json!({"starts_at": "2027-04-07T08:00:00Z", "ends_at": "2027-04-07T09:00:00Z"}),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(w.jan_answer(&id).await, "needs_action");
+    assert_eq!(w.pass().await.written, 1);
+    // Jan accepts the new time, as before: that is a new answer.
+    w.standin
+        .answer(&g, JAN_MAIL, "accepted", "2030-01-01T09:00:00.000Z");
+    w.due().await;
+    assert_eq!(w.pass().await.answers, 1);
+    assert_eq!(w.jan_answer(&id).await, "accepted");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn answers_that_could_not_be_read_are_shown_until_they_are(db: PgPool) {
+    let w = world(db).await;
+    w.create(json!({})).await;
+    w.pass().await;
+    w.due().await;
+    w.standin.state().fail_next = Some(503);
+    let r = w.pass().await;
+    assert_eq!(r.failed, 1, "{r:?}");
+    let c = w.connection().await;
+    assert!(c["last_error"].as_str().is_some(), "{c}");
+    // A pass with nothing to do keeps showing it.
+    let r = w.pass().await;
+    assert_eq!((r.written, r.answers, r.failed), (0, 0, 0), "{r:?}");
+    let c = w.connection().await;
+    assert!(c["last_error"].as_str().unwrap().contains("answers"), "{c}");
+    // Read again: gone.
+    w.due().await;
+    w.pass().await;
+    assert!(w.connection().await["last_error"].is_null());
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]

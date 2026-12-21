@@ -33,7 +33,7 @@ left a seam for this: `invites::send` asks whether a provider sends the invitati
    tenant when the connection was not changed since, or when they are still to come; the others
    are over and leave the sync.
 2. **A person opts in.** `calendar.user_settings.microsoft_sync`, off by default, and only while
-   the connection is in force. The calendar is that of the person's sign-in address; nobody can
+   the connection is in force. The calendar is that of the person's e-mail address in TradoCraft (`core.users.email`); nobody can
    name another mailbox (the application could write to any).
 3. **Decided when the meeting is made.** A meeting gets `calendar.events.synced_to = 'microsoft'`
    when it is created while its organizer syncs, the connection is in force and Exchange can repeat

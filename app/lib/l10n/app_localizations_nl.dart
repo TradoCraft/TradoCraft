@@ -14408,7 +14408,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get calSettingsMicrosoftHint =>
-      'Afspraken die u vanaf nu organiseert, komen in de Outlook-agenda van uw aanmeldadres; Outlook verstuurt de uitnodigingen en verzamelt de antwoorden. Een afspraak die zich herhaalt op een manier die Outlook niet kent (bijvoorbeeld op de 31e), houdt haar uitnodigingen per e-mail.';
+      'Afspraken die u vanaf nu organiseert, komen in de Outlook-agenda van uw e-mailadres in TradoCraft; Outlook verstuurt de uitnodigingen en verzamelt de antwoorden. Een afspraak die zich herhaalt op een manier die Outlook niet kent (bijvoorbeeld op de 31e), houdt haar uitnodigingen per e-mail.';
 
   @override
   String get calMicrosoftTitle => 'Microsoft 365-agenda\'s';
@@ -14456,7 +14456,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get calSettingsGoogleHint =>
-      'Afspraken die u vanaf nu organiseert, komen in de Google-agenda van uw aanmeldadres; Google verstuurt de uitnodigingen en verzamelt de antwoorden. Uw afspraken gaan naar één agenda: Microsoft 365 of Google.';
+      'Afspraken die u vanaf nu organiseert, komen in de Google-agenda van uw e-mailadres in TradoCraft; Google verstuurt de uitnodigingen en verzamelt de antwoorden. Uw afspraken gaan naar één agenda: Microsoft 365 of Google.';
 
   @override
   String get calGoogleTitle => 'Google-agenda\'s';
