@@ -26,48 +26,10 @@ const JAN_MAIL: &str = "jan.peeters@alpha.example";
 const GUEST: &str = "guest@free.example";
 const ACCOUNT: &str = "sync@tradocraft-test.iam.gserviceaccount.com";
 
-// A key made for these tests only.
-const PRIVATE_KEY: &str = "\
------BEGIN PRIVATE KEY-----\n\
-MIIEuwIBADANBgkqhkiG9w0BAQEFAASCBKUwggShAgEAAoIBAQCZqyrI/JgRsE4f\n\
-fndMl1GGHzNoBV1W0njTJ2XgfZHMFiC7q/95CkgOlcZcwbPGQ5n/j2PV7Nxh1Pk6\n\
-nAFmL8x/bxij/O/HU4FbWz2fTAqdNWv7OZMnRj7CwRMOCoBeyIdEu+WtSPU7jpKb\n\
-geB0uVcIfVb7WRdVMmr9yR0HxVD+0DiVcZ8FXJlcwZbBXGphNg1aloIRHWUejSZP\n\
-e2CGp+ngZ+pHEl5umQmxrqA3pU/+BApDX0qWvOpil/m14ibIUOBYrIt6gm9E9t/H\n\
-eWs5dr6wRMDcTVihpIK9rQKVLZMug6CDrXa6nSGkU9CPmeEb1ApN3Bfe87GWXfC0\n\
-n+5XoH/pAgMBAAECgf9HFKX10jbaonLV8+m7GUOHMWeAoPqhQ+TKcgRDPdJIVPP5\n\
-24A7Z5ttI7AIYpEwZJTCDHxht+6OUl/2fF3T/B2Gf3J7vcQsBLRmow3Itvkx6Zlz\n\
-28NK/MiLIu7Cz+4RPzCoL+yi+zHJxWk2BXLjNdghqoNRlc71Lx0jx04RCh8tE5ZR\n\
-1DWlq6kZyaLEMuOjfiJVQZZbjkhYjTOHaN4Q8DnxoIU58gll2x8uiZ+AKNiWtUEv\n\
-lrGyH5sB6RZIMDTkicn2WW85UVc6n6vmOIclyJvKqf/8lJgE14idhQP/1wbzfbx3\n\
-ml3VeaUb05TNCPJYIYyyOkThZvRCG6gToWBZ4B0CgYEA11LXt6ygqMCTU+4OdnPd\n\
-b5Ncx/p3Qtl7qYQAh6gY3Ixxp2riTR6A5+vhMIXx+qOFxs2ctKci2Mllg9P1A4/H\n\
-Hv8JbCzMHqYYNj70Rnv1cJkkfoy8fIZticBGV8DYclerRMON3eDMr7gC2/DTgPDq\n\
-TUt1WeZpMrnwJkBdv9TB210CgYEAtrKonP6OPGjEuCtlwdXSK+/ROqcvG9EL+xbn\n\
-tFmp+79KeIC+LnnxLQp1CrmOjZDIdzavNUxqZaC6oiURu9Ej73f27/HUFLVJKzHr\n\
-FpzDlrXLItF2vlibNIiLrSFkBhZmdLOuGUHs9IjAmeg0/vcKZUmA8Ip038xCvOdM\n\
-MRLPOf0CgYEArwHEFqMWCVJL7EFmO9w8M/1fwaHO4OSG3+ZLz/ZODqOPlHUI7YlH\n\
-WDidVKTpYb8acdSX8zSM3AoEmjrhvz1Sp9y9udBHLvnsX9qXC9qgSB4QTVLxt3xC\n\
-91zxT02MHpMmvsL6QUX+1ysGF+EK5pfot14HSUQ+aF4707so90tjLHkCgYAiv65k\n\
-VeJVyROJd++dw357Dtz7y+qg3szpj/y4B8nV8RdH/iyuCFF/4JpMVOixMlV+ny8J\n\
-8yPVepGk32oVD/1Gwcl878EHw0dMaO0u2tg0pRUi5TYxlAbJIiN25X/xzHbmQXqe\n\
-oTRhelUvsMPLrs8SXr2ggqUiH+adqVyLhOlXPQKBgE1xeGOkpNfZfONNBoOHoaza\n\
-HLM0pGdlmKVI/XN+SdlZNWXCP13G7d9GbF255PBb6u3+fDzF1ItY47hL0k0CYRVz\n\
-cnucTQfQn6yhNoWLiu5XEDAOn0RuaX9W0UJbEUHgC/JYCaOpf1Rs9xGrp64WDuLP\n\
-Zyw2qIkuBlUCbL4oU33J\n\
------END PRIVATE KEY-----\n\
-";
-const PUBLIC_KEY: &str = "\
------BEGIN PUBLIC KEY-----\n\
-MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmasqyPyYEbBOH353TJdR\n\
-hh8zaAVdVtJ40ydl4H2RzBYgu6v/eQpIDpXGXMGzxkOZ/49j1ezcYdT5OpwBZi/M\n\
-f28Yo/zvx1OBW1s9n0wKnTVr+zmTJ0Y+wsETDgqAXsiHRLvlrUj1O46Sm4HgdLlX\n\
-CH1W+1kXVTJq/ckdB8VQ/tA4lXGfBVyZXMGWwVxqYTYNWpaCER1lHo0mT3tghqfp\n\
-4GfqRxJebpkJsa6gN6VP/gQKQ19KlrzqYpf5teImyFDgWKyLeoJvRPbfx3lrOXa+\n\
-sETA3E1YoaSCva0ClS2TLoOgg612up0hpFPQj5nhG9QKTdwX3vOxll3wtJ/uV6B/\n\
-6QIDAQAB\n\
------END PUBLIC KEY-----\n\
-";
+// The third RSA key of the tests' identity provider (common/idp.rs), made for the tests only,
+// and its public modulus.
+const PRIVATE_KEY: &str = include_str!("common/keys/test_rsa_3.pem");
+const MODULUS: &str = "3wqIHZXEw6pC5dAH_a4VWjJyDbFg3NlkSX5oemxybjaYYpB8P0RJaAwiyv8Wz2W9h43K5YUM-jxMf6b97PZgbhU2G1Qbg9WLef0bQUhoxN5YUIP2GCTZrWgMD6OfgSWPYx6Ftg9ibBHGd33Y_7SsYTCNBU_eDj4J1JuCHxjAkmQsQDcPeFkOZgIqmmO2CfueU99ph3JLSleyOAQ2YpSAYKglY8FW9YvcRD7sd361CcTJmczMumPtNKmVvxHhMXjsrxD7vharII4SMidki3k1bi6aLhG5MvYYMxp3fgjcgriPE756LGzlyRvzWvbWUyKbQ661CHZiVVwy4oIpWWVwvw";
 
 // ---------------------------------------------------------------------------------------------
 // The stand-in
@@ -181,7 +143,7 @@ async fn handle(
         }
         let mut v = jsonwebtoken::Validation::new(jsonwebtoken::Algorithm::RS256);
         v.set_audience(&["https://oauth2.googleapis.com/token"]);
-        let key = jsonwebtoken::DecodingKey::from_rsa_pem(PUBLIC_KEY.as_bytes()).unwrap();
+        let key = jsonwebtoken::DecodingKey::from_rsa_components(MODULUS, "AQAB").unwrap();
         let Ok(t) = jsonwebtoken::decode::<Claims>(
             f.get("assertion").map(String::as_str).unwrap_or(""),
             &key,
