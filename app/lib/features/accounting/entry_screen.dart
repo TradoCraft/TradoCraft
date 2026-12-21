@@ -309,14 +309,16 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
       return saved;
     } catch (e) {
       if (!mounted) return null;
+      final changed = isRecordChangedError(e);
       setState(() {
         _busy = false;
-        _stale = isRecordChangedError(e);
+        // The reload banner stays until the entry is reloaded, whatever fails next.
+        _stale = _stale || changed;
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            _stale ? context.l10n.accEntryChangedElsewhere : errorMessage(e),
+            changed ? context.l10n.accEntryChangedElsewhere : errorMessage(e),
           ),
         ),
       );

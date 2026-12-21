@@ -520,4 +520,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<TextButton>(add).onPressed, isNotNull);
   });
+
+  testWidgets('the reload banner stays until the entry is reloaded', (
+    tester,
+  ) async {
+    var saves = 0;
+    final http = FakeHttp({
+      ..._routes(_all),
+      'GET /api/v1/accounting/entries/e1': (_) => _entry(),
+      'PUT /api/v1/accounting/entries/e1': (_) => ++saves == 1
+          ? const FakeStatus(409, {
+              'error': 'conflict',
+              'code': 'record_changed',
+              'message': 'changed',
+            })
+          : const FakeStatus(500, {'error': 'internal', 'message': 'boom'}),
+    });
+    await _app(tester, http, initial: '/accounting/entries/e1');
+    final save = find.byKey(const ValueKey('acc-entry-save'));
+    final banner = find.byType(MaterialBanner);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(banner, findsOneWidget);
+    // A later failure for another reason keeps it.
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(saves, 2);
+    expect(banner, findsOneWidget);
+    await tester.tap(find.text('Reload'));
+    await tester.pumpAndSettle();
+    expect(banner, findsNothing);
+  });
 }
