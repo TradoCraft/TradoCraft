@@ -16,6 +16,8 @@ import '../models/event_patch.dart';
 import '../models/feed_token_created.dart';
 import '../models/feed_token_status.dart';
 import '../models/free_busy.dart';
+import '../models/google_connection_input.dart';
+import '../models/google_connection_view.dart';
 import '../models/meeting_record_kind.dart';
 import '../models/microsoft_connection_input.dart';
 import '../models/microsoft_connection_view.dart';
@@ -138,6 +140,17 @@ abstract class CalendarClient {
     @Query('teams') String? teams,
     @Query('exclude_event') String? excludeEvent,
   });
+
+  @GET('/api/v1/calendar/google-connection')
+  Future<GoogleConnectionView> calendarGoogleConnectionGet();
+
+  @PUT('/api/v1/calendar/google-connection')
+  Future<GoogleConnectionView> calendarGoogleConnectionPut({
+    @Body() required GoogleConnectionInput body,
+  });
+
+  @DELETE('/api/v1/calendar/google-connection')
+  Future<void> calendarGoogleConnectionDelete();
 
   @GET('/api/v1/calendar/microsoft-connection')
   Future<MicrosoftConnectionView> calendarMicrosoftConnectionGet();

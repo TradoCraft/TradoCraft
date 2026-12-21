@@ -200,6 +200,37 @@ the connection removed, while such a meeting is still to come: switch the connec
 Meetings that are over leave the sync when the tenant changes or the connection is removed; if one
 is moved again later, its change goes out by e-mail.
 
+## Google calendars
+
+A company on Google Workspace can put meetings in the organizer's own Google calendar. Google then
+sends the invitations from the organizer's address and collects the answers, and TradoCraft shows
+the answers.
+
+1. **The service account.** In Google Cloud, make a service account and a JSON key for it. In the
+   Workspace admin console, give it domain-wide delegation for the scope
+   `https://www.googleapis.com/auth/calendar.events`. Such an account can write every calendar of
+   the Workspace: keep its key where only the worker can read it.
+2. **The secret.** Give the worker `MAILBOX_SECRET_<name>` (the JSON key file, or its private key
+   in PEM) and `MAILBOX_BIND_<name>=<company id>`, as for a helpdesk mailbox.
+3. **The connection.** An administrator opens **Calendar → Settings → Google calendars** and fills
+   in the service account's address and the secret name. The status line shows the last sync, or
+   what went wrong.
+4. **Each person.** In their calendar settings, a person switches on **Put my meetings in my Google
+   calendar**. The calendar is the one of their sign-in address. Meetings go to one calendar:
+   switching Google on switches Microsoft 365 off, and the other way round.
+
+Meetings the person organizes from then on are written to their calendar by the worker, within a
+pass or two, with the changed and cancelled occurrences of a series. Google repeats every rule
+TradoCraft offers. A meeting made before the switch keeps its invitations by e-mail. Changes made in
+Google are not read back; the next change in TradoCraft writes over them (and brings back a meeting
+deleted in Google). A test environment never writes to Google. Personal Gmail accounts are not
+covered.
+
+As with Microsoft 365, a meeting Google has invited for stays with Google: while the connection is
+switched off its changes wait, meetings not yet written go back to invitations by e-mail, and the
+connection cannot be removed while such a meeting is still to come. The service account and its key
+can be replaced at any time.
+
 ## Time zones
 
 Every company has a time zone (**Europe/Brussels** until an administrator changes it); every person may

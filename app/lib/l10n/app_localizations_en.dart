@@ -14371,4 +14371,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calMicrosoftWaiting => 'Not synced yet.';
+
+  @override
+  String get calSettingsGoogle => 'Put my meetings in my Google calendar';
+
+  @override
+  String get calSettingsGoogleHint =>
+      'Meetings you organize from now on go to the Google calendar of your sign-in address, and Google sends the invitations and collects the answers. Your meetings go to one calendar: Microsoft 365 or Google.';
+
+  @override
+  String get calGoogleTitle => 'Google calendars';
+
+  @override
+  String get calGoogleHint =>
+      'The company\'s Google Workspace service account, with domain-wide delegation for the scope https://www.googleapis.com/auth/calendar.events. The worker finds its key (the JSON key file) in MAILBOX_SECRET_<name>, allowed by MAILBOX_BIND_<name>.';
+
+  @override
+  String get calGoogleAccount => 'Service account (address)';
 }

@@ -14487,4 +14487,22 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get calMicrosoftWaiting => 'Noch nicht synchronisiert.';
+
+  @override
+  String get calSettingsGoogle =>
+      'Meine Termine in meinen Google-Kalender übernehmen';
+
+  @override
+  String get calSettingsGoogleHint =>
+      'Termine, die Sie ab jetzt organisieren, kommen in den Google-Kalender Ihrer Anmeldeadresse; Google verschickt die Einladungen und sammelt die Antworten. Ihre Termine gehen in einen Kalender: Microsoft 365 oder Google.';
+
+  @override
+  String get calGoogleTitle => 'Google-Kalender';
+
+  @override
+  String get calGoogleHint =>
+      'Das Dienstkonto des Unternehmens in Google Workspace, mit domänenweiter Delegierung für den Bereich https://www.googleapis.com/auth/calendar.events. Der Worker liest seinen Schlüssel (die JSON-Schlüsseldatei) aus MAILBOX_SECRET_<Name>, freigegeben durch MAILBOX_BIND_<Name>.';
+
+  @override
+  String get calGoogleAccount => 'Dienstkonto (Adresse)';
 }

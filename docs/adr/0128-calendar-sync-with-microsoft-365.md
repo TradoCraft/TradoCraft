@@ -105,6 +105,6 @@ the connections off and the anonymizer replaces the mailbox addresses.
 
 **Not yet.**
 - Reading changes made in Outlook back (a two-way sync with change notifications or delta queries).
-- Google calendars.
+- Google calendars: delivered in [ADR 0129](0129-calendar-sync-with-google.md).
 - A self-check of the connection from the screen (the helpdesk's `check-mailbox` has one).
 - Teams meetings created with the event.

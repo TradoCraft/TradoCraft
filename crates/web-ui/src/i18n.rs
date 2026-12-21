@@ -147,6 +147,20 @@ pub const SOURCE: &[(&str, &str)] = &[
     ("calendar.microsoft_error", "Last attempt failed:"),
     ("calendar.microsoft_ok", "Last synced:"),
     ("calendar.microsoft_waiting", "Not synced yet."),
+    (
+        "calendar.google_sync",
+        "Put my meetings in my Google calendar",
+    ),
+    (
+        "calendar.google_sync_hint",
+        "Meetings you organize from now on go to the Google calendar of your sign-in address, and Google sends the invitations and collects the answers. Your meetings go to one calendar: Microsoft 365 or Google.",
+    ),
+    ("calendar.google_title", "Google calendars"),
+    (
+        "calendar.google_hint",
+        "The company's Google Workspace service account, with domain-wide delegation for the scope https://www.googleapis.com/auth/calendar.events. The worker finds its key (the JSON key file) in MAILBOX_SECRET_<name>, allowed by MAILBOX_BIND_<name>.",
+    ),
+    ("calendar.google_account", "Service account (address)"),
     ("calendar.feed_title", "Subscribe in your calendar app"),
     (
         "calendar.feed_hint",

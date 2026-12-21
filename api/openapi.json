@@ -5823,6 +5823,115 @@
         }
       }
     },
+    "/api/v1/calendar/google-connection": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendar_google_connection_get",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleConnectionView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendar_google_connection_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleConnectionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleConnectionView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendar_google_connection_delete",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/calendar/microsoft-connection": {
       "get": {
         "tags": [
@@ -47076,7 +47185,9 @@
           "activity_reminders",
           "invite_mails",
           "microsoft_sync",
-          "microsoft_available"
+          "microsoft_available",
+          "google_sync",
+          "google_available"
         ],
         "properties": {
           "activity_reminders": {
@@ -47093,6 +47204,14 @@
           "email_notifications": {
             "type": "boolean",
             "description": "Mail when a meeting one is invited to is created, moved or cancelled."
+          },
+          "google_available": {
+            "type": "boolean",
+            "description": "Whether the company has connected Google, so that the sync can be switched on."
+          },
+          "google_sync": {
+            "type": "boolean",
+            "description": "Meetings the caller organizes go to their Google calendar (that of their sign-in address),\nand Google sends the invitations (ADR 0129). Off until switched on; not with Microsoft 365."
           },
           "invite_mails": {
             "type": "boolean",
@@ -47135,6 +47254,13 @@
           },
           "email_notifications": {
             "type": "boolean"
+          },
+          "google_sync": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Absent: keep the current choice. Can only be switched on while the company's Google\nconnection is in force, and not together with Microsoft 365."
           },
           "invite_mails": {
             "type": [
@@ -53823,6 +53949,84 @@
           "warehouse_id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "GoogleConnection": {
+        "type": "object",
+        "description": "The company's service account for the calendar sync.",
+        "required": [
+          "client_email",
+          "secret_ref",
+          "active",
+          "updated_at"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "description": "Off: nothing is written to Google; changes of meetings Google invited for wait."
+          },
+          "client_email": {
+            "type": "string",
+            "description": "The service account's address (`...@....iam.gserviceaccount.com`)."
+          },
+          "last_error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What went wrong in the last pass, if anything."
+          },
+          "last_ok_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "The last pass of the worker that wrote without an error."
+          },
+          "secret_ref": {
+            "type": "string",
+            "description": "The worker reads the account's key (the JSON key file, or its PEM private key) from\n`MAILBOX_SECRET_<secret_ref>`, allowed for this company by `MAILBOX_BIND_<secret_ref>`."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "GoogleConnectionInput": {
+        "type": "object",
+        "required": [
+          "client_email",
+          "secret_ref",
+          "active"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "client_email": {
+            "type": "string"
+          },
+          "secret_ref": {
+            "type": "string"
+          }
+        }
+      },
+      "GoogleConnectionView": {
+        "type": "object",
+        "description": "The connection, absent when the company has none.",
+        "properties": {
+          "connection": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/GoogleConnection"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },

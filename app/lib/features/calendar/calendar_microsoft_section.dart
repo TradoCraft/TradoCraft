@@ -7,10 +7,12 @@ import '../../l10n/l10n.dart';
 import 'calendar_repository.dart';
 
 /// The status line of a connection: the last error, else when it last synced.
-String microsoftStatus(AppLocalizations l, MicrosoftConnection c) {
-  final error = c.lastError;
+String microsoftStatus(AppLocalizations l, MicrosoftConnection c) =>
+    syncStatus(l, c.lastError, c.lastOkAt);
+
+/// The status line of a calendar connection (Microsoft 365 or Google).
+String syncStatus(AppLocalizations l, String? error, DateTime? at) {
   if (error != null) return l.calMicrosoftError(error);
-  final at = c.lastOkAt;
   if (at == null) return l.calMicrosoftWaiting;
   final u = at.toUtc();
   String two(int n) => n.toString().padLeft(2, '0');

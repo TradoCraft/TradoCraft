@@ -98,6 +98,16 @@ class CalendarRepository {
 
   Future<void> deleteMicrosoftConnection() =>
       _c.calendarMicrosoftConnectionDelete();
+
+  /// The company's Google connection (ADR 0129); null when it has none. Administrators.
+  Future<GoogleConnection?> googleConnection() async =>
+      (await _c.calendarGoogleConnectionGet()).connection;
+
+  Future<GoogleConnection?> saveGoogleConnection(
+    GoogleConnectionInput input,
+  ) async => (await _c.calendarGoogleConnectionPut(body: input)).connection;
+
+  Future<void> deleteGoogleConnection() => _c.calendarGoogleConnectionDelete();
 }
 
 /// The full address of a feed link: the server's address and the path the API returned.

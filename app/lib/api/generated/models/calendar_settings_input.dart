@@ -11,6 +11,7 @@ class CalendarSettingsInput {
   const CalendarSettingsInput({
     required this.activityReminders,
     required this.emailNotifications,
+    this.googleSync,
     this.inviteMails,
     this.microsoftSync,
     this.reminderMinutes,
@@ -23,6 +24,11 @@ class CalendarSettingsInput {
   final bool activityReminders;
   @JsonKey(name: 'email_notifications')
   final bool emailNotifications;
+
+  /// Absent: keep the current choice. Can only be switched on while the company's Google.
+  /// connection is in force, and not together with Microsoft 365.
+  @JsonKey(includeIfNull: false,name: 'google_sync')
+  final bool? googleSync;
 
   /// Absent: keep the current choice (off for someone who never chose).
   @JsonKey(includeIfNull: false,name: 'invite_mails')

@@ -13,6 +13,8 @@ class CalendarSettings {
     required this.companyTimeZone,
     required this.effectiveTimeZone,
     required this.emailNotifications,
+    required this.googleAvailable,
+    required this.googleSync,
     required this.inviteMails,
     required this.microsoftAvailable,
     required this.microsoftSync,
@@ -35,6 +37,15 @@ class CalendarSettings {
   /// Mail when a meeting one is invited to is created, moved or cancelled.
   @JsonKey(name: 'email_notifications')
   final bool emailNotifications;
+
+  /// Whether the company has connected Google, so that the sync can be switched on.
+  @JsonKey(name: 'google_available')
+  final bool googleAvailable;
+
+  /// Meetings the caller organizes go to their Google calendar (that of their sign-in address),.
+  /// and Google sends the invitations (ADR 0129). Off until switched on; not with Microsoft 365.
+  @JsonKey(name: 'google_sync')
+  final bool googleSync;
 
   /// Invitations and changes come as a real invitation with an iCalendar file (which a.
   /// calendar program adds and answers) instead of the plain notice. Off until switched on.

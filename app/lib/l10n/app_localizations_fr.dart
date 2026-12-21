@@ -14479,4 +14479,21 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get calMicrosoftWaiting => 'Pas encore synchronisé.';
+
+  @override
+  String get calSettingsGoogle => 'Mettre mes réunions dans mon agenda Google';
+
+  @override
+  String get calSettingsGoogleHint =>
+      'Les réunions que vous organisez à partir de maintenant vont dans l\'agenda Google de votre adresse de connexion, et Google envoie les invitations et recueille les réponses. Vos réunions vont dans un seul agenda : Microsoft 365 ou Google.';
+
+  @override
+  String get calGoogleTitle => 'Agendas Google';
+
+  @override
+  String get calGoogleHint =>
+      'Le compte de service Google Workspace de l\'entreprise, avec la délégation à l\'échelle du domaine pour le champ d\'application https://www.googleapis.com/auth/calendar.events. Le worker lit sa clé (le fichier de clé JSON) dans MAILBOX_SECRET_<nom>, autorisé par MAILBOX_BIND_<nom>.';
+
+  @override
+  String get calGoogleAccount => 'Compte de service (adresse)';
 }
