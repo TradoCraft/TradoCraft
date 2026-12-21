@@ -14692,7 +14692,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get accAutomaticPostingHint =>
-      'Ausgangsrechnungen, Gutschriften und Wareneingänge werden beim Erfassen ins Hauptbuch gebucht. Sie lässt sich erst einschalten, wenn jede Buchungsrolle ein Konto hat.';
+      'Ausgangsrechnungen und Gutschriften werden beim Buchen des Belegs ins Hauptbuch übernommen, Wareneingänge beim Erfassen und Eingangsrechnungen bei der Freigabe. Sie lässt sich erst einschalten, wenn jede Buchungsrolle ein Konto hat.';
 
   @override
   String get accAccountMappings => 'Kontenzuordnungen';

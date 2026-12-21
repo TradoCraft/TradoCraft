@@ -14576,7 +14576,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accAutomaticPostingHint =>
-      'Customer invoices, credit notes and goods receipts post to the ledger as they are booked. It can only be switched on when every posting role has an account.';
+      'Customer invoices and credit notes post to the ledger when the document is posted, goods receipts when they are booked, and supplier invoices when they are approved. It can only be switched on when every posting role has an account.';
 
   @override
   String get accAccountMappings => 'Account mappings';

@@ -344,6 +344,29 @@ async fn setup_maps_every_role_and_the_vat_rates_of_the_country(db: PgPool) {
     assert_eq!(s, StatusCode::OK, "{kept}");
     assert_eq!(kept["automatic_posting"], true);
     assert_eq!(kept["lock_date"], "2020-01-31");
+    // Only what is sent changes: the switch alone keeps the mode and lock date, and a null
+    // lock date clears it.
+    let (s, switched) = put(
+        &e.app,
+        ADMIN,
+        "/accounting/settings",
+        json!({ "automatic_posting": false }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{switched}");
+    assert_eq!(switched["automatic_posting"], false);
+    assert_eq!(switched["mode"], kept["mode"]);
+    assert_eq!(switched["lock_date"], "2020-01-31");
+    let (s, cleared) = put(
+        &e.app,
+        ADMIN,
+        "/accounting/settings",
+        json!({ "lock_date": null, "automatic_posting": true }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{cleared}");
+    assert_eq!(cleared["lock_date"], Value::Null);
+    assert_eq!(cleared["mode"], kept["mode"]);
     let (s, refused) = delete(
         &e.app,
         ADMIN,
@@ -910,6 +933,315 @@ async fn a_supplier_invoice_clears_goods_received_and_splits_the_price_differenc
     let entries = entries_of(&e, "supplier_invoice", &inv_id).await;
     assert_eq!(entries.len(), 3);
     assert!(entries.iter().any(|x| x["purpose"] == "approval 2"));
+
+    let (s, integrity) = get(&e.app, ADMIN, "/accounting/integrity").await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(integrity["ok"], true, "{integrity}");
+}
+
+/// A supplier with an approved order for `lines` of (quantity, unit price) frames.
+async fn approved_order(e: &Env, code: &str, currency: &str, lines: &[(&str, &str)]) -> Value {
+    let (s, supplier) = post(
+        &e.app,
+        ADMIN,
+        "/suppliers",
+        json!({ "name": format!("Supplier {code}"), "code": code, "country": "be",
+                "currency": currency }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{supplier}");
+    let lines: Vec<Value> = lines
+        .iter()
+        .map(|(q, p)| json!({ "product_id": FRAME, "quantity": q, "unit_price": p, "vat_rate": "21" }))
+        .collect();
+    let (s, po) = post(
+        &e.app,
+        ADMIN,
+        "/purchase-orders",
+        json!({ "supplier_id": id(&supplier), "lines": lines }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{po}");
+    let (s, po) = post(
+        &e.app,
+        ADMIN,
+        &format!("/purchase-orders/{}/approve", id(&po)),
+        json!({}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{po}");
+    po
+}
+
+/// Receives (order line index, quantity) of the order; returns the receipt.
+async fn receive(e: &Env, po: &Value, lines: &[(usize, &str)]) -> Value {
+    let warehouse: Uuid =
+        sqlx::query_scalar("SELECT warehouse_id FROM inventory.locations WHERE id = $1::uuid")
+            .bind(&e.main)
+            .fetch_one(&e.db)
+            .await
+            .unwrap();
+    let lines: Vec<Value> = lines
+        .iter()
+        .map(|(i, q)| json!({ "po_line_id": po["lines"][*i]["id"], "quantity": q }))
+        .collect();
+    let (s, gr) = post(
+        &e.app,
+        STORES,
+        &format!("/purchase-orders/{}/receipts", id(po)),
+        json!({ "id": uid(), "warehouse_id": warehouse, "location_id": e.main, "lines": lines }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{gr}");
+    gr
+}
+
+/// Invoices (order line index, quantity, unit price) of the order and approves it.
+async fn approved_invoice(
+    e: &Env,
+    po: &Value,
+    number: &str,
+    lines: &[(usize, &str, &str)],
+) -> String {
+    let lines: Vec<Value> = lines
+        .iter()
+        .map(|(i, q, p)| {
+            json!({ "purchase_order_line_id": po["lines"][*i]["id"], "quantity": q,
+                    "unit_price": p, "vat_rate": "21" })
+        })
+        .collect();
+    let (s, inv) = post(
+        &e.app,
+        ADMIN,
+        "/supplier-invoices",
+        json!({ "purchase_order_id": id(po), "invoice_number": number,
+                "invoice_date": tradocraft_core::today(), "lines": lines }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{inv}");
+    let (s, approved) = post(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices/{}/approve", id(&inv)),
+        json!({ "override_reason": "agreed" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{approved}");
+    id(&inv)
+}
+
+/// What is left on goods received not invoiced over every posted entry.
+async fn grni_balance(e: &Env) -> Decimal {
+    sqlx::query_scalar(
+        "SELECT COALESCE(SUM(l.debit - l.credit), 0) FROM accounting.journal_lines l
+           JOIN accounting.journal_entries j ON j.id = l.entry_id
+           JOIN accounting.accounts a ON a.id = l.account_id
+          WHERE j.company_id = $1::uuid AND j.status = 'posted' AND a.code = '2150'",
+    )
+    .bind(COMPANY)
+    .fetch_one(&e.db)
+    .await
+    .unwrap()
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn receipts_round_to_cents_and_each_order_line_clears_its_own_value(db: PgPool) {
+    let e = Env::new(db).await;
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    // The same product on two lines at different prices; 3 × 3.335 is 10.005.
+    let po = approved_order(&e, "RD1", "EUR", &[("3", "3.335"), ("2", "5.00")]).await;
+    let gr = receive(&e, &po, &[(0, "3"), (1, "2")]).await;
+    let entry = e
+        .entry_of("goods_receipt", &id(&gr))
+        .await
+        .expect("the receipt's entry");
+    assert_eq!(entry["status"], "posted");
+    let d = |v: i64| Decimal::new(v, 2);
+    assert_eq!(
+        on(&entry, &e.account("1200").await),
+        (d(2001), Decimal::ZERO)
+    );
+    assert_eq!(
+        on(&entry, &e.account("2150").await),
+        (Decimal::ZERO, d(2001))
+    );
+    for line in entry["lines"].as_array().unwrap() {
+        assert!(dec(&line["debit"]).scale() <= 2 && dec(&line["credit"]).scale() <= 2);
+    }
+    // Each receipt line keeps the value its own moves took.
+    let values: Vec<Decimal> = sqlx::query_scalar(
+        "SELECT value FROM purchasing.goods_receipt_lines WHERE goods_receipt_id = $1::uuid ORDER BY value",
+    )
+    .bind(id(&gr))
+    .fetch_all(&e.db)
+    .await
+    .unwrap();
+    assert_eq!(
+        values,
+        vec![Decimal::new(10_000, 3), Decimal::new(10_005, 3)]
+    );
+
+    // Billed at the order price on the first line and 1.00 more on the second: the first
+    // clears its 10.01 and the second its 10.00, the difference goes to stock.
+    let inv = approved_invoice(&e, &po, "RD-1", &[(0, "3", "3.335"), (1, "2", "6.00")]).await;
+    let entries = entries_of(&e, "supplier_invoice", &inv).await;
+    assert_eq!(entries.len(), 1);
+    assert_eq!(
+        on(&entries[0], &e.account("2150").await),
+        (d(2001), Decimal::ZERO)
+    );
+    assert_eq!(
+        on(&entries[0], &e.account("1200").await),
+        (d(200), Decimal::ZERO)
+    );
+    assert_eq!(grni_balance(&e).await, Decimal::ZERO);
+
+    let (s, integrity) = get(&e.app, ADMIN, "/accounting/integrity").await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(integrity["ok"], true, "{integrity}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn partial_invoices_clear_receipts_at_their_own_rates(db: PgPool) {
+    let e = Env::new(db).await;
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    let rate = |date: &'static str, rate: &'static str| {
+        let app = e.app.clone();
+        async move {
+            let (s, r) = post(
+                &app,
+                ADMIN,
+                "/exchange-rates",
+                json!({ "currency": "USD", "rate_date": date, "rate": rate }),
+            )
+            .await;
+            assert_eq!(s, StatusCode::CREATED, "{r}");
+        }
+    };
+    rate("2026-01-01", "0.8").await;
+    let po = approved_order(&e, "PI1", "USD", &[("10", "12.50")]).await;
+    // 4 frames at 0.8 (40.00), then 6 at 1.0 (75.00).
+    receive(&e, &po, &[(0, "4")]).await;
+    let today: &'static str = tradocraft_core::today().to_string().leak();
+    rate(today, "1.0").await;
+    receive(&e, &po, &[(0, "6")]).await;
+    assert_eq!(grni_balance(&e).await, Decimal::from(-115));
+
+    // The first 5 billed take the 4 of the first receipt and 1 of the second.
+    let first = approved_invoice(&e, &po, "PI-1", &[(0, "5", "12.50")]).await;
+    let entry = &entries_of(&e, "supplier_invoice", &first).await[0];
+    assert_eq!(
+        on(entry, &e.account("2150").await),
+        (Decimal::new(5250, 2), Decimal::ZERO)
+    );
+    let second = approved_invoice(&e, &po, "PI-2", &[(0, "5", "12.50")]).await;
+    let entry = &entries_of(&e, "supplier_invoice", &second).await[0];
+    assert_eq!(
+        on(entry, &e.account("2150").await),
+        (Decimal::new(6250, 2), Decimal::ZERO)
+    );
+    assert_eq!(grni_balance(&e).await, Decimal::ZERO);
+
+    let (s, integrity) = get(&e.app, ADMIN, "/accounting/integrity").await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(integrity["ok"], true, "{integrity}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_receipt_that_did_not_post_is_billed_to_stock(db: PgPool) {
+    let e = Env::new(db).await;
+    let po = approved_order(&e, "UP1", "EUR", &[("4", "12.50")]).await;
+    // Received while automatic posting is off: nothing sits on goods received not invoiced.
+    receive(&e, &po, &[(0, "4")]).await;
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    let inv = approved_invoice(&e, &po, "UP-1", &[(0, "4", "12.50")]).await;
+    let entry = &entries_of(&e, "supplier_invoice", &inv).await[0];
+    assert_eq!(
+        on(entry, &e.account("2150").await),
+        (Decimal::ZERO, Decimal::ZERO)
+    );
+    assert_eq!(
+        on(entry, &e.account("1200").await),
+        (Decimal::from(50), Decimal::ZERO)
+    );
+    assert_eq!(grni_balance(&e).await, Decimal::ZERO);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_dispute_withdraws_only_what_is_still_posted(db: PgPool) {
+    let e = Env::new(db).await;
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    let po = approved_order(&e, "WD1", "EUR", &[("4", "12.50")]).await;
+    receive(&e, &po, &[(0, "2")]).await;
+    receive(&e, &po, &[(0, "2")]).await;
+    let dispute = |inv: String| {
+        let app = e.app.clone();
+        async move {
+            let (s, r) = post(
+                &app,
+                ADMIN,
+                &format!("/supplier-invoices/{inv}/dispute"),
+                json!({ "reason": "wrong" }),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "{r}");
+        }
+    };
+    let cleared = |inv: String| {
+        let db = e.db.clone();
+        async move {
+            sqlx::query_scalar::<_, Decimal>(
+                "SELECT SUM(grni_value) FROM finance.supplier_invoice_lines WHERE invoice_id = $1::uuid",
+            )
+            .bind(inv)
+            .fetch_one(&db)
+            .await
+            .unwrap()
+        }
+    };
+
+    // The approval reversed by hand: the dispute posts nothing more.
+    let first = approved_invoice(&e, &po, "WD-1", &[(0, "2", "12.50")]).await;
+    assert_eq!(cleared(first.clone()).await, Decimal::from(25));
+    let approval = id(&entries_of(&e, "supplier_invoice", &first).await[0]);
+    let (s, r) = post(
+        &e.app,
+        ADMIN,
+        &format!("/accounting/entries/{approval}/reverse"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{r}");
+    let before = e.entries().await;
+    dispute(first.clone()).await;
+    assert_eq!(e.entries().await, before);
+    // What the invoice cleared is free again for the next one.
+    assert_eq!(cleared(first).await, Decimal::ZERO);
+
+    // Switched off, a dispute still withdraws the approval that posted.
+    let second = approved_invoice(&e, &po, "WD-2", &[(0, "4", "12.50")]).await;
+    let entry = &entries_of(&e, "supplier_invoice", &second).await[0];
+    assert_eq!(
+        on(entry, &e.account("2150").await),
+        (Decimal::from(50), Decimal::ZERO)
+    );
+    let (s, _) = e.automatic_posting(false).await;
+    assert_eq!(s, StatusCode::OK);
+    dispute(second.clone()).await;
+    let entries = entries_of(&e, "supplier_invoice", &second).await;
+    let withdrawal = entries
+        .iter()
+        .find(|x| x["purpose"] == "withdrawal 1")
+        .expect("the withdrawal");
+    assert_eq!(
+        on(withdrawal, &e.account("2150").await),
+        (Decimal::ZERO, Decimal::from(50))
+    );
+    assert_eq!(grni_balance(&e).await, Decimal::from(-50));
 
     let (s, integrity) = get(&e.app, ADMIN, "/accounting/integrity").await;
     assert_eq!(s, StatusCode::OK);

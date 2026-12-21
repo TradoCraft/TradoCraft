@@ -93,7 +93,10 @@ final postingSetupProvider = FutureProvider.autoDispose<PostingSetup>((
   };
   final hasFamily = mappings.any((m) => m.productFamilyId != null);
   final families = hasFamily
-      ? await api.products.listFamilies()
+      // Labels only: without access to products the overrides show the family id.
+      ? await api.products.listFamilies().catchError(
+          (Object _) => const <ProductFamily>[],
+        )
       : const <ProductFamily>[];
   final products = await Future.wait([
     for (final id in productIds)
@@ -136,16 +139,14 @@ class _PostingPageState extends ConsumerState<PostingPage> {
     if (ok) ref.invalidate(postingSetupProvider);
   }
 
-  Future<void> _switch(AccountingSettings settings, bool on) => _run(
+  Future<void> _switch(bool on) => _run(
     () => ref
         .read(apiProvider)
         .accounting
         .putSettings(
-          body: AccountingSettingsInput(
-            mode: settings.mode,
-            lockDate: settings.lockDate,
-            automaticPosting: on,
-          ),
+          // Only the switch: the mode and lock date are left as they are now on the server, so a
+          // change another administrator made since this page loaded is kept.
+          body: AccountingSettingsInput(automaticPosting: on),
         ),
   );
 
@@ -274,7 +275,7 @@ class _PostingPageState extends ConsumerState<PostingPage> {
           title: Text(l.accAutomaticPosting),
           subtitle: Text(l.accAutomaticPostingHint),
           value: setup.settings.automaticPosting,
-          onChanged: admin ? (v) => _switch(setup.settings, v) : null,
+          onChanged: admin ? (v) => _switch(v) : null,
         ),
         heading(
           l.accAccountMappings,
@@ -500,6 +501,15 @@ class _AccountMappingDialogState extends ConsumerState<_AccountMappingDialog> {
                               .products
                               .listProducts(q: q, limit: 20))
                           .items,
+                  // The field shows the product that will be saved: it comes back when the
+                  // scope does, and typing over it drops it until another is picked.
+                  initial: _product,
+                  onTextChanged: (text) {
+                    final p = _product;
+                    if (p != null && text != '${p.code} · ${p.name}') {
+                      setState(() => _product = null);
+                    }
+                  },
                   onSelected: (p) => setState(() => _product = p),
                 )
               else

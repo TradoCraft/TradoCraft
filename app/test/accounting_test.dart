@@ -646,9 +646,9 @@ void postingTests() {
     await tester.pumpAndSettle();
     final sent = http.bodies['PUT /api/v1/accounting/settings']! as Map;
     expect(sent['automatic_posting'], true);
-    expect(sent['mode'], 'export');
-    // The lock date is sent back, so switching does not clear it.
-    expect(sent['lock_date'], startsWith('2027-01-31'));
+    // Only the switch is sent: the mode and lock date stay as they are on the server, even if
+    // another administrator changed them since the page loaded.
+    expect(sent.keys, ['automatic_posting']);
     expect(
       tester
           .widget<SwitchListTile>(
@@ -748,8 +748,99 @@ void postingTests() {
     expect(find.textContaining('INV-7'), findsOneWidget);
   });
 
+  testWidgets('without access to product families the page still opens', (
+    tester,
+  ) async {
+    final settings = [
+      {'mode': 'export', 'lock_date': null, 'automatic_posting': false},
+    ];
+    final http = FakeHttp({
+      ..._postingRoutes(_all, settings: () => settings),
+      'GET /api/v1/product-families': (_) =>
+          const FakeStatus(403, {'code': 'forbidden', 'message': 'no'}),
+    });
+    await _app(tester, http, initial: '/accounting');
+    await tester.tap(find.text('Posting').first);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('acc-automatic-posting')), findsOneWidget);
+    // The override shows the family id instead of its name.
+    expect(find.text('Product family: f1'), findsOneWidget);
+  });
+
+  testWidgets('an override saves only the product the field shows', (
+    tester,
+  ) async {
+    final settings = [
+      {'mode': 'export', 'lock_date': null, 'automatic_posting': false},
+    ];
+    final http = FakeHttp({
+      ..._postingRoutes(_all, settings: () => settings),
+      'GET /api/v1/products': (_) => {
+        'total': 1,
+        'items': [_product],
+      },
+    });
+    await _app(tester, http, initial: '/accounting');
+    await tester.tap(find.text('Posting').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('acc-mapping-add')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('acc-mapping-role')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stock on hand').last);
+    await tester.pumpAndSettle();
+    final productField = find.descendant(
+      of: find.byKey(const ValueKey('acc-mapping-product')),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(productField, 'FR');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('FR-1 · Frame').last);
+    await tester.pumpAndSettle();
+    final accountField = find.descendant(
+      of: find.byKey(const ValueKey('acc-mapping-account')),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(accountField, '6000');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('600000  Purchases').last);
+    await tester.pumpAndSettle();
+    FilledButton save() => tester.widget<FilledButton>(
+      find.byKey(const ValueKey('acc-mapping-save')),
+    );
+    expect(save().onPressed, isNotNull);
+    // Typing over the product drops it.
+    await tester.enterText(productField, 'something else');
+    await tester.pumpAndSettle();
+    expect(save().onPressed, isNull);
+    // Picked again, it is kept through a switch to family scope and back.
+    await tester.enterText(productField, 'FR');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('FR-1 · Frame').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Product family').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Product').last);
+    await tester.pumpAndSettle();
+    expect(find.text('FR-1 · Frame'), findsOneWidget);
+    expect(save().onPressed, isNotNull);
+  });
+
   test('entries of goods receipts and customer documents lead to them', () {
     expect(sourceLocation('goods_receipt', 'g1'), '/goods-receipts/g1');
     expect(sourceLocation('customer_invoice', 'i1'), isNull);
   });
 }
+
+final _product = {
+  'id': 'p1',
+  'code': 'FR-1',
+  'name': 'Frame',
+  'description': '',
+  'unit': 'pcs',
+  'product_type': 'purchased',
+  'tracking': 'none',
+  ...pricingFlags('list'),
+  'vat_rate': '21',
+  'active': true,
+};

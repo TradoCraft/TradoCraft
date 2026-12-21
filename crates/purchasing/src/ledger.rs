@@ -9,7 +9,7 @@
 use std::collections::BTreeMap;
 
 use chrono::{DateTime, Utc};
-use rust_decimal::Decimal;
+use rust_decimal::{Decimal, RoundingStrategy};
 use sqlx::{FromRow, PgConnection};
 use tradocraft_accounting as accounting;
 use tradocraft_accounting::{LineInput, NewEntry, ProductRef, Source};
@@ -33,6 +33,11 @@ struct ProductValue {
     product_code: String,
     family_id: Option<Uuid>,
     value: Decimal,
+}
+
+/// A value in the company currency, rounded to the cent as the ledger keeps it.
+fn money(value: Decimal) -> Decimal {
+    value.round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero)
 }
 
 fn line(account_id: Uuid, label: String, amount: Decimal) -> LineInput {
@@ -100,15 +105,18 @@ pub(crate) async fn post_goods_receipt(
             accounting::account_for(&mut *conn, company_id, "stock", Some(product)).await?;
         *stock.entry(account).or_default() += v.value;
     }
-    let total: Decimal = stock.values().sum();
-    if total.is_zero() {
-        return Ok(());
-    }
+    // Stock values have 8 decimals and the ledger 2: each account is rounded, and goods received
+    // not invoiced takes the sum of what was rounded, so the entry balances.
     let mut lines: Vec<LineInput> = stock
         .into_iter()
+        .map(|(account, value)| (account, money(value)))
         .filter(|(_, value)| !value.is_zero())
         .map(|(account, value)| line(account, receipt.number.clone(), value))
         .collect();
+    let total: Decimal = lines.iter().map(|l| l.debit - l.credit).sum();
+    if total.is_zero() {
+        return Ok(());
+    }
     let grni = accounting::account_for(&mut *conn, company_id, "goods_received_not_invoiced", None)
         .await?;
     let mut credit = line(grni, receipt.number.clone(), -total);

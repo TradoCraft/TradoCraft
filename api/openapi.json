@@ -2344,7 +2344,7 @@
         "tags": [
           "accounting"
         ],
-        "summary": "Changes the ledger mode, the lock date or automatic posting (audited).",
+        "summary": "Changes the ledger mode, lock date or automatic posting (audited); what is left out is kept.",
         "operationId": "put_settings",
         "requestBody": {
           "content": {
@@ -44668,9 +44668,6 @@
       },
       "AccountingSettingsInput": {
         "type": "object",
-        "required": [
-          "mode"
-        ],
         "properties": {
           "automatic_posting": {
             "type": [
@@ -44684,11 +44681,15 @@
               "string",
               "null"
             ],
-            "format": "date"
+            "format": "date",
+            "description": "Left as it is when not given; `null` clears it."
           },
           "mode": {
-            "type": "string",
-            "description": "export | book_of_record"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "export | book_of_record. Left as it is when not given."
           }
         }
       },

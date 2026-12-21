@@ -339,6 +339,8 @@ pub async fn receive(
             _ => None,
         };
 
+        // What the line brings into stock, for goods received not invoiced (ADR 0129).
+        let mut line_value = Decimal::ZERO;
         if tracking == "serial" {
             let serials_list = item.serial_numbers.unwrap_or_default();
             // Quantity for serial products must be an integer
@@ -394,7 +396,8 @@ pub async fn receive(
                 m.unit_cost = Some(po_line.unit_price);
                 m.currency = Some(po.summary.currency.clone());
                 m.serial_unit_id = Some(unit_id);
-                ledger::post_move(&mut *conn, &m).await?;
+                let posted = ledger::post_move(&mut *conn, &m).await?.into_move();
+                line_value += posted.value.unwrap_or_default();
             }
         } else {
             let mut m = NewMove::new(
@@ -411,8 +414,14 @@ pub async fn receive(
             m.unit_cost = Some(po_line.unit_price);
             m.currency = Some(po.summary.currency.clone());
             m.lot_id = lot_id;
-            ledger::post_move(&mut *conn, &m).await?;
+            let posted = ledger::post_move(&mut *conn, &m).await?.into_move();
+            line_value += posted.value.unwrap_or_default();
         }
+        sqlx::query("UPDATE purchasing.goods_receipt_lines SET value = $2 WHERE id = $1")
+            .bind(gr_line_id)
+            .bind(line_value)
+            .execute(&mut *conn)
+            .await?;
     }
 
     // 6. Check if PO is now fully received
@@ -505,37 +514,47 @@ pub async fn receipt_lines(
     .map_err(Into::into)
 }
 
-/// What the goods receipts of an order brought into stock, per order line: `(order line, units
-/// received, value in the company currency)`. The value of a receipt line is its share of the
-/// value of the receipt's stock moves of that product, which is what the receipt credited to goods
-/// received not invoiced (ADR 0129).
+/// One goods receipt line of an order line, as automatic posting sees it (ADR 0129).
+#[derive(Debug, Clone, FromRow)]
+pub struct ReceivedValue {
+    pub po_line_id: Uuid,
+    pub goods_receipt_id: Uuid,
+    pub quantity: Decimal,
+    /// In the company currency: the value of the line's stock moves.
+    pub value: Decimal,
+    /// The goods received not invoiced account the receipt's entry credited; `None` when the
+    /// receipt was not posted to the ledger (booked before automatic posting, or while it was
+    /// off).
+    pub grni_account_id: Option<Uuid>,
+}
+
+/// The goods receipt lines of an order, oldest receipt first, with what each brought into stock
+/// and where its receipt credited goods received not invoiced.
 pub async fn received_values(
     conn: &mut PgConnection,
     company_id: Uuid,
     po_id: Uuid,
-) -> AppResult<Vec<(Uuid, Decimal, Decimal)>> {
-    sqlx::query_as::<_, (Uuid, Decimal, Decimal)>(
-        "WITH moved AS (
-             SELECT m.reference_id AS receipt_id, m.product_id,
-                    COALESCE(SUM(m.value), 0) AS value, SUM(m.quantity) AS quantity
-               FROM inventory.stock_moves m
-              WHERE m.company_id = $1 AND m.reference_type = 'goods_receipt'
-                AND m.reference_id IN (
-                    SELECT id FROM purchasing.goods_receipts
-                     WHERE company_id = $1 AND purchase_order_id = $2)
-              GROUP BY m.reference_id, m.product_id
-         )
-         SELECT grl.po_line_id, SUM(grl.quantity_received),
-                SUM(CASE WHEN mv.quantity > 0
-                         THEN grl.quantity_received * mv.value / mv.quantity ELSE 0 END)
+) -> AppResult<Vec<ReceivedValue>> {
+    sqlx::query_as::<_, ReceivedValue>(
+        "SELECT grl.po_line_id, gr.id AS goods_receipt_id, grl.quantity_received AS quantity,
+                COALESCE(grl.value, 0) AS value,
+                (SELECT l.account_id
+                   FROM accounting.journal_entries e
+                   JOIN accounting.journal_lines l
+                     ON l.entry_id = e.id AND l.company_id = e.company_id
+                  WHERE e.company_id = $1 AND e.source_type = $3 AND e.source_id = gr.id
+                    AND e.purpose = '' AND e.status = 'posted' AND l.partner_type = 'supplier'
+                    AND NOT EXISTS (SELECT 1 FROM accounting.journal_entries r
+                                     WHERE r.company_id = e.company_id AND r.reversed_of = e.id)
+                  ORDER BY l.line_no LIMIT 1) AS grni_account_id
            FROM purchasing.goods_receipt_lines grl
            JOIN purchasing.goods_receipts gr ON gr.id = grl.goods_receipt_id
-           LEFT JOIN moved mv ON mv.receipt_id = gr.id AND mv.product_id = grl.product_id
           WHERE gr.company_id = $1 AND gr.purchase_order_id = $2
-          GROUP BY grl.po_line_id",
+          ORDER BY gr.created_at, gr.id, grl.created_at, grl.id",
     )
     .bind(company_id)
     .bind(po_id)
+    .bind(crate::ledger::GOODS_RECEIPT_SOURCE)
     .fetch_all(conn)
     .await
     .map_err(Into::into)

@@ -14684,7 +14684,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get accAutomaticPostingHint =>
-      'Les factures clients, les avoirs et les réceptions de marchandises sont comptabilisés au grand livre dès leur enregistrement. Elle ne peut être activée que si chaque rôle comptable a un compte.';
+      'Les factures clients et les avoirs sont comptabilisés au grand livre lorsque le document est comptabilisé, les réceptions de marchandises lorsqu\'elles sont enregistrées et les factures fournisseurs lorsqu\'elles sont approuvées. Elle ne peut être activée que si chaque rôle comptable a un compte.';
 
   @override
   String get accAccountMappings => 'Affectation des comptes';

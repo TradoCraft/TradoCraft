@@ -4843,7 +4843,7 @@
   "accOutOfBalance": "Descuadre de {amount}",
   "accPosting": "Contabilización",
   "accAutomaticPosting": "Contabilización automática",
-  "accAutomaticPostingHint": "Las facturas de cliente, los abonos y las recepciones de mercancía se contabilizan en el libro mayor al registrarse. Solo se puede activar cuando cada función contable tiene una cuenta.",
+  "accAutomaticPostingHint": "Las facturas de cliente y los abonos se contabilizan en el libro mayor al contabilizar el documento, las recepciones de mercancía al registrarlas y las facturas de proveedor al aprobarlas. Solo se puede activar cuando cada función contable tiene una cuenta.",
   "accAccountMappings": "Asignación de cuentas",
   "accTaxMappings": "Asignación de impuestos",
   "accAddOverride": "Añadir excepción",

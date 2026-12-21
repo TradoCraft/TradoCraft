@@ -14661,7 +14661,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accAutomaticPostingHint =>
-      'Las facturas de cliente, los abonos y las recepciones de mercancía se contabilizan en el libro mayor al registrarse. Solo se puede activar cuando cada función contable tiene una cuenta.';
+      'Las facturas de cliente y los abonos se contabilizan en el libro mayor al contabilizar el documento, las recepciones de mercancía al registrarlas y las facturas de proveedor al aprobarlas. Solo se puede activar cuando cada función contable tiene una cuenta.';
 
   @override
   String get accAccountMappings => 'Asignación de cuentas';

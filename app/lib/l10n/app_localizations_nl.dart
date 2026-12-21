@@ -14655,7 +14655,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get accAutomaticPostingHint =>
-      'Verkoopfacturen, creditnota\'s en goederenontvangsten worden bij het vastleggen in het grootboek geboekt. Kan pas aan als elke boekingsrol een rekening heeft.';
+      'Verkoopfacturen en creditnota\'s komen in het grootboek wanneer het document wordt geboekt, goederenontvangsten wanneer ze worden vastgelegd en inkoopfacturen wanneer ze worden goedgekeurd. Kan pas aan als elke boekingsrol een rekening heeft.';
 
   @override
   String get accAccountMappings => 'Rekeningtoewijzingen';

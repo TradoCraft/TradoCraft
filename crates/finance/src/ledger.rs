@@ -250,12 +250,12 @@ pub(crate) async fn post_customer_document(
     Ok(())
 }
 
-/// What a supplier invoice approval changes in the ledger: posting it, or withdrawing it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Approval {
-    Approved,
-    Withdrawn,
-}
+/// The label of the lines that carry what an approval or a withdrawal changed in the stock value.
+/// A withdrawal reverses every other line of the approval as it was posted, and these as the
+/// withdrawal revalued the stock.
+pub(crate) const REVALUATION_LABEL: &str = "Stock revaluation";
+
+const SUPPLIER_INVOICE_SOURCE: &str = "supplier_invoice";
 
 #[derive(FromRow)]
 struct ProductRow {
@@ -273,6 +273,14 @@ async fn products(conn: &mut PgConnection, ids: &[Uuid]) -> AppResult<BTreeMap<U
     Ok(rows.into_iter().map(|p| (p.id, p)).collect())
 }
 
+fn product_ref(products: &BTreeMap<Uuid, ProductRow>, id: Option<Uuid>) -> Option<ProductRef<'_>> {
+    id.and_then(|id| products.get(&id)).map(|p| ProductRef {
+        id: p.id,
+        family_id: p.family_id,
+        code: &p.code,
+    })
+}
+
 /// One line of a supplier invoice entry, in the company currency (positive: debit). `foreign` is
 /// the amount in the invoice currency when that is another currency.
 struct Part {
@@ -285,83 +293,225 @@ struct Part {
     partner: bool,
 }
 
-/// Posts the approval of a supplier invoice, or its withdrawal, in the purchase journal. Does
-/// nothing while automatic posting is off; a withdrawal posts only when the approval it undoes was
-/// posted. `revalued_after` is the last revaluation of the invoice's lines before the call that
-/// booked this one (see `costing::last_invoice_revaluation`).
+impl Part {
+    fn plain(account_id: Uuid, label: &str, amount: Decimal) -> Part {
+        Part {
+            account_id,
+            label: label.to_string(),
+            amount,
+            foreign: None,
+            tax_code: None,
+            tax_tags: vec![],
+            partner: false,
+        }
+    }
+}
+
+/// The value of the first `units` of an order line's posted receipt lines, oldest first, and the
+/// goods received not invoiced account of the receipt line holding the last of those units.
+pub(crate) fn value_of_first(
+    received: &[(Decimal, Decimal, Uuid)],
+    units: Decimal,
+) -> (Decimal, Option<Uuid>) {
+    let mut left = units;
+    let mut value = Decimal::ZERO;
+    let mut account = None;
+    for (quantity, line_value, grni) in received {
+        if left <= Decimal::ZERO {
+            break;
+        }
+        if *quantity <= Decimal::ZERO {
+            continue;
+        }
+        let take = left.min(*quantity);
+        value += *line_value * take / *quantity;
+        account = Some(*grni);
+        left -= take;
+    }
+    (value, account)
+}
+
+/// The revaluation lines of an approval or withdrawal: what costing booked for the invoice's lines
+/// after `revalued_after`, per stock account.
+async fn revaluation_parts(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    line_ids: &[Uuid],
+    revalued_after: i64,
+) -> AppResult<Vec<Part>> {
+    let revaluations =
+        costing::invoice_revaluations(&mut *conn, company_id, line_ids, revalued_after).await?;
+    let ids: Vec<Uuid> = revaluations.iter().map(|r| r.0).collect();
+    let products = products(&mut *conn, &ids).await?;
+    let mut stock: BTreeMap<Uuid, Decimal> = BTreeMap::new();
+    for (product, amount, _) in &revaluations {
+        let account = accounting::account_for(
+            &mut *conn,
+            company_id,
+            "stock",
+            product_ref(&products, Some(*product)),
+        )
+        .await?;
+        *stock.entry(account).or_default() += *amount;
+    }
+    Ok(stock
+        .into_iter()
+        .map(|(account, amount)| Part::plain(account, REVALUATION_LABEL, money(amount)))
+        .collect())
+}
+
+/// Turns the parts into entry lines and posts them in the purchase journal.
+#[allow(clippy::too_many_arguments)]
+async fn post_parts(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    inv: &crate::invoices::InvoiceSummary,
+    mut parts: Vec<Part>,
+    rate: Option<Decimal>,
+    purpose: String,
+    entry_date: NaiveDate,
+) -> AppResult<()> {
+    let company_id = user.company_id;
+    // The price difference account takes what is left: the share of a price difference that was
+    // already issued, an exchange difference between receipt and invoice, and rounding.
+    let rest: Decimal = -parts.iter().map(|p| p.amount).sum::<Decimal>();
+    if !rest.is_zero() {
+        let difference =
+            accounting::account_for(&mut *conn, company_id, "price_difference", None).await?;
+        parts.push(Part::plain(difference, "", rest));
+    }
+    let lines: Vec<LineInput> = parts
+        .into_iter()
+        .filter(|p| !p.amount.is_zero())
+        .map(|p| {
+            let foreign = p.foreign.zip(rate);
+            LineInput {
+                account_id: p.account_id,
+                label: p.label,
+                debit: p.amount.max(Decimal::ZERO),
+                credit: (-p.amount).max(Decimal::ZERO),
+                currency: foreign.map(|_| inv.currency.clone()),
+                amount_currency: foreign.map(|f| f.0),
+                rate: foreign.map(|f| f.1),
+                partner_type: p.partner.then(|| "supplier".to_string()),
+                partner_id: p.partner.then_some(inv.supplier_id),
+                tax_code: p.tax_code.filter(|c| !c.is_empty()),
+                tax_tags: p.tax_tags,
+                due_date: p.partner.then_some(inv.due_date),
+                analytics: vec![],
+            }
+        })
+        .collect();
+    if lines.is_empty() {
+        return Ok(());
+    }
+    let journal_id = accounting::journal_of_kind(&mut *conn, company_id, "purchase").await?;
+    accounting::post_entry(
+        &mut *conn,
+        user,
+        NewEntry {
+            journal_id,
+            entry_date,
+            reference: inv.number.clone(),
+            memo: format!("{} {}", inv.supplier_name, inv.invoice_number),
+            source: Some(Source {
+                kind: SUPPLIER_INVOICE_SOURCE.into(),
+                id: inv.id,
+                purpose,
+            }),
+            lines,
+        },
+    )
+    .await?;
+    Ok(())
+}
+
+/// Posts the approval of a supplier invoice in the purchase journal, dated on the invoice date.
+/// Does nothing while automatic posting is off. `revalued_after` is the last revaluation of the
+/// invoice's lines before the approval revalued the stock (see
+/// `costing::last_invoice_revaluation`).
 ///
-/// The payable is credited with the gross amount and VAT receivable debited per rate, both at the
-/// rate of the invoice date. A line of an order debits goods received not invoiced with what its
-/// receipts credited there for the units it bills; a free line debits purchase expense. Stock is
-/// debited with what the approval added to the stock value, and the price difference account
-/// takes the rest: the share of the price difference already issued, an exchange difference
-/// between receipt and invoice, and rounding. A withdrawal posts the same with the sides swapped
-/// and the stock part as the withdrawal booked it.
-pub(crate) async fn post_supplier_invoice(
+/// The payable is credited with the gross amount and VAT receivable debited per rate, at the rate
+/// of the invoice date. A line of an order clears goods received not invoiced for the units of
+/// receipts that were posted: the value of the first units of the order line's posted receipts
+/// that the approved lines now bill, less what those lines cleared before, so the approvals of an
+/// order line together clear what its receipts credited, in any order of approvals and disputes.
+/// Units of receipts that were not posted (booked before automatic posting) never reached goods
+/// received not invoiced: their receipt value goes to stock. A free line debits purchase expense.
+/// Stock takes the revaluation the approval booked, and the price difference account the rest.
+pub(crate) async fn post_supplier_invoice_approval(
     conn: &mut PgConnection,
     user: &CurrentUser,
     inv: &crate::invoices::InvoiceSummary,
     lines: &[crate::invoices::InvoiceLine],
-    approval: Approval,
     revalued_after: i64,
 ) -> AppResult<()> {
     let company_id = user.company_id;
     if !accounting::posting_active(&mut *conn, company_id).await? {
         return Ok(());
     }
-    // How many approvals and withdrawals of this invoice the ledger has, to name the next entry
-    // and to post a withdrawal only for an approval it has.
-    let (approvals, withdrawals): (i64, i64) = sqlx::query_as(
-        "SELECT count(*) FILTER (WHERE purpose LIKE 'approval%'),
-                count(*) FILTER (WHERE purpose LIKE 'withdrawal%')
-           FROM accounting.journal_entries
-          WHERE company_id = $1 AND source_type = 'supplier_invoice' AND source_id = $2",
+    let approvals: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM accounting.journal_entries
+          WHERE company_id = $1 AND source_type = $2 AND source_id = $3
+            AND purpose LIKE 'approval %'",
     )
     .bind(company_id)
+    .bind(SUPPLIER_INVOICE_SOURCE)
     .bind(inv.id)
     .fetch_one(&mut *conn)
     .await?;
-    if approval == Approval::Withdrawn && approvals <= withdrawals {
-        return Ok(());
-    }
-    let sign = match approval {
-        Approval::Approved => Decimal::ONE,
-        Approval::Withdrawn => -Decimal::ONE,
-    };
     let company_currency = exchange_rates::company_currency(&mut *conn, company_id).await?;
-    let foreign = inv.currency != company_currency;
     let rate =
         exchange_rates::rate_on(&mut *conn, company_id, &inv.currency, inv.invoice_date).await?;
+    let foreign_rate = (inv.currency != company_currency).then_some(rate);
     let convert = |v: Decimal| money(v * rate);
-    let line_ids: Vec<Uuid> = lines.iter().map(|l| l.id).collect();
-    let revaluations =
-        costing::invoice_revaluations(&mut *conn, company_id, &line_ids, revalued_after).await?;
-    let mut product_ids: Vec<Uuid> = lines.iter().filter_map(|l| l.product_id).collect();
-    product_ids.extend(revaluations.iter().map(|r| r.0));
+    let product_ids: Vec<Uuid> = lines.iter().filter_map(|l| l.product_id).collect();
     let products = products(&mut *conn, &product_ids).await?;
-    let product_ref = |id: Option<Uuid>| {
-        id.and_then(|id| products.get(&id)).map(|p| ProductRef {
-            id: p.id,
-            family_id: p.family_id,
-            code: &p.code,
-        })
-    };
 
-    // Goods received not invoiced: the receipts' value per unit of each order line.
-    let received: BTreeMap<Uuid, (Decimal, Decimal)> = match inv.purchase_order_id {
-        Some(po) => tradocraft_purchasing::receipts::received_values(&mut *conn, company_id, po)
-            .await?
-            .into_iter()
-            .map(|(line, quantity, value)| (line, (quantity, value)))
-            .collect(),
-        None => BTreeMap::new(),
-    };
+    // The order's receipt lines: the posted ones per order line, oldest first, and the value per
+    // unit of the ones that were not posted.
+    let mut posted: BTreeMap<Uuid, Vec<(Decimal, Decimal, Uuid)>> = BTreeMap::new();
+    let mut unposted: BTreeMap<Uuid, (Decimal, Decimal)> = BTreeMap::new();
+    // What the other approved invoices of the order cleared per order line: (units, value).
+    let mut cleared: BTreeMap<Uuid, (Decimal, Decimal)> = BTreeMap::new();
+    if let Some(po) = inv.purchase_order_id {
+        for r in
+            tradocraft_purchasing::receipts::received_values(&mut *conn, company_id, po).await?
+        {
+            match r.grni_account_id {
+                Some(account) => posted
+                    .entry(r.po_line_id)
+                    .or_default()
+                    .push((r.quantity, r.value, account)),
+                None => {
+                    let slot = unposted.entry(r.po_line_id).or_default();
+                    slot.0 += r.quantity;
+                    slot.1 += r.value;
+                }
+            }
+        }
+        let rows: Vec<(Uuid, Decimal, Decimal)> = sqlx::query_as(
+            "SELECT l.purchase_order_line_id, SUM(l.grni_quantity), SUM(l.grni_value)
+               FROM finance.supplier_invoice_lines l
+               JOIN finance.supplier_invoices i ON i.id = l.invoice_id
+              WHERE i.company_id = $1 AND i.purchase_order_id = $2 AND i.id <> $3
+                AND i.status IN ('approved', 'paid') AND l.purchase_order_line_id IS NOT NULL
+              GROUP BY l.purchase_order_line_id",
+        )
+        .bind(company_id)
+        .bind(po)
+        .bind(inv.id)
+        .fetch_all(&mut *conn)
+        .await?;
+        cleared = rows.into_iter().map(|(l, q, v)| (l, (q, v))).collect();
+    }
+
     let mut parts: Vec<Part> = Vec::new();
     let mut taxes: BTreeMap<Decimal, TaxMapping> = BTreeMap::new();
     let mut vat: BTreeMap<Decimal, Decimal> = BTreeMap::new();
-    let mut base: BTreeMap<(Uuid, Decimal), (Decimal, Decimal)> = BTreeMap::new();
-    let mut grni_total = Decimal::ZERO;
-    let mut grni_base: BTreeMap<Decimal, Decimal> = BTreeMap::new();
+    // (account, VAT rate) -> (company currency, invoice currency or None)
+    let mut base: BTreeMap<(Uuid, Decimal), (Decimal, Option<Decimal>)> = BTreeMap::new();
+    let mut stock: BTreeMap<Uuid, Decimal> = BTreeMap::new();
     for l in lines {
         if let std::collections::btree_map::Entry::Vacant(slot) = taxes.entry(l.vat_rate) {
             slot.insert(
@@ -370,41 +520,59 @@ pub(crate) async fn post_supplier_invoice(
             );
         }
         *vat.entry(l.vat_rate).or_default() += l.line_vat;
-        match l.purchase_order_line_id.and_then(|p| received.get(&p)) {
-            Some((quantity, value)) if *quantity > Decimal::ZERO => {
-                let amount = money(*value * l.quantity / *quantity);
-                grni_total += amount;
-                *grni_base.entry(l.vat_rate).or_default() += amount;
-            }
-            _ => {
-                let account = accounting::account_for(
-                    &mut *conn,
-                    company_id,
-                    "purchase_expense",
-                    product_ref(l.product_id),
-                )
-                .await?;
-                let slot = base.entry((account, l.vat_rate)).or_default();
-                slot.0 += convert(l.line_net);
-                slot.1 += l.line_net;
-            }
+        let Some(po_line) = l.purchase_order_line_id else {
+            let account = accounting::account_for(
+                &mut *conn,
+                company_id,
+                "purchase_expense",
+                product_ref(&products, l.product_id),
+            )
+            .await?;
+            let slot = base.entry((account, l.vat_rate)).or_default();
+            slot.0 += convert(l.line_net);
+            slot.1 = Some(slot.1.unwrap_or_default() + l.line_net);
+            continue;
+        };
+        let receipts = posted.get(&po_line).map(Vec::as_slice).unwrap_or(&[]);
+        let on_receipts: Decimal = receipts.iter().map(|r| r.0).sum();
+        let (before_units, before_value) = cleared.get(&po_line).copied().unwrap_or_default();
+        let units = l
+            .quantity
+            .min(on_receipts - before_units)
+            .max(Decimal::ZERO);
+        let (until, account) = value_of_first(receipts, before_units + units);
+        let value = if units > Decimal::ZERO {
+            money(until) - before_value
+        } else {
+            Decimal::ZERO
+        };
+        if let Some(account) = account.filter(|_| !value.is_zero()) {
+            let slot = base.entry((account, l.vat_rate)).or_default();
+            slot.0 += value;
         }
-    }
-    if !grni_total.is_zero() {
-        let grni =
-            accounting::account_for(&mut *conn, company_id, "goods_received_not_invoiced", None)
-                .await?;
-        for (rate, amount) in grni_base {
-            let tax = &taxes[&rate];
-            parts.push(Part {
-                account_id: grni,
-                label: String::new(),
-                amount,
-                foreign: None,
-                tax_code: Some(tax.tax_code.clone()),
-                tax_tags: tax.base_tags.clone(),
-                partner: false,
-            });
+        cleared.insert(po_line, (before_units + units, before_value + value));
+        sqlx::query(
+            "UPDATE finance.supplier_invoice_lines SET grni_quantity = $2, grni_value = $3
+              WHERE id = $1",
+        )
+        .bind(l.id)
+        .bind(units)
+        .bind(value)
+        .execute(&mut *conn)
+        .await?;
+        // Units of receipts that were not posted: their receipt value is not in the ledger yet.
+        let rest = l.quantity - units;
+        if rest > Decimal::ZERO
+            && let Some((quantity, value)) = unposted.get(&po_line).filter(|u| u.0 > Decimal::ZERO)
+        {
+            let account = accounting::account_for(
+                &mut *conn,
+                company_id,
+                "stock",
+                product_ref(&products, l.product_id),
+            )
+            .await?;
+            *stock.entry(account).or_default() += *value * rest / *quantity;
         }
     }
     for ((account_id, rate), (amount, net)) in base {
@@ -413,11 +581,14 @@ pub(crate) async fn post_supplier_invoice(
             account_id,
             label: String::new(),
             amount,
-            foreign: Some(net),
+            foreign: net,
             tax_code: Some(tax.tax_code.clone()),
             tax_tags: tax.base_tags.clone(),
             partner: false,
         });
+    }
+    for (account_id, amount) in stock {
+        parts.push(Part::plain(account_id, "", money(amount)));
     }
     for (rate, amount) in vat {
         if amount.is_zero() {
@@ -440,101 +611,102 @@ pub(crate) async fn post_supplier_invoice(
             partner: false,
         });
     }
-    // The approval's (or the withdrawal's) revaluation of the stock, as costing booked it.
-    let mut stock: BTreeMap<Uuid, Decimal> = BTreeMap::new();
-    for (product, amount, _) in &revaluations {
-        let account =
-            accounting::account_for(&mut *conn, company_id, "stock", product_ref(Some(*product)))
-                .await?;
-        *stock.entry(account).or_default() += money(*amount);
-    }
+    let line_ids: Vec<Uuid> = lines.iter().map(|l| l.id).collect();
+    parts.extend(revaluation_parts(&mut *conn, company_id, &line_ids, revalued_after).await?);
     let payable = accounting::account_for(&mut *conn, company_id, "payable", None).await?;
-    // The parts so far are the approval's; a withdrawal swaps them. The stock part is already
-    // signed as booked.
-    for p in &mut parts {
-        p.amount *= sign;
-        p.foreign = p.foreign.map(|f| f * sign);
-    }
-    for (account_id, amount) in stock {
-        parts.push(Part {
-            account_id,
-            label: String::new(),
-            amount,
-            foreign: None,
-            tax_code: None,
-            tax_tags: vec![],
-            partner: false,
-        });
-    }
-    let gross = sign * convert(inv.gross_total);
-    let rest: Decimal = gross - parts.iter().map(|p| p.amount).sum::<Decimal>();
-    if !rest.is_zero() {
-        let difference =
-            accounting::account_for(&mut *conn, company_id, "price_difference", None).await?;
-        parts.push(Part {
-            account_id: difference,
-            label: String::new(),
-            amount: rest,
-            foreign: None,
-            tax_code: None,
-            tax_tags: vec![],
-            partner: false,
-        });
-    }
     parts.push(Part {
         account_id: payable,
         label: inv.invoice_number.clone(),
-        amount: -gross,
-        foreign: Some(-sign * inv.gross_total),
+        amount: -convert(inv.gross_total),
+        foreign: Some(-inv.gross_total),
         tax_code: None,
         tax_tags: vec![],
         partner: true,
     });
-    let entry_lines: Vec<LineInput> = parts
-        .into_iter()
-        .filter(|p| !p.amount.is_zero())
-        .map(|p| LineInput {
-            account_id: p.account_id,
-            label: p.label,
-            debit: p.amount.max(Decimal::ZERO),
-            credit: (-p.amount).max(Decimal::ZERO),
-            currency: p.foreign.filter(|_| foreign).map(|_| inv.currency.clone()),
-            amount_currency: p.foreign.filter(|_| foreign),
-            rate: p.foreign.filter(|_| foreign).map(|_| rate),
-            partner_type: p.partner.then(|| "supplier".to_string()),
-            partner_id: p.partner.then_some(inv.supplier_id),
-            tax_code: p.tax_code.filter(|c| !c.is_empty()),
-            tax_tags: p.tax_tags,
-            due_date: p.partner.then_some(inv.due_date),
-            analytics: vec![],
+    post_parts(
+        conn,
+        user,
+        inv,
+        parts,
+        foreign_rate,
+        format!("approval {}", approvals + 1),
+        inv.invoice_date,
+    )
+    .await
+}
+
+/// Withdraws the approval of a supplier invoice that a dispute undid, dated today. It reverses
+/// every line of the approval's entry as it was posted, on the same accounts, except the stock
+/// revaluation, which it takes as the withdrawal booked it; the price difference account takes the
+/// rest. It posts whether automatic posting is on or not, but only while the approval's entry is
+/// outstanding: not when the approval was never posted, nor when an accountant reversed its entry.
+pub(crate) async fn post_supplier_invoice_withdrawal(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    inv: &crate::invoices::InvoiceSummary,
+    lines: &[crate::invoices::InvoiceLine],
+    revalued_after: i64,
+) -> AppResult<()> {
+    let company_id = user.company_id;
+    // The invoice no longer clears anything.
+    sqlx::query(
+        "UPDATE finance.supplier_invoice_lines SET grni_quantity = 0, grni_value = 0
+          WHERE invoice_id = $1",
+    )
+    .bind(inv.id)
+    .execute(&mut *conn)
+    .await?;
+    // The latest approval, if it is neither withdrawn nor reversed.
+    let outstanding: Option<(Uuid, String)> = sqlx::query_as(
+        "SELECT e.id, e.purpose FROM accounting.journal_entries e
+          WHERE e.company_id = $1 AND e.source_type = $2 AND e.source_id = $3
+            AND e.purpose LIKE 'approval %' AND e.status = 'posted'
+            AND NOT EXISTS (
+                SELECT 1 FROM accounting.journal_entries w
+                 WHERE w.company_id = e.company_id AND w.source_type = e.source_type
+                   AND w.source_id = e.source_id
+                   AND w.purpose = 'withdrawal ' || substr(e.purpose, 10))
+            AND NOT EXISTS (
+                SELECT 1 FROM accounting.journal_entries r
+                 WHERE r.company_id = e.company_id AND r.reversed_of = e.id)
+          ORDER BY e.created_at DESC, e.purpose DESC LIMIT 1",
+    )
+    .bind(company_id)
+    .bind(SUPPLIER_INVOICE_SOURCE)
+    .bind(inv.id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some((approval_id, purpose)) = outstanding else {
+        return Ok(());
+    };
+    let approval = accounting::posting::load_entry(&mut *conn, company_id, approval_id).await?;
+    let mut parts: Vec<Part> = approval
+        .lines
+        .iter()
+        .filter(|l| l.label != REVALUATION_LABEL)
+        .map(|l| Part {
+            account_id: l.account_id,
+            label: l.label.clone(),
+            amount: l.credit - l.debit,
+            foreign: l.amount_currency.map(|a| -a),
+            tax_code: l.tax_code.clone(),
+            tax_tags: l.tax_tags.clone(),
+            partner: l.partner_type.is_some(),
         })
         .collect();
-    if entry_lines.is_empty() {
-        return Ok(());
-    }
-    let journal_id = accounting::journal_of_kind(&mut *conn, company_id, "purchase").await?;
-    let (purpose, entry_date) = match approval {
-        Approval::Approved => (format!("approval {}", approvals + 1), inv.invoice_date),
-        Approval::Withdrawn => (format!("withdrawal {}", withdrawals + 1), today()),
-    };
-    accounting::post_entry(
-        &mut *conn,
+    let line_ids: Vec<Uuid> = lines.iter().map(|l| l.id).collect();
+    parts.extend(revaluation_parts(&mut *conn, company_id, &line_ids, revalued_after).await?);
+    let rate = approval.lines.iter().find_map(|l| l.rate);
+    post_parts(
+        conn,
         user,
-        NewEntry {
-            journal_id,
-            entry_date,
-            reference: inv.number.clone(),
-            memo: format!("{} {}", inv.supplier_name, inv.invoice_number),
-            source: Some(Source {
-                kind: "supplier_invoice".into(),
-                id: inv.id,
-                purpose,
-            }),
-            lines: entry_lines,
-        },
+        inv,
+        parts,
+        rate,
+        purpose.replacen("approval", "withdrawal", 1),
+        today(),
     )
-    .await?;
-    Ok(())
+    .await
 }
 
 #[cfg(test)]
@@ -551,6 +723,19 @@ mod tests {
             tax_tags: vec![],
             partner: n == 9,
         }
+    }
+
+    #[test]
+    fn the_first_units_take_the_oldest_receipts_value() {
+        let (a, b) = (Uuid::from_u128(1), Uuid::from_u128(2));
+        let received = [(dec!(5), dec!(40), a), (dec!(5), dec!(45), b)];
+        assert_eq!(value_of_first(&received, dec!(0)), (dec!(0), None));
+        assert_eq!(value_of_first(&received, dec!(5)), (dec!(40), Some(a)));
+        // Billed in two parts, the order line clears what its receipts credited.
+        assert_eq!(value_of_first(&received, dec!(10)), (dec!(85), Some(b)));
+        assert_eq!(value_of_first(&received, dec!(7)).0, dec!(58));
+        // More than was received clears no more.
+        assert_eq!(value_of_first(&received, dec!(12)).0, dec!(85));
     }
 
     #[test]

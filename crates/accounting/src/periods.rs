@@ -356,12 +356,22 @@ pub struct AccountingSettings {
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct AccountingSettingsInput {
-    /// export | book_of_record
-    pub mode: String,
-    #[serde(default, deserialize_with = "tradocraft_core::serde_util::opt_date")]
-    pub lock_date: Option<NaiveDate>,
+    /// export | book_of_record. Left as it is when not given.
+    pub mode: Option<String>,
+    /// Left as it is when not given; `null` clears it.
+    #[serde(default, deserialize_with = "present_date")]
+    #[schema(value_type = Option<String>, format = Date)]
+    pub lock_date: Option<Option<NaiveDate>>,
     /// Left as it is when not given.
     pub automatic_posting: Option<bool>,
+}
+
+/// A field that was sent, possibly `null` (`Some(None)`); one left out stays `None` (by
+/// `serde(default)`), so an update changes only what it names.
+fn present_date<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> Result<Option<Option<NaiveDate>>, D::Error> {
+    tradocraft_core::serde_util::opt_date(d).map(Some)
 }
 
 #[utoipa::path(get, path = "/accounting/settings", tag = "accounting",
@@ -384,7 +394,7 @@ pub(crate) async fn get_settings(
     })))
 }
 
-/// Changes the ledger mode, the lock date or automatic posting (audited).
+/// Changes the ledger mode, lock date or automatic posting (audited); what is left out is kept.
 #[utoipa::path(put, path = "/accounting/settings", tag = "accounting", request_body = AccountingSettingsInput,
     responses((status = 200, body = AccountingSettings), (status = 403, body = ErrorBody), (status = 422, body = ErrorBody)))]
 pub(crate) async fn put_settings(
@@ -393,13 +403,19 @@ pub(crate) async fn put_settings(
     Json(input): Json<AccountingSettingsInput>,
 ) -> AppResult<Json<AccountingSettings>> {
     user.require(Permission::AccountingAdmin)?;
-    if !matches!(input.mode.as_str(), "export" | "book_of_record") {
+    if input
+        .mode
+        .as_deref()
+        .is_some_and(|m| !matches!(m, "export" | "book_of_record"))
+    {
         return Err(AppError::Validation(
             "the mode is export or book_of_record".into(),
         ));
     }
     let mut tx = state.db.begin().await?;
     let old = lock_settings(&mut tx, user.company_id).await?;
+    let mode = input.mode.unwrap_or_else(|| old.mode.clone());
+    let lock_date = input.lock_date.unwrap_or(old.lock_date);
     let automatic_posting = input.automatic_posting.unwrap_or(old.automatic_posting);
     if automatic_posting && !old.automatic_posting {
         let missing = crate::mappings::missing_company_roles(&mut tx, user.company_id).await?;
@@ -415,8 +431,8 @@ pub(crate) async fn put_settings(
           WHERE company_id = $1 RETURNING mode, lock_date, automatic_posting",
     )
     .bind(user.company_id)
-    .bind(&input.mode)
-    .bind(input.lock_date)
+    .bind(&mode)
+    .bind(lock_date)
     .bind(automatic_posting)
     .fetch_one(&mut *tx)
     .await?;

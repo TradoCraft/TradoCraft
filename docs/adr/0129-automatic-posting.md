@@ -19,7 +19,7 @@ documents; this ADR fixes the rules they all follow and is extended as each land
    is off for every company, existing or new, so nothing changes until an administrator turns it
    on (`PUT /accounting/settings`, audited). The switch can only be turned on when every posting
    role (below) has an account for the company, else 422 with the missing roles. A settings change
-   that leaves the field out keeps its value. Documents post only while the switch is on and the
+   keeps every field it leaves out: the mode, the lock date (`null` clears it) and the switch. Documents post only while the switch is on and the
    `accounting` module is enabled for the company. What was posted before the switch went on is
    left to the backfill (a later L2 pull request).
 
@@ -78,9 +78,13 @@ documents; this ADR fixes the rules they all follow and is extended as each land
    `goods_receipt`:
    * stock is debited per account, by product, family or company (`stock`), with the value of the
      receipt's stock moves in the company currency, that is the order price converted at the rate
-     the stock moves were booked at, so the ledger and the stock valuation agree;
-   * goods received not invoiced is credited with the total, with the supplier as partner. The
-     supplier invoice clears it in a later pull request.
+     the stock moves were booked at, so the ledger and the stock valuation agree. Each account's
+     amount is rounded to cents; the stock moves keep their 8 decimals;
+   * goods received not invoiced is credited with the sum of the rounded stock lines, with the
+     supplier as partner.
+
+   Each receipt line keeps the value its stock moves took
+   (`purchasing.goods_receipt_lines.value`), so the supplier invoice can clear it per order line.
 
    A receipt worth nothing posts no entry. A retry of a receipt that was booked returns it
    without posting again; a missing mapping refuses the receipt, which is then not booked either.
@@ -88,7 +92,8 @@ documents; this ADR fixes the rules they all follow and is extended as each land
 
 8. **Screens.** The Accounting section of the app has a Posting segment with the switch, the
    account of each role with its overrides per product family or product, and the tax mappings.
-   Changes need `accounting.admin`; the switch sends the lock date back unchanged. An entry posted
+   Changes need `accounting.admin`; the switch sends only itself, so it keeps a lock date or mode
+   another administrator set meanwhile. An entry posted
    from a goods receipt, a customer invoice or a credit note opens that document.
 
 9. **Supplier invoices.** Approving a supplier invoice (`POST /supplier-invoices/{id}/approve`)
@@ -100,7 +105,15 @@ documents; this ADR fixes the rules they all follow and is extended as each land
      tags. Supplier invoices have no VAT regime of their own yet, so the `domestic` mapping is
      used;
    * a line of the purchase order debits goods received not invoiced with what the receipts of
-     that order line credited there for the units it bills (their value per unit times the units);
+     that order line credited there for the units it bills. The units are taken from the oldest
+     receipts on, after the units other approved invoices of that order line already cleared, and
+     the value is the cumulative value of those units rounded to cents less what was cleared
+     before, so invoices that bill an order line in parts clear its receipts in full, also when
+     the receipts were booked at different rates. Each part goes to the account the receipt
+     credited, and what an invoice line cleared is kept on it (`grni_quantity`, `grni_value`).
+     Units of receipts that posted no entry (booked while the switch was off) debit the stock
+     account instead, at their stock value, because nothing waits on goods received not invoiced
+     for them;
    * a free line debits `purchase_expense`, by product when it has one;
    * stock is debited with what the approval added to the stock value (ADR 0123 decision 4,
      `inventory.cost_adjustments`), per product account, so the ledger follows the stock
@@ -110,8 +123,11 @@ documents; this ADR fixes the rules they all follow and is extended as each land
      rounding.
 
    Amounts in another currency are converted at the rate of the invoice date. A dispute that
-   withdraws an approval posts the opposite entry, dated on the day of the dispute, with the stock
-   part as the withdrawal booked it; it posts only when the approval was posted. Each approval and
+   withdraws an approval posts the opposite of the approval entry as it was posted, at its rate,
+   dated on the day of the dispute, with the stock part as the withdrawal booked it, and frees
+   what the invoice cleared for the next invoice. It posts whenever an approval entry is
+   outstanding, also with the switch off, and nothing when there is none or when the approval
+   entry was reversed by hand. Each approval and
    withdrawal is its own entry (purposes `approval 1`, `withdrawal 1`, `approval 2` and so on).
    Marking an invoice paid posts nothing: payments come with L3.
 
