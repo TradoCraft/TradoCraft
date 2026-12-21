@@ -40,14 +40,13 @@ CREATE TABLE inventory.move_postings (
 
 -- Goods receipts were posted before this table existed: their moves get the accounts of their
 -- entry, so their reversals post back to them as well. Goods received not invoiced is the credit
--- with the supplier. The stock account is the debit line the product maps to now, or the only
--- debit line when the mapping has moved since; a move matching neither keeps no record and its
--- reversal uses the current mappings.
+-- with the supplier, and the stock account is its debit. An entry that debited several stock
+-- accounts does not tell which product went to which, so its moves keep no record and their
+-- reversals use the current mappings.
 INSERT INTO inventory.move_postings
        (move_id, company_id, stock_account_id, counter_account_id, partner_type, partner_id)
 SELECT m.id, m.company_id, stock.account_id, grni.account_id, grni.partner_type, grni.partner_id
   FROM inventory.stock_moves m
-  JOIN products.products p ON p.id = m.product_id
   JOIN accounting.journal_entries e
     ON e.company_id = m.company_id AND e.source_type = 'goods_receipt'
    AND e.source_id = m.reference_id AND e.status = 'posted' AND e.reversed_of IS NULL
@@ -58,22 +57,10 @@ SELECT m.id, m.company_id, stock.account_id, grni.account_id, grni.partner_type,
          WHERE l.entry_id = e.id AND l.credit > 0 AND l.partner_type = 'supplier'
          ORDER BY l.line_no LIMIT 1) grni
   CROSS JOIN LATERAL (
-        SELECT COALESCE(
-                 (SELECT l.account_id
-                    FROM accounting.journal_lines l
-                    JOIN accounting.account_mappings am
-                      ON am.company_id = m.company_id AND am.role = 'stock'
-                     AND am.account_id = l.account_id
-                     AND (am.product_id = m.product_id
-                          OR (am.product_id IS NULL AND am.product_family_id = p.family_id)
-                          OR (am.product_id IS NULL AND am.product_family_id IS NULL))
-                   WHERE l.entry_id = e.id AND l.debit > 0
-                   ORDER BY (am.product_id IS NULL), (am.product_family_id IS NULL)
-                   LIMIT 1),
-                 (SELECT min(l.account_id::text)::uuid
-                    FROM accounting.journal_lines l
-                   WHERE l.entry_id = e.id AND l.debit > 0
-                  HAVING count(*) = 1)) AS account_id) stock
+        SELECT min(l.account_id::text)::uuid AS account_id
+          FROM accounting.journal_lines l
+         WHERE l.entry_id = e.id AND l.debit > 0
+        HAVING count(*) = 1) stock
  WHERE m.reference_type = 'goods_receipt' AND m.reversed_of IS NULL
    AND stock.account_id IS NOT NULL
 ON CONFLICT (move_id) DO NOTHING;

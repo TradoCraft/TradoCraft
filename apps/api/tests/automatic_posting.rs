@@ -1892,7 +1892,28 @@ async fn a_receipt_posted_before_the_accounts_were_kept_reverses_to_its_own(db: 
     .await
     .unwrap();
 
-    // As before the migration: no record, which the migration then fills in from the entry.
+    // The stock mapping moved before the upgrade: the receipt keeps the account it debited.
+    let new_stock = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO accounting.accounts (id, company_id, code, name, kind)
+         VALUES ($1, $2::uuid, '1210', 'Stock elsewhere', 'asset')",
+    )
+    .bind(new_stock)
+    .bind(COMPANY)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    sqlx::query(
+        "UPDATE accounting.account_mappings SET account_id = $2
+          WHERE company_id = $1::uuid AND role = 'stock'
+            AND product_id IS NULL AND product_family_id IS NULL",
+    )
+    .bind(COMPANY)
+    .bind(new_stock)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    // As before the upgrade: no record, which the migration fills in from the entry.
     sqlx::query("DELETE FROM inventory.move_postings WHERE move_id = $1")
         .bind(receipt_move)
         .execute(&e.db)
@@ -1918,27 +1939,6 @@ async fn a_receipt_posted_before_the_accounts_were_kept_reverses_to_its_own(db: 
         po["supplier_id"].as_str().map(String::from)
     );
 
-    // The stock mapping moves; the reversal still credits the account the receipt debited.
-    let new_stock = Uuid::now_v7();
-    sqlx::query(
-        "INSERT INTO accounting.accounts (id, company_id, code, name, kind)
-         VALUES ($1, $2::uuid, '1210', 'Stock elsewhere', 'asset')",
-    )
-    .bind(new_stock)
-    .bind(COMPANY)
-    .execute(&e.db)
-    .await
-    .unwrap();
-    sqlx::query(
-        "UPDATE accounting.account_mappings SET account_id = $2
-          WHERE company_id = $1::uuid AND role = 'stock'
-            AND product_id IS NULL AND product_family_id IS NULL",
-    )
-    .bind(COMPANY)
-    .bind(new_stock)
-    .execute(&e.db)
-    .await
-    .unwrap();
     let (s, reversal) = post(
         &e.app,
         ADMIN,
