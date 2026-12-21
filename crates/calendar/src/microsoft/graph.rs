@@ -334,7 +334,9 @@ impl CalendarClient {
 
     /// Cancels the event (or one occurrence); Exchange tells the attendees. One that is already
     /// gone counts as cancelled.
-    pub async fn cancel(&self, app: &App, mailbox: &str, id: &str) -> anyhow::Result<()> {
+    /// Cancels a meeting or an occurrence. Returns whether it was there (one already gone is not
+    /// an error).
+    pub async fn cancel(&self, app: &App, mailbox: &str, id: &str) -> anyhow::Result<bool> {
         match self
             .call(
                 app,
@@ -345,8 +347,8 @@ impl CalendarClient {
             )
             .await
         {
-            Err(e) if status_of(&e) == Some(404) => Ok(()),
-            r => r.map(|_| ()),
+            Err(e) if status_of(&e) == Some(404) => Ok(false),
+            r => r.map(|_| true),
         }
     }
 

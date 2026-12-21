@@ -156,13 +156,15 @@ pub(crate) async fn put_connection(
     if let Some(old) = &before
         && !old.eq_ignore_ascii_case(&tenant)
     {
-        let n = held(&mut tx, user.company_id).await?;
+        // Retired first: that locks the meetings that are over, so none comes back to life
+        // between the count and the change. The count then sees every edit saved before.
+        retire(&mut tx, user.company_id).await?;
+        let n = held(&mut tx, user.company_id, Some(&tenant)).await?;
         if n > 0 {
             return Err(AppError::Validation(format!(
                 "{n} meeting(s) still to come are in Microsoft 365 calendars of tenant {old}; the tenant can change once they are over or cancelled"
             )));
         }
-        retire(&mut tx, user.company_id).await?;
     }
     // Another application, or switched on again: the status of the old one says nothing.
     sqlx::query(
@@ -227,13 +229,14 @@ pub(crate) async fn delete_connection(
         .bind(user.company_id)
         .execute(&mut *tx)
         .await?;
-    let n = held(&mut tx, user.company_id).await?;
+    // Retired first, as for a change of tenant; a refusal undoes it.
+    retire(&mut tx, user.company_id).await?;
+    let n = held(&mut tx, user.company_id, None).await?;
     if n > 0 {
         return Err(AppError::Validation(format!(
             "{n} meeting(s) still to come are in Microsoft 365 calendars: switch the connection off instead, so their changes wait for it"
         )));
     }
-    retire(&mut tx, user.company_id).await?;
     release(&mut tx, &user).await?;
     let gone = sqlx::query("DELETE FROM calendar.microsoft_connections WHERE company_id = $1")
         .bind(user.company_id)
@@ -256,15 +259,18 @@ pub(crate) async fn delete_connection(
 }
 
 /// Meetings Exchange may have sent invitations for that are still to come (or still to be
-/// cancelled there): they need the connection's tenant.
-async fn held(conn: &mut PgConnection, company_id: Uuid) -> AppResult<i64> {
+/// cancelled there): they need the tenant they were handed to. With `reached`, those of that
+/// tenant are not counted, since a connection to it still reaches them.
+async fn held(conn: &mut PgConnection, company_id: Uuid, reached: Option<&str>) -> AppResult<i64> {
     Ok(sqlx::query_scalar(
         "SELECT count(*) FROM calendar.microsoft_events m
          JOIN calendar.events e ON e.id = m.event_id AND e.company_id = m.company_id
          WHERE m.company_id = $1 AND m.submitted_at IS NOT NULL AND NOT m.cancelled
-           AND (e.status <> 'confirmed' OR e.rrule IS NOT NULL OR e.ends_at > now())",
+           AND (e.status <> 'confirmed' OR e.rrule IS NOT NULL OR e.ends_at > now())
+           AND ($2::text IS NULL OR lower(m.tenant_id) IS DISTINCT FROM lower($2))",
     )
     .bind(company_id)
+    .bind(reached)
     .fetch_one(&mut *conn)
     .await?)
 }

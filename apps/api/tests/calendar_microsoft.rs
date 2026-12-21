@@ -883,6 +883,37 @@ async fn a_series_deleted_in_outlook_is_made_again_when_only_an_occurrence_chang
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_series_deleted_in_outlook_is_made_again_when_an_occurrence_is_cancelled(db: PgPool) {
+    let w = world(db).await;
+    let id = w
+        .create(json!({"rrule": "FREQ=WEEKLY;BYDAY=TU;COUNT=6"}))
+        .await;
+    w.pass().await;
+    w.standin.add_instance("ev-1", "2027-04-13T08:00:00Z");
+    let uri = format!("/calendar/events/{id}?scope=this&occurrence=2027-04-13T08:00:00Z");
+    w.patch(&uri, json!({"title": "Second"})).await;
+    w.pass().await;
+    {
+        let mut s = w.standin.state();
+        s.events.remove("ev-1");
+        s.instances.clear();
+        s.log.clear();
+    }
+    // The occurrence remembered is cancelled: its series is gone, so it is made again first.
+    w.standin.add_instance("ev-2", "2027-04-13T08:00:00Z");
+    let (s, _) = send(&w.app, ADMIN, Method::DELETE, &uri, None).await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    let r = w.pass().await;
+    assert_eq!((r.written, r.failed), (1, 0), "{r:?}");
+    let calls = w.standin.calls();
+    assert!(calls.contains(&"POST events".to_string()), "{calls:?}");
+    assert!(
+        w.standin.instance("ev-2/2027-04-13T08:00:00Z").cancelled,
+        "{calls:?}"
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn an_occurrence_outlook_holds_under_another_id_is_written_there(db: PgPool) {
     let w = world(db).await;
     let id = w
@@ -1004,6 +1035,34 @@ async fn a_meeting_that_is_over_leaves_the_sync_when_the_tenant_changes(db: PgPo
             .contains("contoso.onmicrosoft.com"),
         "{c}"
     );
+
+    // That meeting keeps the connection from moving to a third tenant, but not from going back
+    // to the one it is in; then its change is written there.
+    let put = |tenant: &'static str| {
+        let app = w.app.clone();
+        async move {
+            send(
+                &app,
+                ADMIN,
+                Method::PUT,
+                "/calendar/microsoft-connection",
+                Some(json!({"tenant_id": tenant, "client_id": CLIENT_ID,
+                            "secret_ref": "CALENDAR", "active": true})),
+            )
+            .await
+        }
+    };
+    let (s, v) = put("northwind.onmicrosoft.com").await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
+    let (s, v) = put("contoso.onmicrosoft.com").await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    sqlx::query("UPDATE calendar.microsoft_events SET next_try_at = NULL")
+        .execute(&w.db)
+        .await
+        .unwrap();
+    let r = w.pass().await;
+    assert_eq!((r.written, r.failed), (1, 0), "{r:?}");
+    assert_eq!(w.standin.calls(), ["PATCH events/ev-2"]);
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
