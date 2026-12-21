@@ -4,7 +4,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
-import 'entry_summary.dart';
+import 'journal_entry_summary.dart';
 
 part 'entry_list.g.dart';
 
@@ -17,7 +17,7 @@ class EntryList {
   
   factory EntryList.fromJson(Map<String, Object?> json) => _$EntryListFromJson(json);
   
-  final List<EntrySummary> items;
+  final List<JournalEntrySummary> items;
   final int total;
 
   Map<String, Object?> toJson() => _$EntryListToJson(this);

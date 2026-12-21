@@ -572,6 +572,24 @@ async fn a_reversal_swaps_every_line_once(db: PgPool) {
     )
     .await;
     assert_eq!(s, StatusCode::OK, "{body}");
+    // So is its journal.
+    let (_, journals) = get(&l.app, ADMIN, "/accounting/journals").await;
+    let mut sal = journals
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|j| j["code"] == "SAL")
+        .unwrap()
+        .clone();
+    sal["active"] = json!(false);
+    let (s, body) = put(
+        &l.app,
+        ADMIN,
+        &format!("/accounting/journals/{}", sal["id"].as_str().unwrap()),
+        sal,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{body}");
 
     let (s, reversal) = post(
         &l.app,
@@ -627,7 +645,7 @@ async fn a_reversal_swaps_every_line_once(db: PgPool) {
         ADMIN,
         "/accounting/entries",
         l.entry(
-            "SAL",
+            "GEN",
             &l.date(5, 1),
             json!([dr(l.a("1100"), "1"), cr(l.a("4000"), "1")]),
         ),
@@ -1253,4 +1271,79 @@ async fn random_entries_always_balance_and_the_projections_follow_the_lines(db: 
     let (s, rebuilt) = post(&l.app, ADMIN, "/accounting/rebuild", json!({})).await;
     assert_eq!(s, StatusCode::OK, "{rebuilt}");
     l.integrity_ok().await;
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_loop_through_a_long_chain_of_groups_is_refused(db: PgPool) {
+    let l = Ledger::new(db).await;
+    let mut parent: Option<Value> = None;
+    let mut chain = Vec::new();
+    for n in 0..60 {
+        let (s, a) = post(
+            &l.app,
+            ADMIN,
+            "/accounting/accounts",
+            json!({ "code": format!("9{n:03}"), "name": format!("Group {n}"), "kind": "expense",
+                    "parent_id": parent.as_ref().map(|p| p["id"].clone()) }),
+        )
+        .await;
+        assert_eq!(s, StatusCode::CREATED, "{a}");
+        parent = Some(a.clone());
+        chain.push(a);
+    }
+    // The root under the deepest account: a loop of 60.
+    let mut root = chain[0].clone();
+    root["parent_id"] = chain[59]["id"].clone();
+    let (s, body) = put(
+        &l.app,
+        ADMIN,
+        &format!("/accounting/accounts/{}", root["id"].as_str().unwrap()),
+        root,
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_database_keeps_posted_lines_and_analytics_in_place(db: PgPool) {
+    let l = Ledger::new(db.clone()).await;
+    let posted = l
+        .book(
+            "GEN",
+            &l.date(1, 2),
+            json!([dr(l.a("6000"), "10"), cr(l.a("1000"), "10")]),
+        )
+        .await;
+    let (s, draft) = post(
+        &l.app,
+        ADMIN,
+        "/accounting/entries",
+        l.entry(
+            "GEN",
+            &l.date(1, 3),
+            json!([dr(l.a("6000"), "5"), cr(l.a("1000"), "5")]),
+        ),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{draft}");
+    // A draft line cannot be moved into a posted entry.
+    let err = sqlx::query(
+        "UPDATE accounting.journal_lines SET entry_id = $1::uuid, line_no = 99
+          WHERE entry_id = $2::uuid AND line_no = 1",
+    )
+    .bind(posted["id"].as_str().unwrap())
+    .bind(draft["id"].as_str().unwrap())
+    .execute(&db)
+    .await
+    .unwrap_err();
+    assert!(err.to_string().contains("immutable"), "{err}");
+    for table in ["journal_entries", "journal_lines", "journal_line_analytics"] {
+        let err = sqlx::query(sqlx::AssertSqlSafe(format!(
+            "TRUNCATE accounting.{table} CASCADE"
+        )))
+        .execute(&db)
+        .await
+        .unwrap_err();
+        assert!(err.to_string().contains("append-only"), "{table}: {err}");
+    }
 }

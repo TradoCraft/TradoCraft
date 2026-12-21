@@ -97,7 +97,7 @@ pub(crate) async fn load_year(
 pub(crate) async fn lock_settings(
     conn: &mut PgConnection,
     company_id: Uuid,
-) -> AppResult<Settings> {
+) -> AppResult<AccountingSettings> {
     sqlx::query(
         "INSERT INTO accounting.settings (company_id) VALUES ($1) ON CONFLICT (company_id) DO NOTHING",
     )
@@ -343,7 +343,7 @@ pub(crate) async fn lock_period(
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow, ToSchema)]
-pub struct Settings {
+pub struct AccountingSettings {
     /// export: the ledger is kept and exported to the external accounting package;
     /// book_of_record: TradoCraft is the statutory ledger.
     pub mode: String,
@@ -352,31 +352,31 @@ pub struct Settings {
 }
 
 #[utoipa::path(get, path = "/accounting/settings", tag = "accounting",
-    responses((status = 200, body = Settings), (status = 403, body = ErrorBody)))]
+    responses((status = 200, body = AccountingSettings), (status = 403, body = ErrorBody)))]
 pub(crate) async fn get_settings(
     State(state): State<AppState>,
     user: CurrentUser,
-) -> AppResult<Json<Settings>> {
+) -> AppResult<Json<AccountingSettings>> {
     user.require(Permission::AccountingRead)?;
-    let s: Option<Settings> =
+    let s: Option<AccountingSettings> =
         sqlx::query_as("SELECT mode, lock_date FROM accounting.settings WHERE company_id = $1")
             .bind(user.company_id)
             .fetch_optional(&state.db)
             .await?;
-    Ok(Json(s.unwrap_or(Settings {
+    Ok(Json(s.unwrap_or(AccountingSettings {
         mode: "export".into(),
         lock_date: None,
     })))
 }
 
 /// Changes the ledger mode or the lock date (audited).
-#[utoipa::path(put, path = "/accounting/settings", tag = "accounting", request_body = Settings,
-    responses((status = 200, body = Settings), (status = 403, body = ErrorBody), (status = 422, body = ErrorBody)))]
+#[utoipa::path(put, path = "/accounting/settings", tag = "accounting", request_body = AccountingSettings,
+    responses((status = 200, body = AccountingSettings), (status = 403, body = ErrorBody), (status = 422, body = ErrorBody)))]
 pub(crate) async fn put_settings(
     State(state): State<AppState>,
     user: CurrentUser,
-    Json(input): Json<Settings>,
-) -> AppResult<Json<Settings>> {
+    Json(input): Json<AccountingSettings>,
+) -> AppResult<Json<AccountingSettings>> {
     user.require(Permission::AccountingAdmin)?;
     if !matches!(input.mode.as_str(), "export" | "book_of_record") {
         return Err(AppError::Validation(
@@ -385,7 +385,7 @@ pub(crate) async fn put_settings(
     }
     let mut tx = state.db.begin().await?;
     let old = lock_settings(&mut tx, user.company_id).await?;
-    let saved: Settings = sqlx::query_as(
+    let saved: AccountingSettings = sqlx::query_as(
         "UPDATE accounting.settings SET mode = $2, lock_date = $3, updated_at = now()
           WHERE company_id = $1 RETURNING mode, lock_date",
     )

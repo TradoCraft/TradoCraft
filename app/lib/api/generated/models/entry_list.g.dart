@@ -8,7 +8,7 @@ part of 'entry_list.dart';
 
 EntryList _$EntryListFromJson(Map<String, dynamic> json) => EntryList(
   items: (json['items'] as List<dynamic>)
-      .map((e) => EntrySummary.fromJson(e as Map<String, dynamic>))
+      .map((e) => JournalEntrySummary.fromJson(e as Map<String, dynamic>))
       .toList(),
   total: (json['total'] as num).toInt(),
 );

@@ -236,11 +236,18 @@ END $$;
 CREATE TRIGGER journal_entries_immutable BEFORE UPDATE OR DELETE ON accounting.journal_entries
     FOR EACH ROW EXECUTE FUNCTION accounting.guard_posted_entry();
 
+-- The line and analytic guards check the entry a row leaves and the one it joins, and hold both
+-- with FOR SHARE until the commit: posting updates the entry, so it waits for a line writer
+-- that saw a draft, and a line writer waits for a posting in progress and then sees it posted.
 CREATE FUNCTION accounting.guard_posted_line() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
-    entry uuid := CASE WHEN TG_OP = 'INSERT' THEN NEW.entry_id ELSE OLD.entry_id END;
+    old_entry uuid := CASE WHEN TG_OP <> 'INSERT' THEN OLD.entry_id END;
+    new_entry uuid := CASE WHEN TG_OP <> 'DELETE' THEN NEW.entry_id END;
 BEGIN
-    IF EXISTS (SELECT 1 FROM accounting.journal_entries WHERE id = entry AND status = 'posted') THEN
+    PERFORM 1 FROM accounting.journal_entries
+      WHERE id IN (old_entry, new_entry) ORDER BY id FOR SHARE;
+    IF EXISTS (SELECT 1 FROM accounting.journal_entries
+                WHERE id IN (old_entry, new_entry) AND status = 'posted') THEN
         RAISE EXCEPTION 'the lines of a posted journal entry are immutable'
             USING ERRCODE = 'restrict_violation';
     END IF;
@@ -251,11 +258,15 @@ CREATE TRIGGER journal_lines_immutable BEFORE INSERT OR UPDATE OR DELETE ON acco
 
 CREATE FUNCTION accounting.guard_posted_analytic() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
-    line uuid := CASE WHEN TG_OP = 'INSERT' THEN NEW.line_id ELSE OLD.line_id END;
+    old_line uuid := CASE WHEN TG_OP <> 'INSERT' THEN OLD.line_id END;
+    new_line uuid := CASE WHEN TG_OP <> 'DELETE' THEN NEW.line_id END;
 BEGIN
+    PERFORM 1 FROM accounting.journal_entries
+      WHERE id IN (SELECT entry_id FROM accounting.journal_lines WHERE id IN (old_line, new_line))
+      ORDER BY id FOR SHARE;
     IF EXISTS (SELECT 1 FROM accounting.journal_lines l
                  JOIN accounting.journal_entries e ON e.id = l.entry_id
-                WHERE l.id = line AND e.status = 'posted') THEN
+                WHERE l.id IN (old_line, new_line) AND e.status = 'posted') THEN
         RAISE EXCEPTION 'the analytics of a posted journal entry are immutable'
             USING ERRCODE = 'restrict_violation';
     END IF;
@@ -270,6 +281,8 @@ END $$;
 CREATE TRIGGER journal_entries_no_truncate BEFORE TRUNCATE ON accounting.journal_entries
     FOR EACH STATEMENT EXECUTE FUNCTION accounting.no_truncate();
 CREATE TRIGGER journal_lines_no_truncate BEFORE TRUNCATE ON accounting.journal_lines
+    FOR EACH STATEMENT EXECUTE FUNCTION accounting.no_truncate();
+CREATE TRIGGER journal_line_analytics_no_truncate BEFORE TRUNCATE ON accounting.journal_line_analytics
     FOR EACH STATEMENT EXECUTE FUNCTION accounting.no_truncate();
 
 -- Balance: when an entry is posted, its debits equal its credits and it has at least two lines.

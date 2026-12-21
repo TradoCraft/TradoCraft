@@ -4,7 +4,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
-import 'balance_difference.dart';
+import 'ledger_balance_difference.dart';
 import 'unbalanced_entry.dart';
 
 part 'ledger_integrity.g.dart';
@@ -21,9 +21,9 @@ class LedgerIntegrity {
   factory LedgerIntegrity.fromJson(Map<String, Object?> json) => _$LedgerIntegrityFromJson(json);
   
   @JsonKey(name: 'account_differences')
-  final List<BalanceDifference> accountDifferences;
+  final List<LedgerBalanceDifference> accountDifferences;
   @JsonKey(name: 'analytic_differences')
-  final List<BalanceDifference> analyticDifferences;
+  final List<LedgerBalanceDifference> analyticDifferences;
 
   /// True when the projections match the lines and every posted entry balances.
   final bool ok;

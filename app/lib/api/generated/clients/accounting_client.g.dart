@@ -543,7 +543,7 @@ class _AccountingClient implements AccountingClient {
   }
 
   @override
-  Future<JournalEntry> createEntry({required EntryInput body}) async {
+  Future<JournalEntry> createEntry({required JournalEntryInput body}) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
@@ -600,7 +600,7 @@ class _AccountingClient implements AccountingClient {
   @override
   Future<JournalEntry> updateEntry({
     required String id,
-    required EntryInput body,
+    required JournalEntryInput body,
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
@@ -682,7 +682,7 @@ class _AccountingClient implements AccountingClient {
   @override
   Future<JournalEntry> reverseEntry({
     required String id,
-    required ReverseInput body,
+    required ReverseEntryInput body,
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
@@ -991,12 +991,12 @@ class _AccountingClient implements AccountingClient {
   }
 
   @override
-  Future<Settings> getSettings() async {
+  Future<AccountingSettings> getSettings() async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
-    final _options = _setStreamType<Settings>(
+    final _options = _setStreamType<AccountingSettings>(
       Options(method: 'GET', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
@@ -1007,9 +1007,9 @@ class _AccountingClient implements AccountingClient {
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
     final _result = await _dio.fetch<Map<String, Object?>>(_options);
-    late Settings _value;
+    late AccountingSettings _value;
     try {
-      _value = Settings.fromJson(_result.data!);
+      _value = AccountingSettings.fromJson(_result.data!);
     } on Object catch (e, s) {
       errorLogger?.logError(e, s, _options, response: _result);
       rethrow;
@@ -1018,13 +1018,15 @@ class _AccountingClient implements AccountingClient {
   }
 
   @override
-  Future<Settings> putSettings({required Settings body}) async {
+  Future<AccountingSettings> putSettings({
+    required AccountingSettings body,
+  }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
     final _data = <String, dynamic>{};
     _data.addAll(body.toJson());
-    final _options = _setStreamType<Settings>(
+    final _options = _setStreamType<AccountingSettings>(
       Options(method: 'PUT', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
@@ -1035,9 +1037,9 @@ class _AccountingClient implements AccountingClient {
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
     final _result = await _dio.fetch<Map<String, Object?>>(_options);
-    late Settings _value;
+    late AccountingSettings _value;
     try {
-      _value = Settings.fromJson(_result.data!);
+      _value = AccountingSettings.fromJson(_result.data!);
     } on Object catch (e, s) {
       errorLogger?.logError(e, s, _options, response: _result);
       rethrow;

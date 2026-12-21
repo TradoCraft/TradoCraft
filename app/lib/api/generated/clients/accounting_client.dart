@@ -8,6 +8,7 @@ import 'package:retrofit/retrofit.dart';
 import '../models/account.dart';
 import '../models/account_input.dart';
 import '../models/account_ledger.dart';
+import '../models/accounting_settings.dart';
 import '../models/analytic_account.dart';
 import '../models/analytic_account_input.dart';
 import '../models/analytic_balance.dart';
@@ -15,19 +16,18 @@ import '../models/analytic_dimension.dart';
 import '../models/analytic_dimension_input.dart';
 import '../models/analytic_requirement.dart';
 import '../models/analytic_requirement_input.dart';
-import '../models/entry_input.dart';
 import '../models/entry_list.dart';
 import '../models/fiscal_period.dart';
 import '../models/fiscal_year.dart';
 import '../models/fiscal_year_input.dart';
 import '../models/journal.dart';
 import '../models/journal_entry.dart';
+import '../models/journal_entry_input.dart';
 import '../models/journal_input.dart';
 import '../models/ledger_integrity.dart';
 import '../models/ledger_rebuilt.dart';
 import '../models/post_input.dart';
-import '../models/reverse_input.dart';
-import '../models/settings.dart';
+import '../models/reverse_entry_input.dart';
 import '../models/setup_result.dart';
 import '../models/trial_balance.dart';
 
@@ -166,7 +166,7 @@ abstract class AccountingClient {
   /// Writes a draft entry. It need not balance until it is posted.
   @POST('/api/v1/accounting/entries')
   Future<JournalEntry> createEntry({
-    @Body() required EntryInput body,
+    @Body() required JournalEntryInput body,
   });
 
   @GET('/api/v1/accounting/entries/{id}')
@@ -178,7 +178,7 @@ abstract class AccountingClient {
   @PUT('/api/v1/accounting/entries/{id}')
   Future<JournalEntry> updateEntry({
     @Path('id') required String id,
-    @Body() required EntryInput body,
+    @Body() required JournalEntryInput body,
   });
 
   /// Deletes a draft. A posted entry cannot be deleted.
@@ -200,7 +200,7 @@ abstract class AccountingClient {
   @POST('/api/v1/accounting/entries/{id}/reverse')
   Future<JournalEntry> reverseEntry({
     @Path('id') required String id,
-    @Body() required ReverseInput body,
+    @Body() required ReverseEntryInput body,
   });
 
   /// The fiscal years with their periods, newest first.
@@ -258,12 +258,12 @@ abstract class AccountingClient {
   Future<LedgerRebuilt> rebuildRoute();
 
   @GET('/api/v1/accounting/settings')
-  Future<Settings> getSettings();
+  Future<AccountingSettings> getSettings();
 
   /// Changes the ledger mode or the lock date (audited).
   @PUT('/api/v1/accounting/settings')
-  Future<Settings> putSettings({
-    @Body() required Settings body,
+  Future<AccountingSettings> putSettings({
+    @Body() required AccountingSettings body,
   });
 
   /// Gives the company the generic chart of accounts, the journals, the standard analytic.

@@ -642,7 +642,11 @@ async fn insert_entry(
 ) -> AppResult<Uuid> {
     check_text("reference", header.reference, 200)?;
     check_text("memo", header.memo, 2000)?;
-    active_journal(&mut *conn, user.company_id, header.journal_id).await?;
+    // A reversal goes into the journal of the entry it corrects, even if that is no longer
+    // active: the posting check exempts it the same way.
+    if reversed_of.is_none() {
+        active_journal(&mut *conn, user.company_id, header.journal_id).await?;
+    }
     let prepared = prepare_lines(&mut *conn, user.company_id, header.entry_date, lines).await?;
     let id = new_id();
     sqlx::query(
@@ -856,6 +860,32 @@ async fn post_checked(
         )));
     }
     if checks == Checks::Full {
+        // Hold the accounts and analytic accounts used until the posting commits, so an edit of
+        // their kind or state cannot slip in between these checks and the post.
+        sqlx::query(
+            "SELECT 1 FROM accounting.accounts
+              WHERE company_id = $1
+                AND id IN (SELECT account_id FROM accounting.journal_lines
+                            WHERE company_id = $1 AND entry_id = $2)
+              ORDER BY id FOR SHARE",
+        )
+        .bind(company_id)
+        .bind(id)
+        .execute(&mut *conn)
+        .await?;
+        sqlx::query(
+            "SELECT 1 FROM accounting.analytic_accounts
+              WHERE company_id = $1
+                AND id IN (SELECT x.analytic_account_id FROM accounting.journal_line_analytics x
+                             JOIN accounting.journal_lines l
+                               ON l.company_id = x.company_id AND l.id = x.line_id
+                            WHERE x.company_id = $1 AND l.entry_id = $2)
+              ORDER BY id FOR SHARE",
+        )
+        .bind(company_id)
+        .bind(id)
+        .execute(&mut *conn)
+        .await?;
         let inactive: Option<(i32, String)> = sqlx::query_as(
             "SELECT l.line_no, a.code FROM accounting.journal_lines l
                JOIN accounting.accounts a ON a.company_id = l.company_id AND a.id = l.account_id
@@ -1047,6 +1077,15 @@ pub async fn post_entry(
         if s.kind.trim().is_empty() {
             return Err(AppError::Validation("the source needs a kind".into()));
         }
+        // Serialise posts for the same source, so a concurrent one waits and then finds the
+        // entry this one wrote instead of failing on the unique index.
+        sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+            .bind(format!(
+                "accounting.source:{}:{}:{}:{}",
+                user.company_id, s.kind, s.id, s.purpose
+            ))
+            .execute(&mut *conn)
+            .await?;
         let existing: Option<Uuid> = sqlx::query_scalar(
             "SELECT id FROM accounting.journal_entries
               WHERE company_id = $1 AND source_type = $2 AND source_id = $3 AND purpose = $4",

@@ -124,7 +124,8 @@ fn check_input(i: &AccountInput) -> AppResult<()> {
     Ok(())
 }
 
-/// Refuses a parent that is unknown or would make a loop.
+/// Refuses a parent that is unknown or would make a loop. Changes of the tree of a company are
+/// serialised first, so two concurrent moves cannot each pass the check and form a loop together.
 async fn check_parent(
     conn: &mut PgConnection,
     company_id: Uuid,
@@ -134,13 +135,17 @@ async fn check_parent(
     let Some(parent) = parent else {
         return Ok(());
     };
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+        .bind(format!("accounting.accounts:{company_id}"))
+        .execute(&mut *conn)
+        .await?;
+    // UNION drops rows already seen, so the walk ends at the root or at a loop of any length.
     let looped: Option<bool> = sqlx::query_scalar(
-        "WITH RECURSIVE up(id, depth) AS (
-             SELECT parent_id, 1 FROM accounting.accounts WHERE company_id = $1 AND id = $2
-             UNION ALL
-             SELECT a.parent_id, up.depth + 1 FROM accounting.accounts a
-               JOIN up ON a.company_id = $1 AND a.id = up.id
-              WHERE up.depth < 50)
+        "WITH RECURSIVE up(id) AS (
+             SELECT parent_id FROM accounting.accounts WHERE company_id = $1 AND id = $2
+             UNION
+             SELECT a.parent_id FROM accounting.accounts a
+               JOIN up ON a.company_id = $1 AND a.id = up.id)
          SELECT EXISTS (SELECT 1 FROM up WHERE id = $3)
           WHERE EXISTS (SELECT 1 FROM accounting.accounts WHERE company_id = $1 AND id = $2)",
     )

@@ -16,7 +16,7 @@ use crate::posting::{self, DraftHeader, JournalEntry, LineInput};
 type ErrorBody = tradocraft_core::error::ErrorBody;
 
 #[derive(Debug, Deserialize, ToSchema)]
-pub struct EntryInput {
+pub struct JournalEntryInput {
     pub journal_id: Uuid,
     pub entry_date: NaiveDate,
     #[serde(default)]
@@ -35,7 +35,7 @@ pub struct PostInput {
 }
 
 #[derive(Debug, Default, Deserialize, ToSchema)]
-pub struct ReverseInput {
+pub struct ReverseEntryInput {
     /// The date of the reversal (default: the date of the entry it reverses).
     pub date: Option<NaiveDate>,
     pub memo: Option<String>,
@@ -64,7 +64,7 @@ pub struct EntryParams {
 }
 
 #[derive(Debug, Serialize, FromRow, ToSchema)]
-pub struct EntrySummary {
+pub struct JournalEntrySummary {
     pub id: Uuid,
     pub journal_id: Uuid,
     pub journal_code: String,
@@ -86,7 +86,7 @@ pub struct EntrySummary {
 #[derive(Debug, Serialize, ToSchema)]
 pub struct EntryList {
     pub total: i64,
-    pub items: Vec<EntrySummary>,
+    pub items: Vec<JournalEntrySummary>,
 }
 
 /// Entries, newest first.
@@ -173,19 +173,24 @@ pub(crate) async fn get_entry(
     Path(id): Path<Uuid>,
 ) -> AppResult<Json<JournalEntry>> {
     user.require(Permission::AccountingRead)?;
-    let mut conn = state.db.acquire().await?;
-    Ok(Json(
-        posting::load_entry(&mut conn, user.company_id, id).await?,
-    ))
+    // The header, lines and analytics are read in one snapshot, so a draft saved meanwhile
+    // cannot show the old header with the new lines.
+    let mut tx = state.db.begin().await?;
+    sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        .execute(&mut *tx)
+        .await?;
+    let entry = posting::load_entry(&mut tx, user.company_id, id).await?;
+    tx.commit().await?;
+    Ok(Json(entry))
 }
 
 /// Writes a draft entry. It need not balance until it is posted.
-#[utoipa::path(post, path = "/accounting/entries", tag = "accounting", request_body = EntryInput,
+#[utoipa::path(post, path = "/accounting/entries", tag = "accounting", request_body = JournalEntryInput,
     responses((status = 201, body = JournalEntry), (status = 403, body = ErrorBody), (status = 422, body = ErrorBody)))]
 pub(crate) async fn create_entry(
     State(state): State<AppState>,
     user: CurrentUser,
-    Json(input): Json<EntryInput>,
+    Json(input): Json<JournalEntryInput>,
 ) -> AppResult<(StatusCode, Json<JournalEntry>)> {
     user.require(Permission::AccountingWrite)?;
     let mut tx = state.db.begin().await?;
@@ -208,14 +213,14 @@ pub(crate) async fn create_entry(
 
 /// Replaces a draft's header and lines.
 #[utoipa::path(put, path = "/accounting/entries/{id}", tag = "accounting", params(("id" = Uuid, Path)),
-    request_body = EntryInput,
+    request_body = JournalEntryInput,
     responses((status = 200, body = JournalEntry), (status = 403, body = ErrorBody), (status = 404, body = ErrorBody),
               (status = 409, body = ErrorBody), (status = 422, body = ErrorBody)))]
 pub(crate) async fn update_entry(
     State(state): State<AppState>,
     user: CurrentUser,
     Path(id): Path<Uuid>,
-    Json(input): Json<EntryInput>,
+    Json(input): Json<JournalEntryInput>,
 ) -> AppResult<Json<JournalEntry>> {
     user.require(Permission::AccountingWrite)?;
     let mut tx = state.db.begin().await?;
@@ -279,7 +284,7 @@ pub(crate) async fn post_entry(
 
 /// Reverses a posted entry with a new posted entry that swaps its debits and credits.
 #[utoipa::path(post, path = "/accounting/entries/{id}/reverse", tag = "accounting", params(("id" = Uuid, Path)),
-    request_body = ReverseInput,
+    request_body = ReverseEntryInput,
     responses((status = 201, body = JournalEntry, description = "The reversal"), (status = 403, body = ErrorBody),
               (status = 404, body = ErrorBody),
               (status = 409, body = ErrorBody, description = "A draft, already reversed (code already_reversed), or a closed period"),
@@ -288,7 +293,7 @@ pub(crate) async fn reverse_entry(
     State(state): State<AppState>,
     user: CurrentUser,
     Path(id): Path<Uuid>,
-    Json(input): Json<ReverseInput>,
+    Json(input): Json<ReverseEntryInput>,
 ) -> AppResult<(StatusCode, Json<JournalEntry>)> {
     user.require(Permission::AccountingPost)?;
     let mut tx = state.db.begin().await?;

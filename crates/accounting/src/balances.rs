@@ -81,7 +81,7 @@ const ANALYTIC_SUMS: &str = "SELECT l.account_id, e.period_id, x.analytic_accoun
   GROUP BY l.account_id, e.period_id, x.analytic_account_id";
 
 #[derive(Debug, Serialize, FromRow, ToSchema)]
-pub struct BalanceDifference {
+pub struct LedgerBalanceDifference {
     pub account_id: Uuid,
     pub period_id: Uuid,
     /// The partner (account balances) or the analytic account (analytic balances); the nil uuid
@@ -111,14 +111,15 @@ pub struct UnbalancedEntry {
 pub struct LedgerIntegrity {
     /// True when the projections match the lines and every posted entry balances.
     pub ok: bool,
-    pub account_differences: Vec<BalanceDifference>,
-    pub analytic_differences: Vec<BalanceDifference>,
+    pub account_differences: Vec<LedgerBalanceDifference>,
+    pub analytic_differences: Vec<LedgerBalanceDifference>,
     pub unbalanced_entries: Vec<UnbalancedEntry>,
 }
 
 pub async fn check(conn: &mut PgConnection, company_id: Uuid) -> AppResult<LedgerIntegrity> {
-    let account_differences: Vec<BalanceDifference> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "WITH want AS ({ACCOUNT_SUMS}),
+    let account_differences: Vec<LedgerBalanceDifference> =
+        sqlx::query_as(sqlx::AssertSqlSafe(format!(
+            "WITH want AS ({ACCOUNT_SUMS}),
               have AS (SELECT account_id, period_id, partner_id, debit, credit
                          FROM accounting.account_balances WHERE company_id = $1)
          SELECT COALESCE(w.account_id, h.account_id) AS account_id,
@@ -132,11 +133,11 @@ pub async fn check(conn: &mut PgConnection, company_id: Uuid) -> AppResult<Ledge
           WHERE COALESCE(w.debit, 0) <> COALESCE(h.debit, 0)
              OR COALESCE(w.credit, 0) <> COALESCE(h.credit, 0)
           LIMIT 1000"
-    )))
-    .bind(company_id)
-    .fetch_all(&mut *conn)
-    .await?;
-    let analytic_differences: Vec<BalanceDifference> =
+        )))
+        .bind(company_id)
+        .fetch_all(&mut *conn)
+        .await?;
+    let analytic_differences: Vec<LedgerBalanceDifference> =
         sqlx::query_as(sqlx::AssertSqlSafe(format!(
             "WITH want AS ({ANALYTIC_SUMS}),
               have AS (SELECT account_id, period_id, analytic_account_id, debit, credit
@@ -530,7 +531,12 @@ pub(crate) async fn account_ledger(
     Query(p): Query<AccountLedgerParams>,
 ) -> AppResult<Json<AccountLedger>> {
     user.require(Permission::AccountingRead)?;
-    let mut conn = state.db.acquire().await?;
+    // The account, the totals and the lines are read in one snapshot, so an entry posted
+    // meanwhile cannot show in the lines but not in the opening and closing balance.
+    let mut conn = state.db.begin().await?;
+    sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        .execute(&mut *conn)
+        .await?;
     let (code, name): (String, String) = sqlx::query_as(
         "SELECT code, name FROM accounting.accounts WHERE company_id = $1 AND id = $2",
     )
@@ -580,6 +586,7 @@ pub(crate) async fn account_ledger(
     .await?;
     let truncated = lines.len() > 5000;
     lines.truncate(5000);
+    conn.commit().await?;
     Ok(Json(AccountLedger {
         account_id: id,
         code,
