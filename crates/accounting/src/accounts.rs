@@ -124,6 +124,17 @@ fn check_input(i: &AccountInput) -> AppResult<()> {
     Ok(())
 }
 
+/// Serialises changes of a company's account tree until the transaction ends. Taken before any
+/// account row lock: a move checks its new parent's row through the foreign key, so taking it
+/// after a row lock could deadlock with a concurrent move of that parent.
+async fn lock_tree(conn: &mut PgConnection, company_id: Uuid) -> AppResult<()> {
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+        .bind(format!("accounting.accounts:{company_id}"))
+        .execute(conn)
+        .await?;
+    Ok(())
+}
+
 /// Refuses a parent that is unknown or would make a loop. Changes of the tree of a company are
 /// serialised first, so two concurrent moves cannot each pass the check and form a loop together.
 async fn check_parent(
@@ -135,10 +146,7 @@ async fn check_parent(
     let Some(parent) = parent else {
         return Ok(());
     };
-    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
-        .bind(format!("accounting.accounts:{company_id}"))
-        .execute(&mut *conn)
-        .await?;
+    lock_tree(&mut *conn, company_id).await?;
     // UNION drops rows already seen, so the walk ends at the root or at a loop of any length.
     let looped: Option<bool> = sqlx::query_scalar(
         "WITH RECURSIVE up(id) AS (
@@ -290,6 +298,9 @@ pub(crate) async fn update_account(
     user.require(Permission::AccountingAdmin)?;
     check_input(&input)?;
     let mut tx = state.db.begin().await?;
+    if input.parent_id.is_some() {
+        lock_tree(&mut tx, user.company_id).await?;
+    }
     sqlx::query("SELECT 1 FROM accounting.accounts WHERE company_id = $1 AND id = $2 FOR UPDATE")
         .bind(user.company_id)
         .bind(id)
