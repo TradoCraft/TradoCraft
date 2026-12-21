@@ -10,12 +10,15 @@ part 'rebuilt.g.dart';
 class Rebuilt {
   const Rebuilt({
     required this.balanceRows,
+    required this.costRows,
   });
   
   factory Rebuilt.fromJson(Map<String, Object?> json) => _$RebuiltFromJson(json);
   
   @JsonKey(name: 'balance_rows')
   final int balanceRows;
+  @JsonKey(name: 'cost_rows')
+  final int costRows;
 
   Map<String, Object?> toJson() => _$RebuiltToJson(this);
 }

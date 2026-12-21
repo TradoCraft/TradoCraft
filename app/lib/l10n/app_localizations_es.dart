@@ -9848,6 +9848,9 @@ class AppLocalizationsEs extends AppLocalizations {
       'Saldos iniciales por número de serie';
 
   @override
+  String get impEntityExchangeRates => 'Tipos de cambio';
+
+  @override
   String get impExtRefsHint =>
       'Este tipo de registro guarda los identificadores de otro sistema: asigne el identificador antiguo a external_id y dé a external_source un valor fijo que nombre el sistema (por ejemplo legacy). Las importaciones posteriores solo encuentran los registros por estos identificadores si Emparejar filas por está en Identificador externo.';
 

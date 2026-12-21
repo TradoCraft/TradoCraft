@@ -271,6 +271,10 @@ pub struct StockMove {
     pub unit_cost: Option<Decimal>,
     #[serde(default)]
     pub currency: Option<String>,
+    #[serde(default)]
+    pub exchange_rate: Option<Decimal>,
+    #[serde(default)]
+    pub value: Option<Decimal>,
     pub note: String,
     pub occurred_at: DateTime<Utc>,
     pub created_by_name: String,
@@ -650,17 +654,32 @@ pub struct BalanceDifference {
     pub balance_quantity: Decimal,
 }
 
+/// A product whose cost projection differs from the moves and cost adjustments (OpenAPI schema
+/// `CostDifference`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CostDifference {
+    pub product_id: Uuid,
+    pub ledger_quantity: Decimal,
+    pub ledger_value: Decimal,
+    pub cost_quantity: Decimal,
+    pub cost_value: Decimal,
+}
+
 /// Result of `GET /api/v1/inventory/integrity` (OpenAPI schema `Integrity`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Integrity {
     pub ok: bool,
     pub differences: Vec<BalanceDifference>,
+    #[serde(default)]
+    pub cost_differences: Vec<CostDifference>,
 }
 
 /// Result of `POST /api/v1/inventory/balances/rebuild` (OpenAPI schema `Rebuilt`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Rebuilt {
     pub balance_rows: i64,
+    #[serde(default)]
+    pub cost_rows: i64,
 }
 
 impl Client {

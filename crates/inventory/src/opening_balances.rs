@@ -18,6 +18,8 @@ const COLUMNS: &[Column] = &[
     Column::new("warehouse_code", ColumnKind::Code, true),
     Column::new("location_code", ColumnKind::Code, true),
     Column::new("quantity", ColumnKind::Decimal, true),
+    // Cost per stock unit in the company currency; default: the standard cost of the product.
+    Column::new("unit_cost", ColumnKind::Decimal, false),
 ];
 
 const LOT_COLUMNS: &[Column] = &[
@@ -27,6 +29,7 @@ const LOT_COLUMNS: &[Column] = &[
     Column::new("lot_number", ColumnKind::Code, true),
     Column::new("expiry_date", ColumnKind::Date, false),
     COLUMNS[3],
+    COLUMNS[4],
 ];
 
 struct OpeningBalances<const LOT_TRACKED: bool>;
@@ -40,6 +43,7 @@ struct Stored {
     lot_number: Option<String>,
     expiry_date: Option<NaiveDate>,
     quantity: Decimal,
+    unit_cost: Option<Decimal>,
 }
 
 struct Change {
@@ -48,6 +52,7 @@ struct Change {
     lot_number: Option<String>,
     expiry_date: Option<NaiveDate>,
     quantity: Decimal,
+    unit_cost: Option<Decimal>,
 }
 
 async fn posted(
@@ -57,7 +62,7 @@ async fn posted(
 ) -> AppResult<Vec<Stored>> {
     Ok(sqlx::query_as(
         "SELECT m.id, p.code AS product_code, w.code AS warehouse_code,
-                l.code AS location_code, lot.lot_number, lot.expiry_date, m.quantity
+                l.code AS location_code, lot.lot_number, lot.expiry_date, m.quantity, m.unit_cost
          FROM inventory.stock_moves m
          JOIN products.products p ON p.id = m.product_id
          JOIN inventory.locations l ON l.id = m.to_location_id AND l.company_id = m.company_id
@@ -178,6 +183,23 @@ impl<const LOT_TRACKED: bool> Importable for OpeningBalances<LOT_TRACKED> {
         cells: &mut Cells<'_>,
     ) -> AppResult<Change> {
         let quantity = cells.decimal("quantity").value().unwrap_or_default();
+        let unit_cost = cells.decimal("unit_cost").value();
+        if let Some(cost) = unit_cost {
+            if !user.can(Permission::InventoryCost) {
+                cells.error(
+                    Some("unit_cost"),
+                    "Importing a cost needs the inventory.cost permission.",
+                );
+            } else if cost < Decimal::ZERO
+                || cost.round_dp(4) != cost
+                || cost >= Decimal::from(100_000_000_000_000_i64)
+            {
+                cells.error(
+                    Some("unit_cost"),
+                    "Enter a cost of 0 or more with up to 14 integer digits and four decimals.",
+                );
+            }
+        }
         let parts = key_parts(key, Self::KEY_COLUMNS.len())
             .ok_or_else(|| AppError::Validation("Invalid opening balance key".into()))?;
         let lot_number = parts.get(3).cloned();
@@ -211,6 +233,7 @@ impl<const LOT_TRACKED: bool> Importable for OpeningBalances<LOT_TRACKED> {
             lot_number,
             expiry_date,
             quantity,
+            unit_cost,
         };
         if quantity <= Decimal::ZERO
             || quantity.round_dp(QUANTITY_SCALE) != quantity
@@ -224,6 +247,12 @@ impl<const LOT_TRACKED: bool> Importable for OpeningBalances<LOT_TRACKED> {
         if let Some(current) = current {
             if current.quantity != quantity {
                 cells.error(Some("quantity"), "An opening balance has already been posted. Use a stock adjustment to correct it.");
+            }
+            if unit_cost.is_some_and(|c| current.unit_cost != Some(c)) {
+                cells.error(
+                    Some("unit_cost"),
+                    "An opening balance has already been posted at another cost.",
+                );
             }
             if expiry_date.is_some() && current.expiry_date != expiry_date {
                 cells.error(
@@ -347,6 +376,16 @@ impl<const LOT_TRACKED: bool> Importable for OpeningBalances<LOT_TRACKED> {
                 .await?,
             );
         }
+        // The cost from the file, else the standard cost (else the average cost of the product).
+        movement.unit_cost = match change.unit_cost {
+            Some(cost) => Some(cost),
+            None => {
+                sqlx::query_scalar("SELECT standard_cost FROM products.products WHERE id = $1")
+                    .bind(change.product_id)
+                    .fetch_one(&mut *conn)
+                    .await?
+            }
+        };
         movement.require_empty_destination = true;
         post_move(conn, &movement).await?;
         Ok(())
@@ -388,6 +427,10 @@ impl<const LOT_TRACKED: bool> Importable for OpeningBalances<LOT_TRACKED> {
                     cells.push(row.expiry_date.map_or(CellValue::Empty, CellValue::Date));
                 }
                 cells.push(CellValue::Number(row.quantity));
+                cells.push(match row.unit_cost {
+                    Some(cost) if user.can(Permission::InventoryCost) => CellValue::Number(cost),
+                    _ => CellValue::Empty,
+                });
                 cells
             })
             .collect();

@@ -9798,6 +9798,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Serial-tracked opening balances';
 
   @override
+  String get impEntityExchangeRates => 'Exchange rates';
+
+  @override
   String get impExtRefsHint =>
       'This kind of record keeps the ids of another system: map the old id to external_id and give external_source a fixed value that names the system (for example legacy). Later imports find the records by these ids only when Match rows on is set to External id.';
 

@@ -7,8 +7,9 @@
 //!   components and the rates frozen on its operations, so that later changes to either do not
 //!   rewrite an order.
 //!
-//! The ledger still books output at the product's standard cost: valuation at actual cost and
-//! work in progress are later work.
+//! The ledger books output at its actual cost: the average cost of the components consumed and
+//! scrapped plus the operation minutes at their rates (ADR 0123 decision 4). Work in progress is
+//! later work.
 
 use std::future::Future;
 use std::pin::Pin;

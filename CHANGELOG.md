@@ -17,6 +17,23 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
+- Inventory: stock is valued at **weighted average cost** per company and product (ADR 0019, ADR 0123
+  phase L1b). Every move stores its value in the company currency; receipts with a cost update the
+  average, issues, shipments, scrap and consumption are booked at it, and transfers leave it alone.
+  Reversals copy the original cost and a cost adjustment keeps the average unchanged; value left
+  over when stock reaches zero is cleared.
+- Inventory: production output is booked at the average cost of the components consumed and
+  scrapped plus the operation minutes at the work centres' rates.
+- Inventory: an approved supplier invoice whose price differs from the purchase order revalues the
+  stock still on hand; the share already issued is kept as a price difference. Disputing the
+  invoice reverses it.
+- Inventory: exchange rates per currency and date (`/exchange-rates`, and the import entity
+  `exchange_rates`). A receipt at a cost in another currency is converted at the rate of its date
+  and refused (422) when there is none.
+- Inventory: stock valuation at a date (`GET /inventory/valuation`), and the integrity check and
+  rebuild also cover the cost projection.
+- Import: opening balances (stock, lot and serial) take an optional `unit_cost` column; the default
+  is the standard cost of the product.
 - Import: a column mapped to a per-language field takes any ISO 639-1 language, also one the company has
   not set up.
 - Import: a field just created in the bulk dialog for additional fields can be undone.
@@ -36,6 +53,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   The product form edits the barcodes; receipts, transfers and counts take scans.
 
 ### Changed
+- Inventory: a move without a cost of its own is booked at the average cost of the product instead
+  of its standard cost; moves out of stock and transfers are always booked at the average.
 - **Breaking:** `Product.barcode` is replaced by `Product.barcodes` (code and unit), and `ProductInput.barcode`
   by `ProductInput.barcodes` (replaces the list when given). `ProductStock.barcode` is now `barcodes`. The
   `barcode` column of the products import and export is the main barcode. The database column

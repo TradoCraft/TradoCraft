@@ -58,7 +58,9 @@ class ReceiptInput {
   @JsonKey(includeIfNull: false,name: 'serial_unit_id')
   final String? serialUnitId;
 
-  /// What one stock unit cost (needs `inventory.cost`); default: the standard cost.
+  /// What one stock unit cost (needs `inventory.cost`); default: the average cost of the product.
+  /// (its standard cost before it has one). A cost in another currency is converted at today's.
+  /// exchange rate, which must be entered.
   @JsonKey(includeIfNull: false,name: 'unit_cost')
   final String? unitCost;
 

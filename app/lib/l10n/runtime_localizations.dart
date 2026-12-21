@@ -9013,6 +9013,9 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get impEntitySerialOpeningBalances => _m('impEntitySerialOpeningBalances', const {}) ?? this.base.impEntitySerialOpeningBalances;
 
   @override
+  String get impEntityExchangeRates => _m('impEntityExchangeRates', const {}) ?? this.base.impEntityExchangeRates;
+
+  @override
   String get impExtRefsHint => _m('impExtRefsHint', const {}) ?? this.base.impExtRefsHint;
 
   @override
@@ -15907,6 +15910,7 @@ const runtimeMessageKeys = <String>[
   'impEntityOpenQuotations',
   'impEntityOpenSalesOrders',
   'impEntitySerialOpeningBalances',
+  'impEntityExchangeRates',
   'impExtRefsHint',
   'impExtSourceMissing',
   'impMatchOn',
