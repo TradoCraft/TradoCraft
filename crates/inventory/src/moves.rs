@@ -258,6 +258,10 @@ async fn receive(
                         // Two requests registering the same new serial (a retry racing its
                         // original) take turns: the second waits here until the first commits,
                         // then finds the unit instead of failing on the unique serial number.
+                        // The cost row comes first, in the order every move takes its locks (see
+                        // `costing::lock_product_cost`).
+                        crate::costing::lock_product_cost(&mut tx, user.company_id, product.id)
+                            .await?;
                         crate::ledger::lock_serial_number(&mut tx, product.id, serial.trim())
                             .await?;
                         match serials::find_by_serial(

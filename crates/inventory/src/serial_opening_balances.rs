@@ -11,6 +11,7 @@ use tradocraft_core::{AppError, AppResult, CurrentUser, Permission};
 use tradocraft_engineering::serials;
 use uuid::Uuid;
 
+use crate::costing;
 use crate::ledger::{lock_serial_number, post_move, virtual_location, NewMove};
 use crate::opening_balances::{active_location, lock_opening_import};
 
@@ -232,6 +233,9 @@ impl Importable for SerialOpeningBalances {
         id: Uuid,
         change: &Change,
     ) -> AppResult<()> {
+        // The cost row before the serial unit, in the order every move takes them
+        // (see `costing::lock_product_cost`).
+        costing::lock_product_cost(conn, user.company_id, change.product_id).await?;
         lock_serial_number(conn, change.product_id, &change.serial_number).await?;
         let unit = match serials::find_by_serial(
             conn,

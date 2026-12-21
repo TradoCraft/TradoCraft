@@ -394,3 +394,22 @@ async fn the_valuation_at_a_date_before_the_moves_is_empty_and_needs_the_cost_pe
     let (status, _) = get(&e.app, STORES, "/inventory/valuation").await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 }
+
+/// A value the ledger cannot hold is refused with a 422 instead of failing in the database.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_value_too_large_to_store_is_refused(db: PgPool) {
+    let e = env(db).await;
+    let (status, err) = post(
+        &e.app,
+        ADMIN,
+        "/inventory/receipts",
+        json!({ "id": uid(), "product_id": FRAME, "location_id": e.main,
+                "quantity": "100000000000", "unit_cost": "1000000000" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{err}");
+    assert!(
+        err["message"].as_str().unwrap().contains("too large"),
+        "{err}"
+    );
+}

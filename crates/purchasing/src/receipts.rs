@@ -472,3 +472,24 @@ pub async fn received_quantities(
     .await
     .map_err(Into::into)
 }
+
+/// The goods receipt lines of an order: `(order line, goods receipt, quantity received)`, oldest
+/// receipt first. Their stock moves refer to the goods receipt (`goods_receipt`, id).
+pub async fn receipt_lines(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    po_id: Uuid,
+) -> AppResult<Vec<(Uuid, Uuid, rust_decimal::Decimal)>> {
+    sqlx::query_as::<_, (Uuid, Uuid, rust_decimal::Decimal)>(
+        "SELECT grl.po_line_id, gr.id, grl.quantity_received
+         FROM purchasing.goods_receipt_lines grl
+         JOIN purchasing.goods_receipts gr ON gr.id = grl.goods_receipt_id
+         WHERE gr.company_id = $1 AND gr.purchase_order_id = $2
+         ORDER BY gr.created_at, gr.id, grl.created_at, grl.id",
+    )
+    .bind(company_id)
+    .bind(po_id)
+    .fetch_all(conn)
+    .await
+    .map_err(Into::into)
+}

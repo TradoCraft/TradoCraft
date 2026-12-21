@@ -1018,7 +1018,7 @@ async fn invoice_lines_for_the_same_order_line_share_its_stock(db: PgPool) {
     e.receive(&po, "10", "0").await;
     let (status, m) = post(&e.app, ADMIN, "/inventory/issues", json!({ "id": Uuid::now_v7(), "product_id": FRAME, "location_id": e.main, "quantity": "6" })).await;
     assert_eq!(status, StatusCode::CREATED, "{m}");
-    // Two lines of 5 bill the 10 received; only 4 are still on hand between them.
+    // Two lines of 5 bill the 10 received; 4 are still on hand, 2 for each.
     let inv = e
         .invoice(&po, "INV-S", &[(0, "5", "13.50"), (0, "5", "13.50")])
         .await;
@@ -1037,7 +1037,7 @@ async fn invoice_lines_for_the_same_order_line_share_its_stock(db: PgPool) {
     );
     assert_eq!(
         invoice_price_rows(&e.db).await,
-        [(q("4"), q("1")), (q("0"), q("5"))]
+        [(q("2"), q("3")), (q("2"), q("3"))]
     );
 }
 
@@ -1089,5 +1089,129 @@ async fn a_dispute_takes_out_only_what_is_still_in_stock(db: PgPool) {
         (status, i["ok"].clone()),
         (StatusCode::OK, json!(true)),
         "{i}"
+    );
+}
+
+impl Env {
+    async fn issue_frames(&self, quantity: &str) -> Value {
+        let (status, m) = post(
+            &self.app,
+            ADMIN,
+            "/inventory/issues",
+            json!({ "id": Uuid::now_v7(), "product_id": FRAME, "location_id": self.main, "quantity": quantity }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{m}");
+        m
+    }
+
+    async fn approve_with_override(&self, inv: &Value) {
+        let (status, a) = self
+            .act(
+                FIN,
+                &inv["id"],
+                "approve",
+                json!({ "override_reason": "agreed price" }),
+            )
+            .await;
+        assert_eq!(status, StatusCode::OK, "{a}");
+    }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn separate_invoices_for_one_order_line_share_its_stock(db: PgPool) {
+    let e = env(db).await;
+    let s = e.supplier("S1").await;
+    let po = e.po(&s).await;
+    e.receive(&po, "10", "0").await;
+    e.issue_frames("6").await;
+    // Two invoices of 5 bill the 10 received: like two lines of one invoice, 2 of the 4 on hand
+    // for each.
+    for number in ["INV-A", "INV-B"] {
+        let inv = e.invoice(&po, number, &[(0, "5", "13.50")]).await;
+        e.approve_with_override(&inv).await;
+    }
+    assert_eq!(
+        cost_of(&e.db, FRAME).await,
+        (q("4"), q("54"), Some(q("13.5")))
+    );
+    assert_eq!(
+        invoice_price_rows(&e.db).await,
+        [(q("2"), q("3")), (q("2"), q("3"))]
+    );
+    // A third invoice finds every received unit billed: it books nothing.
+    let inv = e.invoice(&po, "INV-C", &[(0, "5", "13.50")]).await;
+    e.approve_with_override(&inv).await;
+    assert_eq!(invoice_price_rows(&e.db).await.len(), 2);
+    assert_eq!(
+        cost_of(&e.db, FRAME).await,
+        (q("4"), q("54"), Some(q("13.5")))
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_lower_price_reduces_only_what_is_left_of_the_receipt(db: PgPool) {
+    let e = env(db).await;
+    let s = e.supplier("S1").await;
+    let po = e.po(&s).await;
+    e.receive(&po, "10", "0").await;
+    e.issue_frames("9").await;
+    // 9 more come in at no cost from elsewhere: 10 on hand, worth the 12.50 of the one left.
+    let (status, m) = post(
+        &e.app,
+        ADMIN,
+        "/inventory/receipts",
+        json!({ "id": Uuid::now_v7(), "product_id": FRAME, "location_id": e.main, "quantity": "9", "unit_cost": "0" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{m}");
+    assert_eq!(cost_of(&e.db, FRAME).await.1, q("12.5"));
+    // The invoice prices all 10 at nothing: only the one frame left of the receipt loses its
+    // 12.50, the 9 issued are a price difference; the value never goes below zero.
+    let inv = e.invoice(&po, "INV-0", &[(0, "10", "0")]).await;
+    e.approve_with_override(&inv).await;
+    assert_eq!(cost_of(&e.db, FRAME).await, (q("10"), q("0"), Some(q("0"))));
+    assert_eq!(invoice_price_rows(&e.db).await, [(q("-12.5"), q("-112.5"))]);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_dispute_after_a_reversed_issue_takes_the_restored_price_out(db: PgPool) {
+    let e = env(db).await;
+    let s = e.supplier("S1").await;
+    let po = e.po(&s).await;
+    e.receive(&po, "10", "0").await;
+    let inv = e.invoice(&po, "INV-R", &[(0, "10", "13.50")]).await;
+    e.approve_with_override(&inv).await;
+    assert_eq!(cost_of(&e.db, FRAME).await.1, q("135"));
+    // Everything leaves and comes back: the reversal brings the price difference back with it.
+    let issued = e.issue_frames("10").await;
+    let (status, r) = post(
+        &e.app,
+        ADMIN,
+        &format!(
+            "/inventory/moves/{}/reverse",
+            issued["id"].as_str().unwrap()
+        ),
+        json!({ "id": Uuid::now_v7() }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{r}");
+    assert_eq!(cost_of(&e.db, FRAME).await.1, q("135"));
+    let (status, d) = e
+        .act(
+            FIN,
+            &inv["id"],
+            "dispute",
+            json!({ "reason": "price not agreed" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{d}");
+    assert_eq!(
+        cost_of(&e.db, FRAME).await,
+        (q("10"), q("125"), Some(q("12.5")))
+    );
+    assert_eq!(
+        invoice_price_rows(&e.db).await,
+        [(q("10"), q("0")), (q("-10"), q("0"))]
     );
 }

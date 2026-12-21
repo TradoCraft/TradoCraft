@@ -974,6 +974,11 @@ pub async fn submit_match(
 /// (ADR 0123 decision 4): for the received quantity of each order line it bills, the price
 /// difference converted at the rate of the invoice date. `approved` false withdraws what an
 /// earlier approval booked.
+///
+/// The received units of an order line are billed once: lines of other approved or paid invoices
+/// and earlier lines of this one come first. What is left of the line's receipts in stock is
+/// shared by the invoices in proportion to the units they bill (see
+/// `costing::revalue_for_invoice`).
 async fn revalue_stock(
     conn: &mut PgConnection,
     user: &CurrentUser,
@@ -985,11 +990,35 @@ async fn revalue_stock(
         return Ok(());
     };
     let po = po_orders::load(conn, user.company_id, po_id).await?;
+    let billed: Vec<(Uuid, Decimal)> = sqlx::query_as(
+        "SELECT l.purchase_order_line_id, sum(l.quantity)
+           FROM finance.supplier_invoice_lines l
+           JOIN finance.supplier_invoices i ON i.id = l.invoice_id
+          WHERE i.company_id = $1 AND i.purchase_order_id = $2 AND i.id <> $3
+            AND i.status IN ('approved', 'paid') AND l.purchase_order_line_id IS NOT NULL
+          GROUP BY l.purchase_order_line_id",
+    )
+    .bind(user.company_id)
+    .bind(po_id)
+    .bind(inv.id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut used: HashMap<Uuid, Decimal> = billed.into_iter().collect();
+    let receipt_lines = receipts::receipt_lines(&mut *conn, user.company_id, po_id).await?;
+    // The cost rows are locked in one order (by product id), so two invoices that list the same
+    // products in another order cannot deadlock.
+    let mut products: Vec<Uuid> = lines
+        .iter()
+        .filter_map(|l| l.purchase_order_line_id)
+        .filter_map(|p| po.lines.iter().find(|pl| pl.id == p))
+        .map(|pl| pl.product_id)
+        .collect();
+    products.sort();
+    products.dedup();
+    for product in products {
+        costing::lock_product_cost(&mut *conn, user.company_id, product).await?;
+    }
     let mut rate = None;
-    // Several invoice lines can bill the same order line or product: they share its received
-    // units and the stock on hand instead of each counting all of it.
-    let mut received_used: HashMap<Uuid, Decimal> = HashMap::new();
-    let mut claimed: HashMap<Uuid, Decimal> = HashMap::new();
     for l in lines {
         let Some(pl) = l
             .purchase_order_line_id
@@ -997,7 +1026,7 @@ async fn revalue_stock(
         else {
             continue;
         };
-        let used = received_used.entry(pl.id).or_default();
+        let used = used.entry(pl.id).or_default();
         let received = l
             .quantity
             .min(pl.quantity_received - *used)
@@ -1018,18 +1047,31 @@ async fn revalue_stock(
                     r
                 }
             };
-            (l.unit_price - pl.unit_price) * received * rate
+            (l.unit_price - pl.unit_price)
+                .checked_mul(received)
+                .and_then(|d| d.checked_mul(rate))
+                .ok_or_else(|| {
+                    AppError::Validation(format!(
+                        "line {}: the price difference is too large to value the stock",
+                        l.line_number
+                    ))
+                })?
         } else {
             Decimal::ZERO
         };
-        let taken = claimed.entry(pl.product_id).or_default();
-        *taken += costing::revalue_for_invoice(
+        let receipts: Vec<(&str, Uuid, Decimal)> = receipt_lines
+            .iter()
+            .filter(|r| r.0 == pl.id)
+            .map(|r| ("goods_receipt", r.1, r.2))
+            .collect();
+        costing::revalue_for_invoice(
             &mut *conn,
             user.company_id,
             user.user_id,
             pl.product_id,
+            &receipts,
+            pl.quantity_received,
             received,
-            *taken,
             difference,
             ("supplier_invoice_line", l.id),
         )

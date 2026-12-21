@@ -393,6 +393,9 @@ pub async fn post_move(conn: &mut PgConnection, m: &NewMove) -> AppResult<Posted
             product.code
         )));
     }
+    // The cost row is the first lock of a move: before the serial unit and any balance (see
+    // `costing::lock_product_cost`).
+    costing::lock_product_cost(&mut *conn, m.company_id, m.product_id).await?;
     if let Some(posted) = check_tracking(conn, m, &product).await? {
         return Ok(posted);
     }
@@ -466,6 +469,7 @@ pub async fn post_move(conn: &mut PgConnection, m: &NewMove) -> AppResult<Posted
     }
 
     let (next, adjustment) = costing::apply_step(cost.state, cost.step);
+    costing::check_capacity(&next)?;
     if next != cost.state {
         costing::store_product_cost(conn, m.company_id, m.product_id, &next).await?;
     }
@@ -573,10 +577,13 @@ async fn move_cost(
         let currency = m.currency.as_deref().map(|c| c.trim().to_uppercase());
         // Moves from before average costing have no value: their cost when it is in the company
         // currency, else the current cost (the cost adjustment then keeps the average).
-        let value = value.unwrap_or_else(|| match (m.unit_cost, currency.as_deref()) {
-            (Some(c), Some(cur)) if cur == company_currency => costing::round_value(m.quantity * c),
-            _ => costing::round_value(m.quantity * current),
-        });
+        let value = match (value, m.unit_cost, currency.as_deref()) {
+            (Some(v), _, _) => v,
+            (None, Some(c), Some(cur)) if cur == company_currency => {
+                costing::move_value(m.quantity, c, Decimal::ONE)?
+            }
+            _ => costing::move_value(m.quantity, current, Decimal::ONE)?,
+        };
         (m.unit_cost, currency, rate, value)
     } else if inflow {
         let (cost, currency) = match m.unit_cost {
@@ -596,14 +603,14 @@ async fn move_cost(
             let today = costing::today(&mut *conn).await?;
             Some(costing::rate_on(&mut *conn, m.company_id, &currency, today).await?)
         };
-        let value = costing::round_value(m.quantity * cost * rate.unwrap_or(Decimal::ONE));
+        let value = costing::move_value(m.quantity, cost, rate.unwrap_or(Decimal::ONE))?;
         (Some(cost), Some(currency), rate, value)
     } else {
         (
             Some(current),
             Some(company_currency.clone()),
             None,
-            costing::round_value(m.quantity * current),
+            costing::move_value(m.quantity, current, Decimal::ONE)?,
         )
     };
     let step = if inflow {

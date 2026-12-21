@@ -43,6 +43,43 @@ pub(crate) fn round_unit_cost(d: Decimal) -> Decimal {
     d.round_dp_with_strategy(UNIT_COST_SCALE, RoundingStrategy::MidpointAwayFromZero)
 }
 
+/// The largest value, quantity on hand and average cost the projection and the ledger can hold
+/// (`numeric(28,8)`, `numeric(20,4)` and `numeric(20,6)`): 20, 16 and 14 integer digits.
+fn limit(digits: u32) -> Decimal {
+    Decimal::from_i128_with_scale(10_i128.pow(digits), 0)
+}
+
+/// The value of `quantity` at `cost` and `rate`, rounded; a 422 when it cannot be stored.
+pub(crate) fn move_value(quantity: Decimal, cost: Decimal, rate: Decimal) -> AppResult<Decimal> {
+    quantity
+        .checked_mul(cost)
+        .and_then(|v| v.checked_mul(rate))
+        .map(round_value)
+        .filter(|v| v.abs() < limit(20))
+        .ok_or_else(|| {
+            AppError::Validation(
+                "the value of the move is too large: at most 20 integer digits in the company currency"
+                    .into(),
+            )
+        })
+}
+
+/// Refuses a projection that the columns cannot hold, so the caller gets a 422 instead of a
+/// database error.
+pub(crate) fn check_capacity(state: &CostState) -> AppResult<()> {
+    if state.value.abs() >= limit(20)
+        || state.quantity.abs() >= limit(16)
+        || state.average_cost.is_some_and(|a| a >= limit(14))
+    {
+        return Err(AppError::Validation(
+            "the stock value of the product would be too large to store: at most 20 integer digits, \
+             16 for the quantity on hand and 14 for the average cost"
+                .into(),
+        ));
+    }
+    Ok(())
+}
+
 /// The cost projection of one product.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, FromRow)]
 pub struct CostState {
@@ -79,7 +116,8 @@ pub(crate) fn apply_step(
         // The remaining stock keeps the average it had: zero when none is left, never negative.
         let target = if quantity > Decimal::ZERO {
             match before {
-                Some(avg) => round_value(quantity * avg),
+                // Saturates instead of overflowing; `check_capacity` then refuses the result.
+                Some(avg) => round_value(quantity.saturating_mul(avg)),
                 None => value.max(Decimal::ZERO),
             }
         } else {
@@ -125,8 +163,9 @@ pub(crate) fn apply_step(
 }
 
 /// Locks the cost row of a product (creating it with zero stock when it does not exist) and
-/// returns it. Every path that changes stock takes this lock before it locks any balance of the
-/// product, so the two never deadlock.
+/// returns it. Every path that changes stock takes this lock first, before it locks a serial unit
+/// or any balance of the product, so they never deadlock. Taking it again in the same
+/// transaction is free.
 pub async fn lock_product_cost(
     conn: &mut PgConnection,
     company_id: Uuid,
@@ -288,33 +327,45 @@ pub async fn issued_value(
 // Supplier invoice prices
 // -------------------------------------------------------------------------------------------
 
+/// A change of the stock of a product since some point of the ledger: the quantity it moved
+/// into (positive) or out of (negative) internal locations, and the move it reverses, if any.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, FromRow)]
+pub(crate) struct StockChange {
+    pub seq: i64,
+    pub id: Uuid,
+    pub delta: Decimal,
+    pub reversed_of: Option<Uuid>,
+}
+
 /// Revalues stock for a supplier invoice price (ADR 0123 decision 4). `difference` is what the
-/// invoice line should now add in total, in the company currency, for `invoiced` units
-/// (received units only): the price difference while the invoice is approved, zero once that is
+/// invoice line should now add in total, in the company currency, for the `invoiced` units of
+/// its order line: the price difference while the invoice is approved, zero once that is
 /// withdrawn. What earlier calls booked for this reference is subtracted, so the change is booked
 /// once and a repeated call is a no-op.
 ///
-/// The new total is split by the stock on hand now: the share for the units still in stock (at
-/// most `invoiced`, after the `claimed` units other lines of the same invoice took) changes the
-/// value and so the average; the share for what was already issued is kept as the price
-/// difference (posted to the price difference account once the accounting ledger is active).
-/// What earlier bookings put into stock is taken out only as far as it is still there: under
-/// average cost every move out of stock since a booking took its share of that booking along.
-/// Returns the units on hand this line claimed.
+/// The new total is split by what is left of the order line's goods: `receipts` are the receipt
+/// documents `(reference type, id, units)` that brought the `received` units of the line into
+/// stock. Under average cost every move out of stock since a receipt took the same share of it
+/// as of the stock, and a reversal brings that share back. Of the units still in stock, the line
+/// claims its part (`invoiced / received`), so separate invoices for one order line share them in
+/// proportion and in any order. The share for the units still in stock changes the value and so
+/// the average; the rest is kept as the price difference (posted to the price difference account
+/// once the accounting ledger is active). Earlier bookings are taken out only as far as they are
+/// still in stock, and a reduction never takes the stock value below zero: what it cannot take
+/// out is price difference too.
 #[allow(clippy::too_many_arguments)]
 pub async fn revalue_for_invoice(
     conn: &mut PgConnection,
     company_id: Uuid,
     user_id: Uuid,
     product_id: Uuid,
+    receipts: &[(&str, Uuid, Decimal)],
+    received: Decimal,
     invoiced: Decimal,
-    claimed: Decimal,
     difference: Decimal,
     reference: (&str, Uuid),
-) -> AppResult<Decimal> {
+) -> AppResult<()> {
     let state = lock_product_cost(&mut *conn, company_id, product_id).await?;
-    let available = (state.quantity - claimed).max(Decimal::ZERO);
-    let claims = available.min(invoiced.max(Decimal::ZERO));
     let bookings: Vec<(i64, Decimal, Decimal)> = sqlx::query_as(
         "SELECT seq, amount, price_difference FROM inventory.cost_adjustments
          WHERE company_id = $1 AND reference_type = $2 AND reference_id = $3 AND product_id = $4
@@ -329,15 +380,35 @@ pub async fn revalue_for_invoice(
     let booked: Decimal = bookings.iter().map(|b| b.1 + b.2).sum();
     let change = round_value(difference - booked);
     if change.is_zero() {
-        return Ok(claims);
+        return Ok(());
     }
-    let represented = match bookings.first() {
-        None => Decimal::ZERO,
-        Some((first_seq, _, _)) => {
-            let moves: Vec<(i64, Decimal)> = sqlx::query_as(
-                "SELECT m.seq,
+    // Where each receipt entered the ledger: its first move of the product.
+    let mut arrivals: Vec<(i64, Decimal)> = Vec::with_capacity(receipts.len());
+    for (kind, id, units) in receipts {
+        let seq: Option<i64> = sqlx::query_scalar(
+            "SELECT min(seq) FROM inventory.stock_moves
+              WHERE company_id = $1 AND product_id = $2 AND reference_type = $3 AND reference_id = $4",
+        )
+        .bind(company_id)
+        .bind(product_id)
+        .bind(*kind)
+        .bind(*id)
+        .fetch_one(&mut *conn)
+        .await?;
+        if let Some(seq) = seq {
+            arrivals.push((seq, *units));
+        }
+    }
+    let bookings_in: Vec<(i64, Decimal)> = bookings.iter().map(|b| (b.0, b.1)).collect();
+    let since = arrivals.iter().chain(bookings_in.iter()).map(|p| p.0).min();
+    let moves: Vec<StockChange> = match since {
+        None => Vec::new(),
+        Some(since) => {
+            sqlx::query_as(
+                "SELECT m.seq, m.id,
                         CASE WHEN tl.kind = 'internal' THEN m.quantity ELSE 0 END
-                      - CASE WHEN fl.kind = 'internal' THEN m.quantity ELSE 0 END
+                      - CASE WHEN fl.kind = 'internal' THEN m.quantity ELSE 0 END AS delta,
+                        m.reversed_of
                    FROM inventory.stock_moves m
                    JOIN inventory.locations fl ON fl.id = m.from_location_id AND fl.company_id = m.company_id
                    JOIN inventory.locations tl ON tl.id = m.to_location_id AND tl.company_id = m.company_id
@@ -346,20 +417,31 @@ pub async fn revalue_for_invoice(
             )
             .bind(company_id)
             .bind(product_id)
-            .bind(first_seq)
+            .bind(since)
             .fetch_all(&mut *conn)
-            .await?;
-            let bookings: Vec<(i64, Decimal)> = bookings.iter().map(|b| (b.0, b.1)).collect();
-            still_in_stock(state.quantity, &bookings, &moves)
+            .await?
         }
     };
-    let (in_stock, issued) =
-        split_invoice_difference(available, invoiced, difference, represented, change);
+    let left = still_in_stock(state.quantity, &arrivals, &moves);
+    let on_hand = if received > Decimal::ZERO {
+        left * invoiced.max(Decimal::ZERO) / received
+    } else {
+        Decimal::ZERO
+    };
+    let represented = still_in_stock(state.quantity, &bookings_in, &moves);
+    let (mut in_stock, _) =
+        split_invoice_difference(on_hand, invoiced, difference, represented, change);
+    // A reduction takes out at most the value there is.
+    if state.value + in_stock < Decimal::ZERO {
+        in_stock = -state.value.max(Decimal::ZERO);
+    }
+    let issued = round_value(change - in_stock);
     let mut next = state;
     next.value = round_value(state.value + in_stock);
     if next.quantity > Decimal::ZERO {
         next.average_cost = Some(round_average(next.value / next.quantity).max(Decimal::ZERO));
     }
+    check_capacity(&next)?;
     if next != state {
         store_product_cost(&mut *conn, company_id, product_id, &next).await?;
     }
@@ -376,36 +458,48 @@ pub async fn revalue_for_invoice(
             user_id: Some(user_id),
         },
     )
-    .await?;
-    Ok(claims)
+    .await
 }
 
-/// How much of earlier value bookings `(seq, amount)` is still in stock, given the quantity on
-/// hand now and the moves `(seq, change of the quantity in stock)` since the first booking. Under
-/// average cost a move out of stock takes the same share of every part of the value as of the
-/// quantity, and nothing is left once the stock reaches zero; a move into stock takes none.
+/// How much of earlier additions `(seq, amount)` is still in stock, given the quantity on hand now
+/// and the stock changes since the first of them. Under average cost a move out of stock takes
+/// the same share of every part of the stock as of the quantity, and nothing is left once the
+/// stock reaches zero; a move into stock takes none. A reversal keeps the average, so it scales
+/// every part with the quantity; into an empty stock it brings back the share its original move
+/// took. `amount` can be a value or a quantity.
 pub(crate) fn still_in_stock(
     now: Decimal,
-    bookings: &[(i64, Decimal)],
-    moves: &[(i64, Decimal)],
+    additions: &[(i64, Decimal)],
+    moves: &[StockChange],
 ) -> Decimal {
     let mut total = Decimal::ZERO;
-    for (seq, amount) in bookings {
-        let later: Vec<Decimal> = moves.iter().filter(|(s, _)| s > seq).map(|m| m.1).collect();
-        let mut quantity = now - later.iter().copied().sum::<Decimal>();
+    for (seq, amount) in additions {
+        let later: Vec<&StockChange> = moves.iter().filter(|m| m.seq > *seq).collect();
+        let mut quantity = now - later.iter().map(|m| m.delta).sum::<Decimal>();
         let mut share = Decimal::ONE;
-        for delta in later {
+        // The share each move out of stock took, for its reversal.
+        let mut taken: std::collections::HashMap<Uuid, Decimal> = Default::default();
+        for m in later {
+            let delta = m.delta;
+            let reversal = m.reversed_of.is_some();
             if delta < Decimal::ZERO {
+                let before = share;
                 share = if quantity <= Decimal::ZERO || quantity + delta <= Decimal::ZERO {
                     Decimal::ZERO
                 } else {
                     (share * (quantity + delta) / quantity).round_dp(12)
                 };
+                taken.insert(m.id, before - share);
+            } else if delta > Decimal::ZERO && reversal {
+                share = if quantity > Decimal::ZERO {
+                    (share * (quantity + delta) / quantity).round_dp(12)
+                } else {
+                    m.reversed_of
+                        .and_then(|o| taken.get(&o).copied())
+                        .unwrap_or(share)
+                };
             }
             quantity += delta;
-            if share.is_zero() {
-                break;
-            }
         }
         total += amount * share;
     }
@@ -722,12 +816,32 @@ mod tests {
         );
     }
 
+    fn change(seq: i64, delta: Decimal) -> StockChange {
+        StockChange {
+            seq,
+            id: Uuid::from_u128(seq as u128),
+            delta,
+            reversed_of: None,
+        }
+    }
+
+    fn reversal(seq: i64, delta: Decimal, of: i64) -> StockChange {
+        StockChange {
+            reversed_of: Some(Uuid::from_u128(of as u128)),
+            ..change(seq, delta)
+        }
+    }
+
     #[test]
     fn a_booking_leaves_stock_with_the_moves_out() {
-        // 20 booked on 10 units; 6 issued, 100 received, 2 issued of 106.
-        let moves = [(2, dec!(-6)), (3, dec!(100)), (4, dec!(-2))];
+        // 20 booked on 10 units; 6 issued, 100 received, 2 issued of 104.
+        let moves = [
+            change(2, dec!(-6)),
+            change(3, dec!(100)),
+            change(4, dec!(-2)),
+        ];
         let left = still_in_stock(dec!(102), &[(1, dec!(20))], &moves);
-        // 20 × 4/10 × 104/106
+        // 20 × 4/10 × 102/104
         assert_eq!(left, dec!(7.84615385));
         // A withdrawal booked after the moves takes out what was left: nothing remains.
         assert_eq!(
@@ -736,10 +850,50 @@ mod tests {
         );
         // Stock that ran out took everything along.
         assert_eq!(
-            still_in_stock(dec!(5), &[(1, dec!(20))], &[(2, dec!(-10)), (3, dec!(5))]),
+            still_in_stock(
+                dec!(5),
+                &[(1, dec!(20))],
+                &[change(2, dec!(-10)), change(3, dec!(5))]
+            ),
             dec!(0)
         );
         // Nothing moved: all of it is still there.
         assert_eq!(still_in_stock(dec!(10), &[(1, dec!(20))], &[]), dec!(20));
+    }
+
+    #[test]
+    fn a_reversed_issue_brings_its_share_back() {
+        // 10 booked on 10 units; all 10 issued, then the issue reversed.
+        assert_eq!(
+            still_in_stock(
+                dec!(10),
+                &[(1, dec!(10))],
+                &[change(2, dec!(-10)), reversal(3, dec!(10), 2)]
+            ),
+            dec!(10)
+        );
+        // 4 of 10 issued, 6 received, then the issue reversed: the average is kept, so the
+        // booking grows with the quantity, 10 × 6/10 × 16/12.
+        assert_eq!(
+            still_in_stock(
+                dec!(16),
+                &[(1, dec!(10))],
+                &[
+                    change(2, dec!(-4)),
+                    change(3, dec!(6)),
+                    reversal(4, dec!(4), 2)
+                ]
+            ),
+            dec!(8)
+        );
+        // A receipt reversed after the booking takes its share like an issue.
+        assert_eq!(
+            still_in_stock(
+                dec!(5),
+                &[(1, dec!(10))],
+                &[change(2, dec!(5)), reversal(3, dec!(-10), 0)]
+            ),
+            dec!(3.33333333)
+        );
     }
 }
