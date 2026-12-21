@@ -5,6 +5,7 @@ import '../../app/api.dart';
 import '../../core/theme/tokens.dart';
 import '../../l10n/l10n.dart';
 import 'calendar_feed_section.dart';
+import 'calendar_google_section.dart';
 import 'calendar_microsoft_section.dart';
 import 'calendar_repository.dart';
 
@@ -45,6 +46,10 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
   int _checkRound = 0;
   // Whether the company's connection is in force, so the switch is on offer.
   bool _available = false;
+  // The same for Google (ADR 0130). A person syncs with one of the two.
+  bool _google = false;
+  bool _googleTouched = false;
+  bool _googleAvailable = false;
   bool _saving = false;
   String? _error;
 
@@ -66,6 +71,8 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
             _invites = s.inviteMails;
             _microsoft = s.microsoftSync;
             _available = s.microsoftAvailable;
+            _google = s.googleSync;
+            _googleAvailable = s.googleAvailable;
           });
         })
         .catchError((Object e) {
@@ -85,12 +92,15 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
         _s = s;
         _available = s.microsoftAvailable;
         if (!_microsoftTouched) _microsoft = s.microsoftSync;
+        _googleAvailable = s.googleAvailable;
+        if (!_googleTouched) _google = s.googleSync;
       });
     } catch (e) {
       if (!mounted || round != _checkRound) return;
       setState(() {
         // Not known: the save leaves the choice as stored.
         _available = false;
+        _googleAvailable = false;
         _error = errorMessage(e);
       });
     } finally {
@@ -129,8 +139,14 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
           emailNotifications: _mail,
           activityReminders: _activities,
           inviteMails: _invites,
-          // Only offered while the company is connected; otherwise the choice is kept.
-          microsoftSync: _available ? _microsoft : null,
+          // Only offered while the company is connected; otherwise the choice is kept, unless
+          // the other calendar was switched on (one calendar per person).
+          microsoftSync: _available
+              ? _microsoft
+              : (_googleAvailable && _google ? false : null),
+          googleSync: _googleAvailable
+              ? _google
+              : (_available && _microsoft ? false : null),
         ),
       );
       if (!mounted) return;
@@ -234,6 +250,27 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
                         onChanged: (v) => setState(() {
                           _microsoft = v;
                           _microsoftTouched = true;
+                          // Even when already off: a later look keeps it off.
+                          if (v) {
+                            _google = false;
+                            _googleTouched = true;
+                          }
+                        }),
+                      ),
+                    if (_googleAvailable)
+                      SwitchListTile(
+                        key: const ValueKey('settings-google'),
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(l.calSettingsGoogle),
+                        subtitle: Text(l.calSettingsGoogleHint),
+                        value: _google,
+                        onChanged: (v) => setState(() {
+                          _google = v;
+                          _googleTouched = true;
+                          if (v) {
+                            _microsoft = false;
+                            _microsoftTouched = true;
+                          }
                         }),
                       ),
                     SwitchListTile(
@@ -256,6 +293,8 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
                     if (isAdmin) ...[
                       const Divider(height: Space.lg),
                       CalendarMicrosoftSection(onChanged: _reloadAvailability),
+                      const Divider(height: Space.lg),
+                      CalendarGoogleSection(onChanged: _reloadAvailability),
                     ],
                     if (_error != null)
                       Padding(

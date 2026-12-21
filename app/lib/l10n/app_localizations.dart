@@ -25185,7 +25185,7 @@ abstract class AppLocalizations {
   /// No description provided for @calSettingsMicrosoftHint.
   ///
   /// In en, this message translates to:
-  /// **'Meetings you organize from now on go to the Outlook calendar of your sign-in address, and Outlook sends the invitations and collects the answers. A meeting that repeats in a way Outlook cannot (for example on the 31st) keeps its invitations by e-mail.'**
+  /// **'Meetings you organize from now on go to the Outlook calendar of your e-mail address in TradoCraft, and Outlook sends the invitations and collects the answers. A meeting that repeats in a way Outlook cannot (for example on the 31st) keeps its invitations by e-mail.'**
   String get calSettingsMicrosoftHint;
 
   /// No description provided for @calMicrosoftTitle.
@@ -25259,6 +25259,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not synced yet.'**
   String get calMicrosoftWaiting;
+
+  /// No description provided for @calSettingsGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Put my meetings in my Google calendar'**
+  String get calSettingsGoogle;
+
+  /// No description provided for @calSettingsGoogleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Meetings you organize from now on go to the Google calendar of your e-mail address in TradoCraft, and Google sends the invitations and collects the answers. Your meetings go to one calendar: Microsoft 365 or Google.'**
+  String get calSettingsGoogleHint;
+
+  /// No description provided for @calGoogleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Google calendars'**
+  String get calGoogleTitle;
+
+  /// No description provided for @calGoogleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The company\'s Google Workspace service account, with domain-wide delegation for the scope https://www.googleapis.com/auth/calendar.events. The worker finds its key (the JSON key file) in MAILBOX_SECRET_<name>, allowed by MAILBOX_BIND_<name>.'**
+  String get calGoogleHint;
+
+  /// No description provided for @calGoogleAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Service account (address)'**
+  String get calGoogleAccount;
 
   /// No description provided for @accTitle.
   ///
@@ -25745,6 +25775,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove this mapping?'**
   String get accRemoveMappingConfirm;
+
+  /// No description provided for @signInWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with {name}'**
+  String signInWith(String name);
+
+  /// No description provided for @signInOrOther.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get signInOrOther;
+
+  /// No description provided for @signInWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue in your browser. This window waits until you have signed in there.'**
+  String get signInWaiting;
+
+  /// No description provided for @signInNoBrowserHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No browser opened? Copy the link and open it yourself.'**
+  String get signInNoBrowserHint;
+
+  /// No description provided for @signInCopyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get signInCopyLink;
+
+  /// No description provided for @signInLinkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get signInLinkCopied;
+
+  /// No description provided for @signInErrNoBrowserAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer came back from the browser. The identity provider may not accept this app\'s sign-in address; ask your administrator.'**
+  String get signInErrNoBrowserAnswer;
+
+  /// No description provided for @signInErrRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The identity provider refused the sign-in.'**
+  String get signInErrRejected;
+
+  /// No description provided for @signInErrUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The identity provider cannot be reached. Check the connection and try again.'**
+  String get signInErrUnreachable;
+
+  /// No description provided for @signInErrInsecure.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in tokens are not sent over an unencrypted connection to another computer. Use an https:// address (plain http is only allowed for localhost).'**
+  String get signInErrInsecure;
+
+  /// No description provided for @signInExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sign-in has ended. Sign in again to continue.'**
+  String get signInExpired;
+
+  /// No description provided for @signInMemoryOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in could not be stored securely on this device, so it lasts only until the app closes.'**
+  String get signInMemoryOnly;
 }
 
 class _AppLocalizationsDelegate

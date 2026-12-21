@@ -14414,7 +14414,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get calSettingsMicrosoftHint =>
-      'Las reuniones que organice a partir de ahora van al calendario de Outlook de su dirección de inicio de sesión, y Outlook envía las invitaciones y recoge las respuestas. Una reunión que se repite de una forma que Outlook no admite (por ejemplo, el día 31) conserva sus invitaciones por correo electrónico.';
+      'Las reuniones que organice a partir de ahora van al calendario de Outlook de su dirección de correo electrónico en TradoCraft, y Outlook envía las invitaciones y recoge las respuestas. Una reunión que se repite de una forma que Outlook no admite (por ejemplo, el día 31) conserva sus invitaciones por correo electrónico.';
 
   @override
   String get calMicrosoftTitle => 'Calendarios de Microsoft 365';
@@ -14456,6 +14456,24 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get calMicrosoftWaiting => 'Aún no sincronizado.';
+
+  @override
+  String get calSettingsGoogle =>
+      'Poner mis reuniones en mi calendario de Google';
+
+  @override
+  String get calSettingsGoogleHint =>
+      'Las reuniones que organice a partir de ahora van al calendario de Google de su dirección de correo electrónico en TradoCraft, y Google envía las invitaciones y recoge las respuestas. Sus reuniones van a un solo calendario: Microsoft 365 o Google.';
+
+  @override
+  String get calGoogleTitle => 'Calendarios de Google';
+
+  @override
+  String get calGoogleHint =>
+      'La cuenta de servicio de Google Workspace de la empresa, con delegación de todo el dominio para el ámbito https://www.googleapis.com/auth/calendar.events. El worker lee su clave (el archivo de clave JSON) de MAILBOX_SECRET_<nombre>, autorizado por MAILBOX_BIND_<nombre>.';
+
+  @override
+  String get calGoogleAccount => 'Cuenta de servicio (dirección)';
 
   @override
   String get accTitle => 'Contabilidad';
@@ -14710,4 +14728,50 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accRemoveMappingConfirm => '¿Quitar esta asignación?';
+
+  @override
+  String signInWith(String name) {
+    return 'Iniciar sesión con $name';
+  }
+
+  @override
+  String get signInOrOther => 'o';
+
+  @override
+  String get signInWaiting =>
+      'Continúe en su navegador. Esta ventana espera hasta que haya iniciado sesión allí.';
+
+  @override
+  String get signInNoBrowserHint =>
+      '¿No se abrió ningún navegador? Copie el enlace y ábralo usted mismo.';
+
+  @override
+  String get signInCopyLink => 'Copiar enlace';
+
+  @override
+  String get signInLinkCopied => 'Enlace copiado';
+
+  @override
+  String get signInErrNoBrowserAnswer =>
+      'No llegó respuesta del navegador. Es posible que el proveedor de identidad no acepte la dirección de inicio de sesión de esta aplicación; consulte a su administrador.';
+
+  @override
+  String get signInErrRejected =>
+      'El proveedor de identidad rechazó el inicio de sesión.';
+
+  @override
+  String get signInErrUnreachable =>
+      'No se puede contactar con el proveedor de identidad. Compruebe la conexión e inténtelo de nuevo.';
+
+  @override
+  String get signInErrInsecure =>
+      'Los tokens de inicio de sesión no se envían por una conexión sin cifrar a otro equipo. Use una dirección https:// (http simple solo se permite para localhost).';
+
+  @override
+  String get signInExpired =>
+      'Su sesión ha finalizado. Vuelva a iniciar sesión para continuar.';
+
+  @override
+  String get signInMemoryOnly =>
+      'El inicio de sesión no se pudo guardar de forma segura en este dispositivo, así que solo dura hasta que se cierre la aplicación.';
 }

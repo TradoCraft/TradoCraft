@@ -1109,9 +1109,10 @@ pub(crate) async fn create_event(
         &invited,
     )
     .await?;
-    // In the organizer's Microsoft 365 calendar when they sync it (ADR 0128); Exchange then sends
-    // the invitations and the call below sends none.
+    // In the organizer's Microsoft 365 or Google calendar when they sync it (ADR 0128, 0130); the
+    // provider then sends the invitations and the call below sends none.
     crate::microsoft::claim(&mut tx, user.company_id, id).await?;
+    crate::google::claim(&mut tx, user.company_id, id).await?;
     invites::send(&mut tx, &user, id, Send::Request { new: true }, None).await?;
     let ev = to_events(&mut tx, &user, vec![row]).await?.remove(0);
     tx.commit().await?;
@@ -1504,6 +1505,16 @@ pub(crate) async fn patch_event(
                 )
                 .bind(id)
                 .bind(cur.organizer_id)
+                .execute(&mut *tx)
+                .await?;
+                // The answers last seen in Google are for the old time: the next read takes
+                // every answer as new.
+                sqlx::query(
+                    "UPDATE calendar.google_events SET answers_seen = '{}'::jsonb
+                     WHERE event_id = $1 AND company_id = $2",
+                )
+                .bind(id)
+                .bind(user.company_id)
                 .execute(&mut *tx)
                 .await?;
             }

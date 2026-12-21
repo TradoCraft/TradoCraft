@@ -14445,7 +14445,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get calSettingsMicrosoftHint =>
-      'Termine, die Sie ab jetzt organisieren, kommen in den Outlook-Kalender Ihrer Anmeldeadresse; Outlook verschickt die Einladungen und sammelt die Antworten. Ein Termin, der sich so wiederholt, wie Outlook es nicht kann (zum Beispiel am 31.), behält seine Einladungen per E-Mail.';
+      'Termine, die Sie ab jetzt organisieren, kommen in den Outlook-Kalender Ihrer E-Mail-Adresse in TradoCraft; Outlook verschickt die Einladungen und sammelt die Antworten. Ein Termin, der sich so wiederholt, wie Outlook es nicht kann (zum Beispiel am 31.), behält seine Einladungen per E-Mail.';
 
   @override
   String get calMicrosoftTitle => 'Microsoft 365-Kalender';
@@ -14487,6 +14487,24 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get calMicrosoftWaiting => 'Noch nicht synchronisiert.';
+
+  @override
+  String get calSettingsGoogle =>
+      'Meine Termine in meinen Google-Kalender übernehmen';
+
+  @override
+  String get calSettingsGoogleHint =>
+      'Termine, die Sie ab jetzt organisieren, kommen in den Google-Kalender Ihrer E-Mail-Adresse in TradoCraft; Google verschickt die Einladungen und sammelt die Antworten. Ihre Termine gehen in einen Kalender: Microsoft 365 oder Google.';
+
+  @override
+  String get calGoogleTitle => 'Google-Kalender';
+
+  @override
+  String get calGoogleHint =>
+      'Das Dienstkonto des Unternehmens in Google Workspace, mit domänenweiter Delegierung für den Bereich https://www.googleapis.com/auth/calendar.events. Der Worker liest seinen Schlüssel (die JSON-Schlüsseldatei) aus MAILBOX_SECRET_<Name>, freigegeben durch MAILBOX_BIND_<Name>.';
+
+  @override
+  String get calGoogleAccount => 'Dienstkonto (Adresse)';
 
   @override
   String get accTitle => 'Buchhaltung';
@@ -14741,4 +14759,50 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get accRemoveMappingConfirm => 'Diese Zuordnung entfernen?';
+
+  @override
+  String signInWith(String name) {
+    return 'Anmelden mit $name';
+  }
+
+  @override
+  String get signInOrOther => 'oder';
+
+  @override
+  String get signInWaiting =>
+      'Fahren Sie im Browser fort. Dieses Fenster wartet, bis Sie sich dort angemeldet haben.';
+
+  @override
+  String get signInNoBrowserHint =>
+      'Kein Browser geöffnet? Kopieren Sie den Link und öffnen Sie ihn selbst.';
+
+  @override
+  String get signInCopyLink => 'Link kopieren';
+
+  @override
+  String get signInLinkCopied => 'Link kopiert';
+
+  @override
+  String get signInErrNoBrowserAnswer =>
+      'Vom Browser kam keine Antwort. Der Identitätsanbieter akzeptiert die Anmeldeadresse dieser App möglicherweise nicht; wenden Sie sich an Ihre Administration.';
+
+  @override
+  String get signInErrRejected =>
+      'Der Identitätsanbieter hat die Anmeldung abgelehnt.';
+
+  @override
+  String get signInErrUnreachable =>
+      'Der Identitätsanbieter ist nicht erreichbar. Prüfen Sie die Verbindung und versuchen Sie es erneut.';
+
+  @override
+  String get signInErrInsecure =>
+      'Anmeldetoken werden nicht über eine unverschlüsselte Verbindung an einen anderen Rechner gesendet. Verwenden Sie eine https://-Adresse (reines http ist nur für localhost erlaubt).';
+
+  @override
+  String get signInExpired =>
+      'Ihre Anmeldung ist abgelaufen. Melden Sie sich erneut an, um fortzufahren.';
+
+  @override
+  String get signInMemoryOnly =>
+      'Die Anmeldung konnte auf diesem Gerät nicht sicher gespeichert werden; sie gilt daher nur, bis die App geschlossen wird.';
 }

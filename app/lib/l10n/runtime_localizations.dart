@@ -13120,6 +13120,21 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get calMicrosoftWaiting => _m('calMicrosoftWaiting', const {}) ?? this.base.calMicrosoftWaiting;
 
   @override
+  String get calSettingsGoogle => _m('calSettingsGoogle', const {}) ?? this.base.calSettingsGoogle;
+
+  @override
+  String get calSettingsGoogleHint => _m('calSettingsGoogleHint', const {}) ?? this.base.calSettingsGoogleHint;
+
+  @override
+  String get calGoogleTitle => _m('calGoogleTitle', const {}) ?? this.base.calGoogleTitle;
+
+  @override
+  String get calGoogleHint => _m('calGoogleHint', const {}) ?? this.base.calGoogleHint;
+
+  @override
+  String get calGoogleAccount => _m('calGoogleAccount', const {}) ?? this.base.calGoogleAccount;
+
+  @override
   String get accTitle => _m('accTitle', const {}) ?? this.base.accTitle;
 
   @override
@@ -13362,6 +13377,43 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get accRemoveMappingConfirm => _m('accRemoveMappingConfirm', const {}) ?? this.base.accRemoveMappingConfirm;
+
+  @override
+  String signInWith(String name) =>
+      _m('signInWith', {'name': name}) ?? this.base.signInWith(name);
+
+  @override
+  String get signInOrOther => _m('signInOrOther', const {}) ?? this.base.signInOrOther;
+
+  @override
+  String get signInWaiting => _m('signInWaiting', const {}) ?? this.base.signInWaiting;
+
+  @override
+  String get signInNoBrowserHint => _m('signInNoBrowserHint', const {}) ?? this.base.signInNoBrowserHint;
+
+  @override
+  String get signInCopyLink => _m('signInCopyLink', const {}) ?? this.base.signInCopyLink;
+
+  @override
+  String get signInLinkCopied => _m('signInLinkCopied', const {}) ?? this.base.signInLinkCopied;
+
+  @override
+  String get signInErrNoBrowserAnswer => _m('signInErrNoBrowserAnswer', const {}) ?? this.base.signInErrNoBrowserAnswer;
+
+  @override
+  String get signInErrRejected => _m('signInErrRejected', const {}) ?? this.base.signInErrRejected;
+
+  @override
+  String get signInErrUnreachable => _m('signInErrUnreachable', const {}) ?? this.base.signInErrUnreachable;
+
+  @override
+  String get signInErrInsecure => _m('signInErrInsecure', const {}) ?? this.base.signInErrInsecure;
+
+  @override
+  String get signInExpired => _m('signInExpired', const {}) ?? this.base.signInExpired;
+
+  @override
+  String get signInMemoryOnly => _m('signInMemoryOnly', const {}) ?? this.base.signInMemoryOnly;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -17557,6 +17609,11 @@ const runtimeMessageKeys = <String>[
   'calMicrosoftError',
   'calMicrosoftOk',
   'calMicrosoftWaiting',
+  'calSettingsGoogle',
+  'calSettingsGoogleHint',
+  'calGoogleTitle',
+  'calGoogleHint',
+  'calGoogleAccount',
   'accTitle',
   'accEntries',
   'accEntry',
@@ -17638,4 +17695,16 @@ const runtimeMessageKeys = <String>[
   'accTagsHint',
   'accNewTaxMapping',
   'accRemoveMappingConfirm',
+  'signInWith',
+  'signInOrOther',
+  'signInWaiting',
+  'signInNoBrowserHint',
+  'signInCopyLink',
+  'signInLinkCopied',
+  'signInErrNoBrowserAnswer',
+  'signInErrRejected',
+  'signInErrUnreachable',
+  'signInErrInsecure',
+  'signInExpired',
+  'signInMemoryOnly',
 ];

@@ -14408,7 +14408,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get calSettingsMicrosoftHint =>
-      'Afspraken die u vanaf nu organiseert, komen in de Outlook-agenda van uw aanmeldadres; Outlook verstuurt de uitnodigingen en verzamelt de antwoorden. Een afspraak die zich herhaalt op een manier die Outlook niet kent (bijvoorbeeld op de 31e), houdt haar uitnodigingen per e-mail.';
+      'Afspraken die u vanaf nu organiseert, komen in de Outlook-agenda van uw e-mailadres in TradoCraft; Outlook verstuurt de uitnodigingen en verzamelt de antwoorden. Een afspraak die zich herhaalt op een manier die Outlook niet kent (bijvoorbeeld op de 31e), houdt haar uitnodigingen per e-mail.';
 
   @override
   String get calMicrosoftTitle => 'Microsoft 365-agenda\'s';
@@ -14450,6 +14450,23 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get calMicrosoftWaiting => 'Nog niet gesynchroniseerd.';
+
+  @override
+  String get calSettingsGoogle => 'Mijn afspraken in mijn Google-agenda zetten';
+
+  @override
+  String get calSettingsGoogleHint =>
+      'Afspraken die u vanaf nu organiseert, komen in de Google-agenda van uw e-mailadres in TradoCraft; Google verstuurt de uitnodigingen en verzamelt de antwoorden. Uw afspraken gaan naar één agenda: Microsoft 365 of Google.';
+
+  @override
+  String get calGoogleTitle => 'Google-agenda\'s';
+
+  @override
+  String get calGoogleHint =>
+      'Het serviceaccount van het bedrijf in Google Workspace, met domeinbrede delegatie voor het bereik https://www.googleapis.com/auth/calendar.events. De worker leest de sleutel (het JSON-sleutelbestand) uit MAILBOX_SECRET_<naam>, toegestaan door MAILBOX_BIND_<naam>.';
+
+  @override
+  String get calGoogleAccount => 'Serviceaccount (adres)';
 
   @override
   String get accTitle => 'Boekhouding';
@@ -14704,4 +14721,50 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get accRemoveMappingConfirm => 'Deze toewijzing verwijderen?';
+
+  @override
+  String signInWith(String name) {
+    return 'Aanmelden met $name';
+  }
+
+  @override
+  String get signInOrOther => 'of';
+
+  @override
+  String get signInWaiting =>
+      'Ga verder in uw browser. Dit venster wacht tot u zich daar hebt aangemeld.';
+
+  @override
+  String get signInNoBrowserHint =>
+      'Opende er geen browser? Kopieer de link en open hem zelf.';
+
+  @override
+  String get signInCopyLink => 'Link kopiëren';
+
+  @override
+  String get signInLinkCopied => 'Link gekopieerd';
+
+  @override
+  String get signInErrNoBrowserAnswer =>
+      'Er kwam geen antwoord van de browser. De identiteitsprovider accepteert het aanmeldadres van deze app mogelijk niet; vraag het uw beheerder.';
+
+  @override
+  String get signInErrRejected =>
+      'De identiteitsprovider heeft de aanmelding geweigerd.';
+
+  @override
+  String get signInErrUnreachable =>
+      'De identiteitsprovider is niet bereikbaar. Controleer de verbinding en probeer het opnieuw.';
+
+  @override
+  String get signInErrInsecure =>
+      'Aanmeldtokens worden niet via een onversleutelde verbinding naar een andere computer gestuurd. Gebruik een https://-adres (gewoon http mag alleen voor localhost).';
+
+  @override
+  String get signInExpired =>
+      'Uw aanmelding is beëindigd. Meld u opnieuw aan om verder te gaan.';
+
+  @override
+  String get signInMemoryOnly =>
+      'De aanmelding kon niet veilig op dit apparaat worden opgeslagen en geldt daarom alleen tot de app sluit.';
 }

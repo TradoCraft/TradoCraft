@@ -14437,7 +14437,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get calSettingsMicrosoftHint =>
-      'Les réunions que vous organisez à partir de maintenant vont dans l\'agenda Outlook de votre adresse de connexion, et Outlook envoie les invitations et recueille les réponses. Une réunion qui se répète d\'une façon qu\'Outlook ne permet pas (par exemple le 31) garde ses invitations par e-mail.';
+      'Les réunions que vous organisez à partir de maintenant vont dans l\'agenda Outlook de votre adresse e-mail dans TradoCraft, et Outlook envoie les invitations et recueille les réponses. Une réunion qui se répète d\'une façon qu\'Outlook ne permet pas (par exemple le 31) garde ses invitations par e-mail.';
 
   @override
   String get calMicrosoftTitle => 'Agendas Microsoft 365';
@@ -14479,6 +14479,23 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get calMicrosoftWaiting => 'Pas encore synchronisé.';
+
+  @override
+  String get calSettingsGoogle => 'Mettre mes réunions dans mon agenda Google';
+
+  @override
+  String get calSettingsGoogleHint =>
+      'Les réunions que vous organisez à partir de maintenant vont dans l\'agenda Google de votre adresse e-mail dans TradoCraft, et Google envoie les invitations et recueille les réponses. Vos réunions vont dans un seul agenda : Microsoft 365 ou Google.';
+
+  @override
+  String get calGoogleTitle => 'Agendas Google';
+
+  @override
+  String get calGoogleHint =>
+      'Le compte de service Google Workspace de l\'entreprise, avec la délégation à l\'échelle du domaine pour le champ d\'application https://www.googleapis.com/auth/calendar.events. Le worker lit sa clé (le fichier de clé JSON) dans MAILBOX_SECRET_<nom>, autorisé par MAILBOX_BIND_<nom>.';
+
+  @override
+  String get calGoogleAccount => 'Compte de service (adresse)';
 
   @override
   String get accTitle => 'Comptabilité';
@@ -14733,4 +14750,50 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get accRemoveMappingConfirm => 'Retirer cette affectation ?';
+
+  @override
+  String signInWith(String name) {
+    return 'Se connecter avec $name';
+  }
+
+  @override
+  String get signInOrOther => 'ou';
+
+  @override
+  String get signInWaiting =>
+      'Continuez dans votre navigateur. Cette fenêtre attend que vous vous y soyez connecté.';
+
+  @override
+  String get signInNoBrowserHint =>
+      'Aucun navigateur ne s\'est ouvert ? Copiez le lien et ouvrez-le vous-même.';
+
+  @override
+  String get signInCopyLink => 'Copier le lien';
+
+  @override
+  String get signInLinkCopied => 'Lien copié';
+
+  @override
+  String get signInErrNoBrowserAnswer =>
+      'Aucune réponse n\'est revenue du navigateur. Le fournisseur d\'identité n\'accepte peut-être pas l\'adresse de connexion de cette application ; contactez votre administrateur.';
+
+  @override
+  String get signInErrRejected =>
+      'Le fournisseur d\'identité a refusé la connexion.';
+
+  @override
+  String get signInErrUnreachable =>
+      'Le fournisseur d\'identité est injoignable. Vérifiez la connexion et réessayez.';
+
+  @override
+  String get signInErrInsecure =>
+      'Les jetons de connexion ne sont pas envoyés par une connexion non chiffrée vers un autre ordinateur. Utilisez une adresse https:// (http simple n\'est autorisé que pour localhost).';
+
+  @override
+  String get signInExpired =>
+      'Votre session a pris fin. Reconnectez-vous pour continuer.';
+
+  @override
+  String get signInMemoryOnly =>
+      'La connexion n\'a pas pu être enregistrée de façon sécurisée sur cet appareil ; elle ne dure donc que jusqu\'à la fermeture de l\'application.';
 }

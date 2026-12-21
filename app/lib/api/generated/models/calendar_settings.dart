@@ -13,6 +13,8 @@ class CalendarSettings {
     required this.companyTimeZone,
     required this.effectiveTimeZone,
     required this.emailNotifications,
+    required this.googleAvailable,
+    required this.googleSync,
     required this.inviteMails,
     required this.microsoftAvailable,
     required this.microsoftSync,
@@ -36,6 +38,15 @@ class CalendarSettings {
   @JsonKey(name: 'email_notifications')
   final bool emailNotifications;
 
+  /// Whether the company has connected Google, so that the sync can be switched on.
+  @JsonKey(name: 'google_available')
+  final bool googleAvailable;
+
+  /// Meetings the caller organizes go to their Google calendar (that of their e-mail address in TradoCraft),.
+  /// and Google sends the invitations (ADR 0130). Off until switched on; not with Microsoft 365.
+  @JsonKey(name: 'google_sync')
+  final bool googleSync;
+
   /// Invitations and changes come as a real invitation with an iCalendar file (which a.
   /// calendar program adds and answers) instead of the plain notice. Off until switched on.
   @JsonKey(name: 'invite_mails')
@@ -45,8 +56,8 @@ class CalendarSettings {
   @JsonKey(name: 'microsoft_available')
   final bool microsoftAvailable;
 
-  /// Meetings the caller organizes go to their Microsoft 365 calendar (that of their sign-in.
-  /// address), and Exchange sends the invitations (ADR 0128). Off until switched on.
+  /// Meetings the caller organizes go to their Microsoft 365 calendar (that of their e-mail.
+  /// address in TradoCraft), and Exchange sends the invitations (ADR 0128). Off until switched on.
   @JsonKey(name: 'microsoft_sync')
   final bool microsoftSync;
 

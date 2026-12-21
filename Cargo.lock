@@ -4662,6 +4662,7 @@ dependencies = [
  "chrono",
  "chrono-tz",
  "icalendar",
+ "jsonwebtoken",
  "rand 0.10.5",
  "reqwest",
  "rrule",

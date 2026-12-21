@@ -33,7 +33,7 @@ left a seam for this: `invites::send` asks whether a provider sends the invitati
    tenant when the connection was not changed since, or when they are still to come; the others
    are over and leave the sync.
 2. **A person opts in.** `calendar.user_settings.microsoft_sync`, off by default, and only while
-   the connection is in force. The calendar is that of the person's sign-in address; nobody can
+   the connection is in force. The calendar is that of the person's e-mail address in TradoCraft (`core.users.email`); nobody can
    name another mailbox (the application could write to any).
 3. **Decided when the meeting is made.** A meeting gets `calendar.events.synced_to = 'microsoft'`
    when it is created while its organizer syncs, the connection is in force and Exchange can repeat
@@ -109,6 +109,6 @@ the connections off and the anonymizer replaces the mailbox addresses.
 
 **Not yet.**
 - Reading changes made in Outlook back (a two-way sync with change notifications or delta queries).
-- Google calendars.
+- Google calendars: delivered in [ADR 0130](0130-calendar-sync-with-google.md).
 - A self-check of the connection from the screen (the helpdesk's `check-mailbox` has one).
 - Teams meetings created with the event.

@@ -35,11 +35,16 @@ pub struct CalendarSettings {
     /// Invitations and changes come as a real invitation with an iCalendar file (which a
     /// calendar program adds and answers) instead of the plain notice. Off until switched on.
     pub invite_mails: bool,
-    /// Meetings the caller organizes go to their Microsoft 365 calendar (that of their sign-in
-    /// address), and Exchange sends the invitations (ADR 0128). Off until switched on.
+    /// Meetings the caller organizes go to their Microsoft 365 calendar (that of their e-mail
+    /// address in TradoCraft), and Exchange sends the invitations (ADR 0128). Off until switched on.
     pub microsoft_sync: bool,
     /// Whether the company has connected Microsoft 365, so that the sync can be switched on.
     pub microsoft_available: bool,
+    /// Meetings the caller organizes go to their Google calendar (that of their e-mail address in TradoCraft),
+    /// and Google sends the invitations (ADR 0130). Off until switched on; not with Microsoft 365.
+    pub google_sync: bool,
+    /// Whether the company has connected Google, so that the sync can be switched on.
+    pub google_available: bool,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -55,6 +60,10 @@ pub struct CalendarSettingsInput {
     /// Absent: keep the current choice. Can only be switched on while the company's Microsoft
     /// 365 connection is in force.
     pub microsoft_sync: Option<bool>,
+    /// Absent: keep the current choice. Can only be switched on while the company's Google
+    /// connection is in force, and not together with Microsoft 365.
+    #[serde(default)]
+    pub google_sync: Option<bool>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -69,6 +78,7 @@ struct SettingsRow {
     activity_reminders: bool,
     invite_mails: bool,
     microsoft_sync: bool,
+    google_sync: bool,
 }
 
 async fn load(conn: &mut sqlx::PgConnection, user: &CurrentUser) -> AppResult<CalendarSettings> {
@@ -76,7 +86,7 @@ async fn load(conn: &mut sqlx::PgConnection, user: &CurrentUser) -> AppResult<Ca
     let company = time_zone::company_zone(conn, user.company_id).await?;
     let row: Option<SettingsRow> = sqlx::query_as(
         "SELECT reminder_minutes, email_notifications, activity_reminders, invite_mails,
-                microsoft_sync
+                microsoft_sync, google_sync
          FROM calendar.user_settings WHERE user_id = $1 AND company_id = $2",
     )
     .bind(user.user_id)
@@ -96,6 +106,8 @@ async fn load(conn: &mut sqlx::PgConnection, user: &CurrentUser) -> AppResult<Ca
         invite_mails: row.as_ref().is_some_and(|r| r.invite_mails),
         microsoft_sync: row.as_ref().is_some_and(|r| r.microsoft_sync),
         microsoft_available: crate::microsoft::available(conn, user.company_id).await?,
+        google_sync: row.as_ref().is_some_and(|r| r.google_sync),
+        google_available: crate::google::available(conn, user.company_id).await?,
     })
 }
 
@@ -150,18 +162,41 @@ pub(crate) async fn put_settings(
             "the company has not connected Microsoft 365 for the calendar".into(),
         ));
     }
+    if input.google_sync == Some(true)
+        && !crate::google::available(&mut tx, user.company_id).await?
+    {
+        return Err(AppError::Validation(
+            "the company has not connected Google for the calendar".into(),
+        ));
+    }
+    // One provider per person: a meeting goes to one calendar. The database holds to it as well
+    // (`user_settings_one_calendar_check`); this says why.
+    let (ms_now, google_now): (bool, bool) = sqlx::query_as(
+        "SELECT coalesce(bool_or(microsoft_sync), false), coalesce(bool_or(google_sync), false)
+         FROM calendar.user_settings WHERE user_id = $1 AND company_id = $2",
+    )
+    .bind(user.user_id)
+    .bind(user.company_id)
+    .fetch_one(&mut *tx)
+    .await?;
+    if input.microsoft_sync.unwrap_or(ms_now) && input.google_sync.unwrap_or(google_now) {
+        return Err(AppError::Validation(
+            "meetings go to one calendar: switch Microsoft 365 off to use Google, or the other way round".into(),
+        ));
+    }
     time_zone::set_user_zone(&mut tx, user.user_id, zone.as_deref()).await?;
     sqlx::query(
         "INSERT INTO calendar.user_settings
             (user_id, company_id, reminder_minutes, email_notifications, activity_reminders,
-             invite_mails, microsoft_sync)
-         VALUES ($1, $2, $3, $4, $5, coalesce($6, false), coalesce($7, false))
+             invite_mails, microsoft_sync, google_sync)
+         VALUES ($1, $2, $3, $4, $5, coalesce($6, false), coalesce($7, false), coalesce($8, false))
          ON CONFLICT (user_id, company_id) DO UPDATE SET
             reminder_minutes = excluded.reminder_minutes,
             email_notifications = excluded.email_notifications,
             activity_reminders = excluded.activity_reminders,
             invite_mails = coalesce($6, calendar.user_settings.invite_mails),
-            microsoft_sync = coalesce($7, calendar.user_settings.microsoft_sync), updated_at = now()",
+            microsoft_sync = coalesce($7, calendar.user_settings.microsoft_sync),
+            google_sync = coalesce($8, calendar.user_settings.google_sync), updated_at = now()",
     )
     .bind(user.user_id)
     .bind(user.company_id)
@@ -170,6 +205,7 @@ pub(crate) async fn put_settings(
     .bind(input.activity_reminders)
     .bind(input.invite_mails)
     .bind(input.microsoft_sync)
+    .bind(input.google_sync)
     .execute(&mut *tx)
     .await?;
     audit::record(
@@ -184,6 +220,7 @@ pub(crate) async fn put_settings(
             "activity_reminders": input.activity_reminders,
             "invite_mails": input.invite_mails,
             "microsoft_sync": input.microsoft_sync,
+            "google_sync": input.google_sync,
         }),
     )
     .await?;

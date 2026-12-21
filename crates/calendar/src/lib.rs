@@ -8,6 +8,7 @@
 mod agenda;
 mod events;
 mod feed;
+pub mod google;
 pub mod ical;
 mod invites;
 mod link;
@@ -54,5 +55,10 @@ pub fn router() -> OpenApiRouter<AppState> {
             microsoft::get_connection,
             microsoft::put_connection,
             microsoft::delete_connection
+        ))
+        .routes(routes!(
+            google::get_connection,
+            google::put_connection,
+            google::delete_connection
         ))
 }

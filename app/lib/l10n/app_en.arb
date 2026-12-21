@@ -7665,7 +7665,7 @@
     }
   },
   "calSettingsMicrosoft": "Put my meetings in my Microsoft 365 calendar",
-  "calSettingsMicrosoftHint": "Meetings you organize from now on go to the Outlook calendar of your sign-in address, and Outlook sends the invitations and collects the answers. A meeting that repeats in a way Outlook cannot (for example on the 31st) keeps its invitations by e-mail.",
+  "calSettingsMicrosoftHint": "Meetings you organize from now on go to the Outlook calendar of your e-mail address in TradoCraft, and Outlook sends the invitations and collects the answers. A meeting that repeats in a way Outlook cannot (for example on the 31st) keeps its invitations by e-mail.",
   "calMicrosoftTitle": "Microsoft 365 calendars",
   "calMicrosoftHint": "The company's Entra application (application permission Calendars.ReadWrite). The worker reads its secret from MAILBOX_SECRET_<name>, allowed by MAILBOX_BIND_<name>, as for a helpdesk mailbox.",
   "calMicrosoftTenant": "Tenant (directory id or domain)",
@@ -7688,6 +7688,11 @@
     }
   },
   "calMicrosoftWaiting": "Not synced yet.",
+  "calSettingsGoogle": "Put my meetings in my Google calendar",
+  "calSettingsGoogleHint": "Meetings you organize from now on go to the Google calendar of your e-mail address in TradoCraft, and Google sends the invitations and collects the answers. Your meetings go to one calendar: Microsoft 365 or Google.",
+  "calGoogleTitle": "Google calendars",
+  "calGoogleHint": "The company's Google Workspace service account, with domain-wide delegation for the scope https://www.googleapis.com/auth/calendar.events. The worker finds its key (the JSON key file) in MAILBOX_SECRET_<name>, allowed by MAILBOX_BIND_<name>.",
+  "calGoogleAccount": "Service account (address)",
   "accTitle": "Accounting",
   "accEntries": "Entries",
   "accEntry": "Journal entry",
@@ -7769,5 +7774,18 @@
   "accTaxTags": "VAT tags",
   "accTagsHint": "Separated by commas",
   "accNewTaxMapping": "New tax mapping",
-  "accRemoveMappingConfirm": "Remove this mapping?"
+  "accRemoveMappingConfirm": "Remove this mapping?",
+  "signInWith": "Sign in with {name}",
+  "@signInWith": {"placeholders": {"name": {"type": "String"}}},
+  "signInOrOther": "or",
+  "signInWaiting": "Continue in your browser. This window waits until you have signed in there.",
+  "signInNoBrowserHint": "No browser opened? Copy the link and open it yourself.",
+  "signInCopyLink": "Copy link",
+  "signInLinkCopied": "Link copied",
+  "signInErrNoBrowserAnswer": "No answer came back from the browser. The identity provider may not accept this app's sign-in address; ask your administrator.",
+  "signInErrRejected": "The identity provider refused the sign-in.",
+  "signInErrUnreachable": "The identity provider cannot be reached. Check the connection and try again.",
+  "signInErrInsecure": "Sign-in tokens are not sent over an unencrypted connection to another computer. Use an https:// address (plain http is only allowed for localhost).",
+  "signInExpired": "Your sign-in has ended. Sign in again to continue.",
+  "signInMemoryOnly": "The sign-in could not be stored securely on this device, so it lasts only until the app closes."
 }

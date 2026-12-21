@@ -130,7 +130,7 @@ pub const SOURCE: &[(&str, &str)] = &[
     ),
     (
         "calendar.microsoft_sync_hint",
-        "Meetings you organize from now on go to the Outlook calendar of your sign-in address, and Outlook sends the invitations and collects the answers. A meeting that repeats in a way Outlook cannot (for example on the 31st) keeps its invitations by e-mail.",
+        "Meetings you organize from now on go to the Outlook calendar of your e-mail address in TradoCraft, and Outlook sends the invitations and collects the answers. A meeting that repeats in a way Outlook cannot (for example on the 31st) keeps its invitations by e-mail.",
     ),
     ("calendar.microsoft_title", "Microsoft 365 calendars"),
     (
@@ -147,6 +147,20 @@ pub const SOURCE: &[(&str, &str)] = &[
     ("calendar.microsoft_error", "Last attempt failed:"),
     ("calendar.microsoft_ok", "Last synced:"),
     ("calendar.microsoft_waiting", "Not synced yet."),
+    (
+        "calendar.google_sync",
+        "Put my meetings in my Google calendar",
+    ),
+    (
+        "calendar.google_sync_hint",
+        "Meetings you organize from now on go to the Google calendar of your e-mail address in TradoCraft, and Google sends the invitations and collects the answers. Your meetings go to one calendar: Microsoft 365 or Google.",
+    ),
+    ("calendar.google_title", "Google calendars"),
+    (
+        "calendar.google_hint",
+        "The company's Google Workspace service account, with domain-wide delegation for the scope https://www.googleapis.com/auth/calendar.events. The worker finds its key (the JSON key file) in MAILBOX_SECRET_<name>, allowed by MAILBOX_BIND_<name>.",
+    ),
+    ("calendar.google_account", "Service account (address)"),
     ("calendar.feed_title", "Subscribe in your calendar app"),
     (
         "calendar.feed_hint",

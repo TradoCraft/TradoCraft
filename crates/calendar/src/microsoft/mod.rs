@@ -421,6 +421,19 @@ impl Shape {
     }
 }
 
+/// Whether the connection is in force, for a meeting being made: the connection is held (FOR
+/// SHARE) until the meeting is saved, so switching it off or removing it waits, and then finds
+/// the meeting and gives it back to iCalendar mail if it was never handed over.
+async fn in_force(conn: &mut PgConnection, company_id: Uuid) -> AppResult<bool> {
+    Ok(sqlx::query_scalar(
+        "SELECT active FROM calendar.microsoft_connections WHERE company_id = $1 FOR SHARE",
+    )
+    .bind(company_id)
+    .fetch_optional(&mut *conn)
+    .await?
+    .unwrap_or(false))
+}
+
 /// For a meeting just made: written to the organizer's Microsoft 365 calendar when the company's
 /// connection is in force, the organizer switched the sync on, and Exchange can repeat it the
 /// same way. Decided once, for the meeting's life.
@@ -430,7 +443,7 @@ pub(crate) async fn claim(
     event_id: Uuid,
 ) -> AppResult<()> {
     let s = shape(conn, company_id, event_id).await?;
-    if s.synced_to.is_some() || !available(conn, company_id).await? {
+    if s.synced_to.is_some() || !in_force(conn, company_id).await? {
         return Ok(());
     }
     let wants: bool = sqlx::query_scalar(
@@ -464,7 +477,7 @@ pub(crate) async fn check_change(
     event_id: Uuid,
 ) -> AppResult<()> {
     let s = shape(conn, company_id, event_id).await?;
-    if s.synced_to.is_none() {
+    if s.synced_to.as_deref() != Some(MICROSOFT) {
         return Ok(());
     }
     match s.refusal() {
