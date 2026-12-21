@@ -997,3 +997,97 @@ async fn an_invoice_price_revalues_the_stock_still_on_hand(db: PgPool) {
         "{i}"
     );
 }
+
+/// Invoice price bookings, in order: (amount into stock, price difference).
+async fn invoice_price_rows(db: &PgPool) -> Vec<(Decimal, Decimal)> {
+    sqlx::query_as(
+        "SELECT amount, price_difference FROM inventory.cost_adjustments
+         WHERE reason = 'invoice_price' AND product_id = $1::uuid ORDER BY seq",
+    )
+    .bind(FRAME)
+    .fetch_all(db)
+    .await
+    .unwrap()
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn invoice_lines_for_the_same_order_line_share_its_stock(db: PgPool) {
+    let e = env(db).await;
+    let s = e.supplier("S1").await;
+    let po = e.po(&s).await;
+    e.receive(&po, "10", "0").await;
+    let (status, m) = post(&e.app, ADMIN, "/inventory/issues", json!({ "id": Uuid::now_v7(), "product_id": FRAME, "location_id": e.main, "quantity": "6" })).await;
+    assert_eq!(status, StatusCode::CREATED, "{m}");
+    // Two lines of 5 bill the 10 received; only 4 are still on hand between them.
+    let inv = e
+        .invoice(&po, "INV-S", &[(0, "5", "13.50"), (0, "5", "13.50")])
+        .await;
+    let (status, a) = e
+        .act(
+            FIN,
+            &inv["id"],
+            "approve",
+            json!({ "override_reason": "agreed surcharge" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{a}");
+    assert_eq!(
+        cost_of(&e.db, FRAME).await,
+        (q("4"), q("54"), Some(q("13.5")))
+    );
+    assert_eq!(
+        invoice_price_rows(&e.db).await,
+        [(q("4"), q("1")), (q("0"), q("5"))]
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_dispute_takes_out_only_what_is_still_in_stock(db: PgPool) {
+    let e = env(db).await;
+    let s = e.supplier("S1").await;
+    let po = e.po(&s).await;
+    e.receive(&po, "10", "0").await;
+    let issue = |qty: &'static str| json!({ "id": Uuid::now_v7(), "product_id": FRAME, "location_id": e.main, "quantity": qty });
+    let (status, m) = post(&e.app, ADMIN, "/inventory/issues", issue("6")).await;
+    assert_eq!(status, StatusCode::CREATED, "{m}");
+    let inv = e.invoice(&po, "INV-D2", &[(0, "10", "13.50")]).await;
+    let (status, a) = e
+        .act(
+            FIN,
+            &inv["id"],
+            "approve",
+            json!({ "override_reason": "agreed surcharge" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{a}");
+    // Half of the revalued stock leaves at the new average, taking half of the 4 along.
+    let (status, m) = post(&e.app, ADMIN, "/inventory/issues", issue("2")).await;
+    assert_eq!(status, StatusCode::CREATED, "{m}");
+    assert_eq!(
+        cost_of(&e.db, FRAME).await,
+        (q("2"), q("27"), Some(q("13.5")))
+    );
+    let (status, d) = e
+        .act(
+            FIN,
+            &inv["id"],
+            "dispute",
+            json!({ "reason": "price not agreed" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{d}");
+    assert_eq!(
+        cost_of(&e.db, FRAME).await,
+        (q("2"), q("25"), Some(q("12.5")))
+    );
+    assert_eq!(
+        invoice_price_rows(&e.db).await,
+        [(q("4"), q("6")), (q("-2"), q("-8"))]
+    );
+    let (status, i) = get(&e.app, ADMIN, "/inventory/integrity").await;
+    assert_eq!(
+        (status, i["ok"].clone()),
+        (StatusCode::OK, json!(true)),
+        "{i}"
+    );
+}

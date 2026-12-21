@@ -40,7 +40,8 @@ CREATE TABLE inventory.product_costs (
     value         numeric(28,8) NOT NULL DEFAULT 0,
     -- Value / quantity while there is stock; the last average when there is none; NULL before the
     -- first costed receipt.
-    average_cost  numeric(18,6) CHECK (average_cost >= 0),
+    -- 14 integer digits like standard_cost, which seeds it.
+    average_cost  numeric(20,6) CHECK (average_cost >= 0),
     updated_at    timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (company_id, product_id)
 );

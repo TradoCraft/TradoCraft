@@ -190,10 +190,13 @@ impl<const LOT_TRACKED: bool> Importable for OpeningBalances<LOT_TRACKED> {
                     Some("unit_cost"),
                     "Importing a cost needs the inventory.cost permission.",
                 );
-            } else if cost < Decimal::ZERO || cost.round_dp(4) != cost {
+            } else if cost < Decimal::ZERO
+                || cost.round_dp(4) != cost
+                || cost >= Decimal::from(100_000_000_000_000_i64)
+            {
                 cells.error(
                     Some("unit_cost"),
-                    "Enter a cost of 0 or more with up to four decimals.",
+                    "Enter a cost of 0 or more with up to 14 integer digits and four decimals.",
                 );
             }
         }
