@@ -64,6 +64,10 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   The product form edits the barcodes; receipts, transfers and counts take scans.
 
 ### Changed
+- **Breaking:** approving a supplier invoice is refused (409) when it would bill more of an order line
+  than has been received, counting the other approved and paid invoices; an `override_reason` no
+  longer covers that. Approve once the goods are in, or correct the quantities. The stock value an
+  approval books then no longer depends on the order of approvals and receipts.
 - Inventory: a move without a cost of its own is booked at the average cost of the product instead
   of its standard cost; moves out of stock and transfers are always booked at the average.
 - **Breaking:** `Product.barcode` is replaced by `Product.barcodes` (code and unit), and `ProductInput.barcode`

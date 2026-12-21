@@ -85,7 +85,8 @@ abstract class FinanceClient {
     @Path('id') required String id,
   });
 
-  /// Approves a matched invoice, or any draft or matched one with an override reason.
+  /// Approves a matched invoice, or any draft or matched one with an override reason. An override.
+  /// does not allow billing more of an order line than has been received (409).
   ///
   /// [id] - Supplier invoice ID.
   @POST('/api/v1/supplier-invoices/{id}/approve')

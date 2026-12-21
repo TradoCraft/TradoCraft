@@ -1080,8 +1080,73 @@ async fn revalue_stock(
     Ok(())
 }
 
+/// Refuses an approval that would bill more of an order line than has been received, counting the
+/// other approved and paid invoices. An override does not cover it: the received units are what an
+/// approval revalues, so billing ahead of a receipt would make the stock value depend on the order
+/// of approvals and receipts. The order is locked, as a receipt does, so the two cannot interleave.
+async fn check_billed_within_received(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    inv: &InvoiceSummary,
+    lines: &[InvoiceLine],
+) -> AppResult<()> {
+    let Some(po_id) = inv.purchase_order_id else {
+        return Ok(());
+    };
+    let mut billing: HashMap<Uuid, Decimal> = HashMap::new();
+    for l in lines {
+        if let Some(p) = l.purchase_order_line_id {
+            *billing.entry(p).or_default() += l.quantity;
+        }
+    }
+    if billing.is_empty() {
+        return Ok(());
+    }
+    po_orders::lock(&mut *conn, user.company_id, po_id).await?;
+    let po = po_orders::load(&mut *conn, user.company_id, po_id).await?;
+    let billed: HashMap<Uuid, Decimal> = sqlx::query_as::<_, (Uuid, Decimal)>(
+        "SELECT l.purchase_order_line_id, sum(l.quantity)
+           FROM finance.supplier_invoice_lines l
+           JOIN finance.supplier_invoices i ON i.id = l.invoice_id
+          WHERE i.company_id = $1 AND i.purchase_order_id = $2 AND i.id <> $3
+            AND i.status IN ('approved', 'paid') AND l.purchase_order_line_id IS NOT NULL
+          GROUP BY l.purchase_order_line_id",
+    )
+    .bind(user.company_id)
+    .bind(po_id)
+    .bind(inv.id)
+    .fetch_all(&mut *conn)
+    .await?
+    .into_iter()
+    .collect();
+    let mut over: Vec<String> = Vec::new();
+    for pl in &po.lines {
+        let Some(this) = billing.get(&pl.id) else {
+            continue;
+        };
+        let total = billed.get(&pl.id).copied().unwrap_or_default() + this;
+        if total > pl.quantity_received {
+            over.push(format!(
+                "{} (billed {}, received {})",
+                pl.product_code,
+                total.normalize(),
+                pl.quantity_received.normalize()
+            ));
+        }
+    }
+    if !over.is_empty() {
+        return Err(AppError::Conflict(format!(
+            "invoice {} would bill more than has been received of: {}; approve it once the goods are received, or correct the quantities",
+            inv.number,
+            over.join(", ")
+        )));
+    }
+    Ok(())
+}
+
 /// Approves an invoice. Needs a clean match now; otherwise an `override_reason` is required and
-/// recorded. Only draft and matched invoices can be approved (audited).
+/// recorded. An override does not allow billing more than has been received (see
+/// [`check_billed_within_received`]). Only draft and matched invoices can be approved (audited).
 pub async fn approve(
     conn: &mut PgConnection,
     user: &CurrentUser,
@@ -1107,6 +1172,7 @@ pub async fn approve(
             inv.number
         )));
     }
+    check_billed_within_received(conn, user, &inv, &lines).await?;
     let override_reason = if clean { "" } else { reason.as_str() };
     sqlx::query(
         "UPDATE finance.supplier_invoices
