@@ -195,8 +195,9 @@ Microsoft 365.
 
 A meeting Outlook has invited for stays with Outlook. When the connection is switched off, changes
 to such meetings wait and are written once it is on again; meetings not yet written go back to
-invitations by e-mail. The secret can be replaced at any time, but the tenant cannot be changed, nor
-the connection removed, while such a meeting is still to come: switch the connection off instead.
+invitations by e-mail. The secret can be replaced at any time, but the tenant cannot be changed to
+another one, nor the connection removed, while such a meeting is still to come: switch the
+connection off instead.
 Meetings that are over leave the sync when the tenant changes or the connection is removed; if one
 is moved again later, its change goes out by e-mail.
 

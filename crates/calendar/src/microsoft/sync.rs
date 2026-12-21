@@ -465,6 +465,7 @@ impl Pass<'_> {
             if let Some(gid) = &p.graph_id
                 && !p.cancelled
             {
+                // Gone already counts as cancelled.
                 self.client.cancel(self.app, mailbox, gid).await?;
             }
             p.cancelled = true;
@@ -615,39 +616,36 @@ impl Pass<'_> {
                     row.all_day,
                 )
             });
+            // Writes the occurrence; false when it is not there.
             let send = |i: String| {
                 let change = &change;
                 async move {
                     match change {
                         None => self.client.cancel(self.app, mailbox, &i).await,
-                        Some(c) => self.client.update(self.app, mailbox, &i, c).await,
+                        Some(c) => match self.client.update(self.app, mailbox, &i, c).await {
+                            Ok(()) => Ok(true),
+                            Err(err) if status_of(&err) == Some(404) => Ok(false),
+                            Err(err) => Err(err),
+                        },
                     }
                 }
             };
             // Not in the mailbox: already gone, or never an occurrence there.
-            let written = match instance.clone() {
-                None => Ok(()),
-                Some(i) => send(i).await,
+            let found = match instance.clone() {
+                None => true,
+                Some(i) => send(i).await?,
             };
-            match written {
-                Ok(()) => {}
-                // The occurrence remembered is gone: either the series went with it, or only
-                // the occurrence was deleted in Outlook, or Outlook holds it under another id,
-                // which is then written instead.
-                Err(err) if status_of(&err) == Some(404) && known.is_some() => {
-                    match find().await? {
-                        None => return Ok(false),
-                        Some(Some(other)) if Some(&other) != known.as_ref() => {
-                            match send(other.clone()).await {
-                                Ok(()) => instance = Some(other),
-                                Err(err) if status_of(&err) == Some(404) => instance = None,
-                                Err(err) => return Err(err),
-                            }
-                        }
-                        Some(_) => instance = None,
+            // The occurrence remembered is gone: either the series went with it, or only the
+            // occurrence was deleted in Outlook, or Outlook holds it under another id, which is
+            // then written instead.
+            if !found && known.is_some() {
+                match find().await? {
+                    None => return Ok(false),
+                    Some(Some(other)) if Some(&other) != known.as_ref() => {
+                        instance = send(other.clone()).await?.then_some(other);
                     }
+                    Some(_) => instance = None,
                 }
-                Err(err) => return Err(err),
             }
             p.applied.insert(key, Applied { fp, id: instance });
         }
