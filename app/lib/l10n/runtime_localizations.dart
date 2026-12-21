@@ -13074,6 +13074,50 @@ class RuntimeAppLocalizations extends AppLocalizations {
   @override
   String calRepeatOnZone(String zone) =>
       _m('calRepeatOnZone', {'zone': zone}) ?? this.base.calRepeatOnZone(zone);
+
+  @override
+  String get calSettingsMicrosoft => _m('calSettingsMicrosoft', const {}) ?? this.base.calSettingsMicrosoft;
+
+  @override
+  String get calSettingsMicrosoftHint => _m('calSettingsMicrosoftHint', const {}) ?? this.base.calSettingsMicrosoftHint;
+
+  @override
+  String get calMicrosoftTitle => _m('calMicrosoftTitle', const {}) ?? this.base.calMicrosoftTitle;
+
+  @override
+  String get calMicrosoftHint => _m('calMicrosoftHint', const {}) ?? this.base.calMicrosoftHint;
+
+  @override
+  String get calMicrosoftTenant => _m('calMicrosoftTenant', const {}) ?? this.base.calMicrosoftTenant;
+
+  @override
+  String get calMicrosoftClient => _m('calMicrosoftClient', const {}) ?? this.base.calMicrosoftClient;
+
+  @override
+  String get calMicrosoftSecretRef => _m('calMicrosoftSecretRef', const {}) ?? this.base.calMicrosoftSecretRef;
+
+  @override
+  String get calMicrosoftActive => _m('calMicrosoftActive', const {}) ?? this.base.calMicrosoftActive;
+
+  @override
+  String get calMicrosoftSave => _m('calMicrosoftSave', const {}) ?? this.base.calMicrosoftSave;
+
+  @override
+  String get calMicrosoftRemove => _m('calMicrosoftRemove', const {}) ?? this.base.calMicrosoftRemove;
+
+  @override
+  String get calMicrosoftSaved => _m('calMicrosoftSaved', const {}) ?? this.base.calMicrosoftSaved;
+
+  @override
+  String calMicrosoftError(String error) =>
+      _m('calMicrosoftError', {'error': error}) ?? this.base.calMicrosoftError(error);
+
+  @override
+  String calMicrosoftOk(String at) =>
+      _m('calMicrosoftOk', {'at': at}) ?? this.base.calMicrosoftOk(at);
+
+  @override
+  String get calMicrosoftWaiting => _m('calMicrosoftWaiting', const {}) ?? this.base.calMicrosoftWaiting;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -17255,4 +17299,18 @@ const runtimeMessageKeys = <String>[
   'calErrInterval',
   'calErrOccurrenceOnly',
   'calRepeatOnZone',
+  'calSettingsMicrosoft',
+  'calSettingsMicrosoftHint',
+  'calMicrosoftTitle',
+  'calMicrosoftHint',
+  'calMicrosoftTenant',
+  'calMicrosoftClient',
+  'calMicrosoftSecretRef',
+  'calMicrosoftActive',
+  'calMicrosoftSave',
+  'calMicrosoftRemove',
+  'calMicrosoftSaved',
+  'calMicrosoftError',
+  'calMicrosoftOk',
+  'calMicrosoftWaiting',
 ];

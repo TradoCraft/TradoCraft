@@ -4764,5 +4764,19 @@
   "chatterMeetingAnswered": "{who} a répondu « {answer} » à l'invitation à la réunion « {title} »",
   "calErrInterval": "Saisissez un intervalle d'au moins 1",
   "calErrOccurrenceOnly": "Pour cette réunion seulement, vous pouvez modifier l'heure, le titre, le lieu, le lien et la description. Pour modifier la journée entière, les invités, la visibilité, le fuseau horaire ou la répétition, choisissez les réunions suivantes ou toutes les réunions.",
-  "calRepeatOnZone": "Le (jours selon {zone})"
+  "calRepeatOnZone": "Le (jours selon {zone})",
+  "calSettingsMicrosoft": "Mettre mes réunions dans mon agenda Microsoft 365",
+  "calSettingsMicrosoftHint": "Les réunions que vous organisez à partir de maintenant vont dans l'agenda Outlook de votre adresse de connexion, et Outlook envoie les invitations et recueille les réponses. Une réunion qui se répète d'une façon qu'Outlook ne permet pas (par exemple le 31) garde ses invitations par e-mail.",
+  "calMicrosoftTitle": "Agendas Microsoft 365",
+  "calMicrosoftHint": "L'application Entra de l'entreprise (autorisation d'application Calendars.ReadWrite). Le worker lit son secret dans MAILBOX_SECRET_<nom>, autorisé par MAILBOX_BIND_<nom>, comme pour une boîte du helpdesk.",
+  "calMicrosoftTenant": "Locataire (ID d'annuaire ou domaine)",
+  "calMicrosoftClient": "ID d'application (client)",
+  "calMicrosoftSecretRef": "Nom du secret",
+  "calMicrosoftActive": "Synchronisation activée",
+  "calMicrosoftSave": "Enregistrer la connexion",
+  "calMicrosoftRemove": "Supprimer la connexion",
+  "calMicrosoftSaved": "Connexion enregistrée.",
+  "calMicrosoftError": "Dernière tentative échouée : {error}",
+  "calMicrosoftOk": "Dernière synchronisation : {at}",
+  "calMicrosoftWaiting": "Pas encore synchronisé."
 }

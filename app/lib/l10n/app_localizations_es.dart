@@ -14407,4 +14407,53 @@ class AppLocalizationsEs extends AppLocalizations {
   String calRepeatOnZone(String zone) {
     return 'El (días en $zone)';
   }
+
+  @override
+  String get calSettingsMicrosoft =>
+      'Poner mis reuniones en mi calendario de Microsoft 365';
+
+  @override
+  String get calSettingsMicrosoftHint =>
+      'Las reuniones que organice a partir de ahora van al calendario de Outlook de su dirección de inicio de sesión, y Outlook envía las invitaciones y recoge las respuestas. Una reunión que se repite de una forma que Outlook no admite (por ejemplo, el día 31) conserva sus invitaciones por correo electrónico.';
+
+  @override
+  String get calMicrosoftTitle => 'Calendarios de Microsoft 365';
+
+  @override
+  String get calMicrosoftHint =>
+      'La aplicación Entra de la empresa (permiso de aplicación Calendars.ReadWrite). El worker lee su secreto de MAILBOX_SECRET_<nombre>, autorizado por MAILBOX_BIND_<nombre>, como para un buzón del helpdesk.';
+
+  @override
+  String get calMicrosoftTenant => 'Inquilino (ID de directorio o dominio)';
+
+  @override
+  String get calMicrosoftClient => 'ID de aplicación (cliente)';
+
+  @override
+  String get calMicrosoftSecretRef => 'Nombre del secreto';
+
+  @override
+  String get calMicrosoftActive => 'Sincronización activada';
+
+  @override
+  String get calMicrosoftSave => 'Guardar la conexión';
+
+  @override
+  String get calMicrosoftRemove => 'Eliminar la conexión';
+
+  @override
+  String get calMicrosoftSaved => 'Conexión guardada.';
+
+  @override
+  String calMicrosoftError(String error) {
+    return 'El último intento falló: $error';
+  }
+
+  @override
+  String calMicrosoftOk(String at) {
+    return 'Última sincronización: $at';
+  }
+
+  @override
+  String get calMicrosoftWaiting => 'Aún no sincronizado.';
 }

@@ -11,6 +11,7 @@ mod feed;
 pub mod ical;
 mod invites;
 mod link;
+pub mod microsoft;
 mod model;
 mod notify;
 mod people;
@@ -49,4 +50,9 @@ pub fn router() -> OpenApiRouter<AppState> {
             feed::revoke_token
         ))
         .routes(routes!(feed::feed))
+        .routes(routes!(
+            microsoft::get_connection,
+            microsoft::put_connection,
+            microsoft::delete_connection
+        ))
 }

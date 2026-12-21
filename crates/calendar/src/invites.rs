@@ -65,7 +65,7 @@ struct AttendeeRow {
 /// Everyone invited to the event who has an address, the organizer left out. `recipient` is
 /// whether they receive the file: outside people always, colleagues only when they want it and
 /// may read the calendar.
-async fn attendees(
+pub(crate) async fn attendees(
     conn: &mut PgConnection,
     company_id: Uuid,
     event_id: Uuid,
@@ -178,15 +178,15 @@ pub(crate) async fn recipients(
         .collect())
 }
 
-/// Hook for the calendar sync (P3/P4, ADR 0126): when the organizer's calendar is synced with
-/// Microsoft 365 or Google, that provider sends the invitations from the organizer's own mailbox
-/// and collects the answers, and this module stays quiet. No sync exists yet.
+/// Hook for the calendar sync (ADR 0126): when the meeting is in the organizer's Microsoft 365
+/// calendar (ADR 0128), Exchange sends the invitations from the organizer's own mailbox and
+/// collects the answers, and this module stays quiet.
 async fn provider_sends_invitations(
-    _conn: &mut PgConnection,
-    _company_id: Uuid,
-    _organizer: Uuid,
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    event_id: Uuid,
 ) -> AppResult<bool> {
-    Ok(false)
+    crate::microsoft::sends_invitations(conn, company_id, event_id).await
 }
 
 async fn load(conn: &mut PgConnection, company_id: Uuid, event_id: Uuid) -> AppResult<EventRow> {
@@ -299,7 +299,7 @@ pub(crate) async fn send_as(
         },
         None => stored,
     };
-    if provider_sends_invitations(conn, user.company_id, row.organizer_id).await? {
+    if provider_sends_invitations(conn, user.company_id, event_id).await? {
         return Ok(0);
     }
     let all = attendees(conn, user.company_id, event_id, row.organizer_id).await?;

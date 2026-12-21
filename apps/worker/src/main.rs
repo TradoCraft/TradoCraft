@@ -16,6 +16,8 @@
 //!   PDF, ADR 0065).
 //! * Queues one digest e-mail per user for to-do items that are due or overdue (once per item).
 //! * Queues meeting reminders and one digest e-mail per user for activities that are due (ADR 0124).
+//! * Writes meetings to the organizers' Microsoft 365 calendars and reads the answers back
+//!   (ADR 0128), in a live environment only.
 //! * Runs queued data imports, requeues the ones whose worker died and removes old uploaded files
 //!   (ADR 0067), in a task of its own so a long import does not delay the steps below.
 //! * Sends queued outgoing e-mails (ticket replies and system mail such as portal login links)
@@ -215,6 +217,7 @@ async fn main() -> anyhow::Result<()> {
     // policy forces files. Fetching follows the same opt-in as IMAP_HOST.
     let live = environment.kind == tradocraft_core::environment::EnvKind::Live;
     let graph = GraphClient::new();
+    let calendar_graph = tradocraft_calendar::microsoft::CalendarClient::new();
     let blobs = tradocraft_core::BlobStore::from_env();
     let mut last_gc: Option<std::time::Instant> = None;
     let gc_every = Duration::from_secs(3600);
@@ -338,6 +341,26 @@ async fn main() -> anyhow::Result<()> {
             Ok(0) => {}
             Ok(n) => tracing::info!(n, "calendar reminders queued"),
             Err(e) => tracing::error!(error = ?e, "queuing calendar reminders failed"),
+        }
+        // Meetings in the organizers' Microsoft 365 calendars (ADR 0128). Like sending mail, only
+        // in a live environment: a test environment must not write to real calendars.
+        if live {
+            match tradocraft_calendar::microsoft::sync_microsoft(
+                &db,
+                &calendar_graph,
+                &mailboxes::env_secret,
+            )
+            .await
+            {
+                Ok(r) if r == Default::default() => {}
+                Ok(r) => tracing::info!(
+                    written = r.written,
+                    answers = r.answers,
+                    failed = r.failed,
+                    "Microsoft 365 calendars synced"
+                ),
+                Err(e) => tracing::error!(error = ?e, "syncing Microsoft 365 calendars failed"),
+            }
         }
         // Scheduled report mails (ADR 0065): builds the files and queues the mail; the outbox below
         // sends it, or writes it to a file outside a live environment.

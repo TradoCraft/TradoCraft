@@ -14,6 +14,8 @@ class CalendarSettings {
     required this.effectiveTimeZone,
     required this.emailNotifications,
     required this.inviteMails,
+    required this.microsoftAvailable,
+    required this.microsoftSync,
     this.reminderMinutes,
     this.timeZone,
   });
@@ -38,6 +40,15 @@ class CalendarSettings {
   /// calendar program adds and answers) instead of the plain notice. Off until switched on.
   @JsonKey(name: 'invite_mails')
   final bool inviteMails;
+
+  /// Whether the company has connected Microsoft 365, so that the sync can be switched on.
+  @JsonKey(name: 'microsoft_available')
+  final bool microsoftAvailable;
+
+  /// Meetings the caller organizes go to their Microsoft 365 calendar (that of their sign-in.
+  /// address), and Exchange sends the invitations (ADR 0128). Off until switched on.
+  @JsonKey(name: 'microsoft_sync')
+  final bool microsoftSync;
 
   /// Minutes before a meeting that a reminder mail is sent; absent when switched off.
   /// 15 until the caller saves their settings.

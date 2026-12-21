@@ -12,6 +12,7 @@ class CalendarSettingsInput {
     required this.activityReminders,
     required this.emailNotifications,
     this.inviteMails,
+    this.microsoftSync,
     this.reminderMinutes,
     this.timeZone,
   });
@@ -26,6 +27,11 @@ class CalendarSettingsInput {
   /// Absent: keep the current choice (off for someone who never chose).
   @JsonKey(includeIfNull: false,name: 'invite_mails')
   final bool? inviteMails;
+
+  /// Absent: keep the current choice. Can only be switched on while the company's Microsoft.
+  /// 365 connection is in force.
+  @JsonKey(includeIfNull: false,name: 'microsoft_sync')
+  final bool? microsoftSync;
 
   /// 0 to 10080 minutes; absent: no reminder mail.
   @JsonKey(includeIfNull: false,name: 'reminder_minutes')

@@ -5,13 +5,15 @@ import '../../app/api.dart';
 import '../../core/theme/tokens.dart';
 import '../../l10n/l10n.dart';
 import 'calendar_feed_section.dart';
+import 'calendar_microsoft_section.dart';
 import 'calendar_repository.dart';
 
 /// Reminder choices in minutes before a meeting; null is "no reminder".
 const reminderChoices = <int?>[null, 0, 5, 10, 15, 30, 60, 120, 1440];
 
 /// The personal calendar settings (time zone, reminder, mail, invitations as calendar files, the
-/// feed link), and for administrators the company's time zone.
+/// Microsoft 365 sync, the feed link), and for administrators the company's time zone and its
+/// Microsoft 365 connection.
 Future<void> showCalendarSettings(BuildContext context) {
   return showDialog<void>(
     context: context,
@@ -34,6 +36,7 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
   bool _mail = true;
   bool _activities = true;
   bool _invites = false;
+  bool _microsoft = false;
   bool _saving = false;
   String? _error;
 
@@ -53,11 +56,28 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
             _mail = s.emailNotifications;
             _activities = s.activityReminders;
             _invites = s.inviteMails;
+            _microsoft = s.microsoftSync;
           });
         })
         .catchError((Object e) {
           if (mounted) setState(() => _error = errorMessage(e));
         });
+  }
+
+  /// After the administrator changed the connection: whether the personal sync is on offer may
+  /// have changed. Only that is taken over; what was edited in the dialog stays.
+  Future<void> _reloadAvailability() async {
+    try {
+      final s = await ref.read(calendarRepositoryProvider).settings();
+      if (!mounted) return;
+      setState(() {
+        final was = _s?.microsoftAvailable ?? false;
+        _s = s;
+        if (!was && s.microsoftAvailable) _microsoft = s.microsoftSync;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _error = errorMessage(e));
+    }
   }
 
   @override
@@ -91,6 +111,8 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
           emailNotifications: _mail,
           activityReminders: _activities,
           inviteMails: _invites,
+          // Only offered while the company is connected; otherwise the choice is kept.
+          microsoftSync: s.microsoftAvailable ? _microsoft : null,
         ),
       );
       if (!mounted) return;
@@ -184,6 +206,15 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
                           ? (v) => setState(() => _invites = v)
                           : null,
                     ),
+                    if (s.microsoftAvailable)
+                      SwitchListTile(
+                        key: const ValueKey('settings-microsoft'),
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(l.calSettingsMicrosoft),
+                        subtitle: Text(l.calSettingsMicrosoftHint),
+                        value: _microsoft,
+                        onChanged: (v) => setState(() => _microsoft = v),
+                      ),
                     SwitchListTile(
                       key: const ValueKey('settings-activities'),
                       contentPadding: EdgeInsets.zero,
@@ -201,6 +232,10 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
                       ),
                     const Divider(height: Space.lg),
                     const CalendarFeedSection(),
+                    if (isAdmin) ...[
+                      const Divider(height: Space.lg),
+                      CalendarMicrosoftSection(onChanged: _reloadAvailability),
+                    ],
                     if (_error != null)
                       Padding(
                         padding: const EdgeInsets.only(top: Space.sm),

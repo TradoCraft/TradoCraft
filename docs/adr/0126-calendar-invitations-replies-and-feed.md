@@ -96,10 +96,10 @@ without this design changing.
    button; a new link that arrives after the section closed is shown when it opens again, and a
    tap outside does not close the dialog while it is being made. The chatter shows
    `meeting_answered`.
-8. **The sync seam.** `invites::send` asks `provider_sends_invitations(company, organizer)` before
-   it sends anything. When the organizer's calendar is synced with Microsoft 365 or Google, that
-   provider sends invitations from the organizer's own mailbox and collects the answers, and this
-   module will stay quiet for that organizer. Today it always answers no.
+8. **The sync seam.** `invites::send` asks `provider_sends_invitations(company, meeting)` before
+   it sends anything. When the meeting is in the organizer's Microsoft 365 calendar, Exchange sends
+   the invitations from the organizer's own mailbox and collects the answers, and this module stays
+   quiet for that meeting ([ADR 0128](0128-calendar-sync-with-microsoft-365.md)).
 
 **Consequences.** Outside invitees can accept or decline from their own calendar program, and their
 answer shows in the meeting without anyone typing it over. Answers only come back when the company
@@ -126,7 +126,7 @@ and web screens and texts in five languages; the hand-written API client; integr
 `apps/api/tests/calendar_invites.rs`; the anonymizer clears the calendar parts of queued mail.
 
 **Not yet.**
-- Sync with Microsoft 365 and Google calendars (the seam of point 8).
+- Sync with Google calendars (Microsoft 365: [ADR 0128](0128-calendar-sync-with-microsoft-365.md)).
 - Answers per occurrence, `COUNTER` (proposing another time) and `REFRESH` from invitees.
 - Invitations for meetings of other organizers forwarded by attendees (`DELEGATED-TO`).
 - A feed of a team or of a colleague's free/busy.

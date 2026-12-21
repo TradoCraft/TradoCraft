@@ -44,15 +44,21 @@ pub fn install_reply_handler() {
 }
 
 #[derive(FromRow)]
-struct EventHit {
-    id: Uuid,
+pub(crate) struct EventHit {
+    pub id: Uuid,
     sequence: i32,
     status: String,
-    title: String,
+    pub title: String,
     record_kind: Option<String>,
     record_id: Option<Uuid>,
     visibility: String,
 }
+
+/// The meeting, locked: an edit by the organizer (which may start the answers over) and an
+/// answer happen one after the other.
+pub(crate) const EVENT_HIT_SELECT: &str =
+    "SELECT id, sequence, status, title, record_kind, record_id, visibility
+     FROM calendar.events";
 
 #[derive(FromRow)]
 struct AttendeeHit {
@@ -79,13 +85,9 @@ pub async fn apply(
         tracing::info!("calendar answer could not be read");
         return ignored("not a readable answer");
     };
-    let event: Option<EventHit> = sqlx::query_as(
-        // Locked: an edit by the organizer (which may start the answers over) and this answer
-        // happen one after the other.
-        "SELECT id, sequence, status, title, record_kind, record_id, visibility
-         FROM calendar.events WHERE company_id = $1 AND uid = $2
-         FOR UPDATE",
-    )
+    let event: Option<EventHit> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "{EVENT_HIT_SELECT} WHERE company_id = $1 AND uid = $2 FOR UPDATE"
+    )))
     .bind(company_id)
     .bind(&reply.uid)
     .fetch_optional(&mut *conn)
@@ -169,15 +171,45 @@ pub async fn apply(
         tracing::info!(event = %event.id, "answer older than the one on record ignored");
         return ignored("a more recent answer is already recorded");
     }
+    record(
+        conn,
+        company_id,
+        &event,
+        attendee.id,
+        &attendee.name,
+        response,
+        stamp,
+        reply.stamp,
+        "email",
+    )
+    .await?;
+    Ok(CalendarReplyOutcome::Recorded)
+}
+
+/// Writes an attendee's answer, with its audit entry and the message on the linked record.
+/// `stamp` is when it was given (now when unknown); `mail_stamp` the DTSTAMP of an answer by
+/// mail as written (kept, so the same mail does not count twice); `by` says how it came in.
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn record(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    event: &EventHit,
+    attendee_id: Uuid,
+    attendee_name: &str,
+    response: AttendeeResponse,
+    stamp: Option<DateTime<Utc>>,
+    mail_stamp: Option<DateTime<Utc>>,
+    by: &str,
+) -> anyhow::Result<()> {
     sqlx::query(
         "UPDATE calendar.attendees SET response = $2, responded_at = coalesce($3, now()),
                 reply_stamp = coalesce($4, reply_stamp)
          WHERE id = $1",
     )
-    .bind(attendee.id)
+    .bind(attendee_id)
     .bind(response.as_str())
     .bind(stamp)
-    .bind(reply.stamp)
+    .bind(mail_stamp)
     .execute(&mut *conn)
     .await?;
     audit::record_system(
@@ -187,7 +219,7 @@ pub async fn apply(
         event.id,
         "responded",
         serde_json::json!({
-            "response": response.as_str(), "attendee": attendee.id, "by": "email",
+            "response": response.as_str(), "attendee": attendee_id, "by": by,
         }),
     )
     .await?;
@@ -208,11 +240,11 @@ pub async fn apply(
             ck,
             id,
             "meeting_answered",
-            serde_json::json!(attendee.name),
+            serde_json::json!(attendee_name),
             serde_json::json!(response.as_str()),
             &event.title,
         )
         .await?;
     }
-    Ok(CalendarReplyOutcome::Recorded)
+    Ok(())
 }

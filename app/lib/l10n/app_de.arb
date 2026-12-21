@@ -4764,5 +4764,19 @@
   "chatterMeetingAnswered": "{who} hat auf die Einladung zu „{title}“ mit „{answer}“ geantwortet",
   "calErrInterval": "Geben Sie ein Intervall ab 1 ein",
   "calErrOccurrenceOnly": "Nur für diesen Termin können Sie Zeit, Titel, Ort, Link und Beschreibung ändern. Um ganztägig, die Gäste, die Sichtbarkeit, die Zeitzone oder die Wiederholung zu ändern, wählen Sie die folgenden oder alle Termine.",
-  "calRepeatOnZone": "Am (Tage in {zone})"
+  "calRepeatOnZone": "Am (Tage in {zone})",
+  "calSettingsMicrosoft": "Meine Termine in meinen Microsoft 365-Kalender übernehmen",
+  "calSettingsMicrosoftHint": "Termine, die Sie ab jetzt organisieren, kommen in den Outlook-Kalender Ihrer Anmeldeadresse; Outlook verschickt die Einladungen und sammelt die Antworten. Ein Termin, der sich so wiederholt, wie Outlook es nicht kann (zum Beispiel am 31.), behält seine Einladungen per E-Mail.",
+  "calMicrosoftTitle": "Microsoft 365-Kalender",
+  "calMicrosoftHint": "Die Entra-Anwendung des Unternehmens (Anwendungsberechtigung Calendars.ReadWrite). Der Worker liest ihr Geheimnis aus MAILBOX_SECRET_<Name>, freigegeben durch MAILBOX_BIND_<Name>, wie bei einem Helpdesk-Postfach.",
+  "calMicrosoftTenant": "Mandant (Verzeichnis-ID oder Domäne)",
+  "calMicrosoftClient": "Anwendungs-ID (Client)",
+  "calMicrosoftSecretRef": "Name des Geheimnisses",
+  "calMicrosoftActive": "Synchronisierung eingeschaltet",
+  "calMicrosoftSave": "Verbindung speichern",
+  "calMicrosoftRemove": "Verbindung entfernen",
+  "calMicrosoftSaved": "Verbindung gespeichert.",
+  "calMicrosoftError": "Letzter Versuch fehlgeschlagen: {error}",
+  "calMicrosoftOk": "Zuletzt synchronisiert: {at}",
+  "calMicrosoftWaiting": "Noch nicht synchronisiert."
 }

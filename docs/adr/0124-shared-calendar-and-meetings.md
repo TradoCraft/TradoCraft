@@ -150,7 +150,7 @@ outside addresses (and to colleagues who ask for them), and the feed of a user's
 [ADR 0126](0126-calendar-invitations-replies-and-feed.md).
 
 **Not yet.**
-- Sync with Microsoft 365 and Google calendars.
+- Sync with Google calendars (Microsoft 365: [ADR 0128](0128-calendar-sync-with-microsoft-365.md)).
 - Showing times in the person's configured zone in the screens (they use the device's zone), a zone
   picker instead of a free text field, and dragging a meeting to a new time.
 - Answers per occurrence of a series, rooms and resources, working hours in the free/busy answer,

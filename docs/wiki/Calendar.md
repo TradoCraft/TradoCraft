@@ -167,6 +167,37 @@ few hours). Other people's private meetings never appear.
 Anyone who has the link can read your meetings. **New link** makes a fresh one and stops the old;
 **Revoke link** stops it. A link stops working when your account is switched off.
 
+## Microsoft 365 calendars
+
+A company on Exchange Online can put meetings in the organizer's own Outlook calendar. Outlook then
+sends the invitations from the organizer's mailbox and collects the answers, and TradoCraft shows the
+answers.
+
+1. **The application.** In Entra, give an application the application permission
+   **Calendars.ReadWrite** (with an Exchange application access policy to limit it to some
+   mailboxes, if wanted). The application of the helpdesk mailboxes can be used.
+2. **The secret.** Give the worker `MAILBOX_SECRET_<name>` (the client secret) and
+   `MAILBOX_BIND_<name>=<company id>`, as for a helpdesk mailbox.
+3. **The connection.** An administrator opens **Calendar → Settings → Microsoft 365 calendars**
+   and fills in the tenant, the application (client) id and the secret name. The status line shows
+   the last sync, or what went wrong.
+4. **Each person.** In their calendar settings, a person switches on **Put my meetings in my
+   Microsoft 365 calendar**. The calendar is the one of their sign-in address.
+
+Meetings the person organizes from then on are written to their calendar by the worker, within a
+pass or two, with the changed and cancelled occurrences of a series. A meeting made before the switch
+keeps its invitations by e-mail. Exchange cannot repeat every rule the same way (for example the 31st
+of every month): such a meeting stays with invitations by e-mail, and a synced meeting cannot be
+changed to such a rule, nor can one of its occurrences be moved onto or past the day of the one
+before or after it. Changes made in Outlook are not read back; the next change in TradoCraft writes
+over them (and makes a meeting deleted in Outlook again). A test environment never writes to
+Microsoft 365.
+
+A meeting Outlook has invited for stays with Outlook. When the connection is switched off, changes
+to such meetings wait and are written once it is on again; meetings not yet written go back to
+invitations by e-mail. The secret can be replaced at any time, but the tenant cannot be changed, nor
+the connection removed, while such a meeting is still to come: switch the connection off instead.
+
 ## Time zones
 
 Every company has a time zone (**Europe/Brussels** until an administrator changes it); every person may
@@ -179,9 +210,11 @@ weekday it starts on in that zone.
 
 The calendar is served under `/api/v1/calendar/...` and described in `api/openapi.json`: events
 (list, create, read, change with `scope=this|following|all` and `occurrence`, cancel, respond),
-`agenda`, `free-busy`, `settings`, `company-time-zone`, `directory` and `feed-token`. A repeat rule is
+`agenda`, `free-busy`, `settings`, `company-time-zone`, `directory`, `feed-token` and
+`microsoft-connection`. A repeat rule is
 the RRULE value of RFC 5545 without DTSTART, for example `FREQ=WEEKLY;BYDAY=MO,WE;COUNT=10`. Each
 meeting has an iCalendar `uid` and a `sequence`; invitations are iTIP/iMIP mails (RFC 5546, 6047). The
 feed is `GET /api/v1/calendar/feed/{token}.ics` without a sign-in, rate-limited per address. The
 design is in [ADR 0124](../adr/0124-shared-calendar-and-meetings.md) and
-[ADR 0126](../adr/0126-calendar-invitations-replies-and-feed.md).
+[ADR 0126](../adr/0126-calendar-invitations-replies-and-feed.md) and
+[ADR 0128](../adr/0128-calendar-sync-with-microsoft-365.md).

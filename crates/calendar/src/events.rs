@@ -1109,6 +1109,9 @@ pub(crate) async fn create_event(
         &invited,
     )
     .await?;
+    // In the organizer's Microsoft 365 calendar when they sync it (ADR 0128); Exchange then sends
+    // the invitations and the call below sends none.
+    crate::microsoft::claim(&mut tx, user.company_id, id).await?;
     invites::send(&mut tx, &user, id, Send::Request { new: true }, None).await?;
     let ev = to_events(&mut tx, &user, vec![row]).await?.remove(0);
     tx.commit().await?;
@@ -1308,6 +1311,9 @@ pub(crate) async fn patch_event(
                 }
                 None => (None, None),
             };
+            if let Some(start) = s {
+                crate::microsoft::check_move(&mut tx, user.company_id, id, o, start).await?;
+            }
             sqlx::query(
                 "INSERT INTO calendar.exceptions
                     (id, event_id, recurrence_id, cancelled, starts_at, ends_at, title, description,
@@ -1580,6 +1586,7 @@ pub(crate) async fn patch_event(
                 .await?;
             }
             let ev = to_events(&mut tx, &user, vec![row]).await?.remove(0);
+            crate::microsoft::check_change(&mut tx, user.company_id, id).await?;
             tx.commit().await?;
             Ok(Json(ev))
         }
@@ -1656,9 +1663,9 @@ pub(crate) async fn patch_event(
                 "INSERT INTO calendar.events
                     (id, company_id, uid, title, description, location, online_url, starts_at,
                      ends_at, all_day, time_zone, rrule, organizer_id, visibility, record_kind,
-                     record_id, created_by)
+                     record_id, created_by, synced_to)
                  SELECT $2, company_id, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, organizer_id,
-                        coalesce($13, visibility), $14, $15, $16
+                        coalesce($13, visibility), $14, $15, $16, synced_to
                  FROM calendar.events WHERE id = $1",
             )
             .bind(id)
@@ -1777,6 +1784,9 @@ pub(crate) async fn patch_event(
             )
             .await?;
             let ev = to_events(&mut tx, &user, vec![row]).await?.remove(0);
+            // Both parts stay in the organizer's Microsoft 365 calendar when the old one was.
+            crate::microsoft::check_change(&mut tx, user.company_id, id).await?;
+            crate::microsoft::check_change(&mut tx, user.company_id, new_id_).await?;
             tx.commit().await?;
             Ok(Json(ev))
         }
