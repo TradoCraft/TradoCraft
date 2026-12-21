@@ -928,6 +928,8 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
     let google_touched = RwSignal::new(false);
     // Whether the switch is on offer is being asked again: saving waits for the answer.
     let checking = RwSignal::new(false);
+    // Counts those questions: only the answer to the last one is taken over.
+    let check_round = RwSignal::new(0u32);
     let is_admin = move || {
         ctx.session.with(|s| {
             s.as_ref()
@@ -1016,10 +1018,16 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
         // Whether the personal sync is on offer may have changed; only that is
         // taken over, what was edited in the dialog stays. Saving waits for it.
         checking.set(true);
+        let round = check_round.get_untracked().wrapping_add(1);
+        check_round.set(round);
         spawn_api(
             ctx,
             move |client| async move { client.calendar_settings().await },
             move |res| {
+                if check_round.try_get_untracked() != Some(round) {
+                    // A later question was asked: its answer counts.
+                    return;
+                }
                 match res {
                     Ok(s) => {
                         if !microsoft_touched.get_untracked() {

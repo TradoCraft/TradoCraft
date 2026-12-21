@@ -42,6 +42,8 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
   bool _microsoftTouched = false;
   // Whether the switch is on offer is being asked again: saving waits for the answer.
   bool _checking = false;
+  // Counts those questions: only the answer to the last one is taken over.
+  int _checkRound = 0;
   // Whether the company's connection is in force, so the switch is on offer.
   bool _available = false;
   // The same for Google (ADR 0129). A person syncs with one of the two.
@@ -81,10 +83,11 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
   /// After the administrator changed the connection: whether the personal sync is on offer may
   /// have changed. Only that is taken over; what was edited in the dialog stays.
   Future<void> _reloadAvailability() async {
+    final round = ++_checkRound;
     setState(() => _checking = true);
     try {
       final s = await ref.read(calendarRepositoryProvider).settings();
-      if (!mounted) return;
+      if (!mounted || round != _checkRound) return;
       setState(() {
         _s = s;
         _available = s.microsoftAvailable;
@@ -93,7 +96,7 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
         if (!_googleTouched) _google = s.googleSync;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || round != _checkRound) return;
       setState(() {
         // Not known: the save leaves the choice as stored.
         _available = false;
@@ -101,7 +104,7 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
         _error = errorMessage(e);
       });
     } finally {
-      if (mounted) setState(() => _checking = false);
+      if (mounted && round == _checkRound) setState(() => _checking = false);
     }
   }
 

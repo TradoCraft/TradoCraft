@@ -601,39 +601,53 @@ impl Pass<'_> {
                     None => return Ok(false),
                 },
             };
-            let written = match (&instance, x.cancelled) {
-                // Not in the mailbox: already gone, or never an occurrence there.
-                (None, _) => Ok(()),
-                (Some(i), true) => self.client.cancel(self.app, mailbox, i).await,
-                (Some(i), false) => {
-                    let (s, e) = x.starts_at.zip(x.ends_at).unwrap_or((
-                        x.recurrence_id,
-                        crate::recur::end_of_occurrence(&timing, x.recurrence_id),
-                    ));
-                    let change = mapping::occurrence(
-                        &OccurrenceChange {
-                            starts_at: s,
-                            ends_at: e,
-                            title: x.title.as_deref().unwrap_or(&row.title),
-                            description: x.description.as_deref().unwrap_or(&row.description),
-                            location: x.location.as_deref().unwrap_or(&row.location),
-                            online_url: x.online_url.as_deref().unwrap_or(&row.online_url),
-                        },
-                        timing.tz,
-                        row.all_day,
-                    );
-                    self.client.update(self.app, mailbox, i, &change).await
+            let change = (!x.cancelled).then(|| {
+                mapping::occurrence(
+                    &OccurrenceChange {
+                        starts_at: s,
+                        ends_at: e,
+                        title: x.title.as_deref().unwrap_or(&row.title),
+                        description: x.description.as_deref().unwrap_or(&row.description),
+                        location: x.location.as_deref().unwrap_or(&row.location),
+                        online_url: x.online_url.as_deref().unwrap_or(&row.online_url),
+                    },
+                    timing.tz,
+                    row.all_day,
+                )
+            });
+            let send = |i: String| {
+                let change = &change;
+                async move {
+                    match change {
+                        None => self.client.cancel(self.app, mailbox, &i).await,
+                        Some(c) => self.client.update(self.app, mailbox, &i, c).await,
+                    }
                 }
+            };
+            // Not in the mailbox: already gone, or never an occurrence there.
+            let written = match instance.clone() {
+                None => Ok(()),
+                Some(i) => send(i).await,
             };
             match written {
                 Ok(()) => {}
                 // The occurrence remembered is gone: either the series went with it, or only
-                // the occurrence was deleted in Outlook.
-                Err(e) if status_of(&e) == Some(404) && known.is_some() => match find().await? {
-                    None => return Ok(false),
-                    Some(_) => instance = None,
-                },
-                Err(e) => return Err(e),
+                // the occurrence was deleted in Outlook, or Outlook holds it under another id,
+                // which is then written instead.
+                Err(err) if status_of(&err) == Some(404) && known.is_some() => {
+                    match find().await? {
+                        None => return Ok(false),
+                        Some(Some(other)) if Some(&other) != known.as_ref() => {
+                            match send(other.clone()).await {
+                                Ok(()) => instance = Some(other),
+                                Err(err) if status_of(&err) == Some(404) => instance = None,
+                                Err(err) => return Err(err),
+                            }
+                        }
+                        Some(_) => instance = None,
+                    }
+                }
+                Err(err) => return Err(err),
             }
             p.applied.insert(key, Applied { fp, id: instance });
         }
