@@ -5,3 +5,10 @@ useDefault = true
 [[allowlists]]
 description = "RSA and EC keys generated for the tests' mock identity provider (apps/api/tests/common/idp.rs). They sign tokens for the test run only and protect nothing."
 paths = ['''^apps/api/tests/common/keys/test_(rsa_[0-9]+|ec_p256)\.pem$''']
+
+[[allowlists]]
+description = "RSA key generated for the Google calendar sync tests (apps/api/tests/calendar_google.rs, on the calendar sync branch). It signs service-account tokens for the test run's stand-in Google endpoints only and protects nothing."
+condition = "AND"
+paths = ['''^apps/api/tests/calendar_google\.rs$''']
+regexTarget = "match"
+regexes = ['''-----BEGIN PRIVATE KEY-----''']
