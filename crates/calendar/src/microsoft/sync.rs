@@ -245,6 +245,7 @@ struct MapRow {
     attempts: i32,
     submitted: bool,
     creates: i32,
+    tenant_id: Option<String>,
 }
 
 /// What was written for one occurrence of a series.
@@ -296,12 +297,13 @@ impl Pass<'_> {
         sqlx::query(
             "UPDATE calendar.microsoft_events
              SET submitted_at = coalesce(submitted_at, now()), creates = $3, graph_id = NULL,
-                 updated_at = now()
+                 tenant_id = coalesce(tenant_id, $4), updated_at = now()
              WHERE event_id = $1 AND company_id = $2",
         )
         .bind(id)
         .bind(self.company_id)
         .bind(creates)
+        .bind(self.app.tenant_id.to_lowercase())
         .execute(self.db)
         .await?;
         Ok(())
@@ -377,7 +379,7 @@ impl Pass<'_> {
         .await?;
         let map: MapRow = sqlx::query_as(
             "SELECT mailbox, graph_id, master_hash, shape_hash, applied, cancelled, attempts,
-                    submitted_at IS NOT NULL AS submitted, creates
+                    submitted_at IS NOT NULL AS submitted, creates, tenant_id
              FROM calendar.microsoft_events WHERE event_id = $1 AND company_id = $2",
         )
         .bind(id)
@@ -405,9 +407,17 @@ impl Pass<'_> {
             submitted: map.submitted,
             creates: map.creates,
         };
-        let outcome = self
-            .push(&row, &map.mailbox, &attendees, &exceptions, &mut p)
-            .await;
+        // Handed to another tenant (the connection's tenant changed since): this one cannot reach
+        // it, and writing it here would invite the attendees a second time.
+        let outcome = match map.tenant_id.as_deref() {
+            Some(t) if !t.eq_ignore_ascii_case(&self.app.tenant_id) => Err(anyhow::anyhow!(
+                "this meeting is in the Microsoft 365 calendars of tenant {t}, which the connection no longer reaches"
+            )),
+            _ => {
+                self.push(&row, &map.mailbox, &attendees, &exceptions, &mut p)
+                    .await
+            }
+        };
         self.save(id, row.updated_at, &p, map.attempts, outcome.as_ref().err())
             .await?;
         outcome
@@ -455,6 +465,7 @@ impl Pass<'_> {
             if let Some(gid) = &p.graph_id
                 && !p.cancelled
             {
+                // Gone already counts as cancelled.
                 self.client.cancel(self.app, mailbox, gid).await?;
             }
             p.cancelled = true;
@@ -496,21 +507,7 @@ impl Pass<'_> {
                     // Deleted in Outlook: TradoCraft's meeting stands, so it is made again, under
                     // a new transaction id, and Exchange invites the attendees again.
                     Err(e) if status_of(&e) == Some(404) => {
-                        tracing::info!(event = %row.id, "meeting deleted in Outlook; created again");
-                        p.graph_id = None;
-                        p.creates += 1;
-                        self.submit(row.id, p.creates).await?;
-                        let gid = self
-                            .client
-                            .create(
-                                self.app,
-                                mailbox,
-                                &event,
-                                &transaction_id(row.id, p.creates),
-                            )
-                            .await?;
-                        p.graph_id = Some(gid);
-                        p.applied.clear();
+                        self.recreate(row.id, mailbox, &event, p).await?;
                     }
                     Err(e) => return Err(e),
                 }
@@ -523,6 +520,48 @@ impl Pass<'_> {
         if row.rrule.is_none() {
             return Ok(());
         }
+        // A series deleted in Outlook is found missing here too when only an occurrence changed
+        // (the series itself is not written then): it is made again, and its occurrences with it.
+        if !self.occurrences(row, mailbox, exceptions, p).await? {
+            self.recreate(row.id, mailbox, &event, p).await?;
+            if !self.occurrences(row, mailbox, exceptions, p).await? {
+                anyhow::bail!("the series made again is not found in Microsoft 365");
+            }
+        }
+        Ok(())
+    }
+
+    /// The meeting was deleted in Outlook: TradoCraft's meeting stands, so it is made again, under
+    /// a new transaction id, and Exchange invites the attendees again.
+    async fn recreate(
+        &self,
+        id: Uuid,
+        mailbox: &str,
+        event: &serde_json::Value,
+        p: &mut Progress,
+    ) -> anyhow::Result<()> {
+        tracing::info!(event = %id, "meeting deleted in Outlook; created again");
+        p.graph_id = None;
+        p.creates += 1;
+        self.submit(id, p.creates).await?;
+        let gid = self
+            .client
+            .create(self.app, mailbox, event, &transaction_id(id, p.creates))
+            .await?;
+        p.graph_id = Some(gid);
+        p.applied.clear();
+        Ok(())
+    }
+
+    /// Writes the changed and cancelled occurrences of a series. False when the series itself is
+    /// not in the mailbox (deleted in Outlook).
+    async fn occurrences(
+        &self,
+        row: &EventRow,
+        mailbox: &str,
+        exceptions: &[ExceptionRow],
+        p: &mut Progress,
+    ) -> anyhow::Result<bool> {
         let gid = p.graph_id.clone().unwrap_or_default();
         let timing = row.timing();
         for x in exceptions {
@@ -532,50 +571,85 @@ impl Pass<'_> {
             if before.as_ref().is_some_and(|a| a.fp == fp) {
                 continue;
             }
-            let instance = match before.and_then(|a| a.id) {
-                Some(i) => Some(i),
-                None => {
-                    let (s, e) = x.starts_at.zip(x.ends_at).unwrap_or((
-                        x.recurrence_id,
-                        crate::recur::end_of_occurrence(&timing, x.recurrence_id),
-                    ));
-                    let from = s.min(x.recurrence_id) - Duration::days(1);
-                    let to = e.max(x.recurrence_id) + Duration::days(2);
-                    self.client
-                        .instances(self.app, mailbox, &gid, from, to)
-                        .await?
-                        .into_iter()
-                        .find(|i| i.original_start == x.recurrence_id)
-                        .map(|i| i.id)
+            let (s, e) = x.starts_at.zip(x.ends_at).unwrap_or((
+                x.recurrence_id,
+                crate::recur::end_of_occurrence(&timing, x.recurrence_id),
+            ));
+            let from = s.min(x.recurrence_id) - Duration::days(1);
+            let to = e.max(x.recurrence_id) + Duration::days(2);
+            // The occurrence in the mailbox, if any; None for the outer level when the series is
+            // not there at all.
+            let find = || async {
+                match self
+                    .client
+                    .instances(self.app, mailbox, &gid, from, to)
+                    .await
+                {
+                    Ok(list) => Ok(Some(
+                        list.into_iter()
+                            .find(|i| i.original_start == x.recurrence_id)
+                            .map(|i| i.id),
+                    )),
+                    Err(e) if status_of(&e) == Some(404) => Ok(None),
+                    Err(e) => Err(e),
                 }
             };
-            match (&instance, x.cancelled) {
-                // Not in the mailbox: already gone, or never an occurrence there.
-                (None, _) => {}
-                (Some(i), true) => self.client.cancel(self.app, mailbox, i).await?,
-                (Some(i), false) => {
-                    let (s, e) = x.starts_at.zip(x.ends_at).unwrap_or((
-                        x.recurrence_id,
-                        crate::recur::end_of_occurrence(&timing, x.recurrence_id),
-                    ));
-                    let change = mapping::occurrence(
-                        &OccurrenceChange {
-                            starts_at: s,
-                            ends_at: e,
-                            title: x.title.as_deref().unwrap_or(&row.title),
-                            description: x.description.as_deref().unwrap_or(&row.description),
-                            location: x.location.as_deref().unwrap_or(&row.location),
-                            online_url: x.online_url.as_deref().unwrap_or(&row.online_url),
+            let known = before.and_then(|a| a.id);
+            let mut instance = match known.clone() {
+                Some(i) => Some(i),
+                None => match find().await? {
+                    Some(i) => i,
+                    None => return Ok(false),
+                },
+            };
+            let change = (!x.cancelled).then(|| {
+                mapping::occurrence(
+                    &OccurrenceChange {
+                        starts_at: s,
+                        ends_at: e,
+                        title: x.title.as_deref().unwrap_or(&row.title),
+                        description: x.description.as_deref().unwrap_or(&row.description),
+                        location: x.location.as_deref().unwrap_or(&row.location),
+                        online_url: x.online_url.as_deref().unwrap_or(&row.online_url),
+                    },
+                    timing.tz,
+                    row.all_day,
+                )
+            });
+            // Writes the occurrence; false when it is not there.
+            let send = |i: String| {
+                let change = &change;
+                async move {
+                    match change {
+                        None => self.client.cancel(self.app, mailbox, &i).await,
+                        Some(c) => match self.client.update(self.app, mailbox, &i, c).await {
+                            Ok(()) => Ok(true),
+                            Err(err) if status_of(&err) == Some(404) => Ok(false),
+                            Err(err) => Err(err),
                         },
-                        timing.tz,
-                        row.all_day,
-                    );
-                    self.client.update(self.app, mailbox, i, &change).await?;
+                    }
+                }
+            };
+            // Not in the mailbox: already gone, or never an occurrence there.
+            let found = match instance.clone() {
+                None => true,
+                Some(i) => send(i).await?,
+            };
+            // The occurrence remembered is gone: either the series went with it, or only the
+            // occurrence was deleted in Outlook, or Outlook holds it under another id, which is
+            // then written instead.
+            if !found && known.is_some() {
+                match find().await? {
+                    None => return Ok(false),
+                    Some(Some(other)) if Some(&other) != known.as_ref() => {
+                        instance = send(other.clone()).await?.then_some(other);
+                    }
+                    Some(_) => instance = None,
                 }
             }
             p.applied.insert(key, Applied { fp, id: instance });
         }
-        Ok(())
+        Ok(true)
     }
 
     /// Saves what was written; on success the meeting is done up to `version`, else it is tried

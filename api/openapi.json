@@ -38891,7 +38891,7 @@
         "tags": [
           "finance"
         ],
-        "summary": "Approves a matched invoice, or any draft or matched one with an override reason.",
+        "summary": "Approves a matched invoice, or any draft or matched one with an override reason. An override\ndoes not allow billing more of an order line than has been received (409).",
         "operationId": "approve_invoice",
         "parameters": [
           {

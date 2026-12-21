@@ -257,12 +257,12 @@ async fn a_perfect_match_is_prefilled_matched_approved_and_audited(db: PgPool) {
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
-async fn invoicing_what_is_not_received_blocks_approval_until_overridden(db: PgPool) {
+async fn invoicing_what_is_not_received_blocks_approval_until_received(db: PgPool) {
     let e = env(db).await;
     let s = e.supplier("S1").await;
     let po = e.po(&s).await;
     e.receive(&po, "4", "0").await;
-    let inv = e.invoice(&po, "INV-1", &[(0, "10", "12.50")]).await;
+    let inv = e.invoice(&po, "INV-1", &[(0, "10", "13.50")]).await;
     assert_eq!(line_status(&inv, 0), "not_received");
     let l = &inv["match_report"]["lines"][0];
     assert_eq!(dec(&l["ordered_quantity"]), q("10"));
@@ -281,20 +281,31 @@ async fn invoicing_what_is_not_received_blocks_approval_until_overridden(db: PgP
         .await;
     assert_eq!(status, StatusCode::CONFLICT, "{b}");
 
+    // An override cannot bill what has not been received yet.
+    let (status, b) = e
+        .act(
+            FIN,
+            id,
+            "approve",
+            json!({ "override_reason": "Rest arrives Monday" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{b}");
+    assert!(b.to_string().contains("received"), "{b}");
+
+    // Once the rest is in, the override covers the price that is still off.
+    e.receive(&po, "6", "0").await;
     let (status, a) = e
         .act(
             FIN,
             id,
             "approve",
-            json!({ "override_reason": "Rest arrives Monday, supplier is reliable" }),
+            json!({ "override_reason": "Price agreed by phone" }),
         )
         .await;
     assert_eq!(status, StatusCode::OK, "{a}");
     assert_eq!(a["status"], "approved");
-    assert_eq!(
-        a["override_reason"],
-        "Rest arrives Monday, supplier is reliable"
-    );
+    assert_eq!(a["override_reason"], "Price agreed by phone");
     let data: Value = sqlx::query_scalar(
         "SELECT data FROM audit.events WHERE entity_id = $1::uuid AND action = 'approved'",
     )
@@ -303,10 +314,7 @@ async fn invoicing_what_is_not_received_blocks_approval_until_overridden(db: PgP
     .await
     .unwrap();
     assert_eq!(data["override"], true);
-    assert_eq!(
-        data["override_reason"],
-        "Rest arrives Monday, supplier is reliable"
-    );
+    assert_eq!(data["override_reason"], "Price agreed by phone");
 
     // Only an approver may override.
     let inv2 = e.invoice(&po, "INV-2", &[(0, "1", "12.50")]).await;
@@ -1139,9 +1147,18 @@ async fn separate_invoices_for_one_order_line_share_its_stock(db: PgPool) {
         invoice_price_rows(&e.db).await,
         [(q("2"), q("3")), (q("2"), q("3"))]
     );
-    // A third invoice finds every received unit billed: it books nothing.
+    // A third invoice would bill units that were never received: even an override is refused,
+    // and nothing is booked.
     let inv = e.invoice(&po, "INV-C", &[(0, "5", "13.50")]).await;
-    e.approve_with_override(&inv).await;
+    let (status, b) = e
+        .act(
+            FIN,
+            &inv["id"],
+            "approve",
+            json!({ "override_reason": "billed twice" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{b}");
     assert_eq!(invoice_price_rows(&e.db).await.len(), 2);
     assert_eq!(
         cost_of(&e.db, FRAME).await,
@@ -1250,4 +1267,42 @@ async fn a_dispute_after_a_reversal_of_an_earlier_issue_takes_the_restored_price
         cost_of(&e.db, FRAME).await,
         (q("4"), q("50"), Some(q("12.5")))
     );
+}
+
+/// Ten frames received at 12.50; invoice A bills 5 at 13.50, invoice B 10 at 14.50. Together they
+/// bill more than was received, so the second approval is refused whichever comes first, and the
+/// approved one revalues every unit it bills: the value never depends on what came before it.
+async fn approve_two_competing_invoices(db: PgPool, b_first: bool) -> Decimal {
+    let e = env(db).await;
+    let s = e.supplier("S1").await;
+    let po = e.po(&s).await;
+    e.receive(&po, "10", "0").await;
+    let a = e.invoice(&po, "INV-A", &[(0, "5", "13.50")]).await;
+    let b = e.invoice(&po, "INV-B", &[(0, "10", "14.50")]).await;
+    let (first, second) = if b_first { (&b, &a) } else { (&a, &b) };
+    e.approve_with_override(first).await;
+    let (status, r) = e
+        .act(
+            FIN,
+            &second["id"],
+            "approve",
+            json!({ "override_reason": "agreed price" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{r}");
+    cost_of(&e.db, FRAME).await.1
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_second_invoice_beyond_the_receipts_is_refused_after_the_smaller_one(db: PgPool) {
+    let value = approve_two_competing_invoices(db, false).await;
+    // A revalues its 5: 125 + 5 × 1.
+    assert_eq!(value, q("130"));
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_second_invoice_beyond_the_receipts_is_refused_after_the_larger_one(db: PgPool) {
+    let value = approve_two_competing_invoices(db, true).await;
+    // B revalues all 10: 125 + 10 × 2.
+    assert_eq!(value, q("145"));
 }
