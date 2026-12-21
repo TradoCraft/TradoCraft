@@ -14646,4 +14646,62 @@ class AppLocalizationsNl extends AppLocalizations {
   String accOutOfBalance(String amount) {
     return 'Niet in evenwicht, verschil $amount';
   }
+
+  @override
+  String get accPosting => 'Boeken';
+
+  @override
+  String get accAutomaticPosting => 'Automatisch boeken';
+
+  @override
+  String get accAutomaticPostingHint =>
+      'Verkoopfacturen, creditnota\'s en goederenontvangsten worden bij het vastleggen in het grootboek geboekt. Kan pas aan als elke boekingsrol een rekening heeft.';
+
+  @override
+  String get accAccountMappings => 'Rekeningtoewijzingen';
+
+  @override
+  String get accTaxMappings => 'Btw-toewijzingen';
+
+  @override
+  String get accAddOverride => 'Uitzondering toevoegen';
+
+  @override
+  String get accCompanyWide => 'Hele bedrijf';
+
+  @override
+  String get accNoAccount => 'Geen rekening';
+
+  @override
+  String get accRole => 'Boekingsrol';
+
+  @override
+  String get accDirection => 'Richting';
+
+  @override
+  String get accDirectionSales => 'Verkoop';
+
+  @override
+  String get accDirectionPurchase => 'Inkoop';
+
+  @override
+  String get accVatRate => 'Btw-tarief';
+
+  @override
+  String get accTaxCode => 'Belastingcode';
+
+  @override
+  String get accBaseTags => 'Roosters van de grondslag';
+
+  @override
+  String get accTaxTags => 'Roosters van de btw';
+
+  @override
+  String get accTagsHint => 'Gescheiden door komma\'s';
+
+  @override
+  String get accNewTaxMapping => 'Nieuwe btw-toewijzing';
+
+  @override
+  String get accRemoveMappingConfirm => 'Deze toewijzing verwijderen?';
 }

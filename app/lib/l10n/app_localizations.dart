@@ -25631,6 +25631,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Out of balance by {amount}'**
   String accOutOfBalance(String amount);
+
+  /// No description provided for @accPosting.
+  ///
+  /// In en, this message translates to:
+  /// **'Posting'**
+  String get accPosting;
+
+  /// No description provided for @accAutomaticPosting.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic posting'**
+  String get accAutomaticPosting;
+
+  /// No description provided for @accAutomaticPostingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer invoices, credit notes and goods receipts post to the ledger as they are booked. It can only be switched on when every posting role has an account.'**
+  String get accAutomaticPostingHint;
+
+  /// No description provided for @accAccountMappings.
+  ///
+  /// In en, this message translates to:
+  /// **'Account mappings'**
+  String get accAccountMappings;
+
+  /// No description provided for @accTaxMappings.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax mappings'**
+  String get accTaxMappings;
+
+  /// No description provided for @accAddOverride.
+  ///
+  /// In en, this message translates to:
+  /// **'Add override'**
+  String get accAddOverride;
+
+  /// No description provided for @accCompanyWide.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole company'**
+  String get accCompanyWide;
+
+  /// No description provided for @accNoAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'No account'**
+  String get accNoAccount;
+
+  /// No description provided for @accRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Posting role'**
+  String get accRole;
+
+  /// No description provided for @accDirection.
+  ///
+  /// In en, this message translates to:
+  /// **'Direction'**
+  String get accDirection;
+
+  /// No description provided for @accDirectionSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales'**
+  String get accDirectionSales;
+
+  /// No description provided for @accDirectionPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases'**
+  String get accDirectionPurchase;
+
+  /// No description provided for @accVatRate.
+  ///
+  /// In en, this message translates to:
+  /// **'VAT rate'**
+  String get accVatRate;
+
+  /// No description provided for @accTaxCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax code'**
+  String get accTaxCode;
+
+  /// No description provided for @accBaseTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Base tags'**
+  String get accBaseTags;
+
+  /// No description provided for @accTaxTags.
+  ///
+  /// In en, this message translates to:
+  /// **'VAT tags'**
+  String get accTaxTags;
+
+  /// No description provided for @accTagsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Separated by commas'**
+  String get accTagsHint;
+
+  /// No description provided for @accNewTaxMapping.
+  ///
+  /// In en, this message translates to:
+  /// **'New tax mapping'**
+  String get accNewTaxMapping;
+
+  /// No description provided for @accRemoveMappingConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this mapping?'**
+  String get accRemoveMappingConfirm;
 }
 
 class _AppLocalizationsDelegate

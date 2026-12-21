@@ -332,16 +332,18 @@ async fn setup_maps_every_role_and_the_vat_rates_of_the_country(db: PgPool) {
     let (s, on) = e.automatic_posting(true).await;
     assert_eq!(s, StatusCode::OK, "{on}");
     assert_eq!(on["automatic_posting"], true);
-    // A settings change that leaves the flag out keeps it.
+    // A settings change that leaves the flag out keeps it; the lock date can come as a
+    // date and time, as the app sends it.
     let (s, kept) = put(
         &e.app,
         ADMIN,
         "/accounting/settings",
-        json!({ "mode": "export" }),
+        json!({ "mode": "export", "lock_date": "2020-01-31T00:00:00.000" }),
     )
     .await;
     assert_eq!(s, StatusCode::OK, "{kept}");
     assert_eq!(kept["automatic_posting"], true);
+    assert_eq!(kept["lock_date"], "2020-01-31");
     let (s, refused) = delete(
         &e.app,
         ADMIN,

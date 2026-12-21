@@ -14652,4 +14652,62 @@ class AppLocalizationsEs extends AppLocalizations {
   String accOutOfBalance(String amount) {
     return 'Descuadre de $amount';
   }
+
+  @override
+  String get accPosting => 'Contabilización';
+
+  @override
+  String get accAutomaticPosting => 'Contabilización automática';
+
+  @override
+  String get accAutomaticPostingHint =>
+      'Las facturas de cliente, los abonos y las recepciones de mercancía se contabilizan en el libro mayor al registrarse. Solo se puede activar cuando cada función contable tiene una cuenta.';
+
+  @override
+  String get accAccountMappings => 'Asignación de cuentas';
+
+  @override
+  String get accTaxMappings => 'Asignación de impuestos';
+
+  @override
+  String get accAddOverride => 'Añadir excepción';
+
+  @override
+  String get accCompanyWide => 'Toda la empresa';
+
+  @override
+  String get accNoAccount => 'Sin cuenta';
+
+  @override
+  String get accRole => 'Función contable';
+
+  @override
+  String get accDirection => 'Sentido';
+
+  @override
+  String get accDirectionSales => 'Ventas';
+
+  @override
+  String get accDirectionPurchase => 'Compras';
+
+  @override
+  String get accVatRate => 'Tipo de IVA';
+
+  @override
+  String get accTaxCode => 'Código de impuesto';
+
+  @override
+  String get accBaseTags => 'Etiquetas de la base';
+
+  @override
+  String get accTaxTags => 'Etiquetas del IVA';
+
+  @override
+  String get accTagsHint => 'Separadas por comas';
+
+  @override
+  String get accNewTaxMapping => 'Nueva asignación de impuesto';
+
+  @override
+  String get accRemoveMappingConfirm => '¿Quitar esta asignación?';
 }

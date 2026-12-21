@@ -14567,4 +14567,62 @@ class AppLocalizationsEn extends AppLocalizations {
   String accOutOfBalance(String amount) {
     return 'Out of balance by $amount';
   }
+
+  @override
+  String get accPosting => 'Posting';
+
+  @override
+  String get accAutomaticPosting => 'Automatic posting';
+
+  @override
+  String get accAutomaticPostingHint =>
+      'Customer invoices, credit notes and goods receipts post to the ledger as they are booked. It can only be switched on when every posting role has an account.';
+
+  @override
+  String get accAccountMappings => 'Account mappings';
+
+  @override
+  String get accTaxMappings => 'Tax mappings';
+
+  @override
+  String get accAddOverride => 'Add override';
+
+  @override
+  String get accCompanyWide => 'Whole company';
+
+  @override
+  String get accNoAccount => 'No account';
+
+  @override
+  String get accRole => 'Posting role';
+
+  @override
+  String get accDirection => 'Direction';
+
+  @override
+  String get accDirectionSales => 'Sales';
+
+  @override
+  String get accDirectionPurchase => 'Purchases';
+
+  @override
+  String get accVatRate => 'VAT rate';
+
+  @override
+  String get accTaxCode => 'Tax code';
+
+  @override
+  String get accBaseTags => 'Base tags';
+
+  @override
+  String get accTaxTags => 'VAT tags';
+
+  @override
+  String get accTagsHint => 'Separated by commas';
+
+  @override
+  String get accNewTaxMapping => 'New tax mapping';
+
+  @override
+  String get accRemoveMappingConfirm => 'Remove this mapping?';
 }

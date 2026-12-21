@@ -358,6 +358,7 @@ pub struct AccountingSettings {
 pub struct AccountingSettingsInput {
     /// export | book_of_record
     pub mode: String,
+    #[serde(default, deserialize_with = "tradocraft_core::serde_util::opt_date")]
     pub lock_date: Option<NaiveDate>,
     /// Left as it is when not given.
     pub automatic_posting: Option<bool>,

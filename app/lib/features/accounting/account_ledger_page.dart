@@ -201,7 +201,8 @@ class _LedgerTable extends StatelessWidget {
                   amount(fmt.number(line.balance)),
                   SizedBox(
                     width: 48,
-                    child: switch (sourceLocation(
+                    child: switch (sourceOpener(
+                      context,
                       line.sourceType,
                       line.sourceId,
                     )) {
@@ -209,7 +210,7 @@ class _LedgerTable extends StatelessWidget {
                       final source => IconButton(
                         tooltip: l.accSourceDocument,
                         icon: const Icon(Icons.open_in_new, size: 18),
-                        onPressed: () => context.push(source),
+                        onPressed: source,
                       ),
                     },
                   ),
