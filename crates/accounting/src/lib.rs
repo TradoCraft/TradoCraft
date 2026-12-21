@@ -1,5 +1,6 @@
-//! General ledger (ADR 0123, phase L1): the chart of accounts, fiscal years and periods,
-//! journals, double-entry journal entries with analytic dimensions, and the balance projections.
+//! General ledger (ADR 0123, phases L1 and L2): the chart of accounts, fiscal years and periods,
+//! journals, double-entry journal entries with analytic dimensions, the balance projections, and
+//! the account and tax mappings that automatic posting uses.
 //!
 //! The crate owns the `accounting` schema and reads no other module's tables. Modules with
 //! documents post through [`posting::post_entry`] in their own transaction, so a document and
@@ -10,6 +11,7 @@ pub mod analytics;
 pub mod balances;
 pub mod entries;
 pub mod journals;
+pub mod mappings;
 pub mod periods;
 pub mod posting;
 pub mod setup;
@@ -18,6 +20,7 @@ use tradocraft_core::AppState;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
+pub use mappings::{account_for, posting_active, tax_for, ProductRef, TaxMapping};
 pub use posting::{journal_of_kind, post_entry, JournalEntry, LineInput, NewEntry, Source};
 
 pub fn router() -> OpenApiRouter<AppState> {
@@ -59,5 +62,16 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(balances::analytic_balance))
         .routes(routes!(balances::integrity))
         .routes(routes!(balances::rebuild_route))
+        .routes(routes!(mappings::list_roles))
+        .routes(routes!(mappings::list_mappings, mappings::create_mapping))
+        .routes(routes!(mappings::update_mapping, mappings::delete_mapping))
+        .routes(routes!(
+            mappings::list_tax_mappings,
+            mappings::create_tax_mapping
+        ))
+        .routes(routes!(
+            mappings::update_tax_mapping,
+            mappings::delete_tax_mapping
+        ))
         .routes(routes!(setup::setup))
 }

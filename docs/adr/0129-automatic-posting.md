@@ -1,0 +1,84 @@
+# 0129 — Automatic posting from documents
+
+**Status:** Accepted (implemented in part: phase L2 of the
+[accounting and warehouse plan](../superpowers/plans/2026-12-20-accounting-and-warehouse.md).
+The mappings, the switch and customer invoices and credit notes are done; goods receipts, supplier
+invoices, shipments, production, counts, cost adjustments, the backfill and the export follow in
+later pull requests of L2.) Builds on [ADR 0123](0123-accounting-ledger.md) and
+[ADR 0127](0127-general-ledger-core.md).
+
+**Context.** L1 gave TradoCraft a general ledger that only takes manual entries. ADR 0123 decided
+that documents post to it in their own transaction, through mappings from products and VAT rates to
+accounts, and that a missing mapping blocks the document instead of filling a suspense account. L2
+turns that into tables and rules. It is split into several pull requests, one per group of
+documents; this ADR fixes the rules they all follow and is extended as each lands.
+
+## Decision
+
+1. **Automatic posting is a company switch, off by default.** `accounting.settings.automatic_posting`
+   is off for every company, existing or new, so nothing changes until an administrator turns it
+   on (`PUT /accounting/settings`, audited). The switch can only be turned on when every posting
+   role (below) has an account for the company, else 422 with the missing roles. A settings change
+   that leaves the field out keeps its value. Documents post only while the switch is on and the
+   `accounting` module is enabled for the company. What was posted before the switch went on is
+   left to the backfill (a later L2 pull request).
+
+2. **Account mappings by posting role** (`accounting.account_mappings`). The roles are
+   `receivable`, `payable`, `sales_goods`, `sales_services`, `stock`,
+   `goods_received_not_invoiced`, `cost_of_goods_sold`, `price_difference`, `stock_adjustment`,
+   `scrap`, `work_in_progress`, `service_cost` and `purchase_expense`
+   (`GET /accounting/posting-roles`). A role has one account for the company, and every role
+   except `receivable` and `payable` can be overridden per product family or per product. The
+   most specific mapping wins: product, then family, then company. The ids of families and
+   products are not checked against the products tables, because the ledger reads no other
+   module's tables; the posting module passes them in. The role and scope of a mapping are fixed;
+   its account can change. A company mapping cannot be removed while automatic posting is on
+   (409). All changes are audited and need `accounting.admin`.
+
+3. **Tax mappings** (`accounting.tax_mappings`) per direction (`sales`, `purchase`), VAT regime
+   (`domestic`, `domestic_reverse_charge`, `intra_eu`, `outside_eu`) and rate. Each has an
+   optional VAT account (needed only when there is VAT to post), a tax code, and the tax grid tags
+   of the base lines and of the VAT line, for the VAT report of L6. The regimes without VAT always
+   use rate 0, whatever rate the document line carries, because what is posted is no VAT.
+
+4. **Setup fills the mappings.** `POST /accounting/setup` adds the accounts the roles need to the
+   generic chart (work in progress, scrap, service parts used), maps every role to its account of
+   the generic chart, and adds tax mappings for the rates the company's country charges today
+   (`core.country_vat_rates`): domestic sales to VAT payable, domestic purchases to VAT receivable,
+   and rate 0 without an account for the other regimes. The tax grid tags are left empty for the
+   localisation packs. Like the rest of the setup, it only adds what is missing.
+
+5. **A missing mapping blocks the document.** The posting module asks the ledger for an account
+   (`account_for`) or a tax mapping (`tax_for`); when there is none, the 422 names the role and
+   the product code, or the direction, regime and rate, and says where to add it. Because the
+   posting runs in the document's transaction, the document is then not posted either.
+
+6. **Customer invoices and credit notes.** Posting an invoice (`POST /customer-invoices/{id}/post`)
+   writes one entry in the company's sales journal, dated on the document date, with the document
+   number as reference and the customer name as memo, source `customer_invoice` (a credit note:
+   `customer_credit_note`):
+   * the receivable is debited with the gross amount, with the customer as partner and the
+     document's due date;
+   * revenue is credited per account and VAT rate: `sales_services` for service products,
+     `sales_goods` for everything else, by product, family or company, with the tax code and the
+     base tags of the rate;
+   * VAT is credited per rate on the account of the tax mapping, with its tax tags.
+
+   A credit note posts the same lines on the other side. A line with a negative amount (a
+   discount line) changes side. Amounts in another currency are converted at the exchange rate of
+   the document date, line by line, and the receivable takes the rounding, so the entry balances
+   in the company currency; the lines keep the document currency amount and the rate. A document
+   worth nothing posts no entry. Posting an invoice again does nothing, through the source link of
+   ADR 0127. Legacy invoices registered for the rebate history (ADR 0097) are not posted: they
+   belong to the books from before.
+
+## Consequences
+
+* Turning automatic posting on means an invoice cannot be posted while its revenue or VAT has no
+  mapping, or while its date is in a closed period or before the lock date. That is the intent of
+  ADR 0123; the error says what to fix.
+* The ledger gets the product family and product ids as opaque values. A mapping for a product
+  that is later removed stays until an administrator removes it.
+* The receivable lines are the base for receivables and payments in L3.
+* The remaining documents of the plan follow the same pattern: a resolver per role, the entry in
+  the source transaction, an idempotent source link, and an integration test per rule.
