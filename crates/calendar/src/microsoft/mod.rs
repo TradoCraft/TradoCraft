@@ -274,15 +274,31 @@ async fn held(conn: &mut PgConnection, company_id: Uuid) -> AppResult<i64> {
 /// being written through another tenant. One that came back to life since `held` was counted
 /// stays, and the worker refuses it while its tenant is not the connection's.
 async fn retire(conn: &mut PgConnection, company_id: Uuid) -> AppResult<()> {
+    // The meetings are locked first, and checked again once a change being saved to one of them
+    // is in: a meeting moved into the future meanwhile stays (its change saw it synced and sent no
+    // mail), and one changed after this waits and then finds it out of the sync.
+    let over: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT e.id FROM calendar.events e
+         JOIN calendar.microsoft_events m ON m.event_id = e.id AND m.company_id = e.company_id
+         WHERE e.company_id = $1 AND m.submitted_at IS NOT NULL
+           AND (m.cancelled OR (e.status = 'confirmed' AND e.rrule IS NULL AND e.ends_at <= now()))
+         ORDER BY e.id
+         FOR UPDATE OF e",
+    )
+    .bind(company_id)
+    .fetch_all(&mut *conn)
+    .await?;
     let gone: Vec<Uuid> = sqlx::query_scalar(
         "DELETE FROM calendar.microsoft_events m
          USING calendar.events e
-         WHERE m.company_id = $1 AND e.id = m.event_id AND e.company_id = m.company_id
+         WHERE m.company_id = $1 AND m.event_id = ANY($2)
+           AND e.id = m.event_id AND e.company_id = m.company_id
            AND m.submitted_at IS NOT NULL
            AND (m.cancelled OR (e.status = 'confirmed' AND e.rrule IS NULL AND e.ends_at <= now()))
          RETURNING m.event_id",
     )
     .bind(company_id)
+    .bind(&over)
     .fetch_all(&mut *conn)
     .await?;
     sqlx::query(

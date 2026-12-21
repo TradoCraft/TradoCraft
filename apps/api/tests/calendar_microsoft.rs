@@ -883,6 +883,52 @@ async fn a_series_deleted_in_outlook_is_made_again_when_only_an_occurrence_chang
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_occurrence_outlook_holds_under_another_id_is_written_there(db: PgPool) {
+    let w = world(db).await;
+    let id = w
+        .create(json!({"rrule": "FREQ=WEEKLY;BYDAY=TU;COUNT=6"}))
+        .await;
+    w.pass().await;
+    let second = w.standin.add_instance("ev-1", "2027-04-13T08:00:00Z");
+    let uri = format!("/calendar/events/{id}?scope=this&occurrence=2027-04-13T08:00:00Z");
+    w.patch(&uri, json!({"title": "Second"})).await;
+    w.pass().await;
+    // Outlook now holds the occurrence at that start under another id.
+    let other = format!("{second}-b");
+    {
+        let mut s = w.standin.state();
+        let i = s.instances.remove(&second).unwrap();
+        s.instances.insert(other.clone(), i);
+        s.log.clear();
+    }
+    let (s, v) = w.patch(&uri, json!({"title": "Second, again"})).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let r = w.pass().await;
+    assert_eq!((r.written, r.failed), (1, 0), "{r:?}");
+    assert_eq!(
+        w.standin.instance(&other).changes.unwrap()["subject"],
+        "Second, again"
+    );
+    assert!(
+        !w.standin.calls().contains(&"POST events".to_string()),
+        "the series is not made again"
+    );
+    // The new id is remembered: the next change goes to it straight away.
+    w.standin.state().log.clear();
+    w.patch(&uri, json!({"title": "Second, third time"})).await;
+    w.pass().await;
+    assert_eq!(
+        w.standin
+            .calls()
+            .iter()
+            .filter(|c| c.starts_with("PATCH"))
+            .cloned()
+            .collect::<Vec<_>>(),
+        [format!("PATCH events/{other}")]
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn a_meeting_that_is_over_leaves_the_sync_when_the_tenant_changes(db: PgPool) {
     let w = world(db).await;
     let id = w.create(json!({})).await;

@@ -264,6 +264,61 @@ void main() {
     },
   );
 
+  testWidgets(
+    'an earlier look at the connection that fails late does not hide the switch',
+    (t) async {
+      t.view.physicalSize = const Size(1000, 2000);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final first = Completer<Object?>();
+      var reads = 0;
+      final http = FakeHttp({
+        'GET /api/v1/me': (_) => meJson(['calendar.read', 'users.admin']),
+        'GET /api/v1/calendar/settings': (_) => switch (reads++) {
+          0 => _settings(),
+          1 => first.future,
+          _ => _settings(available: true),
+        },
+        'GET /api/v1/calendar/feed-token': (_) => {'active': false},
+        'GET /api/v1/calendar/microsoft-connection': (_) => {
+          'connection': null,
+        },
+        'PUT /api/v1/calendar/microsoft-connection': (_) => {
+          'connection': {
+            'tenant_id': 'contoso.onmicrosoft.com',
+            'client_id': '11111111-2222-3333-4444-555555555555',
+            'secret_ref': 'CALENDAR',
+            'active': true,
+            'last_ok_at': null,
+            'last_error': null,
+            'updated_at': '2027-03-01T08:00:00Z',
+          },
+        },
+      });
+      await t.pumpWidget(_app(http));
+      await t.pumpAndSettle();
+      final connect = find.byKey(const ValueKey('settings-microsoft-save'));
+      await t.tap(connect);
+      for (var i = 0; i < 20 && reads < 2; i++) {
+        await t.pump(const Duration(milliseconds: 10));
+      }
+      // Saved again while the first look is still under way; the second answers at once.
+      await t.tap(connect);
+      for (var i = 0; i < 20 && reads < 3; i++) {
+        await t.pump(const Duration(milliseconds: 10));
+      }
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('settings-microsoft')), findsOneWidget);
+      first.complete(
+        const FakeStatus(500, {'error': 'internal', 'message': 'down'}),
+      );
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('settings-microsoft')), findsOneWidget);
+      final save = find.byKey(const ValueKey('settings-save'));
+      expect(t.widget<ButtonStyleButton>(save).onPressed, isNotNull);
+    },
+  );
+
   testWidgets('a feed link is made once, shown in full, and revoked', (
     t,
   ) async {
