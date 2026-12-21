@@ -13,6 +13,8 @@ CalendarSettings _$CalendarSettingsFromJson(Map<String, dynamic> json) =>
       effectiveTimeZone: json['effective_time_zone'] as String,
       emailNotifications: json['email_notifications'] as bool,
       inviteMails: json['invite_mails'] as bool,
+      microsoftAvailable: json['microsoft_available'] as bool,
+      microsoftSync: json['microsoft_sync'] as bool,
       reminderMinutes: (json['reminder_minutes'] as num?)?.toInt(),
       timeZone: json['time_zone'] as String?,
     );
@@ -24,6 +26,8 @@ Map<String, dynamic> _$CalendarSettingsToJson(CalendarSettings instance) =>
       'effective_time_zone': instance.effectiveTimeZone,
       'email_notifications': instance.emailNotifications,
       'invite_mails': instance.inviteMails,
+      'microsoft_available': instance.microsoftAvailable,
+      'microsoft_sync': instance.microsoftSync,
       'reminder_minutes': ?instance.reminderMinutes,
       'time_zone': ?instance.timeZone,
     };

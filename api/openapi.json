@@ -5823,6 +5823,105 @@
         }
       }
     },
+    "/api/v1/calendar/microsoft-connection": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendar_microsoft_connection_get",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MicrosoftConnectionView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendar_microsoft_connection_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MicrosoftConnectionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MicrosoftConnectionView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendar_microsoft_connection_delete",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/calendar/settings": {
       "get": {
         "tags": [
@@ -46975,7 +47074,9 @@
           "company_time_zone",
           "email_notifications",
           "activity_reminders",
-          "invite_mails"
+          "invite_mails",
+          "microsoft_sync",
+          "microsoft_available"
         ],
         "properties": {
           "activity_reminders": {
@@ -46996,6 +47097,14 @@
           "invite_mails": {
             "type": "boolean",
             "description": "Invitations and changes come as a real invitation with an iCalendar file (which a\ncalendar program adds and answers) instead of the plain notice. Off until switched on."
+          },
+          "microsoft_available": {
+            "type": "boolean",
+            "description": "Whether the company has connected Microsoft 365, so that the sync can be switched on."
+          },
+          "microsoft_sync": {
+            "type": "boolean",
+            "description": "Meetings the caller organizes go to their Microsoft 365 calendar (that of their sign-in\naddress), and Exchange sends the invitations (ADR 0128). Off until switched on."
           },
           "reminder_minutes": {
             "type": [
@@ -47033,6 +47142,13 @@
               "null"
             ],
             "description": "Absent: keep the current choice (off for someone who never chose)."
+          },
+          "microsoft_sync": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Absent: keep the current choice. Can only be switched on while the company's Microsoft\n365 connection is in force."
           },
           "reminder_minutes": {
             "type": [
@@ -58764,6 +58880,93 @@
           },
           "body": {
             "type": "string"
+          }
+        }
+      },
+      "MicrosoftConnection": {
+        "type": "object",
+        "description": "The company's Entra application for the calendar sync.",
+        "required": [
+          "tenant_id",
+          "client_id",
+          "secret_ref",
+          "active",
+          "updated_at"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "description": "Off: nothing is written to Microsoft 365, and meetings get iCalendar mail again."
+          },
+          "client_id": {
+            "type": "string",
+            "description": "Application (client) id."
+          },
+          "last_error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What went wrong in the last pass, if anything."
+          },
+          "last_ok_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "The last pass of the worker that wrote without an error."
+          },
+          "secret_ref": {
+            "type": "string",
+            "description": "The worker reads the client secret from `MAILBOX_SECRET_<secret_ref>`, allowed for this\ncompany by `MAILBOX_BIND_<secret_ref>`, as for a helpdesk mailbox."
+          },
+          "tenant_id": {
+            "type": "string",
+            "description": "Directory (tenant) id or its primary domain."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MicrosoftConnectionInput": {
+        "type": "object",
+        "required": [
+          "tenant_id",
+          "client_id",
+          "secret_ref",
+          "active"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "client_id": {
+            "type": "string"
+          },
+          "secret_ref": {
+            "type": "string"
+          },
+          "tenant_id": {
+            "type": "string"
+          }
+        }
+      },
+      "MicrosoftConnectionView": {
+        "type": "object",
+        "description": "The connection, absent when the company has none.",
+        "properties": {
+          "connection": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MicrosoftConnection"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },

@@ -1,0 +1,951 @@
+//! Meetings in the organizer's Microsoft 365 calendar (ADR 0128), against a stand-in for
+//! Microsoft Graph's calendar and sign-in services that records every call: the connection and
+//! the person's switch, what is written for a meeting, a series and its occurrences, the answers
+//! read back, the iCalendar mail that stays quiet (or does not), and failures.
+
+mod common;
+
+use std::collections::{BTreeMap, HashMap};
+use std::sync::{Arc, Mutex, MutexGuard};
+
+use axum::body::Bytes;
+use axum::extract::State as AxumState;
+use axum::http::{HeaderMap, Method, StatusCode, Uri};
+use axum::response::{IntoResponse, Response};
+use common::{call, setup};
+use serde_json::{json, Value};
+use sqlx::PgPool;
+use tradocraft_calendar::microsoft::{sync_microsoft, CalendarClient, SyncReport};
+use tradocraft_helpdesk::mailboxes::SecretRequest;
+use uuid::Uuid;
+
+const ADMIN: &str = "admin@example.com";
+const SALES: &str = "sales@example.com";
+const SALES_ID: &str = "00000000-0000-7000-8000-000000000102";
+const JAN: &str = "00000000-0000-7000-8000-000000000601"; // contact of Alpha
+const JAN_MAIL: &str = "jan.peeters@alpha.example";
+const GUEST: &str = "guest@free.example";
+const TENANT: &str = "contoso.onmicrosoft.com";
+const CLIENT_ID: &str = "11111111-2222-3333-4444-555555555555";
+const SECRET: &str = "s3cret-value";
+const TOKEN: &str = "calendar-token";
+
+// ---------------------------------------------------------------------------------------------
+// The stand-in
+// ---------------------------------------------------------------------------------------------
+
+#[derive(Debug, Clone)]
+struct Event {
+    mailbox: String,
+    body: Value,
+    cancelled: bool,
+}
+
+#[derive(Debug, Clone)]
+struct Instance {
+    master: String,
+    original_start: String,
+    cancelled: bool,
+    changes: Option<Value>,
+}
+
+#[derive(Default)]
+struct State {
+    events: BTreeMap<String, Event>,
+    instances: BTreeMap<String, Instance>,
+    by_transaction: HashMap<String, String>,
+    /// Answers per event: (address, response, time).
+    answers: HashMap<String, Vec<(String, String, String)>>,
+    /// Every call to Graph: method and path.
+    log: Vec<(String, String)>,
+    /// The status the next Graph call (not sign-in) fails with.
+    fail_next: Option<u16>,
+    sign_ins: usize,
+}
+
+type Shared = Arc<Mutex<State>>;
+
+struct Standin {
+    shared: Shared,
+    base: String,
+}
+
+fn reply(status: StatusCode, body: Value) -> Response {
+    (status, axum::Json(body)).into_response()
+}
+
+fn graph_error(status: StatusCode, message: &str) -> Response {
+    reply(status, json!({"error": {"code": "x", "message": message}}))
+}
+
+fn decode(s: &str) -> String {
+    let mut out = Vec::new();
+    let b = s.as_bytes();
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%'
+            && i + 2 < b.len()
+            && let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16)
+        {
+            out.push(v);
+            i += 3;
+            continue;
+        }
+        out.push(if b[i] == b'+' { b' ' } else { b[i] });
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).to_string()
+}
+
+fn query(uri: &Uri) -> HashMap<String, String> {
+    uri.query()
+        .unwrap_or("")
+        .split('&')
+        .filter(|p| !p.is_empty())
+        .map(|p| {
+            let (k, v) = p.split_once('=').unwrap_or((p, ""));
+            (decode(k), decode(v))
+        })
+        .collect()
+}
+
+async fn handle(
+    AxumState(shared): AxumState<Shared>,
+    method: Method,
+    uri: Uri,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    let mut s = shared.lock().unwrap();
+    let parts: Vec<String> = uri
+        .path()
+        .trim_start_matches('/')
+        .split('/')
+        .map(decode)
+        .collect();
+    let parts: Vec<&str> = parts.iter().map(String::as_str).collect();
+    // Sign-in: /login/{tenant}/oauth2/v2.0/token
+    if parts.first() == Some(&"login") {
+        let form: HashMap<String, String> = String::from_utf8_lossy(&body)
+            .split('&')
+            .filter_map(|p| p.split_once('='))
+            .map(|(k, v)| (decode(k), decode(v)))
+            .collect();
+        s.sign_ins += 1;
+        if parts.get(1) != Some(&TENANT)
+            || form.get("client_id").map(String::as_str) != Some(CLIENT_ID)
+            || form.get("client_secret").map(String::as_str) != Some(SECRET)
+        {
+            return reply(
+                StatusCode::UNAUTHORIZED,
+                json!({"error": "invalid_client", "error_description": "AADSTS7000215: Invalid client secret."}),
+            );
+        }
+        return reply(
+            StatusCode::OK,
+            json!({"access_token": TOKEN, "expires_in": 3600, "token_type": "Bearer"}),
+        );
+    }
+    if headers.get("authorization").and_then(|h| h.to_str().ok())
+        != Some(&format!("Bearer {TOKEN}"))
+    {
+        return graph_error(StatusCode::UNAUTHORIZED, "no token");
+    }
+    // /v1.0/users/{mailbox}/events[/{id}[/{action}]]
+    let path = parts[1..].join("/");
+    s.log.push((method.to_string(), path));
+    if let Some(code) = s.fail_next.take() {
+        return graph_error(
+            StatusCode::from_u16(code).unwrap(),
+            "the stand-in was told to fail",
+        );
+    }
+    let (Some(&"users"), Some(mailbox), Some(&"events")) =
+        (parts.get(1), parts.get(2), parts.get(3))
+    else {
+        return graph_error(StatusCode::NOT_FOUND, "no such path");
+    };
+    let mailbox = mailbox.to_string();
+    let json_body: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
+    match (
+        method.as_str(),
+        parts.get(4).copied(),
+        parts.get(5).copied(),
+    ) {
+        ("POST", None, None) => {
+            let tx = json_body["transactionId"]
+                .as_str()
+                .unwrap_or("")
+                .to_string();
+            if let Some(id) = s.by_transaction.get(&tx) {
+                return reply(StatusCode::CREATED, json!({"id": id}));
+            }
+            let id = format!("ev-{}", s.events.len() + 1);
+            s.by_transaction.insert(tx, id.clone());
+            s.events.insert(
+                id.clone(),
+                Event {
+                    mailbox,
+                    body: json_body,
+                    cancelled: false,
+                },
+            );
+            reply(StatusCode::CREATED, json!({"id": id}))
+        }
+        ("PATCH", Some(id), None) => {
+            if let Some(e) = s.events.get_mut(id) {
+                e.body = json_body;
+            } else if let Some(i) = s.instances.get_mut(id) {
+                i.changes = Some(json_body);
+            } else {
+                return graph_error(StatusCode::NOT_FOUND, "no such event");
+            }
+            reply(StatusCode::OK, json!({"id": id}))
+        }
+        ("POST", Some(id), Some("cancel")) => {
+            if let Some(e) = s.events.get_mut(id).filter(|e| !e.cancelled) {
+                e.cancelled = true;
+            } else if let Some(i) = s.instances.get_mut(id).filter(|i| !i.cancelled) {
+                i.cancelled = true;
+            } else {
+                return graph_error(StatusCode::NOT_FOUND, "no such event");
+            }
+            StatusCode::ACCEPTED.into_response()
+        }
+        ("GET", Some(id), Some("instances")) => {
+            let q = query(&uri);
+            let (from, to) = (q["startDateTime"].clone(), q["endDateTime"].clone());
+            let list: Vec<Value> = s
+                .instances
+                .iter()
+                .filter(|(_, i)| {
+                    i.master == id
+                        && !i.cancelled
+                        && i.original_start.as_str() >= from.as_str()
+                        && i.original_start.as_str() <= to.as_str()
+                })
+                .map(|(k, i)| json!({"id": k, "originalStart": i.original_start}))
+                .collect();
+            reply(StatusCode::OK, json!({"value": list}))
+        }
+        ("GET", Some(id), None) => {
+            let Some(e) = s.events.get(id) else {
+                return graph_error(StatusCode::NOT_FOUND, "no such event");
+            };
+            let given = s.answers.get(id).cloned().unwrap_or_default();
+            let attendees: Vec<Value> = e.body["attendees"]
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+                .into_iter()
+                .map(|a| {
+                    let address = a["emailAddress"]["address"].as_str().unwrap().to_string();
+                    let (response, time) = given
+                        .iter()
+                        .find(|(m, _, _)| m.eq_ignore_ascii_case(&address))
+                        .map(|(_, r, t)| (r.clone(), t.clone()))
+                        .unwrap_or(("none".into(), "0001-01-01T00:00:00Z".into()));
+                    json!({
+                        "emailAddress": a["emailAddress"],
+                        "type": a["type"],
+                        "status": {"response": response, "time": time},
+                    })
+                })
+                .collect();
+            reply(StatusCode::OK, json!({"attendees": attendees}))
+        }
+        _ => graph_error(StatusCode::NOT_FOUND, "no such path"),
+    }
+}
+
+impl Standin {
+    async fn start() -> Standin {
+        let shared: Shared = Arc::default();
+        let app = axum::Router::new()
+            .fallback(handle)
+            .with_state(shared.clone());
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        Standin { shared, base }
+    }
+
+    fn client(&self) -> CalendarClient {
+        CalendarClient::with_urls(
+            &format!("{}/v1.0", self.base),
+            &format!("{}/login", self.base),
+        )
+    }
+
+    fn state(&self) -> MutexGuard<'_, State> {
+        self.shared.lock().unwrap()
+    }
+
+    /// The Graph calls since the last look, as "METHOD path" with the mailbox left out.
+    fn calls(&self) -> Vec<String> {
+        let mut s = self.state();
+        std::mem::take(&mut s.log)
+            .into_iter()
+            .map(|(m, p)| {
+                let rest: Vec<&str> = p.split('/').skip(2).collect();
+                format!("{m} {}", rest.join("/")).trim_end().to_string()
+            })
+            .collect()
+    }
+
+    fn event(&self, id: &str) -> Event {
+        self.state().events[id].clone()
+    }
+
+    /// An occurrence of the series `master` that Exchange made, starting at `start` (UTC).
+    fn add_instance(&self, master: &str, start: &str) -> String {
+        let id = format!("{master}/{start}");
+        self.state().instances.insert(
+            id.clone(),
+            Instance {
+                master: master.into(),
+                original_start: start.into(),
+                cancelled: false,
+                changes: None,
+            },
+        );
+        id
+    }
+
+    fn instance(&self, id: &str) -> Instance {
+        self.state().instances[id].clone()
+    }
+
+    fn answer(&self, event: &str, address: &str, response: &str, time: &str) {
+        self.state().answers.entry(event.into()).or_default().push((
+            address.into(),
+            response.into(),
+            time.into(),
+        ));
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The world
+// ---------------------------------------------------------------------------------------------
+
+fn secrets(req: &SecretRequest<'_>) -> Option<String> {
+    (req.reference == "CALENDAR" && req.hosts.is_empty()).then(|| SECRET.to_string())
+}
+
+fn wrong_secret(req: &SecretRequest<'_>) -> Option<String> {
+    (req.reference == "CALENDAR").then(|| "wrong".to_string())
+}
+
+fn no_secrets(_: &SecretRequest<'_>) -> Option<String> {
+    None
+}
+
+struct World {
+    app: axum::Router,
+    db: PgPool,
+    standin: Standin,
+    client: CalendarClient,
+}
+
+async fn send(
+    app: &axum::Router,
+    user: &str,
+    method: Method,
+    uri: &str,
+    body: Option<Value>,
+) -> (StatusCode, Value) {
+    call(app, user, method, &format!("/api/v1{uri}"), body).await
+}
+
+/// A company connected to the stand-in, with the administrator's sync switched on.
+async fn world(db: PgPool) -> World {
+    let app = setup(db.clone()).await;
+    let standin = Standin::start().await;
+    let client = standin.client();
+    let w = World {
+        app,
+        db,
+        standin,
+        client,
+    };
+    w.connect(true).await;
+    w.switch(ADMIN, true).await;
+    w
+}
+
+impl World {
+    async fn connect(&self, active: bool) {
+        let (s, v) = send(
+            &self.app,
+            ADMIN,
+            Method::PUT,
+            "/calendar/microsoft-connection",
+            Some(json!({"tenant_id": TENANT, "client_id": CLIENT_ID, "secret_ref": "CALENDAR", "active": active})),
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{v}");
+    }
+
+    async fn switch(&self, user: &str, on: bool) {
+        let (s, v) = send(
+            &self.app,
+            user,
+            Method::PUT,
+            "/calendar/settings",
+            Some(json!({
+                "reminder_minutes": 15, "email_notifications": true, "activity_reminders": true,
+                "microsoft_sync": on,
+            })),
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{v}");
+    }
+
+    async fn pass(&self) -> SyncReport {
+        sync_microsoft(&self.db, &self.client, &secrets)
+            .await
+            .unwrap()
+    }
+
+    async fn create(&self, extra: Value) -> String {
+        let mut b = json!({
+            "title": "Review", "starts_at": "2027-04-06T08:00:00Z", "ends_at": "2027-04-06T09:00:00Z",
+            "time_zone": "Europe/Brussels",
+            "attendees": [{"contact_id": JAN}, {"email": GUEST, "role": "optional"}],
+        });
+        b.as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        let (s, v) = send(&self.app, ADMIN, Method::POST, "/calendar/events", Some(b)).await;
+        assert_eq!(s, StatusCode::CREATED, "{v}");
+        v["id"].as_str().unwrap().to_string()
+    }
+
+    async fn patch(&self, uri: &str, body: Value) -> (StatusCode, Value) {
+        send(&self.app, ADMIN, Method::PATCH, uri, Some(body)).await
+    }
+
+    /// iCalendar mails queued since the start.
+    async fn invitations(&self) -> i64 {
+        sqlx::query_scalar("SELECT count(*) FROM core.mail_outbox WHERE calendar_part IS NOT NULL")
+            .fetch_one(&self.db)
+            .await
+            .unwrap()
+    }
+
+    async fn synced_to(&self, id: &str) -> Option<String> {
+        sqlx::query_scalar("SELECT synced_to FROM calendar.events WHERE id = $1")
+            .bind(Uuid::parse_str(id).unwrap())
+            .fetch_one(&self.db)
+            .await
+            .unwrap()
+    }
+
+    /// Makes the answers of every meeting due to be read again.
+    async fn answers_due(&self) {
+        sqlx::query("UPDATE calendar.microsoft_events SET answers_read_at = NULL")
+            .execute(&self.db)
+            .await
+            .unwrap();
+    }
+
+    async fn connection(&self) -> Value {
+        let (s, v) = send(
+            &self.app,
+            ADMIN,
+            Method::GET,
+            "/calendar/microsoft-connection",
+            None,
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{v}");
+        v["connection"].clone()
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Tests
+// ---------------------------------------------------------------------------------------------
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_administrator_connects_the_company_and_a_person_switches_the_sync_on(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let (s, v) = send(
+        &app,
+        ADMIN,
+        Method::GET,
+        "/calendar/microsoft-connection",
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(v["connection"].is_null());
+    // Nobody can switch the sync on before the company is connected.
+    let (s, v) = send(&app, SALES, Method::GET, "/calendar/settings", None).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(v["microsoft_available"], false);
+    assert_eq!(v["microsoft_sync"], false);
+    let on = json!({"reminder_minutes": 15, "email_notifications": true, "activity_reminders": true,
+                    "microsoft_sync": true});
+    let (s, _) = send(
+        &app,
+        SALES,
+        Method::PUT,
+        "/calendar/settings",
+        Some(on.clone()),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+
+    // Only an administrator sees or changes the connection.
+    let good = json!({"tenant_id": TENANT, "client_id": CLIENT_ID, "secret_ref": "CALENDAR", "active": true});
+    let (s, _) = send(
+        &app,
+        SALES,
+        Method::PUT,
+        "/calendar/microsoft-connection",
+        Some(good.clone()),
+    )
+    .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, _) = send(
+        &app,
+        SALES,
+        Method::GET,
+        "/calendar/microsoft-connection",
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    for (field, bad) in [
+        ("tenant_id", "../evil"),
+        ("client_id", "not-a-guid"),
+        ("secret_ref", "lower_case"),
+    ] {
+        let mut b = good.clone();
+        b[field] = json!(bad);
+        let (s, _) = send(
+            &app,
+            ADMIN,
+            Method::PUT,
+            "/calendar/microsoft-connection",
+            Some(b),
+        )
+        .await;
+        assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{field}");
+    }
+    let (s, v) = send(
+        &app,
+        ADMIN,
+        Method::PUT,
+        "/calendar/microsoft-connection",
+        Some(good),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(v["connection"]["tenant_id"], TENANT);
+    assert_eq!(v["connection"]["active"], true);
+
+    let (s, v) = send(&app, SALES, Method::PUT, "/calendar/settings", Some(on)).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(v["microsoft_sync"], true);
+    assert_eq!(v["microsoft_available"], true);
+    // Saving without the field keeps the choice.
+    let (_, v) = send(
+        &app,
+        SALES,
+        Method::PUT,
+        "/calendar/settings",
+        Some(json!({"reminder_minutes": 15, "email_notifications": true, "activity_reminders": true})),
+    )
+    .await;
+    assert_eq!(v["microsoft_sync"], true);
+
+    let (s, _) = send(
+        &app,
+        ADMIN,
+        Method::DELETE,
+        "/calendar/microsoft-connection",
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    let (_, v) = send(&app, SALES, Method::GET, "/calendar/settings", None).await;
+    assert_eq!(v["microsoft_available"], false);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_meeting_goes_to_the_organizers_calendar_and_exchange_invites(db: PgPool) {
+    let w = world(db).await;
+    let id = w
+        .create(json!({"location": "Room 1", "attendees": [
+            {"contact_id": JAN}, {"email": GUEST, "role": "optional"}, {"user_id": SALES_ID}
+        ]}))
+        .await;
+    assert_eq!(w.synced_to(&id).await.as_deref(), Some("microsoft"));
+    // Exchange sends the invitations: no iCalendar mail.
+    assert_eq!(w.invitations().await, 0);
+
+    let r = w.pass().await;
+    assert_eq!(r.written, 1, "{r:?}");
+    assert_eq!(w.standin.calls(), ["POST events"]);
+    let e = w.standin.event("ev-1");
+    assert_eq!(e.mailbox, ADMIN);
+    assert_eq!(e.body["subject"], "Review");
+    assert_eq!(e.body["transactionId"], id);
+    assert_eq!(
+        e.body["start"],
+        json!({"dateTime": "2027-04-06T10:00:00", "timeZone": "Europe/Brussels"})
+    );
+    assert_eq!(e.body["location"]["displayName"], "Room 1");
+    let mut who: Vec<(String, String)> = e.body["attendees"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|a| {
+            (
+                a["emailAddress"]["address"].as_str().unwrap().to_string(),
+                a["type"].as_str().unwrap().to_string(),
+            )
+        })
+        .collect();
+    who.sort();
+    assert_eq!(
+        who,
+        [
+            (GUEST.to_string(), "optional".to_string()),
+            (JAN_MAIL.to_string(), "required".to_string()),
+            (SALES.to_string(), "required".to_string()),
+        ]
+    );
+
+    // Nothing changed: nothing written, and the answers are not due for ten minutes. Then they
+    // are read once, and again ten minutes later.
+    let r = w.pass().await;
+    assert_eq!(r.written, 0);
+    assert!(w.standin.calls().is_empty());
+    w.answers_due().await;
+    w.pass().await;
+    assert_eq!(w.standin.calls(), ["GET events/ev-1"]);
+    w.pass().await;
+    assert!(w.standin.calls().is_empty());
+
+    // A change is written over the event, and Exchange sends the update.
+    let (s, v) = w
+        .patch(
+            &format!("/calendar/events/{id}"),
+            json!({"title": "Review Q2"}),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    w.pass().await;
+    assert_eq!(w.standin.calls(), ["PATCH events/ev-1"]);
+    assert_eq!(w.standin.event("ev-1").body["subject"], "Review Q2");
+
+    // Cancelled: Exchange tells the attendees.
+    let (s, _) = send(
+        &w.app,
+        ADMIN,
+        Method::DELETE,
+        &format!("/calendar/events/{id}"),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    w.pass().await;
+    assert_eq!(w.standin.calls(), ["POST events/ev-1/cancel"]);
+    assert!(w.standin.event("ev-1").cancelled);
+    w.answers_due().await;
+    w.pass().await;
+    assert!(w.standin.calls().is_empty());
+    assert_eq!(w.invitations().await, 0);
+    assert!(w.connection().await["last_ok_at"].is_string());
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn answers_collected_by_exchange_are_recorded_newest_first(db: PgPool) {
+    let w = world(db).await;
+    let id = w.create(json!({})).await;
+    w.pass().await;
+    w.standin.calls();
+    w.standin.answer(
+        "ev-1",
+        "Jan.Peeters@alpha.example",
+        "accepted",
+        "2027-04-02T09:00:00.0000000",
+    );
+    w.standin
+        .answer("ev-1", GUEST, "tentativelyAccepted", "2027-04-02T09:05:00Z");
+    w.answers_due().await;
+    let r = w.pass().await;
+    assert_eq!(r.answers, 2, "{r:?}");
+    let answers: Vec<(String, String)> = sqlx::query_as(
+        "SELECT coalesce(a.email, 'contact'), a.response FROM calendar.attendees a
+         WHERE a.event_id = $1 AND a.user_id IS NULL ORDER BY 1",
+    )
+    .bind(Uuid::parse_str(&id).unwrap())
+    .fetch_all(&w.db)
+    .await
+    .unwrap();
+    assert_eq!(
+        answers,
+        [
+            ("contact".to_string(), "accepted".to_string()),
+            (GUEST.to_string(), "tentative".to_string()),
+        ]
+    );
+    let by: Vec<String> = sqlx::query_scalar(
+        "SELECT data->>'by' FROM audit.events WHERE entity = 'calendar_event' AND action = 'responded'",
+    )
+    .fetch_all(&w.db)
+    .await
+    .unwrap();
+    assert_eq!(by, ["microsoft", "microsoft"]);
+
+    // Read again: the same answers change nothing.
+    w.answers_due().await;
+    assert_eq!(w.pass().await.answers, 0);
+    // An answer given in TradoCraft after the one in Exchange stands.
+    sqlx::query("UPDATE calendar.attendees SET response = 'declined', responded_at = '2027-04-02T10:00:00Z' WHERE event_id = $1 AND email = $2")
+        .bind(Uuid::parse_str(&id).unwrap())
+        .bind(GUEST)
+        .execute(&w.db)
+        .await
+        .unwrap();
+    w.answers_due().await;
+    assert_eq!(w.pass().await.answers, 0);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_series_and_its_changed_occurrences_are_written_once(db: PgPool) {
+    let w = world(db).await;
+    let id = w
+        .create(json!({"rrule": "FREQ=WEEKLY;BYDAY=TU;COUNT=6"}))
+        .await;
+    w.pass().await;
+    assert_eq!(w.standin.calls(), ["POST events"]);
+    assert_eq!(
+        w.standin.event("ev-1").body["recurrence"],
+        json!({
+            "pattern": {"type": "weekly", "interval": 1, "firstDayOfWeek": "monday", "daysOfWeek": ["tuesday"]},
+            "range": {"type": "numbered", "startDate": "2027-04-06", "numberOfOccurrences": 6,
+                      "recurrenceTimeZone": "Europe/Brussels"},
+        })
+    );
+    let second = w.standin.add_instance("ev-1", "2027-04-13T08:00:00Z");
+    let third = w.standin.add_instance("ev-1", "2027-04-20T08:00:00Z");
+    let uri = format!("/calendar/events/{id}");
+
+    // Move the second occurrence and cancel the third.
+    let (s, v) = w
+        .patch(
+            &format!("{uri}?scope=this&occurrence=2027-04-13T08:00:00Z"),
+            json!({"starts_at": "2027-04-13T12:00:00Z", "ends_at": "2027-04-13T13:00:00Z"}),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let (s, _) = send(
+        &w.app,
+        ADMIN,
+        Method::DELETE,
+        &format!("{uri}?scope=this&occurrence=2027-04-20T08:00:00Z"),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    w.pass().await;
+    let calls = w.standin.calls();
+    assert_eq!(
+        calls
+            .iter()
+            .filter(|c| c.starts_with("GET events/ev-1/instances"))
+            .count(),
+        2,
+        "{calls:?}"
+    );
+    assert!(
+        calls.contains(&format!("PATCH events/{second}")),
+        "{calls:?}"
+    );
+    assert!(
+        calls.contains(&format!("POST events/{third}/cancel")),
+        "{calls:?}"
+    );
+    // The series itself did not change.
+    assert!(
+        !calls.contains(&"PATCH events/ev-1".to_string()),
+        "{calls:?}"
+    );
+    let moved = w.standin.instance(&second);
+    assert_eq!(
+        moved.changes.unwrap()["start"]["dateTime"],
+        "2027-04-13T14:00:00"
+    );
+    assert!(w.standin.instance(&third).cancelled);
+
+    // A change of the series' text: the series is written; the occurrences are not again.
+    let (s, _) = w.patch(&uri, json!({"location": "Room 9"})).await;
+    assert_eq!(s, StatusCode::OK);
+    w.pass().await;
+    assert_eq!(w.standin.calls(), ["PATCH events/ev-1"]);
+
+    // Moving the moved occurrence again goes to the occurrence found before, without a search.
+    let (s, v) = w
+        .patch(
+            &format!("{uri}?scope=this&occurrence=2027-04-13T08:00:00Z"),
+            json!({"starts_at": "2027-04-13T14:00:00Z", "ends_at": "2027-04-13T15:00:00Z"}),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    w.pass().await;
+    assert_eq!(w.standin.calls(), [format!("PATCH events/{second}")]);
+    assert_eq!(
+        w.standin.instance(&second).changes.unwrap()["start"]["dateTime"],
+        "2027-04-13T16:00:00"
+    );
+    assert_eq!(w.invitations().await, 0);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn what_exchange_cannot_repeat_stays_with_icalendar_mail(db: PgPool) {
+    let w = world(db).await;
+    // Exchange moves the 31st to the end of shorter months; RRULE skips them.
+    let id = w
+        .create(json!({"rrule": "FREQ=MONTHLY;BYMONTHDAY=31"}))
+        .await;
+    assert_eq!(w.synced_to(&id).await, None);
+    assert_eq!(w.invitations().await, 2);
+    assert_eq!(w.pass().await, SyncReport::default());
+    assert!(w.standin.calls().is_empty());
+
+    // A synced series cannot be changed into one Exchange cannot hold.
+    let id = w
+        .create(json!({"rrule": "FREQ=MONTHLY;BYMONTHDAY=6"}))
+        .await;
+    assert_eq!(w.synced_to(&id).await.as_deref(), Some("microsoft"));
+    let (s, v) = w
+        .patch(
+            &format!("/calendar/events/{id}"),
+            json!({"rrule": "FREQ=MONTHLY;BYMONTHDAY=31"}),
+        )
+        .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
+    assert!(v.to_string().contains("Microsoft 365"), "{v}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_choice_is_made_when_the_meeting_is_made(db: PgPool) {
+    let w = world(db).await;
+    // Made before the organizer switched on: iCalendar mail for its whole life.
+    w.switch(ADMIN, false).await;
+    let before = w.create(json!({})).await;
+    assert_eq!(w.invitations().await, 2);
+    w.switch(ADMIN, true).await;
+    let (s, _) = w
+        .patch(
+            &format!("/calendar/events/{before}"),
+            json!({"title": "Moved"}),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(w.invitations().await, 4);
+    w.pass().await;
+    assert!(w.standin.calls().is_empty());
+
+    // Made while synced, then the company switches the connection off: the changes go out as
+    // iCalendar mail again, and nothing is written.
+    let synced = w.create(json!({})).await;
+    assert_eq!(w.invitations().await, 4);
+    w.pass().await;
+    assert_eq!(w.standin.calls(), ["POST events"]);
+    w.connect(false).await;
+    let (s, _) = w
+        .patch(
+            &format!("/calendar/events/{synced}"),
+            json!({"title": "Later"}),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(w.invitations().await, 6);
+    w.pass().await;
+    assert!(w.standin.calls().is_empty());
+    // A colleague's switch cannot be turned on any more.
+    let (s, _) = send(
+        &w.app,
+        SALES,
+        Method::PUT,
+        "/calendar/settings",
+        Some(
+            json!({"reminder_minutes": 15, "email_notifications": true, "activity_reminders": true,
+                    "microsoft_sync": true}),
+        ),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn failures_are_shown_and_tried_again_later(db: PgPool) {
+    let w = world(db).await;
+    let id = w.create(json!({})).await;
+
+    // No secret for the connection: nothing is asked, and the administrator sees why.
+    let r = sync_microsoft(&w.db, &w.client, &no_secrets).await.unwrap();
+    assert_eq!(r, SyncReport::default());
+    let c = w.connection().await;
+    assert!(
+        c["last_error"]
+            .as_str()
+            .unwrap()
+            .contains("MAILBOX_SECRET_CALENDAR"),
+        "{c}"
+    );
+    assert!(c["last_ok_at"].is_null());
+    // A wrong secret: the sign-in's answer is shown.
+    sync_microsoft(&w.db, &w.client, &wrong_secret)
+        .await
+        .unwrap();
+    let c = w.connection().await;
+    assert!(
+        c["last_error"]
+            .as_str()
+            .unwrap()
+            .contains("Invalid client secret"),
+        "{c}"
+    );
+    assert!(w.standin.calls().is_empty());
+
+    // Graph fails: the meeting waits before it is tried again.
+    w.standin.state().fail_next = Some(503);
+    let r = w.pass().await;
+    assert_eq!((r.written, r.failed), (0, 1), "{r:?}");
+    assert_eq!(w.standin.calls(), ["POST events"]);
+    let (attempts, waits, error): (i32, bool, String) = sqlx::query_as(
+        "SELECT attempts, next_try_at > now(), last_error FROM calendar.microsoft_events WHERE event_id = $1",
+    )
+    .bind(Uuid::parse_str(&id).unwrap())
+    .fetch_one(&w.db)
+    .await
+    .unwrap();
+    assert_eq!((attempts, waits), (1, true));
+    assert!(error.contains("503"), "{error}");
+    assert!(w.connection().await["last_error"]
+        .as_str()
+        .unwrap()
+        .contains("503"));
+    w.pass().await;
+    assert!(w.standin.calls().is_empty());
+
+    // Due again: written, and the status is clear.
+    sqlx::query("UPDATE calendar.microsoft_events SET next_try_at = now() - interval '1 minute'")
+        .execute(&w.db)
+        .await
+        .unwrap();
+    assert_eq!(w.pass().await.written, 1);
+    let c = w.connection().await;
+    assert!(c["last_error"].is_null(), "{c}");
+    assert!(c["last_ok_at"].is_string());
+    // A create whose answer was lost and that is tried again finds the first (transaction id).
+    assert_eq!(w.standin.state().events.len(), 1);
+}

@@ -87,6 +87,17 @@ class CalendarRepository {
   Future<FeedTokenCreated> createFeedToken() => _c.calendarFeedTokenCreate();
 
   Future<void> revokeFeedToken() => _c.calendarFeedTokenRevoke();
+
+  /// The company's Microsoft 365 connection (ADR 0128); null when it has none. Administrators.
+  Future<MicrosoftConnection?> microsoftConnection() async =>
+      (await _c.calendarMicrosoftConnectionGet()).connection;
+
+  Future<MicrosoftConnection?> saveMicrosoftConnection(
+    MicrosoftConnectionInput input,
+  ) async => (await _c.calendarMicrosoftConnectionPut(body: input)).connection;
+
+  Future<void> deleteMicrosoftConnection() =>
+      _c.calendarMicrosoftConnectionDelete();
 }
 
 /// The full address of a feed link: the server's address and the path the API returned.

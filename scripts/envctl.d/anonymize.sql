@@ -181,5 +181,10 @@ UPDATE calendar.exceptions
 UPDATE calendar.attendees
    SET email = 'attendee-' || left(md5(id::text), 10) || '@example.test'
  WHERE email IS NOT NULL;
+-- The organizers' mailboxes the Microsoft 365 sync wrote to, and errors that may quote them.
+UPDATE calendar.microsoft_events
+   SET mailbox = 'organizer-' || left(md5(event_id::text), 10) || '@example.test',
+       last_error = NULL;
+UPDATE calendar.microsoft_connections SET last_error = NULL;
 
 COMMIT;

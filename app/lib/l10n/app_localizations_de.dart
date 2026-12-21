@@ -14438,4 +14438,53 @@ class AppLocalizationsDe extends AppLocalizations {
   String calRepeatOnZone(String zone) {
     return 'Am (Tage in $zone)';
   }
+
+  @override
+  String get calSettingsMicrosoft =>
+      'Meine Termine in meinen Microsoft 365-Kalender übernehmen';
+
+  @override
+  String get calSettingsMicrosoftHint =>
+      'Termine, die Sie ab jetzt organisieren, kommen in den Outlook-Kalender Ihrer Anmeldeadresse; Outlook verschickt die Einladungen und sammelt die Antworten.';
+
+  @override
+  String get calMicrosoftTitle => 'Microsoft 365-Kalender';
+
+  @override
+  String get calMicrosoftHint =>
+      'Die Entra-Anwendung des Unternehmens (Anwendungsberechtigung Calendars.ReadWrite). Der Worker liest ihr Geheimnis aus MAILBOX_SECRET_<Name>, freigegeben durch MAILBOX_BIND_<Name>, wie bei einem Helpdesk-Postfach.';
+
+  @override
+  String get calMicrosoftTenant => 'Mandant (Verzeichnis-ID oder Domäne)';
+
+  @override
+  String get calMicrosoftClient => 'Anwendungs-ID (Client)';
+
+  @override
+  String get calMicrosoftSecretRef => 'Name des Geheimnisses';
+
+  @override
+  String get calMicrosoftActive => 'Synchronisierung eingeschaltet';
+
+  @override
+  String get calMicrosoftSave => 'Verbindung speichern';
+
+  @override
+  String get calMicrosoftRemove => 'Verbindung entfernen';
+
+  @override
+  String get calMicrosoftSaved => 'Verbindung gespeichert.';
+
+  @override
+  String calMicrosoftError(String error) {
+    return 'Letzter Versuch fehlgeschlagen: $error';
+  }
+
+  @override
+  String calMicrosoftOk(String at) {
+    return 'Zuletzt synchronisiert: $at';
+  }
+
+  @override
+  String get calMicrosoftWaiting => 'Noch nicht synchronisiert.';
 }

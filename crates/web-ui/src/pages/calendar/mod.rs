@@ -11,7 +11,7 @@ use leptos_router::NavigateOptions;
 use tradocraft_api_client::{
     Agenda, AgendaItem, AgendaKind, AgendaParams, AttendeeResponse, CalendarDirectory,
     CalendarEvent, CalendarSettingsInput, CompanyTimeZoneInput, EventStatus, FeedTokenStatus,
-    RecurrenceScope, ScopeParams,
+    MicrosoftConnection, MicrosoftConnectionInput, RecurrenceScope, ScopeParams,
 };
 use uuid::Uuid;
 
@@ -918,6 +918,8 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
     let mail = RwSignal::new(true);
     let activities = RwSignal::new(true);
     let invites = RwSignal::new(false);
+    let microsoft = RwSignal::new(false);
+    let microsoft_available = RwSignal::new(false);
     let is_admin = move || {
         ctx.session.with(|s| {
             s.as_ref()
@@ -942,6 +944,8 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
                 set_alive(mail, s.email_notifications);
                 set_alive(activities, s.activity_reminders);
                 set_alive(invites, s.invite_mails);
+                set_alive(microsoft, s.microsoft_sync);
+                set_alive(microsoft_available, s.microsoft_available);
                 set_alive(loaded, true);
             }
             Err(err) => {
@@ -957,6 +961,10 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
             email_notifications: mail.get_untracked(),
             activity_reminders: activities.get_untracked(),
             invite_mails: Some(invites.get_untracked()),
+            // Only offered while the company is connected; otherwise the choice is kept.
+            microsoft_sync: microsoft_available
+                .get_untracked()
+                .then(|| microsoft.get_untracked()),
         };
         let new_company = company_zone.get_untracked().trim().to_string();
         let change_company = is_admin()
@@ -1022,6 +1030,18 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
                     "calendar.invite_mails_hint",
                     "Get a real invitation that your calendar program adds and answers, instead of a plain mail",
                 )}</p>
+                <Show when=move || microsoft_available.get()>
+                    <label class="tc-checkbox">
+                        <input type="checkbox" prop:checked=move || microsoft.get()
+                            on:change=move |ev| microsoft.set(event_target_checked(&ev))
+                            data-target="calendar-settings-microsoft" />
+                        <span>{tr("calendar.microsoft_sync", "Put my meetings in my Microsoft 365 calendar")}</span>
+                    </label>
+                    <p class="tc-label">{tr(
+                        "calendar.microsoft_sync_hint",
+                        "Meetings you organize from now on go to the Outlook calendar of your sign-in address, and Outlook sends the invitations and collects the answers.",
+                    )}</p>
+                </Show>
                 <Show when=is_admin>
                     <label class="tc-field">
                         <span>{tr("calendar.company_zone", "Company time zone")}</span>
@@ -1036,8 +1056,168 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
                         on:click=save>{tr("calendar.save", "Save")}</button>
                 </div>
                 <FeedSection />
+                <Show when=is_admin>
+                    <MicrosoftSection />
+                </Show>
             </Show>
         </div>
+    }
+}
+
+/// The status line of a Microsoft 365 connection.
+fn microsoft_status(c: &MicrosoftConnection) -> String {
+    match (&c.last_error, c.last_ok_at) {
+        (Some(e), _) => format!(
+            "{} {e}",
+            tr("calendar.microsoft_error", "Last attempt failed:")
+        ),
+        (None, Some(at)) => format!(
+            "{} {:04}-{:02}-{:02} {:02}:{:02} UTC",
+            tr("calendar.microsoft_ok", "Last synced:"),
+            at.year(),
+            at.month(),
+            at.day(),
+            at.hour(),
+            at.minute()
+        ),
+        (None, None) => tr("calendar.microsoft_waiting", "Not synced yet."),
+    }
+}
+
+/// The company's Microsoft 365 connection for the calendar sync (ADR 0128), for an
+/// administrator.
+#[component]
+fn MicrosoftSection() -> impl IntoView {
+    let ctx = expect_context::<AppContext>();
+    let fb = Feedback::new();
+    let current = RwSignal::new(None::<MicrosoftConnection>);
+    let tenant = RwSignal::new(String::new());
+    let client_id = RwSignal::new(String::new());
+    let secret_ref = RwSignal::new(String::new());
+    let active = RwSignal::new(true);
+    let busy = RwSignal::new(false);
+
+    let show = move |c: Option<MicrosoftConnection>| {
+        if let Some(c) = &c {
+            set_alive(tenant, c.tenant_id.clone());
+            set_alive(client_id, c.client_id.clone());
+            set_alive(secret_ref, c.secret_ref.clone());
+            set_alive(active, c.active);
+        }
+        set_alive(current, c);
+    };
+
+    spawn_api(
+        ctx,
+        move |client| async move { client.calendar_microsoft_connection().await },
+        move |res| match res {
+            Ok(v) => show(v.connection),
+            Err(err) => {
+                fb.fail(err.user_message());
+            }
+        },
+    );
+
+    let saved_msg = StoredValue::new(tr("calendar.microsoft_saved", "Saved."));
+    let save = move |_| {
+        let saved_msg = saved_msg.get_value();
+        let input = MicrosoftConnectionInput {
+            tenant_id: tenant.get_untracked().trim().to_string(),
+            client_id: client_id.get_untracked().trim().to_string(),
+            secret_ref: secret_ref.get_untracked().trim().to_string(),
+            active: active.get_untracked(),
+        };
+        busy.set(true);
+        spawn_api(
+            ctx,
+            move |client| async move { client.save_calendar_microsoft_connection(&input).await },
+            move |res| {
+                set_alive(busy, false);
+                match res {
+                    Ok(v) => {
+                        show(v.connection);
+                        fb.ok(saved_msg);
+                    }
+                    Err(err) => {
+                        fb.fail(err.user_message());
+                    }
+                }
+            },
+        );
+    };
+
+    let remove = move |_| {
+        busy.set(true);
+        spawn_api(
+            ctx,
+            move |client| async move { client.delete_calendar_microsoft_connection().await },
+            move |res| {
+                set_alive(busy, false);
+                match res {
+                    Ok(()) => {
+                        set_alive(current, None);
+                        set_alive(tenant, String::new());
+                        set_alive(client_id, String::new());
+                        set_alive(secret_ref, String::new());
+                        set_alive(active, true);
+                    }
+                    Err(err) => {
+                        fb.fail(err.user_message());
+                    }
+                }
+            },
+        );
+    };
+
+    view! {
+        <section class="tc-stack" data-target="calendar-microsoft">
+            <h3 class="tc-fs-16">{tr("calendar.microsoft_title", "Microsoft 365 calendars")}</h3>
+            <p class="tc-label">{tr(
+                "calendar.microsoft_hint",
+                "The company's Entra application (application permission Calendars.ReadWrite). The worker reads its secret from MAILBOX_SECRET_<name>, allowed by MAILBOX_BIND_<name>, as for a helpdesk mailbox.",
+            )}</p>
+            <FeedbackView fb prefix="calendar-microsoft" dismissible=true />
+            <label class="tc-field">
+                <span>{tr("calendar.microsoft_tenant", "Tenant (directory id or domain)")}</span>
+                <input class="tc-input" type="text"
+                    prop:value=move || tenant.get()
+                    on:input=move |ev| tenant.set(event_target_value(&ev))
+                    data-target="calendar-microsoft-tenant" />
+            </label>
+            <label class="tc-field">
+                <span>{tr("calendar.microsoft_client", "Application (client) id")}</span>
+                <input class="tc-input" type="text"
+                    prop:value=move || client_id.get()
+                    on:input=move |ev| client_id.set(event_target_value(&ev))
+                    data-target="calendar-microsoft-client" />
+            </label>
+            <label class="tc-field">
+                <span>{tr("calendar.microsoft_secret_ref", "Secret name")}</span>
+                <input class="tc-input" type="text" placeholder="CALENDAR"
+                    prop:value=move || secret_ref.get()
+                    on:input=move |ev| secret_ref.set(event_target_value(&ev))
+                    data-target="calendar-microsoft-secret-ref" />
+            </label>
+            <label class="tc-checkbox">
+                <input type="checkbox" prop:checked=move || active.get()
+                    on:change=move |ev| active.set(event_target_checked(&ev))
+                    data-target="calendar-microsoft-active" />
+                <span>{tr("calendar.microsoft_active", "Sync switched on")}</span>
+            </label>
+            {move || current.with(|c| c.as_ref().map(|c| view! {
+                <p class="tc-label" data-target="calendar-microsoft-status">{microsoft_status(c)}</p>
+            }))}
+            <div class="tc-inline-actions">
+                <button type="button" class="tc-btn" data-target="calendar-microsoft-save"
+                    prop:disabled=move || busy.get()
+                    on:click=save>{tr("calendar.microsoft_save", "Save connection")}</button>
+                <Show when=move || current.with(Option::is_some)>
+                    <button type="button" class="tc-btn" data-target="calendar-microsoft-remove"
+                        prop:disabled=move || busy.get()
+                        on:click=remove>{tr("calendar.microsoft_remove", "Remove connection")}</button>
+                </Show>
+            </div>
+        </section>
     }
 }
 
@@ -1277,6 +1457,24 @@ mod tests {
             ),
             "https://erp.example.com/api/v1/calendar/feed/tcf_ab.ics"
         );
+    }
+
+    #[test]
+    fn the_microsoft_status_says_what_went_wrong_else_when_it_last_synced() {
+        let mut c = MicrosoftConnection {
+            tenant_id: "contoso.onmicrosoft.com".into(),
+            client_id: "11111111-2222-3333-4444-555555555555".into(),
+            secret_ref: "CALENDAR".into(),
+            active: true,
+            last_ok_at: None,
+            last_error: None,
+            updated_at: "2027-04-01T00:00:00Z".parse().unwrap(),
+        };
+        assert_eq!(microsoft_status(&c), "Not synced yet.");
+        c.last_ok_at = "2027-04-06T08:05:00Z".parse().ok();
+        assert_eq!(microsoft_status(&c), "Last synced: 2027-04-06 08:05 UTC");
+        c.last_error = Some("HTTP 401".into());
+        assert_eq!(microsoft_status(&c), "Last attempt failed: HTTP 401");
     }
 
     #[test]

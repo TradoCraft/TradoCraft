@@ -14401,4 +14401,53 @@ class AppLocalizationsNl extends AppLocalizations {
   String calRepeatOnZone(String zone) {
     return 'Op (dagen in $zone)';
   }
+
+  @override
+  String get calSettingsMicrosoft =>
+      'Mijn afspraken in mijn Microsoft 365-agenda zetten';
+
+  @override
+  String get calSettingsMicrosoftHint =>
+      'Afspraken die u vanaf nu organiseert, komen in de Outlook-agenda van uw aanmeldadres; Outlook verstuurt de uitnodigingen en verzamelt de antwoorden.';
+
+  @override
+  String get calMicrosoftTitle => 'Microsoft 365-agenda\'s';
+
+  @override
+  String get calMicrosoftHint =>
+      'De Entra-toepassing van het bedrijf (toepassingsmachtiging Calendars.ReadWrite). De worker leest het geheim uit MAILBOX_SECRET_<naam>, toegestaan door MAILBOX_BIND_<naam>, zoals bij een helpdeskmailbox.';
+
+  @override
+  String get calMicrosoftTenant => 'Tenant (directory-id of domein)';
+
+  @override
+  String get calMicrosoftClient => 'Toepassings-id (client)';
+
+  @override
+  String get calMicrosoftSecretRef => 'Naam van het geheim';
+
+  @override
+  String get calMicrosoftActive => 'Synchronisatie aan';
+
+  @override
+  String get calMicrosoftSave => 'Koppeling opslaan';
+
+  @override
+  String get calMicrosoftRemove => 'Koppeling verwijderen';
+
+  @override
+  String get calMicrosoftSaved => 'Koppeling opgeslagen.';
+
+  @override
+  String calMicrosoftError(String error) {
+    return 'Laatste poging mislukt: $error';
+  }
+
+  @override
+  String calMicrosoftOk(String at) {
+    return 'Laatst gesynchroniseerd: $at';
+  }
+
+  @override
+  String get calMicrosoftWaiting => 'Nog niet gesynchroniseerd.';
 }

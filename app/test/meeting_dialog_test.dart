@@ -56,6 +56,8 @@ Future<FakeHttp> _open(
     'GET /api/v1/calendar/settings': (_) => {
       'activity_reminders': true,
       'invite_mails': false,
+      'microsoft_sync': false,
+      'microsoft_available': false,
       'company_time_zone': 'Europe/Brussels',
       'effective_time_zone': 'Europe/Brussels',
       'email_notifications': true,

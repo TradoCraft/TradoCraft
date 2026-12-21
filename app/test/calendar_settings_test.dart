@@ -12,7 +12,11 @@ import 'package:tradocraft_app/l10n/app_localizations.dart';
 
 import 'fake_http.dart';
 
-Map<String, Object?> _settings({bool invites = false}) => {
+Map<String, Object?> _settings({
+  bool invites = false,
+  bool microsoft = false,
+  bool available = false,
+}) => {
   'time_zone': null,
   'company_time_zone': 'Europe/Brussels',
   'effective_time_zone': 'Europe/Brussels',
@@ -20,6 +24,8 @@ Map<String, Object?> _settings({bool invites = false}) => {
   'email_notifications': true,
   'activity_reminders': true,
   'invite_mails': invites,
+  'microsoft_sync': microsoft,
+  'microsoft_available': available,
 };
 
 const _path = '/api/v1/calendar/feed/tcf_0123.ics';
@@ -77,6 +83,123 @@ void main() {
     final sent = http.bodies['PUT /api/v1/calendar/settings']! as Map;
     expect(sent['invite_mails'], true);
     expect(sent['email_notifications'], true);
+    // Not connected: no Microsoft 365 switch, and the saved choice is kept.
+    expect(find.byKey(const ValueKey('settings-microsoft')), findsNothing);
+    expect(sent.containsKey('microsoft_sync'), isFalse);
+    // Not an administrator: no connection section.
+    expect(
+      find.byKey(const ValueKey('settings-microsoft-section')),
+      findsNothing,
+    );
+  });
+
+  testWidgets(
+    'the Microsoft 365 switch is offered once the company is connected',
+    (t) async {
+      t.view.physicalSize = const Size(1000, 1400);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final http = FakeHttp({
+        'GET /api/v1/me': (_) => meJson(['calendar.read']),
+        'GET /api/v1/calendar/settings': (_) => _settings(available: true),
+        'PUT /api/v1/calendar/settings': (_) =>
+            _settings(available: true, microsoft: true),
+        'GET /api/v1/calendar/feed-token': (_) => {'active': false},
+      });
+      await t.pumpWidget(_app(http));
+      await t.pumpAndSettle();
+
+      expect(
+        find.text('Put my meetings in my Microsoft 365 calendar'),
+        findsOneWidget,
+      );
+      await t.tap(find.byKey(const ValueKey('settings-microsoft')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('settings-save')));
+      await t.pumpAndSettle();
+      final sent = http.bodies['PUT /api/v1/calendar/settings']! as Map;
+      expect(sent['microsoft_sync'], true);
+    },
+  );
+
+  testWidgets('an administrator connects Microsoft 365 and sees its status', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(1000, 2000);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final connection = {
+      'tenant_id': 'contoso.onmicrosoft.com',
+      'client_id': '11111111-2222-3333-4444-555555555555',
+      'secret_ref': 'CALENDAR',
+      'active': true,
+      'last_ok_at': null,
+      'last_error':
+          'signing in to Microsoft 365: HTTP 401: Invalid client secret.',
+      'updated_at': '2027-03-01T08:00:00Z',
+    };
+    final http = FakeHttp({
+      'GET /api/v1/me': (_) => meJson(['calendar.read', 'users.admin']),
+      'GET /api/v1/calendar/settings': (_) => _settings(),
+      'GET /api/v1/calendar/feed-token': (_) => {'active': false},
+      'GET /api/v1/calendar/microsoft-connection': (_) => {'connection': null},
+      'PUT /api/v1/calendar/microsoft-connection': (_) => {
+        'connection': connection,
+      },
+      'DELETE /api/v1/calendar/microsoft-connection': (_) => null,
+    });
+    await t.pumpWidget(_app(http));
+    await t.pumpAndSettle();
+
+    expect(find.text('Microsoft 365 calendars'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('settings-microsoft-remove')),
+      findsNothing,
+    );
+    await t.enterText(
+      find.byKey(const ValueKey('settings-microsoft-tenant')),
+      ' contoso.onmicrosoft.com ',
+    );
+    await t.enterText(
+      find.byKey(const ValueKey('settings-microsoft-client')),
+      '11111111-2222-3333-4444-555555555555',
+    );
+    await t.enterText(
+      find.byKey(const ValueKey('settings-microsoft-secret')),
+      'CALENDAR',
+    );
+    await t.tap(find.byKey(const ValueKey('settings-microsoft-save')));
+    await t.pumpAndSettle();
+    final sent =
+        http.bodies['PUT /api/v1/calendar/microsoft-connection']! as Map;
+    expect(sent, {
+      'tenant_id': 'contoso.onmicrosoft.com',
+      'client_id': '11111111-2222-3333-4444-555555555555',
+      'secret_ref': 'CALENDAR',
+      'active': true,
+    });
+    expect(find.text('Connection saved.'), findsOneWidget);
+    expect(
+      find.text(
+        'Last attempt failed: signing in to Microsoft 365: HTTP 401: Invalid client secret.',
+      ),
+      findsOneWidget,
+    );
+
+    await t.tap(find.byKey(const ValueKey('settings-microsoft-remove')));
+    await t.pumpAndSettle();
+    expect(
+      http.requests,
+      contains('DELETE /api/v1/calendar/microsoft-connection'),
+    );
+    expect(
+      find.byKey(const ValueKey('settings-microsoft-remove')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('settings-microsoft-status')),
+      findsNothing,
+    );
   });
 
   testWidgets('a feed link is made once, shown in full, and revoked', (

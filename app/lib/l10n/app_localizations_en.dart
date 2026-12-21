@@ -14322,4 +14322,53 @@ class AppLocalizationsEn extends AppLocalizations {
   String calRepeatOnZone(String zone) {
     return 'On (days in $zone)';
   }
+
+  @override
+  String get calSettingsMicrosoft =>
+      'Put my meetings in my Microsoft 365 calendar';
+
+  @override
+  String get calSettingsMicrosoftHint =>
+      'Meetings you organize from now on go to the Outlook calendar of your sign-in address, and Outlook sends the invitations and collects the answers.';
+
+  @override
+  String get calMicrosoftTitle => 'Microsoft 365 calendars';
+
+  @override
+  String get calMicrosoftHint =>
+      'The company\'s Entra application (application permission Calendars.ReadWrite). The worker reads its secret from MAILBOX_SECRET_<name>, allowed by MAILBOX_BIND_<name>, as for a helpdesk mailbox.';
+
+  @override
+  String get calMicrosoftTenant => 'Tenant (directory id or domain)';
+
+  @override
+  String get calMicrosoftClient => 'Application (client) id';
+
+  @override
+  String get calMicrosoftSecretRef => 'Secret name';
+
+  @override
+  String get calMicrosoftActive => 'Sync switched on';
+
+  @override
+  String get calMicrosoftSave => 'Save connection';
+
+  @override
+  String get calMicrosoftRemove => 'Remove connection';
+
+  @override
+  String get calMicrosoftSaved => 'Connection saved.';
+
+  @override
+  String calMicrosoftError(String error) {
+    return 'Last attempt failed: $error';
+  }
+
+  @override
+  String calMicrosoftOk(String at) {
+    return 'Last synced: $at';
+  }
+
+  @override
+  String get calMicrosoftWaiting => 'Not synced yet.';
 }

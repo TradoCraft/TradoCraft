@@ -17,6 +17,8 @@ import '../models/feed_token_created.dart';
 import '../models/feed_token_status.dart';
 import '../models/free_busy.dart';
 import '../models/meeting_record_kind.dart';
+import '../models/microsoft_connection_input.dart';
+import '../models/microsoft_connection_view.dart';
 import '../models/recurrence_scope.dart';
 import '../models/respond_input.dart';
 
@@ -136,6 +138,17 @@ abstract class CalendarClient {
     @Query('teams') String? teams,
     @Query('exclude_event') String? excludeEvent,
   });
+
+  @GET('/api/v1/calendar/microsoft-connection')
+  Future<MicrosoftConnectionView> calendarMicrosoftConnectionGet();
+
+  @PUT('/api/v1/calendar/microsoft-connection')
+  Future<MicrosoftConnectionView> calendarMicrosoftConnectionPut({
+    @Body() required MicrosoftConnectionInput body,
+  });
+
+  @DELETE('/api/v1/calendar/microsoft-connection')
+  Future<void> calendarMicrosoftConnectionDelete();
 
   @GET('/api/v1/calendar/settings')
   Future<CalendarSettings> calendarSettingsGet();

@@ -25175,6 +25175,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'On (days in {zone})'**
   String calRepeatOnZone(String zone);
+
+  /// No description provided for @calSettingsMicrosoft.
+  ///
+  /// In en, this message translates to:
+  /// **'Put my meetings in my Microsoft 365 calendar'**
+  String get calSettingsMicrosoft;
+
+  /// No description provided for @calSettingsMicrosoftHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Meetings you organize from now on go to the Outlook calendar of your sign-in address, and Outlook sends the invitations and collects the answers.'**
+  String get calSettingsMicrosoftHint;
+
+  /// No description provided for @calMicrosoftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft 365 calendars'**
+  String get calMicrosoftTitle;
+
+  /// No description provided for @calMicrosoftHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The company\'s Entra application (application permission Calendars.ReadWrite). The worker reads its secret from MAILBOX_SECRET_<name>, allowed by MAILBOX_BIND_<name>, as for a helpdesk mailbox.'**
+  String get calMicrosoftHint;
+
+  /// No description provided for @calMicrosoftTenant.
+  ///
+  /// In en, this message translates to:
+  /// **'Tenant (directory id or domain)'**
+  String get calMicrosoftTenant;
+
+  /// No description provided for @calMicrosoftClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Application (client) id'**
+  String get calMicrosoftClient;
+
+  /// No description provided for @calMicrosoftSecretRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Secret name'**
+  String get calMicrosoftSecretRef;
+
+  /// No description provided for @calMicrosoftActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync switched on'**
+  String get calMicrosoftActive;
+
+  /// No description provided for @calMicrosoftSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save connection'**
+  String get calMicrosoftSave;
+
+  /// No description provided for @calMicrosoftRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove connection'**
+  String get calMicrosoftRemove;
+
+  /// No description provided for @calMicrosoftSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection saved.'**
+  String get calMicrosoftSaved;
+
+  /// No description provided for @calMicrosoftError.
+  ///
+  /// In en, this message translates to:
+  /// **'Last attempt failed: {error}'**
+  String calMicrosoftError(String error);
+
+  /// No description provided for @calMicrosoftOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced: {at}'**
+  String calMicrosoftOk(String at);
+
+  /// No description provided for @calMicrosoftWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced yet.'**
+  String get calMicrosoftWaiting;
 }
 
 class _AppLocalizationsDelegate

@@ -66,7 +66,8 @@ pub use calendar::{
     AttendeeResponse, AttendeeRole, BusyBlock, CalendarDirectory, CalendarEvent, CalendarSettings,
     CalendarSettingsInput, CompanyTimeZoneInput, DirectoryTeam, DirectoryUser, EventInput,
     EventPatch, EventStatus, FeedTokenCreated, FeedTokenStatus, FreeBusy, FreeBusyParams,
-    FreeBusyUser, MeetingRecordKind, MeetingVisibility, RecurrenceScope, RespondInput, ScopeParams,
+    FreeBusyUser, MeetingRecordKind, MeetingVisibility, MicrosoftConnection,
+    MicrosoftConnectionInput, MicrosoftConnectionView, RecurrenceScope, RespondInput, ScopeParams,
 };
 pub use chatter::{
     Activity, ActivityDoneInput, ActivityInput, ActivityKind, ActivityPatch, ChatterNoteEdit,

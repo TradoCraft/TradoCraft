@@ -324,6 +324,12 @@ pub struct CalendarSettings {
     /// Meeting mails to this user carry a calendar file (ADR 0126).
     #[serde(default)]
     pub invite_mails: bool,
+    /// Meetings this user organizes go to their Microsoft 365 calendar (ADR 0128).
+    #[serde(default)]
+    pub microsoft_sync: bool,
+    /// The company has connected Microsoft 365, so the sync can be switched on.
+    #[serde(default)]
+    pub microsoft_available: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -337,6 +343,39 @@ pub struct CalendarSettingsInput {
     /// `None` keeps the saved value.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub invite_mails: Option<bool>,
+    /// `None` keeps the saved value.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub microsoft_sync: Option<bool>,
+}
+
+/// The company's Microsoft 365 application for the calendar sync (ADR 0128).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MicrosoftConnection {
+    pub tenant_id: String,
+    pub client_id: String,
+    /// The worker reads `MAILBOX_SECRET_<secret_ref>`, bound by `MAILBOX_BIND_<secret_ref>`.
+    pub secret_ref: String,
+    pub active: bool,
+    #[serde(default)]
+    pub last_ok_at: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub last_error: Option<String>,
+    pub updated_at: DateTime<Utc>,
+}
+
+/// `GET /api/v1/calendar/microsoft-connection`: absent when the company has none.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MicrosoftConnectionView {
+    #[serde(default)]
+    pub connection: Option<MicrosoftConnection>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MicrosoftConnectionInput {
+    pub tenant_id: String,
+    pub client_id: String,
+    pub secret_ref: String,
+    pub active: bool,
 }
 
 /// Whether the caller has a calendar feed link (`GET /api/v1/calendar/feed-token`).
@@ -532,6 +571,29 @@ impl Client {
     /// Revokes the caller's feed link (`DELETE /api/v1/calendar/feed-token`).
     pub async fn revoke_calendar_feed_token(&self) -> Result<(), ApiError> {
         self.delete_empty("/api/v1/calendar/feed-token").await
+    }
+
+    /// The company's Microsoft 365 connection (`GET /api/v1/calendar/microsoft-connection`,
+    /// `users.admin`).
+    pub async fn calendar_microsoft_connection(&self) -> Result<MicrosoftConnectionView, ApiError> {
+        self.get_json("/api/v1/calendar/microsoft-connection", &())
+            .await
+    }
+
+    /// Connects Microsoft 365 or changes the connection (`PUT
+    /// /api/v1/calendar/microsoft-connection`, `users.admin`).
+    pub async fn save_calendar_microsoft_connection(
+        &self,
+        input: &MicrosoftConnectionInput,
+    ) -> Result<MicrosoftConnectionView, ApiError> {
+        self.put_json("/api/v1/calendar/microsoft-connection", input)
+            .await
+    }
+
+    /// Removes the connection (`DELETE /api/v1/calendar/microsoft-connection`, `users.admin`).
+    pub async fn delete_calendar_microsoft_connection(&self) -> Result<(), ApiError> {
+        self.delete_empty("/api/v1/calendar/microsoft-connection")
+            .await
     }
 }
 
