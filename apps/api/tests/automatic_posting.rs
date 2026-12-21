@@ -553,3 +553,166 @@ async fn a_product_mapping_wins_and_a_missing_mapping_keeps_the_invoice_a_draft(
     assert_eq!(tax["tax_tags"], json!(["54"]));
     assert!(on(&entry, &e.account("4000").await) == (Decimal::ZERO, Decimal::ZERO));
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_goods_receipt_posts_stock_against_goods_received_not_invoiced(db: PgPool) {
+    let e = Env::new(db).await;
+    let warehouse: Uuid =
+        sqlx::query_scalar("SELECT warehouse_id FROM inventory.locations WHERE id = $1::uuid")
+            .bind(&e.main)
+            .fetch_one(&e.db)
+            .await
+            .unwrap();
+    let (s, supplier) = post(
+        &e.app,
+        ADMIN,
+        "/suppliers",
+        json!({ "name": "Supplier GR", "code": "GR1", "country": "de", "currency": "USD" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{supplier}");
+    let (s, r) = post(
+        &e.app,
+        ADMIN,
+        "/exchange-rates",
+        json!({ "currency": "USD", "rate_date": "2026-01-01", "rate": "0.8" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{r}");
+    let order = || async {
+        let (s, po) = post(
+            &e.app,
+            ADMIN,
+            "/purchase-orders",
+            json!({ "supplier_id": id(&supplier), "lines": [
+                { "product_id": FRAME, "quantity": "10", "unit_price": "12.50" } ] }),
+        )
+        .await;
+        assert_eq!(s, StatusCode::CREATED, "{po}");
+        let (s, po) = post(
+            &e.app,
+            ADMIN,
+            &format!("/purchase-orders/{}/approve", id(&po)),
+            json!({}),
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{po}");
+        po
+    };
+    let receive = |po: Value, body_id: String, quantity: &'static str| {
+        let app = e.app.clone();
+        let main = e.main.clone();
+        async move {
+            post(
+                &app,
+                STORES,
+                &format!("/purchase-orders/{}/receipts", id(&po)),
+                json!({ "id": body_id, "warehouse_id": warehouse, "location_id": main,
+                        "lines": [{ "po_line_id": po["lines"][0]["id"], "quantity": quantity }] }),
+            )
+            .await
+        }
+    };
+
+    // Nothing posts while automatic posting is off.
+    let po = order().await;
+    let (s, gr) = receive(po.clone(), uid(), "2").await;
+    assert_eq!(s, StatusCode::CREATED, "{gr}");
+    assert!(e.entry_of("goods_receipt", &id(&gr)).await.is_none());
+
+    // 4 frames at 12.50 USD and a rate of 0.8: 40.00 in the company currency.
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    let receipt_id = uid();
+    let (s, gr) = receive(po.clone(), receipt_id.clone(), "4").await;
+    assert_eq!(s, StatusCode::CREATED, "{gr}");
+    let entry = e
+        .entry_of("goods_receipt", &receipt_id)
+        .await
+        .expect("the receipt's entry");
+    assert_eq!(entry["status"], "posted");
+    assert_eq!(entry["journal_code"], "STK");
+    assert_eq!(entry["reference"], gr["number"]);
+    assert_eq!(entry["memo"], "Supplier GR");
+    let value = Decimal::from(40);
+    assert_eq!(on(&entry, &e.account("1200").await), (value, Decimal::ZERO));
+    assert_eq!(on(&entry, &e.account("2150").await), (Decimal::ZERO, value));
+    let grni = entry["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|l| l["account_code"] == "2150")
+        .unwrap();
+    assert_eq!(grni["partner_type"], "supplier");
+    assert_eq!(grni["partner_id"], supplier["id"]);
+    // The stock moves carry the same value.
+    let moved: Decimal = sqlx::query_scalar(
+        "SELECT SUM(value) FROM inventory.stock_moves WHERE reference_type = 'goods_receipt' AND reference_id = $1::uuid",
+    )
+    .bind(&receipt_id)
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    assert_eq!(moved, value);
+    // A retry of the receipt posts nothing new.
+    let before = e.entries().await;
+    let (s, again) = receive(po.clone(), receipt_id.clone(), "4").await;
+    assert_eq!(s, StatusCode::OK, "{again}");
+    assert_eq!(e.entries().await, before);
+
+    // A product mapping for stock wins; without the GRNI mapping the receipt is refused whole.
+    let (s, m) = post(
+        &e.app,
+        ADMIN,
+        "/accounting/account-mappings",
+        json!({ "role": "stock", "product_id": FRAME, "account_id": e.account("1250").await }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{m}");
+    let (s, gr) = receive(po.clone(), uid(), "1").await;
+    assert_eq!(s, StatusCode::CREATED, "{gr}");
+    let entry = e.entry_of("goods_receipt", &id(&gr)).await.unwrap();
+    assert_eq!(
+        on(&entry, &e.account("1250").await),
+        (Decimal::from(10), Decimal::ZERO)
+    );
+    sqlx::query(
+        "UPDATE accounting.settings SET automatic_posting = false WHERE company_id = $1::uuid",
+    )
+    .bind(COMPANY)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    sqlx::query(
+        "DELETE FROM accounting.account_mappings WHERE company_id = $1::uuid AND role = 'goods_received_not_invoiced'",
+    )
+    .bind(COMPANY)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    sqlx::query(
+        "UPDATE accounting.settings SET automatic_posting = true WHERE company_id = $1::uuid",
+    )
+    .bind(COMPANY)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    let (s, refused) = receive(po.clone(), uid(), "1").await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{refused}");
+    assert!(
+        refused["message"]
+            .as_str()
+            .unwrap()
+            .contains("goods_received_not_invoiced"),
+        "{refused}"
+    );
+    let (_, after) = get(&e.app, ADMIN, &format!("/purchase-orders/{}", id(&po))).await;
+    assert_eq!(
+        dec(&after["lines"][0]["quantity_received"]),
+        Decimal::from(7)
+    );
+
+    let (s, integrity) = get(&e.app, ADMIN, "/accounting/integrity").await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(integrity["ok"], true, "{integrity}");
+}

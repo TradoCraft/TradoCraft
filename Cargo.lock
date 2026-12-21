@@ -5142,6 +5142,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sqlx",
+ "tradocraft-accounting",
  "tradocraft-core",
  "tradocraft-engineering",
  "tradocraft-inventory",

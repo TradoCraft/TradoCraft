@@ -442,6 +442,9 @@ pub async fn receive(
     .execute(&mut *conn)
     .await?;
 
+    // 7. Post the receipt to the ledger (ADR 0129), in this transaction.
+    crate::ledger::post_goods_receipt(&mut *conn, user, gr_id).await?;
+
     audit::record(
         conn,
         user,
