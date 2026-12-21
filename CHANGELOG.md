@@ -56,6 +56,18 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   service parts accounts, maps every role and adds the VAT rates of the company's country. A posted
   customer invoice debits the receivable and credits revenue and VAT in the sales journal; a credit
   note does the opposite. A missing mapping refuses the posting (422) and names what to add.
+  A goods receipt debits stock per product account and credits goods received not invoiced, with
+  the supplier as partner, in the stock journal, at the value of its stock moves rounded to cents.
+  An approved supplier invoice credits the payable and debits VAT receivable, clears goods
+  received not invoiced per order line from the oldest receipts on (invoices that bill a line in
+  parts clear it in full), and books the price difference to stock for what is still on hand and
+  to the price difference account for the rest; free lines go to purchase expense, and receipts
+  that did not post go to stock. A dispute posts the opposite of the approval entry, also with the
+  switch off, and nothing after a manual reversal. A settings change keeps the fields it leaves
+  out.
+- Accounting screens: a **Posting** segment with the automatic posting switch, the account of each
+  posting role and its overrides per product family or product, and the tax mappings. Entries of
+  goods receipts, customer invoices and credit notes open their document. In all five languages.
 - Inventory: stock valuation at a date (`GET /inventory/valuation`), and the integrity check and
   rebuild also cover the cost projection.
 - Import: opening balances (stock, lot and serial) take an optional `unit_cost` column; the default
@@ -101,6 +113,11 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 ## [0.8.0] - 2026-12-18
 
 ### Added
+- Interactive sign-in in the app (ADR 0053): on Linux, Windows and Android the login page offers
+  "Sign in with <provider>" for each identity provider the server has a client id for. The browser
+  opens the provider's page; the app waits, with Cancel and Copy link, and renews the token itself
+  afterwards. A session the provider ended signs that environment out with "Your sign-in has
+  ended". Signing out also ends the provider session. Pasted tokens and development sign-in stay.
 - Supplier catalogues (ADR 0112): list prices of a supplier product are dated price sets with quantity
   breaks (`GET`/`PUT /suppliers/{id}/products/{product_id}/prices`, `DELETE .../prices/{valid_from}`), and
   `GET .../price` answers what a quantity costs on a date, before and after the supplier's discount.

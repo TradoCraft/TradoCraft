@@ -35,7 +35,7 @@ class TemplateDraftNotifier extends Notifier<TemplateDraft?> {
           s.serverUrl,
           s.devUser,
           s.companyId,
-          s.accessToken == null ? null : tokenSubject(s.accessToken!),
+          s.subject,
         ),
       ),
     );

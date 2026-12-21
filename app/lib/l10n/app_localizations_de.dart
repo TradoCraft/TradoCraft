@@ -14733,4 +14733,108 @@ class AppLocalizationsDe extends AppLocalizations {
   String accOutOfBalance(String amount) {
     return 'Nicht ausgeglichen, Differenz $amount';
   }
+
+  @override
+  String get accPosting => 'Buchung';
+
+  @override
+  String get accAutomaticPosting => 'Automatische Buchung';
+
+  @override
+  String get accAutomaticPostingHint =>
+      'Ausgangsrechnungen und Gutschriften werden beim Buchen des Belegs ins Hauptbuch übernommen, Wareneingänge beim Erfassen und Eingangsrechnungen bei der Freigabe. Sie lässt sich erst einschalten, wenn jede Buchungsrolle ein Konto hat.';
+
+  @override
+  String get accAccountMappings => 'Kontenzuordnungen';
+
+  @override
+  String get accTaxMappings => 'Steuerzuordnungen';
+
+  @override
+  String get accAddOverride => 'Abweichung hinzufügen';
+
+  @override
+  String get accCompanyWide => 'Ganzes Unternehmen';
+
+  @override
+  String get accNoAccount => 'Kein Konto';
+
+  @override
+  String get accRole => 'Buchungsrolle';
+
+  @override
+  String get accDirection => 'Richtung';
+
+  @override
+  String get accDirectionSales => 'Verkauf';
+
+  @override
+  String get accDirectionPurchase => 'Einkauf';
+
+  @override
+  String get accVatRate => 'MwSt.-Satz';
+
+  @override
+  String get accTaxCode => 'Steuerschlüssel';
+
+  @override
+  String get accBaseTags => 'Kennzeichen der Bemessungsgrundlage';
+
+  @override
+  String get accTaxTags => 'Kennzeichen der MwSt.';
+
+  @override
+  String get accTagsHint => 'Durch Kommas getrennt';
+
+  @override
+  String get accNewTaxMapping => 'Neue Steuerzuordnung';
+
+  @override
+  String get accRemoveMappingConfirm => 'Diese Zuordnung entfernen?';
+
+  @override
+  String signInWith(String name) {
+    return 'Anmelden mit $name';
+  }
+
+  @override
+  String get signInOrOther => 'oder';
+
+  @override
+  String get signInWaiting =>
+      'Fahren Sie im Browser fort. Dieses Fenster wartet, bis Sie sich dort angemeldet haben.';
+
+  @override
+  String get signInNoBrowserHint =>
+      'Kein Browser geöffnet? Kopieren Sie den Link und öffnen Sie ihn selbst.';
+
+  @override
+  String get signInCopyLink => 'Link kopieren';
+
+  @override
+  String get signInLinkCopied => 'Link kopiert';
+
+  @override
+  String get signInErrNoBrowserAnswer =>
+      'Vom Browser kam keine Antwort. Der Identitätsanbieter akzeptiert die Anmeldeadresse dieser App möglicherweise nicht; wenden Sie sich an Ihre Administration.';
+
+  @override
+  String get signInErrRejected =>
+      'Der Identitätsanbieter hat die Anmeldung abgelehnt.';
+
+  @override
+  String get signInErrUnreachable =>
+      'Der Identitätsanbieter ist nicht erreichbar. Prüfen Sie die Verbindung und versuchen Sie es erneut.';
+
+  @override
+  String get signInErrInsecure =>
+      'Anmeldetoken werden nicht über eine unverschlüsselte Verbindung an einen anderen Rechner gesendet. Verwenden Sie eine https://-Adresse (reines http ist nur für localhost erlaubt).';
+
+  @override
+  String get signInExpired =>
+      'Ihre Anmeldung ist abgelaufen. Melden Sie sich erneut an, um fortzufahren.';
+
+  @override
+  String get signInMemoryOnly =>
+      'Die Anmeldung konnte auf diesem Gerät nicht sicher gespeichert werden; sie gilt daher nur, bis die App geschlossen wird.';
 }

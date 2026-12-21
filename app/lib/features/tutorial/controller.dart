@@ -68,8 +68,8 @@ final tutorialScopeProvider = Provider<TutorialScope>((ref) {
   final s = ref.watch(sessionProvider);
   final who = (s.devUser?.isNotEmpty ?? false)
       ? 'dev:${s.devUser}'
-      : (s.accessToken?.isNotEmpty ?? false)
-      ? 'token:${tokenSubject(s.accessToken!) ?? ''}:${s.companyId ?? ''}'
+      : s.hasToken
+      ? 'token:${s.storageSubject ?? ''}:${s.companyId ?? ''}'
       : '';
   return TutorialScope(
     envId: env.id,

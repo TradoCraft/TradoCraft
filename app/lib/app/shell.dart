@@ -434,7 +434,7 @@ class AppShell extends ConsumerWidget {
         const PopupMenuDivider(),
         PopupMenuItem(value: 'signout', child: Text(context.l10n.signOut)),
         // Only a token can be ended on every device (ADR 0117); development sign-in has none.
-        if (ref.watch(sessionProvider).accessToken?.isNotEmpty ?? false)
+        if (ref.watch(sessionProvider).hasToken)
           PopupMenuItem(
             key: const ValueKey('sign-out-everywhere'),
             value: 'signout-everywhere',

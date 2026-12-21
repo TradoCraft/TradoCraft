@@ -13347,6 +13347,100 @@ class RuntimeAppLocalizations extends AppLocalizations {
   @override
   String accOutOfBalance(String amount) =>
       _m('accOutOfBalance', {'amount': amount}) ?? this.base.accOutOfBalance(amount);
+
+  @override
+  String get accPosting => _m('accPosting', const {}) ?? this.base.accPosting;
+
+  @override
+  String get accAutomaticPosting => _m('accAutomaticPosting', const {}) ?? this.base.accAutomaticPosting;
+
+  @override
+  String get accAutomaticPostingHint => _m('accAutomaticPostingHint', const {}) ?? this.base.accAutomaticPostingHint;
+
+  @override
+  String get accAccountMappings => _m('accAccountMappings', const {}) ?? this.base.accAccountMappings;
+
+  @override
+  String get accTaxMappings => _m('accTaxMappings', const {}) ?? this.base.accTaxMappings;
+
+  @override
+  String get accAddOverride => _m('accAddOverride', const {}) ?? this.base.accAddOverride;
+
+  @override
+  String get accCompanyWide => _m('accCompanyWide', const {}) ?? this.base.accCompanyWide;
+
+  @override
+  String get accNoAccount => _m('accNoAccount', const {}) ?? this.base.accNoAccount;
+
+  @override
+  String get accRole => _m('accRole', const {}) ?? this.base.accRole;
+
+  @override
+  String get accDirection => _m('accDirection', const {}) ?? this.base.accDirection;
+
+  @override
+  String get accDirectionSales => _m('accDirectionSales', const {}) ?? this.base.accDirectionSales;
+
+  @override
+  String get accDirectionPurchase => _m('accDirectionPurchase', const {}) ?? this.base.accDirectionPurchase;
+
+  @override
+  String get accVatRate => _m('accVatRate', const {}) ?? this.base.accVatRate;
+
+  @override
+  String get accTaxCode => _m('accTaxCode', const {}) ?? this.base.accTaxCode;
+
+  @override
+  String get accBaseTags => _m('accBaseTags', const {}) ?? this.base.accBaseTags;
+
+  @override
+  String get accTaxTags => _m('accTaxTags', const {}) ?? this.base.accTaxTags;
+
+  @override
+  String get accTagsHint => _m('accTagsHint', const {}) ?? this.base.accTagsHint;
+
+  @override
+  String get accNewTaxMapping => _m('accNewTaxMapping', const {}) ?? this.base.accNewTaxMapping;
+
+  @override
+  String get accRemoveMappingConfirm => _m('accRemoveMappingConfirm', const {}) ?? this.base.accRemoveMappingConfirm;
+
+  @override
+  String signInWith(String name) =>
+      _m('signInWith', {'name': name}) ?? this.base.signInWith(name);
+
+  @override
+  String get signInOrOther => _m('signInOrOther', const {}) ?? this.base.signInOrOther;
+
+  @override
+  String get signInWaiting => _m('signInWaiting', const {}) ?? this.base.signInWaiting;
+
+  @override
+  String get signInNoBrowserHint => _m('signInNoBrowserHint', const {}) ?? this.base.signInNoBrowserHint;
+
+  @override
+  String get signInCopyLink => _m('signInCopyLink', const {}) ?? this.base.signInCopyLink;
+
+  @override
+  String get signInLinkCopied => _m('signInLinkCopied', const {}) ?? this.base.signInLinkCopied;
+
+  @override
+  String get signInErrNoBrowserAnswer => _m('signInErrNoBrowserAnswer', const {}) ?? this.base.signInErrNoBrowserAnswer;
+
+  @override
+  String get signInErrRejected => _m('signInErrRejected', const {}) ?? this.base.signInErrRejected;
+
+  @override
+  String get signInErrUnreachable => _m('signInErrUnreachable', const {}) ?? this.base.signInErrUnreachable;
+
+  @override
+  String get signInErrInsecure => _m('signInErrInsecure', const {}) ?? this.base.signInErrInsecure;
+
+  @override
+  String get signInExpired => _m('signInExpired', const {}) ?? this.base.signInExpired;
+
+  @override
+  String get signInMemoryOnly => _m('signInMemoryOnly', const {}) ?? this.base.signInMemoryOnly;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -17617,4 +17711,35 @@ const runtimeMessageKeys = <String>[
   'accLedgerEmpty',
   'accLedgerTruncated',
   'accOutOfBalance',
+  'accPosting',
+  'accAutomaticPosting',
+  'accAutomaticPostingHint',
+  'accAccountMappings',
+  'accTaxMappings',
+  'accAddOverride',
+  'accCompanyWide',
+  'accNoAccount',
+  'accRole',
+  'accDirection',
+  'accDirectionSales',
+  'accDirectionPurchase',
+  'accVatRate',
+  'accTaxCode',
+  'accBaseTags',
+  'accTaxTags',
+  'accTagsHint',
+  'accNewTaxMapping',
+  'accRemoveMappingConfirm',
+  'signInWith',
+  'signInOrOther',
+  'signInWaiting',
+  'signInNoBrowserHint',
+  'signInCopyLink',
+  'signInLinkCopied',
+  'signInErrNoBrowserAnswer',
+  'signInErrRejected',
+  'signInErrUnreachable',
+  'signInErrInsecure',
+  'signInExpired',
+  'signInMemoryOnly',
 ];

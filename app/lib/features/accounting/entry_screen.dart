@@ -11,6 +11,8 @@ import '../../shared/actions.dart';
 import '../../shared/decimal_field.dart';
 import '../../shared/format.dart' as fmt;
 import '../../shared/live_record_watcher.dart';
+import '../finance/customer_billing_page.dart';
+import 'account_field.dart';
 import 'accounting_page.dart';
 import 'accounting_repository.dart';
 
@@ -20,9 +22,21 @@ String? sourceLocation(String? type, String? id) {
   return switch (type) {
     'supplier_invoice' => '/supplier-invoices/$id',
     'purchase_order' => '/purchase-orders/$id',
+    'goods_receipt' => '/goods-receipts/$id',
     'customer' => '/customers/$id',
     _ => null,
   };
+}
+
+/// Opens the source document of an entry: its screen, or the dialog of a customer invoice or
+/// credit note. Null when the app does not show that kind of document.
+VoidCallback? sourceOpener(BuildContext context, String? type, String? id) {
+  if (id != null &&
+      (type == 'customer_invoice' || type == 'customer_credit_note')) {
+    return () => showCustomerDocument(context, id);
+  }
+  final location = sourceLocation(type, id);
+  return location == null ? null : () => context.push(location);
 }
 
 /// One journal entry: a draft is edited here (keyboard first, with the balance shown as it is
@@ -437,7 +451,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
     final diff = _totalDebit - _totalCredit;
     final balanced = diff == Decimal.zero && _totalDebit > Decimal.zero;
     final title = entry == null ? l.accNewEntry : (entry.number ?? l.accDraft);
-    final source = sourceLocation(entry?.sourceType, entry?.sourceId);
+    final source = sourceOpener(context, entry?.sourceType, entry?.sourceId);
     return CallbackShortcuts(
       bindings: {
         if (editable) ...{
@@ -533,7 +547,11 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
     );
   }
 
-  Widget _statusRow(BuildContext context, JournalEntry entry, String? source) {
+  Widget _statusRow(
+    BuildContext context,
+    JournalEntry entry,
+    VoidCallback? source,
+  ) {
     final l = context.l10n;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -565,7 +583,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
               key: const ValueKey('acc-entry-source'),
               avatar: const Icon(Icons.open_in_new, size: 18),
               label: Text(l.accSourceDocument),
-              onPressed: () => context.push(source),
+              onPressed: source,
             )
           else if (entry.sourceType != null)
             Text('${l.accSourceDocument}: ${entry.sourceType}'),
@@ -682,7 +700,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
           Expanded(
             flex: 3,
             child: editable
-                ? _AccountField(
+                ? AccountField(
                     key: ValueKey('acc-line-account-$i'),
                     accounts: _accounts,
                     initial: line.account,
@@ -798,122 +816,4 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
       ],
     );
   }
-}
-
-/// Picks an account by typing its code or a part of its name; the arrow keys move through the
-/// matches and Enter takes the highlighted one.
-class _AccountField extends StatefulWidget {
-  const _AccountField({
-    super.key,
-    required this.accounts,
-    required this.initial,
-    required this.focusNode,
-    this.enabled = true,
-    required this.onSelected,
-  });
-
-  final List<Account> accounts;
-  final Account? initial;
-  final FocusNode focusNode;
-  final bool enabled;
-
-  /// Called with the picked account, and with null once the text no longer shows it.
-  final ValueChanged<Account?> onSelected;
-
-  static String display(Account a) => '${a.code}  ${a.name}';
-
-  @override
-  State<_AccountField> createState() => _AccountFieldState();
-}
-
-class _AccountFieldState extends State<_AccountField> {
-  late final _controller = TextEditingController(
-    text: widget.initial == null ? '' : _AccountField.display(widget.initial!),
-  );
-  late Account? _selected = widget.initial;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller.addListener(_textChanged);
-  }
-
-  /// Editing the text drops the account it showed: a new one has to be picked.
-  void _textChanged() {
-    final selected = _selected;
-    if (selected != null &&
-        _controller.text != _AccountField.display(selected)) {
-      _selected = null;
-      widget.onSelected(null);
-    }
-  }
-
-  void _select(Account account) {
-    _selected = account;
-    widget.onSelected(account);
-  }
-
-  @override
-  void dispose() {
-    _controller.removeListener(_textChanged);
-    _controller.dispose();
-    super.dispose();
-  }
-
-  Iterable<Account> _matches(TextEditingValue value) {
-    final q = value.text.trim().toLowerCase();
-    final active = widget.accounts.where((a) => a.active);
-    if (q.isEmpty) return active.take(20);
-    final byCode = active.where((a) => a.code.toLowerCase().startsWith(q));
-    final byName = active.where(
-      (a) =>
-          !a.code.toLowerCase().startsWith(q) &&
-          a.name.toLowerCase().contains(q),
-    );
-    return [...byCode, ...byName].take(20);
-  }
-
-  @override
-  Widget build(BuildContext context) => RawAutocomplete<Account>(
-    textEditingController: _controller,
-    focusNode: widget.focusNode,
-    displayStringForOption: _AccountField.display,
-    optionsBuilder: _matches,
-    onSelected: _select,
-    fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) =>
-        TextField(
-          controller: controller,
-          focusNode: focusNode,
-          enabled: widget.enabled,
-          decoration: InputDecoration(
-            isDense: true,
-            hintText: context.l10n.accAccountHint,
-          ),
-          onSubmitted: (_) => onFieldSubmitted(),
-        ),
-    optionsViewBuilder: (context, onSelected, options) {
-      final highlighted = AutocompleteHighlightedOption.of(context);
-      final list = options.toList();
-      return Align(
-        alignment: Alignment.topLeft,
-        child: Material(
-          elevation: 4,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 280, maxWidth: 420),
-            child: ListView.builder(
-              padding: EdgeInsets.zero,
-              shrinkWrap: true,
-              itemCount: list.length,
-              itemBuilder: (context, i) => ListTile(
-                dense: true,
-                selected: i == highlighted,
-                title: Text(_AccountField.display(list[i])),
-                onTap: () => onSelected(list[i]),
-              ),
-            ),
-          ),
-        ),
-      );
-    },
-  );
 }

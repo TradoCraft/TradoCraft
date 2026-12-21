@@ -6,9 +6,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tradocraft_app/app/api.dart';
 import 'package:tradocraft_app/app/session.dart';
 import 'package:tradocraft_app/app/sign_out.dart';
+import 'package:tradocraft_app/auth/sign_in_session.dart';
+import 'package:tradocraft_app/auth/sign_in_sessions.dart';
 import 'package:tradocraft_app/features/field/offline/kv_store.dart';
 import 'package:tradocraft_app/l10n/app_localizations.dart';
 
+import 'auth/fake_sign_in_session.dart';
 import 'fake_http.dart';
 
 const _withToken = Session(
@@ -17,16 +20,31 @@ const _withToken = Session(
 );
 const _devUser = Session(serverUrl: 'http://test', devUser: 'me@example.com');
 
+final _withSignIn = Session(
+  serverUrl: 'http://test',
+  oidc: SignInProvider(
+    issuer: Uri.parse('https://idp.example.com'),
+    clientId: 'app',
+    scopes: const ['openid'],
+  ),
+  oidcSubject: 'sub-1',
+);
+
 Future<ProviderContainer> _pump(
   WidgetTester tester,
   FakeHttp http,
-  Session session,
-) async {
+  Session session, {
+  FakeSignInSession? signIn,
+}) async {
   final container = ProviderContainer(
     overrides: [
       dioProvider.overrideWithValue(fakeDio(http)),
       kvStoreProvider.overrideWithValue(MemoryKvStore()),
       initialSessionProvider.overrideWithValue(session),
+      if (signIn != null)
+        signInSessionsProvider.overrideWithValue(
+          SignInSessions((_, _) => signIn),
+        ),
     ],
   );
   addTearDown(container.dispose);
@@ -227,4 +245,53 @@ void main() {
     expect(c.read(sessionProvider).isSignedIn, isTrue);
     expect(find.textContaining('Could not confirm'), findsOneWidget);
   });
+
+  for (final everywhere in [false, true]) {
+    final how = everywhere ? 'everywhere' : 'out';
+    Future<void> signOut(WidgetTester tester) async {
+      await tester.tap(find.text(how));
+      await tester.pumpAndSettle();
+      if (everywhere) {
+        await tester.tap(
+          find.byKey(const ValueKey('sign-out-everywhere-confirm')),
+        );
+        await tester.pumpAndSettle();
+      }
+    }
+
+    testWidgets('signing $how ends an interactive sign-in at the provider '
+        'before the login page shows', (tester) async {
+      final signIn = FakeSignInSession();
+      final http = FakeHttp({
+        'DELETE /api/v1/me/session': (_) => null,
+        'DELETE /api/v1/me/sessions': (_) => null,
+      });
+      final c = await _pump(tester, http, _withSignIn, signIn: signIn);
+      bool? stillSignedIn;
+      signIn.onSignOut = () =>
+          stillSignedIn = c.read(sessionProvider).isSignedIn;
+      await signOut(tester);
+      expect(signIn.signOuts, 1);
+      expect(stillSignedIn, isTrue);
+      expect(c.read(sessionProvider).isSignedIn, isFalse);
+      expect(find.textContaining('could not forget the sign-in'), findsNothing);
+    });
+
+    testWidgets('signing $how warns when the device did not confirm the '
+        'tokens are gone', (tester) async {
+      final signIn = FakeSignInSession()
+        ..signOutResult = const SignOutResult(removedFromDevice: false);
+      final http = FakeHttp({
+        'DELETE /api/v1/me/session': (_) => null,
+        'DELETE /api/v1/me/sessions': (_) => null,
+      });
+      final c = await _pump(tester, http, _withSignIn, signIn: signIn);
+      await signOut(tester);
+      expect(c.read(sessionProvider).isSignedIn, isFalse);
+      expect(
+        find.textContaining('could not forget the sign-in'),
+        findsOneWidget,
+      );
+    });
+  }
 }

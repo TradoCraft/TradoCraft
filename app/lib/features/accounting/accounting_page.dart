@@ -10,6 +10,7 @@ import '../../shared/format.dart' as fmt;
 import 'accounting_repository.dart';
 import 'accounts_page.dart';
 import 'journals_page.dart';
+import 'posting_page.dart';
 
 /// The localized status of a journal entry.
 String entryStatusLabel(AppLocalizations l, String status) => switch (status) {
@@ -18,7 +19,8 @@ String entryStatusLabel(AppLocalizations l, String status) => switch (status) {
   _ => status,
 };
 
-/// The Accounting section (ADR 0127): journal entries, the chart of accounts and the journals.
+/// The Accounting section (ADR 0127): journal entries, the chart of accounts, the journals and
+/// the automatic posting settings (ADR 0129).
 class AccountingPage extends ConsumerStatefulWidget {
   const AccountingPage({super.key});
 
@@ -36,6 +38,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
       ('entries', l.accEntries, (_) => const JournalEntriesList()),
       ('accounts', l.accChart, (_) => const AccountsList()),
       ('journals', l.accJournals, (_) => const JournalsList()),
+      ('posting', l.accPosting, (_) => const PostingPage()),
     ];
     final current = segments.firstWhere((s) => s.$1 == _selected);
     return Column(

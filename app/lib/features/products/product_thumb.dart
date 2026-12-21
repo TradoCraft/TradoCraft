@@ -30,7 +30,7 @@ void clearProductThumbCache() {
 }
 
 String _sessionScopeKey(Session s) =>
-    '${s.serverUrl}|${s.devUser ?? ''}|${s.accessToken ?? ''}|${s.companyId ?? ''}';
+    '${s.serverUrl}|${s.devUser ?? ''}|${s.credentialKey ?? ''}|${s.companyId ?? ''}';
 
 Future<Uint8List> _fetchThumb(
   Dio dio,

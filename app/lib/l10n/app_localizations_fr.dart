@@ -14724,4 +14724,108 @@ class AppLocalizationsFr extends AppLocalizations {
   String accOutOfBalance(String amount) {
     return 'Déséquilibre de $amount';
   }
+
+  @override
+  String get accPosting => 'Comptabilisation';
+
+  @override
+  String get accAutomaticPosting => 'Comptabilisation automatique';
+
+  @override
+  String get accAutomaticPostingHint =>
+      'Les factures clients et les avoirs sont comptabilisés au grand livre lorsque le document est comptabilisé, les réceptions de marchandises lorsqu\'elles sont enregistrées et les factures fournisseurs lorsqu\'elles sont approuvées. Elle ne peut être activée que si chaque rôle comptable a un compte.';
+
+  @override
+  String get accAccountMappings => 'Affectation des comptes';
+
+  @override
+  String get accTaxMappings => 'Affectation des taxes';
+
+  @override
+  String get accAddOverride => 'Ajouter une exception';
+
+  @override
+  String get accCompanyWide => 'Toute la société';
+
+  @override
+  String get accNoAccount => 'Aucun compte';
+
+  @override
+  String get accRole => 'Rôle comptable';
+
+  @override
+  String get accDirection => 'Sens';
+
+  @override
+  String get accDirectionSales => 'Ventes';
+
+  @override
+  String get accDirectionPurchase => 'Achats';
+
+  @override
+  String get accVatRate => 'Taux de TVA';
+
+  @override
+  String get accTaxCode => 'Code de taxe';
+
+  @override
+  String get accBaseTags => 'Grilles de la base';
+
+  @override
+  String get accTaxTags => 'Grilles de la TVA';
+
+  @override
+  String get accTagsHint => 'Séparées par des virgules';
+
+  @override
+  String get accNewTaxMapping => 'Nouvelle affectation de taxe';
+
+  @override
+  String get accRemoveMappingConfirm => 'Retirer cette affectation ?';
+
+  @override
+  String signInWith(String name) {
+    return 'Se connecter avec $name';
+  }
+
+  @override
+  String get signInOrOther => 'ou';
+
+  @override
+  String get signInWaiting =>
+      'Continuez dans votre navigateur. Cette fenêtre attend que vous vous y soyez connecté.';
+
+  @override
+  String get signInNoBrowserHint =>
+      'Aucun navigateur ne s\'est ouvert ? Copiez le lien et ouvrez-le vous-même.';
+
+  @override
+  String get signInCopyLink => 'Copier le lien';
+
+  @override
+  String get signInLinkCopied => 'Lien copié';
+
+  @override
+  String get signInErrNoBrowserAnswer =>
+      'Aucune réponse n\'est revenue du navigateur. Le fournisseur d\'identité n\'accepte peut-être pas l\'adresse de connexion de cette application ; contactez votre administrateur.';
+
+  @override
+  String get signInErrRejected =>
+      'Le fournisseur d\'identité a refusé la connexion.';
+
+  @override
+  String get signInErrUnreachable =>
+      'Le fournisseur d\'identité est injoignable. Vérifiez la connexion et réessayez.';
+
+  @override
+  String get signInErrInsecure =>
+      'Les jetons de connexion ne sont pas envoyés par une connexion non chiffrée vers un autre ordinateur. Utilisez une adresse https:// (http simple n\'est autorisé que pour localhost).';
+
+  @override
+  String get signInExpired =>
+      'Votre session a pris fin. Reconnectez-vous pour continuer.';
+
+  @override
+  String get signInMemoryOnly =>
+      'La connexion n\'a pas pu être enregistrée de façon sécurisée sur cet appareil ; elle ne dure donc que jusqu\'à la fermeture de l\'application.';
 }

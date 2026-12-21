@@ -14695,4 +14695,108 @@ class AppLocalizationsNl extends AppLocalizations {
   String accOutOfBalance(String amount) {
     return 'Niet in evenwicht, verschil $amount';
   }
+
+  @override
+  String get accPosting => 'Boeken';
+
+  @override
+  String get accAutomaticPosting => 'Automatisch boeken';
+
+  @override
+  String get accAutomaticPostingHint =>
+      'Verkoopfacturen en creditnota\'s komen in het grootboek wanneer het document wordt geboekt, goederenontvangsten wanneer ze worden vastgelegd en inkoopfacturen wanneer ze worden goedgekeurd. Kan pas aan als elke boekingsrol een rekening heeft.';
+
+  @override
+  String get accAccountMappings => 'Rekeningtoewijzingen';
+
+  @override
+  String get accTaxMappings => 'Btw-toewijzingen';
+
+  @override
+  String get accAddOverride => 'Uitzondering toevoegen';
+
+  @override
+  String get accCompanyWide => 'Hele bedrijf';
+
+  @override
+  String get accNoAccount => 'Geen rekening';
+
+  @override
+  String get accRole => 'Boekingsrol';
+
+  @override
+  String get accDirection => 'Richting';
+
+  @override
+  String get accDirectionSales => 'Verkoop';
+
+  @override
+  String get accDirectionPurchase => 'Inkoop';
+
+  @override
+  String get accVatRate => 'Btw-tarief';
+
+  @override
+  String get accTaxCode => 'Belastingcode';
+
+  @override
+  String get accBaseTags => 'Roosters van de grondslag';
+
+  @override
+  String get accTaxTags => 'Roosters van de btw';
+
+  @override
+  String get accTagsHint => 'Gescheiden door komma\'s';
+
+  @override
+  String get accNewTaxMapping => 'Nieuwe btw-toewijzing';
+
+  @override
+  String get accRemoveMappingConfirm => 'Deze toewijzing verwijderen?';
+
+  @override
+  String signInWith(String name) {
+    return 'Aanmelden met $name';
+  }
+
+  @override
+  String get signInOrOther => 'of';
+
+  @override
+  String get signInWaiting =>
+      'Ga verder in uw browser. Dit venster wacht tot u zich daar hebt aangemeld.';
+
+  @override
+  String get signInNoBrowserHint =>
+      'Opende er geen browser? Kopieer de link en open hem zelf.';
+
+  @override
+  String get signInCopyLink => 'Link kopiëren';
+
+  @override
+  String get signInLinkCopied => 'Link gekopieerd';
+
+  @override
+  String get signInErrNoBrowserAnswer =>
+      'Er kwam geen antwoord van de browser. De identiteitsprovider accepteert het aanmeldadres van deze app mogelijk niet; vraag het uw beheerder.';
+
+  @override
+  String get signInErrRejected =>
+      'De identiteitsprovider heeft de aanmelding geweigerd.';
+
+  @override
+  String get signInErrUnreachable =>
+      'De identiteitsprovider is niet bereikbaar. Controleer de verbinding en probeer het opnieuw.';
+
+  @override
+  String get signInErrInsecure =>
+      'Aanmeldtokens worden niet via een onversleutelde verbinding naar een andere computer gestuurd. Gebruik een https://-adres (gewoon http mag alleen voor localhost).';
+
+  @override
+  String get signInExpired =>
+      'Uw aanmelding is beëindigd. Meld u opnieuw aan om verder te gaan.';
+
+  @override
+  String get signInMemoryOnly =>
+      'De aanmelding kon niet veilig op dit apparaat worden opgeslagen en geldt daarom alleen tot de app sluit.';
 }

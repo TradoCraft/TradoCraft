@@ -14615,4 +14615,107 @@ class AppLocalizationsEn extends AppLocalizations {
   String accOutOfBalance(String amount) {
     return 'Out of balance by $amount';
   }
+
+  @override
+  String get accPosting => 'Posting';
+
+  @override
+  String get accAutomaticPosting => 'Automatic posting';
+
+  @override
+  String get accAutomaticPostingHint =>
+      'Customer invoices and credit notes post to the ledger when the document is posted, goods receipts when they are booked, and supplier invoices when they are approved. It can only be switched on when every posting role has an account.';
+
+  @override
+  String get accAccountMappings => 'Account mappings';
+
+  @override
+  String get accTaxMappings => 'Tax mappings';
+
+  @override
+  String get accAddOverride => 'Add override';
+
+  @override
+  String get accCompanyWide => 'Whole company';
+
+  @override
+  String get accNoAccount => 'No account';
+
+  @override
+  String get accRole => 'Posting role';
+
+  @override
+  String get accDirection => 'Direction';
+
+  @override
+  String get accDirectionSales => 'Sales';
+
+  @override
+  String get accDirectionPurchase => 'Purchases';
+
+  @override
+  String get accVatRate => 'VAT rate';
+
+  @override
+  String get accTaxCode => 'Tax code';
+
+  @override
+  String get accBaseTags => 'Base tags';
+
+  @override
+  String get accTaxTags => 'VAT tags';
+
+  @override
+  String get accTagsHint => 'Separated by commas';
+
+  @override
+  String get accNewTaxMapping => 'New tax mapping';
+
+  @override
+  String get accRemoveMappingConfirm => 'Remove this mapping?';
+
+  @override
+  String signInWith(String name) {
+    return 'Sign in with $name';
+  }
+
+  @override
+  String get signInOrOther => 'or';
+
+  @override
+  String get signInWaiting =>
+      'Continue in your browser. This window waits until you have signed in there.';
+
+  @override
+  String get signInNoBrowserHint =>
+      'No browser opened? Copy the link and open it yourself.';
+
+  @override
+  String get signInCopyLink => 'Copy link';
+
+  @override
+  String get signInLinkCopied => 'Link copied';
+
+  @override
+  String get signInErrNoBrowserAnswer =>
+      'No answer came back from the browser. The identity provider may not accept this app\'s sign-in address; ask your administrator.';
+
+  @override
+  String get signInErrRejected => 'The identity provider refused the sign-in.';
+
+  @override
+  String get signInErrUnreachable =>
+      'The identity provider cannot be reached. Check the connection and try again.';
+
+  @override
+  String get signInErrInsecure =>
+      'Sign-in tokens are not sent over an unencrypted connection to another computer. Use an https:// address (plain http is only allowed for localhost).';
+
+  @override
+  String get signInExpired =>
+      'Your sign-in has ended. Sign in again to continue.';
+
+  @override
+  String get signInMemoryOnly =>
+      'The sign-in could not be stored securely on this device, so it lasts only until the app closes.';
 }

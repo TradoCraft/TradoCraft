@@ -14702,4 +14702,108 @@ class AppLocalizationsEs extends AppLocalizations {
   String accOutOfBalance(String amount) {
     return 'Descuadre de $amount';
   }
+
+  @override
+  String get accPosting => 'Contabilización';
+
+  @override
+  String get accAutomaticPosting => 'Contabilización automática';
+
+  @override
+  String get accAutomaticPostingHint =>
+      'Las facturas de cliente y los abonos se contabilizan en el libro mayor al contabilizar el documento, las recepciones de mercancía al registrarlas y las facturas de proveedor al aprobarlas. Solo se puede activar cuando cada función contable tiene una cuenta.';
+
+  @override
+  String get accAccountMappings => 'Asignación de cuentas';
+
+  @override
+  String get accTaxMappings => 'Asignación de impuestos';
+
+  @override
+  String get accAddOverride => 'Añadir excepción';
+
+  @override
+  String get accCompanyWide => 'Toda la empresa';
+
+  @override
+  String get accNoAccount => 'Sin cuenta';
+
+  @override
+  String get accRole => 'Función contable';
+
+  @override
+  String get accDirection => 'Sentido';
+
+  @override
+  String get accDirectionSales => 'Ventas';
+
+  @override
+  String get accDirectionPurchase => 'Compras';
+
+  @override
+  String get accVatRate => 'Tipo de IVA';
+
+  @override
+  String get accTaxCode => 'Código de impuesto';
+
+  @override
+  String get accBaseTags => 'Etiquetas de la base';
+
+  @override
+  String get accTaxTags => 'Etiquetas del IVA';
+
+  @override
+  String get accTagsHint => 'Separadas por comas';
+
+  @override
+  String get accNewTaxMapping => 'Nueva asignación de impuesto';
+
+  @override
+  String get accRemoveMappingConfirm => '¿Quitar esta asignación?';
+
+  @override
+  String signInWith(String name) {
+    return 'Iniciar sesión con $name';
+  }
+
+  @override
+  String get signInOrOther => 'o';
+
+  @override
+  String get signInWaiting =>
+      'Continúe en su navegador. Esta ventana espera hasta que haya iniciado sesión allí.';
+
+  @override
+  String get signInNoBrowserHint =>
+      '¿No se abrió ningún navegador? Copie el enlace y ábralo usted mismo.';
+
+  @override
+  String get signInCopyLink => 'Copiar enlace';
+
+  @override
+  String get signInLinkCopied => 'Enlace copiado';
+
+  @override
+  String get signInErrNoBrowserAnswer =>
+      'No llegó respuesta del navegador. Es posible que el proveedor de identidad no acepte la dirección de inicio de sesión de esta aplicación; consulte a su administrador.';
+
+  @override
+  String get signInErrRejected =>
+      'El proveedor de identidad rechazó el inicio de sesión.';
+
+  @override
+  String get signInErrUnreachable =>
+      'No se puede contactar con el proveedor de identidad. Compruebe la conexión e inténtelo de nuevo.';
+
+  @override
+  String get signInErrInsecure =>
+      'Los tokens de inicio de sesión no se envían por una conexión sin cifrar a otro equipo. Use una dirección https:// (http simple solo se permite para localhost).';
+
+  @override
+  String get signInExpired =>
+      'Su sesión ha finalizado. Vuelva a iniciar sesión para continuar.';
+
+  @override
+  String get signInMemoryOnly =>
+      'El inicio de sesión no se pudo guardar de forma segura en este dispositivo, así que solo dura hasta que se cierre la aplicación.';
 }

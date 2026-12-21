@@ -1,16 +1,21 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/api.dart';
 import '../../app/brand.dart';
 import '../../app/environment_ui.dart';
 import '../../app/profile.dart';
 import '../../app/session.dart';
+import '../../auth/sign_in_session.dart';
+import '../../auth/sign_in_sessions.dart';
 import '../field/offline/kv_store.dart';
 import '../setup/setup_api.dart';
+import 'sign_in_providers.dart';
 import '../../l10n/l10n.dart';
 
 /// Seeded demo users (SEED_DEV_DATA=true), one per role, for quick switching in dev mode.
@@ -38,10 +43,28 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _token = TextEditingController();
   bool _useToken = false;
   bool _busy = false;
+
+  /// The tokens of a sign-in the server refused could not be removed from this device; the next
+  /// sign-in replaces them.
+  bool _removalFailed = false;
   String? _error;
 
   /// Whether the server in the address field has no company yet (offers the setup wizard).
   bool _needsSetup = false;
+
+  /// The identity providers the server in the address field offers for the interactive sign-in.
+  List<SignInOption> _options = const [];
+
+  /// The interactive sign-in waiting for the browser, if any.
+  SignInSession? _pending;
+
+  /// The authorization URL of [_pending], once known, for "Copy link".
+  Uri? _pendingUrl;
+  StreamSubscription<SignInState>? _pendingStates;
+
+  /// Counts interactive sign-ins and their cancels (also by leaving the page): an attempt goes on
+  /// only while its number is current, also after the browser part, while the server is asked.
+  int _attempt = 0;
 
   /// The address [_needsSetup] was asked for, so a late answer for another address is ignored.
   String? _setupAskedFor;
@@ -59,30 +82,63 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     _setupDebounce?.cancel();
     _setupAskedFor = null;
     _setupGeneration++;
-    if (_needsSetup) setState(() => _needsSetup = false);
+    if (_needsSetup || _options.isNotEmpty) {
+      setState(() {
+        _needsSetup = false;
+        _options = const [];
+      });
+    }
     _setupDebounce = Timer(const Duration(milliseconds: 500), _checkSetup);
   }
 
   @override
   void dispose() {
     _setupDebounce?.cancel();
+    _pendingStates?.cancel();
+    // Leaving the page (another environment, a closed window) ends a sign-in still waiting.
+    _cancelPending();
     super.dispose();
   }
 
-  /// Asks the server in the address field whether it needs setting up. Failures (unreachable,
-  /// not a TradoCraft server) just mean no offer.
+  /// Asks the server in the address field whether it needs setting up, and which identity
+  /// providers it offers. Failures (unreachable, not a TradoCraft server) just mean no offer.
   Future<void> _checkSetup() async {
     final url = _server.text.trim();
     _setupAskedFor = url;
     final generation = ++_setupGeneration;
+    final status = ref.read(setupStatusProvider);
+    final listOptions = ref.read(interactiveSignInAvailableProvider)
+        ? ref.read(signInOptionsProvider)
+        : null;
     var needs = false;
+    var options = const <SignInOption>[];
     if (url.isNotEmpty) {
-      try {
-        needs = (await ref.read(setupStatusProvider)(url)).needsSetup;
-      } catch (_) {}
+      Future<bool> askNeeds() async {
+        try {
+          return (await status(url)).needsSetup;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      Future<List<SignInOption>> askOptions() async {
+        if (listOptions == null) return const [];
+        try {
+          return await listOptions(url);
+        } catch (_) {
+          return const [];
+        }
+      }
+
+      final (n, o) = await (askNeeds(), askOptions()).wait;
+      needs = n;
+      options = o;
     }
     if (mounted && generation == _setupGeneration && _setupAskedFor == url) {
-      setState(() => _needsSetup = needs);
+      setState(() {
+        _needsSetup = needs;
+        _options = options;
+      });
     }
   }
 
@@ -120,24 +176,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       _busy = true;
       _error = null;
     });
+    final probe = ref.read(signInProbeProvider);
+    final sessions = ref.read(signInSessionsProvider);
+    final notifier = ref.read(sessionProvider.notifier);
+    final cause = ref.read(signedOutCauseProvider.notifier);
     try {
-      // Verify the credentials before storing them.
-      final probe = ProviderContainer(
-        overrides: [initialSessionProvider.overrideWithValue(session)],
-      );
-      try {
-        final me = await probe.read(apiProvider).core.me();
-        // Pin the company the server chose; later requests name it explicitly.
-        session = Session(
-          serverUrl: session.serverUrl,
-          devUser: session.devUser,
-          accessToken: session.accessToken,
-          companyId: me.company.id,
-        );
-      } finally {
-        probe.dispose();
-      }
-      await ref.read(sessionProvider.notifier).signIn(session);
+      // Verify the credentials before storing them, and pin the company the server chose; later
+      // requests name it explicitly.
+      session = session.withCompany(await probe(session, sessions));
+      cause.set(null);
+      await notifier.signIn(session);
     } catch (e) {
       // Signing in publishes the session before storing it, so the router may already have left
       // this page when the storing fails.
@@ -145,6 +193,181 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// The interactive sign-in with [option] (ADR 0053): the browser opens the provider's page, this
+  /// page waits with Cancel and Copy link, then the server is asked who signed in.
+  Future<void> _signInWith(SignInOption option) async {
+    final server = _server.text.trim();
+    final l10n = context.l10n;
+    // The tokens go to the server with every request: same rule as a pasted token.
+    if (!isSecureServerUrl(server)) {
+      setState(() => _error = l10n.signInErrInsecure);
+      return;
+    }
+    final sessions = ref.read(signInSessionsProvider);
+    final probe = ref.read(signInProbeProvider);
+    final notifier = ref.read(sessionProvider.notifier);
+    final cause = ref.read(signedOutCauseProvider.notifier);
+    final signIn = sessions.sessionFor(server, option.provider);
+    final attempt = ++_attempt;
+    final notForgotten = ref.read(notForgottenNoticeProvider);
+    setState(() {
+      _busy = true;
+      _error = null;
+      _removalFailed = false;
+      _pending = signIn;
+      _pendingUrl = null;
+    });
+    _pendingStates = signIn.states.listen((s) {
+      if (s is SigningIn && mounted) setState(() => _pendingUrl = s.url);
+    });
+    try {
+      await signIn.signIn(present: _openBrowser);
+      final state = signIn.state;
+      if (state is! SignedIn || attempt != _attempt) {
+        if (state is SignedIn) await _forget(signIn);
+        throw const SignInException(SignInFailure.cancelled);
+      }
+      sessions.markRestored(server, option.provider);
+      var session = Session(
+        serverUrl: server,
+        oidc: option.provider,
+        oidcSubject: state.subject,
+      );
+      try {
+        session = session.withCompany(await probe(session, sessions));
+      } catch (e) {
+        // The server did not accept this person: keep no tokens for them on the device.
+        if (!await _forget(signIn) && mounted) {
+          setState(() => _removalFailed = true);
+        }
+        rethrow;
+      }
+      // Cancelled (or the page left) while the server was asked: nobody is signed in.
+      if (attempt != _attempt) {
+        await _forget(signIn);
+        throw const SignInException(SignInFailure.cancelled);
+      }
+      cause.set(null);
+      notForgotten.value = false;
+      await notifier.signIn(session);
+    } on SignInException catch (e) {
+      final text = switch (e.failure) {
+        SignInFailure.cancelled => null,
+        SignInFailure.noBrowserAnswer => l10n.signInErrNoBrowserAnswer,
+        SignInFailure.rejected => l10n.signInErrRejected,
+        SignInFailure.unreachable => l10n.signInErrUnreachable,
+      };
+      if (mounted) setState(() => _error = text);
+    } catch (e) {
+      if (mounted) setState(() => _error = errorMessage(e));
+    } finally {
+      unawaited(_pendingStates?.cancel());
+      _pendingStates = null;
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _pending = null;
+          _pendingUrl = null;
+        });
+      }
+    }
+  }
+
+  /// Ends the browser wait of the current attempt and makes it stop at its next step.
+  void _cancelPending() {
+    _attempt++;
+    _pending?.cancelSignIn();
+  }
+
+  /// Drops the tokens of an attempt that does not go on; false when the device did not confirm.
+  static Future<bool> _forget(SignInSession signIn) => signIn.signOut().then(
+    (r) => r.removedFromDevice,
+    onError: (Object _) => false,
+  );
+
+  /// Opens [url] in the system browser; false when none opened (the page then offers the link).
+  static Future<bool> _openBrowser(Uri url) async {
+    try {
+      return await launchUrl(url, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _copyLink() async {
+    final url = _pendingUrl;
+    if (url == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final copied = context.l10n.signInLinkCopied;
+    await Clipboard.setData(ClipboardData(text: '$url'));
+    messenger.showSnackBar(SnackBar(content: Text(copied)));
+  }
+
+  /// The interactive sign-in: a button per provider, or the panel waiting for the browser.
+  List<Widget> _interactive(BuildContext context) {
+    final pending = _pending;
+    if (pending != null) {
+      return [
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            const SizedBox.square(
+              dimension: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Text(context.l10n.signInWaiting)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          context.l10n.signInNoBrowserHint,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            TextButton.icon(
+              key: const ValueKey('login-copy-link'),
+              icon: const Icon(Icons.link),
+              label: Text(context.l10n.signInCopyLink),
+              onPressed: _pendingUrl == null ? null : _copyLink,
+            ),
+            const SizedBox(width: 8),
+            OutlinedButton(
+              key: const ValueKey('login-cancel-sign-in'),
+              onPressed: _cancelPending,
+              child: Text(context.l10n.cancel),
+            ),
+          ],
+        ),
+      ];
+    }
+    if (_options.isEmpty) return const [];
+    return [
+      const SizedBox(height: 16),
+      for (final o in _options) ...[
+        FilledButton.icon(
+          icon: const Icon(Icons.login),
+          label: Text(context.l10n.signInWith(o.name)),
+          onPressed: _busy ? null : () => _signInWith(o),
+        ),
+        const SizedBox(height: 8),
+      ],
+      Row(
+        children: [
+          const Expanded(child: Divider()),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Text(context.l10n.signInOrOther),
+          ),
+          const Expanded(child: Divider()),
+        ],
+      ),
+    ];
   }
 
   @override
@@ -188,6 +411,40 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     onChanged: _serverEdited,
                     onSubmitted: (_) => _checkSetup(),
                   ),
+                  if (ref.watch(signedOutCauseProvider) ==
+                      SignedOutCause.expired) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      context.l10n.signInExpired,
+                      key: const ValueKey('login-expired'),
+                    ),
+                  ],
+                  ValueListenableBuilder<bool>(
+                    valueListenable: ref.watch(memoryFallbackNoticeProvider),
+                    builder: (context, memoryOnly, _) => memoryOnly
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: Text(
+                              context.l10n.signInMemoryOnly,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: ref.watch(notForgottenNoticeProvider),
+                    builder: (context, notForgotten, _) =>
+                        notForgotten || _removalFailed
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: Text(
+                              context.l10n.signOutNotForgotten,
+                              key: const ValueKey('login-not-forgotten'),
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                  ..._interactive(context),
                   SizedBox(height: 12),
                   SegmentedButton<bool>(
                     segments: [

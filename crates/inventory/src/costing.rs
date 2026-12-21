@@ -425,6 +425,45 @@ pub async fn revalue_for_invoice(
     .await
 }
 
+/// The highest `seq` of the revaluations booked for the supplier invoice lines `lines` (0 when
+/// there are none), to tell the revaluations a later call books apart.
+pub async fn last_invoice_revaluation(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    lines: &[Uuid],
+) -> AppResult<i64> {
+    Ok(sqlx::query_scalar(
+        "SELECT COALESCE(MAX(seq), 0) FROM inventory.cost_adjustments
+          WHERE company_id = $1 AND reference_type = 'supplier_invoice_line'
+            AND reference_id = ANY($2)",
+    )
+    .bind(company_id)
+    .bind(lines)
+    .fetch_one(conn)
+    .await?)
+}
+
+/// The revaluations booked for the supplier invoice lines `lines` after `after` (a `seq`), per
+/// product: `(product, added to the stock value, price difference)`, in the company currency.
+pub async fn invoice_revaluations(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    lines: &[Uuid],
+    after: i64,
+) -> AppResult<Vec<(Uuid, Decimal, Decimal)>> {
+    Ok(sqlx::query_as(
+        "SELECT product_id, SUM(amount), SUM(price_difference) FROM inventory.cost_adjustments
+          WHERE company_id = $1 AND reference_type = 'supplier_invoice_line'
+            AND reference_id = ANY($2) AND seq > $3
+          GROUP BY product_id ORDER BY product_id",
+    )
+    .bind(company_id)
+    .bind(lines)
+    .bind(after)
+    .fetch_all(conn)
+    .await?)
+}
+
 /// How much of earlier additions `(seq, amount)` is still in stock, given the quantity on hand now
 /// and the stock changes since the first of them. Under average cost a move out of stock takes
 /// the same share of every part of the stock as of the quantity, and nothing is left once the

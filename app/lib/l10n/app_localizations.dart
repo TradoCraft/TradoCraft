@@ -25709,6 +25709,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Out of balance by {amount}'**
   String accOutOfBalance(String amount);
+
+  /// No description provided for @accPosting.
+  ///
+  /// In en, this message translates to:
+  /// **'Posting'**
+  String get accPosting;
+
+  /// No description provided for @accAutomaticPosting.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic posting'**
+  String get accAutomaticPosting;
+
+  /// No description provided for @accAutomaticPostingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer invoices and credit notes post to the ledger when the document is posted, goods receipts when they are booked, and supplier invoices when they are approved. It can only be switched on when every posting role has an account.'**
+  String get accAutomaticPostingHint;
+
+  /// No description provided for @accAccountMappings.
+  ///
+  /// In en, this message translates to:
+  /// **'Account mappings'**
+  String get accAccountMappings;
+
+  /// No description provided for @accTaxMappings.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax mappings'**
+  String get accTaxMappings;
+
+  /// No description provided for @accAddOverride.
+  ///
+  /// In en, this message translates to:
+  /// **'Add override'**
+  String get accAddOverride;
+
+  /// No description provided for @accCompanyWide.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole company'**
+  String get accCompanyWide;
+
+  /// No description provided for @accNoAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'No account'**
+  String get accNoAccount;
+
+  /// No description provided for @accRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Posting role'**
+  String get accRole;
+
+  /// No description provided for @accDirection.
+  ///
+  /// In en, this message translates to:
+  /// **'Direction'**
+  String get accDirection;
+
+  /// No description provided for @accDirectionSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales'**
+  String get accDirectionSales;
+
+  /// No description provided for @accDirectionPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases'**
+  String get accDirectionPurchase;
+
+  /// No description provided for @accVatRate.
+  ///
+  /// In en, this message translates to:
+  /// **'VAT rate'**
+  String get accVatRate;
+
+  /// No description provided for @accTaxCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax code'**
+  String get accTaxCode;
+
+  /// No description provided for @accBaseTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Base tags'**
+  String get accBaseTags;
+
+  /// No description provided for @accTaxTags.
+  ///
+  /// In en, this message translates to:
+  /// **'VAT tags'**
+  String get accTaxTags;
+
+  /// No description provided for @accTagsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Separated by commas'**
+  String get accTagsHint;
+
+  /// No description provided for @accNewTaxMapping.
+  ///
+  /// In en, this message translates to:
+  /// **'New tax mapping'**
+  String get accNewTaxMapping;
+
+  /// No description provided for @accRemoveMappingConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this mapping?'**
+  String get accRemoveMappingConfirm;
+
+  /// No description provided for @signInWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with {name}'**
+  String signInWith(String name);
+
+  /// No description provided for @signInOrOther.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get signInOrOther;
+
+  /// No description provided for @signInWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue in your browser. This window waits until you have signed in there.'**
+  String get signInWaiting;
+
+  /// No description provided for @signInNoBrowserHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No browser opened? Copy the link and open it yourself.'**
+  String get signInNoBrowserHint;
+
+  /// No description provided for @signInCopyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get signInCopyLink;
+
+  /// No description provided for @signInLinkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get signInLinkCopied;
+
+  /// No description provided for @signInErrNoBrowserAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer came back from the browser. The identity provider may not accept this app\'s sign-in address; ask your administrator.'**
+  String get signInErrNoBrowserAnswer;
+
+  /// No description provided for @signInErrRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The identity provider refused the sign-in.'**
+  String get signInErrRejected;
+
+  /// No description provided for @signInErrUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The identity provider cannot be reached. Check the connection and try again.'**
+  String get signInErrUnreachable;
+
+  /// No description provided for @signInErrInsecure.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in tokens are not sent over an unencrypted connection to another computer. Use an https:// address (plain http is only allowed for localhost).'**
+  String get signInErrInsecure;
+
+  /// No description provided for @signInExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sign-in has ended. Sign in again to continue.'**
+  String get signInExpired;
+
+  /// No description provided for @signInMemoryOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in could not be stored securely on this device, so it lasts only until the app closes.'**
+  String get signInMemoryOnly;
 }
 
 class _AppLocalizationsDelegate
