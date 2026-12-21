@@ -180,7 +180,7 @@ async fn handle(
             if let Some(id) = s.by_transaction.get(&tx) {
                 return reply(StatusCode::CREATED, json!({"id": id}));
             }
-            let id = format!("ev-{}", s.events.len() + 1);
+            let id = format!("ev-{}", s.by_transaction.len() + 1);
             s.by_transaction.insert(tx, id.clone());
             s.events.insert(
                 id.clone(),
@@ -194,7 +194,12 @@ async fn handle(
         }
         ("PATCH", Some(id), None) => {
             if let Some(e) = s.events.get_mut(id) {
+                // A new time starts the answers over, as in Exchange.
+                let moved = e.body["start"] != json_body["start"];
                 e.body = json_body;
+                if moved {
+                    s.answers.remove(id);
+                }
             } else if let Some(i) = s.instances.get_mut(id) {
                 i.changes = Some(json_body);
             } else {
@@ -715,6 +720,166 @@ async fn answers_collected_by_exchange_are_recorded_newest_first(db: PgPool) {
         .unwrap();
     w.answers_due().await;
     assert_eq!(w.pass().await.answers, 0);
+
+    // The same answer given again later: no new message, but its time moves on, so an older
+    // answer that arrives late (by mail) does not count as newer. (Times ahead of the clock
+    // count as now.)
+    let jan_at = || async {
+        sqlx::query_scalar::<_, chrono::DateTime<chrono::Utc>>(
+            "SELECT responded_at FROM calendar.attendees
+             WHERE event_id = $1 AND contact_id IS NOT NULL",
+        )
+        .bind(Uuid::parse_str(&id).unwrap())
+        .fetch_one(&w.db)
+        .await
+        .unwrap()
+    };
+    let before = jan_at().await;
+    w.standin.state().answers.insert(
+        "ev-1".into(),
+        vec![(
+            JAN_MAIL.into(),
+            "accepted".into(),
+            "2027-04-02T11:00:00Z".into(),
+        )],
+    );
+    w.answers_due().await;
+    assert_eq!(w.pass().await.answers, 0);
+    assert!(jan_at().await > before);
+    let audits: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM audit.events WHERE entity = 'calendar_event' AND action = 'responded'",
+    )
+    .fetch_one(&w.db)
+    .await
+    .unwrap();
+    assert_eq!(audits, 2);
+
+    // A mailbox that refuses: the meeting is tried again later, not first in every pass.
+    w.standin.calls();
+    w.answers_due().await;
+    w.standin.state().fail_next = Some(403);
+    assert_eq!(w.pass().await.failed, 1);
+    let tried: bool = sqlx::query_scalar(
+        "SELECT answers_read_at IS NOT NULL FROM calendar.microsoft_events WHERE event_id = $1",
+    )
+    .bind(Uuid::parse_str(&id).unwrap())
+    .fetch_one(&w.db)
+    .await
+    .unwrap();
+    assert!(tried);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn answers_to_the_version_before_a_change_are_not_taken(db: PgPool) {
+    let w = world(db).await;
+    let id = w.create(json!({})).await;
+    w.pass().await;
+    w.standin
+        .answer("ev-1", JAN_MAIL, "accepted", "2027-04-02T09:00:00Z");
+    // A new time starts the answers over; writing it fails, so Exchange still has the old
+    // time and Jan's answer to it.
+    let (s, _) = w
+        .patch(
+            &format!("/calendar/events/{id}"),
+            json!({"starts_at": "2027-04-07T08:00:00Z", "ends_at": "2027-04-07T09:00:00Z"}),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK);
+    w.standin.calls();
+    w.standin.state().fail_next = Some(503);
+    w.answers_due().await;
+    let r = w.pass().await;
+    assert_eq!((r.written, r.answers), (0, 0), "{r:?}");
+    // Not read while the change waits.
+    assert_eq!(w.standin.calls(), ["PATCH events/ev-1"]);
+    let answer: String = sqlx::query_scalar(
+        "SELECT response FROM calendar.attendees WHERE event_id = $1 AND contact_id IS NOT NULL",
+    )
+    .bind(Uuid::parse_str(&id).unwrap())
+    .fetch_one(&w.db)
+    .await
+    .unwrap();
+    assert_eq!(answer, "needs_action");
+    // Written: Exchange starts over too, and nothing old comes back.
+    sqlx::query("UPDATE calendar.microsoft_events SET next_try_at = NULL")
+        .execute(&w.db)
+        .await
+        .unwrap();
+    w.pass().await;
+    w.answers_due().await;
+    assert_eq!(w.pass().await.answers, 0);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_meeting_deleted_in_outlook_is_made_again_by_the_next_change(db: PgPool) {
+    let w = world(db).await;
+    let id = w.create(json!({})).await;
+    w.pass().await;
+    assert_eq!(w.standin.calls(), ["POST events"]);
+    // The organizer deletes it in Outlook.
+    w.standin.state().events.remove("ev-1");
+    let (s, _) = w
+        .patch(
+            &format!("/calendar/events/{id}"),
+            json!({"title": "Review again"}),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK);
+    let r = w.pass().await;
+    assert_eq!((r.written, r.failed), (1, 0), "{r:?}");
+    assert_eq!(w.standin.calls(), ["PATCH events/ev-1", "POST events"]);
+    let again = w.standin.event("ev-2");
+    assert_eq!(again.body["subject"], "Review again");
+    assert_eq!(again.body["transactionId"], format!("{id}-2"));
+    // From then on the new one is changed.
+    w.patch(&format!("/calendar/events/{id}"), json!({"title": "Third"}))
+        .await;
+    w.pass().await;
+    assert_eq!(w.standin.calls(), ["PATCH events/ev-2"]);
+    assert_eq!(w.invitations().await, 0);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_create_whose_answer_was_lost_is_found_before_it_is_cancelled(db: PgPool) {
+    let w = world(db).await;
+    let id = w.create(json!({})).await;
+    // The create fails as far as the worker knows; Exchange made the meeting all the same.
+    w.standin.state().fail_next = Some(504);
+    assert_eq!(w.pass().await.failed, 1);
+    {
+        let mut s = w.standin.state();
+        s.events.insert(
+            "ev-9".into(),
+            Event {
+                mailbox: ADMIN.into(),
+                body: json!({"subject": "Review"}),
+                cancelled: false,
+            },
+        );
+        s.by_transaction.insert(id.clone(), "ev-9".into());
+        s.log.clear();
+    }
+    // Cancelled now: still Exchange's (it may have invited), so no iCalendar mail.
+    let (s, _) = send(
+        &w.app,
+        ADMIN,
+        Method::DELETE,
+        &format!("/calendar/events/{id}"),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    assert_eq!(w.invitations().await, 0);
+    sqlx::query("UPDATE calendar.microsoft_events SET next_try_at = NULL")
+        .execute(&w.db)
+        .await
+        .unwrap();
+    w.pass().await;
+    assert_eq!(
+        w.standin.calls(),
+        ["POST events", "POST events/ev-9/cancel"]
+    );
+    assert!(w.standin.event("ev-9").cancelled);
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
@@ -736,6 +901,26 @@ async fn a_series_and_its_changed_occurrences_are_written_once(db: PgPool) {
     let second = w.standin.add_instance("ev-1", "2027-04-13T08:00:00Z");
     let third = w.standin.add_instance("ev-1", "2027-04-20T08:00:00Z");
     let uri = format!("/calendar/events/{id}");
+
+    // Exchange cannot move an occurrence onto or past the day of the next or previous one.
+    for to in [
+        "2027-04-20T07:00:00Z",
+        "2027-04-21T08:00:00Z",
+        "2027-04-06T12:00:00Z",
+    ] {
+        let end = to
+            .replace("T07:", "T08:")
+            .replace("T08:00", "T09:00")
+            .replace("T12:", "T13:");
+        let (s, v) = w
+            .patch(
+                &format!("{uri}?scope=this&occurrence=2027-04-13T08:00:00Z"),
+                json!({"starts_at": to, "ends_at": end}),
+            )
+            .await;
+        assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{to}: {v}");
+        assert!(v.to_string().contains("Microsoft 365"), "{v}");
+    }
 
     // Move the second occurrence and cancel the third.
     let (s, v) = w
@@ -853,13 +1038,20 @@ async fn the_choice_is_made_when_the_meeting_is_made(db: PgPool) {
     w.pass().await;
     assert!(w.standin.calls().is_empty());
 
-    // Made while synced, then the company switches the connection off: the changes go out as
-    // iCalendar mail again, and nothing is written.
+    // Made while synced and written; another one made but not written yet. Then the company
+    // switches the connection off.
     let synced = w.create(json!({})).await;
     assert_eq!(w.invitations().await, 4);
     w.pass().await;
     assert_eq!(w.standin.calls(), ["POST events"]);
+    let unsent = w.create(json!({"title": "Unsent"})).await;
+    assert_eq!(w.invitations().await, 4);
     w.connect(false).await;
+    // The one Exchange never had goes back to iCalendar mail, and its invitations go out now.
+    assert_eq!(w.synced_to(&unsent).await, None);
+    assert_eq!(w.invitations().await, 6);
+    // The one Exchange invited for stays Exchange's: iCalendar mail could not update the
+    // invitation its attendees have. Its change waits for the connection.
     let (s, _) = w
         .patch(
             &format!("/calendar/events/{synced}"),
@@ -870,6 +1062,56 @@ async fn the_choice_is_made_when_the_meeting_is_made(db: PgPool) {
     assert_eq!(w.invitations().await, 6);
     w.pass().await;
     assert!(w.standin.calls().is_empty());
+    // The tenant cannot change, nor the connection go, while it is still to come; another
+    // secret of the same tenant can be used.
+    let (s, v) = send(
+        &w.app,
+        ADMIN,
+        Method::PUT,
+        "/calendar/microsoft-connection",
+        Some(
+            json!({"tenant_id": "fabrikam.onmicrosoft.com", "client_id": CLIENT_ID,
+                    "secret_ref": "CALENDAR", "active": false}),
+        ),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
+    assert!(v.to_string().contains("1 meeting(s)"), "{v}");
+    let (s, v) = send(
+        &w.app,
+        ADMIN,
+        Method::DELETE,
+        "/calendar/microsoft-connection",
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
+    // Switched on again: the change that waited is written.
+    w.connect(true).await;
+    w.pass().await;
+    assert_eq!(w.standin.calls(), ["PATCH events/ev-1"]);
+    assert_eq!(w.standin.event("ev-1").body["subject"], "Later");
+    assert_eq!(w.invitations().await, 6);
+    // Cancelled and written: the connection can go.
+    send(
+        &w.app,
+        ADMIN,
+        Method::DELETE,
+        &format!("/calendar/events/{synced}"),
+        None,
+    )
+    .await;
+    w.pass().await;
+    assert_eq!(w.standin.calls(), ["POST events/ev-1/cancel"]);
+    let (s, v) = send(
+        &w.app,
+        ADMIN,
+        Method::DELETE,
+        "/calendar/microsoft-connection",
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::NO_CONTENT, "{v}");
     // A colleague's switch cannot be turned on any more.
     let (s, _) = send(
         &w.app,
@@ -934,8 +1176,16 @@ async fn failures_are_shown_and_tried_again_later(db: PgPool) {
         .as_str()
         .unwrap()
         .contains("503"));
+    // A pass that does not try it yet still shows that it waits.
     w.pass().await;
     assert!(w.standin.calls().is_empty());
+    let c = w.connection().await;
+    let error = c["last_error"].as_str().unwrap();
+    assert!(
+        error.contains("1 meeting(s) wait") && error.contains("503"),
+        "{c}"
+    );
+    assert!(c["last_ok_at"].is_null(), "{c}");
 
     // Due again: written, and the status is clear.
     sqlx::query("UPDATE calendar.microsoft_events SET next_try_at = now() - interval '1 minute'")

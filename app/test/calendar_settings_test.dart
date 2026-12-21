@@ -138,18 +138,24 @@ void main() {
           'signing in to Microsoft 365: HTTP 401: Invalid client secret.',
       'updated_at': '2027-03-01T08:00:00Z',
     };
+    var connected = false;
     final http = FakeHttp({
       'GET /api/v1/me': (_) => meJson(['calendar.read', 'users.admin']),
-      'GET /api/v1/calendar/settings': (_) => _settings(),
+      'GET /api/v1/calendar/settings': (_) => _settings(available: connected),
       'GET /api/v1/calendar/feed-token': (_) => {'active': false},
       'GET /api/v1/calendar/microsoft-connection': (_) => {'connection': null},
-      'PUT /api/v1/calendar/microsoft-connection': (_) => {
-        'connection': connection,
+      'PUT /api/v1/calendar/microsoft-connection': (_) {
+        connected = true;
+        return {'connection': connection};
       },
-      'DELETE /api/v1/calendar/microsoft-connection': (_) => null,
+      'DELETE /api/v1/calendar/microsoft-connection': (_) {
+        connected = false;
+        return null;
+      },
     });
     await t.pumpWidget(_app(http));
     await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('settings-microsoft')), findsNothing);
 
     expect(find.text('Microsoft 365 calendars'), findsOneWidget);
     expect(
@@ -179,6 +185,8 @@ void main() {
       'active': true,
     });
     expect(find.text('Connection saved.'), findsOneWidget);
+    // Connected now: the personal switch is offered without reopening the dialog.
+    expect(find.byKey(const ValueKey('settings-microsoft')), findsOneWidget);
     expect(
       find.text(
         'Last attempt failed: signing in to Microsoft 365: HTTP 401: Invalid client secret.',
@@ -200,6 +208,7 @@ void main() {
       find.byKey(const ValueKey('settings-microsoft-status')),
       findsNothing,
     );
+    expect(find.byKey(const ValueKey('settings-microsoft')), findsNothing);
   });
 
   testWidgets('a feed link is made once, shown in full, and revoked', (

@@ -14437,7 +14437,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get calSettingsMicrosoftHint =>
-      'Les réunions que vous organisez à partir de maintenant vont dans l\'agenda Outlook de votre adresse de connexion, et Outlook envoie les invitations et recueille les réponses.';
+      'Les réunions que vous organisez à partir de maintenant vont dans l\'agenda Outlook de votre adresse de connexion, et Outlook envoie les invitations et recueille les réponses. Une réunion qui se répète d\'une façon qu\'Outlook ne permet pas (par exemple le 31) garde ses invitations par e-mail.';
 
   @override
   String get calMicrosoftTitle => 'Agendas Microsoft 365';

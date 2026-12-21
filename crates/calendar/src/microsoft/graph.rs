@@ -79,13 +79,27 @@ struct Token {
     expires: Instant,
 }
 
+/// Which credential a token was obtained with: the tenant, the application and a hash of the
+/// secret. A token is only handed to a connection with the same three, so a company whose secret
+/// is wrong never borrows the token another company signed in for with the same application.
+type TokenKey = (String, String, [u8; 32]);
+
+fn token_key(app: &App) -> TokenKey {
+    use sha2::Digest;
+    (
+        app.tenant_id.to_ascii_lowercase(),
+        app.client_id.to_ascii_lowercase(),
+        sha2::Sha256::digest(app.client_secret.as_bytes()).into(),
+    )
+}
+
 /// The client; cheap to clone, and the tokens are shared.
 #[derive(Clone)]
 pub struct CalendarClient {
     http: reqwest::Client,
     graph_url: String,
     login_url: String,
-    tokens: Arc<Mutex<HashMap<(String, String), Token>>>,
+    tokens: Arc<Mutex<HashMap<TokenKey, Token>>>,
 }
 
 impl Default for CalendarClient {
@@ -187,7 +201,7 @@ impl CalendarClient {
     }
 
     async fn token(&self, app: &App) -> anyhow::Result<String> {
-        let key = (app.tenant_id.clone(), app.client_id.clone());
+        let key = token_key(app);
         let mut tokens = self.tokens.lock().await;
         if let Some(t) = tokens.get(&key)
             && t.expires > Instant::now()
@@ -268,10 +282,7 @@ impl CalendarClient {
         if let Err(e) = &res
             && status_of(e) == Some(401)
         {
-            self.tokens
-                .lock()
-                .await
-                .remove(&(app.tenant_id.clone(), app.client_id.clone()));
+            self.tokens.lock().await.remove(&token_key(app));
         }
         res
     }
@@ -404,5 +415,24 @@ impl CalendarClient {
                     .collect()
             })
             .unwrap_or_default())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_token_belongs_to_the_secret_it_was_obtained_with() {
+        let app = |secret: &str| App {
+            tenant_id: "Contoso.onmicrosoft.com".into(),
+            client_id: "11111111-2222-3333-4444-555555555555".into(),
+            client_secret: secret.into(),
+        };
+        assert_eq!(token_key(&app("a")), token_key(&app("a")));
+        assert_ne!(token_key(&app("a")), token_key(&app("b")));
+        let mut upper = app("a");
+        upper.tenant_id = upper.tenant_id.to_uppercase();
+        assert_eq!(token_key(&upper), token_key(&app("a")));
     }
 }

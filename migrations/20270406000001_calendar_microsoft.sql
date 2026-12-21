@@ -11,6 +11,9 @@ CREATE TABLE calendar.microsoft_connections (
     client_id   text NOT NULL CHECK (client_id ~ '^[0-9a-fA-F-]{36}$'),
     secret_ref  text NOT NULL CHECK (secret_ref ~ '^[A-Z][A-Z0-9_]{0,39}$'),
     active      boolean NOT NULL DEFAULT true,
+    -- Replaced by every change of the application or of `active`: a worker pass works for one
+    -- generation, holds it (FOR SHARE) while it writes a meeting, and reports only on it.
+    generation  uuid NOT NULL DEFAULT gen_random_uuid(),
     -- Written by the worker after every pass that used the connection.
     last_ok_at  timestamptz,
     last_error  text,
@@ -35,6 +38,14 @@ CREATE TABLE calendar.microsoft_events (
     -- The mailbox (the organizer's address when the meeting was first written).
     mailbox         text NOT NULL,
     graph_id        text,
+    -- Set before the worker asks Exchange to create the meeting: from then on Exchange may have
+    -- sent the invitations, even when the answer with `graph_id` was lost, so the meeting stays
+    -- Exchange's (no iCalendar mail for it) and a cancellation creates it again first, with the
+    -- same transaction id, to find it.
+    submitted_at    timestamptz,
+    -- How often the meeting was created: a meeting deleted in Outlook is created again by the
+    -- next change, under a new transaction id.
+    creates         integer NOT NULL DEFAULT 0,
     -- The meeting's updated_at that was last written; older than the meeting means work to do.
     pushed_version  timestamptz,
     -- Fingerprints of what was written: the whole meeting, and the part (times and repetition)
@@ -44,6 +55,7 @@ CREATE TABLE calendar.microsoft_events (
     -- Changed and cancelled occurrences written: original start (RFC 3339) -> fingerprint.
     applied         jsonb NOT NULL DEFAULT '{}'::jsonb,
     cancelled       boolean NOT NULL DEFAULT false,
+    -- When the answers were last read, or tried: a mailbox that refuses comes last again.
     answers_read_at timestamptz,
     attempts        integer NOT NULL DEFAULT 0,
     next_try_at     timestamptz,

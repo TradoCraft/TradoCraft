@@ -399,6 +399,10 @@ pub fn recurrence(
             }
             Some(_) => return Err("Microsoft 365 repeats by day of the month or by weekday".into()),
             None if bysetpos.is_some() => return Err("BYSETPOS needs BYDAY".into()),
+            // Without its month, a day of the month repeats every month of the year (RFC 5545).
+            None if bymonthday.is_some() && bymonth.is_none() => {
+                return Err("a yearly series on a day of the month needs its month".into())
+            }
             None => json!({
                 "type": "absoluteYearly", "interval": interval, "month": month()?,
                 "dayOfMonth": month_day(bymonthday)?,
@@ -514,6 +518,7 @@ mod tests {
             "FREQ=DAILY;INTERVAL=2;BYDAY=MO",
             "FREQ=WEEKLY;BYHOUR=9",
             "FREQ=YEARLY;BYDAY=1MO",
+            "FREQ=YEARLY;BYMONTHDAY=6",
             "FREQ=MONTHLY;BYMONTH=1",
         ] {
             assert!(rec(rule).is_err(), "{rule}");

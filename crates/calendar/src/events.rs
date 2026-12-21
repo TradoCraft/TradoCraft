@@ -1311,6 +1311,9 @@ pub(crate) async fn patch_event(
                 }
                 None => (None, None),
             };
+            if let Some(start) = s {
+                crate::microsoft::check_move(&mut tx, user.company_id, id, o, start).await?;
+            }
             sqlx::query(
                 "INSERT INTO calendar.exceptions
                     (id, event_id, recurrence_id, cancelled, starts_at, ends_at, title, description,

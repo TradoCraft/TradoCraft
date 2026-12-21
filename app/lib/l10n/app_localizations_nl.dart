@@ -14408,7 +14408,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get calSettingsMicrosoftHint =>
-      'Afspraken die u vanaf nu organiseert, komen in de Outlook-agenda van uw aanmeldadres; Outlook verstuurt de uitnodigingen en verzamelt de antwoorden.';
+      'Afspraken die u vanaf nu organiseert, komen in de Outlook-agenda van uw aanmeldadres; Outlook verstuurt de uitnodigingen en verzamelt de antwoorden. Een afspraak die zich herhaalt op een manier die Outlook niet kent (bijvoorbeeld op de 31e), houdt haar uitnodigingen per e-mail.';
 
   @override
   String get calMicrosoftTitle => 'Microsoft 365-agenda\'s';

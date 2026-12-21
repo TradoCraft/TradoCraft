@@ -1039,7 +1039,7 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
                     </label>
                     <p class="tc-label">{tr(
                         "calendar.microsoft_sync_hint",
-                        "Meetings you organize from now on go to the Outlook calendar of your sign-in address, and Outlook sends the invitations and collects the answers.",
+                        "Meetings you organize from now on go to the Outlook calendar of your sign-in address, and Outlook sends the invitations and collects the answers. A meeting that repeats in a way Outlook cannot (for example on the 31st) keeps its invitations by e-mail.",
                     )}</p>
                 </Show>
                 <Show when=is_admin>
@@ -1057,7 +1057,25 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
                 </div>
                 <FeedSection />
                 <Show when=is_admin>
-                    <MicrosoftSection />
+                    <MicrosoftSection on_changed=Callback::new(move |()| {
+                        // Whether the personal sync is on offer may have changed; only that is
+                        // taken over, what was edited in the dialog stays.
+                        spawn_api(
+                            ctx,
+                            move |client| async move { client.calendar_settings().await },
+                            move |res| match res {
+                                Ok(s) => {
+                                    if !microsoft_available.get_untracked() && s.microsoft_available {
+                                        set_alive(microsoft, s.microsoft_sync);
+                                    }
+                                    set_alive(microsoft_available, s.microsoft_available);
+                                }
+                                Err(err) => {
+                                    fb.fail(err.user_message());
+                                }
+                            },
+                        );
+                    }) />
                 </Show>
             </Show>
         </div>
@@ -1085,9 +1103,9 @@ fn microsoft_status(c: &MicrosoftConnection) -> String {
 }
 
 /// The company's Microsoft 365 connection for the calendar sync (ADR 0128), for an
-/// administrator.
+/// administrator. `on_changed` runs after the connection was saved or removed.
 #[component]
-fn MicrosoftSection() -> impl IntoView {
+fn MicrosoftSection(on_changed: Callback<()>) -> impl IntoView {
     let ctx = expect_context::<AppContext>();
     let fb = Feedback::new();
     let current = RwSignal::new(None::<MicrosoftConnection>);
@@ -1096,6 +1114,10 @@ fn MicrosoftSection() -> impl IntoView {
     let secret_ref = RwSignal::new(String::new());
     let active = RwSignal::new(true);
     let busy = RwSignal::new(false);
+    // The fields are read-only until the connection is loaded, and while it is saved, so an answer
+    // cannot overwrite what is being typed.
+    let loaded = RwSignal::new(false);
+    let locked = move || !loaded.get() || busy.get();
 
     let show = move |c: Option<MicrosoftConnection>| {
         if let Some(c) = &c {
@@ -1111,7 +1133,10 @@ fn MicrosoftSection() -> impl IntoView {
         ctx,
         move |client| async move { client.calendar_microsoft_connection().await },
         move |res| match res {
-            Ok(v) => show(v.connection),
+            Ok(v) => {
+                show(v.connection);
+                set_alive(loaded, true);
+            }
             Err(err) => {
                 fb.fail(err.user_message());
             }
@@ -1137,6 +1162,7 @@ fn MicrosoftSection() -> impl IntoView {
                     Ok(v) => {
                         show(v.connection);
                         fb.ok(saved_msg);
+                        on_changed.run(());
                     }
                     Err(err) => {
                         fb.fail(err.user_message());
@@ -1160,6 +1186,7 @@ fn MicrosoftSection() -> impl IntoView {
                         set_alive(client_id, String::new());
                         set_alive(secret_ref, String::new());
                         set_alive(active, true);
+                        on_changed.run(());
                     }
                     Err(err) => {
                         fb.fail(err.user_message());
@@ -1181,6 +1208,7 @@ fn MicrosoftSection() -> impl IntoView {
                 <span>{tr("calendar.microsoft_tenant", "Tenant (directory id or domain)")}</span>
                 <input class="tc-input" type="text"
                     prop:value=move || tenant.get()
+                    prop:disabled=locked
                     on:input=move |ev| tenant.set(event_target_value(&ev))
                     data-target="calendar-microsoft-tenant" />
             </label>
@@ -1188,6 +1216,7 @@ fn MicrosoftSection() -> impl IntoView {
                 <span>{tr("calendar.microsoft_client", "Application (client) id")}</span>
                 <input class="tc-input" type="text"
                     prop:value=move || client_id.get()
+                    prop:disabled=locked
                     on:input=move |ev| client_id.set(event_target_value(&ev))
                     data-target="calendar-microsoft-client" />
             </label>
@@ -1195,11 +1224,13 @@ fn MicrosoftSection() -> impl IntoView {
                 <span>{tr("calendar.microsoft_secret_ref", "Secret name")}</span>
                 <input class="tc-input" type="text" placeholder="CALENDAR"
                     prop:value=move || secret_ref.get()
+                    prop:disabled=locked
                     on:input=move |ev| secret_ref.set(event_target_value(&ev))
                     data-target="calendar-microsoft-secret-ref" />
             </label>
             <label class="tc-checkbox">
                 <input type="checkbox" prop:checked=move || active.get()
+                    prop:disabled=locked
                     on:change=move |ev| active.set(event_target_checked(&ev))
                     data-target="calendar-microsoft-active" />
                 <span>{tr("calendar.microsoft_active", "Sync switched on")}</span>
@@ -1209,11 +1240,11 @@ fn MicrosoftSection() -> impl IntoView {
             }))}
             <div class="tc-inline-actions">
                 <button type="button" class="tc-btn" data-target="calendar-microsoft-save"
-                    prop:disabled=move || busy.get()
+                    prop:disabled=locked
                     on:click=save>{tr("calendar.microsoft_save", "Save connection")}</button>
                 <Show when=move || current.with(Option::is_some)>
                     <button type="button" class="tc-btn" data-target="calendar-microsoft-remove"
-                        prop:disabled=move || busy.get()
+                        prop:disabled=locked
                         on:click=remove>{tr("calendar.microsoft_remove", "Remove connection")}</button>
                 </Show>
             </div>

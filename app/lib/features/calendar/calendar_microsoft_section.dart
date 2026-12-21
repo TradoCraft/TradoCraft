@@ -22,7 +22,11 @@ String microsoftStatus(AppLocalizations l, MicrosoftConnection c) {
 /// The company's Microsoft 365 connection for the calendar sync (ADR 0128), for an
 /// administrator: the Entra application and the name of the worker's secret.
 class CalendarMicrosoftSection extends ConsumerStatefulWidget {
-  const CalendarMicrosoftSection({super.key});
+  const CalendarMicrosoftSection({super.key, this.onChanged});
+
+  /// Called after the connection was saved or removed, so the dialog can ask again whether the
+  /// personal sync is on offer.
+  final VoidCallback? onChanged;
 
   @override
   ConsumerState<CalendarMicrosoftSection> createState() => _MicrosoftState();
@@ -89,6 +93,7 @@ class _MicrosoftState extends ConsumerState<CalendarMicrosoftSection> {
           _show(c);
           _saved = saved;
         });
+        widget.onChanged?.call();
       }
     } catch (e) {
       if (mounted) setState(() => _error = errorMessage(e));
@@ -135,16 +140,19 @@ class _MicrosoftState extends ConsumerState<CalendarMicrosoftSection> {
         else ...[
           TextField(
             key: const ValueKey('settings-microsoft-tenant'),
+            enabled: !_busy,
             controller: _tenant,
             decoration: InputDecoration(labelText: l.calMicrosoftTenant),
           ),
           TextField(
             key: const ValueKey('settings-microsoft-client'),
+            enabled: !_busy,
             controller: _client,
             decoration: InputDecoration(labelText: l.calMicrosoftClient),
           ),
           TextField(
             key: const ValueKey('settings-microsoft-secret'),
+            enabled: !_busy,
             controller: _secret,
             decoration: InputDecoration(
               labelText: l.calMicrosoftSecretRef,

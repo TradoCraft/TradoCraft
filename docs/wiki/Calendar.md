@@ -188,8 +188,15 @@ Meetings the person organizes from then on are written to their calendar by the 
 pass or two, with the changed and cancelled occurrences of a series. A meeting made before the switch
 keeps its invitations by e-mail. Exchange cannot repeat every rule the same way (for example the 31st
 of every month): such a meeting stays with invitations by e-mail, and a synced meeting cannot be
-changed to such a rule. Changes made in Outlook are not read back; the next change in TradoCraft
-writes over them. A test environment never writes to Microsoft 365.
+changed to such a rule, nor can one of its occurrences be moved onto or past the day of the one
+before or after it. Changes made in Outlook are not read back; the next change in TradoCraft writes
+over them (and makes a meeting deleted in Outlook again). A test environment never writes to
+Microsoft 365.
+
+A meeting Outlook has invited for stays with Outlook. When the connection is switched off, changes
+to such meetings wait and are written once it is on again; meetings not yet written go back to
+invitations by e-mail. The secret can be replaced at any time, but the tenant cannot be changed, nor
+the connection removed, while such a meeting is still to come: switch the connection off instead.
 
 ## Time zones
 

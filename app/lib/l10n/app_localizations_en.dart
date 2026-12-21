@@ -14329,7 +14329,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calSettingsMicrosoftHint =>
-      'Meetings you organize from now on go to the Outlook calendar of your sign-in address, and Outlook sends the invitations and collects the answers.';
+      'Meetings you organize from now on go to the Outlook calendar of your sign-in address, and Outlook sends the invitations and collects the answers. A meeting that repeats in a way Outlook cannot (for example on the 31st) keeps its invitations by e-mail.';
 
   @override
   String get calMicrosoftTitle => 'Microsoft 365 calendars';

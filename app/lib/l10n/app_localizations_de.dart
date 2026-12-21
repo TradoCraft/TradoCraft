@@ -14445,7 +14445,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get calSettingsMicrosoftHint =>
-      'Termine, die Sie ab jetzt organisieren, kommen in den Outlook-Kalender Ihrer Anmeldeadresse; Outlook verschickt die Einladungen und sammelt die Antworten.';
+      'Termine, die Sie ab jetzt organisieren, kommen in den Outlook-Kalender Ihrer Anmeldeadresse; Outlook verschickt die Einladungen und sammelt die Antworten. Ein Termin, der sich so wiederholt, wie Outlook es nicht kann (zum Beispiel am 31.), behält seine Einladungen per E-Mail.';
 
   @override
   String get calMicrosoftTitle => 'Microsoft 365-Kalender';

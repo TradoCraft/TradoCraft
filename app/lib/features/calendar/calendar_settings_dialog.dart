@@ -64,6 +64,22 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
         });
   }
 
+  /// After the administrator changed the connection: whether the personal sync is on offer may
+  /// have changed. Only that is taken over; what was edited in the dialog stays.
+  Future<void> _reloadAvailability() async {
+    try {
+      final s = await ref.read(calendarRepositoryProvider).settings();
+      if (!mounted) return;
+      setState(() {
+        final was = _s?.microsoftAvailable ?? false;
+        _s = s;
+        if (!was && s.microsoftAvailable) _microsoft = s.microsoftSync;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _error = errorMessage(e));
+    }
+  }
+
   @override
   void dispose() {
     _zone.dispose();
@@ -218,7 +234,7 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
                     const CalendarFeedSection(),
                     if (isAdmin) ...[
                       const Divider(height: Space.lg),
-                      const CalendarMicrosoftSection(),
+                      CalendarMicrosoftSection(onChanged: _reloadAvailability),
                     ],
                     if (_error != null)
                       Padding(

@@ -25185,7 +25185,7 @@ abstract class AppLocalizations {
   /// No description provided for @calSettingsMicrosoftHint.
   ///
   /// In en, this message translates to:
-  /// **'Meetings you organize from now on go to the Outlook calendar of your sign-in address, and Outlook sends the invitations and collects the answers.'**
+  /// **'Meetings you organize from now on go to the Outlook calendar of your sign-in address, and Outlook sends the invitations and collects the answers. A meeting that repeats in a way Outlook cannot (for example on the 31st) keeps its invitations by e-mail.'**
   String get calSettingsMicrosoftHint;
 
   /// No description provided for @calMicrosoftTitle.
