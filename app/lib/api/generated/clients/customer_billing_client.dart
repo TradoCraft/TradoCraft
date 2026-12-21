@@ -73,6 +73,12 @@ abstract class CustomerBillingClient {
     @Path('id') required String id,
   });
 
+  /// Copies the present details of the company and the customer into a draft.
+  @POST('/api/v1/customer-invoices/{id}/refresh-parties')
+  Future<BillingDocument> refreshCustomerDocumentParties({
+    @Path('id') required String id,
+  });
+
   @GET('/api/v1/customer-rebates/customers/{customer}/assignment')
   Future<RebateAssignment> getCustomerRebateAssignment({
     @Path('customer') required String customer,

@@ -10310,6 +10310,122 @@
         }
       }
     },
+    "/api/v1/customer-invoices/{id}/einvoice": {
+      "get": {
+        "tags": [
+          "einvoicing"
+        ],
+        "summary": "Whether a customer document gets an electronic invoice, and everything that is wrong with it.\nWorks on a draft, so that it can be fixed before posting.",
+        "operationId": "get_einvoice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EinvoiceState"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/customer-invoices/{id}/einvoice/xml": {
+      "get": {
+        "tags": [
+          "einvoicing"
+        ],
+        "summary": "The electronic invoice of a posted document (Peppol BIS Billing 3.0, UBL). A 422 names every\nproblem when it cannot be made.",
+        "operationId": "download_einvoice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary",
+                  "description": "The raw bytes of a file."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/customer-invoices/{id}/pdf": {
       "get": {
         "tags": [
@@ -10358,6 +10474,50 @@
           "customer_billing"
         ],
         "operationId": "post_customer_document",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingDocument"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/customer-invoices/{id}/refresh-parties": {
+      "post": {
+        "tags": [
+          "customer_billing"
+        ],
+        "summary": "Copies the present details of the company and the customer into a draft.",
+        "operationId": "refresh_customer_document_parties",
         "parameters": [
           {
             "name": "id",
@@ -15935,6 +16095,176 @@
                   "items": {
                     "$ref": "#/components/schemas/Job"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/einvoice-settings": {
+      "get": {
+        "tags": [
+          "einvoicing"
+        ],
+        "operationId": "get_einvoice_settings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EinvoiceSettings"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "einvoicing"
+        ],
+        "operationId": "update_einvoice_settings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEinvoiceSettingsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EinvoiceSettings"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/einvoice-settings/units": {
+      "get": {
+        "tags": [
+          "einvoicing"
+        ],
+        "summary": "The units of measure with their UN/ECE codes. They are shared by all companies.",
+        "operationId": "list_einvoice_units",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Uom"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "einvoicing"
+        ],
+        "operationId": "set_einvoice_unit",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EinvoiceUnitInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Uom"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
                 }
               }
             }
@@ -51079,6 +51409,10 @@
             "type": "string",
             "format": "uuid"
           },
+          "invoice_reference": {
+            "type": "string",
+            "description": "What the customer wants to see on every electronic invoice, such as a department."
+          },
           "language": {
             "type": "string"
           },
@@ -51094,6 +51428,10 @@
               "null"
             ],
             "format": "int32"
+          },
+          "peppol_id": {
+            "type": "string",
+            "description": "The customer's address on the Peppol network as `scheme:value`, for example\n`0208:0403170701`. Empty: unknown, or the one that follows from a Belgian VAT number."
           },
           "phone": {
             "type": [
@@ -51276,6 +51614,13 @@
             ],
             "description": "At most 50 characters. Left out: the stored value is kept."
           },
+          "invoice_reference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "At most 100 characters. Left out: the stored value is kept."
+          },
           "language": {
             "type": "string"
           },
@@ -51292,6 +51637,13 @@
           "payment_terms_days": {
             "type": "integer",
             "format": "int32"
+          },
+          "peppol_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The Peppol address as `scheme:value`, for example `0208:0403170701`. Empty clears it. Left\nout: the stored value is kept."
           },
           "phone": {
             "type": [
@@ -52505,6 +52857,170 @@
           "revision": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "EinvoiceFix": {
+        "type": "string",
+        "description": "Where a problem is solved.",
+        "enum": [
+          "customer",
+          "company",
+          "settings",
+          "unit",
+          "exchange_rate",
+          "document"
+        ]
+      },
+      "EinvoiceProblem": {
+        "type": "object",
+        "description": "Something that keeps a document from being an electronic invoice.",
+        "required": [
+          "code",
+          "message",
+          "fix"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Stable name, for example `buyer_vat_number_missing`."
+          },
+          "fix": {
+            "$ref": "#/components/schemas/EinvoiceFix"
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The line it is about, counted from 1.",
+            "minimum": 0
+          },
+          "message": {
+            "type": "string",
+            "description": "The problem in English."
+          },
+          "value": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The value it is about: the unit without a code, the number that is wrong."
+          }
+        }
+      },
+      "EinvoiceScope": {
+        "type": "string",
+        "description": "Whether a document gets an electronic invoice.",
+        "enum": [
+          "required",
+          "optional",
+          "not_applicable",
+          "historical"
+        ]
+      },
+      "EinvoiceSettings": {
+        "type": "object",
+        "description": "How the company makes electronic invoices.",
+        "required": [
+          "required_to_post",
+          "peppol_id",
+          "zero_vat_reason"
+        ],
+        "properties": {
+          "effective_peppol_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The address in use: the one above, or the one that follows from the VAT number."
+          },
+          "peppol_id": {
+            "type": "string",
+            "description": "The company's own Peppol address (`0208:0403170701`). Empty: it follows from a Belgian VAT\nnumber."
+          },
+          "required_to_post": {
+            "type": "boolean",
+            "description": "Refuses to post a document that needs an electronic invoice and has problems."
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the settings were last saved; null while the defaults apply."
+          },
+          "zero_vat_category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What a domestic line at 0 % is: `Z` (taxed at zero) or `E` (exempt). Null: not decided, and\nsuch a line cannot be written."
+          },
+          "zero_vat_reason": {
+            "type": "string",
+            "description": "Why the lines are exempt, as the customer reads it. Needed for `E`."
+          }
+        }
+      },
+      "EinvoiceState": {
+        "type": "object",
+        "description": "A document as an electronic invoice: whether it gets one and what is still wrong.",
+        "required": [
+          "scope",
+          "blocks_posting",
+          "problems"
+        ],
+        "properties": {
+          "blocks_posting": {
+            "type": "boolean",
+            "description": "Posting is refused until the problems are gone."
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EinvoiceProblem"
+            },
+            "description": "Empty: the XML can be made."
+          },
+          "recipient_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The customer's Peppol address in use."
+          },
+          "scope": {
+            "$ref": "#/components/schemas/EinvoiceScope"
+          },
+          "written_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the stored XML was written; null when there is none yet."
+          }
+        }
+      },
+      "EinvoiceUnitInput": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The unit's own code."
+          },
+          "unece_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The UN/ECE code (`H87` is a piece). Null or empty clears it."
           }
         }
       },
@@ -76196,6 +76712,13 @@
           },
           "name": {
             "type": "string"
+          },
+          "unece_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The UN/ECE code of the unit on an electronic invoice (`H87` is a piece, `KGM` a kilogram)."
           }
         }
       },
@@ -76220,6 +76743,13 @@
           },
           "name": {
             "type": "string"
+          },
+          "unece_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The UN/ECE code of the unit on an electronic invoice."
           }
         }
       },
@@ -76346,6 +76876,42 @@
           },
           "tracking_number": {
             "type": "string"
+          }
+        }
+      },
+      "UpdateEinvoiceSettingsInput": {
+        "type": "object",
+        "description": "Payload to change the settings; omitted fields keep their value.",
+        "properties": {
+          "peppol_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "An empty string clears it.",
+            "default": null
+          },
+          "required_to_post": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "default": null
+          },
+          "zero_vat_category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`Z`, `E`, or an empty string for not decided.",
+            "default": null
+          },
+          "zero_vat_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
           }
         }
       },
@@ -77918,6 +78484,10 @@
     {
       "name": "customer_billing",
       "description": "Customer invoices, correction credits, and annual rebates"
+    },
+    {
+      "name": "einvoicing",
+      "description": "Customer invoices as Peppol electronic invoices: checks, XML and settings"
     },
     {
       "name": "delivery",

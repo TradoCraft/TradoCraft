@@ -189,6 +189,9 @@ struct InvoiceContext {
     customer: Json<BillingParty>,
     payment_terms_days: i32,
     shipped_date: NaiveDate,
+    customer_reference: String,
+    order_number: String,
+    delivery: serde_json::Value,
 }
 
 #[derive(FromRow)]
@@ -360,7 +363,11 @@ async fn header(
         .ok_or(AppError::NotFound("customer billing document"))
 }
 
-async fn load(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<BillingDocument> {
+pub(crate) async fn load(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    id: Uuid,
+) -> AppResult<BillingDocument> {
     let row = header(conn, company_id, id, false).await?;
     let lines = sqlx::query_as(
         "SELECT l.id, l.position, l.product_code, l.description, l.unit, l.quantity, l.net_unit_price,
@@ -522,7 +529,12 @@ async fn invoice_context(
                     'postal_code', s.postal_code, 'city', s.city,
                     'country_code', s.country_code, 'vat_number', s.vat_number) AS customer,
                 COALESCE(t.payment_terms_days, 30) AS payment_terms_days,
-                (n.shipped_at AT TIME ZONE 'UTC')::date AS shipped_date
+                (n.shipped_at AT TIME ZONE 'UTC')::date AS shipped_date,
+                o.customer_reference, o.number AS order_number,
+                jsonb_build_object('date', (n.shipped_at AT TIME ZONE 'UTC')::date,
+                    'name', n.ship_to_name, 'street', n.ship_to_street,
+                    'postal_code', n.ship_to_postal_code, 'city', n.ship_to_city,
+                    'country_code', n.ship_to_country_code) AS delivery
          FROM delivery.delivery_notes n
          JOIN sales.orders o ON o.id = n.order_id
          JOIN sales.order_customer_snapshots s ON s.order_id = o.id AND s.company_id = n.company_id
@@ -711,8 +723,10 @@ pub async fn create_invoice(
     sqlx::query(
         "INSERT INTO finance.customer_documents
              (id, company_id, customer_id, customer_name, kind, status, document_date, due_date,
-              currency, language, vat_regime, seller, customer, delivery_note_id, request_id, request_payload, created_by)
-         VALUES ($1, $2, $3, $4, 'invoice', 'draft', $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)",
+              currency, language, vat_regime, seller, customer, delivery_note_id, request_id, request_payload, created_by,
+              customer_reference, order_number, delivery)
+         VALUES ($1, $2, $3, $4, 'invoice', 'draft', $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
+                 $16, $17, $18)",
     )
     .bind(id)
     .bind(user.company_id)
@@ -729,6 +743,9 @@ pub async fn create_invoice(
     .bind(input.request_id)
     .bind(request_payload)
     .bind(user.user_id)
+    .bind(context.customer_reference)
+    .bind(context.order_number)
+    .bind(context.delivery)
     .execute(&mut *tx)
     .await?;
     write_lines(&mut tx, id, lines).await?;
@@ -913,9 +930,11 @@ pub async fn create_credit(
     sqlx::query(
         "INSERT INTO finance.customer_documents
              (id, company_id, customer_id, customer_name, kind, status, document_date, currency, language,
-              vat_regime, seller, customer, source_invoice_id, source_invoice_number, reason, request_id, request_payload, created_by)
+              vat_regime, seller, customer, source_invoice_id, source_invoice_number, reason, request_id, request_payload, created_by,
+              customer_reference, order_number, delivery)
          SELECT $1, company_id, customer_id, customer_name, 'credit_note', 'draft', $2, currency, language,
-                vat_regime, seller, customer, id, number, $3, $4, $5, $6
+                vat_regime, seller, customer, id, number, $3, $4, $5, $6,
+                customer_reference, order_number, delivery
          FROM finance.customer_documents WHERE id = $7 AND company_id = $8",
     )
     .bind(id)
@@ -1184,6 +1203,7 @@ pub async fn post(pool: &PgPool, user: &CurrentUser, id: Uuid) -> AppResult<Bill
                 .await?;
         }
     }
+    crate::einvoice::on_post(&mut tx, user, id).await?;
     crate::ledger::post_customer_document(&mut tx, user, id).await?;
     audit::record(
         &mut tx,
@@ -1199,6 +1219,55 @@ pub async fn post(pool: &PgPool, user: &CurrentUser, id: Uuid) -> AppResult<Bill
     let posted = load(&mut tx, user.company_id, id).await?;
     tx.commit().await?;
     Ok(posted)
+}
+
+/// Copies the present details of the company and the customer into a draft. They were taken from the
+/// order, so a VAT number or address that was completed later is not on it.
+pub async fn refresh_parties(
+    pool: &PgPool,
+    user: &CurrentUser,
+    id: Uuid,
+) -> AppResult<BillingDocument> {
+    user.require(Permission::CustomerBillingWrite)?;
+    let mut tx = pool.begin().await?;
+    let row = header(&mut tx, user.company_id, id, true).await?;
+    if row.document.status != "draft" {
+        return Err(AppError::Conflict("only a draft can be changed".into()));
+    }
+    let seller = seller(&mut tx, user.company_id).await?;
+    let customer: BillingParty = sqlx::query_as(
+        "SELECT name, street, postal_code, city, country_code::text AS country_code, vat_number
+         FROM crm.customers WHERE id = $1",
+    )
+    .bind(row.document.customer_id)
+    .fetch_one(&mut *tx)
+    .await?;
+    let changes = audit::Changes::new()
+        .field("seller", &row.seller.0, &seller)
+        .field("customer", &row.customer.0, &customer);
+    sqlx::query(
+        "UPDATE finance.customer_documents SET seller = $3, customer = $4, customer_name = $5
+         WHERE id = $1 AND company_id = $2",
+    )
+    .bind(id)
+    .bind(user.company_id)
+    .bind(Json(&seller))
+    .bind(Json(&customer))
+    .bind(&customer.name)
+    .execute(&mut *tx)
+    .await?;
+    audit::record(
+        &mut tx,
+        user,
+        "customer_document",
+        id,
+        "parties_refreshed",
+        changes.into_data(),
+    )
+    .await?;
+    let refreshed = load(&mut tx, user.company_id, id).await?;
+    tx.commit().await?;
+    Ok(refreshed)
 }
 
 pub async fn discard(pool: &PgPool, user: &CurrentUser, id: Uuid) -> AppResult<()> {

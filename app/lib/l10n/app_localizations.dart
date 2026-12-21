@@ -13410,6 +13410,222 @@ abstract class AppLocalizations {
   /// **'Largest accepted difference between the order and the invoice before a line counts as a mismatch.'**
   String get finSettingsHelp;
 
+  /// No description provided for @custPeppolId.
+  ///
+  /// In en, this message translates to:
+  /// **'Peppol address'**
+  String get custPeppolId;
+
+  /// No description provided for @custPeppolHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'For example 0208:0403170701. Leave empty for a Belgian business: it follows from the VAT number.'**
+  String get custPeppolHelp;
+
+  /// No description provided for @custPeppolInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Four digits, a colon and a number, such as 0208:0403170701.'**
+  String get custPeppolInvalid;
+
+  /// No description provided for @custInvoiceReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference on electronic invoices'**
+  String get custInvoiceReference;
+
+  /// No description provided for @eiTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Electronic invoice'**
+  String get eiTitle;
+
+  /// No description provided for @eiSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'E-invoicing'**
+  String get eiSettings;
+
+  /// No description provided for @eiReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete. Recipient on Peppol: {recipient}.'**
+  String eiReady(String recipient);
+
+  /// No description provided for @eiNotApplicable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not needed: a private customer, or a customer without a Peppol address.'**
+  String get eiNotApplicable;
+
+  /// No description provided for @eiFixFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix this before posting:'**
+  String get eiFixFirst;
+
+  /// No description provided for @eiIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'The electronic invoice cannot be made yet:'**
+  String get eiIncomplete;
+
+  /// No description provided for @eiRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Take over the current details of customer and company'**
+  String get eiRefresh;
+
+  /// No description provided for @eiOpenCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Open customer'**
+  String get eiOpenCustomer;
+
+  /// No description provided for @eiOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open e-invoicing settings'**
+  String get eiOpenSettings;
+
+  /// No description provided for @eiRequiredToPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Refuse to post an invoice that cannot become an electronic invoice'**
+  String get eiRequiredToPost;
+
+  /// No description provided for @eiRequiredHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'For invoices and credit notes between two Belgian businesses.'**
+  String get eiRequiredHelp;
+
+  /// No description provided for @eiOwnAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Peppol address of the company'**
+  String get eiOwnAddress;
+
+  /// No description provided for @eiAddressInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'In use: {address}'**
+  String eiAddressInUse(String address);
+
+  /// No description provided for @eiAddressNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None yet. It follows from a Belgian VAT number, or type it here.'**
+  String get eiAddressNone;
+
+  /// No description provided for @eiZeroVat.
+  ///
+  /// In en, this message translates to:
+  /// **'Domestic lines at 0 % VAT'**
+  String get eiZeroVat;
+
+  /// No description provided for @eiZeroUndecided.
+  ///
+  /// In en, this message translates to:
+  /// **'Not decided'**
+  String get eiZeroUndecided;
+
+  /// No description provided for @eiZeroRated.
+  ///
+  /// In en, this message translates to:
+  /// **'Taxed at a zero rate'**
+  String get eiZeroRated;
+
+  /// No description provided for @eiZeroExempt.
+  ///
+  /// In en, this message translates to:
+  /// **'Exempt from VAT'**
+  String get eiZeroExempt;
+
+  /// No description provided for @eiZeroReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for the exemption, as the customer reads it'**
+  String get eiZeroReason;
+
+  /// No description provided for @eiUnits.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit codes'**
+  String get eiUnits;
+
+  /// No description provided for @eiUnitsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Every unit on an electronic invoice needs its UN/ECE code, for example H87 (piece), KGM (kilogram), MTR (metre), HUR (hour) or XBX (box). Shared by all companies.'**
+  String get eiUnitsHelp;
+
+  /// No description provided for @eiProblemUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'The unit \"{value}\" has no UN/ECE code.'**
+  String eiProblemUnit(String value);
+
+  /// No description provided for @eiProblemZeroVat.
+  ///
+  /// In en, this message translates to:
+  /// **'The settings do not say whether domestic lines at 0 % are zero-rated or exempt.'**
+  String get eiProblemZeroVat;
+
+  /// No description provided for @eiProblemExemption.
+  ///
+  /// In en, this message translates to:
+  /// **'The reason for the VAT exemption is missing.'**
+  String get eiProblemExemption;
+
+  /// No description provided for @eiProblemRate.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no exchange rate for {value} on the invoice date.'**
+  String eiProblemRate(String value);
+
+  /// No description provided for @eiProblemSellerVat.
+  ///
+  /// In en, this message translates to:
+  /// **'The company\'s VAT number is missing or not valid.'**
+  String get eiProblemSellerVat;
+
+  /// No description provided for @eiProblemSellerAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'The company\'s Peppol address is missing or not valid.'**
+  String get eiProblemSellerAddress;
+
+  /// No description provided for @eiProblemIban.
+  ///
+  /// In en, this message translates to:
+  /// **'The company\'s bank account \"{value}\" is not a valid IBAN.'**
+  String eiProblemIban(String value);
+
+  /// No description provided for @eiProblemBuyerVat.
+  ///
+  /// In en, this message translates to:
+  /// **'The customer\'s VAT number is missing on this document or not valid.'**
+  String get eiProblemBuyerVat;
+
+  /// No description provided for @eiProblemBuyerAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'The customer\'s Peppol address is missing or not valid.'**
+  String get eiProblemBuyerAddress;
+
+  /// No description provided for @eiProblemCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'The country of the customer or the company is not valid.'**
+  String get eiProblemCountry;
+
+  /// No description provided for @eiProblemDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'The delivery date or address is missing, which a delivery to another EU country needs.'**
+  String get eiProblemDelivery;
+
   /// No description provided for @finCreateInvoice.
   ///
   /// In en, this message translates to:

@@ -9,6 +9,7 @@ import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/file_export.dart';
 import '../../shared/search_picker.dart';
+import 'einvoice_panel.dart';
 import 'invoice_form.dart';
 import 'shipment_conversion_dialog.dart';
 
@@ -168,6 +169,7 @@ class _BillingDetail extends ConsumerStatefulWidget {
 
 class _BillingDetailState extends ConsumerState<_BillingDetail> {
   BillingJson? _detail;
+  EinvoiceState? _einvoice;
   String? _error;
   bool _busy = true;
 
@@ -181,7 +183,15 @@ class _BillingDetailState extends ConsumerState<_BillingDetail> {
 
   Future<void> _load() => _run(() async {
     _detail = await billingObject(ref.read(dioProvider).get(_path));
+    await _loadEinvoice();
   });
+
+  Future<void> _loadEinvoice() async {
+    _einvoice = await ref
+        .read(apiProvider)
+        .einvoicing
+        .getEinvoice(id: widget.id);
+  }
 
   Future<void> _run(Future<void> Function() action) async {
     setState(() {
@@ -199,6 +209,23 @@ class _BillingDetailState extends ConsumerState<_BillingDetail> {
 
   Future<void> _post() => _run(() async {
     _detail = await billingObject(ref.read(dioProvider).post('$_path/post'));
+    await _loadEinvoice();
+  });
+
+  Future<void> _refreshParties() => _run(() async {
+    _detail = await billingObject(
+      ref.read(dioProvider).post('$_path/refresh-parties'),
+    );
+    await _loadEinvoice();
+  });
+
+  Future<void> _xml(String number) => _run(() async {
+    final bytes = await downloadBytes(
+      ref.read(dioProvider),
+      '$_path/einvoice/xml',
+    );
+    if (!mounted) return;
+    await saveExport(context, ref, '$number.xml', Uint8List.fromList(bytes));
   });
 
   Future<void> _discard() => _run(() async {
@@ -273,6 +300,15 @@ class _BillingDetailState extends ConsumerState<_BillingDetail> {
                       padding: const EdgeInsets.only(top: 12),
                       child: Text(message),
                     ),
+                  if (_einvoice case final einvoice?)
+                    EinvoicePanel(
+                      state: einvoice,
+                      customerId: summary['customer_id'] as String,
+                      draft: !posted,
+                      busy: _busy,
+                      onRefreshParties: _refreshParties,
+                      onChanged: _load,
+                    ),
                 ],
               ],
             ),
@@ -292,13 +328,25 @@ class _BillingDetailState extends ConsumerState<_BillingDetail> {
             ),
           if (summary != null && !posted && can(ref, 'billing.post'))
             FilledButton(
-              onPressed: _busy ? null : _post,
+              onPressed: _busy || (_einvoice?.blocksPosting ?? false)
+                  ? null
+                  : _post,
               child: Text(l.cbPost),
             ),
           if (summary != null && posted && summary['is_legacy'] != true)
             OutlinedButton(
               onPressed: _busy ? null : () => _pdf(summary['number'] as String),
               child: const Text('PDF'),
+            ),
+          if (summary != null &&
+              posted &&
+              _einvoice?.problems.isEmpty == true &&
+              (_einvoice!.scope == EinvoiceScope.valueRequired ||
+                  _einvoice!.scope == EinvoiceScope.optional))
+            OutlinedButton(
+              key: const ValueKey('einvoice-xml'),
+              onPressed: _busy ? null : () => _xml(summary['number'] as String),
+              child: const Text('XML'),
             ),
           if (summary != null &&
               posted &&

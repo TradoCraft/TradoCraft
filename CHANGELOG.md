@@ -89,6 +89,14 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Flutter app: scanning with the camera of a phone or tablet, with USB and Bluetooth scanners and Android
   handhelds in keyboard mode, and with Zebra and Honeywell handhelds that send scans as broadcast intents.
   The product form edits the barcodes; receipts, transfers and counts take scans.
+- Electronic invoices (ADR 0131, ADR 0132): a customer invoice or credit note can be downloaded as Peppol
+  BIS Billing 3.0 UBL (`GET /customer-invoices/{id}/einvoice/xml`). A draft lists everything that is still
+  missing, with buttons to the customer and the settings; `POST /customer-invoices/{id}/refresh-parties`
+  takes over corrected details. New: **Finance > E-invoicing** (permission `einvoicing.admin`) with the
+  company's Peppol address, the treatment of domestic lines at 0 %, UN/ECE codes per unit, and a switch,
+  off by default, that refuses to post an invoice between Belgian businesses while something is missing.
+  Customers get a Peppol address and a reference for electronic invoices, also in the import and export.
+  Nothing is sent yet. In all five languages.
 
 ### Changed
 - **Breaking:** approving a supplier invoice is refused (409) when it would bill more of an order line

@@ -17,7 +17,7 @@ mod check;
 mod model;
 mod ubl;
 
-pub use check::{check, Problem};
+pub use check::{check, is_unit_code, Problem};
 pub use model::{
     Address, CreditTransfer, Delivery, Document, Exemption, Identifier, Kind, Line, Party,
     PrecedingInvoice, TaxCurrency, VatCategory,

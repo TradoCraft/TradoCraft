@@ -227,6 +227,25 @@ If you see "Shipped before unit conversions were recorded: cannot be invoiced un
 2. Choose the **Original invoice number**, the lines and quantities to credit, and fill in the **Credit reason** (required).
 3. Click **Save draft**, then **Post document**. Credit notes are numbered like `CN-2027-000001`.
 
+### Electronic invoice
+
+An open invoice or credit note shows a section **Electronic invoice**. It says one of these:
+
+- **Complete**, with the customer's address on Peppol. Once the document is posted, **XML** downloads the electronic invoice.
+- **Not needed**: a private customer, or a customer without a Peppol address.
+- **Fix this before posting**, or **cannot be made yet**, with everything that is missing. The buttons below the list open the customer or the settings. After you corrected the customer or the company, click **Take over the current details of customer and company**, because the draft holds a copy.
+
+TradoCraft does not send the electronic invoice yet. You can upload the XML yourself, for example in your accounting program.
+
+#### Settings
+
+**Finance > E-invoicing** is for administrators and accountants:
+
+- **Refuse to post an invoice that cannot become an electronic invoice**: applies between two Belgian businesses. Off by default.
+- **Peppol address of the company**: empty means the one from your Belgian VAT number.
+- **Domestic lines at 0 % VAT**: taxed at a zero rate, or exempt with a reason. Ask your accountant.
+- **Unit codes**: the official code of each unit. The usual units are filled in. Units you added yourself need one, for example `XBX` for a box. The codes are shared by all companies.
+
 Tips:
 
 - The same screen lists all invoices and credit notes. A posted invoice that has been credited shows what is still creditable.

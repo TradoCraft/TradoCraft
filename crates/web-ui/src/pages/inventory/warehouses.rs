@@ -384,6 +384,7 @@ pub fn WarehousesPage() -> impl IntoView {
                         name,
                         category,
                         factor,
+                        unece_code: None,
                     })
                     .await
             },

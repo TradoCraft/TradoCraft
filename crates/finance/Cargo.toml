@@ -8,10 +8,12 @@ publish.workspace = true
 
 [dependencies]
 tradocraft-core.workspace = true
+tradocraft-einvoice.workspace = true
 tradocraft-accounting.workspace = true
 tradocraft-documents.workspace = true
 tradocraft-purchasing.workspace = true
 tradocraft-inventory.workspace = true
+sha2 = "0.11"
 axum.workspace = true
 chrono.workspace = true
 rust_decimal.workspace = true

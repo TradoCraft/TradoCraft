@@ -7487,6 +7487,141 @@ class AppLocalizationsNl extends AppLocalizations {
       'Grootste toegestane verschil tussen order en factuur voordat een regel als afwijking telt.';
 
   @override
+  String get custPeppolId => 'Peppol-adres';
+
+  @override
+  String get custPeppolHelp =>
+      'Bijvoorbeeld 0208:0403170701. Laat leeg voor een Belgische onderneming: het volgt uit het btw-nummer.';
+
+  @override
+  String get custPeppolInvalid =>
+      'Vier cijfers, een dubbelpunt en een nummer, zoals 0208:0403170701.';
+
+  @override
+  String get custInvoiceReference => 'Referentie op elektronische facturen';
+
+  @override
+  String get eiTitle => 'Elektronische factuur';
+
+  @override
+  String get eiSettings => 'E-facturatie';
+
+  @override
+  String eiReady(String recipient) {
+    return 'Volledig. Ontvanger op Peppol: $recipient.';
+  }
+
+  @override
+  String get eiNotApplicable =>
+      'Niet nodig: een particuliere klant, of een klant zonder Peppol-adres.';
+
+  @override
+  String get eiFixFirst => 'Los dit op voor het boeken:';
+
+  @override
+  String get eiIncomplete =>
+      'De elektronische factuur kan nog niet gemaakt worden:';
+
+  @override
+  String get eiRefresh => 'Huidige gegevens van klant en bedrijf overnemen';
+
+  @override
+  String get eiOpenCustomer => 'Klant openen';
+
+  @override
+  String get eiOpenSettings => 'Instellingen e-facturatie openen';
+
+  @override
+  String get eiRequiredToPost =>
+      'Boeken weigeren als de factuur geen elektronische factuur kan worden';
+
+  @override
+  String get eiRequiredHelp =>
+      'Voor facturen en creditnota\'s tussen twee Belgische ondernemingen.';
+
+  @override
+  String get eiOwnAddress => 'Peppol-adres van het bedrijf';
+
+  @override
+  String eiAddressInUse(String address) {
+    return 'In gebruik: $address';
+  }
+
+  @override
+  String get eiAddressNone =>
+      'Nog geen. Het volgt uit een Belgisch btw-nummer, of vul het hier in.';
+
+  @override
+  String get eiZeroVat => 'Binnenlandse lijnen aan 0 % btw';
+
+  @override
+  String get eiZeroUndecided => 'Niet bepaald';
+
+  @override
+  String get eiZeroRated => 'Belast aan het nultarief';
+
+  @override
+  String get eiZeroExempt => 'Vrijgesteld van btw';
+
+  @override
+  String get eiZeroReason =>
+      'Reden van de vrijstelling, zoals de klant ze leest';
+
+  @override
+  String get eiUnits => 'Eenheidscodes';
+
+  @override
+  String get eiUnitsHelp =>
+      'Elke eenheid op een elektronische factuur heeft een UN/ECE-code nodig, bijvoorbeeld H87 (stuk), KGM (kilogram), MTR (meter), HUR (uur) of XBX (doos). Gedeeld door alle bedrijven.';
+
+  @override
+  String eiProblemUnit(String value) {
+    return 'De eenheid \"$value\" heeft geen UN/ECE-code.';
+  }
+
+  @override
+  String get eiProblemZeroVat =>
+      'De instellingen zeggen niet of binnenlandse lijnen aan 0 % onder het nultarief vallen of vrijgesteld zijn.';
+
+  @override
+  String get eiProblemExemption =>
+      'De reden van de btw-vrijstelling ontbreekt.';
+
+  @override
+  String eiProblemRate(String value) {
+    return 'Er is geen wisselkoers voor $value op de factuurdatum.';
+  }
+
+  @override
+  String get eiProblemSellerVat =>
+      'Het btw-nummer van het bedrijf ontbreekt of is ongeldig.';
+
+  @override
+  String get eiProblemSellerAddress =>
+      'Het Peppol-adres van het bedrijf ontbreekt of is ongeldig.';
+
+  @override
+  String eiProblemIban(String value) {
+    return 'De bankrekening \"$value\" van het bedrijf is geen geldige IBAN.';
+  }
+
+  @override
+  String get eiProblemBuyerVat =>
+      'Het btw-nummer van de klant ontbreekt op dit document of is ongeldig.';
+
+  @override
+  String get eiProblemBuyerAddress =>
+      'Het Peppol-adres van de klant ontbreekt of is ongeldig.';
+
+  @override
+  String get eiProblemCountry =>
+      'Het land van de klant of het bedrijf is ongeldig.';
+
+  @override
+  String get eiProblemDelivery =>
+      'De leveringsdatum of het leveringsadres ontbreekt; een levering naar een ander EU-land heeft die nodig.';
+
+  @override
   String get finCreateInvoice => 'Inkoopfactuur aanmaken';
 
   @override

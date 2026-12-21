@@ -6939,6 +6939,119 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get finSettingsHelp => _m('finSettingsHelp', const {}) ?? this.base.finSettingsHelp;
 
   @override
+  String get custPeppolId => _m('custPeppolId', const {}) ?? this.base.custPeppolId;
+
+  @override
+  String get custPeppolHelp => _m('custPeppolHelp', const {}) ?? this.base.custPeppolHelp;
+
+  @override
+  String get custPeppolInvalid => _m('custPeppolInvalid', const {}) ?? this.base.custPeppolInvalid;
+
+  @override
+  String get custInvoiceReference => _m('custInvoiceReference', const {}) ?? this.base.custInvoiceReference;
+
+  @override
+  String get eiTitle => _m('eiTitle', const {}) ?? this.base.eiTitle;
+
+  @override
+  String get eiSettings => _m('eiSettings', const {}) ?? this.base.eiSettings;
+
+  @override
+  String eiReady(String recipient) =>
+      _m('eiReady', {'recipient': recipient}) ?? this.base.eiReady(recipient);
+
+  @override
+  String get eiNotApplicable => _m('eiNotApplicable', const {}) ?? this.base.eiNotApplicable;
+
+  @override
+  String get eiFixFirst => _m('eiFixFirst', const {}) ?? this.base.eiFixFirst;
+
+  @override
+  String get eiIncomplete => _m('eiIncomplete', const {}) ?? this.base.eiIncomplete;
+
+  @override
+  String get eiRefresh => _m('eiRefresh', const {}) ?? this.base.eiRefresh;
+
+  @override
+  String get eiOpenCustomer => _m('eiOpenCustomer', const {}) ?? this.base.eiOpenCustomer;
+
+  @override
+  String get eiOpenSettings => _m('eiOpenSettings', const {}) ?? this.base.eiOpenSettings;
+
+  @override
+  String get eiRequiredToPost => _m('eiRequiredToPost', const {}) ?? this.base.eiRequiredToPost;
+
+  @override
+  String get eiRequiredHelp => _m('eiRequiredHelp', const {}) ?? this.base.eiRequiredHelp;
+
+  @override
+  String get eiOwnAddress => _m('eiOwnAddress', const {}) ?? this.base.eiOwnAddress;
+
+  @override
+  String eiAddressInUse(String address) =>
+      _m('eiAddressInUse', {'address': address}) ?? this.base.eiAddressInUse(address);
+
+  @override
+  String get eiAddressNone => _m('eiAddressNone', const {}) ?? this.base.eiAddressNone;
+
+  @override
+  String get eiZeroVat => _m('eiZeroVat', const {}) ?? this.base.eiZeroVat;
+
+  @override
+  String get eiZeroUndecided => _m('eiZeroUndecided', const {}) ?? this.base.eiZeroUndecided;
+
+  @override
+  String get eiZeroRated => _m('eiZeroRated', const {}) ?? this.base.eiZeroRated;
+
+  @override
+  String get eiZeroExempt => _m('eiZeroExempt', const {}) ?? this.base.eiZeroExempt;
+
+  @override
+  String get eiZeroReason => _m('eiZeroReason', const {}) ?? this.base.eiZeroReason;
+
+  @override
+  String get eiUnits => _m('eiUnits', const {}) ?? this.base.eiUnits;
+
+  @override
+  String get eiUnitsHelp => _m('eiUnitsHelp', const {}) ?? this.base.eiUnitsHelp;
+
+  @override
+  String eiProblemUnit(String value) =>
+      _m('eiProblemUnit', {'value': value}) ?? this.base.eiProblemUnit(value);
+
+  @override
+  String get eiProblemZeroVat => _m('eiProblemZeroVat', const {}) ?? this.base.eiProblemZeroVat;
+
+  @override
+  String get eiProblemExemption => _m('eiProblemExemption', const {}) ?? this.base.eiProblemExemption;
+
+  @override
+  String eiProblemRate(String value) =>
+      _m('eiProblemRate', {'value': value}) ?? this.base.eiProblemRate(value);
+
+  @override
+  String get eiProblemSellerVat => _m('eiProblemSellerVat', const {}) ?? this.base.eiProblemSellerVat;
+
+  @override
+  String get eiProblemSellerAddress => _m('eiProblemSellerAddress', const {}) ?? this.base.eiProblemSellerAddress;
+
+  @override
+  String eiProblemIban(String value) =>
+      _m('eiProblemIban', {'value': value}) ?? this.base.eiProblemIban(value);
+
+  @override
+  String get eiProblemBuyerVat => _m('eiProblemBuyerVat', const {}) ?? this.base.eiProblemBuyerVat;
+
+  @override
+  String get eiProblemBuyerAddress => _m('eiProblemBuyerAddress', const {}) ?? this.base.eiProblemBuyerAddress;
+
+  @override
+  String get eiProblemCountry => _m('eiProblemCountry', const {}) ?? this.base.eiProblemCountry;
+
+  @override
+  String get eiProblemDelivery => _m('eiProblemDelivery', const {}) ?? this.base.eiProblemDelivery;
+
+  @override
   String get finCreateInvoice => _m('finCreateInvoice', const {}) ?? this.base.finCreateInvoice;
 
   @override
@@ -15635,6 +15748,42 @@ const runtimeMessageKeys = <String>[
   'finToleranceInvalid',
   'finSettingsSaved',
   'finSettingsHelp',
+  'custPeppolId',
+  'custPeppolHelp',
+  'custPeppolInvalid',
+  'custInvoiceReference',
+  'eiTitle',
+  'eiSettings',
+  'eiReady',
+  'eiNotApplicable',
+  'eiFixFirst',
+  'eiIncomplete',
+  'eiRefresh',
+  'eiOpenCustomer',
+  'eiOpenSettings',
+  'eiRequiredToPost',
+  'eiRequiredHelp',
+  'eiOwnAddress',
+  'eiAddressInUse',
+  'eiAddressNone',
+  'eiZeroVat',
+  'eiZeroUndecided',
+  'eiZeroRated',
+  'eiZeroExempt',
+  'eiZeroReason',
+  'eiUnits',
+  'eiUnitsHelp',
+  'eiProblemUnit',
+  'eiProblemZeroVat',
+  'eiProblemExemption',
+  'eiProblemRate',
+  'eiProblemSellerVat',
+  'eiProblemSellerAddress',
+  'eiProblemIban',
+  'eiProblemBuyerVat',
+  'eiProblemBuyerAddress',
+  'eiProblemCountry',
+  'eiProblemDelivery',
   'finCreateInvoice',
   'userRoleFinance',
   'userRoleAccountant',

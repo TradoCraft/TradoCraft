@@ -8,6 +8,9 @@ pub mod billing;
 mod billing_routes;
 /// Annual customer turnover and rebates.
 pub mod customer_rebates;
+/// Customer documents as electronic invoices: checks, settings and the XML.
+pub mod einvoice;
+mod einvoice_routes;
 mod rebate_routes;
 
 /// Supplier invoices: registration, match, approval, dispute, payment.
@@ -28,5 +31,6 @@ use utoipa_axum::router::OpenApiRouter;
 pub fn router() -> OpenApiRouter<AppState> {
     routes::router()
         .merge(billing_routes::router())
+        .merge(einvoice_routes::router())
         .merge(rebate_routes::router())
 }

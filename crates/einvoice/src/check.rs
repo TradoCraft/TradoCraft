@@ -1,6 +1,7 @@
 //! Finds what would make a receiver refuse the document.
 
 use std::collections::BTreeMap;
+use std::sync::LazyLock;
 
 use rust_decimal::{Decimal, RoundingStrategy};
 
@@ -39,7 +40,7 @@ pub enum Problem {
     BuyerNameMissing,
     #[error("the customer has no valid country")]
     BuyerCountryInvalid,
-    #[error("the customer has no VAT number, which this VAT treatment needs")]
+    #[error("the document has no VAT number of the customer, and needs one")]
     BuyerVatNumberMissing,
     #[error("the customer's VAT number {0:?} does not start with a country code")]
     BuyerVatNumberInvalid(String),
@@ -84,6 +85,59 @@ pub enum Problem {
     TotalsMismatch,
 }
 
+impl Problem {
+    /// A name that does not change, for a program that has to tell problems apart.
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::NumberMissing => "number_missing",
+            Self::NoLines => "no_lines",
+            Self::CurrencyInvalid(_) => "currency_invalid",
+            Self::ReferenceMissing => "reference_missing",
+            Self::PrecedingInvoiceMissing => "preceding_invoice_missing",
+            Self::SellerNameMissing => "seller_name_missing",
+            Self::SellerCountryInvalid => "seller_country_invalid",
+            Self::SellerVatNumberMissing => "seller_vat_number_missing",
+            Self::SellerVatNumberInvalid(_) => "seller_vat_number_invalid",
+            Self::SellerEndpointMissing => "seller_endpoint_missing",
+            Self::SellerEndpointInvalid(_) => "seller_endpoint_invalid",
+            Self::SellerLegalIdInvalid(_) => "seller_legal_id_invalid",
+            Self::BuyerNameMissing => "buyer_name_missing",
+            Self::BuyerCountryInvalid => "buyer_country_invalid",
+            Self::BuyerVatNumberMissing => "buyer_vat_number_missing",
+            Self::BuyerVatNumberInvalid(_) => "buyer_vat_number_invalid",
+            Self::BuyerEndpointMissing => "buyer_endpoint_missing",
+            Self::BuyerEndpointInvalid(_) => "buyer_endpoint_invalid",
+            Self::BuyerLegalIdInvalid(_) => "buyer_legal_id_invalid",
+            Self::DeliveryMissing => "delivery_missing",
+            Self::DeliveryCountryInvalid => "delivery_country_invalid",
+            Self::IbanInvalid(_) => "iban_invalid",
+            Self::ExemptionReasonMissing => "exemption_reason_missing",
+            Self::TaxCurrencyInvalid => "tax_currency_invalid",
+            Self::LineDescriptionMissing { .. } => "line_description_missing",
+            Self::LineUnitInvalid { .. } => "line_unit_invalid",
+            Self::LineQuantityInvalid { .. } => "line_quantity_invalid",
+            Self::LineAmountInvalid { .. } => "line_amount_invalid",
+            Self::LineVatRateInvalid { .. } => "line_vat_rate_invalid",
+            Self::LineVatNotAllowed { .. } => "line_vat_not_allowed",
+            Self::VatMismatch { .. } => "vat_mismatch",
+            Self::TotalsMismatch => "totals_mismatch",
+        }
+    }
+
+    /// The line it is about, counted from 1.
+    pub fn line(&self) -> Option<usize> {
+        match self {
+            Self::LineDescriptionMissing { line }
+            | Self::LineUnitInvalid { line, .. }
+            | Self::LineQuantityInvalid { line }
+            | Self::LineAmountInvalid { line }
+            | Self::LineVatRateInvalid { line }
+            | Self::LineVatNotAllowed { line } => Some(*line),
+            _ => None,
+        }
+    }
+}
+
 /// The net amount and the VAT of each VAT category, in a fixed order.
 pub(crate) fn vat_groups(document: &Document) -> BTreeMap<VatCategory, (Decimal, Decimal)> {
     let mut groups = BTreeMap::new();
@@ -99,8 +153,8 @@ pub(crate) fn vat_groups(document: &Document) -> BTreeMap<VatCategory, (Decimal,
 
 /// Lists every problem of the document; empty when it can be sent.
 ///
-/// It cannot know whether the customer is really on Peppol, nor whether a well-formed code is in
-/// the official code lists. The extra rules some countries have for their own sellers (Germany,
+/// It cannot know whether the customer is really on Peppol, nor whether a well-formed currency,
+/// country or scheme code is in the official code lists. The extra rules some countries have for their own sellers (Germany,
 /// Italy, the Netherlands and the Nordic countries among them) are not checked either.
 pub fn check(document: &Document) -> Vec<Problem> {
     let mut problems = Vec::new();
@@ -179,12 +233,12 @@ fn check_seller(seller: &Party, problems: &mut Vec<Problem>) {
     match &seller.endpoint {
         None => problems.push(Problem::SellerEndpointMissing),
         Some(id) if !is_identifier(id) => {
-            problems.push(Problem::SellerEndpointInvalid(show(id)));
+            problems.push(Problem::SellerEndpointInvalid(id.to_string()));
         }
         Some(_) => {}
     }
     if let Some(id) = seller.legal_id.as_ref().filter(|id| !is_identifier(id)) {
-        problems.push(Problem::SellerLegalIdInvalid(show(id)));
+        problems.push(Problem::SellerLegalIdInvalid(id.to_string()));
     }
 }
 
@@ -215,11 +269,13 @@ fn check_buyer(document: &Document, problems: &mut Vec<Problem>) {
     }
     match &buyer.endpoint {
         None => problems.push(Problem::BuyerEndpointMissing),
-        Some(id) if !is_identifier(id) => problems.push(Problem::BuyerEndpointInvalid(show(id))),
+        Some(id) if !is_identifier(id) => {
+            problems.push(Problem::BuyerEndpointInvalid(id.to_string()))
+        }
         Some(_) => {}
     }
     if let Some(id) = buyer.legal_id.as_ref().filter(|id| !is_identifier(id)) {
-        problems.push(Problem::BuyerLegalIdInvalid(show(id)));
+        problems.push(Problem::BuyerLegalIdInvalid(id.to_string()));
     }
 }
 
@@ -286,10 +342,6 @@ pub(crate) fn present(text: &Option<String>) -> Option<&str> {
     text.as_deref().filter(|t| !blank(t))
 }
 
-fn show(id: &Identifier) -> String {
-    format!("{}:{}", id.scheme, id.value)
-}
-
 fn is_currency(code: &str) -> bool {
     code.len() == 3 && code.bytes().all(|b| b.is_ascii_uppercase())
 }
@@ -304,11 +356,14 @@ fn is_money(amount: Decimal) -> bool {
     amount >= Decimal::ZERO && amount.normalize().scale() <= 2
 }
 
-fn is_unit_code(code: &str) -> bool {
-    (2..=3).contains(&code.len())
-        && code
-            .bytes()
-            .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit())
+/// BR-CL-23: UN/ECE Recommendation 20, and 21 with an `X` in front. These are the codes that both
+/// supported releases of the official rules accept, in alphabetical order.
+static UNIT_CODES: LazyLock<Vec<&str>> =
+    LazyLock::new(|| include_str!("unit_codes.txt").split_whitespace().collect());
+
+/// Whether a receiver knows the unit code.
+pub fn is_unit_code(code: &str) -> bool {
+    UNIT_CODES.binary_search(&code).is_ok()
 }
 
 /// BR-CO-09: two letters for the country first.
@@ -317,7 +372,7 @@ fn has_vat_prefix(vat: &str) -> bool {
     vat.is_ascii() && vat.len() > 2 && vat.bytes().take(2).all(|b| b.is_ascii_uppercase())
 }
 
-fn is_identifier(id: &Identifier) -> bool {
+pub(crate) fn is_identifier(id: &Identifier) -> bool {
     let scheme_ok = id.scheme.len() == 4 && id.scheme.bytes().all(|b| b.is_ascii_digit());
     let value_ok = match id.scheme.as_str() {
         "0208" => is_belgian_enterprise_number(&id.value),
@@ -394,6 +449,36 @@ mod tests {
         );
         assert_eq!(Identifier::from_belgian_vat("BE0403170702"), None);
         assert_eq!(Identifier::from_belgian_vat("NL123456782B90"), None);
+    }
+
+    #[test]
+    fn unit_codes() {
+        assert!(UNIT_CODES.is_sorted(), "the search needs them in order");
+        assert!(UNIT_CODES.len() > 2000);
+        for code in ["H87", "C62", "KGM", "MTK", "XBX"] {
+            assert!(is_unit_code(code), "{code}");
+        }
+        for code in ["", "PCS", "kgm", "BOX", "H87 "] {
+            assert!(!is_unit_code(code), "{code}");
+        }
+    }
+
+    #[test]
+    fn peppol_addresses() {
+        let id = Identifier::parse(" 0208:0403170701 ").unwrap();
+        assert_eq!(id, Identifier::new("0208", "0403170701"));
+        assert_eq!(id.to_string(), "0208:0403170701");
+        assert!(Identifier::parse("9944:NL123456782B90").is_some());
+        for wrong in [
+            "",
+            "0403170701",
+            "0208:0403170702",
+            "208:0403170701",
+            "9944:",
+            "9944:a b",
+        ] {
+            assert_eq!(Identifier::parse(wrong), None, "{wrong}");
+        }
     }
 
     #[test]

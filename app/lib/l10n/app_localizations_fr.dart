@@ -7501,6 +7501,142 @@ class AppLocalizationsFr extends AppLocalizations {
       'Écart maximal accepté entre la commande et la facture avant qu\'une ligne soit comptée comme écart.';
 
   @override
+  String get custPeppolId => 'Adresse Peppol';
+
+  @override
+  String get custPeppolHelp =>
+      'Par exemple 0208:0403170701. Laissez vide pour une entreprise belge : elle découle du numéro de TVA.';
+
+  @override
+  String get custPeppolInvalid =>
+      'Quatre chiffres, deux-points et un numéro, comme 0208:0403170701.';
+
+  @override
+  String get custInvoiceReference => 'Référence sur les factures électroniques';
+
+  @override
+  String get eiTitle => 'Facture électronique';
+
+  @override
+  String get eiSettings => 'Facturation électronique';
+
+  @override
+  String eiReady(String recipient) {
+    return 'Complète. Destinataire sur Peppol : $recipient.';
+  }
+
+  @override
+  String get eiNotApplicable =>
+      'Pas nécessaire : un client particulier, ou un client sans adresse Peppol.';
+
+  @override
+  String get eiFixFirst => 'À corriger avant la comptabilisation :';
+
+  @override
+  String get eiIncomplete =>
+      'La facture électronique ne peut pas encore être établie :';
+
+  @override
+  String get eiRefresh =>
+      'Reprendre les données actuelles du client et de la société';
+
+  @override
+  String get eiOpenCustomer => 'Ouvrir le client';
+
+  @override
+  String get eiOpenSettings =>
+      'Ouvrir les réglages de facturation électronique';
+
+  @override
+  String get eiRequiredToPost =>
+      'Refuser la comptabilisation d\'une facture qui ne peut pas devenir électronique';
+
+  @override
+  String get eiRequiredHelp =>
+      'Pour les factures et notes de crédit entre deux entreprises belges.';
+
+  @override
+  String get eiOwnAddress => 'Adresse Peppol de la société';
+
+  @override
+  String eiAddressInUse(String address) {
+    return 'Utilisée : $address';
+  }
+
+  @override
+  String get eiAddressNone =>
+      'Pas encore. Elle découle d\'un numéro de TVA belge, ou saisissez-la ici.';
+
+  @override
+  String get eiZeroVat => 'Lignes nationales à 0 % de TVA';
+
+  @override
+  String get eiZeroUndecided => 'Non défini';
+
+  @override
+  String get eiZeroRated => 'Taxées au taux zéro';
+
+  @override
+  String get eiZeroExempt => 'Exonérées de TVA';
+
+  @override
+  String get eiZeroReason =>
+      'Motif de l\'exonération, tel que le client le lit';
+
+  @override
+  String get eiUnits => 'Codes d\'unité';
+
+  @override
+  String get eiUnitsHelp =>
+      'Chaque unité d\'une facture électronique a besoin de son code UN/ECE, par exemple H87 (pièce), KGM (kilogramme), MTR (mètre), HUR (heure) ou XBX (boîte). Partagés par toutes les sociétés.';
+
+  @override
+  String eiProblemUnit(String value) {
+    return 'L\'unité « $value » n\'a pas de code UN/ECE.';
+  }
+
+  @override
+  String get eiProblemZeroVat =>
+      'Les réglages n\'indiquent pas si les lignes nationales à 0 % sont au taux zéro ou exonérées.';
+
+  @override
+  String get eiProblemExemption => 'Le motif de l\'exonération de TVA manque.';
+
+  @override
+  String eiProblemRate(String value) {
+    return 'Il n\'y a pas de taux de change pour $value à la date de la facture.';
+  }
+
+  @override
+  String get eiProblemSellerVat =>
+      'Le numéro de TVA de la société manque ou n\'est pas valide.';
+
+  @override
+  String get eiProblemSellerAddress =>
+      'L\'adresse Peppol de la société manque ou n\'est pas valide.';
+
+  @override
+  String eiProblemIban(String value) {
+    return 'Le compte bancaire « $value » de la société n\'est pas un IBAN valide.';
+  }
+
+  @override
+  String get eiProblemBuyerVat =>
+      'Le numéro de TVA du client manque sur ce document ou n\'est pas valide.';
+
+  @override
+  String get eiProblemBuyerAddress =>
+      'L\'adresse Peppol du client manque ou n\'est pas valide.';
+
+  @override
+  String get eiProblemCountry =>
+      'Le pays du client ou de la société n\'est pas valide.';
+
+  @override
+  String get eiProblemDelivery =>
+      'La date ou l\'adresse de livraison manque ; une livraison vers un autre pays de l\'UE l\'exige.';
+
+  @override
   String get finCreateInvoice => 'Créer une facture fournisseur';
 
   @override

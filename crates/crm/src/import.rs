@@ -29,7 +29,7 @@ use crate::{
 
 /// The columns, in export order. `code` is the key; the others are optional in an import file.
 /// `required` means a new customer needs a value.
-const COLUMNS: [Column; 24] = [
+const COLUMNS: [Column; 26] = [
     Column::new("code", ColumnKind::Code, true),
     Column::new("name", ColumnKind::Text, true),
     Column::new("vat_number", ColumnKind::Text, false),
@@ -54,6 +54,8 @@ const COLUMNS: [Column; 24] = [
     Column::new("website", ColumnKind::Text, false),
     Column::new("mobile", ColumnKind::Text, false),
     Column::new("fax", ColumnKind::Text, false),
+    Column::new("peppol_id", ColumnKind::Text, false),
+    Column::new("invoice_reference", ColumnKind::Text, false),
 ];
 
 /// One customer as the cells of an export row, in [`COLUMNS`] order.
@@ -86,6 +88,8 @@ fn export_row(c: &Customer) -> Vec<CellValue> {
         CellValue::text(&c.website),
         CellValue::text(&c.mobile),
         CellValue::text(&c.fax),
+        CellValue::text(&c.peppol_id),
+        CellValue::text(&c.invoice_reference),
     ]
 }
 
@@ -154,6 +158,8 @@ fn apply_general(cells: &mut Cells<'_>, input: &mut CustomerInput) {
     text(cells, "website", &mut input.website);
     text(cells, "mobile", &mut input.mobile);
     text(cells, "fax", &mut input.fax);
+    text(cells, "peppol_id", &mut input.peppol_id);
+    text(cells, "invoice_reference", &mut input.invoice_reference);
 }
 
 /// The customers as an importable entity.
@@ -296,6 +302,8 @@ impl Importable for Customers {
                 website: Some(c.website.clone()),
                 mobile: Some(c.mobile.clone()),
                 fax: Some(c.fax.clone()),
+                peppol_id: Some(c.peppol_id.clone()),
+                invoice_reference: Some(c.invoice_reference.clone()),
             },
             None => CustomerInput {
                 code: key.to_string(),
@@ -323,6 +331,8 @@ impl Importable for Customers {
                 website: None,
                 mobile: None,
                 fax: None,
+                peppol_id: None,
+                invoice_reference: None,
             },
         };
         cells.text("name").apply(&mut input.name);

@@ -593,6 +593,8 @@ mod tests {
             website: String::new(),
             mobile: String::new(),
             fax: String::new(),
+            peppol_id: String::new(),
+            invoice_reference: String::new(),
             price_zone_id: None,
             price_zone_code: None,
             discount_percent: None,

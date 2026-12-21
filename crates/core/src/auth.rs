@@ -257,6 +257,8 @@ pub enum Permission {
     CustomerBillingWrite,
     /// Post customer invoices and credit notes.
     CustomerBillingPost,
+    /// Set up electronic invoicing: the Peppol address, VAT treatment and unit codes (ADR 0132).
+    EinvoicingAdmin,
     /// Manage annual customer rebate schedules, settings, imports and approvals.
     CustomerRebateAdmin,
     /// Build configurators: models, revisions, tables, formulas, activation (ADR 0034).
@@ -323,7 +325,7 @@ pub enum Permission {
 }
 
 impl Permission {
-    pub const ALL: [Permission; 88] = [
+    pub const ALL: [Permission; 89] = [
         Permission::CustomersRead,
         Permission::CustomersWrite,
         Permission::MailMergeSend,
@@ -386,6 +388,7 @@ impl Permission {
         Permission::CustomerBillingRead,
         Permission::CustomerBillingWrite,
         Permission::CustomerBillingPost,
+        Permission::EinvoicingAdmin,
         Permission::CustomerRebateAdmin,
         Permission::ConfiguratorDesign,
         Permission::ConfiguratorUse,
@@ -478,6 +481,7 @@ impl Permission {
             Permission::CustomerBillingRead => "billing.read",
             Permission::CustomerBillingWrite => "billing.write",
             Permission::CustomerBillingPost => "billing.post",
+            Permission::EinvoicingAdmin => "einvoicing.admin",
             Permission::CustomerRebateAdmin => "rebates.admin",
             Permission::ConfiguratorDesign => "configurator.design",
             Permission::ConfiguratorUse => "configurator.use",
@@ -812,6 +816,7 @@ pub fn role_grants(role: &str, p: Permission) -> bool {
                 | AccountingWrite
                 | AccountingPost
                 | AccountingAdmin
+                | EinvoicingAdmin
                 | CustomersRead
                 | ProductsRead
                 | InventoryRead

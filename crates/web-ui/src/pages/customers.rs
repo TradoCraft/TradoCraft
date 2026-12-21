@@ -327,6 +327,9 @@ impl CustomerTab {
             website: Some(self.website.trim().to_string()),
             mobile: Some(self.mobile.trim().to_string()),
             fax: Some(self.fax.trim().to_string()),
+            // Not on this form: left out, the stored values are kept.
+            peppol_id: None,
+            invoice_reference: None,
         })
     }
 }

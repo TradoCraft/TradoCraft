@@ -154,6 +154,21 @@ async fn post_customer_document(
     Ok(Json(billing::post(&state.db, &user, id).await?))
 }
 
+/// Copies the present details of the company and the customer into a draft.
+#[utoipa::path(
+    post, path = "/customer-invoices/{id}/refresh-parties", tag = "customer_billing",
+    params(("id" = Uuid, Path)),
+    responses((status = 200, body = BillingDocument), (status = 403), (status = 404), (status = 409), (status = 422))
+)]
+async fn refresh_customer_document_parties(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(id): Path<Uuid>,
+) -> AppResult<Json<BillingDocument>> {
+    user.require(Permission::CustomerBillingWrite)?;
+    Ok(Json(billing::refresh_parties(&state.db, &user, id).await?))
+}
+
 pub(super) fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(list_customer_documents, create_customer_invoice))
@@ -161,6 +176,7 @@ pub(super) fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(register_legacy_customer_invoice))
         .routes(routes!(get_customer_document, discard_customer_document))
         .routes(routes!(post_customer_document))
+        .routes(routes!(refresh_customer_document_parties))
         .routes(routes!(download_customer_document))
 }
 

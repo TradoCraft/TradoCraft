@@ -25,9 +25,11 @@ class CustomerInput {
     this.email,
     this.expectedVersion,
     this.fax,
+    this.invoiceReference,
     this.language,
     this.mobile,
     this.paymentTermsDays,
+    this.peppolId,
     this.phone,
     this.postalCode,
     this.street,
@@ -81,6 +83,10 @@ class CustomerInput {
   /// At most 50 characters. Left out: the stored value is kept.
   @JsonKey(includeIfNull: false)
   final String? fax;
+
+  /// At most 100 characters. Left out: the stored value is kept.
+  @JsonKey(includeIfNull: false,name: 'invoice_reference')
+  final String? invoiceReference;
   @JsonKey(includeIfNull: false)
   final String? language;
 
@@ -90,6 +96,11 @@ class CustomerInput {
   final String name;
   @JsonKey(includeIfNull: false,name: 'payment_terms_days')
   final int? paymentTermsDays;
+
+  /// The Peppol address as `scheme:value`, for example `0208:0403170701`. Empty clears it. Left.
+  /// out: the stored value is kept.
+  @JsonKey(includeIfNull: false,name: 'peppol_id')
+  final String? peppolId;
   @JsonKey(includeIfNull: false)
   final String? phone;
   @JsonKey(includeIfNull: false,name: 'postal_code')

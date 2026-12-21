@@ -4214,6 +4214,77 @@
   "finToleranceInvalid": "Enter a percentage between 0 and 100.",
   "finSettingsSaved": "Settings saved.",
   "finSettingsHelp": "Largest accepted difference between the order and the invoice before a line counts as a mismatch.",
+  "custPeppolId": "Peppol address",
+  "custPeppolHelp": "For example 0208:0403170701. Leave empty for a Belgian business: it follows from the VAT number.",
+  "custPeppolInvalid": "Four digits, a colon and a number, such as 0208:0403170701.",
+  "custInvoiceReference": "Reference on electronic invoices",
+  "eiTitle": "Electronic invoice",
+  "eiSettings": "E-invoicing",
+  "eiReady": "Complete. Recipient on Peppol: {recipient}.",
+  "@eiReady": {
+    "placeholders": {
+      "recipient": {
+        "type": "String"
+      }
+    }
+  },
+  "eiNotApplicable": "Not needed: a private customer, or a customer without a Peppol address.",
+  "eiFixFirst": "Fix this before posting:",
+  "eiIncomplete": "The electronic invoice cannot be made yet:",
+  "eiRefresh": "Take over the current details of customer and company",
+  "eiOpenCustomer": "Open customer",
+  "eiOpenSettings": "Open e-invoicing settings",
+  "eiRequiredToPost": "Refuse to post an invoice that cannot become an electronic invoice",
+  "eiRequiredHelp": "For invoices and credit notes between two Belgian businesses.",
+  "eiOwnAddress": "Peppol address of the company",
+  "eiAddressInUse": "In use: {address}",
+  "@eiAddressInUse": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "eiAddressNone": "None yet. It follows from a Belgian VAT number, or type it here.",
+  "eiZeroVat": "Domestic lines at 0 % VAT",
+  "eiZeroUndecided": "Not decided",
+  "eiZeroRated": "Taxed at a zero rate",
+  "eiZeroExempt": "Exempt from VAT",
+  "eiZeroReason": "Reason for the exemption, as the customer reads it",
+  "eiUnits": "Unit codes",
+  "eiUnitsHelp": "Every unit on an electronic invoice needs its UN/ECE code, for example H87 (piece), KGM (kilogram), MTR (metre), HUR (hour) or XBX (box). Shared by all companies.",
+  "eiProblemUnit": "The unit \"{value}\" has no UN/ECE code.",
+  "@eiProblemUnit": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "eiProblemZeroVat": "The settings do not say whether domestic lines at 0 % are zero-rated or exempt.",
+  "eiProblemExemption": "The reason for the VAT exemption is missing.",
+  "eiProblemRate": "There is no exchange rate for {value} on the invoice date.",
+  "@eiProblemRate": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "eiProblemSellerVat": "The company's VAT number is missing or not valid.",
+  "eiProblemSellerAddress": "The company's Peppol address is missing or not valid.",
+  "eiProblemIban": "The company's bank account \"{value}\" is not a valid IBAN.",
+  "@eiProblemIban": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "eiProblemBuyerVat": "The customer's VAT number is missing on this document or not valid.",
+  "eiProblemBuyerAddress": "The customer's Peppol address is missing or not valid.",
+  "eiProblemCountry": "The country of the customer or the company is not valid.",
+  "eiProblemDelivery": "The delivery date or address is missing, which a delivery to another EU country needs.",
   "finCreateInvoice": "Create supplier invoice",
   "userRoleFinance": "Finance",
   "userRoleAccountant": "Accountant",

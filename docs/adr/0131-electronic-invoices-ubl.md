@@ -1,7 +1,7 @@
 # 0131 — Electronic invoices as Peppol UBL
 
-**Status:** Accepted (implemented: the format only. Nothing is connected to the billing documents or
-sent yet; see the [Peppol sending plan](../superpowers/plans/2026-12-21-peppol-sending.md))
+**Status:** Accepted (implemented; [ADR 0132](0132-electronic-invoices-from-billing-documents.md) connects it
+to the billing documents)
 
 **Context.** Invoices between Belgian businesses must be electronic and travel over Peppol. A
 certified access point carries them ([ADR 0123](0123-accounting-ledger.md)), and somebody has to write
@@ -33,8 +33,8 @@ to be invalid after posting is a problem that is hard to repair.
 
 - Peppol publishes rules twice a year. The script has a table of releases; BIS 3.0.22 leaves it on
   22 February 2027, when 3.1.0 becomes mandatory.
-- `check` only sees the shape of unit, currency, country and scheme codes. A code that looks right but is
-  not in the official list passes, so the unit mapping of P2 has to be validated by the script too.
+- Unit codes are checked against the official list (`unit_codes.txt`, the codes both supported releases
+  accept). Of currency, country and scheme codes only the shape is checked.
 - The extra rules for sellers in some countries, such as Germany and the Netherlands, are not covered.
 - Discounts and charges are not written separately: the net price already holds them. Attachments,
   prepaid amounts and cash rounding are not supported.

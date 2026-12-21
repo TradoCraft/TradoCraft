@@ -13,6 +13,7 @@ class UomInput {
     required this.code,
     required this.factor,
     required this.name,
+    this.uneceCode,
   });
   
   factory UomInput.fromJson(Map<String, Object?> json) => _$UomInputFromJson(json);
@@ -21,6 +22,10 @@ class UomInput {
   final String code;
   final String factor;
   final String name;
+
+  /// The UN/ECE code of the unit on an electronic invoice.
+  @JsonKey(includeIfNull: false,name: 'unece_code')
+  final String? uneceCode;
 
   Map<String, Object?> toJson() => _$UomInputToJson(this);
 }

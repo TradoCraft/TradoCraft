@@ -7509,6 +7509,139 @@ class AppLocalizationsDe extends AppLocalizations {
       'Größte akzeptierte Abweichung zwischen Bestellung und Rechnung, bevor eine Position als Abweichung gilt.';
 
   @override
+  String get custPeppolId => 'Peppol-Adresse';
+
+  @override
+  String get custPeppolHelp =>
+      'Zum Beispiel 0208:0403170701. Für ein belgisches Unternehmen leer lassen: sie ergibt sich aus der USt-IdNr.';
+
+  @override
+  String get custPeppolInvalid =>
+      'Vier Ziffern, ein Doppelpunkt und eine Nummer, wie 0208:0403170701.';
+
+  @override
+  String get custInvoiceReference => 'Referenz auf elektronischen Rechnungen';
+
+  @override
+  String get eiTitle => 'Elektronische Rechnung';
+
+  @override
+  String get eiSettings => 'E-Rechnung';
+
+  @override
+  String eiReady(String recipient) {
+    return 'Vollständig. Empfänger auf Peppol: $recipient.';
+  }
+
+  @override
+  String get eiNotApplicable =>
+      'Nicht nötig: ein Privatkunde oder ein Kunde ohne Peppol-Adresse.';
+
+  @override
+  String get eiFixFirst => 'Vor dem Buchen beheben:';
+
+  @override
+  String get eiIncomplete =>
+      'Die elektronische Rechnung kann noch nicht erstellt werden:';
+
+  @override
+  String get eiRefresh => 'Aktuelle Daten von Kunde und Unternehmen übernehmen';
+
+  @override
+  String get eiOpenCustomer => 'Kunde öffnen';
+
+  @override
+  String get eiOpenSettings => 'E-Rechnungs-Einstellungen öffnen';
+
+  @override
+  String get eiRequiredToPost =>
+      'Buchen verweigern, wenn aus der Rechnung keine elektronische werden kann';
+
+  @override
+  String get eiRequiredHelp =>
+      'Für Rechnungen und Gutschriften zwischen zwei belgischen Unternehmen.';
+
+  @override
+  String get eiOwnAddress => 'Peppol-Adresse des Unternehmens';
+
+  @override
+  String eiAddressInUse(String address) {
+    return 'In Verwendung: $address';
+  }
+
+  @override
+  String get eiAddressNone =>
+      'Noch keine. Sie ergibt sich aus einer belgischen USt-IdNr. oder wird hier eingegeben.';
+
+  @override
+  String get eiZeroVat => 'Inländische Zeilen mit 0 % USt';
+
+  @override
+  String get eiZeroUndecided => 'Nicht festgelegt';
+
+  @override
+  String get eiZeroRated => 'Mit Nullsatz besteuert';
+
+  @override
+  String get eiZeroExempt => 'Von der USt befreit';
+
+  @override
+  String get eiZeroReason => 'Grund der Befreiung, wie ihn der Kunde liest';
+
+  @override
+  String get eiUnits => 'Einheitencodes';
+
+  @override
+  String get eiUnitsHelp =>
+      'Jede Einheit auf einer elektronischen Rechnung braucht ihren UN/ECE-Code, zum Beispiel H87 (Stück), KGM (Kilogramm), MTR (Meter), HUR (Stunde) oder XBX (Karton). Gilt für alle Unternehmen.';
+
+  @override
+  String eiProblemUnit(String value) {
+    return 'Die Einheit \"$value\" hat keinen UN/ECE-Code.';
+  }
+
+  @override
+  String get eiProblemZeroVat =>
+      'Die Einstellungen legen nicht fest, ob inländische Zeilen mit 0 % dem Nullsatz unterliegen oder befreit sind.';
+
+  @override
+  String get eiProblemExemption => 'Der Grund der USt-Befreiung fehlt.';
+
+  @override
+  String eiProblemRate(String value) {
+    return 'Es gibt keinen Wechselkurs für $value am Rechnungsdatum.';
+  }
+
+  @override
+  String get eiProblemSellerVat =>
+      'Die USt-IdNr. des Unternehmens fehlt oder ist ungültig.';
+
+  @override
+  String get eiProblemSellerAddress =>
+      'Die Peppol-Adresse des Unternehmens fehlt oder ist ungültig.';
+
+  @override
+  String eiProblemIban(String value) {
+    return 'Das Bankkonto \"$value\" des Unternehmens ist keine gültige IBAN.';
+  }
+
+  @override
+  String get eiProblemBuyerVat =>
+      'Die USt-IdNr. des Kunden fehlt auf diesem Beleg oder ist ungültig.';
+
+  @override
+  String get eiProblemBuyerAddress =>
+      'Die Peppol-Adresse des Kunden fehlt oder ist ungültig.';
+
+  @override
+  String get eiProblemCountry =>
+      'Das Land des Kunden oder des Unternehmens ist ungültig.';
+
+  @override
+  String get eiProblemDelivery =>
+      'Lieferdatum oder Lieferadresse fehlt; eine Lieferung in ein anderes EU-Land braucht sie.';
+
+  @override
   String get finCreateInvoice => 'Eingangsrechnung anlegen';
 
   @override

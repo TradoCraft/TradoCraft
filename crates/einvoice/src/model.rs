@@ -66,6 +66,15 @@ impl Identifier {
         }
     }
 
+    /// Reads a Peppol address the way it is usually written, `0208:0403170701`. `None` when it does
+    /// not have that form, or when the check digits of a Belgian enterprise number (`0208`) or a
+    /// global location number (`0088`) are wrong.
+    pub fn parse(text: &str) -> Option<Self> {
+        let (scheme, value) = text.trim().split_once(':')?;
+        let id = Self::new(scheme, value);
+        crate::check::is_identifier(&id).then_some(id)
+    }
+
     /// The Belgian enterprise number inside a Belgian VAT number (`BE 0403.170.701`), which is also
     /// the company's Peppol address. `None` when it is not a Belgian VAT number or its check digits
     /// are wrong.
@@ -82,6 +91,12 @@ impl Identifier {
             _ => digits.to_string(),
         };
         crate::check::is_belgian_enterprise_number(&value).then(|| Self::new("0208", value))
+    }
+}
+
+impl std::fmt::Display for Identifier {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}:{}", self.scheme, self.value)
     }
 }
 

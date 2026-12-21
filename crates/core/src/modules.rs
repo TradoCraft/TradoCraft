@@ -181,6 +181,7 @@ impl Module {
                 CustomerBillingRead,
                 CustomerBillingWrite,
                 CustomerBillingPost,
+                EinvoicingAdmin,
                 CustomerRebateAdmin,
             ],
             Module::Todo => &[TodoUse],

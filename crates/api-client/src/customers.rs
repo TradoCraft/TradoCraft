@@ -52,6 +52,10 @@ pub struct Customer {
     #[serde(default)]
     pub fax: String,
     #[serde(default)]
+    pub peppol_id: String,
+    #[serde(default)]
+    pub invoice_reference: String,
+    #[serde(default)]
     pub price_zone_id: Option<Uuid>,
     #[serde(default)]
     pub price_zone_code: Option<String>,
@@ -110,6 +114,11 @@ pub struct CustomerInput {
     pub mobile: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fax: Option<String>,
+    /// The Peppol address as `scheme:value`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub peppol_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub invoice_reference: Option<String>,
     pub price_zone_id: Uuid,
     #[serde(default)]
     pub discount_percent: Decimal,
@@ -166,6 +175,8 @@ impl Default for CustomerInput {
             website: None,
             mobile: None,
             fax: None,
+            peppol_id: None,
+            invoice_reference: None,
             price_zone_id: Uuid::nil(),
             discount_percent: Decimal::ZERO,
             payment_terms_days: default_payment_terms(),
@@ -200,6 +211,8 @@ impl CustomerInput {
             website: Some(customer.website.clone()),
             mobile: Some(customer.mobile.clone()),
             fax: Some(customer.fax.clone()),
+            peppol_id: Some(customer.peppol_id.clone()),
+            invoice_reference: Some(customer.invoice_reference.clone()),
             price_zone_id: customer.price_zone_id.unwrap_or(fallback_price_zone_id),
             discount_percent: customer.discount_percent.unwrap_or(Decimal::ZERO),
             payment_terms_days: customer.payment_terms_days.unwrap_or(30),
@@ -410,6 +423,8 @@ mod tests {
             website: String::new(),
             mobile: String::new(),
             fax: String::new(),
+            peppol_id: String::new(),
+            invoice_reference: String::new(),
             price_zone_id: Some(zone_id),
             price_zone_code: Some("Z2".to_string()),
             discount_percent: Some(Decimal::from_str("5.00").unwrap()),

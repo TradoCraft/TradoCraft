@@ -96,6 +96,13 @@ const CUSTOMER_FIELDS: &[Field] = &[
     field("website", "Website", Text, "c.website"),
     field("mobile", "Mobile", Text, "c.mobile"),
     field("fax", "Fax", Text, "c.fax"),
+    field("peppol_id", "Peppol address", Text, "c.peppol_id"),
+    field(
+        "invoice_reference",
+        "Invoice reference",
+        Text,
+        "c.invoice_reference",
+    ),
     field(
         "delivery_street",
         "Delivery street",

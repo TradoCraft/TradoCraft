@@ -5,6 +5,7 @@ import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import 'customer_billing_page.dart';
 import 'customer_rebates_page.dart';
+import 'einvoice_settings_page.dart';
 import 'finance_settings_page.dart';
 import 'invoices_page.dart';
 
@@ -57,6 +58,12 @@ final financeSegments = <FinanceSegment>[
     label: (l) => l.finSettings,
     permission: 'finance.approve',
     builder: (_) => const FinanceSettingsPage(),
+  ),
+  FinanceSegment(
+    id: 'einvoicing',
+    label: (l) => l.eiSettings,
+    permission: 'einvoicing.admin',
+    builder: (_) => const EinvoiceSettingsPage(),
   ),
 ];
 

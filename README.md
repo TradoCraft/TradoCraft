@@ -80,7 +80,7 @@ conveyors, starting and completing it, and the stock afterwards.
 apps/api/            HTTP server: wires modules, OpenAPI, migrations, integration tests
 crates/core/         errors, auth (OIDC / dev), companies, numbering, audit trail and its viewer, VAT validation and VIES lookup, accent-insensitive search
 crates/pricing/      pure pricing engine (no I/O): zone prices, discounts, rounding, VAT
-crates/einvoice/     electronic invoices as Peppol UBL: checks and XML (no I/O, does not send yet)
+crates/einvoice/     electronic invoices as Peppol UBL: checks and XML (no I/O)
 crates/crm/          customers, contacts (people), per-company commercial terms, opportunities
 crates/products/     products, price zones, price history
 crates/sales/        quotations: drafts, snapshots, revisions, PDF data
