@@ -1,0 +1,68 @@
+# 0131 — Calendar screens in the person's zone, a zone picker, and moving a meeting by dragging
+
+**Status:** Accepted (implemented).
+Builds on [ADR 0124](0124-shared-calendar-and-meetings.md) (the calendar and its screens), whose
+"not yet" listed these three.
+
+**Context.** The calendar keeps a time zone for every person (or the company's for those without
+one), plans meetings in a zone and writes reminder mails in the person's zone, but the screens
+showed every time in the zone of the device. Someone whose laptop is set to another zone, or who
+travels, saw other times on screen than in their mails; and a meeting planned at 09:00 in the
+person's own zone could be typed as another time. The zones themselves were free text, so a typing
+error was only caught by the server. And a meeting could only be moved through its form.
+
+**Decision.**
+
+1. **The screens show the zone of the calendar settings.** The app and the web interface read the
+   settings (`effective_time_zone`: the person's own zone, else the company's) before they load the
+   agenda, and show every time in it: the day and week grids, the month, the phone list, the
+   meeting detail and the meeting form, the free/busy hint and the last day of a series. The week
+   is that zone's week, "today" is that zone's today, and the agenda is asked for from midnight to
+   midnight there. The toolbar names the zone ("Times in Europe/Brussels") and opens the settings.
+   After the settings are saved, the screens follow the new zone. Only when the settings cannot be
+   read, or name a zone the screen does not know, does the device's zone stand in.
+2. **Clock times, not instants.** The screens work with the clock of that zone: in the app a
+   `DateTime.utc` that holds the clock in its fields (a *wall time*), in the web interface a
+   `NaiveDateTime`. They are converted to and from instants at the edges, with the IANA database
+   of the `timezone` package (app) and `chrono-tz` (web). A clock time that comes twice when the
+   clocks go back is the first of the two, and one that is skipped when they go forward is read
+   with the offset from before the change, the same rule the server follows, so a time means the
+   same on screen and on the server. The device's own clock changes no longer play a part.
+3. **A meeting planned in another zone** shows its times in that zone too, under the times of the
+   person ("Europe/Brussels: 16:00 – 17:00"), in the meeting detail.
+4. **A zone is picked from a list.** The person's zone, the company's zone and a meeting's zone
+   are chosen from the zones of the world (the `Area/City` names and `UTC`, not the old aliases),
+   searchable by any part of the name, with the current offset from UTC. The person's own zone
+   can be left to the company's. In the web interface the field suggests the zones as one types,
+   and a name that is not in the list is refused before saving. A new meeting starts in the zone
+   the screens show.
+5. **Dragging a meeting moves it.** In the day and week grid the organizer picks up one of their
+   own timed meetings (a long press in the app, a drag in the web interface) and drops it on another
+   time or day of the shown week; it snaps to a quarter of an hour and keeps its length. For a
+   series the usual question follows (this meeting, this and the following, all), and the change
+   is the same `PATCH` the meeting form sends, so invitations, the chatter, reminders and the
+   provider sync follow as for any other change. The agenda tells the screens which meetings the
+   caller may move: `can_edit` on an agenda item is true for the organizer with `calendar.write`
+   and never for a busy block. All-day meetings, other people's meetings, jobs, activities and
+   absences cannot be dragged.
+
+**Consequences.**
+
+- Times on screen, in mails and in the agenda's days agree for everyone, whatever their device.
+- The app carries the time-zone database (about 440 kB of data) and the web interface `chrono-tz`;
+  both are updated with their packages.
+- A drag that the server refuses shows the server's message, and the week is loaded again.
+- `can_edit` is a new field of `AgendaItem`; older clients ignore it.
+
+**Delivered.** `effective_time_zone` drives the screens in the app (`calendar_zone.dart`, the
+calendar page, meeting form, detail and repeat rule) and the web interface (`pages/calendar/zone.rs`
+and its callers); the zone pickers (`zone_picker.dart`, `ZoneInput`); dragging in the app's time grid
+(`CalendarTimeGrid.onEntryMove`) and the web week grid, with the scope question for a series;
+`AgendaItem.can_edit`; texts in five languages; widget, unit and API tests, and a browser test of the
+web interface (`e2e/tests-leptos/calendar.spec.ts`).
+
+**Not yet.**
+
+- Dragging the end of a meeting to change its length, and dragging all-day meetings between days.
+- Moving a meeting with the keyboard (the form stays the way to do it without a pointer).
+- Dragging in the month view and on a phone's list.

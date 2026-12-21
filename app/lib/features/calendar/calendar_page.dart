@@ -10,8 +10,10 @@ import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
 import 'calendar_repository.dart';
 import 'calendar_settings_dialog.dart';
+import 'calendar_zone.dart';
 import 'meeting_detail.dart';
 import 'meeting_dialog.dart';
+import 'scope_dialog.dart';
 
 const double _phoneWidth = 720;
 
@@ -34,12 +36,13 @@ String kindLabel(AppLocalizations l, AgendaKind kind) => switch (kind) {
   _ => '',
 };
 
-/// The agenda items as calendar entries (device time). A meeting that is on the agenda of
-/// several of the chosen people is shown once.
+/// The agenda items as calendar entries, in wall times of [zone] (see [CalendarZone]). A
+/// meeting that is on the agenda of several of the chosen people is shown once.
 List<CalendarEntry> entriesFromAgenda(
   ThemeData theme,
   Agenda agenda, {
   AppLocalizations? l,
+  CalendarZone zone = CalendarZone.device,
 }) {
   final names = {for (final u in agenda.users) u.userId: u.displayName};
   final seen = <String>{};
@@ -54,11 +57,11 @@ List<CalendarEntry> entriesFromAgenda(
     if (i.allDay && i.startDate != null) {
       final s = i.startDate!;
       final e = i.endDate ?? s;
-      start = DateTime(s.year, s.month, s.day);
-      end = DateTime(e.year, e.month, e.day + 1);
+      start = wallDay(s);
+      end = addDays(wallDay(e), 1);
     } else {
-      start = i.startsAt.toLocal();
-      end = i.endsAt.toLocal();
+      start = zone.wall(i.startsAt);
+      end = zone.wall(i.endsAt);
     }
     final sub = [
       if (agenda.users.length > 1) names[i.userId],
@@ -97,27 +100,45 @@ class MeetingCalendarPage extends ConsumerStatefulWidget {
 
 class _MeetingCalendarPageState extends ConsumerState<MeetingCalendarPage> {
   CalendarMode _mode = CalendarMode.week;
-  late DateTime _anchor = dayOnly(widget.initialDay ?? DateTime.now());
+
+  /// The first shown day, a wall time (see [CalendarZone]). Until the zone is known, the
+  /// device's today stands in; nothing is loaded before then.
+  late DateTime _anchor = wallDay(widget.initialDay ?? DateTime.now());
   Set<String> _users = {};
   Set<String> _teams = {};
   Future<Agenda>? _agenda;
 
+  /// The zone the times are shown in; null until the settings have been read.
+  CalendarZone? _zone;
+
   @override
   void initState() {
     super.initState();
-    _reload();
+    // The zone comes from the settings, and changes when they are saved.
+    ref.listenManual<AsyncValue<CalendarZone>>(calendarZoneProvider, (_, next) {
+      final z = next.value;
+      if (z == null || z == _zone) return;
+      final first = _zone == null;
+      _zone = z;
+      if (first && widget.initialDay == null) _anchor = dayOnly(z.now());
+      _reload();
+    }, fireImmediately: true);
   }
 
   List<DateTime> get _days => daysOf(_mode, _anchor);
 
+  CalendarZone get _shownZone => _zone ?? CalendarZone.device;
+
   void _reload() {
+    final zone = _zone;
+    if (zone == null) return;
     final days = _days;
     setState(() {
       _agenda = ref
           .read(calendarRepositoryProvider)
           .agenda(
-            days.first,
-            addDays(days.last, 1),
+            zone.instant(days.first),
+            zone.instant(addDays(days.last, 1)),
             users: _users,
             teams: _teams,
           );
@@ -167,6 +188,53 @@ class _MeetingCalendarPageState extends ConsumerState<MeetingCalendarPage> {
   Future<void> _create([DateTime? start]) async {
     final saved = await showMeetingDialog(context, start: start);
     if (saved != null && mounted) _reload();
+  }
+
+  /// Only the organizer's own meetings move; a series asks which occurrences.
+  bool _canMove(CalendarEntry e) {
+    final i = e.payload;
+    return i is AgendaItem &&
+        i.kind == AgendaKind.meeting &&
+        i.eventId != null &&
+        !i.allDay &&
+        (i.canEdit ?? false);
+  }
+
+  /// A meeting dragged to [start] (a wall time): it keeps its length.
+  Future<void> _move(CalendarEntry e, DateTime start) async {
+    final zone = _zone;
+    final i = e.payload as AgendaItem;
+    if (zone == null || i.eventId == null) return;
+    final startsAt = zone.instant(start);
+    if (startsAt.isAtSameMomentAs(i.startsAt)) return;
+    final endsAt = startsAt.add(i.endsAt.difference(i.startsAt));
+    RecurrenceScope? scope;
+    if (i.recurrenceId != null) {
+      scope = await askRecurrenceScope(context, cancel: false);
+      if (scope == null || !mounted) return;
+    }
+    final l = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref
+          .read(calendarRepositoryProvider)
+          .update(
+            i.eventId!,
+            EventPatch(startsAt: startsAt, endsAt: endsAt),
+            scope: scope,
+            occurrence: i.recurrenceId,
+          );
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            l.calMovedTo(DateFormat.MMMEd(l.localeName).add_Hm().format(start)),
+          ),
+        ),
+      );
+    } catch (err) {
+      messenger.showSnackBar(SnackBar(content: Text(errorMessage(err))));
+    }
+    if (mounted) _reload();
   }
 
   Future<void> _pickPeople() async {
@@ -229,7 +297,7 @@ class _MeetingCalendarPageState extends ConsumerState<MeetingCalendarPage> {
               children: [
                 OutlinedButton(
                   key: const ValueKey('cal-today'),
-                  onPressed: () => _go(_mode, DateTime.now()),
+                  onPressed: () => _go(_mode, _shownZone.now()),
                   child: Text(l.calToday),
                 ),
                 IconButton(
@@ -249,6 +317,16 @@ class _MeetingCalendarPageState extends ConsumerState<MeetingCalendarPage> {
                   key: const ValueKey('cal-title'),
                   style: theme.textTheme.titleMedium,
                 ),
+                if (_zone?.name != null)
+                  Tooltip(
+                    message: l.calZoneHint,
+                    child: ActionChip(
+                      key: const ValueKey('cal-zone'),
+                      avatar: const Icon(AppIcons.schedule, size: 16),
+                      label: Text(l.calTimesIn(_zone!.name!)),
+                      onPressed: () => showCalendarSettings(context),
+                    ),
+                  ),
                 SegmentedButton<CalendarMode>(
                   key: const ValueKey('cal-modes'),
                   showSelectedIcon: false,
@@ -311,7 +389,12 @@ class _MeetingCalendarPageState extends ConsumerState<MeetingCalendarPage> {
                   );
                 }
                 final agenda = snap.data!;
-                final entries = entriesFromAgenda(theme, agenda, l: l);
+                final entries = entriesFromAgenda(
+                  theme,
+                  agenda,
+                  l: l,
+                  zone: _shownZone,
+                );
                 return Column(
                   children: [
                     if (agenda.truncated)
@@ -320,7 +403,11 @@ class _MeetingCalendarPageState extends ConsumerState<MeetingCalendarPage> {
                         actions: const [SizedBox.shrink()],
                       ),
                     Expanded(child: _view(context, entries, phone)),
-                    _Legend(),
+                    _Legend(
+                      hint: _canWrite && !phone && _mode != CalendarMode.month
+                          ? l.calMoveHint
+                          : null,
+                    ),
                   ],
                 );
               },
@@ -335,6 +422,7 @@ class _MeetingCalendarPageState extends ConsumerState<MeetingCalendarPage> {
     if (_mode == CalendarMode.month) {
       return CalendarMonthGrid(
         month: _anchor,
+        today: _shownZone.now(),
         entries: entries,
         onEntryTap: _open,
         onDayTap: (d) => _go(phone ? CalendarMode.day : CalendarMode.day, d),
@@ -353,11 +441,19 @@ class _MeetingCalendarPageState extends ConsumerState<MeetingCalendarPage> {
       onEntryTap: _open,
       onSlotTap: _canWrite ? _create : null,
       onDayTap: (d) => _go(CalendarMode.day, d),
+      canMove: _canMove,
+      onEntryMove: _move,
+      now: _shownZone.now,
     );
   }
 }
 
 class _Legend extends StatelessWidget {
+  const _Legend({this.hint});
+
+  /// A line on how to use the view, after the colours.
+  final String? hint;
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -388,6 +484,14 @@ class _Legend extends StatelessWidget {
                 const SizedBox(width: 4),
                 Text(kindLabel(l, k), style: theme.textTheme.labelSmall),
               ],
+            ),
+          if (hint != null)
+            Text(
+              hint!,
+              key: const ValueKey('cal-move-hint'),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
         ],
       ),

@@ -12790,6 +12790,33 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get calTimeZone => _m('calTimeZone', const {}) ?? this.base.calTimeZone;
 
   @override
+  String calTimesIn(String zone) =>
+      _m('calTimesIn', {'zone': zone}) ?? this.base.calTimesIn(zone);
+
+  @override
+  String get calZoneHint => _m('calZoneHint', const {}) ?? this.base.calZoneHint;
+
+  @override
+  String calMovedTo(String when) =>
+      _m('calMovedTo', {'when': when}) ?? this.base.calMovedTo(when);
+
+  @override
+  String get calMoveHint => _m('calMoveHint', const {}) ?? this.base.calMoveHint;
+
+  @override
+  String get calZonePick => _m('calZonePick', const {}) ?? this.base.calZonePick;
+
+  @override
+  String get calZoneSearch => _m('calZoneSearch', const {}) ?? this.base.calZoneSearch;
+
+  @override
+  String get calZoneNoMatch => _m('calZoneNoMatch', const {}) ?? this.base.calZoneNoMatch;
+
+  @override
+  String calZoneCompany(String zone) =>
+      _m('calZoneCompany', {'zone': zone}) ?? this.base.calZoneCompany(zone);
+
+  @override
   String get calRepeat => _m('calRepeat', const {}) ?? this.base.calRepeat;
 
   @override
@@ -17409,6 +17436,14 @@ const runtimeMessageKeys = <String>[
   'calUntilTime',
   'calDate',
   'calTimeZone',
+  'calTimesIn',
+  'calZoneHint',
+  'calMovedTo',
+  'calMoveHint',
+  'calZonePick',
+  'calZoneSearch',
+  'calZoneNoMatch',
+  'calZoneCompany',
   'calRepeat',
   'calRepeatNone',
   'calRepeatDaily',

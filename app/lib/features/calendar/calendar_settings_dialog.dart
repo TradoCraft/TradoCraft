@@ -8,6 +8,8 @@ import 'calendar_feed_section.dart';
 import 'calendar_google_section.dart';
 import 'calendar_microsoft_section.dart';
 import 'calendar_repository.dart';
+import 'calendar_zone.dart';
+import 'zone_picker.dart';
 
 /// Reminder choices in minutes before a meeting; null is "no reminder".
 const reminderChoices = <int?>[null, 0, 5, 10, 15, 30, 60, 120, 1440];
@@ -131,6 +133,7 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
           _company.text.trim() != s.companyTimeZone &&
           _company.text.trim().isNotEmpty) {
         await repo.saveCompanyTimeZone(_company.text.trim());
+        ref.invalidate(calendarZoneProvider);
       }
       await repo.saveSettings(
         CalendarSettingsInput(
@@ -149,6 +152,8 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
               : (_available && _microsoft ? false : null),
         ),
       );
+      // The screens show times in the zone that may just have changed.
+      ref.invalidate(calendarZoneProvider);
       if (!mounted) return;
       ScaffoldMessenger.maybeOf(
         context,
@@ -191,16 +196,13 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    TextField(
+                    ZoneField(
                       key: const ValueKey('settings-zone'),
                       controller: _zone,
-                      decoration: InputDecoration(
-                        labelText: l.calSettingsTimeZone,
-                        helperText: l.calSettingsTimeZoneHint(
-                          s.companyTimeZone,
-                        ),
-                        helperMaxLines: 2,
-                      ),
+                      label: l.calSettingsTimeZone,
+                      helperText: l.calSettingsTimeZoneHint(s.companyTimeZone),
+                      emptyLabel: l.calZoneCompany(s.companyTimeZone),
+                      onChanged: () => setState(() {}),
                     ),
                     const SizedBox(height: Space.md),
                     DropdownButtonFormField<int?>(
@@ -281,12 +283,11 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
                       onChanged: (v) => setState(() => _activities = v),
                     ),
                     if (isAdmin)
-                      TextField(
+                      ZoneField(
                         key: const ValueKey('settings-company-zone'),
                         controller: _company,
-                        decoration: InputDecoration(
-                          labelText: l.calSettingsCompanyZone,
-                        ),
+                        label: l.calSettingsCompanyZone,
+                        onChanged: () => setState(() {}),
                       ),
                     const Divider(height: Space.lg),
                     const CalendarFeedSection(),

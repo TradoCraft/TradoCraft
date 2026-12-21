@@ -399,6 +399,18 @@ async fn private_meetings_show_colleagues_only_a_busy_block(db: PgPool) {
     )
     .await;
     assert_eq!(items(&a, "meeting")[0]["title"], "Salary talk");
+    // Only the organizer may move it on the calendar; the busy block cannot be moved either.
+    assert_eq!(items(&a, "meeting")[0]["can_edit"], false);
+    assert_eq!(b["can_edit"], false);
+    let a = agenda(
+        &app,
+        SALES,
+        "2027-04-06T00:00:00Z",
+        "2027-04-07T00:00:00Z",
+        SALES_ID,
+    )
+    .await;
+    assert_eq!(items(&a, "meeting")[0]["can_edit"], true);
     // A public meeting is visible in full to colleagues.
     let public = create(&app, SALES, meeting(json!({"title": "Open demo", "starts_at": "2027-04-06T12:00:00Z", "ends_at": "2027-04-06T13:00:00Z"}))).await;
     assert_eq!(

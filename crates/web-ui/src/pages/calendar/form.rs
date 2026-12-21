@@ -12,11 +12,11 @@ use tradocraft_api_client::{
 use uuid::Uuid;
 
 use super::layout::{build_rrule, parse_rrule, shift_weekdays, Freq, RepeatEnd, Until};
+use super::zone::{view_today, view_zone, zone_ok, ZoneInput};
 use super::{local_to_utc, utc_to_local, zone_date};
 use crate::components::async_ops::{set_alive, spawn_api, RequestGuard};
 use crate::components::feedback::{Feedback, FeedbackView};
 use crate::i18n::tr;
-use crate::pages::planning::today_date;
 use crate::state::AppContext;
 
 /// What the form starts from.
@@ -160,7 +160,7 @@ pub fn MeetingForm(
         None => {
             let s = seed
                 .start
-                .unwrap_or_else(|| today_date().and_hms_opt(9, 0, 0).unwrap_or_default());
+                .unwrap_or_else(|| view_today().and_hms_opt(9, 0, 0).unwrap_or_default());
             (s, s + chrono::Duration::hours(1), false)
         }
     };
@@ -180,10 +180,12 @@ pub fn MeetingForm(
     let end = RwSignal::new(local_input(end0));
     let start_day = RwSignal::new(start0.date().to_string());
     let end_day = RwSignal::new(end0.date().to_string());
+    // A new meeting is planned in the zone the times are shown in.
     let zone = RwSignal::new(
         existing
             .as_ref()
             .map(|e| e.time_zone.clone())
+            .or_else(|| view_zone().map(|z| z.name().to_string()))
             .unwrap_or_default(),
     );
     let location = RwSignal::new(
@@ -452,6 +454,13 @@ pub fn MeetingForm(
         let title_text = title.get_untracked().trim().to_string();
         if title_text.is_empty() {
             fb.fail(tr("calendar.err_title", "Enter a title."));
+            return;
+        }
+        if !zone_ok(&zone.get_untracked()) {
+            fb.fail(tr(
+                "calendar.zone_unknown",
+                "Choose a time zone from the list.",
+            ));
             return;
         }
         let (from, to) = match window() {
@@ -768,10 +777,7 @@ pub fn MeetingForm(
             <fieldset class="tc-fieldset-plain tc-stack" disabled=series_locked>
             <label class="tc-field">
                 <span>{tr("calendar.time_zone", "Time zone (empty: yours)")}</span>
-                <input class="tc-input" type="text" placeholder="Europe/Brussels"
-                    prop:value=move || zone.get()
-                    on:input=move |ev| zone.set(event_target_value(&ev))
-                    data-target="calendar-form-zone" />
+                <ZoneInput value=zone target="calendar-form-zone" />
             </label>
 
             <label class="tc-field">

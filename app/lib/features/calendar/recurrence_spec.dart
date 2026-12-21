@@ -1,3 +1,5 @@
+import 'calendar_zone.dart';
+
 /// How a meeting repeats, as the meeting form edits it, and its RRULE (RFC 5545) text.
 enum RepeatFreq { none, daily, weekly, monthly }
 
@@ -71,7 +73,8 @@ class RecurrenceSpec {
   static const _days = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
 
   /// The RRULE value, or null for a meeting that does not repeat.
-  String? toRrule() {
+  /// The rule; an end day is the end of that day in [zone], the zone the form shows.
+  String? toRrule({CalendarZone zone = CalendarZone.device}) {
     if (custom != null) return custom;
     if (freq == RepeatFreq.none) return null;
     final parts = <String>[
@@ -95,7 +98,9 @@ class RecurrenceSpec {
         final u = until;
         if (u != null) {
           // Through the end of the chosen day, as a UTC instant.
-          final e = DateTime(u.year, u.month, u.day, 23, 59, 59).toUtc();
+          final e = zone.instant(
+            DateTime.utc(u.year, u.month, u.day, 23, 59, 59),
+          );
           parts.add('UNTIL=${_stamp(e)}');
         }
     }
@@ -103,7 +108,11 @@ class RecurrenceSpec {
   }
 
   /// Reads a rule written by [toRrule]; anything else becomes [custom].
-  static RecurrenceSpec parse(String? rrule) {
+  /// An end instant shows as its day in [zone].
+  static RecurrenceSpec parse(
+    String? rrule, {
+    CalendarZone zone = CalendarZone.device,
+  }) {
     if (rrule == null || rrule.trim().isEmpty) return const RecurrenceSpec();
     final map = <String, String>{};
     for (final p in rrule.split(';')) {
@@ -148,7 +157,7 @@ class RecurrenceSpec {
       end = RepeatEnd.afterCount;
       count = c;
     } else if (map.containsKey('UNTIL')) {
-      final u = _parseStamp(map['UNTIL']!);
+      final u = _parseStamp(map['UNTIL']!, zone);
       if (u == null) return RecurrenceSpec(custom: rrule);
       // The form writes the end of a local day. Another cut-off (one second before an
       // occurrence, when a series was split) cannot be shown as a last day without moving it.
@@ -175,7 +184,7 @@ class RecurrenceSpec {
         'T${two(utc.hour)}${two(utc.minute)}${two(utc.second)}Z';
   }
 
-  static DateTime? _parseStamp(String s) {
+  static DateTime? _parseStamp(String s, CalendarZone zone) {
     final m = RegExp(r'^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})Z?)?$')
         .firstMatch(s);
     if (m == null) return null;
@@ -187,7 +196,7 @@ class RecurrenceSpec {
       int.tryParse(m[5] ?? '') ?? 0,
       int.tryParse(m[6] ?? '') ?? 0,
     );
-    // A stamp that ends a day (written by this form, in local time) shows that local day.
-    return s.endsWith('Z') ? utc.toLocal() : utc;
+    // A stamp that ends a day (written by this form, in the zone shown) shows that day.
+    return s.endsWith('Z') ? zone.wall(utc) : utc;
   }
 }

@@ -13970,7 +13970,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String calSettingsTimeZoneHint(String zone) {
-    return 'Leave empty to use the company zone ($zone)';
+    return 'Without a zone of your own, the company zone ($zone) is used';
   }
 
   @override
@@ -14022,6 +14022,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calTimeZone => 'Time zone';
+
+  @override
+  String calTimesIn(String zone) {
+    return 'Times in $zone';
+  }
+
+  @override
+  String get calZoneHint =>
+      'The calendar shows times in this zone. Change it in the calendar settings.';
+
+  @override
+  String calMovedTo(String when) {
+    return 'Meeting moved to $when';
+  }
+
+  @override
+  String get calMoveHint => 'Press and hold one of your meetings to move it.';
+
+  @override
+  String get calZonePick => 'Choose a time zone';
+
+  @override
+  String get calZoneSearch => 'Search for a city or region';
+
+  @override
+  String get calZoneNoMatch => 'No time zone matches.';
+
+  @override
+  String calZoneCompany(String zone) {
+    return 'The company zone ($zone)';
+  }
 
   @override
   String get calRepeat => 'Repeat';

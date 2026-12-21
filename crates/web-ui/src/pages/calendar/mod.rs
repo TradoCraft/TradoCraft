@@ -3,8 +3,10 @@
 
 mod form;
 pub mod layout;
+pub mod zone;
 
 use chrono::{DateTime, Datelike, Days, NaiveDate, NaiveDateTime, Timelike, Utc};
+use leptos::ev::DragEvent;
 use leptos::prelude::*;
 use leptos_router::hooks::use_navigate;
 use leptos_router::NavigateOptions;
@@ -21,84 +23,104 @@ use crate::components::async_ops::{set_alive, spawn_api, RequestGuard};
 use crate::components::feedback::{Feedback, FeedbackView};
 use crate::components::modal::Modal;
 use crate::i18n::tr;
-use crate::pages::planning::today_date;
 use crate::state::AppContext;
 use form::{FormSeed, MeetingForm};
 use layout::{place_day, week_start};
+pub use zone::{local_to_utc, utc_to_local, zone_date};
+use zone::{zone_ok, ZoneInput};
 
 /// Pixels of height of one hour in the day columns.
 const HOUR_PX: i64 = 40;
 
-#[cfg(target_arch = "wasm32")]
-pub fn local_to_utc(n: NaiveDateTime) -> DateTime<Utc> {
-    let d = js_sys::Date::new_with_year_month_day_hr_min_sec(
-        n.year() as u32,
-        n.month0() as i32,
-        n.day() as i32,
-        n.hour() as i32,
-        n.minute() as i32,
-        0,
-    );
-    DateTime::from_timestamp_millis(d.get_time() as i64).unwrap_or_default()
+/// A dropped meeting snaps to this many minutes.
+const MOVE_SNAP_MINUTES: i64 = 15;
+
+/// The new start of a meeting dropped on `day`, its top `top_px` below the column's top:
+/// snapped, and kept within the day.
+fn dropped_start(day: NaiveDate, top_px: f64) -> NaiveDateTime {
+    let minutes = (top_px * 60.0 / HOUR_PX as f64 / MOVE_SNAP_MINUTES as f64).round() as i64
+        * MOVE_SNAP_MINUTES;
+    day.and_hms_opt(0, 0, 0).unwrap_or_default()
+        + chrono::Duration::minutes(minutes.clamp(0, 24 * 60 - MOVE_SNAP_MINUTES))
 }
 
-#[cfg(target_arch = "wasm32")]
-pub fn utc_to_local(dt: DateTime<Utc>) -> NaiveDateTime {
-    let d = js_sys::Date::new(&wasm_bindgen::JsValue::from_f64(
-        dt.timestamp_millis() as f64
-    ));
-    NaiveDate::from_ymd_opt(d.get_full_year() as i32, d.get_month() + 1, d.get_date())
-        .and_then(|date| date.and_hms_opt(d.get_hours(), d.get_minutes(), 0))
-        .unwrap_or_default()
+/// A meeting the organizer dragged to a new time, waiting for the scope of a series.
+#[derive(Clone)]
+struct PendingMove {
+    id: Uuid,
+    occurrence: Option<DateTime<Utc>>,
+    starts_at: DateTime<Utc>,
+    ends_at: DateTime<Utc>,
 }
 
-/// Without a browser (tests) local time is UTC.
+/// How far below the top of the element that handles `ev` the pointer is, in pixels.
+#[cfg(target_arch = "wasm32")]
+fn pointer_below_top(ev: &DragEvent) -> f64 {
+    use leptos::wasm_bindgen::JsCast;
+    let top = ev
+        .current_target()
+        .and_then(|t| t.dyn_into::<leptos::web_sys::Element>().ok())
+        .map_or(0.0, |el| el.get_bounding_client_rect().top());
+    f64::from(ev.client_y()) - top
+}
+
 #[cfg(not(target_arch = "wasm32"))]
-pub fn local_to_utc(n: NaiveDateTime) -> DateTime<Utc> {
-    chrono::TimeZone::from_utc_datetime(&Utc, &n)
+fn pointer_below_top(_: &DragEvent) -> f64 {
+    0.0
 }
 
-#[cfg(not(target_arch = "wasm32"))]
-pub fn utc_to_local(dt: DateTime<Utc>) -> NaiveDateTime {
-    dt.naive_utc()
-}
-
-/// The calendar date of `dt` in the IANA zone `zone`, through the browser's `Intl`; `None` when
-/// the browser does not know the zone.
+/// Marks the drag as a move of the block with `key`; some browsers start none without data.
 #[cfg(target_arch = "wasm32")]
-pub fn zone_date(dt: DateTime<Utc>, zone: &str) -> Option<NaiveDate> {
-    use js_sys::{Array, Function, Object, Reflect};
-    use wasm_bindgen::{JsCast, JsValue};
-    let intl = Reflect::get(&js_sys::global(), &JsValue::from_str("Intl")).ok()?;
-    let ctor: Function = Reflect::get(&intl, &JsValue::from_str("DateTimeFormat"))
-        .ok()?
-        .dyn_into()
-        .ok()?;
-    let options = Object::new();
-    for (k, v) in [
-        ("timeZone", zone),
-        ("year", "numeric"),
-        ("month", "2-digit"),
-        ("day", "2-digit"),
-    ] {
-        Reflect::set(&options, &JsValue::from_str(k), &JsValue::from_str(v)).ok()?;
+fn start_drag(ev: &DragEvent, key: &str) {
+    if let Some(dt) = ev.data_transfer() {
+        let _ = dt.set_data("text/plain", key);
+        dt.set_effect_allowed("move");
     }
-    // `en-CA` writes dates as YYYY-MM-DD. An unknown zone throws, which comes back as `Err`.
-    let format =
-        Reflect::construct(&ctor, &Array::of2(&JsValue::from_str("en-CA"), &options)).ok()?;
-    let call: Function = Reflect::get(&format, &JsValue::from_str("format"))
-        .ok()?
-        .dyn_into()
-        .ok()?;
-    let date = js_sys::Date::new(&JsValue::from_f64(dt.timestamp_millis() as f64));
-    let text = call.call1(&format, &date).ok()?.as_string()?;
-    NaiveDate::parse_from_str(text.trim(), "%Y-%m-%d").ok()
 }
 
-/// Without a browser (tests) every zone is UTC.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn zone_date(dt: DateTime<Utc>, _zone: &str) -> Option<NaiveDate> {
-    Some(dt.date_naive())
+fn start_drag(_: &DragEvent, _: &str) {}
+
+/// Where in a block it was picked up.
+fn grab_offset(ev: &DragEvent) -> f64 {
+    pointer_below_top(ev)
+}
+
+/// Where in a day column the pointer let go.
+fn drop_top(ev: &DragEvent) -> f64 {
+    pointer_below_top(ev)
+}
+
+fn scope_of(value: &str) -> RecurrenceScope {
+    match value {
+        "following" => RecurrenceScope::Following,
+        "all" => RecurrenceScope::All,
+        _ => RecurrenceScope::This,
+    }
+}
+
+/// The times of a timed meeting in the zone it was planned in, when the screens show another:
+/// `Europe/Brussels: 16:00 - 17:00`.
+fn own_zone_times(e: &CalendarEvent) -> Option<String> {
+    let shown = zone::view_zone()?;
+    let own = zone::parse_zone(&e.time_zone)?;
+    if e.all_day || own == shown {
+        return None;
+    }
+    Some(format!(
+        "{}: {} - {}",
+        own.name(),
+        time_label(zone::zone_clock(own, e.starts_at)),
+        time_label(zone::zone_clock(own, e.ends_at))
+    ))
+}
+
+/// Whether the caller may drag the entry: their own timed meeting.
+fn movable(e: &Entry) -> bool {
+    e.item.kind == AgendaKind::Meeting
+        && e.item.event_id.is_some()
+        && !e.item.all_day
+        && e.item.can_edit
 }
 
 /// An agenda item in local time.
@@ -221,7 +243,15 @@ pub fn CalendarPage() -> impl IntoView {
     let can_write = move || has_perm("calendar.write");
     let me = move || ctx.session.with(|s| s.as_ref().map(|sess| sess.me.user_id));
 
-    let week = RwSignal::new(week_start(today_date()));
+    let week = RwSignal::new(week_start(zone::view_today()));
+    // The zone the times are shown in, from the settings; nothing is loaded before it is known.
+    let zone_name = RwSignal::new(Option::<String>::None);
+    let zone_ready = RwSignal::new(false);
+    let zone_asked = StoredValue::new(false);
+    // The meeting being dragged, and how far below its top it was picked up (pixels).
+    let dragging = StoredValue::new(Option::<(Entry, f64)>::None);
+    let pending_move = RwSignal::new(Option::<PendingMove>::None);
+    let move_scope = RwSignal::new("this".to_string());
     let agenda = RwSignal::new(Option::<Agenda>::None);
     let directory = RwSignal::new(Option::<CalendarDirectory>::None);
     let people = RwSignal::new(Vec::<Uuid>::new());
@@ -238,7 +268,7 @@ pub fn CalendarPage() -> impl IntoView {
     let picker_open = RwSignal::new(false);
 
     let reload = Callback::new(move |_| {
-        if !can_read() {
+        if !can_read() || !zone_ready.get_untracked() {
             return;
         }
         let from = week.get_untracked();
@@ -277,13 +307,97 @@ pub fn CalendarPage() -> impl IntoView {
         );
     });
 
+    let load_zone = move || {
+        spawn_api(
+            ctx,
+            move |client| async move { client.calendar_settings().await },
+            move |res| {
+                // Without the settings the browser's zone stands in.
+                let zone = zone::set_view_zone(res.ok().map(|s| s.effective_time_zone).as_deref());
+                if !zone_ready.get_untracked() {
+                    set_alive(week, week_start(zone::view_today()));
+                }
+                set_alive(zone_name, zone.map(|z| z.name().to_string()));
+                set_alive(zone_ready, true);
+            },
+        );
+    };
+    Effect::new(move |_| {
+        if ctx.session.get().is_some() && can_read() && !zone_asked.get_value() {
+            zone_asked.set_value(true);
+            load_zone();
+        }
+    });
+
     Effect::new(move |_| {
         let _ = ctx.session.get();
         let _ = week.get();
         let _ = people.get();
         let _ = teams.get();
+        let _ = zone_ready.get();
+        let _ = zone_name.get();
         reload.run(());
     });
+
+    let send_move = move |m: PendingMove, scope: Option<RecurrenceScope>| {
+        spawn_api(
+            ctx,
+            move |client| async move {
+                client
+                    .update_calendar_event(
+                        m.id,
+                        &ScopeParams {
+                            scope,
+                            occurrence: m.occurrence,
+                        },
+                        &tradocraft_api_client::EventPatch {
+                            starts_at: Some(m.starts_at),
+                            ends_at: Some(m.ends_at),
+                            ..Default::default()
+                        },
+                    )
+                    .await
+            },
+            move |res| {
+                match res {
+                    Ok(_) => {
+                        fb.ok(format!(
+                            "{} {}",
+                            tr("calendar.moved_to", "Meeting moved to"),
+                            time_label(utc_to_local(m.starts_at))
+                        ));
+                    }
+                    Err(err) => {
+                        fb.fail(err.user_message());
+                    }
+                }
+                reload.run(());
+            },
+        );
+    };
+    // A meeting dropped at `start` (a clock time of the shown zone) keeps its length; a series
+    // first asks which meetings move.
+    let move_to = move |e: Entry, start: NaiveDateTime| {
+        let Some(id) = e.item.event_id else {
+            return;
+        };
+        let starts_at = local_to_utc(start);
+        if starts_at == e.item.starts_at {
+            return;
+        }
+        let m = PendingMove {
+            id,
+            occurrence: e.item.recurrence_id,
+            starts_at,
+            ends_at: starts_at + (e.item.ends_at - e.item.starts_at),
+        };
+        if m.occurrence.is_some() {
+            move_scope.set("this".into());
+            pending_move.set(Some(m));
+        } else {
+            send_move(m, None);
+        }
+    };
 
     let close_detail = Callback::new(move |_: ()| {
         opened.set(None);
@@ -383,7 +497,7 @@ pub fn CalendarPage() -> impl IntoView {
                             type="button"
                             class="tc-btn tc-btn-secondary"
                             data-target="calendar-today"
-                            on:click=move |_| week.set(week_start(today_date()))
+                            on:click=move |_| week.set(week_start(zone::view_today()))
                         >
                             {move || tr("calendar.today", "Today")}
                         </button>
@@ -401,6 +515,17 @@ pub fn CalendarPage() -> impl IntoView {
                                 format!("{} - {}", day_label(w), day_label(w + Days::new(6)))
                             }}
                         </strong>
+                        {move || zone_name.get().map(|z| view! {
+                            <button
+                                type="button"
+                                class="tc-btn tc-btn-secondary"
+                                data-target="calendar-zone"
+                                title=tr("calendar.zone_hint", "The calendar shows times in this zone. Change it in the calendar settings.")
+                                on:click=move |_| settings_open.set(true)
+                            >
+                                {format!("{} {z}", tr("calendar.times_in", "Times in"))}
+                            </button>
+                        })}
                         <button
                             type="button"
                             class="tc-btn tc-btn-secondary"
@@ -499,7 +624,9 @@ pub fn CalendarPage() -> impl IntoView {
                     let entries = agenda.get().map(|a| entries_of(&a)).unwrap_or_default();
                     let start = week.get();
                     let days: Vec<NaiveDate> = (0..7).map(|i| start + Days::new(i)).collect();
-                    let today = today_date();
+                    let _ = zone_name.get();
+                    let today = zone::view_today();
+                    let may_move = can_write();
                     let show_all_day = entries.iter().any(|e| e.item.all_day);
                     let open_for_grid = open_item;
                     let heads = days.iter().map(|d| {
@@ -558,12 +685,27 @@ pub fn CalendarPage() -> impl IntoView {
                                 time_label(e.start),
                                 time_label(e.end)
                             );
-                            let class = format!("tc-cal-block {}", kind_class(e.item.kind));
+                            let drag = may_move && movable(&e);
+                            let class = format!(
+                                "tc-cal-block {}{}",
+                                kind_class(e.item.kind),
+                                if drag { " tc-cal-movable" } else { "" }
+                            );
                             let title = e.item.title.clone();
                             let when = format!("{} {}", time_label(e.start), e.item.location.clone().unwrap_or_default());
+                            let picked = e.clone();
                             view! {
                                 <button type="button" class=class style=style aria-label=label
                                     data-target=format!("calendar-block-{}", e.item.key)
+                                    draggable=if drag { "true" } else { "false" }
+                                    on:dragstart=move |ev: DragEvent| {
+                                        if !drag {
+                                            return;
+                                        }
+                                        start_drag(&ev, &picked.item.key);
+                                        dragging.set_value(Some((picked.clone(), grab_offset(&ev))));
+                                    }
+                                    on:dragend=move |_| dragging.set_value(None)
                                     on:click=move |_| open_for_grid(&e)>
                                     <span class="tc-cal-block-title">{title}</span>
                                     <span class="tc-cal-block-when">{when}</span>
@@ -572,7 +714,20 @@ pub fn CalendarPage() -> impl IntoView {
                         }).collect_view();
                         view! {
                             <div class="tc-cal-col" style=format!("height:{}px", 24 * HOUR_PX)
-                                data-target=format!("calendar-col-{d}")>
+                                data-target=format!("calendar-col-{d}")
+                                on:dragover=move |ev: DragEvent| {
+                                    if dragging.with_value(Option::is_some) {
+                                        ev.prevent_default();
+                                    }
+                                }
+                                on:drop=move |ev: DragEvent| {
+                                    let Some((e, grab)) = dragging.get_value() else {
+                                        return;
+                                    };
+                                    ev.prevent_default();
+                                    dragging.set_value(None);
+                                    move_to(e, dropped_start(d, drop_top(&ev) - grab));
+                                }>
                                 {blocks}
                             </div>
                         }
@@ -645,6 +800,11 @@ pub fn CalendarPage() -> impl IntoView {
                         .into_iter()
                         .map(|k| view! { <span class=format!("tc-cal-chip {}", kind_class(k))>{kind_label(k)}</span> })
                         .collect_view()}
+                    <Show when=can_write>
+                        <span class="tc-muted" data-target="calendar-move-hint">
+                            {move || tr("calendar.move_hint", "Drag one of your meetings to move it.")}
+                        </span>
+                    </Show>
                 </div>
             </Show>
 
@@ -695,6 +855,39 @@ pub fn CalendarPage() -> impl IntoView {
             </Modal>
 
             <Modal
+                open=Signal::derive(move || pending_move.get().is_some())
+                title=Signal::derive(move || tr("calendar.move_title", "Move meeting"))
+                on_close=Callback::new(move |_| pending_move.set(None))
+                target="calendar-move"
+            >
+                <label class="tc-field">
+                    <span>{move || tr("calendar.move_which", "This meeting repeats. Which meetings move?")}</span>
+                    <select class="tc-select" data-target="calendar-move-scope"
+                        prop:value=move || move_scope.get()
+                        on:change=move |ev| move_scope.set(event_target_value(&ev))>
+                        <option value="this">{tr("calendar.scope_this", "This meeting only")}</option>
+                        <option value="following">{tr("calendar.scope_following", "This and the following")}</option>
+                        <option value="all">{tr("calendar.scope_all", "All meetings")}</option>
+                    </select>
+                </label>
+                <div class="tc-inline-actions">
+                    <button type="button" class="tc-btn tc-btn-primary" data-target="calendar-move-confirm"
+                        on:click=move |_| {
+                            if let Some(m) = pending_move.get_untracked() {
+                                pending_move.set(None);
+                                send_move(m, Some(scope_of(&move_scope.get_untracked())));
+                            }
+                        }>
+                        {move || tr("calendar.move", "Move")}
+                    </button>
+                    <button type="button" class="tc-btn tc-btn-secondary"
+                        on:click=move |_| pending_move.set(None)>
+                        {move || tr("shell.cancel", "Cancel")}
+                    </button>
+                </div>
+            </Modal>
+
+            <Modal
                 open=Signal::derive(move || settings_open.get())
                 title=Signal::derive(move || tr("calendar.settings_title", "Calendar settings"))
                 on_close=Callback::new(move |_| settings_open.set(false))
@@ -704,6 +897,8 @@ pub fn CalendarPage() -> impl IntoView {
                     <SettingsForm on_done=Callback::new(move |_| {
                         settings_open.set(false);
                         load_directory();
+                        // The zone of the screens may have changed.
+                        load_zone();
                     }) />
                 })}
             </Modal>
@@ -741,11 +936,7 @@ fn MeetingDetail(
         },
     );
 
-    let scope_value = move || match scope.get().as_str() {
-        "following" => RecurrenceScope::Following,
-        "all" => RecurrenceScope::All,
-        _ => RecurrenceScope::This,
-    };
+    let scope_value = move || scope_of(&scope.get());
 
     let respond = move |response: AttendeeResponse| {
         busy.set(true);
@@ -820,6 +1011,7 @@ fn MeetingDetail(
                     let en = utc_to_local(e.ends_at);
                     format!("{} {} - {}", s.date(), time_label(s), time_label(en))
                 };
+                let own_zone = own_zone_times(&e);
                 let repeating = e.rrule.is_some();
                 let editable = e.can_edit && can_write.get() && e.status == EventStatus::Confirmed;
                 let can_answer = e.my_response.is_some() && !e.can_edit && can_write.get();
@@ -828,6 +1020,7 @@ fn MeetingDetail(
                 view! {
                     <h3>{e.title.clone()}</h3>
                     <p data-target="calendar-detail-when">{when}</p>
+                    {own_zone.map(|t| view! { <p class="tc-muted" data-target="calendar-detail-own-zone">{t}</p> })}
                     {repeating.then(|| view! { <p class="tc-muted">{tr("calendar.repeating", "Repeating meeting")}</p> })}
                     {(!e.location.is_empty()).then(|| view! { <p>{e.location.clone()}</p> })}
                     {(!e.online_url.is_empty()).then(|| view! {
@@ -970,6 +1163,13 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
         if checking.get_untracked() {
             return;
         }
+        if !zone_ok(&zone.get_untracked()) || !zone_ok(&company_zone.get_untracked()) {
+            fb.fail(tr(
+                "calendar.zone_unknown",
+                "Choose a time zone from the list.",
+            ));
+            return;
+        }
         let input = CalendarSettingsInput {
             time_zone: Some(zone.get_untracked().trim().to_string()).filter(|z| !z.is_empty()),
             reminder_minutes: reminder.get_untracked().trim().parse::<i32>().ok(),
@@ -1057,10 +1257,8 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
             <Show when=move || loaded.get()>
                 <label class="tc-field">
                     <span>{tr("calendar.my_zone", "My time zone (empty: the company zone)")}</span>
-                    <input class="tc-input" type="text" placeholder="Europe/Brussels"
-                        prop:value=move || zone.get()
-                        on:input=move |ev| zone.set(event_target_value(&ev))
-                        data-target="calendar-settings-zone" />
+                    <ZoneInput value=zone target="calendar-settings-zone"
+                        placeholder=company_zone.get_untracked() />
                 </label>
                 <label class="tc-field">
                     <span>{tr("calendar.reminder", "Reminder before a meeting (minutes, empty: none)")}</span>
@@ -1134,10 +1332,7 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
                 <Show when=is_admin>
                     <label class="tc-field">
                         <span>{tr("calendar.company_zone", "Company time zone")}</span>
-                        <input class="tc-input" type="text"
-                            prop:value=move || company_zone.get()
-                            on:input=move |ev| company_zone.set(event_target_value(&ev))
-                            data-target="calendar-settings-company-zone" />
+                        <ZoneInput value=company_zone target="calendar-settings-company-zone" />
                     </label>
                 </Show>
                 <div class="tc-inline-actions">
@@ -1684,6 +1879,72 @@ fn FeedSection() -> impl IntoView {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn item(kind: &str, can_edit: bool, all_day: bool) -> AgendaItem {
+        serde_json::from_value(serde_json::json!({
+            "key": "k1", "kind": kind, "user_id": Uuid::nil(), "title": "Kick-off",
+            "starts_at": "2027-03-02T14:00:00Z", "ends_at": "2027-03-02T15:00:00Z",
+            "all_day": all_day, "event_id": Uuid::nil(), "can_edit": can_edit,
+        }))
+        .unwrap()
+    }
+
+    fn entry(item: AgendaItem) -> Entry {
+        Entry {
+            start: item.starts_at.naive_utc(),
+            end: item.ends_at.naive_utc(),
+            item,
+        }
+    }
+
+    #[test]
+    fn a_dropped_meeting_snaps_to_a_quarter_and_stays_in_its_day() {
+        let day = NaiveDate::from_ymd_opt(2027, 3, 2).unwrap();
+        let at = |h, m| day.and_hms_opt(h, m, 0).unwrap();
+        // 40 px an hour: 9 h 05 snaps to 9:00, 9 h 10 to 9:15.
+        assert_eq!(dropped_start(day, 9.0 * 40.0 + 3.3), at(9, 0));
+        assert_eq!(dropped_start(day, 9.0 * 40.0 + 6.7), at(9, 15));
+        // Above the column or past its end it stays on the day.
+        assert_eq!(dropped_start(day, -30.0), at(0, 0));
+        assert_eq!(dropped_start(day, 24.0 * 40.0 + 50.0), at(23, 45));
+    }
+
+    #[test]
+    fn only_own_timed_meetings_can_be_dragged() {
+        assert!(movable(&entry(item("meeting", true, false))));
+        assert!(!movable(&entry(item("meeting", false, false))));
+        assert!(!movable(&entry(item("meeting", true, true))));
+        assert!(!movable(&entry(item("field_job", true, false))));
+        // An agenda from an older server, without the field, moves nothing.
+        let mut v = serde_json::to_value(item("meeting", true, false)).unwrap();
+        v.as_object_mut().unwrap().remove("can_edit");
+        assert!(!movable(&entry(serde_json::from_value(v).unwrap())));
+    }
+
+    #[test]
+    fn a_meeting_planned_elsewhere_shows_its_own_times_too() {
+        zone::set_view_zone(Some("America/New_York"));
+        let mut e: CalendarEvent = serde_json::from_value(serde_json::json!({
+            "id": Uuid::nil(), "uid": "u@x", "sequence": 0, "title": "Kick-off",
+            "description": "", "location": "", "online_url": "",
+            "starts_at": "2027-03-03T15:00:00Z", "ends_at": "2027-03-03T16:00:00Z",
+            "all_day": false, "time_zone": "Europe/Brussels", "organizer_id": Uuid::nil(),
+            "organizer_name": "A", "visibility": "public", "status": "confirmed",
+            "attendees": [], "can_edit": true,
+            "created_at": "2027-02-01T08:00:00Z", "updated_at": "2027-02-01T08:00:00Z",
+        }))
+        .unwrap();
+        assert_eq!(
+            own_zone_times(&e).as_deref(),
+            Some("Europe/Brussels: 16:00 - 17:00")
+        );
+        e.time_zone = "America/New_York".into();
+        assert_eq!(own_zone_times(&e), None);
+        // Shown in the browser's zone: nothing to compare with.
+        zone::set_view_zone(None);
+        e.time_zone = "Europe/Brussels".into();
+        assert_eq!(own_zone_times(&e), None);
+    }
 
     #[test]
     fn a_feed_link_made_after_the_section_closed_is_shown_once_to_the_same_sign_in() {

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tradocraft_app/app/api.dart';
 import 'package:tradocraft_app/features/calendar/calendar_page.dart';
+import 'package:tradocraft_app/features/calendar/calendar_zone.dart';
 import 'package:tradocraft_app/features/calendar/meeting_dialog.dart';
 import 'package:tradocraft_app/features/calendar/recurrence_spec.dart';
 import 'package:tradocraft_app/l10n/app_localizations.dart';
@@ -494,10 +495,13 @@ void main() {
         existing: event,
         extra: {'PATCH /api/v1/calendar/events/e1': (_) => _event()},
       );
-      await t.enterText(
-        find.byKey(const ValueKey('meeting-zone')),
-        'America/Los_Angeles',
-      );
+      await t.tap(find.byKey(const ValueKey('meeting-zone')));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const ValueKey('zone-search')), 'los ang');
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('zone-America/Los_Angeles')));
+      await t.pumpAndSettle();
+      expect(find.text('America/Los_Angeles'), findsOneWidget);
       await t.tap(find.byKey(const ValueKey('meeting-save')));
       await t.pumpAndSettle();
       final body = http.bodies['PATCH /api/v1/calendar/events/e1']! as Map;
@@ -652,11 +656,19 @@ void main() {
             },
           ],
         });
-        final entries = entriesFromAgenda(ThemeData(), agenda);
-        expect(entries.where((e) => e.title == 'Kick-off'), hasLength(1));
+        final entries = entriesFromAgenda(
+          ThemeData(),
+          agenda,
+          zone: CalendarZone.named('Europe/Brussels'),
+        );
+        final kick = entries.where((e) => e.title == 'Kick-off');
+        expect(kick, hasLength(1));
+        // Times in the zone of the screens, whatever the device's.
+        expect(kick.single.start, DateTime.utc(2027, 3, 1, 9));
+        expect(kick.single.end, DateTime.utc(2027, 3, 1, 10));
         final abs = entries.firstWhere((e) => e.id == 'abs');
-        expect(abs.start, DateTime(2027, 3, 2));
-        expect(abs.end, DateTime(2027, 3, 4));
+        expect(abs.start, DateTime.utc(2027, 3, 2));
+        expect(abs.end, DateTime.utc(2027, 3, 4));
         expect(abs.subtitle, 'Anna');
       },
     );
