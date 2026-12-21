@@ -1347,3 +1347,59 @@ async fn the_database_keeps_posted_lines_and_analytics_in_place(db: PgPool) {
         assert!(err.to_string().contains("append-only"), "{table}: {err}");
     }
 }
+
+/// While a writer changes a draft line's analytics, the line cannot move to another entry (which
+/// could then be posted with the analytics the writer is about to remove): the move waits.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_line_cannot_move_while_its_analytics_change(db: PgPool) {
+    let l = Ledger::new(db.clone()).await;
+    let (_, dims) = get(&l.app, ADMIN, "/accounting/analytic-dimensions").await;
+    let (s, ops) = post(
+        &l.app,
+        ADMIN,
+        "/accounting/analytic-accounts",
+        json!({ "dimension_id": dims[0]["id"], "code": "OPS", "name": "Operations" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{ops}");
+    let mut drafts = Vec::new();
+    for day in [2, 3] {
+        let (s, d) = post(
+            &l.app,
+            ADMIN,
+            "/accounting/entries",
+            l.entry(
+                "GEN",
+                &l.date(1, day),
+                json!([{ "account_id": l.a("6000"), "debit": "5", "analytics": [ops["id"]] }, cr(l.a("1000"), "5")]),
+            ),
+        )
+        .await;
+        assert_eq!(s, StatusCode::CREATED, "{d}");
+        drafts.push(d);
+    }
+    let line = drafts[0]["lines"][0]["id"].as_str().unwrap();
+
+    let mut writer = db.begin().await.unwrap();
+    sqlx::query("DELETE FROM accounting.journal_line_analytics WHERE line_id = $1::uuid")
+        .bind(line)
+        .execute(&mut *writer)
+        .await
+        .unwrap();
+    let mut mover = db.begin().await.unwrap();
+    sqlx::query("SET LOCAL lock_timeout = '300ms'")
+        .execute(&mut *mover)
+        .await
+        .unwrap();
+    let err = sqlx::query(
+        "UPDATE accounting.journal_lines SET entry_id = $1::uuid, line_no = 99 WHERE id = $2::uuid",
+    )
+    .bind(drafts[1]["id"].as_str().unwrap())
+    .bind(line)
+    .execute(&mut *mover)
+    .await
+    .unwrap_err();
+    assert!(err.to_string().contains("lock timeout"), "{err}");
+    mover.rollback().await.unwrap();
+    writer.rollback().await.unwrap();
+}

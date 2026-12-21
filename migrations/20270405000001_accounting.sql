@@ -261,6 +261,10 @@ DECLARE
     old_line uuid := CASE WHEN TG_OP <> 'INSERT' THEN OLD.line_id END;
     new_line uuid := CASE WHEN TG_OP <> 'DELETE' THEN NEW.line_id END;
 BEGIN
+    -- Hold the lines first: moving a line to another entry updates it, so it waits for this
+    -- writer, and the entries are then looked up as they are after any move that committed.
+    PERFORM 1 FROM accounting.journal_lines
+      WHERE id IN (old_line, new_line) ORDER BY id FOR SHARE;
     PERFORM 1 FROM accounting.journal_entries
       WHERE id IN (SELECT entry_id FROM accounting.journal_lines WHERE id IN (old_line, new_line))
       ORDER BY id FOR SHARE;
