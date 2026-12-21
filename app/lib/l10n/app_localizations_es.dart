@@ -14625,6 +14625,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Cada línea con un importe necesita una cuenta.';
 
   @override
+  String get accAmountInvalid =>
+      'Un importe no es un número; corríjalo o bórrelo.';
+
+  @override
   String get accBalanced => 'Cuadrado';
 
   @override

@@ -14656,6 +14656,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Jede Zeile mit einem Betrag braucht ein Konto.';
 
   @override
+  String get accAmountInvalid =>
+      'Ein Betrag ist keine Zahl; korrigieren oder leeren Sie ihn.';
+
+  @override
   String get accBalanced => 'Ausgeglichen';
 
   @override

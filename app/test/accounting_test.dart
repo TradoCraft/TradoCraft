@@ -377,4 +377,123 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('acc-entry-status')), findsOneWidget);
   });
+
+  testWidgets('saving a draft keeps the line fields the editor does not show', (
+    tester,
+  ) async {
+    Map<String, Object?> draft() {
+      final e = _entry();
+      final first = (e['lines']! as List).first as Map<String, Object?>;
+      first
+        ..['partner_type'] = 'supplier'
+        ..['partner_id'] = 's1'
+        ..['tax_code'] = 'V21'
+        ..['tax_tags'] = ['base']
+        ..['due_date'] = '2027-05-01'
+        ..['analytics'] = [
+          {
+            'dimension_id': 'd1',
+            'dimension_code': 'DEPT',
+            'analytic_account_id': 'n1',
+            'analytic_code': 'SALES',
+            'analytic_name': 'Sales',
+          },
+        ];
+      return e;
+    }
+
+    final http = FakeHttp({
+      ..._routes(_all),
+      'GET /api/v1/accounting/entries/e1': (_) => draft(),
+      'PUT /api/v1/accounting/entries/e1': (_) => draft(),
+    });
+    await _app(tester, http, initial: '/accounting/entries/e1');
+    await tester.enterText(
+      find.byKey(const ValueKey('acc-entry-memo')),
+      'Office chairs, two',
+    );
+    await tester.tap(find.byKey(const ValueKey('acc-entry-save')));
+    await tester.pumpAndSettle();
+    final body = http.bodies['PUT /api/v1/accounting/entries/e1']! as Map;
+    expect(body['memo'], 'Office chairs, two');
+    final first = (body['lines']! as List).first as Map;
+    expect(first['partner_type'], 'supplier');
+    expect(first['partner_id'], 's1');
+    expect(first['tax_code'], 'V21');
+    expect(first['tax_tags'], ['base']);
+    expect(first['due_date'] as String, startsWith('2027-05-01'));
+    expect(first['analytics'], ['n1']);
+    final second = (body['lines']! as List)[1] as Map;
+    expect(second.containsKey('partner_id'), isFalse);
+  });
+
+  testWidgets('an amount that is not a number or an edited account blocks '
+      'the save', (tester) async {
+    final http = FakeHttp(_routes(_all));
+    await _app(tester, http, initial: '/accounting/entries/new');
+    final account = find.descendant(
+      of: find.byKey(const ValueKey('acc-line-account-0')),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(account, '600');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('600000  Purchases').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('acc-line-debit-0')),
+      '100',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('acc-line-credit-0')),
+      '1..2',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('acc-entry-save')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('An amount is not a number; correct it or clear it.'),
+      findsOneWidget,
+    );
+    expect(http.requests, isNot(contains('POST /api/v1/accounting/entries')));
+
+    // Clearing the amount fixes that; changing the account text drops the account.
+    await tester.enterText(find.byKey(const ValueKey('acc-line-credit-0')), '');
+    await tester.enterText(account, '600000  Purch');
+    await tester.pumpAndSettle();
+    ScaffoldMessenger.of(tester.element(find.byType(EntryScreen)))
+        .removeCurrentSnackBar();
+    await tester.tap(find.byKey(const ValueKey('acc-entry-save')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Every line with an amount needs an account.'),
+      findsOneWidget,
+    );
+    expect(http.requests, isNot(contains('POST /api/v1/accounting/entries')));
+  });
+
+  testWidgets('the ledger reads the period that is picked', (tester) async {
+    final http = FakeHttp({
+      ..._routes(_all),
+      'GET /api/v1/accounting/accounts/a1/ledger': (_) => {
+        'account_id': 'a1',
+        'code': '550000',
+        'name': 'Bank',
+        'opening': '0',
+        'closing': '0',
+        'truncated': true,
+        'lines': <Object>[],
+      },
+    });
+    await _app(tester, http, initial: '/accounting/accounts/a1/ledger');
+    expect(http.queries.last.containsKey('from'), isFalse);
+    await tester.tap(find.byKey(const ValueKey('acc-ledger-from')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(http.queries.last['from'], isNotNull);
+    expect(
+      find.byKey(const ValueKey('acc-ledger-clear-period')),
+      findsOneWidget,
+    );
+  });
 }

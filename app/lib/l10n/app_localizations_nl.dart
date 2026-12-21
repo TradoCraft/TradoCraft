@@ -14619,6 +14619,10 @@ class AppLocalizationsNl extends AppLocalizations {
       'Elke regel met een bedrag heeft een rekening nodig.';
 
   @override
+  String get accAmountInvalid =>
+      'Een bedrag is geen getal; verbeter of wis het.';
+
+  @override
   String get accBalanced => 'In evenwicht';
 
   @override

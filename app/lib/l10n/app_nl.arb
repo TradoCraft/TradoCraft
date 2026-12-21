@@ -4833,6 +4833,7 @@
   "accJournalRequired": "Kies een dagboek.",
   "accDateInvalid": "Geef een datum in als dd/mm/jjjj.",
   "accAccountRequired": "Elke regel met een bedrag heeft een rekening nodig.",
+  "accAmountInvalid": "Een bedrag is geen getal; verbeter of wis het.",
   "accBalanced": "In evenwicht",
   "accEntryShortcuts": "Ctrl+S bewaart het concept, Ctrl+Enter boekt het, Ctrl+L voegt een regel toe; Enter op het laatste credit ook.",
   "accOpening": "Beginsaldo",

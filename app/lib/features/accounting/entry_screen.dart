@@ -36,29 +36,69 @@ class EntryScreen extends ConsumerStatefulWidget {
   ConsumerState<EntryScreen> createState() => _EntryScreenState();
 }
 
-/// The editable fields of one line.
+/// The editable fields of one line. A line read from the API keeps its [original], so the
+/// fields this screen does not edit (partner, tax, due date, analytics, currency) are sent back
+/// as they were.
 class _Line {
-  _Line({this.account, String label = '', String? debit, String? credit})
-    : label = TextEditingController(text: label),
-      debit = DecimalInputController(text: fmt.editableDecimal(debit)),
-      credit = DecimalInputController(text: fmt.editableDecimal(credit)),
-      accountFocus = FocusNode();
+  _Line({
+    this.account,
+    this.original,
+    String label = '',
+    String? debit,
+    String? credit,
+  }) : label = TextEditingController(text: label),
+       debit = DecimalInputController(text: fmt.editableDecimal(debit)),
+       credit = DecimalInputController(text: fmt.editableDecimal(credit)),
+       accountFocus = FocusNode();
 
   Account? account;
+  final JournalLine? original;
   final TextEditingController label;
   final DecimalInputController debit;
   final DecimalInputController credit;
   final FocusNode accountFocus;
 
+  /// A line in a document currency: its amounts follow the currency amount, so they are not
+  /// edited here.
+  bool get inCurrency => original?.currency != null;
+
   Decimal get debitValue =>
       Decimal.tryParse(debit.decimal ?? '') ?? Decimal.zero;
   Decimal get creditValue =>
       Decimal.tryParse(credit.decimal ?? '') ?? Decimal.zero;
+
+  /// An amount was typed that is not a number (a blank amount is fine).
+  bool get hasInvalidAmount =>
+      (debit.text.trim().isNotEmpty && debit.decimal == null) ||
+      (credit.text.trim().isNotEmpty && credit.decimal == null);
+
   bool get isEmpty =>
       account == null &&
       label.text.trim().isEmpty &&
       debitValue == Decimal.zero &&
       creditValue == Decimal.zero;
+
+  /// The line for the API, with the fields this screen does not edit taken from [original].
+  LineInput toInput() {
+    final o = original;
+    return LineInput(
+      accountId: account!.id,
+      label: label.text.trim(),
+      debit: debitValue == Decimal.zero ? null : debitValue.toString(),
+      credit: creditValue == Decimal.zero ? null : creditValue.toString(),
+      currency: o?.currency,
+      amountCurrency: o?.amountCurrency,
+      rate: o?.rate,
+      partnerType: o?.partnerType,
+      partnerId: o?.partnerId,
+      taxCode: o?.taxCode,
+      taxTags: o == null || o.taxTags.isEmpty ? null : o.taxTags,
+      dueDate: o?.dueDate,
+      analytics: o == null || o.analytics.isEmpty
+          ? null
+          : [for (final a in o.analytics) a.analyticAccountId],
+    );
+  }
 
   void dispose() {
     label.dispose();
@@ -157,6 +197,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
         _lines.add(
           _Line(
             account: byId[line.accountId],
+            original: line,
             label: line.label,
             debit: Decimal.parse(line.debit) == Decimal.zero
                 ? null
@@ -220,23 +261,16 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
     if (date == null) problem = l.accDateInvalid;
     final lines = <LineInput>[];
     for (final line in _lines) {
+      if (line.hasInvalidAmount) {
+        problem = l.accAmountInvalid;
+        break;
+      }
       if (line.isEmpty) continue;
       if (line.account == null) {
         problem = l.accAccountRequired;
         break;
       }
-      lines.add(
-        LineInput(
-          accountId: line.account!.id,
-          label: line.label.text.trim(),
-          debit: line.debitValue == Decimal.zero
-              ? null
-              : line.debitValue.toString(),
-          credit: line.creditValue == Decimal.zero
-              ? null
-              : line.creditValue.toString(),
-        ),
-      );
+      lines.add(line.toInput());
     }
     if (problem != null) {
       ScaffoldMessenger.of(context)
@@ -288,6 +322,17 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
     }
   }
 
+  /// Shows the reload banner when [action] fails because the entry changed elsewhere; the
+  /// banner stays until the entry is reloaded.
+  Future<T> _noticeStale<T>(Future<T> action) async {
+    try {
+      return await action;
+    } catch (e) {
+      if (isRecordChangedError(e) && mounted) setState(() => _stale = true);
+      rethrow;
+    }
+  }
+
   /// A new entry, once saved, is shown at its own location, so a reload or a link finds it.
   void _moveToSaved(String id) {
     if (widget.id == null && mounted) {
@@ -302,7 +347,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
     setState(() => _busy = true);
     JournalEntry? posted;
     await runAction(context, () async {
-      posted = await repo.post(saved.id, saved.version);
+      posted = await _noticeStale(repo.post(saved.id, saved.version));
     }, success: context.l10n.accEntryPosted);
     if (!mounted) return;
     setState(() {
@@ -338,7 +383,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
     final repo = ref.read(journalEntryRepositoryProvider);
     final ok = await runAction(
       context,
-      () => repo.delete(entry.id, version: entry.version),
+      () => _noticeStale(repo.delete(entry.id, version: entry.version)),
     );
     if (ok && mounted) context.go('/accounting');
   }
@@ -396,7 +441,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
             if (!_busy) _save();
           },
           const SingleActivator(LogicalKeyboardKey.enter, control: true): () {
-            if (!_busy && balanced) _post();
+            if (!_busy && balanced && perms.contains('accounting.post')) {
+              _post();
+            }
           },
           const SingleActivator(LogicalKeyboardKey.keyL, control: true):
               _addLine,
@@ -451,7 +498,8 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
                   ],
                 ),
               if (entry != null) _statusRow(context, entry, source),
-              _header(context, editable),
+              // Nothing changes while a request runs: its answer replaces the fields.
+              _header(context, editable && !_busy),
               const SizedBox(height: 16),
               _linesTable(context, editable),
               if (editable)
@@ -619,6 +667,8 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
     final l = context.l10n;
     final line = _lines[i];
     final last = i == _lines.length - 1;
+    final enabled = editable && !_busy;
+    final amountsEnabled = enabled && !line.inCurrency;
     return Padding(
       key: ObjectKey(line),
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -633,6 +683,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
                     accounts: _accounts,
                     initial: line.account,
                     focusNode: line.accountFocus,
+                    enabled: enabled,
                     onSelected: (a) => setState(() => line.account = a),
                   )
                 : Text(
@@ -647,7 +698,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
             child: TextField(
               key: ValueKey('acc-line-label-$i'),
               controller: line.label,
-              enabled: editable,
+              enabled: enabled,
               decoration: InputDecoration(isDense: true, hintText: l.accLabel),
             ),
           ),
@@ -657,7 +708,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
             child: DecimalField(
               fieldKey: ValueKey('acc-line-debit-$i'),
               controller: line.debit,
-              enabled: editable,
+              enabled: amountsEnabled,
               textAlign: TextAlign.end,
               decoration: const InputDecoration(isDense: true),
               onChanged: (_) => setState(() {}),
@@ -669,12 +720,17 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
             child: DecimalField(
               fieldKey: ValueKey('acc-line-credit-$i'),
               controller: line.credit,
-              enabled: editable,
+              enabled: amountsEnabled,
               textAlign: TextAlign.end,
-              decoration: const InputDecoration(isDense: true),
+              decoration: InputDecoration(
+                isDense: true,
+                helperText: line.inCurrency
+                    ? '${line.original!.currency} ${fmt.number(line.original!.amountCurrency ?? '0')}'
+                    : null,
+              ),
               onChanged: (_) => setState(() {}),
               // Enter on the last amount opens the next line.
-              onSubmitted: editable && last ? (_) => _addLine() : null,
+              onSubmitted: enabled && last ? (_) => _addLine() : null,
             ),
           ),
           SizedBox(
@@ -684,7 +740,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
                     key: ValueKey('acc-line-remove-$i'),
                     tooltip: l.accRemoveLine,
                     icon: const Icon(Icons.close),
-                    onPressed: () => _removeLine(i),
+                    onPressed: _busy ? null : () => _removeLine(i),
                   )
                 : null,
           ),
@@ -748,12 +804,16 @@ class _AccountField extends StatefulWidget {
     required this.accounts,
     required this.initial,
     required this.focusNode,
+    this.enabled = true,
     required this.onSelected,
   });
 
   final List<Account> accounts;
   final Account? initial;
   final FocusNode focusNode;
+  final bool enabled;
+
+  /// Called with the picked account, and with null once the text no longer shows it.
   final ValueChanged<Account?> onSelected;
 
   static String display(Account a) => '${a.code}  ${a.name}';
@@ -766,9 +826,32 @@ class _AccountFieldState extends State<_AccountField> {
   late final _controller = TextEditingController(
     text: widget.initial == null ? '' : _AccountField.display(widget.initial!),
   );
+  late Account? _selected = widget.initial;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_textChanged);
+  }
+
+  /// Editing the text drops the account it showed: a new one has to be picked.
+  void _textChanged() {
+    final selected = _selected;
+    if (selected != null &&
+        _controller.text != _AccountField.display(selected)) {
+      _selected = null;
+      widget.onSelected(null);
+    }
+  }
+
+  void _select(Account account) {
+    _selected = account;
+    widget.onSelected(account);
+  }
 
   @override
   void dispose() {
+    _controller.removeListener(_textChanged);
     _controller.dispose();
     super.dispose();
   }
@@ -792,11 +875,12 @@ class _AccountFieldState extends State<_AccountField> {
     focusNode: widget.focusNode,
     displayStringForOption: _AccountField.display,
     optionsBuilder: _matches,
-    onSelected: widget.onSelected,
+    onSelected: _select,
     fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) =>
         TextField(
           controller: controller,
           focusNode: focusNode,
+          enabled: widget.enabled,
           decoration: InputDecoration(
             isDense: true,
             hintText: context.l10n.accAccountHint,

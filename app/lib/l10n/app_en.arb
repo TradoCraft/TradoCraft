@@ -7742,6 +7742,7 @@
   "accJournalRequired": "Choose a journal.",
   "accDateInvalid": "Enter a date as dd/mm/yyyy.",
   "accAccountRequired": "Every line with an amount needs an account.",
+  "accAmountInvalid": "An amount is not a number; correct it or clear it.",
   "accBalanced": "Balanced",
   "accEntryShortcuts": "Ctrl+S saves the draft, Ctrl+Enter posts it, Ctrl+L adds a line; Enter on the last credit also adds one.",
   "accOpening": "Opening balance",

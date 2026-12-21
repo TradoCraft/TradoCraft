@@ -60,6 +60,7 @@ pub struct LineInput {
     pub tax_code: Option<String>,
     #[serde(default)]
     pub tax_tags: Vec<String>,
+    #[serde(default, deserialize_with = "tradocraft_core::serde_util::opt_date")]
     pub due_date: Option<NaiveDate>,
     /// Analytic accounts of the line, at most one per dimension.
     #[serde(default)]

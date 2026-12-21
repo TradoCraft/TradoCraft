@@ -144,7 +144,9 @@ abstract class AccountingClient {
 
   /// Entries, newest first.
   ///
-  /// [status] - draft | posted.
+  /// [journalId] - One or more journal ids, comma separated.
+  ///
+  /// [status] - draft | posted, or both comma separated.
   ///
   /// [accountId] - Only entries with a line on this account.
   ///

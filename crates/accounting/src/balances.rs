@@ -474,7 +474,9 @@ pub(crate) async fn analytic_balance(
 
 #[derive(Debug, Deserialize, IntoParams)]
 pub struct AccountLedgerParams {
+    #[serde(default, deserialize_with = "tradocraft_core::serde_util::opt_date")]
     pub from: Option<NaiveDate>,
+    #[serde(default, deserialize_with = "tradocraft_core::serde_util::opt_date")]
     pub to: Option<NaiveDate>,
     /// Only the lines of this partner.
     pub partner_id: Option<Uuid>,

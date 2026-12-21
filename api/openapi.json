@@ -971,19 +971,19 @@
           {
             "name": "journal_id",
             "in": "query",
+            "description": "One or more journal ids, comma separated.",
             "required": false,
             "schema": {
               "type": [
                 "string",
                 "null"
-              ],
-              "format": "uuid"
+              ]
             }
           },
           {
             "name": "status",
             "in": "query",
-            "description": "draft | posted",
+            "description": "draft | posted, or both comma separated.",
             "required": false,
             "schema": {
               "type": [

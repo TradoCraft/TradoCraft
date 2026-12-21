@@ -4833,6 +4833,7 @@
   "accJournalRequired": "Wählen Sie ein Journal.",
   "accDateInvalid": "Geben Sie ein Datum als TT/MM/JJJJ ein.",
   "accAccountRequired": "Jede Zeile mit einem Betrag braucht ein Konto.",
+  "accAmountInvalid": "Ein Betrag ist keine Zahl; korrigieren oder leeren Sie ihn.",
   "accBalanced": "Ausgeglichen",
   "accEntryShortcuts": "Strg+S speichert den Entwurf, Strg+Enter bucht ihn, Strg+L fügt eine Zeile hinzu; Enter im letzten Haben-Feld ebenfalls.",
   "accOpening": "Anfangssaldo",

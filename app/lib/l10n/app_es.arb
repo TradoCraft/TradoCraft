@@ -4833,6 +4833,7 @@
   "accJournalRequired": "Elija un diario.",
   "accDateInvalid": "Introduzca una fecha como dd/mm/aaaa.",
   "accAccountRequired": "Cada línea con un importe necesita una cuenta.",
+  "accAmountInvalid": "Un importe no es un número; corríjalo o bórrelo.",
   "accBalanced": "Cuadrado",
   "accEntryShortcuts": "Ctrl+S guarda el borrador, Ctrl+Intro lo contabiliza, Ctrl+L añade una línea; Intro en el último haber también.",
   "accOpening": "Saldo inicial",

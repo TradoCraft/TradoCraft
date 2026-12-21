@@ -136,6 +136,12 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
       reconcilable: _reconcilable,
       active: _active,
       parentId: a?.parentId,
+      nameTranslations: a == null
+          ? null
+          : {
+              for (final e in (a.nameTranslations as Map? ?? const {}).entries)
+                e.key as String: e.value as String,
+            },
       version: a?.version,
     );
     final ok = await runAction(

@@ -4833,6 +4833,7 @@
   "accJournalRequired": "Choisissez un journal.",
   "accDateInvalid": "Saisissez une date au format jj/mm/aaaa.",
   "accAccountRequired": "Chaque ligne avec un montant doit avoir un compte.",
+  "accAmountInvalid": "Un montant n'est pas un nombre ; corrigez-le ou videz-le.",
   "accBalanced": "Équilibrée",
   "accEntryShortcuts": "Ctrl+S enregistre le brouillon, Ctrl+Entrée le comptabilise, Ctrl+L ajoute une ligne ; Entrée sur le dernier crédit aussi.",
   "accOpening": "Solde d'ouverture",

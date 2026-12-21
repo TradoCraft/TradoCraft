@@ -142,7 +142,8 @@ class _JournalFormState extends ConsumerState<_JournalForm> {
             TextField(
               key: const ValueKey('acc-journal-code'),
               controller: _code,
-              enabled: editable,
+              // The code of a journal is kept once it exists.
+              enabled: editable && widget.journal == null,
               autofocus: editable,
               decoration: InputDecoration(labelText: l.code),
             ),

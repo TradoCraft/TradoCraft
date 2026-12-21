@@ -14648,6 +14648,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Chaque ligne avec un montant doit avoir un compte.';
 
   @override
+  String get accAmountInvalid =>
+      'Un montant n\'est pas un nombre ; corrigez-le ou videz-le.';
+
+  @override
   String get accBalanced => 'Équilibrée';
 
   @override

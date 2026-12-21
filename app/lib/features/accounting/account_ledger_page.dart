@@ -8,21 +8,84 @@ import '../../shared/format.dart' as fmt;
 import 'accounting_repository.dart';
 import 'entry_screen.dart';
 
+typedef _LedgerKey = ({String id, DateTime? from, DateTime? to});
+
 final _ledgerProvider = FutureProvider.autoDispose
-    .family<AccountLedger, String>(
-      (ref, id) => ref.watch(accountRepositoryProvider).ledger(id),
+    .family<AccountLedger, _LedgerKey>(
+      (ref, key) => ref
+          .watch(accountRepositoryProvider)
+          .ledger(key.id, from: key.from, to: key.to),
     );
 
 /// The posted lines of one account in date order with the running balance. A line opens its
 /// entry; a line with a source document that has a screen also leads there.
-class AccountLedgerPage extends ConsumerWidget {
+class AccountLedgerPage extends ConsumerStatefulWidget {
   const AccountLedgerPage({super.key, required this.accountId});
   final String accountId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AccountLedgerPage> createState() => _AccountLedgerPageState();
+}
+
+class _AccountLedgerPageState extends ConsumerState<AccountLedgerPage> {
+  /// The period shown; open ends show everything before or after.
+  DateTime? _from;
+  DateTime? _to;
+
+  _LedgerKey get _key => (id: widget.accountId, from: _from, to: _to);
+
+  Future<void> _pick({required bool from}) async {
+    final current = from ? _from : _to;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: current ?? fmt.businessToday(),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked == null || !mounted) return;
+    setState(() => from ? _from = picked : _to = picked);
+  }
+
+  Widget _periodBar(BuildContext context) {
     final l = context.l10n;
-    final ledger = ref.watch(_ledgerProvider(accountId));
+    String show(DateTime? d) => d == null ? '…' : fmt.date(d);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          OutlinedButton.icon(
+            key: const ValueKey('acc-ledger-from'),
+            icon: const Icon(Icons.event, size: 18),
+            label: Text('${l.from}: ${show(_from)}'),
+            onPressed: () => _pick(from: true),
+          ),
+          OutlinedButton.icon(
+            key: const ValueKey('acc-ledger-to'),
+            icon: const Icon(Icons.event, size: 18),
+            label: Text('${l.to}: ${show(_to)}'),
+            onPressed: () => _pick(from: false),
+          ),
+          if (_from != null || _to != null)
+            TextButton(
+              key: const ValueKey('acc-ledger-clear-period'),
+              onPressed: () => setState(() {
+                _from = null;
+                _to = null;
+              }),
+              child: Text(l.clear),
+            ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final ledger = ref.watch(_ledgerProvider(_key));
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -34,25 +97,32 @@ class AccountLedgerPage extends ConsumerWidget {
           IconButton(
             tooltip: l.reloadRecord,
             icon: const Icon(Icons.refresh),
-            onPressed: () => ref.invalidate(_ledgerProvider(accountId)),
+            onPressed: () => ref.invalidate(_ledgerProvider(_key)),
           ),
         ],
       ),
-      body: ledger.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(errorMessage(e)),
-              TextButton(
-                onPressed: () => ref.invalidate(_ledgerProvider(accountId)),
-                child: Text(l.retry),
+      body: Column(
+        children: [
+          _periodBar(context),
+          Expanded(
+            child: ledger.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(errorMessage(e)),
+                    TextButton(
+                      onPressed: () => ref.invalidate(_ledgerProvider(_key)),
+                      child: Text(l.retry),
+                    ),
+                  ],
+                ),
               ),
-            ],
+              data: (data) => _LedgerTable(ledger: data),
+            ),
           ),
-        ),
-        data: (data) => _LedgerTable(ledger: data),
+        ],
       ),
     );
   }

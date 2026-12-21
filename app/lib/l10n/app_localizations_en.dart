@@ -14540,6 +14540,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Every line with an amount needs an account.';
 
   @override
+  String get accAmountInvalid =>
+      'An amount is not a number; correct it or clear it.';
+
+  @override
   String get accBalanced => 'Balanced';
 
   @override

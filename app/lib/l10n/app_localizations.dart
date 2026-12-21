@@ -25584,6 +25584,12 @@ abstract class AppLocalizations {
   /// **'Every line with an amount needs an account.'**
   String get accAccountRequired;
 
+  /// No description provided for @accAmountInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'An amount is not a number; correct it or clear it.'**
+  String get accAmountInvalid;
+
   /// No description provided for @accBalanced.
   ///
   /// In en, this message translates to:

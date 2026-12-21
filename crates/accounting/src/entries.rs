@@ -18,6 +18,7 @@ type ErrorBody = tradocraft_core::error::ErrorBody;
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct JournalEntryInput {
     pub journal_id: Uuid,
+    #[serde(deserialize_with = "tradocraft_core::serde_util::date")]
     pub entry_date: NaiveDate,
     #[serde(default)]
     pub reference: String,
@@ -37,6 +38,7 @@ pub struct PostInput {
 #[derive(Debug, Default, Deserialize, ToSchema)]
 pub struct ReverseEntryInput {
     /// The date of the reversal (default: the date of the entry it reverses).
+    #[serde(default, deserialize_with = "tradocraft_core::serde_util::opt_date")]
     pub date: Option<NaiveDate>,
     pub memo: Option<String>,
 }
@@ -48,10 +50,13 @@ pub struct DeleteParams {
 
 #[derive(Debug, Deserialize, IntoParams)]
 pub struct EntryParams {
-    pub journal_id: Option<Uuid>,
-    /// draft | posted
+    /// One or more journal ids, comma separated.
+    pub journal_id: Option<String>,
+    /// draft | posted, or both comma separated.
     pub status: Option<String>,
+    #[serde(default, deserialize_with = "tradocraft_core::serde_util::opt_date")]
     pub from: Option<NaiveDate>,
+    #[serde(default, deserialize_with = "tradocraft_core::serde_util::opt_date")]
     pub to: Option<NaiveDate>,
     /// Only entries with a line on this account.
     pub account_id: Option<Uuid>,
@@ -98,6 +103,22 @@ pub(crate) async fn list_entries(
     Query(p): Query<EntryParams>,
 ) -> AppResult<Json<EntryList>> {
     user.require(Permission::AccountingRead)?;
+    let journals = match p.journal_id.as_deref() {
+        None => None,
+        Some(ids) => Some(
+            csv(ids)
+                .map(|id| {
+                    id.parse::<Uuid>().map_err(|_| {
+                        tradocraft_core::AppError::Validation(format!("invalid journal id {id:?}"))
+                    })
+                })
+                .collect::<AppResult<Vec<_>>>()?,
+        ),
+    };
+    let statuses = p
+        .status
+        .as_deref()
+        .map(|s| csv(s).map(str::to_owned).collect::<Vec<_>>());
     let q =
         p.q.as_deref()
             .map(str::trim)
@@ -111,8 +132,8 @@ pub(crate) async fn list_entries(
                 )
             });
     let filter = "e.company_id = $1
-        AND ($2::uuid IS NULL OR e.journal_id = $2)
-        AND ($3::text IS NULL OR e.status = $3)
+        AND ($2::uuid[] IS NULL OR e.journal_id = ANY($2))
+        AND ($3::text[] IS NULL OR e.status = ANY($3))
         AND ($4::date IS NULL OR e.entry_date >= $4)
         AND ($5::date IS NULL OR e.entry_date <= $5)
         AND ($6::uuid IS NULL OR EXISTS (SELECT 1 FROM accounting.journal_lines f
@@ -126,8 +147,8 @@ pub(crate) async fn list_entries(
         "SELECT count(*) FROM accounting.journal_entries e WHERE {filter}"
     )))
     .bind(user.company_id)
-    .bind(p.journal_id)
-    .bind(&p.status)
+    .bind(&journals)
+    .bind(&statuses)
     .bind(p.from)
     .bind(p.to)
     .bind(p.account_id)
@@ -150,8 +171,8 @@ pub(crate) async fn list_entries(
           LIMIT $10 OFFSET $11"
     )))
     .bind(user.company_id)
-    .bind(p.journal_id)
-    .bind(&p.status)
+    .bind(&journals)
+    .bind(&statuses)
     .bind(p.from)
     .bind(p.to)
     .bind(p.account_id)
@@ -302,4 +323,9 @@ pub(crate) async fn reverse_entry(
     let entry = posting::load_entry(&mut tx, user.company_id, reversal).await?;
     tx.commit().await?;
     Ok((StatusCode::CREATED, Json(entry)))
+}
+
+/// The non-empty, trimmed parts of a comma-separated filter value.
+fn csv(value: &str) -> impl Iterator<Item = &str> {
+    value.split(',').map(str::trim).filter(|s| !s.is_empty())
 }
