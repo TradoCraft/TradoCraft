@@ -1184,6 +1184,7 @@ pub async fn post(pool: &PgPool, user: &CurrentUser, id: Uuid) -> AppResult<Bill
                 .await?;
         }
     }
+    crate::ledger::post_customer_document(&mut tx, user, id).await?;
     audit::record(
         &mut tx,
         user,

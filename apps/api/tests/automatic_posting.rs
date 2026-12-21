@@ -1,0 +1,555 @@
+//! Automatic posting (ADR 0123, phase L2): the account and tax mappings, switching automatic
+//! posting on, and customer invoices and credit notes posting to the ledger in their own
+//! transaction.
+
+mod common;
+
+use axum::http::{Method, StatusCode};
+use common::{call, dec, setup_test_environment};
+use rust_decimal::Decimal;
+use serde_json::{json, Value};
+use sqlx::PgPool;
+use uuid::Uuid;
+
+const ADMIN: &str = "admin@example.com";
+const SALES: &str = "sales@example.com";
+const STORES: &str = "stores@example.com";
+const COMPANY: &str = "00000000-0000-7000-8000-000000000001";
+const ALPHA: &str = "00000000-0000-7000-8000-000000000401";
+const FRAME: &str = "00000000-0000-7000-8000-000000000307"; // 21% VAT
+
+fn uid() -> String {
+    Uuid::now_v7().to_string()
+}
+
+fn id(v: &Value) -> String {
+    v["id"].as_str().unwrap().to_string()
+}
+
+async fn req(
+    app: &axum::Router,
+    user: &str,
+    m: Method,
+    uri: &str,
+    body: Option<Value>,
+) -> (StatusCode, Value) {
+    call(app, user, m, &format!("/api/v1{uri}"), body).await
+}
+
+async fn get(app: &axum::Router, user: &str, uri: &str) -> (StatusCode, Value) {
+    req(app, user, Method::GET, uri, None).await
+}
+
+async fn post(app: &axum::Router, user: &str, uri: &str, body: Value) -> (StatusCode, Value) {
+    req(app, user, Method::POST, uri, Some(body)).await
+}
+
+async fn put(app: &axum::Router, user: &str, uri: &str, body: Value) -> (StatusCode, Value) {
+    req(app, user, Method::PUT, uri, Some(body)).await
+}
+
+async fn delete(app: &axum::Router, user: &str, uri: &str) -> (StatusCode, Value) {
+    req(app, user, Method::DELETE, uri, None).await
+}
+
+struct Env {
+    app: axum::Router,
+    db: PgPool,
+    main: String,
+}
+
+impl Env {
+    async fn new(db: PgPool) -> Env {
+        let app = setup_test_environment(db.clone()).await;
+        let uid = Uuid::now_v7();
+        sqlx::query("INSERT INTO core.users (id, email, display_name) VALUES ($1, $2, $2)")
+            .bind(uid)
+            .bind(STORES)
+            .execute(&db)
+            .await
+            .unwrap();
+        sqlx::query("INSERT INTO core.user_companies (user_id, company_id, roles, is_default) VALUES ($1, $2::uuid, '{warehouse}', true)")
+            .bind(uid)
+            .bind(COMPANY)
+            .execute(&db)
+            .await
+            .unwrap();
+        let (s, w) = post(
+            &app,
+            ADMIN,
+            "/inventory/warehouses",
+            json!({ "code": "WH1", "name": "Main warehouse" }),
+        )
+        .await;
+        assert_eq!(s, StatusCode::CREATED, "{w}");
+        sqlx::query("UPDATE products.products SET included_in_turnover = true WHERE id = $1::uuid")
+            .bind(FRAME)
+            .execute(&db)
+            .await
+            .unwrap();
+        let (s, done) = post(&app, ADMIN, "/accounting/setup", json!({})).await;
+        assert_eq!(s, StatusCode::OK, "{done}");
+        Env {
+            app,
+            db,
+            main: w["locations"][0]["id"].as_str().unwrap().into(),
+        }
+    }
+
+    async fn automatic_posting(&self, on: bool) -> (StatusCode, Value) {
+        put(
+            &self.app,
+            ADMIN,
+            "/accounting/settings",
+            json!({ "mode": "export", "automatic_posting": on }),
+        )
+        .await
+    }
+
+    async fn account(&self, code: &str) -> String {
+        sqlx::query_scalar::<_, Uuid>(
+            "SELECT id FROM accounting.accounts WHERE company_id = $1::uuid AND code = $2",
+        )
+        .bind(COMPANY)
+        .bind(code)
+        .fetch_one(&self.db)
+        .await
+        .unwrap()
+        .to_string()
+    }
+
+    /// A shipped delivery of `quantity` frames to Alpha; returns the note.
+    async fn shipped(&self, quantity: &str) -> Value {
+        let (s, m) = post(
+            &self.app,
+            STORES,
+            "/inventory/receipts",
+            json!({ "id": uid(), "product_id": FRAME, "quantity": quantity, "location_id": self.main }),
+        )
+        .await;
+        assert_eq!(s, StatusCode::CREATED, "{m}");
+        let (s, qn) = post(
+            &self.app,
+            SALES,
+            "/quotations",
+            json!({ "customer_id": ALPHA, "vat_regime_override": "domestic",
+                    "lines": [{ "product_id": FRAME, "quantity": quantity }] }),
+        )
+        .await;
+        assert_eq!(s, StatusCode::CREATED, "{qn}");
+        let qid = id(&qn);
+        post(
+            &self.app,
+            SALES,
+            &format!("/quotations/{qid}/send"),
+            json!({}),
+        )
+        .await;
+        let (s, o) = post(
+            &self.app,
+            SALES,
+            &format!("/quotations/{qid}/convert"),
+            json!({ "customer_reference": "PO" }),
+        )
+        .await;
+        assert_eq!(s, StatusCode::CREATED, "{o}");
+        let order = id(&o["order"]);
+        let line = id(&o["lines"][0]);
+        for step in ["send", "confirm"] {
+            let (s, r) = post(
+                &self.app,
+                SALES,
+                &format!("/orders/{order}/{step}"),
+                json!({}),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "{r}");
+        }
+        let (s, r) = put(
+            &self.app,
+            STORES,
+            &format!("/inventory/order-lines/{line}/reservation"),
+            json!({ "quantity": quantity }),
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{r}");
+        let (s, note) = post(
+            &self.app,
+            ADMIN,
+            &format!("/orders/{order}/deliveries"),
+            json!({}),
+        )
+        .await;
+        assert_eq!(s, StatusCode::CREATED, "{note}");
+        let (s, shipped) = post(
+            &self.app,
+            STORES,
+            &format!("/deliveries/{}/ship", id(&note)),
+            json!({}),
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{shipped}");
+        shipped
+    }
+
+    async fn invoice_draft(&self, note: &Value, quantity: &str) -> Value {
+        let (s, draft) = post(
+            &self.app,
+            ADMIN,
+            "/customer-invoices",
+            json!({
+                "request_id": uid(),
+                "delivery_note_id": id(note),
+                "document_date": tradocraft_core::today(),
+                "lines": [{ "delivery_line_id": id(&note["lines"][0]), "quantity": quantity }]
+            }),
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{draft}");
+        draft
+    }
+
+    async fn post_document(&self, draft: &Value) -> (StatusCode, Value) {
+        post(
+            &self.app,
+            ADMIN,
+            &format!("/customer-invoices/{}/post", id(&draft["document"])),
+            json!({}),
+        )
+        .await
+    }
+
+    /// The entry posted for a source, if any.
+    async fn entry_of(&self, kind: &str, source: &str) -> Option<Value> {
+        let entry: Option<Uuid> = sqlx::query_scalar(
+            "SELECT id FROM accounting.journal_entries
+              WHERE company_id = $1::uuid AND source_type = $2 AND source_id = $3::uuid",
+        )
+        .bind(COMPANY)
+        .bind(kind)
+        .bind(source)
+        .fetch_optional(&self.db)
+        .await
+        .unwrap();
+        let entry = entry?;
+        let (s, e) = get(&self.app, ADMIN, &format!("/accounting/entries/{entry}")).await;
+        assert_eq!(s, StatusCode::OK, "{e}");
+        Some(e)
+    }
+
+    async fn entries(&self) -> i64 {
+        sqlx::query_scalar(
+            "SELECT count(*) FROM accounting.journal_entries WHERE company_id = $1::uuid",
+        )
+        .bind(COMPANY)
+        .fetch_one(&self.db)
+        .await
+        .unwrap()
+    }
+}
+
+/// (debit, credit) of the entry's lines on an account.
+fn on(entry: &Value, account: &str) -> (Decimal, Decimal) {
+    entry["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|l| l["account_id"] == account)
+        .fold((Decimal::ZERO, Decimal::ZERO), |(d, c), l| {
+            (d + dec(&l["debit"]), c + dec(&l["credit"]))
+        })
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn setup_maps_every_role_and_the_vat_rates_of_the_country(db: PgPool) {
+    let e = Env::new(db).await;
+    let (_, roles) = get(&e.app, ADMIN, "/accounting/posting-roles").await;
+    let (_, mappings) = get(&e.app, ADMIN, "/accounting/account-mappings").await;
+    assert_eq!(
+        mappings.as_array().unwrap().len(),
+        roles.as_array().unwrap().len()
+    );
+    let sales = mappings
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["role"] == "sales_goods")
+        .unwrap();
+    assert_eq!(sales["account_code"], "4000");
+    let (_, taxes) = get(&e.app, ADMIN, "/accounting/tax-mappings").await;
+    let taxes = taxes.as_array().unwrap();
+    let standard = taxes
+        .iter()
+        .find(|t| {
+            t["direction"] == "sales"
+                && t["vat_regime"] == "domestic"
+                && dec(&t["vat_rate"]) == Decimal::from(21)
+        })
+        .expect("the Belgian standard rate");
+    assert_eq!(standard["account_id"], e.account("2100").await.as_str());
+    let intra = taxes
+        .iter()
+        .find(|t| t["direction"] == "purchase" && t["vat_regime"] == "intra_eu")
+        .unwrap();
+    assert!(intra["account_id"].is_null());
+    assert!(dec(&intra["vat_rate"]).is_zero());
+    // Running the setup again adds nothing.
+    let (_, again) = post(&e.app, ADMIN, "/accounting/setup", json!({})).await;
+    assert_eq!(again["mappings_created"], 0);
+    assert_eq!(again["tax_mappings_created"], 0);
+
+    // Automatic posting needs every role; a company mapping cannot go while it is on.
+    let cogs = mappings
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["role"] == "cost_of_goods_sold")
+        .unwrap();
+    let (s, _) = delete(
+        &e.app,
+        ADMIN,
+        &format!("/accounting/account-mappings/{}", id(cogs)),
+    )
+    .await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    let (s, refused) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{refused}");
+    assert!(
+        refused["message"]
+            .as_str()
+            .unwrap()
+            .contains("cost_of_goods_sold"),
+        "{refused}"
+    );
+    let (s, m) = post(
+        &e.app,
+        ADMIN,
+        "/accounting/account-mappings",
+        json!({ "role": "cost_of_goods_sold", "account_id": e.account("5000").await }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{m}");
+    let (s, on) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK, "{on}");
+    assert_eq!(on["automatic_posting"], true);
+    // A settings change that leaves the flag out keeps it.
+    let (s, kept) = put(
+        &e.app,
+        ADMIN,
+        "/accounting/settings",
+        json!({ "mode": "export" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{kept}");
+    assert_eq!(kept["automatic_posting"], true);
+    let (s, refused) = delete(
+        &e.app,
+        ADMIN,
+        &format!("/accounting/account-mappings/{}", id(&m)),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CONFLICT, "{refused}");
+
+    // Receivables have one account for the company; a regime without VAT has rate 0.
+    let (s, r) = post(
+        &e.app,
+        ADMIN,
+        "/accounting/account-mappings",
+        json!({ "role": "receivable", "product_id": FRAME, "account_id": e.account("1100").await }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
+    let (s, r) = post(
+        &e.app,
+        ADMIN,
+        "/accounting/tax-mappings",
+        json!({ "direction": "sales", "vat_regime": "intra_eu", "vat_rate": "21" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
+    // Configuration is for the administrator.
+    let (s, _) = post(
+        &e.app,
+        SALES,
+        "/accounting/account-mappings",
+        json!({ "role": "scrap", "product_id": FRAME, "account_id": e.account("5200").await }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_invoice_and_its_credit_note_post_to_the_ledger_with_the_document(db: PgPool) {
+    let e = Env::new(db).await;
+    // Nothing posts while automatic posting is off.
+    let note = e.shipped("3").await;
+    let draft = e.invoice_draft(&note, "1").await;
+    let (s, unposted) = e.post_document(&draft).await;
+    assert_eq!(s, StatusCode::OK, "{unposted}");
+    assert_eq!(e.entries().await, 0);
+
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    let draft = e.invoice_draft(&note, "2").await;
+    let (s, invoice) = e.post_document(&draft).await;
+    assert_eq!(s, StatusCode::OK, "{invoice}");
+    let doc = &invoice["document"];
+    let entry = e
+        .entry_of("customer_invoice", &id(doc))
+        .await
+        .expect("the invoice's entry");
+    assert_eq!(entry["status"], "posted");
+    assert_eq!(entry["journal_code"], "SAL");
+    assert_eq!(entry["reference"], doc["number"]);
+    assert_eq!(entry["entry_date"], doc["document_date"]);
+    let (net, vat, gross) = (
+        dec(&doc["net_total"]),
+        dec(&doc["vat_total"]),
+        dec(&doc["gross_total"]),
+    );
+    assert!(vat > Decimal::ZERO);
+    assert_eq!(on(&entry, &e.account("1100").await), (gross, Decimal::ZERO));
+    assert_eq!(on(&entry, &e.account("4000").await), (Decimal::ZERO, net));
+    assert_eq!(on(&entry, &e.account("2100").await), (Decimal::ZERO, vat));
+    let receivable = entry["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|l| l["account_code"] == "1100")
+        .unwrap();
+    assert_eq!(receivable["partner_type"], "customer");
+    assert_eq!(receivable["partner_id"], ALPHA);
+    assert_eq!(receivable["due_date"], doc["due_date"]);
+    // Posting the invoice again changes nothing.
+    let before = e.entries().await;
+    let (s, _) = e.post_document(&draft).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(e.entries().await, before);
+
+    // The credit note takes back one frame.
+    let (s, credit) = post(
+        &e.app,
+        ADMIN,
+        "/customer-invoices/credits",
+        json!({
+            "invoice_id": id(doc),
+            "document_date": tradocraft_core::today(),
+            "reason": "One returned",
+            "lines": [{ "invoice_line_id": id(&invoice["lines"][0]), "quantity": "1" }]
+        }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{credit}");
+    let (s, credit) = e.post_document(&credit).await;
+    assert_eq!(s, StatusCode::OK, "{credit}");
+    let cdoc = &credit["document"];
+    let centry = e
+        .entry_of("customer_credit_note", &id(cdoc))
+        .await
+        .expect("the credit note's entry");
+    assert_eq!(
+        on(&centry, &e.account("1100").await),
+        (Decimal::ZERO, dec(&cdoc["gross_total"]))
+    );
+    assert_eq!(
+        on(&centry, &e.account("4000").await),
+        (dec(&cdoc["net_total"]), Decimal::ZERO)
+    );
+    assert_eq!(
+        on(&centry, &e.account("2100").await),
+        (dec(&cdoc["vat_total"]), Decimal::ZERO)
+    );
+    let (s, integrity) = get(&e.app, ADMIN, "/accounting/integrity").await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(integrity["ok"], true, "{integrity}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_product_mapping_wins_and_a_missing_mapping_keeps_the_invoice_a_draft(db: PgPool) {
+    let e = Env::new(db).await;
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    let note = e.shipped("2").await;
+
+    // Without the VAT mapping of 21%, the invoice is not posted either.
+    let (_, taxes) = get(&e.app, ADMIN, "/accounting/tax-mappings").await;
+    let standard = taxes
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| {
+            t["direction"] == "sales"
+                && t["vat_regime"] == "domestic"
+                && dec(&t["vat_rate"]) == Decimal::from(21)
+        })
+        .unwrap()
+        .clone();
+    let (s, _) = delete(
+        &e.app,
+        ADMIN,
+        &format!("/accounting/tax-mappings/{}", id(&standard)),
+    )
+    .await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    let draft = e.invoice_draft(&note, "1").await;
+    let (s, refused) = e.post_document(&draft).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{refused}");
+    assert!(
+        refused["message"]
+            .as_str()
+            .unwrap()
+            .contains("no VAT mapping for sales, domestic, 21%"),
+        "{refused}"
+    );
+    let (_, still) = get(
+        &e.app,
+        ADMIN,
+        &format!("/customer-invoices/{}", id(&draft["document"])),
+    )
+    .await;
+    assert_eq!(still["document"]["status"], "draft");
+    assert!(still["document"]["number"].is_null());
+    assert_eq!(e.entries().await, 0);
+
+    // The mapping comes back, and the frame gets an account of its own.
+    let (s, t) = post(
+        &e.app,
+        ADMIN,
+        "/accounting/tax-mappings",
+        json!({ "direction": "sales", "vat_regime": "domestic", "vat_rate": "21",
+                "account_id": e.account("2100").await, "tax_code": "S21",
+                "base_tags": ["03"], "tax_tags": ["54"] }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{t}");
+    let (s, m) = post(
+        &e.app,
+        ADMIN,
+        "/accounting/account-mappings",
+        json!({ "role": "sales_goods", "product_id": FRAME, "account_id": e.account("4900").await }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{m}");
+    let (s, invoice) = e.post_document(&draft).await;
+    assert_eq!(s, StatusCode::OK, "{invoice}");
+    let entry = e
+        .entry_of("customer_invoice", &id(&invoice["document"]))
+        .await
+        .unwrap();
+    let revenue = entry["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|l| l["account_code"] == "4900")
+        .expect("revenue on the product's account");
+    assert_eq!(revenue["tax_code"], "S21");
+    assert_eq!(revenue["tax_tags"], json!(["03"]));
+    let tax = entry["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|l| l["account_code"] == "2100")
+        .unwrap();
+    assert_eq!(tax["tax_tags"], json!(["54"]));
+    assert!(on(&entry, &e.account("4000").await) == (Decimal::ZERO, Decimal::ZERO));
+}

@@ -1,6 +1,7 @@
-//! Finance: supplier invoices as an accounts-payable register with a three-way match of purchase
-//! order, goods receipt and invoice (ADR 0046). Not a general ledger: statutory accounting stays
-//! in the external package (ADR 0008).
+//! Finance: customer invoices and credit notes (ADR 0097), and supplier invoices as an
+//! accounts-payable register with a three-way match of purchase order, goods receipt and invoice
+//! (ADR 0046). The general ledger is the accounting crate: documents post to it through
+//! [`ledger`] once automatic posting is on (ADR 0123).
 
 /// Customer invoice and credit note lifecycle.
 pub mod billing;
@@ -11,6 +12,8 @@ mod rebate_routes;
 
 /// Supplier invoices: registration, match, approval, dispute, payment.
 pub mod invoices;
+/// Posting documents to the general ledger.
+mod ledger;
 /// The three-way match as a pure function.
 pub mod matching;
 /// HTTP routes and OpenAPI declarations.

@@ -12,6 +12,8 @@ class SetupResult {
     required this.accountsCreated,
     required this.dimensionsCreated,
     required this.journalsCreated,
+    required this.mappingsCreated,
+    required this.taxMappingsCreated,
     this.fiscalYearId,
   });
   
@@ -27,6 +29,14 @@ class SetupResult {
   final String? fiscalYearId;
   @JsonKey(name: 'journals_created')
   final int journalsCreated;
+
+  /// Posting roles that got the account of the generic chart.
+  @JsonKey(name: 'mappings_created')
+  final int mappingsCreated;
+
+  /// VAT mappings added for the rates of the company's country.
+  @JsonKey(name: 'tax_mappings_created')
+  final int taxMappingsCreated;
 
   Map<String, Object?> toJson() => _$SetupResultToJson(this);
 }
