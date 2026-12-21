@@ -1,11 +1,13 @@
 //! `POST /accounting/setup`: gives a company what it needs to post (ADR 0123). This is the
-//! generic chart of accounts, the journals, the standard analytic dimensions and the fiscal
-//! year that holds today. It only adds what is missing, so it is safe to run again. Country
-//! charts come as localisation packs later.
+//! generic chart of accounts, the journals, the standard analytic dimensions, an account for
+//! every posting role, the VAT mappings of the company's country and the fiscal year that holds
+//! today. It only adds what is missing, so it is safe to run again. Country charts come as
+//! localisation packs later.
 
 use axum::extract::State;
 use axum::Json;
 use chrono::{Datelike, NaiveDate};
+use rust_decimal::Decimal;
 use serde::Serialize;
 use sqlx::PgConnection;
 use tradocraft_core::{audit, AppResult, AppState, CurrentUser, Permission};
@@ -15,16 +17,18 @@ use uuid::Uuid;
 use crate::accounts::{self, AccountInput};
 use crate::analytics::{self, STANDARD_DIMENSIONS};
 use crate::journals::{self, JournalInput};
+use crate::mappings::{self, AccountMappingInput, TaxMappingInput, ROLES};
 use crate::periods::{self, FiscalYearInput};
 
 type ErrorBody = tradocraft_core::error::ErrorBody;
 
 /// The generic, country-neutral chart: (code, name, kind, subkind, reconcilable).
-pub const GENERIC_CHART: [(&str, &str, &str, &str, bool); 26] = [
+pub const GENERIC_CHART: [(&str, &str, &str, &str, bool); 29] = [
     ("1000", "Bank", "asset", "bank", true),
     ("1010", "Cash", "asset", "cash", false),
     ("1100", "Trade receivables", "asset", "receivable", true),
     ("1200", "Stock", "asset", "stock", false),
+    ("1250", "Work in progress", "asset", "stock", false),
     ("1300", "VAT receivable", "asset", "vat", false),
     ("1400", "Prepaid expenses", "asset", "", false),
     ("1500", "Fixed assets", "asset", "fixed_asset", false),
@@ -50,6 +54,8 @@ pub const GENERIC_CHART: [(&str, &str, &str, &str, bool); 26] = [
     ("5000", "Cost of goods sold", "expense", "", false),
     ("5100", "Price differences", "expense", "", false),
     ("5200", "Stock adjustments", "expense", "", false),
+    ("5300", "Scrap", "expense", "", false),
+    ("5400", "Service parts used", "expense", "", false),
     ("6000", "Operating expenses", "expense", "", false),
     ("6100", "Depreciation", "expense", "", false),
     (
@@ -78,6 +84,10 @@ pub struct SetupResult {
     pub accounts_created: u32,
     pub journals_created: u32,
     pub dimensions_created: u32,
+    /// Posting roles that got the account of the generic chart.
+    pub mappings_created: u32,
+    /// VAT mappings added for the rates of the company's country.
+    pub tax_mappings_created: u32,
     /// The fiscal year created for today, if there was none.
     pub fiscal_year_id: Option<Uuid>,
 }
@@ -182,6 +192,43 @@ pub async fn apply_generic(
             out.dimensions_created += 1;
         }
     }
+    for (role, _, _, code) in ROLES {
+        let mapped: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM accounting.account_mappings
+                             WHERE company_id = $1 AND role = $2
+                               AND product_id IS NULL AND product_family_id IS NULL)",
+        )
+        .bind(company_id)
+        .bind(role)
+        .fetch_one(&mut *conn)
+        .await?;
+        if mapped {
+            continue;
+        }
+        let account = exists(
+            &mut *conn,
+            "SELECT id FROM accounting.accounts WHERE company_id = $1 AND code = $2",
+            company_id,
+            code,
+        )
+        .await?;
+        if let Some(account_id) = account {
+            mappings::insert_mapping(
+                &mut *conn,
+                company_id,
+                &AccountMappingInput {
+                    role: role.into(),
+                    product_family_id: None,
+                    product_id: None,
+                    account_id,
+                    version: None,
+                },
+            )
+            .await?;
+            out.mappings_created += 1;
+        }
+    }
+    out.tax_mappings_created = seed_tax_mappings(&mut *conn, company_id, today).await?;
     let has_year: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM accounting.fiscal_years
                          WHERE company_id = $1 AND $2 BETWEEN start_date AND end_date)",
@@ -209,8 +256,88 @@ pub async fn apply_generic(
     Ok(out)
 }
 
+/// Adds the VAT mappings that are missing: for each rate the company's country charges today,
+/// domestic sales to VAT payable and domestic purchases to VAT receivable; for the regimes
+/// without VAT, rate 0 with no account. The tax grid tags are left to the localisation packs.
+async fn seed_tax_mappings(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    today: NaiveDate,
+) -> AppResult<u32> {
+    let rates: Vec<Decimal> = sqlx::query_scalar(
+        "SELECT DISTINCT r.rate FROM core.country_vat_rates r
+           JOIN core.companies c ON r.country_code = c.country_code::text
+          WHERE c.id = $1 AND r.category IN ('standard', 'intermediate', 'reduced', 'zero')
+            AND r.start_date <= $2 AND (r.end_date IS NULL OR r.end_date >= $2)
+          ORDER BY r.rate",
+    )
+    .bind(company_id)
+    .bind(today)
+    .fetch_all(&mut *conn)
+    .await?;
+    let account = |code: &'static str| {
+        sqlx::query_scalar::<_, Uuid>(
+            "SELECT id FROM accounting.accounts WHERE company_id = $1 AND code = $2",
+        )
+        .bind(company_id)
+        .bind(code)
+    };
+    let vat_payable = account("2100").fetch_optional(&mut *conn).await?;
+    let vat_receivable = account("1300").fetch_optional(&mut *conn).await?;
+    let mut wanted: Vec<(&str, &str, Decimal, Option<Uuid>)> = Vec::new();
+    for rate in rates {
+        let charged = rate > Decimal::ZERO;
+        wanted.push(("sales", "domestic", rate, vat_payable.filter(|_| charged)));
+        wanted.push((
+            "purchase",
+            "domestic",
+            rate,
+            vat_receivable.filter(|_| charged),
+        ));
+    }
+    for direction in ["sales", "purchase"] {
+        for regime in ["domestic_reverse_charge", "intra_eu", "outside_eu"] {
+            wanted.push((direction, regime, Decimal::ZERO, None));
+        }
+    }
+    let mut created = 0;
+    for (direction, regime, rate, account_id) in wanted {
+        let known: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM accounting.tax_mappings
+                             WHERE company_id = $1 AND direction = $2 AND vat_regime = $3 AND vat_rate = $4)",
+        )
+        .bind(company_id)
+        .bind(direction)
+        .bind(regime)
+        .bind(rate)
+        .fetch_one(&mut *conn)
+        .await?;
+        if known {
+            continue;
+        }
+        mappings::insert_tax(
+            &mut *conn,
+            company_id,
+            &TaxMappingInput {
+                direction: direction.into(),
+                vat_regime: regime.into(),
+                vat_rate: rate,
+                account_id,
+                tax_code: String::new(),
+                base_tags: vec![],
+                tax_tags: vec![],
+                version: None,
+            },
+        )
+        .await?;
+        created += 1;
+    }
+    Ok(created)
+}
+
 /// Gives the company the generic chart of accounts, the journals, the standard analytic
-/// dimensions and a fiscal year for the current calendar year. Only what is missing is added.
+/// dimensions, an account for every posting role, the VAT mappings of its country and a fiscal
+/// year for the current calendar year. Only what is missing is added.
 #[utoipa::path(post, path = "/accounting/setup", tag = "accounting",
     responses((status = 200, body = SetupResult), (status = 403, body = ErrorBody),
               (status = 409, body = ErrorBody, description = "A fiscal year overlaps the current calendar year without holding today")))]

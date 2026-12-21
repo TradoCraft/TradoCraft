@@ -41,6 +41,15 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Inventory: exchange rates per currency and date (`/exchange-rates`, and the import entity
   `exchange_rates`). A receipt at a cost in another currency is converted at the rate of its date
   and refused (422) when there is none.
+- Accounting: **automatic posting** (ADR 0129; phase L2, first part). A company switch
+  `automatic_posting` in the accounting settings, off by default, makes documents post to the ledger
+  in the same transaction. Account mappings give each posting role an account for the company,
+  overridden per product family or product, and tax mappings give per VAT regime and rate the VAT
+  account, tax code and tax grid tags (`/accounting/posting-roles`, `/accounting/account-mappings`,
+  `/accounting/tax-mappings`). `POST /accounting/setup` now also adds work in progress, scrap and
+  service parts accounts, maps every role and adds the VAT rates of the company's country. A posted
+  customer invoice debits the receivable and credits revenue and VAT in the sales journal; a credit
+  note does the opposite. A missing mapping refuses the posting (422) and names what to add.
 - Inventory: stock valuation at a date (`GET /inventory/valuation`), and the integrity check and
   rebuild also cover the cost projection.
 - Import: opening balances (stock, lot and serial) take an optional `unit_cost` column; the default
