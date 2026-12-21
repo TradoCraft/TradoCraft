@@ -37,6 +37,12 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
   bool _activities = true;
   bool _invites = false;
   bool _microsoft = false;
+  // The switch was changed in the dialog: a later look at the connection keeps that choice.
+  bool _microsoftTouched = false;
+  // Whether the switch is on offer is being asked again: saving waits for the answer.
+  bool _checking = false;
+  // Whether the company's connection is in force, so the switch is on offer.
+  bool _available = false;
   bool _saving = false;
   String? _error;
 
@@ -57,6 +63,7 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
             _activities = s.activityReminders;
             _invites = s.inviteMails;
             _microsoft = s.microsoftSync;
+            _available = s.microsoftAvailable;
           });
         })
         .catchError((Object e) {
@@ -67,16 +74,24 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
   /// After the administrator changed the connection: whether the personal sync is on offer may
   /// have changed. Only that is taken over; what was edited in the dialog stays.
   Future<void> _reloadAvailability() async {
+    setState(() => _checking = true);
     try {
       final s = await ref.read(calendarRepositoryProvider).settings();
       if (!mounted) return;
       setState(() {
-        final was = _s?.microsoftAvailable ?? false;
         _s = s;
-        if (!was && s.microsoftAvailable) _microsoft = s.microsoftSync;
+        _available = s.microsoftAvailable;
+        if (!_microsoftTouched) _microsoft = s.microsoftSync;
       });
     } catch (e) {
-      if (mounted) setState(() => _error = errorMessage(e));
+      if (!mounted) return;
+      setState(() {
+        // Not known: the save leaves the choice as stored.
+        _available = false;
+        _error = errorMessage(e);
+      });
+    } finally {
+      if (mounted) setState(() => _checking = false);
     }
   }
 
@@ -112,7 +127,7 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
           activityReminders: _activities,
           inviteMails: _invites,
           // Only offered while the company is connected; otherwise the choice is kept.
-          microsoftSync: s.microsoftAvailable ? _microsoft : null,
+          microsoftSync: _available ? _microsoft : null,
         ),
       );
       if (!mounted) return;
@@ -206,14 +221,17 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
                           ? (v) => setState(() => _invites = v)
                           : null,
                     ),
-                    if (s.microsoftAvailable)
+                    if (_available)
                       SwitchListTile(
                         key: const ValueKey('settings-microsoft'),
                         contentPadding: EdgeInsets.zero,
                         title: Text(l.calSettingsMicrosoft),
                         subtitle: Text(l.calSettingsMicrosoftHint),
                         value: _microsoft,
-                        onChanged: (v) => setState(() => _microsoft = v),
+                        onChanged: (v) => setState(() {
+                          _microsoft = v;
+                          _microsoftTouched = true;
+                        }),
                       ),
                     SwitchListTile(
                       key: const ValueKey('settings-activities'),
@@ -257,7 +275,7 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
         ),
         FilledButton(
           key: const ValueKey('settings-save'),
-          onPressed: s == null || _saving ? null : _save,
+          onPressed: s == null || _saving || _checking ? null : _save,
           child: Text(l.calSave),
         ),
       ],

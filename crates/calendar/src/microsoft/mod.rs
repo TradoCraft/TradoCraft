@@ -162,6 +162,7 @@ pub(crate) async fn put_connection(
                 "{n} meeting(s) still to come are in Microsoft 365 calendars of tenant {old}; the tenant can change once they are over or cancelled"
             )));
         }
+        retire(&mut tx, user.company_id).await?;
     }
     // Another application, or switched on again: the status of the old one says nothing.
     sqlx::query(
@@ -232,6 +233,7 @@ pub(crate) async fn delete_connection(
             "{n} meeting(s) still to come are in Microsoft 365 calendars: switch the connection off instead, so their changes wait for it"
         )));
     }
+    retire(&mut tx, user.company_id).await?;
     release(&mut tx, &user).await?;
     let gone = sqlx::query("DELETE FROM calendar.microsoft_connections WHERE company_id = $1")
         .bind(user.company_id)
@@ -265,6 +267,33 @@ async fn held(conn: &mut PgConnection, company_id: Uuid) -> AppResult<i64> {
     .bind(company_id)
     .fetch_one(&mut *conn)
     .await?)
+}
+
+/// The tenant is changed or the connection removed: the meetings handed to it that are over (or
+/// cancelled there) leave the sync, so that a later change goes out as iCalendar mail instead of
+/// being written through another tenant. One that came back to life since `held` was counted
+/// stays, and the worker refuses it while its tenant is not the connection's.
+async fn retire(conn: &mut PgConnection, company_id: Uuid) -> AppResult<()> {
+    let gone: Vec<Uuid> = sqlx::query_scalar(
+        "DELETE FROM calendar.microsoft_events m
+         USING calendar.events e
+         WHERE m.company_id = $1 AND e.id = m.event_id AND e.company_id = m.company_id
+           AND m.submitted_at IS NOT NULL
+           AND (m.cancelled OR (e.status = 'confirmed' AND e.rrule IS NULL AND e.ends_at <= now()))
+         RETURNING m.event_id",
+    )
+    .bind(company_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    sqlx::query(
+        "UPDATE calendar.events SET synced_to = NULL
+         WHERE company_id = $1 AND id = ANY($2) AND synced_to = 'microsoft'",
+    )
+    .bind(company_id)
+    .bind(&gone)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
 }
 
 /// Gives a meeting that never reached Exchange back to iCalendar mail. Returns whether it did.

@@ -920,6 +920,10 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
     let invites = RwSignal::new(false);
     let microsoft = RwSignal::new(false);
     let microsoft_available = RwSignal::new(false);
+    // The switch was changed in the dialog: a later look at the connection keeps that choice.
+    let microsoft_touched = RwSignal::new(false);
+    // Whether the switch is on offer is being asked again: saving waits for the answer.
+    let checking = RwSignal::new(false);
     let is_admin = move || {
         ctx.session.with(|s| {
             s.as_ref()
@@ -955,6 +959,9 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
     );
 
     let save = move |_| {
+        if checking.get_untracked() {
+            return;
+        }
         let input = CalendarSettingsInput {
             time_zone: Some(zone.get_untracked().trim().to_string()).filter(|z| !z.is_empty()),
             reminder_minutes: reminder.get_untracked().trim().parse::<i32>().ok(),
@@ -1033,7 +1040,10 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
                 <Show when=move || microsoft_available.get()>
                     <label class="tc-checkbox">
                         <input type="checkbox" prop:checked=move || microsoft.get()
-                            on:change=move |ev| microsoft.set(event_target_checked(&ev))
+                            on:change=move |ev| {
+                                microsoft.set(event_target_checked(&ev));
+                                microsoft_touched.set(true);
+                            }
                             data-target="calendar-settings-microsoft" />
                         <span>{tr("calendar.microsoft_sync", "Put my meetings in my Microsoft 365 calendar")}</span>
                     </label>
@@ -1053,26 +1063,33 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
                 </Show>
                 <div class="tc-inline-actions">
                     <button type="button" class="tc-btn tc-btn-primary" data-target="calendar-settings-save"
+                        prop:disabled=move || checking.get()
                         on:click=save>{tr("calendar.save", "Save")}</button>
                 </div>
                 <FeedSection />
                 <Show when=is_admin>
                     <MicrosoftSection on_changed=Callback::new(move |()| {
                         // Whether the personal sync is on offer may have changed; only that is
-                        // taken over, what was edited in the dialog stays.
+                        // taken over, what was edited in the dialog stays. Saving waits for it.
+                        checking.set(true);
                         spawn_api(
                             ctx,
                             move |client| async move { client.calendar_settings().await },
-                            move |res| match res {
-                                Ok(s) => {
-                                    if !microsoft_available.get_untracked() && s.microsoft_available {
-                                        set_alive(microsoft, s.microsoft_sync);
+                            move |res| {
+                                match res {
+                                    Ok(s) => {
+                                        if !microsoft_touched.get_untracked() {
+                                            set_alive(microsoft, s.microsoft_sync);
+                                        }
+                                        set_alive(microsoft_available, s.microsoft_available);
                                     }
-                                    set_alive(microsoft_available, s.microsoft_available);
+                                    Err(err) => {
+                                        // Not known: the save leaves the choice as stored.
+                                        set_alive(microsoft_available, false);
+                                        fb.fail(err.user_message());
+                                    }
                                 }
-                                Err(err) => {
-                                    fb.fail(err.user_message());
-                                }
+                                set_alive(checking, false);
                             },
                         );
                     }) />

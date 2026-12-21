@@ -26,6 +26,7 @@ const JAN: &str = "00000000-0000-7000-8000-000000000601"; // contact of Alpha
 const JAN_MAIL: &str = "jan.peeters@alpha.example";
 const GUEST: &str = "guest@free.example";
 const TENANT: &str = "contoso.onmicrosoft.com";
+const OTHER_TENANT: &str = "fabrikam.onmicrosoft.com";
 const CLIENT_ID: &str = "11111111-2222-3333-4444-555555555555";
 const SECRET: &str = "s3cret-value";
 const TOKEN: &str = "calendar-token";
@@ -132,7 +133,7 @@ async fn handle(
             .map(|(k, v)| (decode(k), decode(v)))
             .collect();
         s.sign_ins += 1;
-        if parts.get(1) != Some(&TENANT)
+        if !matches!(parts.get(1), Some(&TENANT | &OTHER_TENANT))
             || form.get("client_id").map(String::as_str) != Some(CLIENT_ID)
             || form.get("client_secret").map(String::as_str) != Some(SECRET)
         {
@@ -218,6 +219,9 @@ async fn handle(
             StatusCode::ACCEPTED.into_response()
         }
         ("GET", Some(id), Some("instances")) => {
+            if !s.events.contains_key(id) {
+                return graph_error(StatusCode::NOT_FOUND, "no such event");
+            }
             let q = query(&uri);
             let (from, to) = (q["startDateTime"].clone(), q["endDateTime"].clone());
             let list: Vec<Value> = s
@@ -837,6 +841,123 @@ async fn a_meeting_deleted_in_outlook_is_made_again_by_the_next_change(db: PgPoo
     w.pass().await;
     assert_eq!(w.standin.calls(), ["PATCH events/ev-2"]);
     assert_eq!(w.invitations().await, 0);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_series_deleted_in_outlook_is_made_again_when_only_an_occurrence_changes(db: PgPool) {
+    let w = world(db).await;
+    let id = w
+        .create(json!({"rrule": "FREQ=WEEKLY;BYDAY=TU;COUNT=6"}))
+        .await;
+    w.pass().await;
+    let second = w.standin.add_instance("ev-1", "2027-04-13T08:00:00Z");
+    let uri = format!("/calendar/events/{id}?scope=this&occurrence=2027-04-13T08:00:00Z");
+    w.patch(&uri, json!({"title": "Second"})).await;
+    w.pass().await;
+    assert!(
+        w.standin
+            .calls()
+            .contains(&format!("PATCH events/{second}")),
+        "the occurrence is written"
+    );
+    // The organizer deletes the series in Outlook, its occurrences with it.
+    {
+        let mut s = w.standin.state();
+        s.events.remove("ev-1");
+        s.instances.clear();
+    }
+    // Only the occurrence changes again: the remembered occurrence is gone, and so is the series.
+    w.standin.add_instance("ev-2", "2027-04-13T08:00:00Z");
+    let (s, v) = w.patch(&uri, json!({"title": "Second, again"})).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let r = w.pass().await;
+    assert_eq!((r.written, r.failed), (1, 0), "{r:?}");
+    let calls = w.standin.calls();
+    assert!(calls.contains(&"POST events".to_string()), "{calls:?}");
+    assert_eq!(
+        w.standin.event("ev-2").body["transactionId"],
+        format!("{id}-2")
+    );
+    let again = w.standin.instance("ev-2/2027-04-13T08:00:00Z");
+    assert_eq!(again.changes.unwrap()["subject"], "Second, again");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_meeting_that_is_over_leaves_the_sync_when_the_tenant_changes(db: PgPool) {
+    let w = world(db).await;
+    let id = w.create(json!({})).await;
+    let kept = w.create(json!({"title": "Kept"})).await;
+    w.pass().await;
+    assert_eq!(w.standin.calls(), ["POST events", "POST events"]);
+    // Both are over now.
+    sqlx::query(
+        "UPDATE calendar.events SET starts_at = now() - interval '2 days',
+                                     ends_at = now() - interval '2 days' + interval '1 hour'",
+    )
+    .execute(&w.db)
+    .await
+    .unwrap();
+    let (s, v) = send(
+        &w.app,
+        ADMIN,
+        Method::PUT,
+        "/calendar/microsoft-connection",
+        Some(
+            json!({"tenant_id": "fabrikam.onmicrosoft.com", "client_id": CLIENT_ID,
+                    "secret_ref": "CALENDAR", "active": true}),
+        ),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(w.synced_to(&id).await, None);
+    // Moved to next week: the new tenant cannot reach the old invitation, so the change goes out
+    // as iCalendar mail, and nothing is written to Microsoft 365.
+    let (s, v) = w
+        .patch(
+            &format!("/calendar/events/{id}"),
+            json!({"starts_at": "2027-05-04T08:00:00Z", "ends_at": "2027-05-04T09:00:00Z"}),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(w.invitations().await, 2);
+    w.pass().await;
+    assert!(w.standin.calls().is_empty());
+
+    // A meeting still in the old tenant's calendars (moved back while the tenant changed) is
+    // not written through the new one.
+    sqlx::query(
+        "INSERT INTO calendar.microsoft_events (event_id, company_id, mailbox, submitted_at,
+                                                creates, tenant_id, graph_id)
+         SELECT id, company_id, 'admin@example.com', now(), 1, 'contoso.onmicrosoft.com', 'ev-2'
+         FROM calendar.events WHERE id = $1",
+    )
+    .bind(Uuid::parse_str(&kept).unwrap())
+    .execute(&w.db)
+    .await
+    .unwrap();
+    sqlx::query("UPDATE calendar.events SET synced_to = 'microsoft' WHERE id = $1")
+        .bind(Uuid::parse_str(&kept).unwrap())
+        .execute(&w.db)
+        .await
+        .unwrap();
+    let (s, v) = w
+        .patch(
+            &format!("/calendar/events/{kept}"),
+            json!({"starts_at": "2027-05-04T10:00:00Z", "ends_at": "2027-05-04T11:00:00Z"}),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let r = w.pass().await;
+    assert_eq!(r.failed, 1, "{r:?}");
+    assert!(w.standin.calls().is_empty());
+    let c = w.connection().await;
+    assert!(
+        c["last_error"]
+            .as_str()
+            .unwrap()
+            .contains("contoso.onmicrosoft.com"),
+        "{c}"
+    );
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]

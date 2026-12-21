@@ -211,6 +211,59 @@ void main() {
     expect(find.byKey(const ValueKey('settings-microsoft')), findsNothing);
   });
 
+  testWidgets(
+    'after a connection change, saving waits for the answer and keeps the switch as set',
+    (t) async {
+      t.view.physicalSize = const Size(1000, 2000);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final later = Completer<Object?>();
+      var reads = 0;
+      final http = FakeHttp({
+        'GET /api/v1/me': (_) => meJson(['calendar.read', 'users.admin']),
+        'GET /api/v1/calendar/settings': (_) =>
+            reads++ == 0 ? _settings(available: true) : later.future,
+        'GET /api/v1/calendar/feed-token': (_) => {'active': false},
+        'GET /api/v1/calendar/microsoft-connection': (_) => {
+          'connection': null,
+        },
+        'PUT /api/v1/calendar/microsoft-connection': (_) => {
+          'connection': {
+            'tenant_id': 'contoso.onmicrosoft.com',
+            'client_id': '11111111-2222-3333-4444-555555555555',
+            'secret_ref': 'CALENDAR',
+            'active': true,
+            'last_ok_at': null,
+            'last_error': null,
+            'updated_at': '2027-03-01T08:00:00Z',
+          },
+        },
+        'PUT /api/v1/calendar/settings': (_) => _settings(available: true),
+      });
+      await t.pumpWidget(_app(http));
+      await t.pumpAndSettle();
+      // Switched on in the dialog, not saved yet.
+      await t.tap(find.byKey(const ValueKey('settings-microsoft')));
+      await t.pump();
+      await t.tap(find.byKey(const ValueKey('settings-microsoft-save')));
+      for (var i = 0; i < 20 && reads < 2; i++) {
+        await t.pump(const Duration(milliseconds: 10));
+      }
+      expect(reads, 2);
+      await t.pump();
+      // The availability is being asked again: saving waits.
+      final save = find.byKey(const ValueKey('settings-save'));
+      expect(t.widget<ButtonStyleButton>(save).onPressed, isNull);
+      later.complete(_settings(available: true));
+      await t.pumpAndSettle();
+      expect(t.widget<ButtonStyleButton>(save).onPressed, isNotNull);
+      await t.tap(save);
+      await t.pumpAndSettle();
+      final sent = http.bodies['PUT /api/v1/calendar/settings']! as Map;
+      expect(sent['microsoft_sync'], true);
+    },
+  );
+
   testWidgets('a feed link is made once, shown in full, and revoked', (
     t,
   ) async {
