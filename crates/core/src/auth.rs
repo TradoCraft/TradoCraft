@@ -305,6 +305,15 @@ pub enum Permission {
     CalendarRead,
     /// Create, change and cancel meetings one organizes, and answer invitations (ADR 0124).
     CalendarWrite,
+    /// See the general ledger: chart of accounts, journals, entries, balances and analytics (ADR 0123).
+    AccountingRead,
+    /// Create and change draft journal entries (ADR 0123).
+    AccountingWrite,
+    /// Post and reverse journal entries (ADR 0123).
+    AccountingPost,
+    /// Keep the chart of accounts, journals, fiscal years and periods, analytic dimensions and the
+    /// ledger settings; reopen closed periods and rebuild the balances (ADR 0123).
+    AccountingAdmin,
     /// Use the data import screen: upload files, map their columns, run and read import jobs
     /// (ADR 0067). Running an import also needs the write permission of the entity.
     ImportsAdmin,
@@ -314,7 +323,7 @@ pub enum Permission {
 }
 
 impl Permission {
-    pub const ALL: [Permission; 84] = [
+    pub const ALL: [Permission; 88] = [
         Permission::CustomersRead,
         Permission::CustomersWrite,
         Permission::MailMergeSend,
@@ -397,6 +406,10 @@ impl Permission {
         Permission::TodoUse,
         Permission::CalendarRead,
         Permission::CalendarWrite,
+        Permission::AccountingRead,
+        Permission::AccountingWrite,
+        Permission::AccountingPost,
+        Permission::AccountingAdmin,
         Permission::ImportsAdmin,
         Permission::CustomFieldsAdmin,
     ];
@@ -485,6 +498,10 @@ impl Permission {
             Permission::TodoUse => "todo.use",
             Permission::CalendarRead => "calendar.read",
             Permission::CalendarWrite => "calendar.write",
+            Permission::AccountingRead => "accounting.read",
+            Permission::AccountingWrite => "accounting.write",
+            Permission::AccountingPost => "accounting.post",
+            Permission::AccountingAdmin => "accounting.admin",
             Permission::ImportsAdmin => "imports.admin",
             Permission::CustomFieldsAdmin => "custom_fields.admin",
         }
@@ -493,7 +510,7 @@ impl Permission {
 
 /// The roles that exist. Roles are fixed in code (ADR 0004); the user administration picks from
 /// this list.
-pub const ROLES: [&str; 18] = [
+pub const ROLES: [&str; 19] = [
     "admin",
     "sales_manager",
     "sales",
@@ -509,6 +526,8 @@ pub const ROLES: [&str; 18] = [
     "purchaser",
     // Accounts payable: supplier invoices and the three-way match (ADR 0046).
     "finance",
+    // The general ledger: keeps the books, posts and closes periods (ADR 0123).
+    "accountant",
     // Incoming parcels and the repair hand-over (ADR 0030).
     "goods_in",
     "repair_intake",
@@ -752,6 +771,7 @@ pub fn role_grants(role: &str, p: Permission) -> bool {
                 | DeliveryRead
                 | ProductionRead
                 | ReportsRead
+                | AccountingRead
         ),
         // Purchasing: manages suppliers, price lists, purchase orders and goods receipt.
         "purchaser" => matches!(
@@ -772,6 +792,7 @@ pub fn role_grants(role: &str, p: Permission) -> bool {
         "finance" => matches!(
             p,
             CustomersRead
+                | AccountingRead
                 | ProductsRead
                 | InventoryRead
                 | PurchasingRead
@@ -782,6 +803,24 @@ pub fn role_grants(role: &str, p: Permission) -> bool {
                 | CustomerBillingWrite
                 | CustomerBillingPost
                 | DeliveryRead
+                | ReportsRead
+        ),
+        // The general ledger (ADR 0123): keeps the books and reads the documents behind them.
+        "accountant" => matches!(
+            p,
+            AccountingRead
+                | AccountingWrite
+                | AccountingPost
+                | AccountingAdmin
+                | CustomersRead
+                | ProductsRead
+                | InventoryRead
+                | InventoryCost
+                | PurchasingRead
+                | FinanceRead
+                | CustomerBillingRead
+                | DeliveryRead
+                | ProductionRead
                 | ReportsRead
         ),
         // The receiving dock: registers and photographs incoming parcels (ADR 0030, step 1).
@@ -1823,6 +1862,40 @@ mod tests {
         for r in ["sales", "warehouse", "logistics", "production"] {
             assert!(!role_grants(r, Permission::FinanceRead), "{r}");
         }
+    }
+
+    #[test]
+    fn accounting_rights_follow_the_roles() {
+        let all = [
+            Permission::AccountingRead,
+            Permission::AccountingWrite,
+            Permission::AccountingPost,
+            Permission::AccountingAdmin,
+        ];
+        for p in all {
+            assert!(role_grants("admin", p));
+            assert!(role_grants("accountant", p));
+            assert_eq!(p.as_str().split('.').next(), Some("accounting"));
+        }
+        // Accounts payable and the viewer read the ledger; neither writes or posts.
+        for r in ["finance", "viewer"] {
+            assert!(role_grants(r, Permission::AccountingRead), "{r}");
+            for p in &all[1..] {
+                assert!(!role_grants(r, *p), "{r}");
+            }
+        }
+        for r in [
+            "sales",
+            "warehouse",
+            "purchaser",
+            "production",
+            "integration",
+        ] {
+            assert!(!role_grants(r, Permission::AccountingRead), "{r}");
+        }
+        // The accountant does not write the documents behind the entries.
+        assert!(!role_grants("accountant", Permission::FinanceWrite));
+        assert!(!role_grants("accountant", Permission::CustomerBillingPost));
     }
 
     #[test]

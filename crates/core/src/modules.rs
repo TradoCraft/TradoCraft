@@ -30,6 +30,8 @@ pub enum Module {
     Todo,
     /// Shared calendar and meetings with attendees (ADR 0124).
     Calendar,
+    /// The general ledger: chart of accounts, journals, entries and analytics (ADR 0123).
+    Accounting,
 }
 
 /// Permissions that belong to no module: they cannot be switched off.
@@ -42,7 +44,7 @@ pub const ALWAYS_ON: [Permission; 5] = [
 ];
 
 impl Module {
-    pub const ALL: [Module; 17] = [
+    pub const ALL: [Module; 18] = [
         Module::Customers,
         Module::Products,
         Module::Sales,
@@ -60,6 +62,7 @@ impl Module {
         Module::Finance,
         Module::Todo,
         Module::Calendar,
+        Module::Accounting,
     ];
 
     pub fn code(self) -> &'static str {
@@ -81,6 +84,7 @@ impl Module {
             Module::Finance => "finance",
             Module::Todo => "todo",
             Module::Calendar => "calendar",
+            Module::Accounting => "accounting",
         }
     }
 
@@ -181,6 +185,12 @@ impl Module {
             ],
             Module::Todo => &[TodoUse],
             Module::Calendar => &[CalendarRead, CalendarWrite],
+            Module::Accounting => &[
+                AccountingRead,
+                AccountingWrite,
+                AccountingPost,
+                AccountingAdmin,
+            ],
         }
     }
 
@@ -212,7 +222,10 @@ impl Module {
             | Module::Todo
             // Overlays and record links are checked against the source module's own read
             // permission, so the calendar needs no other module to be present.
-            | Module::Calendar => &[],
+            | Module::Calendar
+            // Other modules post to the ledger through its API; the ledger reads none of their
+            // tables (ADR 0123).
+            | Module::Accounting => &[],
         }
     }
 }
@@ -369,6 +382,21 @@ mod tests {
         );
         assert!(Module::Calendar.requires().is_empty());
         assert!(validate_company_disabled(&s(&["calendar"])).is_ok());
+    }
+
+    #[test]
+    fn the_accounting_module_owns_its_permissions_and_needs_no_other_module() {
+        assert_eq!(Module::Accounting.code(), "accounting");
+        for p in [
+            Permission::AccountingRead,
+            Permission::AccountingWrite,
+            Permission::AccountingPost,
+            Permission::AccountingAdmin,
+        ] {
+            assert_eq!(permission_module(p), Some(Module::Accounting));
+        }
+        assert!(Module::Accounting.requires().is_empty());
+        assert!(validate_company_disabled(&s(&["accounting"])).is_ok());
     }
 
     #[test]

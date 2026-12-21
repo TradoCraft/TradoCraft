@@ -10,11 +10,12 @@ use leptos_router::hooks::use_navigate;
 use leptos_router::NavigateOptions;
 use tradocraft_api_client::{
     Agenda, AgendaItem, AgendaKind, AgendaParams, AttendeeResponse, CalendarDirectory,
-    CalendarEvent, CalendarSettingsInput, CompanyTimeZoneInput, EventStatus, RecurrenceScope,
-    ScopeParams,
+    CalendarEvent, CalendarSettingsInput, CompanyTimeZoneInput, EventStatus, FeedTokenStatus,
+    RecurrenceScope, ScopeParams,
 };
 use uuid::Uuid;
 
+use crate::api::{resolve_base_url, ConnectionMode};
 use crate::components::async_ops::{set_alive, spawn_api, RequestGuard};
 use crate::components::feedback::{Feedback, FeedbackView};
 use crate::components::modal::Modal;
@@ -291,17 +292,22 @@ pub fn CalendarPage() -> impl IntoView {
         }
     });
 
+    // The colleagues with their zones; read again after the settings change, since the form
+    // counts weekdays in the caller's own zone.
+    let load_directory = move || {
+        spawn_api(
+            ctx,
+            move |client| async move { client.calendar_directory().await },
+            move |res| {
+                if let Ok(d) = res {
+                    set_alive(directory, Some(d));
+                }
+            },
+        );
+    };
     Effect::new(move |_| {
         if ctx.session.get().is_some() && can_read() && directory.get_untracked().is_none() {
-            spawn_api(
-                ctx,
-                move |client| async move { client.calendar_directory().await },
-                move |res| {
-                    if let Ok(d) = res {
-                        set_alive(directory, Some(d));
-                    }
-                },
-            );
+            load_directory();
         }
     });
 
@@ -694,7 +700,10 @@ pub fn CalendarPage() -> impl IntoView {
                 target="calendar-settings-modal"
             >
                 {move || settings_open.get().then(|| view! {
-                    <SettingsForm on_done=Callback::new(move |_| settings_open.set(false)) />
+                    <SettingsForm on_done=Callback::new(move |_| {
+                        settings_open.set(false);
+                        load_directory();
+                    }) />
                 })}
             </Modal>
         </section>
@@ -908,6 +917,7 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
     let reminder = RwSignal::new("15".to_string());
     let mail = RwSignal::new(true);
     let activities = RwSignal::new(true);
+    let invites = RwSignal::new(false);
     let is_admin = move || {
         ctx.session.with(|s| {
             s.as_ref()
@@ -931,6 +941,7 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
                 );
                 set_alive(mail, s.email_notifications);
                 set_alive(activities, s.activity_reminders);
+                set_alive(invites, s.invite_mails);
                 set_alive(loaded, true);
             }
             Err(err) => {
@@ -945,6 +956,7 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
             reminder_minutes: reminder.get_untracked().trim().parse::<i32>().ok(),
             email_notifications: mail.get_untracked(),
             activity_reminders: activities.get_untracked(),
+            invite_mails: Some(invites.get_untracked()),
         };
         let new_company = company_zone.get_untracked().trim().to_string();
         let change_company = is_admin()
@@ -999,6 +1011,17 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
                         on:change=move |ev| activities.set(event_target_checked(&ev)) />
                     <span>{tr("calendar.mail_activities", "Mail me my due activities")}</span>
                 </label>
+                <label class="tc-checkbox">
+                    <input type="checkbox" prop:checked=move || invites.get()
+                        prop:disabled=move || !mail.get()
+                        on:change=move |ev| invites.set(event_target_checked(&ev))
+                        data-target="calendar-settings-invites" />
+                    <span>{tr("calendar.invite_mails", "Invitations as calendar files")}</span>
+                </label>
+                <p class="tc-label">{tr(
+                    "calendar.invite_mails_hint",
+                    "Get a real invitation that your calendar program adds and answers, instead of a plain mail",
+                )}</p>
                 <Show when=is_admin>
                     <label class="tc-field">
                         <span>{tr("calendar.company_zone", "Company time zone")}</span>
@@ -1012,14 +1035,260 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
                     <button type="button" class="tc-btn tc-btn-primary" data-target="calendar-settings-save"
                         on:click=save>{tr("calendar.save", "Save")}</button>
                 </div>
+                <FeedSection />
             </Show>
         </div>
+    }
+}
+
+/// The full address of a feed link: the API's address in front of the `path` the server returns.
+fn feed_url(base_url: &str, path: &str) -> String {
+    format!("{}{path}", resolve_base_url(base_url))
+}
+
+/// Whether `link` is still the feed link on screen (false once the section is gone).
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+fn still_shown(url: RwSignal<Option<String>>, link: &str) -> bool {
+    url.try_with_untracked(|u| u.as_deref() == Some(link))
+        .unwrap_or(false)
+}
+
+thread_local! {
+    /// A new feed link whose section closed before it arrived, with the sign-in it belongs to
+    /// (the session epoch): the server already replaced the old link, so it is shown when the
+    /// section opens again. Another sign-in, or another company, starts without it.
+    static WAITING_FEED_LINK: std::cell::RefCell<Option<(u64, String)>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Keeps `link` for the sign-in `epoch` (or drops the kept one, with `None`).
+fn keep_feed_link(link: Option<(u64, String)>) {
+    WAITING_FEED_LINK.with(|w| *w.borrow_mut() = link);
+}
+
+/// Takes the link kept for the sign-in `epoch`: shown once, then it is gone.
+fn take_feed_link(epoch: u64) -> Option<String> {
+    WAITING_FEED_LINK
+        .with(|w| w.borrow_mut().take())
+        .and_then(|(e, link)| (e == epoch).then_some(link))
+}
+
+/// "Subscribe in your calendar app" (ADR 0126): make, renew or revoke the private link of the
+/// caller's calendar feed. A new link is shown once.
+#[component]
+fn FeedSection() -> impl IntoView {
+    let ctx = expect_context::<AppContext>();
+    let fb = Feedback::new();
+    let status = RwSignal::new(None::<FeedTokenStatus>);
+    let url = RwSignal::new(take_feed_link(ctx.session_epoch.get_untracked()));
+    let copied = RwSignal::new(false);
+    let busy = RwSignal::new(false);
+
+    spawn_api(
+        ctx,
+        move |client| async move { client.calendar_feed_token().await },
+        move |res| match res {
+            Ok(s) => {
+                set_alive(status, Some(s));
+            }
+            Err(err) => {
+                fb.fail(err.user_message());
+            }
+        },
+    );
+
+    let base_url = move || match ctx.session.get_untracked().map(|s| s.connection) {
+        Some(ConnectionMode::Live(s)) => s.base_url,
+        _ => String::new(),
+    };
+
+    let create = move |_| {
+        busy.set(true);
+        let epoch = ctx.session_epoch.get_untracked();
+        let base = base_url();
+        spawn_api(
+            ctx,
+            move |client| async move { client.create_calendar_feed_token().await },
+            move |res| {
+                set_alive(busy, false);
+                match res {
+                    Ok(made) => {
+                        let link = feed_url(&base, &made.path);
+                        if !set_alive(url, Some(link.clone())) {
+                            // The section closed meanwhile: shown when it opens again.
+                            keep_feed_link(Some((epoch, link)));
+                            return;
+                        }
+                        set_alive(copied, false);
+                        set_alive(
+                            status,
+                            Some(FeedTokenStatus {
+                                active: true,
+                                created_at: Some(made.created_at),
+                                used_at: None,
+                            }),
+                        );
+                    }
+                    Err(err) => {
+                        fb.fail(err.user_message());
+                    }
+                }
+            },
+        );
+    };
+
+    let revoked_msg = StoredValue::new(tr("calendar.feed_revoked", "The link no longer works."));
+    let revoke = move |_| {
+        let revoked_msg = revoked_msg.get_value();
+        busy.set(true);
+        spawn_api(
+            ctx,
+            move |client| async move { client.revoke_calendar_feed_token().await },
+            move |res| {
+                set_alive(busy, false);
+                match res {
+                    Ok(()) => {
+                        keep_feed_link(None);
+                        set_alive(url, None);
+                        set_alive(
+                            status,
+                            Some(FeedTokenStatus {
+                                active: false,
+                                created_at: None,
+                                used_at: None,
+                            }),
+                        );
+                        fb.ok(revoked_msg);
+                    }
+                    Err(err) => {
+                        fb.fail(err.user_message());
+                    }
+                }
+            },
+        );
+    };
+
+    let on_copy = move |_| {
+        #[cfg(target_arch = "wasm32")]
+        if let (Some(window), Some(link)) = (web_sys::window(), url.get_untracked()) {
+            let promise = window.navigator().clipboard().write_text(&link);
+            leptos::task::spawn_local(async move {
+                // "Copied" is about the link on screen: not when a new one replaced it meanwhile.
+                if wasm_bindgen_futures::JsFuture::from(promise).await.is_ok()
+                    && still_shown(url, &link)
+                {
+                    set_alive(copied, true);
+                }
+            });
+        }
+    };
+
+    let active = move || status.with(|s| s.as_ref().is_some_and(|s| s.active));
+
+    view! {
+        <section class="tc-stack" data-target="calendar-feed">
+            <h3 class="tc-fs-16">{tr("calendar.feed_title", "Subscribe in your calendar app")}</h3>
+            <p class="tc-label">{tr(
+                "calendar.feed_hint",
+                "A private link to your meetings, from 30 days ago to a year ahead. Anyone who has the link can read them.",
+            )}</p>
+            <FeedbackView fb prefix="calendar-feed" dismissible=true />
+            {move || match url.get() {
+                Some(link) => view! {
+                    <div class="tc-stack">
+                        <p>{tr("calendar.feed_shown_once", "Copy the link now and add it to your calendar app as a subscription: it is shown only once. A new link stops the old one.")}</p>
+                        <code data-target="calendar-feed-url">{link}</code>
+                        <div class="tc-inline-actions">
+                            <button type="button" class="tc-btn" data-target="calendar-feed-copy"
+                                on:click=on_copy>
+                                {move || if copied.get() {
+                                    tr("calendar.feed_copied", "Copied")
+                                } else {
+                                    tr("calendar.feed_copy", "Copy link")
+                                }}
+                            </button>
+                        </div>
+                    </div>
+                }
+                .into_any(),
+                None => {
+                    let line = status.with(|s| match s {
+                        Some(FeedTokenStatus { active: true, created_at: Some(at), .. }) => format!(
+                            "{} {}",
+                            tr("calendar.feed_active", "Link made on"),
+                            {
+                                let d = at.date_naive();
+                                format!("{:04}-{:02}-{:02}", d.year(), d.month(), d.day())
+                            },
+                        ),
+                        Some(_) => tr("calendar.feed_none", "You have no link yet."),
+                        None => String::new(),
+                    });
+                    view! { <p data-target="calendar-feed-status">{line}</p> }.into_any()
+                }
+            }}
+            <div class="tc-inline-actions">
+                <button type="button" class="tc-btn" data-target="calendar-feed-create"
+                    prop:disabled=move || busy.get() || status.with(|s| s.is_none())
+                    on:click=create>
+                    {move || if active() {
+                        tr("calendar.feed_rotate", "New link")
+                    } else {
+                        tr("calendar.feed_create", "Create link")
+                    }}
+                </button>
+                <Show when=active>
+                    <button type="button" class="tc-btn" data-target="calendar-feed-revoke"
+                        prop:disabled=move || busy.get()
+                        on:click=revoke>
+                        {tr("calendar.feed_revoke", "Revoke link")}
+                    </button>
+                </Show>
+            </div>
+        </section>
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_feed_link_made_after_the_section_closed_is_shown_once_to_the_same_sign_in() {
+        keep_feed_link(Some((3, "https://x/new.ics".into())));
+        assert_eq!(take_feed_link(3).as_deref(), Some("https://x/new.ics"));
+        assert_eq!(take_feed_link(3), None);
+        // Another sign-in (or company) does not get it, and it is gone afterwards.
+        keep_feed_link(Some((3, "https://x/new.ics".into())));
+        assert_eq!(take_feed_link(4), None);
+        assert_eq!(take_feed_link(3), None);
+        // A revoked link is not shown again.
+        keep_feed_link(Some((5, "https://x/new.ics".into())));
+        keep_feed_link(None);
+        assert_eq!(take_feed_link(5), None);
+    }
+
+    #[test]
+    fn a_feed_link_puts_the_api_address_in_front_of_the_path() {
+        assert_eq!(
+            feed_url(
+                "https://erp.example.com/",
+                "/api/v1/calendar/feed/tcf_ab.ics"
+            ),
+            "https://erp.example.com/api/v1/calendar/feed/tcf_ab.ics"
+        );
+    }
+
+    #[test]
+    fn copied_is_only_said_of_the_link_on_screen() {
+        let owner = Owner::new();
+        owner.set();
+        let url = RwSignal::new(Some("https://x/new.ics".to_string()));
+        assert!(still_shown(url, "https://x/new.ics"));
+        assert!(!still_shown(url, "https://x/old.ics"));
+        url.set(None);
+        assert!(!still_shown(url, "https://x/new.ics"));
+    }
 
     #[test]
     fn me_is_ticked_when_chosen_or_when_nobody_is() {

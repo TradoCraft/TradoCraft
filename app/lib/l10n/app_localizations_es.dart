@@ -7493,6 +7493,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get userRoleFinance => 'Finanzas';
 
   @override
+  String get userRoleAccountant => 'Contable';
+
+  @override
   String get userRoleDeployer => 'Despliegue';
 
   @override
@@ -13961,6 +13964,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get moduleCalendar => 'Calendario';
 
   @override
+  String get moduleAccounting => 'Contabilidad';
+
+  @override
   String get calToday => 'Hoy';
 
   @override
@@ -14267,7 +14273,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String calCancelConfirm(String title) {
-    return '¿Cancelar «$title»? Se avisa a los compañeros invitados que reciben correos de reuniones; avise usted a los clientes y a los invitados externos.';
+    return '¿Cancelar «$title»? Los clientes e invitados externos con dirección de correo reciben una cancelación para su calendario; se avisa a los compañeros que reciben correos de reuniones.';
   }
 
   @override
@@ -14339,6 +14345,55 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String chatterMeetingCancelled(String who, String title) {
     return '$who canceló la reunión «$title»';
+  }
+
+  @override
+  String get calSettingsInvites => 'Invitaciones como archivo de calendario';
+
+  @override
+  String get calSettingsInvitesHint =>
+      'Reciba una invitación real que su programa de calendario añade y responde, en lugar de un correo simple';
+
+  @override
+  String get calFeedTitle => 'Suscribirse en su aplicación de calendario';
+
+  @override
+  String get calFeedHint =>
+      'Un enlace privado a sus reuniones, desde hace 30 días hasta un año adelante. Quien tenga el enlace puede leerlas.';
+
+  @override
+  String get calFeedNone => 'Todavía no tiene un enlace.';
+
+  @override
+  String calFeedActive(String date) {
+    return 'Enlace creado el $date.';
+  }
+
+  @override
+  String get calFeedCreate => 'Crear enlace';
+
+  @override
+  String get calFeedRotate => 'Nuevo enlace';
+
+  @override
+  String get calFeedRevoke => 'Revocar enlace';
+
+  @override
+  String get calFeedCopy => 'Copiar enlace';
+
+  @override
+  String get calFeedCopied => 'Copiado';
+
+  @override
+  String get calFeedShownOnce =>
+      'Copie el enlace ahora y añádalo como suscripción en su aplicación de calendario: solo se muestra una vez. Un enlace nuevo anula el anterior.';
+
+  @override
+  String get calFeedRevoked => 'El enlace ya no funciona.';
+
+  @override
+  String chatterMeetingAnswered(String who, String answer, String title) {
+    return '$who respondió \"$answer\" a la invitación a la reunión \"$title\"';
   }
 
   @override

@@ -92,11 +92,15 @@ fn starts(a: &Value, kind: &str) -> Vec<String> {
         .collect()
 }
 
+/// The plain notices (invitations with an iCalendar file are tested in `calendar_invites.rs`).
 async fn outbox(db: &PgPool) -> Vec<(String, String, String)> {
-    sqlx::query_as("SELECT to_address, subject, body FROM core.mail_outbox ORDER BY created_at, id")
-        .fetch_all(db)
-        .await
-        .unwrap()
+    sqlx::query_as(
+        "SELECT to_address, subject, body FROM core.mail_outbox WHERE calendar_part IS NULL
+         ORDER BY created_at, id",
+    )
+    .fetch_all(db)
+    .await
+    .unwrap()
 }
 
 async fn clear_outbox(db: &PgPool) {
@@ -310,6 +314,43 @@ async fn all_day_meetings_run_from_local_midnight(db: PgPool) {
     assert_eq!(s, StatusCode::OK, "{moved}");
     assert_eq!(moved["start_date"], "2027-04-08");
     assert_eq!(moved["end_date"], "2027-04-09");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_new_zone_alone_keeps_the_days_of_an_all_day_series(db: PgPool) {
+    let app = setup(db).await;
+    let ev = create(
+        &app,
+        ADMIN,
+        json!({"title": "Fair", "all_day": true, "start_date": "2027-03-01", "end_date": "2027-03-01",
+               "time_zone": "Europe/Brussels", "rrule": "FREQ=DAILY;COUNT=5"}),
+    )
+    .await;
+    let uri = format!("/calendar/events/{}", id(&ev));
+    // The third day is moved to the fourth.
+    let (s, v) = patch(
+        &app,
+        ADMIN,
+        &format!("{uri}?scope=this&occurrence=2027-03-02T23:00:00Z"),
+        json!({"start_date": "2027-03-04", "end_date": "2027-03-04"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    // From that occurrence, only the zone of the whole series changes.
+    let (s, v) = patch(
+        &app,
+        ADMIN,
+        &format!("{uri}?scope=all&occurrence=2027-03-02T23:00:00Z"),
+        json!({"time_zone": "America/New_York"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let (_, v) = send(&app, ADMIN, Method::GET, &uri, None).await;
+    assert_eq!(v["time_zone"], "America/New_York");
+    assert_eq!(v["start_date"], "2027-03-01", "{v}");
+    assert_eq!(v["end_date"], "2027-03-01");
+    assert_eq!(v["starts_at"], "2027-03-01T05:00:00Z");
+    assert_eq!(v["ends_at"], "2027-03-02T05:00:00Z");
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
@@ -1092,7 +1133,7 @@ async fn colleagues_are_mailed_in_their_language_unless_they_opted_out(db: PgPoo
     )
     .await;
     let mails = outbox(&db).await;
-    // Colleagues only (outside people are mailed with iCalendar invitations in a later phase),
+    // Colleagues only (outside people get an invitation with an iCalendar file instead),
     // never the organizer.
     assert_eq!(mails.len(), 2, "{mails:?}");
     let nl = mails.iter().find(|m| m.0 == SALES).unwrap();
@@ -1457,4 +1498,90 @@ async fn review_fixes_privacy_scopes_and_validation(db: PgPool) {
     .await;
     assert!(s.is_success(), "{again}");
     assert_eq!(id(&again), id(&a));
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn unreadable_activities_do_not_hold_up_the_digest(db: PgPool) {
+    let _app = setup(db.clone()).await;
+    english(&db).await;
+    // The dispatcher reads customers but not orders. More than a batch of older activities on
+    // orders comes first; the one on a customer must still be mailed.
+    sqlx::query(
+        "INSERT INTO chatter.activities
+            (id, company_id, record_kind, record_id, kind, summary, assignee_id, due_date, created_by)
+         SELECT gen_random_uuid(), (SELECT uc.company_id FROM core.user_companies uc WHERE uc.user_id = u.id LIMIT 1), 'order', gen_random_uuid(), 'todo', 'Order task',
+                u.id, (now() AT TIME ZONE 'UTC')::date - 3, $2
+         FROM core.users u, generate_series(1, 2001)
+         WHERE u.email = $1",
+    )
+    .bind(DISPATCHER)
+    .bind(uuid::Uuid::parse_str(ADMIN_ID).unwrap())
+    .execute(&db)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO chatter.activities
+            (id, company_id, record_kind, record_id, kind, summary, assignee_id, due_date, created_by)
+         SELECT gen_random_uuid(), (SELECT uc.company_id FROM core.user_companies uc WHERE uc.user_id = u.id LIMIT 1), 'customer', $2, 'call', 'Call Alpha',
+                u.id, (now() AT TIME ZONE 'UTC')::date - 1, $3
+         FROM core.users u WHERE u.email = $1",
+    )
+    .bind(DISPATCHER)
+    .bind(uuid::Uuid::parse_str(ALPHA).unwrap())
+    .bind(uuid::Uuid::parse_str(ADMIN_ID).unwrap())
+    .execute(&db)
+    .await
+    .unwrap();
+    assert_eq!(
+        tradocraft_calendar::send_due_reminders(&db).await.unwrap(),
+        1
+    );
+    let mails = outbox(&db).await;
+    let mine: Vec<_> = mails.iter().filter(|m| m.0 == DISPATCHER).collect();
+    assert_eq!(mine.len(), 1, "{mails:?}");
+    assert!(mine[0].2.contains("Call Alpha") && !mine[0].2.contains("Order task"));
+    // The order activities stay unclaimed for when the dispatcher may read orders.
+    let open: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM chatter.activities WHERE record_kind = 'order' AND reminded_at IS NULL",
+    )
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!(open, 2001);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_moved_start_brings_its_end_along_on_the_night_the_clocks_go_back(db: PgPool) {
+    let app = setup(db).await;
+    // 31 October 2027, Brussels: 02:15 local happens twice (00:15Z and 01:15Z).
+    let series = create(
+        &app,
+        ADMIN,
+        json!({"title": "Night shift", "starts_at": "2027-10-24T00:15:00Z", "ends_at": "2027-10-24T00:45:00Z",
+               "time_zone": "Europe/Brussels", "rrule": "FREQ=WEEKLY;BYDAY=SU"}),
+    )
+    .await;
+    let (s, moved) = patch(
+        &app,
+        ADMIN,
+        &format!(
+            "/calendar/events/{}?scope=this&occurrence=2027-10-31T00:15:00Z",
+            id(&series)
+        ),
+        json!({"starts_at": "2027-10-31T01:15:00Z"}),
+    )
+    .await;
+    // The old end (00:45Z) would lie before the new start: the end follows the start.
+    assert_eq!(s, StatusCode::OK, "{moved}");
+    assert_eq!(moved["starts_at"], "2027-10-31T01:15:00Z");
+    assert_eq!(moved["ends_at"], "2027-10-31T01:45:00Z");
+    // An end given before the start is refused in every scope.
+    let (s, _) = patch(
+        &app,
+        ADMIN,
+        &format!("/calendar/events/{}", id(&series)),
+        json!({"starts_at": "2027-10-24T02:00:00Z", "ends_at": "2027-10-24T01:00:00Z"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
 }

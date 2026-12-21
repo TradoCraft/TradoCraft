@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -111,7 +113,10 @@ class _MeetingDetailState extends ConsumerState<MeetingDetailDialog> {
             occurrence: widget.occurrence,
           );
         } catch (_) {
-          shown = _event ?? master;
+          // The answer is saved even if this reload fails: keep the occurrence shown, with
+          // the answers of the series.
+          final before = _event;
+          shown = before == null ? master : withAnswersOf(before, master);
         }
       }
       if (!mounted) return;
@@ -359,4 +364,18 @@ class _MeetingDetailState extends ConsumerState<MeetingDetailDialog> {
       ],
     ),
   );
+}
+
+/// [occurrence] with the caller's answer and the attendees' answers of [master] (the series as
+/// the server returns it after an answer): the occurrence keeps its own date and details.
+@visibleForTesting
+CalendarEvent withAnswersOf(CalendarEvent occurrence, CalendarEvent master) {
+  Map<String, Object?> plain(CalendarEvent e) =>
+      (jsonDecode(jsonEncode(e.toJson())) as Map).cast<String, Object?>();
+  final from = plain(master);
+  final json = plain(occurrence)
+    ..remove('my_response')
+    ..['attendees'] = from['attendees'];
+  if (from['my_response'] != null) json['my_response'] = from['my_response'];
+  return CalendarEvent.fromJson(json);
 }

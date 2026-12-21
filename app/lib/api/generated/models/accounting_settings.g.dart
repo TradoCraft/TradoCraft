@@ -1,0 +1,21 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'accounting_settings.dart';
+
+// **************************************************************************
+// JsonSerializableGenerator
+// **************************************************************************
+
+AccountingSettings _$AccountingSettingsFromJson(Map<String, dynamic> json) =>
+    AccountingSettings(
+      mode: json['mode'] as String,
+      lockDate: json['lock_date'] == null
+          ? null
+          : DateTime.parse(json['lock_date'] as String),
+    );
+
+Map<String, dynamic> _$AccountingSettingsToJson(AccountingSettings instance) =>
+    <String, dynamic>{
+      'lock_date': ?instance.lockDate?.toIso8601String(),
+      'mode': instance.mode,
+    };

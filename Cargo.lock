@@ -1658,6 +1658,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "icalendar"
+version = "0.17.17"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2fe2f2ca4a82ec12ebd129ca664030add9b80d17a2b79ce885884fefb1c650e6"
+dependencies = [
+ "chrono",
+ "iso8601",
+ "nom",
+ "nom-language",
+ "uuid",
+]
+
+[[package]]
 name = "icu_collections"
 version = "2.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1799,6 +1812,15 @@ name = "ipnet"
 version = "2.12.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "791930b43c0d5973160d90a8f3894509f2b273430f5c5c73b668636d0287c5c0"
+
+[[package]]
+name = "iso8601"
+version = "0.6.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4ffd3254cf2b0fc53e38414bdba99719f3e269db8a6519731b68a3a90040c41b"
+dependencies = [
+ "nom",
+]
 
 [[package]]
 name = "itertools"
@@ -2373,6 +2395,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "df9761775871bdef83bee530e60050f7e54b1105350d6884eb0fb4f46c2f9405"
 dependencies = [
  "memchr",
+]
+
+[[package]]
+name = "nom-language"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2de2bc5b451bfedaef92c90b8939a8fff5770bdcc1fafd6239d086aab8fa6b29"
+dependencies = [
+ "nom",
 ]
 
 [[package]]
@@ -4537,6 +4568,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "tradocraft-accounting"
+version = "0.8.0"
+dependencies = [
+ "axum",
+ "chrono",
+ "rust_decimal",
+ "rust_decimal_macros",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tradocraft-core",
+ "utoipa",
+ "utoipa-axum",
+ "uuid",
+]
+
+[[package]]
 name = "tradocraft-api"
 version = "0.8.0"
 dependencies = [
@@ -4558,6 +4606,7 @@ dependencies = [
  "tower-http 0.7.1",
  "tracing",
  "tracing-subscriber",
+ "tradocraft-accounting",
  "tradocraft-calendar",
  "tradocraft-chatter",
  "tradocraft-configurator",
@@ -4608,13 +4657,18 @@ dependencies = [
 name = "tradocraft-calendar"
 version = "0.8.0"
 dependencies = [
+ "anyhow",
  "axum",
  "chrono",
  "chrono-tz",
+ "icalendar",
+ "rand 0.10.5",
  "rrule",
  "serde",
  "serde_json",
+ "sha2 0.11.3",
  "sqlx",
+ "tracing",
  "tradocraft-chatter",
  "tradocraft-core",
  "tradocraft-fieldservice",

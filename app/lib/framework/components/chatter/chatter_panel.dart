@@ -523,6 +523,9 @@ class _ChatterPanelState extends ConsumerState<ChatterPanel> {
     final when = _when.format(item.createdAt.toLocal());
     final system = item.kind == 'system';
     final lines = system ? _changeLines(l, item, author) : const <String>[];
+    // An answer to a meeting invitation names the meeting in its line already.
+    final bodyShown =
+        item.body.isNotEmpty && !(system && _answersMeeting(item));
     return Padding(
       key: ValueKey('chatter-${item.id}'),
       padding: const EdgeInsets.symmetric(vertical: Space.sm),
@@ -577,7 +580,7 @@ class _ChatterPanelState extends ConsumerState<ChatterPanel> {
               padding: const EdgeInsets.only(left: 24, top: 2),
               child: Text(line, style: theme.textTheme.bodySmall),
             ),
-          if (item.body.isNotEmpty)
+          if (bodyShown)
             Padding(
               padding: const EdgeInsets.only(left: 24, top: 2),
               child: SelectableText(item.body),
@@ -636,6 +639,10 @@ String _value(Object? v) => switch (v) {
   _ => '$v',
 };
 
+/// Whether [item] records an answer to a meeting invitation (its body is the meeting's title).
+bool _answersMeeting(ThreadItem item) =>
+    item.changes.any((c) => c is Map && c['field'] == 'meeting_answered');
+
 /// One readable line per tracked field of a change message.
 List<String> _changeLines(AppLocalizations l, ThreadItem item, String who) {
   final changes = item.changes;
@@ -649,6 +656,14 @@ List<String> _changeLines(AppLocalizations l, ThreadItem item, String who) {
       lines.add(l.chatterMeetingRescheduled(who, '${c['to']}'));
     } else if (field == 'meeting_cancelled') {
       lines.add(l.chatterMeetingCancelled(who, '${c['from']}'));
+    } else if (field == 'meeting_answered') {
+      final answer = switch ('${c['to']}') {
+        'accepted' => l.calRespAccepted,
+        'declined' => l.calRespDeclined,
+        'tentative' => l.calRespTentative,
+        final other => other,
+      };
+      lines.add(l.chatterMeetingAnswered(_value(c['from']), answer, item.body));
     } else if (field == 'activity_done') {
       lines.add(
         l.chatterActivityDone(

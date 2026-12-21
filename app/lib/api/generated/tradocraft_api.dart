@@ -4,6 +4,7 @@
 
 import 'package:dio/dio.dart';
 
+import 'clients/accounting_client.dart';
 import 'clients/admin_client.dart';
 import 'clients/core_client.dart';
 import 'clients/products_client.dart';
@@ -49,6 +50,7 @@ class TradocraftApi {
 
   static String get version => '0.8.0';
 
+  AccountingClient? _accounting;
   AdminClient? _admin;
   CoreClient? _core;
   ProductsClient? _products;
@@ -78,6 +80,8 @@ class TradocraftApi {
   PlanningClient? _planning;
   PortalClient? _portal;
   TodoClient? _todo;
+
+  AccountingClient get accounting => _accounting ??= AccountingClient(_dio, baseUrl: _baseUrl);
 
   AdminClient get admin => _admin ??= AdminClient(_dio, baseUrl: _baseUrl);
 
