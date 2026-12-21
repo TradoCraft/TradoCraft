@@ -28,7 +28,7 @@ use rust_decimal::{Decimal, RoundingStrategy};
 use sqlx::{FromRow, PgConnection};
 use tradocraft_accounting as accounting;
 use tradocraft_accounting::{LineInput, NewEntry, ProductRef, Source};
-use tradocraft_core::{AppResult, CurrentUser};
+use tradocraft_core::{AppError, AppResult, CurrentUser};
 use uuid::Uuid;
 
 /// Source kind of the entry of a move posted on its own (a manual receipt, issue or correction,
@@ -74,6 +74,9 @@ struct MoveRow {
     original_counter: Option<Uuid>,
     original_partner_type: Option<String>,
     original_partner_id: Option<Uuid>,
+    /// A reversal of a goods receipt move posted before the accounts of each move were kept, in a
+    /// receipt entry that debited several stock accounts: which one was its own is not known.
+    unknown_original: bool,
 }
 
 #[derive(FromRow)]
@@ -195,7 +198,14 @@ pub async fn post_moves(
                 COALESCE(o.reference_type, m.reference_type) AS reference_type,
                 COALESCE(o.reason, m.reason) AS reason,
                 mp.stock_account_id AS original_stock, mp.counter_account_id AS original_counter,
-                mp.partner_type AS original_partner_type, mp.partner_id AS original_partner_id
+                mp.partner_type AS original_partner_type, mp.partner_id AS original_partner_id,
+                COALESCE(m.reversed_of IS NOT NULL AND mp.move_id IS NULL
+                   AND o.reference_type = 'goods_receipt'
+                   AND (SELECT count(*) FROM accounting.journal_lines l
+                          JOIN accounting.journal_entries e ON e.id = l.entry_id
+                         WHERE e.company_id = m.company_id AND e.source_type = 'goods_receipt'
+                           AND e.source_id = o.reference_id AND e.status = 'posted'
+                           AND e.reversed_of IS NULL AND l.debit > 0) > 1, false) AS unknown_original
            FROM inventory.stock_moves m
            JOIN products.products p ON p.id = m.product_id
            JOIN inventory.locations f ON f.id = m.from_location_id
@@ -229,6 +239,14 @@ pub async fn post_moves(
         let value = r.value.unwrap_or_default() * stock_sign;
         if value.is_zero() {
             continue;
+        }
+        if r.unknown_original {
+            return Err(AppError::Validation(format!(
+                "{}: the goods receipt of this move was posted to several stock accounts before the \
+                 accounts of each move were kept, so its reversal cannot tell which one to credit; \
+                 turn automatic posting off for the reversal and post its entry by hand",
+                r.product_code
+            )));
         }
         let (stock, counter, partner) = match (r.original_stock, r.original_counter) {
             // A reversal goes back to the accounts the move it reverses was posted to.

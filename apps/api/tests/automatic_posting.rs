@@ -1955,3 +1955,122 @@ async fn a_receipt_posted_before_the_accounts_were_kept_reverses_to_its_own(db: 
     );
     assert_eq!(grni_balance(&e).await, Decimal::ZERO);
 }
+
+/// A receipt posted before the upgrade to several stock accounts does not tell which account a
+/// move went to: its reversal is refused rather than posted to a guess.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_receipt_split_over_stock_accounts_before_the_upgrade_is_not_reversed_to_a_guess(
+    db: PgPool,
+) {
+    let e = Env::new(db).await;
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    // The bolts have their own stock account.
+    let bolts_stock = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO accounting.accounts (id, company_id, code, name, kind)
+         VALUES ($1, $2::uuid, '1220', 'Stock of bolts', 'asset')",
+    )
+    .bind(bolts_stock)
+    .bind(COMPANY)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO accounting.account_mappings (id, company_id, role, account_id, product_id)
+         VALUES ($1, $2::uuid, 'stock', $3, $4::uuid)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(COMPANY)
+    .bind(bolts_stock)
+    .bind(BOLT)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    let (s, supplier) = post(
+        &e.app,
+        ADMIN,
+        "/suppliers",
+        json!({ "name": "Supplier RV3", "code": "RV3", "country": "be", "currency": "EUR" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{supplier}");
+    let (s, po) = post(
+        &e.app,
+        ADMIN,
+        "/purchase-orders",
+        json!({ "supplier_id": id(&supplier), "lines": [
+            { "product_id": FRAME, "quantity": "4", "unit_price": "12.50", "vat_rate": "21" },
+            { "product_id": BOLT, "quantity": "10", "unit_price": "1.00", "vat_rate": "21" },
+        ] }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{po}");
+    let (s, po) = post(
+        &e.app,
+        ADMIN,
+        &format!("/purchase-orders/{}/approve", id(&po)),
+        json!({}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{po}");
+    let gr = receive(&e, &po, &[(0, "4"), (1, "10")]).await;
+
+    // As before the upgrade, and the bolts' mapping removed since: the entry does not tell.
+    sqlx::query(
+        "DELETE FROM inventory.move_postings WHERE move_id IN
+           (SELECT id FROM inventory.stock_moves WHERE reference_id = $1::uuid)",
+    )
+    .bind(id(&gr))
+    .execute(&e.db)
+    .await
+    .unwrap();
+    sqlx::query("DELETE FROM accounting.account_mappings WHERE product_id = $1::uuid")
+        .bind(BOLT)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    let migration = include_str!("../../../migrations/20270412000001_posting_backfill.sql");
+    let fill = &migration[migration
+        .find("-- Goods receipts were posted before")
+        .unwrap()..];
+    sqlx::raw_sql(fill).execute(&e.db).await.unwrap();
+    let kept: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM inventory.move_postings WHERE move_id IN
+           (SELECT id FROM inventory.stock_moves WHERE reference_id = $1::uuid)",
+    )
+    .bind(id(&gr))
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    assert_eq!(kept, 0);
+
+    let bolts_move: Uuid = sqlx::query_scalar(
+        "SELECT id FROM inventory.stock_moves
+          WHERE reference_id = $1::uuid AND product_id = $2::uuid",
+    )
+    .bind(id(&gr))
+    .bind(BOLT)
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    let (s, body) = post(
+        &e.app,
+        ADMIN,
+        &format!("/inventory/moves/{bolts_move}/reverse"),
+        json!({ "id": uid(), "note": "sent back" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert!(
+        body.to_string().contains("several stock accounts"),
+        "{body}"
+    );
+    let reversed: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM inventory.stock_moves WHERE reversed_of = $1")
+            .bind(bolts_move)
+            .fetch_one(&e.db)
+            .await
+            .unwrap();
+    assert_eq!(reversed, 0);
+}

@@ -149,8 +149,10 @@ documents; this ADR fixes the rules they all follow and is extended as each land
    Transfers between locations of the company post nothing. Each posted move keeps the accounts it was
    posted to, with the supplier on goods received not invoiced (`inventory.move_postings`, also
    written by goods receipts; the receipts posted before it get theirs from their entry when the
-   database is upgraded, unless the entry debited several stock accounts). A reversal posts back to those accounts, so it posts the exact
-   opposite even when a mapping changed in between; it posts only when that move was posted and
+   database is upgraded, unless the entry debited several stock accounts: it does not tell which
+   account a move went to, so the reversal of such a move is refused until automatic posting is
+   turned off for it and its entry is posted by hand). A reversal posts back to those accounts, so
+   it posts the exact opposite even when a mapping changed in between; it posts only when that move was posted and
    its entry was not reversed by hand. The cost adjustments a move needed (a reversal restoring the
    average, the value left over when the stock reaches zero) go to `price_difference`, and so
    does the cent left after each account is rounded. A production order puts its output into
