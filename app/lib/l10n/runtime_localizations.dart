@@ -13118,6 +13118,190 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get calMicrosoftWaiting => _m('calMicrosoftWaiting', const {}) ?? this.base.calMicrosoftWaiting;
+
+  @override
+  String get accTitle => _m('accTitle', const {}) ?? this.base.accTitle;
+
+  @override
+  String get accEntries => _m('accEntries', const {}) ?? this.base.accEntries;
+
+  @override
+  String get accEntry => _m('accEntry', const {}) ?? this.base.accEntry;
+
+  @override
+  String get accChart => _m('accChart', const {}) ?? this.base.accChart;
+
+  @override
+  String get accJournals => _m('accJournals', const {}) ?? this.base.accJournals;
+
+  @override
+  String get accJournal => _m('accJournal', const {}) ?? this.base.accJournal;
+
+  @override
+  String get accKind => _m('accKind', const {}) ?? this.base.accKind;
+
+  @override
+  String get accKindAsset => _m('accKindAsset', const {}) ?? this.base.accKindAsset;
+
+  @override
+  String get accKindLiability => _m('accKindLiability', const {}) ?? this.base.accKindLiability;
+
+  @override
+  String get accKindEquity => _m('accKindEquity', const {}) ?? this.base.accKindEquity;
+
+  @override
+  String get accKindIncome => _m('accKindIncome', const {}) ?? this.base.accKindIncome;
+
+  @override
+  String get accKindExpense => _m('accKindExpense', const {}) ?? this.base.accKindExpense;
+
+  @override
+  String get accKindFixedWhenUsed => _m('accKindFixedWhenUsed', const {}) ?? this.base.accKindFixedWhenUsed;
+
+  @override
+  String get accSubkind => _m('accSubkind', const {}) ?? this.base.accSubkind;
+
+  @override
+  String get accSubkindHint => _m('accSubkindHint', const {}) ?? this.base.accSubkindHint;
+
+  @override
+  String get accReconcilable => _m('accReconcilable', const {}) ?? this.base.accReconcilable;
+
+  @override
+  String get accNewAccount => _m('accNewAccount', const {}) ?? this.base.accNewAccount;
+
+  @override
+  String get accLedger => _m('accLedger', const {}) ?? this.base.accLedger;
+
+  @override
+  String get accNewJournal => _m('accNewJournal', const {}) ?? this.base.accNewJournal;
+
+  @override
+  String get accJournalGeneral => _m('accJournalGeneral', const {}) ?? this.base.accJournalGeneral;
+
+  @override
+  String get accJournalSales => _m('accJournalSales', const {}) ?? this.base.accJournalSales;
+
+  @override
+  String get accJournalPurchase => _m('accJournalPurchase', const {}) ?? this.base.accJournalPurchase;
+
+  @override
+  String get accJournalBank => _m('accJournalBank', const {}) ?? this.base.accJournalBank;
+
+  @override
+  String get accJournalCash => _m('accJournalCash', const {}) ?? this.base.accJournalCash;
+
+  @override
+  String get accJournalStock => _m('accJournalStock', const {}) ?? this.base.accJournalStock;
+
+  @override
+  String get accJournalOpening => _m('accJournalOpening', const {}) ?? this.base.accJournalOpening;
+
+  @override
+  String get accJournalClosing => _m('accJournalClosing', const {}) ?? this.base.accJournalClosing;
+
+  @override
+  String get accDraft => _m('accDraft', const {}) ?? this.base.accDraft;
+
+  @override
+  String get accPosted => _m('accPosted', const {}) ?? this.base.accPosted;
+
+  @override
+  String get accNumber => _m('accNumber', const {}) ?? this.base.accNumber;
+
+  @override
+  String get accReference => _m('accReference', const {}) ?? this.base.accReference;
+
+  @override
+  String get accMemo => _m('accMemo', const {}) ?? this.base.accMemo;
+
+  @override
+  String get accDebit => _m('accDebit', const {}) ?? this.base.accDebit;
+
+  @override
+  String get accCredit => _m('accCredit', const {}) ?? this.base.accCredit;
+
+  @override
+  String get accBalance => _m('accBalance', const {}) ?? this.base.accBalance;
+
+  @override
+  String get accAccount => _m('accAccount', const {}) ?? this.base.accAccount;
+
+  @override
+  String get accAccountHint => _m('accAccountHint', const {}) ?? this.base.accAccountHint;
+
+  @override
+  String get accLabel => _m('accLabel', const {}) ?? this.base.accLabel;
+
+  @override
+  String get accNewEntry => _m('accNewEntry', const {}) ?? this.base.accNewEntry;
+
+  @override
+  String get accAddLine => _m('accAddLine', const {}) ?? this.base.accAddLine;
+
+  @override
+  String get accRemoveLine => _m('accRemoveLine', const {}) ?? this.base.accRemoveLine;
+
+  @override
+  String get accSaveDraft => _m('accSaveDraft', const {}) ?? this.base.accSaveDraft;
+
+  @override
+  String get accPost => _m('accPost', const {}) ?? this.base.accPost;
+
+  @override
+  String get accEntryPosted => _m('accEntryPosted', const {}) ?? this.base.accEntryPosted;
+
+  @override
+  String get accReverse => _m('accReverse', const {}) ?? this.base.accReverse;
+
+  @override
+  String get accReversalOf => _m('accReversalOf', const {}) ?? this.base.accReversalOf;
+
+  @override
+  String get accReversedBy => _m('accReversedBy', const {}) ?? this.base.accReversedBy;
+
+  @override
+  String get accSourceDocument => _m('accSourceDocument', const {}) ?? this.base.accSourceDocument;
+
+  @override
+  String get accDeleteDraft => _m('accDeleteDraft', const {}) ?? this.base.accDeleteDraft;
+
+  @override
+  String get accDeleteDraftConfirm => _m('accDeleteDraftConfirm', const {}) ?? this.base.accDeleteDraftConfirm;
+
+  @override
+  String get accEntryChangedElsewhere => _m('accEntryChangedElsewhere', const {}) ?? this.base.accEntryChangedElsewhere;
+
+  @override
+  String get accJournalRequired => _m('accJournalRequired', const {}) ?? this.base.accJournalRequired;
+
+  @override
+  String get accDateInvalid => _m('accDateInvalid', const {}) ?? this.base.accDateInvalid;
+
+  @override
+  String get accAccountRequired => _m('accAccountRequired', const {}) ?? this.base.accAccountRequired;
+
+  @override
+  String get accBalanced => _m('accBalanced', const {}) ?? this.base.accBalanced;
+
+  @override
+  String get accEntryShortcuts => _m('accEntryShortcuts', const {}) ?? this.base.accEntryShortcuts;
+
+  @override
+  String get accOpening => _m('accOpening', const {}) ?? this.base.accOpening;
+
+  @override
+  String get accClosing => _m('accClosing', const {}) ?? this.base.accClosing;
+
+  @override
+  String get accLedgerEmpty => _m('accLedgerEmpty', const {}) ?? this.base.accLedgerEmpty;
+
+  @override
+  String get accLedgerTruncated => _m('accLedgerTruncated', const {}) ?? this.base.accLedgerTruncated;
+
+  @override
+  String accOutOfBalance(String amount) =>
+      _m('accOutOfBalance', {'amount': amount}) ?? this.base.accOutOfBalance(amount);
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -17313,4 +17497,65 @@ const runtimeMessageKeys = <String>[
   'calMicrosoftError',
   'calMicrosoftOk',
   'calMicrosoftWaiting',
+  'accTitle',
+  'accEntries',
+  'accEntry',
+  'accChart',
+  'accJournals',
+  'accJournal',
+  'accKind',
+  'accKindAsset',
+  'accKindLiability',
+  'accKindEquity',
+  'accKindIncome',
+  'accKindExpense',
+  'accKindFixedWhenUsed',
+  'accSubkind',
+  'accSubkindHint',
+  'accReconcilable',
+  'accNewAccount',
+  'accLedger',
+  'accNewJournal',
+  'accJournalGeneral',
+  'accJournalSales',
+  'accJournalPurchase',
+  'accJournalBank',
+  'accJournalCash',
+  'accJournalStock',
+  'accJournalOpening',
+  'accJournalClosing',
+  'accDraft',
+  'accPosted',
+  'accNumber',
+  'accReference',
+  'accMemo',
+  'accDebit',
+  'accCredit',
+  'accBalance',
+  'accAccount',
+  'accAccountHint',
+  'accLabel',
+  'accNewEntry',
+  'accAddLine',
+  'accRemoveLine',
+  'accSaveDraft',
+  'accPost',
+  'accEntryPosted',
+  'accReverse',
+  'accReversalOf',
+  'accReversedBy',
+  'accSourceDocument',
+  'accDeleteDraft',
+  'accDeleteDraftConfirm',
+  'accEntryChangedElsewhere',
+  'accJournalRequired',
+  'accDateInvalid',
+  'accAccountRequired',
+  'accBalanced',
+  'accEntryShortcuts',
+  'accOpening',
+  'accClosing',
+  'accLedgerEmpty',
+  'accLedgerTruncated',
+  'accOutOfBalance',
 ];

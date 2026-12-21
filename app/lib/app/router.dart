@@ -51,6 +51,9 @@ import '../features/opportunities/opportunities_page.dart';
 import '../features/price_lists/price_list_editor_page.dart';
 import '../features/price_lists/price_lists_page.dart';
 import '../features/products/products_page.dart';
+import '../features/accounting/accounting_page.dart';
+import '../features/accounting/account_ledger_page.dart';
+import '../features/accounting/entry_screen.dart';
 import '../features/finance/finance_page.dart';
 import '../features/purchasing/purchasing_page.dart';
 import '../features/packages/intake_page.dart';
@@ -255,7 +258,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, s) => DetailPortal(location: s.uri.toString()),
           ),
           GoRoute(path: '/planning', builder: (_, _) => const PlanningPage()),
-          GoRoute(path: '/calendar', builder: (_, _) => const MeetingCalendarPage()),
+          GoRoute(
+            path: '/calendar',
+            builder: (_, _) => const MeetingCalendarPage(),
+          ),
           GoRoute(
             path: '/planning/settings',
             builder: (_, _) => const PlanningSettingsPage(),
@@ -337,6 +343,23 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, _) => const PurchasingPage(),
           ),
           GoRoute(path: '/finance', builder: (_, _) => const FinancePage()),
+          GoRoute(
+            path: '/accounting',
+            builder: (_, _) => const AccountingPage(),
+          ),
+          GoRoute(
+            path: '/accounting/entries/new',
+            builder: (_, _) => const EntryScreen(),
+          ),
+          GoRoute(
+            path: '/accounting/entries/:id',
+            builder: (_, s) => EntryScreen(id: s.pathParameters['id']),
+          ),
+          GoRoute(
+            path: '/accounting/accounts/:id/ledger',
+            builder: (_, s) =>
+                AccountLedgerPage(accountId: s.pathParameters['id']!),
+          ),
           GoRoute(
             path: '/supplier-invoices/:id',
             builder: (_, s) => DetailPortal(location: s.uri.toString()),

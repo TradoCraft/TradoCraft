@@ -25259,6 +25259,372 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not synced yet.'**
   String get calMicrosoftWaiting;
+
+  /// No description provided for @accTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounting'**
+  String get accTitle;
+
+  /// No description provided for @accEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'Entries'**
+  String get accEntries;
+
+  /// No description provided for @accEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal entry'**
+  String get accEntry;
+
+  /// No description provided for @accChart.
+  ///
+  /// In en, this message translates to:
+  /// **'Chart of accounts'**
+  String get accChart;
+
+  /// No description provided for @accJournals.
+  ///
+  /// In en, this message translates to:
+  /// **'Journals'**
+  String get accJournals;
+
+  /// No description provided for @accJournal.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal'**
+  String get accJournal;
+
+  /// No description provided for @accKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind'**
+  String get accKind;
+
+  /// No description provided for @accKindAsset.
+  ///
+  /// In en, this message translates to:
+  /// **'Asset'**
+  String get accKindAsset;
+
+  /// No description provided for @accKindLiability.
+  ///
+  /// In en, this message translates to:
+  /// **'Liability'**
+  String get accKindLiability;
+
+  /// No description provided for @accKindEquity.
+  ///
+  /// In en, this message translates to:
+  /// **'Equity'**
+  String get accKindEquity;
+
+  /// No description provided for @accKindIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get accKindIncome;
+
+  /// No description provided for @accKindExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get accKindExpense;
+
+  /// No description provided for @accKindFixedWhenUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'The kind cannot change once the account has entries.'**
+  String get accKindFixedWhenUsed;
+
+  /// No description provided for @accSubkind.
+  ///
+  /// In en, this message translates to:
+  /// **'Subkind'**
+  String get accSubkind;
+
+  /// No description provided for @accSubkindHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example receivable, payable, bank, cash, stock or vat'**
+  String get accSubkindHint;
+
+  /// No description provided for @accReconcilable.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconcilable'**
+  String get accReconcilable;
+
+  /// No description provided for @accNewAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'New account'**
+  String get accNewAccount;
+
+  /// No description provided for @accLedger.
+  ///
+  /// In en, this message translates to:
+  /// **'Ledger'**
+  String get accLedger;
+
+  /// No description provided for @accNewJournal.
+  ///
+  /// In en, this message translates to:
+  /// **'New journal'**
+  String get accNewJournal;
+
+  /// No description provided for @accJournalGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get accJournalGeneral;
+
+  /// No description provided for @accJournalSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales'**
+  String get accJournalSales;
+
+  /// No description provided for @accJournalPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases'**
+  String get accJournalPurchase;
+
+  /// No description provided for @accJournalBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank'**
+  String get accJournalBank;
+
+  /// No description provided for @accJournalCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get accJournalCash;
+
+  /// No description provided for @accJournalStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock'**
+  String get accJournalStock;
+
+  /// No description provided for @accJournalOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening'**
+  String get accJournalOpening;
+
+  /// No description provided for @accJournalClosing.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing'**
+  String get accJournalClosing;
+
+  /// No description provided for @accDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get accDraft;
+
+  /// No description provided for @accPosted.
+  ///
+  /// In en, this message translates to:
+  /// **'Posted'**
+  String get accPosted;
+
+  /// No description provided for @accNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Number'**
+  String get accNumber;
+
+  /// No description provided for @accReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference'**
+  String get accReference;
+
+  /// No description provided for @accMemo.
+  ///
+  /// In en, this message translates to:
+  /// **'Memo'**
+  String get accMemo;
+
+  /// No description provided for @accDebit.
+  ///
+  /// In en, this message translates to:
+  /// **'Debit'**
+  String get accDebit;
+
+  /// No description provided for @accCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit'**
+  String get accCredit;
+
+  /// No description provided for @accBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance'**
+  String get accBalance;
+
+  /// No description provided for @accAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get accAccount;
+
+  /// No description provided for @accAccountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Code or name'**
+  String get accAccountHint;
+
+  /// No description provided for @accLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Label'**
+  String get accLabel;
+
+  /// No description provided for @accNewEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'New entry'**
+  String get accNewEntry;
+
+  /// No description provided for @accAddLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Add line'**
+  String get accAddLine;
+
+  /// No description provided for @accRemoveLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove line'**
+  String get accRemoveLine;
+
+  /// No description provided for @accSaveDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Save draft'**
+  String get accSaveDraft;
+
+  /// No description provided for @accPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Post'**
+  String get accPost;
+
+  /// No description provided for @accEntryPosted.
+  ///
+  /// In en, this message translates to:
+  /// **'The entry is posted.'**
+  String get accEntryPosted;
+
+  /// No description provided for @accReverse.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse'**
+  String get accReverse;
+
+  /// No description provided for @accReversalOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversal of'**
+  String get accReversalOf;
+
+  /// No description provided for @accReversedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversed by'**
+  String get accReversedBy;
+
+  /// No description provided for @accSourceDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Source document'**
+  String get accSourceDocument;
+
+  /// No description provided for @accDeleteDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete draft'**
+  String get accDeleteDraft;
+
+  /// No description provided for @accDeleteDraftConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this draft entry? This cannot be undone.'**
+  String get accDeleteDraftConfirm;
+
+  /// No description provided for @accEntryChangedElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'This entry was changed by someone else. Reload it to see the latest version.'**
+  String get accEntryChangedElsewhere;
+
+  /// No description provided for @accJournalRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a journal.'**
+  String get accJournalRequired;
+
+  /// No description provided for @accDateInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a date as dd/mm/yyyy.'**
+  String get accDateInvalid;
+
+  /// No description provided for @accAccountRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Every line with an amount needs an account.'**
+  String get accAccountRequired;
+
+  /// No description provided for @accBalanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Balanced'**
+  String get accBalanced;
+
+  /// No description provided for @accEntryShortcuts.
+  ///
+  /// In en, this message translates to:
+  /// **'Ctrl+S saves the draft, Ctrl+Enter posts it, Ctrl+L adds a line; Enter on the last credit also adds one.'**
+  String get accEntryShortcuts;
+
+  /// No description provided for @accOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening balance'**
+  String get accOpening;
+
+  /// No description provided for @accClosing.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing balance'**
+  String get accClosing;
+
+  /// No description provided for @accLedgerEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No posted lines.'**
+  String get accLedgerEmpty;
+
+  /// No description provided for @accLedgerTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the first lines are shown; narrow the period to see the rest.'**
+  String get accLedgerTruncated;
+
+  /// No description provided for @accOutOfBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of balance by {amount}'**
+  String accOutOfBalance(String amount);
 }
 
 class _AppLocalizationsDelegate

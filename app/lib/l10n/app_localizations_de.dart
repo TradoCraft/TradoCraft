@@ -14487,4 +14487,196 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get calMicrosoftWaiting => 'Noch nicht synchronisiert.';
+
+  @override
+  String get accTitle => 'Buchhaltung';
+
+  @override
+  String get accEntries => 'Buchungen';
+
+  @override
+  String get accEntry => 'Buchungssatz';
+
+  @override
+  String get accChart => 'Kontenplan';
+
+  @override
+  String get accJournals => 'Journale';
+
+  @override
+  String get accJournal => 'Journal';
+
+  @override
+  String get accKind => 'Art';
+
+  @override
+  String get accKindAsset => 'Aktiva';
+
+  @override
+  String get accKindLiability => 'Passiva';
+
+  @override
+  String get accKindEquity => 'Eigenkapital';
+
+  @override
+  String get accKindIncome => 'Ertrag';
+
+  @override
+  String get accKindExpense => 'Aufwand';
+
+  @override
+  String get accKindFixedWhenUsed =>
+      'Die Art kann nicht mehr geändert werden, sobald das Konto Buchungen hat.';
+
+  @override
+  String get accSubkind => 'Unterart';
+
+  @override
+  String get accSubkindHint =>
+      'Zum Beispiel receivable, payable, bank, cash, stock oder vat';
+
+  @override
+  String get accReconcilable => 'Abstimmbar';
+
+  @override
+  String get accNewAccount => 'Neues Konto';
+
+  @override
+  String get accLedger => 'Kontoblatt';
+
+  @override
+  String get accNewJournal => 'Neues Journal';
+
+  @override
+  String get accJournalGeneral => 'Allgemein';
+
+  @override
+  String get accJournalSales => 'Verkauf';
+
+  @override
+  String get accJournalPurchase => 'Einkauf';
+
+  @override
+  String get accJournalBank => 'Bank';
+
+  @override
+  String get accJournalCash => 'Kasse';
+
+  @override
+  String get accJournalStock => 'Lager';
+
+  @override
+  String get accJournalOpening => 'Eröffnung';
+
+  @override
+  String get accJournalClosing => 'Abschluss';
+
+  @override
+  String get accDraft => 'Entwurf';
+
+  @override
+  String get accPosted => 'Gebucht';
+
+  @override
+  String get accNumber => 'Nummer';
+
+  @override
+  String get accReference => 'Referenz';
+
+  @override
+  String get accMemo => 'Buchungstext';
+
+  @override
+  String get accDebit => 'Soll';
+
+  @override
+  String get accCredit => 'Haben';
+
+  @override
+  String get accBalance => 'Saldo';
+
+  @override
+  String get accAccount => 'Konto';
+
+  @override
+  String get accAccountHint => 'Nummer oder Name';
+
+  @override
+  String get accLabel => 'Bezeichnung';
+
+  @override
+  String get accNewEntry => 'Neue Buchung';
+
+  @override
+  String get accAddLine => 'Zeile hinzufügen';
+
+  @override
+  String get accRemoveLine => 'Zeile entfernen';
+
+  @override
+  String get accSaveDraft => 'Entwurf speichern';
+
+  @override
+  String get accPost => 'Buchen';
+
+  @override
+  String get accEntryPosted => 'Die Buchung ist gebucht.';
+
+  @override
+  String get accReverse => 'Stornieren';
+
+  @override
+  String get accReversalOf => 'Storno von';
+
+  @override
+  String get accReversedBy => 'Storniert durch';
+
+  @override
+  String get accSourceDocument => 'Ursprungsbeleg';
+
+  @override
+  String get accDeleteDraft => 'Entwurf löschen';
+
+  @override
+  String get accDeleteDraftConfirm =>
+      'Diesen Buchungsentwurf löschen? Das kann nicht rückgängig gemacht werden.';
+
+  @override
+  String get accEntryChangedElsewhere =>
+      'Diese Buchung wurde von jemand anderem geändert. Laden Sie sie neu, um die aktuelle Fassung zu sehen.';
+
+  @override
+  String get accJournalRequired => 'Wählen Sie ein Journal.';
+
+  @override
+  String get accDateInvalid => 'Geben Sie ein Datum als TT/MM/JJJJ ein.';
+
+  @override
+  String get accAccountRequired =>
+      'Jede Zeile mit einem Betrag braucht ein Konto.';
+
+  @override
+  String get accBalanced => 'Ausgeglichen';
+
+  @override
+  String get accEntryShortcuts =>
+      'Strg+S speichert den Entwurf, Strg+Enter bucht ihn, Strg+L fügt eine Zeile hinzu; Enter im letzten Haben-Feld ebenfalls.';
+
+  @override
+  String get accOpening => 'Anfangssaldo';
+
+  @override
+  String get accClosing => 'Endsaldo';
+
+  @override
+  String get accLedgerEmpty => 'Keine gebuchten Zeilen.';
+
+  @override
+  String get accLedgerTruncated =>
+      'Es werden nur die ersten Zeilen gezeigt; schränken Sie den Zeitraum ein, um den Rest zu sehen.';
+
+  @override
+  String accOutOfBalance(String amount) {
+    return 'Nicht ausgeglichen, Differenz $amount';
+  }
 }

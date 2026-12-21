@@ -14450,4 +14450,196 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get calMicrosoftWaiting => 'Nog niet gesynchroniseerd.';
+
+  @override
+  String get accTitle => 'Boekhouding';
+
+  @override
+  String get accEntries => 'Boekingen';
+
+  @override
+  String get accEntry => 'Journaalpost';
+
+  @override
+  String get accChart => 'Rekeningschema';
+
+  @override
+  String get accJournals => 'Dagboeken';
+
+  @override
+  String get accJournal => 'Dagboek';
+
+  @override
+  String get accKind => 'Soort';
+
+  @override
+  String get accKindAsset => 'Activa';
+
+  @override
+  String get accKindLiability => 'Passiva';
+
+  @override
+  String get accKindEquity => 'Eigen vermogen';
+
+  @override
+  String get accKindIncome => 'Opbrengst';
+
+  @override
+  String get accKindExpense => 'Kosten';
+
+  @override
+  String get accKindFixedWhenUsed =>
+      'De soort kan niet meer wijzigen zodra de rekening boekingen heeft.';
+
+  @override
+  String get accSubkind => 'Subsoort';
+
+  @override
+  String get accSubkindHint =>
+      'Bijvoorbeeld receivable, payable, bank, cash, stock of vat';
+
+  @override
+  String get accReconcilable => 'Afletterbaar';
+
+  @override
+  String get accNewAccount => 'Nieuwe rekening';
+
+  @override
+  String get accLedger => 'Grootboekkaart';
+
+  @override
+  String get accNewJournal => 'Nieuw dagboek';
+
+  @override
+  String get accJournalGeneral => 'Diversen';
+
+  @override
+  String get accJournalSales => 'Verkoop';
+
+  @override
+  String get accJournalPurchase => 'Aankoop';
+
+  @override
+  String get accJournalBank => 'Bank';
+
+  @override
+  String get accJournalCash => 'Kas';
+
+  @override
+  String get accJournalStock => 'Voorraad';
+
+  @override
+  String get accJournalOpening => 'Opening';
+
+  @override
+  String get accJournalClosing => 'Afsluiting';
+
+  @override
+  String get accDraft => 'Concept';
+
+  @override
+  String get accPosted => 'Geboekt';
+
+  @override
+  String get accNumber => 'Nummer';
+
+  @override
+  String get accReference => 'Referentie';
+
+  @override
+  String get accMemo => 'Omschrijving';
+
+  @override
+  String get accDebit => 'Debet';
+
+  @override
+  String get accCredit => 'Credit';
+
+  @override
+  String get accBalance => 'Saldo';
+
+  @override
+  String get accAccount => 'Rekening';
+
+  @override
+  String get accAccountHint => 'Nummer of naam';
+
+  @override
+  String get accLabel => 'Omschrijving regel';
+
+  @override
+  String get accNewEntry => 'Nieuwe boeking';
+
+  @override
+  String get accAddLine => 'Regel toevoegen';
+
+  @override
+  String get accRemoveLine => 'Regel verwijderen';
+
+  @override
+  String get accSaveDraft => 'Concept bewaren';
+
+  @override
+  String get accPost => 'Boeken';
+
+  @override
+  String get accEntryPosted => 'De boeking is geboekt.';
+
+  @override
+  String get accReverse => 'Tegenboeken';
+
+  @override
+  String get accReversalOf => 'Tegenboeking van';
+
+  @override
+  String get accReversedBy => 'Tegengeboekt door';
+
+  @override
+  String get accSourceDocument => 'Brondocument';
+
+  @override
+  String get accDeleteDraft => 'Concept verwijderen';
+
+  @override
+  String get accDeleteDraftConfirm =>
+      'Deze conceptboeking verwijderen? Dit kan niet ongedaan worden gemaakt.';
+
+  @override
+  String get accEntryChangedElsewhere =>
+      'Deze boeking is door iemand anders gewijzigd. Laad ze opnieuw om de laatste versie te zien.';
+
+  @override
+  String get accJournalRequired => 'Kies een dagboek.';
+
+  @override
+  String get accDateInvalid => 'Geef een datum in als dd/mm/jjjj.';
+
+  @override
+  String get accAccountRequired =>
+      'Elke regel met een bedrag heeft een rekening nodig.';
+
+  @override
+  String get accBalanced => 'In evenwicht';
+
+  @override
+  String get accEntryShortcuts =>
+      'Ctrl+S bewaart het concept, Ctrl+Enter boekt het, Ctrl+L voegt een regel toe; Enter op het laatste credit ook.';
+
+  @override
+  String get accOpening => 'Beginsaldo';
+
+  @override
+  String get accClosing => 'Eindsaldo';
+
+  @override
+  String get accLedgerEmpty => 'Geen geboekte regels.';
+
+  @override
+  String get accLedgerTruncated =>
+      'Alleen de eerste regels worden getoond; beperk de periode om de rest te zien.';
+
+  @override
+  String accOutOfBalance(String amount) {
+    return 'Niet in evenwicht, verschil $amount';
+  }
 }
