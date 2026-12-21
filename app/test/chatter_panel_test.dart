@@ -151,6 +151,13 @@ void main() {
       ),
       findsOneWidget,
     );
+    // The answer's body is the title it already names: not shown a second time.
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is SelectableText && w.data == 'Kick-off',
+      ),
+      findsNothing,
+    );
     expect(find.text('Jo scheduled the meeting "Kick-off"'), findsOneWidget);
     expect(
       find.text('Jo changed the time of the meeting "Kick-off"'),

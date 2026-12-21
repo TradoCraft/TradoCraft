@@ -359,7 +359,16 @@ pub fn calendar(
     // that keeps going, ZONE_YEARS_AHEAD past the later of its start and now.
     let mut zones: Vec<(Tz, i32, i32)> = Vec::new();
     for ev in events.iter().filter(|e| !e.all_day && !is_utc(e.tz)) {
-        let first = to_local(ev.tz, ev.starts_at).year();
+        // A moved occurrence can be moved before the series starts: its year counts too, as
+        // does the original start its RECURRENCE-ID names.
+        let first = ev
+            .overrides
+            .iter()
+            .flat_map(|o| [o.starts_at, o.recurrence_id])
+            .chain([ev.starts_at])
+            .map(|t| to_local(ev.tz, t).year())
+            .min()
+            .unwrap_or_default();
         let mut last = ev
             .overrides
             .iter()
@@ -1217,5 +1226,29 @@ SUMMARY:Declined: Review\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
         assert!(parse_reply("not a calendar").is_none());
         let invite = calendar(Some(Method::Request), None, &[event()], stamp());
         assert!(parse_reply(&invite).is_none());
+    }
+    #[test]
+    fn the_zone_covers_an_occurrence_moved_before_the_series() {
+        // Mexico City kept summer time until 2022; the series starts in 2023 and one
+        // occurrence is moved to June 2022.
+        let mut ev = event();
+        ev.tz = chrono_tz::America::Mexico_City;
+        ev.starts_at = utc("2023-01-10T16:00:00Z");
+        ev.ends_at = utc("2023-01-10T17:00:00Z");
+        ev.rrule = Some("FREQ=WEEKLY;COUNT=4".into());
+        let plain = calendar(Some(Method::Request), None, &[ev.clone()], stamp());
+        assert!(!plain.contains("BEGIN:DAYLIGHT"), "{plain}");
+        ev.overrides.push(Override {
+            recurrence_id: utc("2023-01-17T16:00:00Z"),
+            starts_at: utc("2022-06-01T15:00:00Z"),
+            ends_at: utc("2022-06-01T16:00:00Z"),
+            title: ev.title.clone(),
+            description: String::new(),
+            location: String::new(),
+            online_url: String::new(),
+        });
+        let moved = calendar(Some(Method::Request), None, &[ev], stamp());
+        assert!(moved.contains("BEGIN:DAYLIGHT"), "{moved}");
+        assert!(moved.contains("DTSTART;TZID=America/Mexico_City:20220601T100000"));
     }
 }

@@ -61,6 +61,7 @@ struct AttendeeHit {
     /// The sender is an address of this attendee.
     from_matches: bool,
     responded_at: Option<DateTime<Utc>>,
+    reply_stamp: Option<DateTime<Utc>>,
 }
 
 fn ignored(why: &str) -> anyhow::Result<CalendarReplyOutcome> {
@@ -124,7 +125,7 @@ pub async fn apply(
                          OR EXISTS (SELECT 1 FROM crm.contact_emails f
                                     WHERE f.contact_id = a.contact_id AND f.email = $4),
                          false) AS from_matches,
-                a.responded_at
+                a.responded_at, a.reply_stamp
          FROM calendar.attendees a
          JOIN calendar.events e ON e.id = a.event_id
          LEFT JOIN core.users u ON u.id = a.user_id
@@ -152,7 +153,15 @@ pub async fn apply(
         return ignored("the answer was sent from another address than the attendee's");
     }
     // Answers can arrive out of order, or the same mail twice: only one written after the
-    // answer on record counts (one without DTSTAMP only when there is none yet).
+    // answer on record counts (one without DTSTAMP only when there is none yet). The DTSTAMP
+    // as written is kept as well: one ahead of the clock is recorded as now, and the same mail
+    // imported again later must not count a second time.
+    if let (Some(raw), Some(seen)) = (reply.stamp, attendee.reply_stamp)
+        && raw <= seen
+    {
+        tracing::info!(event = %event.id, "answer already recorded ignored");
+        return ignored("a more recent answer is already recorded");
+    }
     let stamp = reply.stamp.map(|s| s.min(Utc::now()));
     if let Some(before) = attendee.responded_at
         && stamp.is_none_or(|s| s <= before)
@@ -161,12 +170,14 @@ pub async fn apply(
         return ignored("a more recent answer is already recorded");
     }
     sqlx::query(
-        "UPDATE calendar.attendees SET response = $2, responded_at = coalesce($3, now())
+        "UPDATE calendar.attendees SET response = $2, responded_at = coalesce($3, now()),
+                reply_stamp = coalesce($4, reply_stamp)
          WHERE id = $1",
     )
     .bind(attendee.id)
     .bind(response.as_str())
     .bind(stamp)
+    .bind(reply.stamp)
     .execute(&mut *conn)
     .await?;
     audit::record_system(

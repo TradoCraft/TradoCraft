@@ -14287,7 +14287,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String calCancelConfirm(String title) {
-    return 'Annuler « $title » ? Les collègues invités qui reçoivent les e-mails de réunion sont prévenus ; prévenez vous-même les clients et les invités externes.';
+    return 'Annuler « $title » ? Les clients et invités externes ayant une adresse e-mail reçoivent une annulation pour leur agenda ; les collègues sont prévenus s’ils reçoivent les e-mails de réunion.';
   }
 
   @override

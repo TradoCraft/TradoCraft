@@ -277,7 +277,28 @@ pub(crate) async fn send(
     what: Send,
     to: Option<Vec<Recipient>>,
 ) -> AppResult<usize> {
-    let row = load(conn, user.company_id, event_id).await?;
+    send_as(conn, user, event_id, what, to, None).await
+}
+
+/// [`send`], with the meeting as `view` shows it (its SEQUENCE the stored one): a cancellation
+/// for people taken off a meeting carries the meeting as they knew it, not what the edit that
+/// removed them changed (a new link, say).
+pub(crate) async fn send_as(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    event_id: Uuid,
+    what: Send,
+    to: Option<Vec<Recipient>>,
+    view: Option<&EventRow>,
+) -> AppResult<usize> {
+    let stored = load(conn, user.company_id, event_id).await?;
+    let row = match view {
+        Some(v) => EventRow {
+            sequence: stored.sequence,
+            ..v.clone()
+        },
+        None => stored,
+    };
     if provider_sends_invitations(conn, user.company_id, row.organizer_id).await? {
         return Ok(0);
     }

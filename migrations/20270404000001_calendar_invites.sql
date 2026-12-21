@@ -12,6 +12,11 @@ ALTER TABLE core.mail_outbox
 ALTER TABLE calendar.user_settings
     ADD COLUMN invite_mails boolean NOT NULL DEFAULT false;
 
+-- The DTSTAMP of the last answer by mail that counted, as written in the mail: the same mail
+-- imported again (or an older one) changes nothing, even when its DTSTAMP is ahead of the clock.
+ALTER TABLE calendar.attendees
+    ADD COLUMN reply_stamp timestamptz;
+
 -- The secret link a calendar program subscribes to. Only the SHA-256 of the token is stored. A
 -- person has at most one link in force; rotating revokes the old one.
 CREATE TABLE calendar.feed_tokens (

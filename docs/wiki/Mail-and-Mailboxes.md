@@ -10,7 +10,10 @@ Deeper material: [helpdesk-mailboxes runbook](https://github.com/TradoCraft/Trad
 - A company can have several helpdesk mailboxes (Helpdesk > Settings > Mailboxes, permission `helpdesk.admin`). Each is **Microsoft 365 (Exchange Online)** with an application registration and client secret, or **IMAP and SMTP** with user name and password.
 - The password or client secret is **never entered in the app**. It is an environment variable of the worker: `MAILBOX_SECRET_<NAME>`, where `<NAME>` is the "name of the secret" you type in the app (upper-case letters, digits, underscores).
 - One mailbox is the default: system mail (portal login links, SLA notices) and replies to tickets without a mailbox leave through it.
-- Meeting invitations carry a calendar file and name the default mailbox as the organizer's address, so calendar programs send their accept and decline answers there. The helpdesk recognises such answers, records them on the meeting and makes no ticket ([[Calendar]]). Without a default mailbox the answers go to the company's e-mail address and are not read.
+- Meeting invitations carry a calendar file and name the company's sending address as the organizer's address, so calendar programs send their accept and decline answers there. The helpdesk recognises such answers, records them on the meeting and makes no ticket ([[Calendar]]). Answers are only recorded when the worker fetches the mail of that address:
+  - With an active default mailbox, its address is named. Its incoming mail must be fetched ("Fetch incoming e-mail" on): a default mailbox that only sends leaves the answers unread.
+  - Without one, the company's e-mail address (company settings) is named. The answers are read when the worker's `IMAP_*` account receives the mail of that address, and are not read otherwise.
+  - Without either, the organizer's own e-mail address is named: the answers reach the organizer's own inbox and are not recorded.
 - A company without mailboxes keeps using the worker's `MAIL_TRANSPORT`, `SMTP_*` and `IMAP_*` variables.
 
 ## Option A: one SMTP server by variables

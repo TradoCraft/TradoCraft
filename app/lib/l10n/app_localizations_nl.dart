@@ -14258,7 +14258,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String calCancelConfirm(String title) {
-    return '\"$title\" annuleren? Uitgenodigde collega\'s die afspraakmails ontvangen, krijgen bericht; laat klanten en externe gasten het zelf weten.';
+    return '\"$title\" annuleren? Klanten en externe gasten met een e-mailadres krijgen een annulering voor hun agenda; collega\'s krijgen bericht als ze afspraakmails ontvangen.';
   }
 
   @override

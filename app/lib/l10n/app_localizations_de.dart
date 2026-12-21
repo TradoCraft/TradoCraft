@@ -14295,7 +14295,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String calCancelConfirm(String title) {
-    return '„$title“ absagen? Eingeladene Kolleginnen und Kollegen, die Termin-E-Mails erhalten, werden informiert; Kunden und externe Gäste informieren Sie bitte selbst.';
+    return '„$title“ absagen? Kunden und externe Gäste mit E-Mail-Adresse erhalten eine Absage für ihren Kalender; Kolleginnen und Kollegen werden informiert, wenn sie Termin-E-Mails erhalten.';
   }
 
   @override

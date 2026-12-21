@@ -4723,7 +4723,7 @@
   "calRespTentative": "Vielleicht",
   "calEdit": "Ändern",
   "calCancelMeeting": "Termin absagen",
-  "calCancelConfirm": "„{title}“ absagen? Eingeladene Kolleginnen und Kollegen, die Termin-E-Mails erhalten, werden informiert; Kunden und externe Gäste informieren Sie bitte selbst.",
+  "calCancelConfirm": "„{title}“ absagen? Kunden und externe Gäste mit E-Mail-Adresse erhalten eine Absage für ihren Kalender; Kolleginnen und Kollegen werden informiert, wenn sie Termin-E-Mails erhalten.",
   "calKeep": "Behalten",
   "calScopeTitle": "Wiederkehrender Termin",
   "calScopeChange": "Welche Termine möchten Sie ändern?",

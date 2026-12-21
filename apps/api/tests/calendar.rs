@@ -317,6 +317,43 @@ async fn all_day_meetings_run_from_local_midnight(db: PgPool) {
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_new_zone_alone_keeps_the_days_of_an_all_day_series(db: PgPool) {
+    let app = setup(db).await;
+    let ev = create(
+        &app,
+        ADMIN,
+        json!({"title": "Fair", "all_day": true, "start_date": "2027-03-01", "end_date": "2027-03-01",
+               "time_zone": "Europe/Brussels", "rrule": "FREQ=DAILY;COUNT=5"}),
+    )
+    .await;
+    let uri = format!("/calendar/events/{}", id(&ev));
+    // The third day is moved to the fourth.
+    let (s, v) = patch(
+        &app,
+        ADMIN,
+        &format!("{uri}?scope=this&occurrence=2027-03-02T23:00:00Z"),
+        json!({"start_date": "2027-03-04", "end_date": "2027-03-04"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    // From that occurrence, only the zone of the whole series changes.
+    let (s, v) = patch(
+        &app,
+        ADMIN,
+        &format!("{uri}?scope=all&occurrence=2027-03-02T23:00:00Z"),
+        json!({"time_zone": "America/New_York"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let (_, v) = send(&app, ADMIN, Method::GET, &uri, None).await;
+    assert_eq!(v["time_zone"], "America/New_York");
+    assert_eq!(v["start_date"], "2027-03-01", "{v}");
+    assert_eq!(v["end_date"], "2027-03-01");
+    assert_eq!(v["starts_at"], "2027-03-01T05:00:00Z");
+    assert_eq!(v["ends_at"], "2027-03-02T05:00:00Z");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn private_meetings_show_colleagues_only_a_busy_block(db: PgPool) {
     let app = setup(db).await;
     let ev = create(

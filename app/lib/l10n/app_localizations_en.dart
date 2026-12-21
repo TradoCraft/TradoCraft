@@ -14179,7 +14179,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String calCancelConfirm(String title) {
-    return 'Cancel \"$title\"? Invited colleagues who receive meeting mail are told; let customers and outside guests know yourself.';
+    return 'Cancel \"$title\"? Customers and outside guests with an e-mail address get a cancellation they can add to their calendar; colleagues are told if they receive meeting mail.';
   }
 
   @override

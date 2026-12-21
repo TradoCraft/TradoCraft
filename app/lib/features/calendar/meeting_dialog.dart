@@ -653,9 +653,10 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
         // does not move the series.
         final timesChanged = _timesChanged;
         final zoneChanged = series && zone.isNotEmpty && zone != ev.timeZone;
-        // All-day days are local midnights of the meeting's zone: a new zone needs them again,
-        // or the server would keep the old instants and read them as other days.
-        final daysSent = _allDay && (timesChanged || zoneChanged);
+        // Days are sent only when changed. For a new zone alone the server keeps the series'
+        // days as midnights of the new zone: the days shown here can be those of a moved
+        // occurrence, which would move the whole series.
+        final daysSent = _allDay && timesChanged;
         final patch = EventPatch(
           title: _title.text.trim(),
           description: _description.text.trim(),

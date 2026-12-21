@@ -33,9 +33,10 @@ without this design changing.
 2. **The organizer's address.** The address in `ORGANIZER` is the company's sending address: its
    default active helpdesk mailbox, else the company's e-mail address (`core::mail::system_sender`),
    with the organizer's name as `CN`. Calendar programs send answers to that address; a mailbox the
-   helpdesk reads brings them back into the system (point 5). Without a helpdesk mailbox the
-   company address is used and answers arrive there unread. Falls back to the organizer's own
-   address only when the company has neither.
+   helpdesk reads brings them back into the system (point 5): the default mailbox must fetch
+   incoming mail, and without one, the worker's own IMAP account must receive the company
+   address, or the answers arrive unread. Falls back to the organizer's own address only when the
+   company has neither; those answers reach the organizer's own inbox and are not recorded.
 3. **The mail.** `core.mail_outbox` gains `calendar_part` and `calendar_method` (`REQUEST` |
    `CANCEL`, both or neither). `core::mail::enqueue_invite` queues one; the helpdesk mailer builds
    `multipart/mixed` → (`multipart/alternative` → text/plain + inline

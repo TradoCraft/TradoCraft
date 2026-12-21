@@ -1395,6 +1395,12 @@ pub(crate) async fn patch_event(
                     })
                 }
                 (Some((_, l)), None) => Some(l),
+                // Only the zone of an all-day series changes: the same days, as midnights of
+                // the new zone (whichever occurrence the patch came from).
+                (None, _) if cur.all_day && zone != cur.tz() => Some(Local {
+                    start: tz::to_local(cur.tz(), cur.starts_at),
+                    end: tz::to_local(cur.tz(), cur.ends_at),
+                }),
                 (None, _) => None,
             };
             let tz_changed = zone != cur.tz();
@@ -1486,7 +1492,8 @@ pub(crate) async fn patch_event(
             }
             if time_changed || rule_changed {
                 sqlx::query(
-                    "UPDATE calendar.attendees SET response = 'needs_action', responded_at = NULL
+                    "UPDATE calendar.attendees SET response = 'needs_action', responded_at = NULL,
+                        reply_stamp = NULL
                      WHERE event_id = $1 AND user_id IS DISTINCT FROM $2",
                 )
                 .bind(id)
@@ -1520,6 +1527,17 @@ pub(crate) async fn patch_event(
             send_mail(&mut tx, &user, Kind::Cancelled, &old, &removed).await?;
             let after = invites::recipients(&mut tx, user.company_id, id, cur.organizer_id).await?;
             let new_people = invites::added(&before, &after);
+            let gone = invites::removed(&before, &after);
+            // A cancellation must come with a SEQUENCE above the invitation it cancels.
+            if !gone.is_empty() && !bump {
+                sqlx::query(
+                    "UPDATE calendar.events SET sequence = sequence + $2, updated_at = now() WHERE id = $1",
+                )
+                .bind(id)
+                .bind(1)
+                .execute(&mut *tx)
+                .await?;
+            }
             if time_changed || rule_changed || text.material(&cur) {
                 let stayed = invites::removed(&after, &new_people);
                 invites::send(
@@ -1539,13 +1557,14 @@ pub(crate) async fn patch_event(
                 Some(new_people),
             )
             .await?;
-            let gone = invites::removed(&before, &after);
-            invites::send(
+            // Those taken off get the meeting as they knew it, not what this edit changed.
+            invites::send_as(
                 &mut tx,
                 &user,
                 id,
                 Send::Cancel { occurrence: None },
                 Some(gone),
+                Some(&cur),
             )
             .await?;
             if time_changed || rule_changed {

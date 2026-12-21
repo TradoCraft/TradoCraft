@@ -9,17 +9,38 @@ import '../../l10n/l10n.dart';
 import 'calendar_repository.dart';
 
 /// A new feed link whose section was closed before it arrived: the server already replaced the
-/// old link, so it is kept here and shown when the section opens again.
-class FreshFeedLink extends Notifier<String?> {
+/// old link, so it is kept here and shown when the section opens again. It belongs to who was
+/// signed in, in which company: signing out, another person or another company drops it.
+class FreshFeedLink extends Notifier<WaitingFeedLink?> {
   @override
-  String? build() => null;
+  WaitingFeedLink? build() {
+    ref.watch(sessionProvider.select(feedLinkOwner));
+    return null;
+  }
 
-  void set(String? url) => state = url;
+  void set(WaitingFeedLink? link) => state = link;
+
+  /// The waiting link, when it belongs to [session].
+  String? linkFor(Session session) {
+    final w = state;
+    return w != null && w.owner == feedLinkOwner(session) ? w.url : null;
+  }
 }
 
-final freshFeedLinkProvider = NotifierProvider<FreshFeedLink, String?>(
+typedef WaitingFeedLink = ({String owner, String url});
+
+final freshFeedLinkProvider = NotifierProvider<FreshFeedLink, WaitingFeedLink?>(
   FreshFeedLink.new,
 );
+
+/// Who a waiting feed link belongs to: the server, the person and the company.
+String feedLinkOwner(Session s) {
+  final token = s.accessToken;
+  final who = token == null || token.isEmpty
+      ? 'dev:${s.devUser ?? ''}'
+      : 'token:${tokenSubject(token) ?? token.hashCode}';
+  return '${s.serverUrl}|$who|${s.companyId ?? ''}';
+}
 
 /// "Subscribe in your calendar app" (ADR 0126): make, renew or revoke the private link of the
 /// caller's calendar feed. A new link is shown once, with a copy button.
@@ -41,7 +62,9 @@ class _FeedState extends ConsumerState<CalendarFeedSection> {
   @override
   void initState() {
     super.initState();
-    final waiting = ref.read(freshFeedLinkProvider);
+    final waiting = ref
+        .read(freshFeedLinkProvider.notifier)
+        .linkFor(ref.read(sessionProvider));
     if (waiting != null) {
       _url = waiting;
       // Shown now: it is not kept any longer (not while building).
@@ -79,11 +102,13 @@ class _FeedState extends ConsumerState<CalendarFeedSection> {
   Future<void> _create() => _run((repo) async {
     // Read before waiting: the section may be gone when the answer comes.
     final fresh = ref.read(freshFeedLinkProvider.notifier);
-    final server = ref.read(sessionProvider).serverUrl;
+    final session = ref.read(sessionProvider);
     final made = await repo.createFeedToken();
-    final url = feedUrl(server, made.path);
+    final url = feedUrl(session.serverUrl, made.path);
     if (!mounted) {
-      fresh.set(url);
+      // Kept for who asked for it only: shown again to them, not to whoever is signed in by
+      // the time the section opens again.
+      fresh.set((owner: feedLinkOwner(session), url: url));
       return;
     }
     setState(() {
@@ -142,7 +167,8 @@ class _FeedState extends ConsumerState<CalendarFeedSection> {
                 key: const ValueKey('settings-feed-copy'),
                 onPressed: () async {
                   await Clipboard.setData(ClipboardData(text: url));
-                  if (mounted) setState(() => _copied = true);
+                  // Not for a link replaced while copying.
+                  if (mounted && _url == url) setState(() => _copied = true);
                 },
                 icon: const Icon(Icons.copy, size: 18),
                 label: Text(_copied ? l.calFeedCopied : l.calFeedCopy),

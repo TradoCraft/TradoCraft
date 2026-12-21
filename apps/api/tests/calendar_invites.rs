@@ -243,6 +243,8 @@ async fn contacts_and_outside_addresses_get_an_invitation_and_a_cancellation(db:
     assert!(file.contains("METHOD:CANCEL"));
     assert_eq!(line(&file, "ATTENDEE").len(), 1);
     assert!(line(&file, "ATTENDEE")[0].ends_with(":mailto:guest@free.example"));
+    // A higher SEQUENCE than the guest's last invitation, or the calendar would ignore it.
+    assert_eq!(line(&file, "SEQUENCE"), ["SEQUENCE:2"]);
 
     // Cancelling the meeting sends CANCEL to who is still invited.
     clear_outbox(&db).await;
@@ -449,11 +451,27 @@ async fn all_day_meetings_are_sent_as_dates(db: PgPool) {
 // Answers
 // ---------------------------------------------------------------------------------------------
 
+/// [`reply_mail`] written at another time (DTSTAMP, `YYYYMMDDTHHMMSSZ`).
+fn reply_mail_stamped(
+    from: &str,
+    uid: &str,
+    partstat: &str,
+    sequence: i32,
+    attendee: &str,
+    stamp: &str,
+) -> Vec<u8> {
+    String::from_utf8(reply_mail(from, uid, partstat, sequence, attendee))
+        .unwrap()
+        .replace("DTSTAMP:20261201T080000Z", &format!("DTSTAMP:{stamp}"))
+        .into_bytes()
+}
+
+/// An answer by mail, written (DTSTAMP) on 1 December 2026 at 08:00 UTC.
 fn reply_mail(from: &str, uid: &str, partstat: &str, sequence: i32, attendee: &str) -> Vec<u8> {
     let ics = format!(
         "BEGIN:VCALENDAR\r\nPRODID:-//Google Inc//Google Calendar 70.9054//EN\r\nVERSION:2.0\r\n\
 METHOD:REPLY\r\nBEGIN:VEVENT\r\nDTSTART:20270406T080000Z\r\nDTEND:20270406T090000Z\r\n\
-DTSTAMP:20270402T080000Z\r\nORGANIZER;CN=Admin User:mailto:sales@example.com\r\nUID:{uid}\r\n\
+DTSTAMP:20261201T080000Z\r\nORGANIZER;CN=Admin User:mailto:sales@example.com\r\nUID:{uid}\r\n\
 ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT={partstat};CN=Jan:mailto:{attendee}\r\n\
 SEQUENCE:{sequence}\r\nSTATUS:CONFIRMED\r\nSUMMARY:Review\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
     );
@@ -471,17 +489,18 @@ Content-Disposition: attachment; filename=\"invite.ics\"\r\n\r\n{ics}--m--\r\n",
     .into_bytes()
 }
 
-async fn import(app: &axum::Router, raw: Vec<u8>) -> Value {
-    let (s, v) = call_raw(
-        app,
-        ADMIN,
-        "/api/v1/helpdesk/inbound",
-        "message/rfc822",
-        raw,
-    )
-    .await;
-    assert_eq!(s, StatusCode::OK, "{v}");
-    v
+/// Takes `raw` in as the worker does with mail fetched from the server (an uploaded file
+/// records no answers): `ticket_id` and `calendar_reply` as the import endpoint names them.
+async fn import(db: &PgPool, raw: Vec<u8>) -> Value {
+    use tradocraft_helpdesk::ingest::{self, Ingested};
+    let blobs = tradocraft_core::BlobStore::temp_for_tests();
+    match ingest::ingest(db, &blobs, Uuid::parse_str(COMPANY).unwrap(), &raw)
+        .await
+        .unwrap()
+    {
+        Ingested::Ticket(t) => json!({"ticket_id": t.ticket_id, "calendar_reply": false}),
+        Ingested::CalendarReply(_) => json!({"ticket_id": null, "calendar_reply": true}),
+    }
 }
 
 async fn tickets(db: &PgPool) -> i64 {
@@ -518,7 +537,7 @@ async fn an_answer_by_mail_updates_the_attendee_and_makes_no_ticket(db: PgPool) 
     let uid = format!("{}@tradocraft", id(&ev));
     let before = tickets(&db).await;
 
-    let r = import(&app, reply_mail(JAN_MAIL, &uid, "ACCEPTED", 0, JAN_MAIL)).await;
+    let r = import(&db, reply_mail(JAN_MAIL, &uid, "ACCEPTED", 0, JAN_MAIL)).await;
     assert_eq!(r["calendar_reply"], true, "{r}");
     assert!(r["ticket_id"].is_null());
     assert_eq!(tickets(&db).await, before);
@@ -556,7 +575,7 @@ async fn an_answer_by_mail_updates_the_attendee_and_makes_no_ticket(db: PgPool) 
         &db,
         &blobs,
         Uuid::parse_str(COMPANY).unwrap(),
-        &reply_mail(JAN_MAIL, &uid, "TENTATIVE", 0, JAN_MAIL),
+        &reply_mail_stamped(JAN_MAIL, &uid, "TENTATIVE", 0, JAN_MAIL, "20261201T090000Z"),
         None,
     )
     .await
@@ -569,10 +588,33 @@ async fn an_answer_by_mail_updates_the_attendee_and_makes_no_ticket(db: PgPool) 
     ));
     assert_eq!(answer(&db, &id(&ev)).await.0, "tentative");
 
+    // An uploaded file is no proof of who sent it: its answer is not recorded, and makes no
+    // ticket either.
+    let (s, r) = call_raw(
+        &app,
+        ADMIN,
+        "/api/v1/helpdesk/inbound",
+        "message/rfc822",
+        reply_mail_stamped(JAN_MAIL, &uid, "DECLINED", 0, JAN_MAIL, "20261201T093000Z"),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    assert_eq!(r["calendar_reply"], true);
+    assert!(r["ticket_id"].is_null());
+    assert_eq!(answer(&db, &id(&ev)).await.0, "tentative");
+    assert_eq!(tickets(&db).await, before);
+
     // Someone else cannot answer for Jan.
     let r = import(
-        &app,
-        reply_mail("mallory@evil.example", &uid, "DECLINED", 0, JAN_MAIL),
+        &db,
+        reply_mail_stamped(
+            "mallory@evil.example",
+            &uid,
+            "DECLINED",
+            0,
+            JAN_MAIL,
+            "20261201T100000Z",
+        ),
     )
     .await;
     assert_eq!(r["calendar_reply"], true);
@@ -587,14 +629,18 @@ async fn an_answer_by_mail_updates_the_attendee_and_makes_no_ticket(db: PgPool) 
     )
     .await;
     assert_eq!(answer(&db, &id(&ev)).await, ("needs_action".into(), false));
-    import(&app, reply_mail(JAN_MAIL, &uid, "ACCEPTED", 0, JAN_MAIL)).await;
+    import(&db, reply_mail(JAN_MAIL, &uid, "ACCEPTED", 0, JAN_MAIL)).await;
     assert_eq!(answer(&db, &id(&ev)).await.0, "needs_action");
-    import(&app, reply_mail(JAN_MAIL, &uid, "DECLINED", 1, JAN_MAIL)).await;
+    import(
+        &db,
+        reply_mail_stamped(JAN_MAIL, &uid, "DECLINED", 1, JAN_MAIL, "20261201T110000Z"),
+    )
+    .await;
     assert_eq!(answer(&db, &id(&ev)).await.0, "declined");
 
     // An unknown meeting: no ticket, nothing changes.
     let r = import(
-        &app,
+        &db,
         reply_mail(JAN_MAIL, "nope@elsewhere", "ACCEPTED", 0, JAN_MAIL),
     )
     .await;
@@ -602,7 +648,7 @@ async fn an_answer_by_mail_updates_the_attendee_and_makes_no_ticket(db: PgPool) 
     assert_eq!(tickets(&db).await, before);
     // An ordinary mail still becomes a ticket.
     let r = import(
-        &app,
+        &db,
         format!("From: {JAN_MAIL}\r\nTo: sales@example.com\r\nSubject: Question\r\n\r\nHello\r\n")
             .into_bytes(),
     )
@@ -815,7 +861,7 @@ async fn the_feed_lists_ones_own_meetings_and_hides_those_of_others(db: PgPool) 
 /// [`reply_mail`] written at `stamp` (DTSTAMP), with extra headers.
 fn reply_mail_at(partstat: &str, uid: &str, stamp: &str, headers: &str) -> Vec<u8> {
     let raw = String::from_utf8(reply_mail(JAN_MAIL, uid, partstat, 0, JAN_MAIL)).unwrap();
-    raw.replace("DTSTAMP:20270402T080000Z", &format!("DTSTAMP:{stamp}"))
+    raw.replace("DTSTAMP:20261201T080000Z", &format!("DTSTAMP:{stamp}"))
         .replacen("From: ", &format!("{headers}From: "), 1)
         .into_bytes()
 }
@@ -831,30 +877,17 @@ async fn answers_count_in_the_order_they_were_written_and_from_checked_senders(d
     .await;
     let uid = format!("{}@tradocraft", id(&ev));
     let before = tickets(&db).await;
-    import(
-        &app,
-        reply_mail_at("DECLINED", &uid, "20261201T100000Z", ""),
-    )
-    .await;
+    import(&db, reply_mail_at("DECLINED", &uid, "20261201T100000Z", "")).await;
     assert_eq!(answer(&db, &id(&ev)).await.0, "declined");
     // An answer written earlier arrives later: it does not undo the newer one.
-    import(
-        &app,
-        reply_mail_at("ACCEPTED", &uid, "20261201T090000Z", ""),
-    )
-    .await;
+    import(&db, reply_mail_at("ACCEPTED", &uid, "20261201T090000Z", "")).await;
     assert_eq!(answer(&db, &id(&ev)).await.0, "declined");
     // The same mail imported again changes nothing either.
-    import(
-        &app,
-        reply_mail_at("DECLINED", &uid, "20261201T100000Z", ""),
-    )
-    .await;
+    import(&db, reply_mail_at("DECLINED", &uid, "20261201T100000Z", "")).await;
     assert_eq!(answer(&db, &id(&ev)).await.0, "declined");
     // A newer answer from an address the receiving server could not confirm is not taken,
     // and makes no ticket.
-    let r = import(
-        &app,
+    let r = import(&db,
         reply_mail_at(
             "ACCEPTED",
             &uid,
@@ -868,7 +901,7 @@ async fn answers_count_in_the_order_they_were_written_and_from_checked_senders(d
     assert_eq!(tickets(&db).await, before);
     // Checked, it is.
     import(
-        &app,
+        &db,
         reply_mail_at(
             "ACCEPTED",
             &uid,
@@ -890,8 +923,34 @@ async fn answers_count_in_the_order_they_were_written_and_from_checked_senders(d
     let no_sequence = String::from_utf8(reply_mail_at("ACCEPTED", &uid, "20261203T100000Z", ""))
         .unwrap()
         .replace("SEQUENCE:0\r\n", "");
-    import(&app, no_sequence.into_bytes()).await;
+    import(&db, no_sequence.into_bytes()).await;
     assert_eq!(answer(&db, &id(&ev)).await.0, "needs_action");
+
+    // A DTSTAMP ahead of the clock is recorded as now; the same mail imported again later
+    // still changes nothing, and a newer one still counts.
+    import(
+        &db,
+        String::from_utf8(reply_mail_at("DECLINED", &uid, "20991231T100000Z", ""))
+            .unwrap()
+            .replace("SEQUENCE:0", "SEQUENCE:1")
+            .into_bytes(),
+    )
+    .await;
+    assert_eq!(answer(&db, &id(&ev)).await.0, "declined");
+    sqlx::query("UPDATE calendar.attendees SET responded_at = responded_at - interval '1 hour'")
+        .execute(&db)
+        .await
+        .unwrap();
+    let ahead = |partstat: &str, stamp: &str| {
+        String::from_utf8(reply_mail_at(partstat, &uid, stamp, ""))
+            .unwrap()
+            .replace("SEQUENCE:0", "SEQUENCE:1")
+            .into_bytes()
+    };
+    import(&db, ahead("ACCEPTED", "20991231T100000Z")).await;
+    assert_eq!(answer(&db, &id(&ev)).await.0, "declined");
+    import(&db, ahead("ACCEPTED", "20991231T110000Z")).await;
+    assert_eq!(answer(&db, &id(&ev)).await.0, "accepted");
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]

@@ -68,20 +68,27 @@ pub(crate) const SELECT: &str = "SELECT u.id AS user_id, uc.company_id, u.displa
 /// ([`crate::invites`]) both read the `invite_mails` setting; a change of settings, which locks
 /// the person's row first, lands before both reads or after both, so nobody gets both mails or
 /// neither.
+///
+/// The lock is taken by a statement of its own: a statement that waits for a lock sees the
+/// locked row as it is once it gets it, but the rows it joins (the settings) as they were when
+/// it started, so the settings are read by the next statement, after the lock.
 pub(crate) async fn load_for_mail(
     conn: &mut PgConnection,
     company_id: Uuid,
     ids: &[Uuid],
 ) -> AppResult<Vec<Person>> {
-    Ok(sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "{SELECT} WHERE uc.company_id = $1 AND u.id = ANY($2) AND u.active AND NOT u.is_service
-         ORDER BY u.display_name, u.id
-         FOR SHARE OF u"
-    )))
+    sqlx::query(
+        "SELECT u.id FROM core.users u
+         JOIN core.user_companies uc ON uc.user_id = u.id AND uc.active
+         WHERE uc.company_id = $1 AND u.id = ANY($2)
+         ORDER BY u.id
+         FOR SHARE OF u",
+    )
     .bind(company_id)
     .bind(ids)
-    .fetch_all(&mut *conn)
-    .await?)
+    .execute(&mut *conn)
+    .await?;
+    load(conn, company_id, ids).await
 }
 
 /// The active, non-service members of the company among `ids`.

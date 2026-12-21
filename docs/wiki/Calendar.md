@@ -150,7 +150,7 @@ live environment mail is written to files and not sent ([[Environments-and-Testi
 
 When someone accepts, declines or answers "maybe" in their calendar program, the program mails the
 answer to the address in the invitation: the company's **default helpdesk mailbox** (or, without one,
-the company's e-mail address). If the helpdesk reads that mailbox ([[Mail-and-Mailboxes]]), the
+the company's e-mail address). If the worker fetches the mail of that address ([[Mail-and-Mailboxes]]), the
 answer is recorded on the meeting, and on the customer, opportunity, quotation or order it is about,
 the history says who answered what. Such mails never become tickets. An answer only counts when it
 comes from the invited address itself and is about the current version of the meeting; answers to a

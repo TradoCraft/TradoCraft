@@ -51659,7 +51659,7 @@
         "properties": {
           "calendar_reply": {
             "type": "boolean",
-            "description": "The mail answered a meeting invitation; the answer went to the calendar, no ticket."
+            "description": "The mail answered a meeting invitation: no ticket. An imported file's answer is not\nrecorded either; answers count only from mail fetched from the mail server."
           },
           "duplicate": {
             "type": "boolean"

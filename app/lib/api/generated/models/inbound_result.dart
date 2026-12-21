@@ -18,7 +18,8 @@ class InboundResult {
   
   factory InboundResult.fromJson(Map<String, Object?> json) => _$InboundResultFromJson(json);
   
-  /// The mail answered a meeting invitation; the answer went to the calendar, no ticket.
+  /// The mail answered a meeting invitation: no ticket. An imported file's answer is not.
+  /// recorded either; answers count only from mail fetched from the mail server.
   @JsonKey(name: 'calendar_reply')
   final bool calendarReply;
   final bool duplicate;

@@ -475,7 +475,7 @@ void main() {
   );
 
   testWidgets(
-    'a new zone for an all-day meeting sends its days again; a text change does not',
+    'a new zone alone for an all-day meeting leaves its days to the server',
     (t) async {
       final event = CalendarEvent.fromJson(
         _event()
@@ -498,8 +498,9 @@ void main() {
       await t.pumpAndSettle();
       final body = http.bodies['PATCH /api/v1/calendar/events/e1']! as Map;
       expect(body['time_zone'], 'America/Los_Angeles');
-      expect(body['start_date'], startsWith('2027-03-01'));
-      expect(body['end_date'], startsWith('2027-03-01'));
+      // The days shown can be those of a moved occurrence: the server keeps the series' own.
+      expect(body.containsKey('start_date'), isFalse);
+      expect(body.containsKey('end_date'), isFalse);
       expect(body['starts_at'], isNull);
     },
   );

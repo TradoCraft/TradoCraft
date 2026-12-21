@@ -233,13 +233,51 @@ pub fn parse(raw: &[u8]) -> Option<InboundEmail> {
 }
 
 /// Whether an `Authentication-Results` value says the sender's address failed: DMARC failed, or
-/// SPF failed and no DKIM signature passed.
+/// SPF failed and no DKIM signature passed. The header allows comments in parentheses and
+/// spaces around `=` (RFC 8601), so `spf = fail (not permitted)` is read as `spf=fail`.
 fn authentication_failed(value: &str) -> bool {
-    let v = value.to_ascii_lowercase();
-    let has = |result: &str| {
-        v.split(|c: char| c == ';' || c.is_whitespace())
-            .any(|w| w == result)
-    };
+    let mut v = String::with_capacity(value.len());
+    let mut depth = 0usize;
+    let mut quoted = false;
+    let mut escaped = false;
+    for c in value.chars() {
+        if escaped {
+            escaped = false;
+            if depth == 0 {
+                v.push(c);
+            }
+            continue;
+        }
+        match c {
+            '\\' if quoted || depth > 0 => escaped = true,
+            '"' if depth == 0 => {
+                quoted = !quoted;
+                v.push(c);
+            }
+            '(' if !quoted => {
+                depth += 1;
+                // A comment separates words.
+                v.push(' ');
+            }
+            ')' if !quoted && depth > 0 => depth -= 1,
+            _ if depth == 0 => v.push(c.to_ascii_lowercase()),
+            _ => {}
+        }
+    }
+    let mut words: Vec<String> = Vec::new();
+    let mut joining = false;
+    for w in v.split(|c: char| c == ';' || c.is_whitespace()) {
+        if w.is_empty() {
+            continue;
+        }
+        // Glue `spf`, `=`, `fail` (or `spf=`, `fail`) back together.
+        match words.last_mut() {
+            Some(last) if joining || w.starts_with('=') => last.push_str(w),
+            _ => words.push(w.to_string()),
+        }
+        joining = w.ends_with('=');
+    }
+    let has = |result: &str| words.iter().any(|w| w == result);
     has("dmarc=fail") || (has("spf=fail") && !has("dkim=pass"))
 }
 
@@ -277,6 +315,29 @@ fn html_to_text(html: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn authentication_results_are_read_with_comments_and_spaces() {
+        use super::authentication_failed as failed;
+        assert!(failed(
+            "mx.example; spf=fail smtp.mailfrom=a.example; dkim=none; dmarc=fail"
+        ));
+        assert!(!failed("mx.example; spf=pass; dkim=pass; dmarc=pass"));
+        assert!(failed(
+            "mx.example; dmarc = fail (p=reject) header.from=a.example"
+        ));
+        assert!(failed(
+            "mx.example; dmarc=(policy says no)fail header.from=a.example"
+        ));
+        assert!(failed("mx.example; spf= fail; dkim =none"));
+        assert!(!failed(
+            "mx.example; spf=fail; dkim = pass (good signature)"
+        ));
+        assert!(!failed(
+            "mx.example; spf=pass (sender is not dmarc=fail) smtp.mailfrom=a.example"
+        ));
+        assert!(failed("mx.example; SPF=Fail (\\) dmarc=pass); DMARC=Fail"));
+    }
+
     use super::*;
 
     #[test]

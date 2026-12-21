@@ -223,8 +223,8 @@ pub struct Source {
     pub team_id: Option<Uuid>,
 }
 
-/// Ingests an e-mail that did not come from a helpdesk mailbox (an imported file, or the
-/// worker's single mailbox from the `IMAP_*` variables).
+/// Ingests an e-mail that did not come from a helpdesk mailbox: the worker's single mailbox
+/// from the `IMAP_*` variables.
 pub async fn ingest(
     db: &PgPool,
     blobs: &tradocraft_core::BlobStore,
@@ -232,6 +232,29 @@ pub async fn ingest(
     raw: &[u8],
 ) -> anyhow::Result<Ingested> {
     ingest_from(db, blobs, company_id, raw, None).await
+}
+
+/// Ingests an e-mail file someone uploaded ("import e-mail"). It becomes a ticket like any
+/// mail, but an answer to a meeting invitation in it is not recorded: anyone who may import
+/// can write such a file, with any sender and any check results in its headers. Answers count
+/// only from mail the worker fetched from the mail server.
+pub async fn import_file(
+    db: &PgPool,
+    blobs: &tradocraft_core::BlobStore,
+    company_id: Uuid,
+    raw: &[u8],
+) -> anyhow::Result<Ingested> {
+    let mail = parse(raw).ok_or_else(|| anyhow::anyhow!("not a valid e-mail message"))?;
+    if mail.calendar_reply().is_some() && CALENDAR_REPLIES.get().is_some() {
+        tracing::info!("answer to a meeting invitation in an imported file not recorded");
+        return Ok(Ingested::CalendarReply(CalendarReplyOutcome::Ignored(
+            "answers to invitations are only taken from mail fetched from the mail server".into(),
+        )));
+    }
+    let tx = db.begin().await?;
+    ingest_ticket(tx, blobs, company_id, raw, None, mail)
+        .await
+        .map(Ingested::Ticket)
 }
 
 /// Turns a raw e-mail into a new ticket or an article on an existing one, or hands an answer to

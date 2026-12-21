@@ -1053,6 +1053,26 @@ fn still_shown(url: RwSignal<Option<String>>, link: &str) -> bool {
         .unwrap_or(false)
 }
 
+thread_local! {
+    /// A new feed link whose section closed before it arrived, with the sign-in it belongs to
+    /// (the session epoch): the server already replaced the old link, so it is shown when the
+    /// section opens again. Another sign-in, or another company, starts without it.
+    static WAITING_FEED_LINK: std::cell::RefCell<Option<(u64, String)>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Keeps `link` for the sign-in `epoch` (or drops the kept one, with `None`).
+fn keep_feed_link(link: Option<(u64, String)>) {
+    WAITING_FEED_LINK.with(|w| *w.borrow_mut() = link);
+}
+
+/// Takes the link kept for the sign-in `epoch`: shown once, then it is gone.
+fn take_feed_link(epoch: u64) -> Option<String> {
+    WAITING_FEED_LINK
+        .with(|w| w.borrow_mut().take())
+        .and_then(|(e, link)| (e == epoch).then_some(link))
+}
+
 /// "Subscribe in your calendar app" (ADR 0126): make, renew or revoke the private link of the
 /// caller's calendar feed. A new link is shown once.
 #[component]
@@ -1060,7 +1080,7 @@ fn FeedSection() -> impl IntoView {
     let ctx = expect_context::<AppContext>();
     let fb = Feedback::new();
     let status = RwSignal::new(None::<FeedTokenStatus>);
-    let url = RwSignal::new(None::<String>);
+    let url = RwSignal::new(take_feed_link(ctx.session_epoch.get_untracked()));
     let copied = RwSignal::new(false);
     let busy = RwSignal::new(false);
 
@@ -1084,6 +1104,8 @@ fn FeedSection() -> impl IntoView {
 
     let create = move |_| {
         busy.set(true);
+        let epoch = ctx.session_epoch.get_untracked();
+        let base = base_url();
         spawn_api(
             ctx,
             move |client| async move { client.create_calendar_feed_token().await },
@@ -1091,7 +1113,12 @@ fn FeedSection() -> impl IntoView {
                 set_alive(busy, false);
                 match res {
                     Ok(made) => {
-                        set_alive(url, Some(feed_url(&base_url(), &made.path)));
+                        let link = feed_url(&base, &made.path);
+                        if !set_alive(url, Some(link.clone())) {
+                            // The section closed meanwhile: shown when it opens again.
+                            keep_feed_link(Some((epoch, link)));
+                            return;
+                        }
                         set_alive(copied, false);
                         set_alive(
                             status,
@@ -1121,6 +1148,7 @@ fn FeedSection() -> impl IntoView {
                 set_alive(busy, false);
                 match res {
                     Ok(()) => {
+                        keep_feed_link(None);
                         set_alive(url, None);
                         set_alive(
                             status,
@@ -1224,6 +1252,21 @@ fn FeedSection() -> impl IntoView {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_feed_link_made_after_the_section_closed_is_shown_once_to_the_same_sign_in() {
+        keep_feed_link(Some((3, "https://x/new.ics".into())));
+        assert_eq!(take_feed_link(3).as_deref(), Some("https://x/new.ics"));
+        assert_eq!(take_feed_link(3), None);
+        // Another sign-in (or company) does not get it, and it is gone afterwards.
+        keep_feed_link(Some((3, "https://x/new.ics".into())));
+        assert_eq!(take_feed_link(4), None);
+        assert_eq!(take_feed_link(3), None);
+        // A revoked link is not shown again.
+        keep_feed_link(Some((5, "https://x/new.ics".into())));
+        keep_feed_link(None);
+        assert_eq!(take_feed_link(5), None);
+    }
 
     #[test]
     fn a_feed_link_puts_the_api_address_in_front_of_the_path() {
