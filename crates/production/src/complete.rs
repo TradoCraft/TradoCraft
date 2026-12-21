@@ -446,29 +446,7 @@ async fn complete_order(
         }
     }
     // The components, their scrap and the output go to the ledger, through work in progress.
-    let moves: Vec<Uuid> = sqlx::query_scalar(
-        "SELECT id FROM inventory.stock_moves
-          WHERE company_id = $1 AND reference_type = 'production_order' AND reference_id = $2
-          ORDER BY seq",
-    )
-    .bind(user.company_id)
-    .bind(id)
-    .fetch_all(&mut *tx)
-    .await?;
-    let (_, actual) = crate::cost::order_costs(&mut tx, id).await?;
-    tradocraft_inventory::posting::post_moves(
-        &mut tx,
-        &user,
-        tradocraft_inventory::posting::MovesEntry {
-            source_kind: "production_order",
-            source_id: id,
-            reference: po.number.clone(),
-            memo: String::new(),
-            labour: Some(actual.labour_cost),
-        },
-        &moves,
-    )
-    .await?;
+    post_order(&mut tx, &user, id, tradocraft_core::today()).await?;
     release_components(&mut tx, &user, id).await?;
     sqlx::query(
         "UPDATE production.production_orders
@@ -607,6 +585,48 @@ pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(complete_order))
         .routes(routes!(serial_candidates))
+}
+
+/// Posts what a completed production order took out of stock and put into it to the ledger
+/// (ADR 0129), through work in progress, with the labour of its operations, dated `entry_date`:
+/// when it completes, and in the backfill for an order completed before automatic posting was on.
+pub async fn post_order(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    id: Uuid,
+    entry_date: NaiveDate,
+) -> AppResult<()> {
+    let number: String = sqlx::query_scalar(
+        "SELECT number FROM production.production_orders WHERE company_id = $1 AND id = $2",
+    )
+    .bind(user.company_id)
+    .bind(id)
+    .fetch_one(&mut *conn)
+    .await?;
+    let moves: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM inventory.stock_moves
+          WHERE company_id = $1 AND reference_type = 'production_order' AND reference_id = $2
+          ORDER BY seq",
+    )
+    .bind(user.company_id)
+    .bind(id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let (_, actual) = crate::cost::order_costs(&mut *conn, id).await?;
+    tradocraft_inventory::posting::post_moves(
+        conn,
+        user,
+        tradocraft_inventory::posting::MovesEntry {
+            source_kind: "production_order",
+            source_id: id,
+            reference: number,
+            memo: String::new(),
+            labour: Some(actual.labour_cost),
+            entry_date,
+        },
+        &moves,
+    )
+    .await
 }
 
 #[cfg(test)]

@@ -1537,3 +1537,339 @@ async fn a_production_order_clears_work_in_progress_and_credits_its_labour(db: P
     assert_eq!(s, StatusCode::OK);
     assert_eq!(integrity["ok"], true, "{integrity}");
 }
+
+/// The balance of an account over every posted entry.
+async fn balance(e: &Env, code: &str) -> Decimal {
+    sqlx::query_scalar(
+        "SELECT COALESCE(SUM(l.debit - l.credit), 0) FROM accounting.journal_lines l
+           JOIN accounting.journal_entries j ON j.id = l.entry_id
+           JOIN accounting.accounts a ON a.id = l.account_id
+          WHERE j.company_id = $1::uuid AND j.status = 'posted' AND a.code = $2",
+    )
+    .bind(COMPANY)
+    .bind(code)
+    .fetch_one(&e.db)
+    .await
+    .unwrap()
+}
+
+/// The number of documents of a kind in a backfill report (0 when the kind is left out).
+fn backfilled(report: &Value, kind: &str) -> (i64, i64) {
+    report["kinds"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|k| k["source_type"] == kind)
+        .map(|k| {
+            (
+                k["documents"].as_i64().unwrap(),
+                k["entries"].as_i64().unwrap(),
+            )
+        })
+        .unwrap_or((0, 0))
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_backfill_posts_what_was_booked_while_posting_was_off(db: PgPool) {
+    let e = Env::new(db).await;
+    // Booked while automatic posting is off: stock in, a shipment and its invoice, scrap and its
+    // reversal, a receipt and its supplier invoice at another price.
+    stock_in(&e, FRAME, "10", "12.00").await;
+    let note = e.shipped("2").await;
+    let draft = e.invoice_draft(&note, "2").await;
+    let (s, posted) = e.post_document(&draft).await;
+    assert_eq!(s, StatusCode::OK, "{posted}");
+    let (s, scrapped) = post(
+        &e.app,
+        STORES,
+        "/inventory/issues",
+        json!({ "id": uid(), "product_id": FRAME, "location_id": e.main, "quantity": "1",
+                "reason": "scrap" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{scrapped}");
+    let (s, r) = post(
+        &e.app,
+        ADMIN,
+        &format!("/inventory/moves/{}/reverse", id(&scrapped)),
+        json!({ "id": uid(), "note": "found it" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{r}");
+    let po = approved_order(&e, "BF1", "EUR", &[("4", "12.50")]).await;
+    let gr = receive(&e, &po, &[(0, "4")]).await;
+    let inv = approved_invoice(&e, &po, "BF-1", &[(0, "4", "13.00")]).await;
+    assert_eq!(e.entries().await, 0);
+
+    // The backfill needs the switch on and accounting.admin.
+    let (s, r) = post(&e.app, ADMIN, "/accounting/backfill", json!({})).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, r) = post(&e.app, STORES, "/accounting/backfill", json!({})).await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "{r}");
+
+    // A dry run says what would be posted and posts nothing.
+    let (s, dry) = post(
+        &e.app,
+        ADMIN,
+        "/accounting/backfill",
+        json!({ "dry_run": true }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{dry}");
+    assert_eq!(dry["dry_run"], true);
+    assert!(dry["entries"].as_i64().unwrap() >= 6, "{dry}");
+    assert_eq!(e.entries().await, 0);
+
+    let (s, report) = post(&e.app, ADMIN, "/accounting/backfill", json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{report}");
+    assert_eq!(report["entries"], dry["entries"], "{report}");
+    assert_eq!(backfilled(&report, "customer_invoice"), (1, 1), "{report}");
+    assert_eq!(backfilled(&report, "goods_receipt"), (1, 1), "{report}");
+    assert_eq!(backfilled(&report, "delivery_note"), (1, 1), "{report}");
+    assert_eq!(backfilled(&report, "supplier_invoice"), (1, 1), "{report}");
+    // Two receipts without an order (one of them by the shipment's setup), the scrap and its
+    // reversal.
+    assert_eq!(backfilled(&report, "stock_move").1, 4, "{report}");
+    assert_eq!(
+        e.entries().await,
+        report["entries"].as_i64().unwrap(),
+        "{report}"
+    );
+
+    // Each entry is the one the document would have posted.
+    let entry = e
+        .entry_of("customer_invoice", &id(&draft["document"]))
+        .await
+        .expect("the invoice's entry");
+    assert_eq!(entry["reference"], posted["document"]["number"]);
+    let entry = e
+        .entry_of("goods_receipt", &id(&gr))
+        .await
+        .expect("the receipt's entry");
+    assert_eq!(
+        on(&entry, &e.account("2150").await),
+        (Decimal::ZERO, Decimal::from(50))
+    );
+    let entry = e
+        .entry_of("delivery_note", &id(&note))
+        .await
+        .expect("the shipment's entry");
+    let cost = money(moved_value(&e, "delivery_note", &id(&note), "customer").await);
+    assert_eq!(on(&entry, &e.account("5000").await), (cost, Decimal::ZERO));
+    let entry = &entries_of(&e, "supplier_invoice", &inv).await[0];
+    assert_eq!(
+        on(entry, &e.account("2150").await),
+        (Decimal::from(50), Decimal::ZERO)
+    );
+    assert_eq!(grni_balance(&e).await, Decimal::ZERO);
+    // The scrap and its reversal cancel out.
+    assert_eq!(balance(&e, "5300").await, Decimal::ZERO);
+
+    // The ledger's stock follows the stock valuation, up to the cents of each entry.
+    let valued: Decimal = sqlx::query_scalar(
+        "SELECT COALESCE(SUM(value), 0) FROM inventory.product_costs WHERE company_id = $1::uuid",
+    )
+    .bind(COMPANY)
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    let in_ledger = balance(&e, "1200").await;
+    assert!(
+        (in_ledger - money(valued)).abs() < Decimal::new(10, 2),
+        "{in_ledger} vs {valued}"
+    );
+
+    // A second run finds nothing left.
+    let (s, again) = post(&e.app, ADMIN, "/accounting/backfill", json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{again}");
+    assert_eq!(again["entries"], 0, "{again}");
+    assert_eq!(again["kinds"], json!([]), "{again}");
+
+    let (s, integrity) = get(&e.app, ADMIN, "/accounting/integrity").await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(integrity["ok"], true, "{integrity}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_backfill_leaves_a_receipt_an_approval_already_took_to_stock(db: PgPool) {
+    let e = Env::new(db).await;
+    let po = approved_order(&e, "BF2", "EUR", &[("4", "12.50")]).await;
+    // Received while the switch is off and invoiced once it is on: the approval took the
+    // receipt's value to stock.
+    receive(&e, &po, &[(0, "4")]).await;
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    approved_invoice(&e, &po, "BF-2", &[(0, "4", "12.50")]).await;
+    let (s, report) = post(&e.app, ADMIN, "/accounting/backfill", json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{report}");
+    assert_eq!(backfilled(&report, "goods_receipt"), (0, 0), "{report}");
+    assert_eq!(backfilled(&report, "supplier_invoice"), (0, 0), "{report}");
+    assert_eq!(grni_balance(&e).await, Decimal::ZERO);
+    assert_eq!(balance(&e, "1200").await, Decimal::from(50));
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn opening_stock_posts_against_the_opening_balance(db: PgPool) {
+    let e = Env::new(db).await;
+    // What the stock was worth when it was first valued.
+    sqlx::query(
+        "INSERT INTO inventory.cost_adjustments (seq, company_id, product_id, amount, reason)
+         VALUES (nextval(pg_get_serial_sequence('inventory.stock_moves', 'seq')), $1::uuid,
+                 $2::uuid, 123.456, 'opening')",
+    )
+    .bind(COMPANY)
+    .bind(BOLT)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, report) = post(&e.app, ADMIN, "/accounting/backfill", json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{report}");
+    assert_eq!(
+        backfilled(&report, "stock_opening_value"),
+        (1, 1),
+        "{report}"
+    );
+    let entry = e
+        .entry_of("stock_opening_value", COMPANY)
+        .await
+        .expect("the opening value's entry");
+    let d = |v: i64| Decimal::new(v, 2);
+    assert_eq!(
+        on(&entry, &e.account("1200").await),
+        (d(12346), Decimal::ZERO)
+    );
+    assert_eq!(
+        on(&entry, &e.account("3900").await),
+        (Decimal::ZERO, d(12346))
+    );
+
+    // A failure names the document and posts nothing.
+    let before = e.entries().await;
+    sqlx::query(
+        "DELETE FROM accounting.account_mappings WHERE company_id = $1::uuid AND role = 'scrap'",
+    )
+    .bind(COMPANY)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    let (s, _) = e.automatic_posting(false).await;
+    assert_eq!(s, StatusCode::OK);
+    stock_in(&e, BOLT, "5", "2.00").await;
+    let (s, scrapped) = post(
+        &e.app,
+        STORES,
+        "/inventory/issues",
+        json!({ "id": uid(), "product_id": BOLT, "location_id": e.main, "quantity": "1",
+                "reason": "scrap" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{scrapped}");
+    sqlx::query(
+        "UPDATE accounting.settings SET automatic_posting = true WHERE company_id = $1::uuid",
+    )
+    .bind(COMPANY)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    let (s, r) = post(&e.app, ADMIN, "/accounting/backfill", json!({})).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
+    let message = r["message"].as_str().unwrap();
+    assert!(message.starts_with("stock move BOLT"), "{r}");
+    assert!(message.contains("scrap"), "{r}");
+    assert_eq!(e.entries().await, before);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_reversal_posts_back_to_the_accounts_of_the_move_it_reverses(db: PgPool) {
+    let e = Env::new(db).await;
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    let old_stock = e.account("1200").await;
+    let m = stock_in(&e, FRAME, "10", "12.00").await;
+    let po = approved_order(&e, "RV1", "EUR", &[("4", "12.50")]).await;
+    let gr = receive(&e, &po, &[(0, "4")]).await;
+
+    // The stock moves to another account after the moves were posted.
+    let new_stock = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO accounting.accounts (id, company_id, code, name, kind)
+         VALUES ($1, $2::uuid, '1210', 'Stock elsewhere', 'asset')",
+    )
+    .bind(new_stock)
+    .bind(COMPANY)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    sqlx::query(
+        "UPDATE accounting.account_mappings SET account_id = $2
+          WHERE company_id = $1::uuid AND role = 'stock'
+            AND product_id IS NULL AND product_family_id IS NULL",
+    )
+    .bind(COMPANY)
+    .bind(new_stock)
+    .execute(&e.db)
+    .await
+    .unwrap();
+
+    let (s, reversal) = post(
+        &e.app,
+        ADMIN,
+        &format!("/inventory/moves/{}/reverse", id(&m)),
+        json!({ "id": uid(), "note": "wrong product" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{reversal}");
+    let entry = e.entry_of("stock_move", &id(&reversal)).await.unwrap();
+    // The move comes back at its own cost; the adjustment that restores the average goes with it.
+    let (debit, credit) = on(&entry, &old_stock);
+    assert_eq!(debit, Decimal::ZERO);
+    assert!(credit >= Decimal::from(120), "{entry}");
+    assert_eq!(
+        on(&entry, &e.account("5200").await),
+        (Decimal::from(120), Decimal::ZERO)
+    );
+    assert_eq!(
+        on(&entry, &new_stock.to_string()),
+        (Decimal::ZERO, Decimal::ZERO)
+    );
+
+    // A receipt move reversed goes back to goods received not invoiced, with the supplier.
+    let receipt_move: Uuid = sqlx::query_scalar(
+        "SELECT id FROM inventory.stock_moves
+          WHERE reference_type = 'goods_receipt' AND reference_id = $1::uuid",
+    )
+    .bind(id(&gr))
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    let (s, reversal) = post(
+        &e.app,
+        ADMIN,
+        &format!("/inventory/moves/{receipt_move}/reverse"),
+        json!({ "id": uid(), "note": "sent back" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{reversal}");
+    let entry = e.entry_of("stock_move", &id(&reversal)).await.unwrap();
+    let grni = e.account("2150").await;
+    let line = entry["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|l| l["account_id"] == grni.as_str())
+        .expect("the goods received not invoiced line")
+        .clone();
+    assert_eq!(dec(&line["debit"]), Decimal::from(50));
+    assert_eq!(line["partner_type"], "supplier");
+    assert_eq!(line["partner_id"], po["supplier_id"]);
+    assert_eq!(
+        on(&entry, &new_stock.to_string()),
+        (Decimal::ZERO, Decimal::ZERO)
+    );
+    assert!(on(&entry, &old_stock).1 > Decimal::ZERO, "{entry}");
+    assert_eq!(grni_balance(&e).await, Decimal::ZERO);
+}

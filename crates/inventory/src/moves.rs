@@ -155,19 +155,7 @@ async fn post_to_ledger(
     posted: &Posted,
 ) -> AppResult<()> {
     if let Posted::Created(m) = posted {
-        crate::posting::post_moves(
-            conn,
-            user,
-            crate::posting::MovesEntry {
-                source_kind: crate::posting::STOCK_MOVE_SOURCE,
-                source_id: m.id,
-                reference: format!("{} {}", m.product_code, m.reason),
-                memo: m.note.clone(),
-                labour: None,
-            },
-            &[m.id],
-        )
-        .await?;
+        crate::posting::post_stock_move(conn, user, m.id, tradocraft_core::today()).await?;
     }
     Ok(())
 }

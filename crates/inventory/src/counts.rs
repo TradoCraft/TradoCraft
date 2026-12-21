@@ -493,7 +493,6 @@ async fn post_count(
     .fetch_all(&mut *tx)
     .await?;
     let adj = virtual_location(&mut tx, user.company_id, "adjustment").await?;
-    let mut moved_ids = Vec::new();
     // Lock every place and its adjustment balance up front, in the order moves take them, before
     // reading any: locking line by line and then the shared adjustment balance in `post_move`
     // could deadlock with a move or another count holding them the other way round.
@@ -541,7 +540,6 @@ async fn post_count(
         m.reference = Some(("stock_count".into(), id));
         m.note = count.number.clone();
         let mv = post_move(&mut tx, &m).await?.into_move();
-        moved_ids.push(mv.id);
         sqlx::query("UPDATE inventory.count_lines SET adjustment_move_id = $2 WHERE id = $1")
             .bind(line_id)
             .bind(mv.id)
@@ -549,19 +547,7 @@ async fn post_count(
             .await?;
         posted += 1;
     }
-    crate::posting::post_moves(
-        &mut tx,
-        &user,
-        crate::posting::MovesEntry {
-            source_kind: "stock_count",
-            source_id: id,
-            reference: count.number.clone(),
-            memo: String::new(),
-            labour: None,
-        },
-        &moved_ids,
-    )
-    .await?;
+    crate::posting::post_stock_count(&mut tx, &user, id, tradocraft_core::today()).await?;
     sqlx::query("UPDATE inventory.counts SET status = 'posted', closed_by = $2, closed_at = now() WHERE id = $1")
         .bind(id)
         .bind(user.user_id)

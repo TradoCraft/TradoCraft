@@ -12,6 +12,7 @@
 //! | repair use                                  | `service_cost`                  |
 //! | scrap                                       | `scrap`                         |
 //! | counts, corrections, other receipts and consumption | `stock_adjustment`      |
+//! | an opening balance (import)                | `opening_balance` of the company |
 //! | a supplier, for a goods receipt             | `goods_received_not_invoiced`   |
 //!
 //! Transfers between locations of the company post nothing. A reversal takes the account of the
@@ -22,6 +23,7 @@
 
 use std::collections::BTreeMap;
 
+use chrono::NaiveDate;
 use rust_decimal::{Decimal, RoundingStrategy};
 use sqlx::{FromRow, PgConnection};
 use tradocraft_accounting as accounting;
@@ -32,6 +34,13 @@ use uuid::Uuid;
 /// Source kind of the entry of a move posted on its own (a manual receipt, issue or correction,
 /// or a reversal).
 pub const STOCK_MOVE_SOURCE: &str = "stock_move";
+
+/// Reason of the moves of the stock opening balance imports.
+pub const OPENING_BALANCE: &str = "opening_balance";
+
+/// Source kind of the entry of the opening values of the average cost: what the stock on hand was
+/// worth when the stock was first valued (inventory.cost_adjustments, reason `opening`).
+pub const OPENING_VALUE_SOURCE: &str = "stock_opening_value";
 
 /// The entry the moves post to.
 pub struct MovesEntry<'a> {
@@ -44,10 +53,13 @@ pub struct MovesEntry<'a> {
     /// then cleared: the output was valued at its components plus this labour, which is credited
     /// to `production_labour`.
     pub labour: Option<Decimal>,
+    /// The day of the moves: today when they are made, the day of the last one in the backfill.
+    pub entry_date: NaiveDate,
 }
 
 #[derive(FromRow)]
 struct MoveRow {
+    id: Uuid,
     product_id: Uuid,
     product_code: String,
     family_id: Option<Uuid>,
@@ -57,6 +69,11 @@ struct MoveRow {
     /// Of the move, or of the move it reverses.
     reference_type: Option<String>,
     reason: String,
+    /// For a reversal: the accounts the move it reverses was posted to.
+    original_stock: Option<Uuid>,
+    original_counter: Option<Uuid>,
+    original_partner_type: Option<String>,
+    original_partner_id: Option<Uuid>,
 }
 
 #[derive(FromRow)]
@@ -65,6 +82,8 @@ struct AdjustmentRow {
     product_code: String,
     family_id: Option<Uuid>,
     amount: Decimal,
+    /// For the adjustment of a reversal: the stock account the reversed move was posted to.
+    original_stock: Option<Uuid>,
 }
 
 /// A value in the company currency, rounded to the cent as the ledger keeps it.
@@ -89,6 +108,7 @@ pub(crate) fn counter_role(
             ("work_in_progress", true)
         }
         "production_consumption" if reason == "repair_use" => ("service_cost", false),
+        "adjustment" if reason == OPENING_BALANCE => ("opening_balance", true),
         "scrap" => ("scrap", false),
         "supplier" | "production_consumption" | "production_output" | "adjustment" => {
             ("stock_adjustment", false)
@@ -115,6 +135,47 @@ fn line(account_id: Uuid, label: &str, amount: Decimal) -> LineInput {
     }
 }
 
+/// A partner on a line: (type, id).
+type Partner = Option<(String, Uuid)>;
+
+/// The accounts a move was posted to: (move, stock account, other account, partner on the other
+/// account). A reversal posts back to them, even when a mapping changed in between.
+pub type MoveAccounts = (Uuid, Uuid, Uuid, Partner);
+
+/// Records the accounts `moves` were posted to (inventory.move_postings). A move recorded before
+/// keeps its accounts.
+pub async fn record_move_accounts(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    moves: &[MoveAccounts],
+) -> AppResult<()> {
+    for (move_id, stock, counter, partner) in moves {
+        sqlx::query(
+            "INSERT INTO inventory.move_postings
+                 (move_id, company_id, stock_account_id, counter_account_id, partner_type, partner_id)
+             VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (move_id) DO NOTHING",
+        )
+        .bind(move_id)
+        .bind(company_id)
+        .bind(stock)
+        .bind(counter)
+        .bind(partner.as_ref().map(|p| p.0.as_str()))
+        .bind(partner.as_ref().map(|p| p.1))
+        .execute(&mut *conn)
+        .await?;
+    }
+    Ok(())
+}
+
+/// `text` cut to `max` characters, for a generated reference or memo the ledger limits.
+fn bounded(text: String, max: usize) -> String {
+    if text.chars().count() <= max {
+        text
+    } else {
+        text.chars().take(max).collect()
+    }
+}
+
 /// Posts `moves` (made in this transaction) as one entry in the stock journal. Does nothing while
 /// automatic posting is off, or when the moves change no account (transfers, moves worth
 /// nothing). Posting the same source again returns the entry it posted.
@@ -129,15 +190,19 @@ pub async fn post_moves(
         return Ok(());
     }
     let rows: Vec<MoveRow> = sqlx::query_as(
-        "SELECT m.product_id, p.code AS product_code, p.family_id, m.value,
+        "SELECT m.id, m.product_id, p.code AS product_code, p.family_id, m.value,
                 f.kind AS from_kind, t.kind AS to_kind,
                 COALESCE(o.reference_type, m.reference_type) AS reference_type,
-                COALESCE(o.reason, m.reason) AS reason
+                COALESCE(o.reason, m.reason) AS reason,
+                mp.stock_account_id AS original_stock, mp.counter_account_id AS original_counter,
+                mp.partner_type AS original_partner_type, mp.partner_id AS original_partner_id
            FROM inventory.stock_moves m
            JOIN products.products p ON p.id = m.product_id
            JOIN inventory.locations f ON f.id = m.from_location_id
            JOIN inventory.locations t ON t.id = m.to_location_id
            LEFT JOIN inventory.stock_moves o ON o.id = m.reversed_of
+           LEFT JOIN inventory.move_postings mp
+                  ON mp.move_id = m.reversed_of AND mp.company_id = m.company_id
           WHERE m.company_id = $1 AND m.id = ANY($2)
           ORDER BY m.seq",
     )
@@ -145,7 +210,10 @@ pub async fn post_moves(
     .bind(moves)
     .fetch_all(&mut *conn)
     .await?;
-    let mut amounts: BTreeMap<Uuid, Decimal> = BTreeMap::new();
+    let mut amounts: BTreeMap<(Uuid, Partner), Decimal> = BTreeMap::new();
+    let mut posted: Vec<MoveAccounts> = Vec::new();
+    // What the moves put on work in progress, which a production order clears.
+    let mut on_wip = Decimal::ZERO;
     for r in &rows {
         let (stock_sign, virtual_kind) = match (r.from_kind.as_str(), r.to_kind.as_str()) {
             ("internal", "internal") => continue,
@@ -162,26 +230,46 @@ pub async fn post_moves(
         if value.is_zero() {
             continue;
         }
-        let product = ProductRef {
-            id: r.product_id,
-            family_id: r.family_id,
-            code: &r.product_code,
+        let (stock, counter, partner) = match (r.original_stock, r.original_counter) {
+            // A reversal goes back to the accounts the move it reverses was posted to.
+            (Some(stock), Some(counter)) => (
+                stock,
+                counter,
+                r.original_partner_type.clone().zip(r.original_partner_id),
+            ),
+            _ => {
+                let product = ProductRef {
+                    id: r.product_id,
+                    family_id: r.family_id,
+                    code: &r.product_code,
+                };
+                let stock =
+                    accounting::account_for(&mut *conn, company_id, "stock", Some(product)).await?;
+                let counter = accounting::account_for(
+                    &mut *conn,
+                    company_id,
+                    role,
+                    (!company_wide).then_some(product),
+                )
+                .await?;
+                (stock, counter, None)
+            }
         };
-        let stock = accounting::account_for(&mut *conn, company_id, "stock", Some(product)).await?;
-        let counter = accounting::account_for(
-            &mut *conn,
-            company_id,
-            role,
-            (!company_wide).then_some(product),
-        )
-        .await?;
-        *amounts.entry(stock).or_default() += value;
-        *amounts.entry(counter).or_default() -= value;
+        if role == "work_in_progress" {
+            on_wip -= value;
+        }
+        *amounts.entry((stock, None)).or_default() += value;
+        *amounts.entry((counter, partner.clone())).or_default() -= value;
+        posted.push((r.id, stock, counter, partner));
     }
     let adjustments: Vec<AdjustmentRow> = sqlx::query_as(
-        "SELECT a.product_id, p.code AS product_code, p.family_id, a.amount
+        "SELECT a.product_id, p.code AS product_code, p.family_id, a.amount,
+                mp.stock_account_id AS original_stock
            FROM inventory.cost_adjustments a
            JOIN products.products p ON p.id = a.product_id
+           JOIN inventory.stock_moves m ON m.id = a.move_id
+           LEFT JOIN inventory.move_postings mp
+                  ON mp.move_id = m.reversed_of AND mp.company_id = m.company_id
           WHERE a.company_id = $1 AND a.move_id = ANY($2)
             AND a.reason IN ('reversal', 'rounding')
           ORDER BY a.seq",
@@ -196,42 +284,57 @@ pub async fn post_moves(
             family_id: a.family_id,
             code: &a.product_code,
         };
-        let stock = accounting::account_for(&mut *conn, company_id, "stock", Some(product)).await?;
+        let stock = match a.original_stock {
+            Some(stock) => stock,
+            None => accounting::account_for(&mut *conn, company_id, "stock", Some(product)).await?,
+        };
         let difference =
             accounting::account_for(&mut *conn, company_id, "price_difference", Some(product))
                 .await?;
-        *amounts.entry(stock).or_default() += a.amount;
-        *amounts.entry(difference).or_default() -= a.amount;
+        *amounts.entry((stock, None)).or_default() += a.amount;
+        *amounts.entry((difference, None)).or_default() -= a.amount;
     }
     if let Some(labour) = entry.labour {
-        // The output went into stock at its components plus the labour: what is left on work in
-        // progress is that labour, credited here, and the rounding of the output's unit cost, which
-        // balances below on the price difference account.
+        // The output went into stock at its components plus the labour: what the moves left on
+        // work in progress is that labour, credited here, and the rounding of the output's unit
+        // cost, which balances below on the price difference account. Only what the moves put
+        // there is cleared, also when stock and work in progress share an account.
         let wip = accounting::account_for(&mut *conn, company_id, "work_in_progress", None).await?;
-        amounts.insert(wip, Decimal::ZERO);
+        *amounts.entry((wip, None)).or_default() -= on_wip;
         let labour = money(labour);
         if !labour.is_zero() {
             let account =
                 accounting::account_for(&mut *conn, company_id, "production_labour", None).await?;
-            *amounts.entry(account).or_default() -= labour;
+            *amounts.entry((account, None)).or_default() -= labour;
         }
     }
+    let reference = bounded(entry.reference, 200);
     let mut lines: Vec<LineInput> = amounts
         .into_iter()
-        .map(|(account, amount)| (account, money(amount)))
+        .map(|(key, amount)| (key, money(amount)))
         .filter(|(_, amount)| !amount.is_zero())
-        .map(|(account, amount)| line(account, &entry.reference, amount))
+        .map(|((account, partner), amount)| {
+            let mut l = line(account, &reference, amount);
+            if let Some((kind, id)) = partner {
+                l.partner_type = Some(kind);
+                l.partner_id = Some(id);
+            }
+            l
+        })
         .collect();
     let rest: Decimal = lines.iter().map(|l| l.debit - l.credit).sum();
     if !rest.is_zero() {
         let difference =
             accounting::account_for(&mut *conn, company_id, "price_difference", None).await?;
-        match lines.iter_mut().find(|l| l.account_id == difference) {
+        match lines
+            .iter_mut()
+            .find(|l| l.account_id == difference && l.partner_id.is_none())
+        {
             Some(l) => {
                 let amount = l.debit - l.credit - rest;
-                *l = line(difference, &entry.reference, amount);
+                *l = line(difference, &reference, amount);
             }
-            None => lines.push(line(difference, &entry.reference, -rest)),
+            None => lines.push(line(difference, &reference, -rest)),
         }
         lines.retain(|l| !(l.debit.is_zero() && l.credit.is_zero()));
     }
@@ -244,9 +347,9 @@ pub async fn post_moves(
         user,
         NewEntry {
             journal_id,
-            entry_date: tradocraft_core::today(),
-            reference: entry.reference,
-            memo: entry.memo,
+            entry_date: entry.entry_date,
+            reference,
+            memo: bounded(entry.memo, 2000),
             source: Some(Source {
                 kind: entry.source_kind.into(),
                 id: entry.source_id,
@@ -256,7 +359,7 @@ pub async fn post_moves(
         },
     )
     .await?;
-    Ok(())
+    record_move_accounts(conn, company_id, &posted).await
 }
 
 /// Whether the move was posted to the ledger: an entry stands for it, or for the document it
@@ -285,9 +388,179 @@ pub async fn move_was_posted(
     .await?)
 }
 
+/// The day of the last of `moves` (UTC), for an entry posted after the moves were made; `None`
+/// without moves.
+pub async fn moves_date(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    moves: &[Uuid],
+) -> AppResult<Option<NaiveDate>> {
+    Ok(sqlx::query_scalar(
+        "SELECT (max(occurred_at) AT TIME ZONE 'UTC')::date FROM inventory.stock_moves
+          WHERE company_id = $1 AND id = ANY($2)",
+    )
+    .bind(company_id)
+    .bind(moves)
+    .fetch_one(conn)
+    .await?)
+}
+
+/// Posts a move made on its own (a manual receipt, issue or correction, a reversal, an opening
+/// balance), as the stock screens and the imports do when the move is made, dated `entry_date`.
+pub async fn post_stock_move(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    move_id: Uuid,
+    entry_date: NaiveDate,
+) -> AppResult<()> {
+    let (code, reason, note): (String, String, String) = sqlx::query_as(
+        "SELECT p.code, m.reason, m.note FROM inventory.stock_moves m
+           JOIN products.products p ON p.id = m.product_id
+          WHERE m.company_id = $1 AND m.id = $2",
+    )
+    .bind(user.company_id)
+    .bind(move_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    post_moves(
+        conn,
+        user,
+        MovesEntry {
+            source_kind: STOCK_MOVE_SOURCE,
+            source_id: move_id,
+            reference: format!("{code} {reason}"),
+            memo: note,
+            labour: None,
+            entry_date,
+        },
+        &[move_id],
+    )
+    .await
+}
+
+/// Posts the moves of a posted stock count, dated `entry_date`.
+pub async fn post_stock_count(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    count_id: Uuid,
+    entry_date: NaiveDate,
+) -> AppResult<()> {
+    let number: String =
+        sqlx::query_scalar("SELECT number FROM inventory.counts WHERE company_id = $1 AND id = $2")
+            .bind(user.company_id)
+            .bind(count_id)
+            .fetch_one(&mut *conn)
+            .await?;
+    let moves: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM inventory.stock_moves
+          WHERE company_id = $1 AND reference_type = 'stock_count' AND reference_id = $2
+          ORDER BY seq",
+    )
+    .bind(user.company_id)
+    .bind(count_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    post_moves(
+        conn,
+        user,
+        MovesEntry {
+            source_kind: "stock_count",
+            source_id: count_id,
+            reference: number,
+            memo: String::new(),
+            labour: None,
+            entry_date,
+        },
+        &moves,
+    )
+    .await
+}
+
+/// Posts the opening values of the average cost (what the stock on hand was worth when the stock
+/// was first valued) as one entry in the stock journal, dated on the day they were booked: stock
+/// per product account against `opening_balance`. Does nothing while automatic posting is off,
+/// when there are none, or when they were posted already.
+pub async fn post_opening_values(conn: &mut PgConnection, user: &CurrentUser) -> AppResult<()> {
+    let company_id = user.company_id;
+    if !accounting::posting_active(&mut *conn, company_id).await? {
+        return Ok(());
+    }
+    let rows: Vec<AdjustmentRow> = sqlx::query_as(
+        "SELECT a.product_id, p.code AS product_code, p.family_id, a.amount,
+                NULL::uuid AS original_stock
+           FROM inventory.cost_adjustments a
+           JOIN products.products p ON p.id = a.product_id
+          WHERE a.company_id = $1 AND a.reason = 'opening'
+          ORDER BY a.seq",
+    )
+    .bind(company_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let Some(entry_date): Option<NaiveDate> = sqlx::query_scalar(
+        "SELECT (max(created_at) AT TIME ZONE 'UTC')::date FROM inventory.cost_adjustments
+          WHERE company_id = $1 AND reason = 'opening'",
+    )
+    .bind(company_id)
+    .fetch_one(&mut *conn)
+    .await?
+    else {
+        return Ok(());
+    };
+    let mut amounts: BTreeMap<Uuid, Decimal> = BTreeMap::new();
+    for a in &rows {
+        let product = ProductRef {
+            id: a.product_id,
+            family_id: a.family_id,
+            code: &a.product_code,
+        };
+        let stock = accounting::account_for(&mut *conn, company_id, "stock", Some(product)).await?;
+        *amounts.entry(stock).or_default() += a.amount;
+    }
+    let reference = "Opening stock value";
+    let mut lines: Vec<LineInput> = amounts
+        .into_iter()
+        .map(|(account, amount)| (account, money(amount)))
+        .filter(|(_, amount)| !amount.is_zero())
+        .map(|(account, amount)| line(account, reference, amount))
+        .collect();
+    let total: Decimal = lines.iter().map(|l| l.debit - l.credit).sum();
+    if lines.is_empty() {
+        return Ok(());
+    }
+    let opening = accounting::account_for(&mut *conn, company_id, "opening_balance", None).await?;
+    lines.push(line(opening, reference, -total));
+    lines.retain(|l| !(l.debit.is_zero() && l.credit.is_zero()));
+    let journal_id = accounting::journal_of_kind(&mut *conn, company_id, "stock").await?;
+    accounting::post_entry(
+        &mut *conn,
+        user,
+        NewEntry {
+            journal_id,
+            entry_date,
+            reference: reference.into(),
+            memo: String::new(),
+            source: Some(Source {
+                kind: OPENING_VALUE_SOURCE.into(),
+                id: company_id,
+                purpose: String::new(),
+            }),
+            lines,
+        },
+    )
+    .await?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
-    use super::counter_role;
+    use super::{bounded, counter_role};
+
+    #[test]
+    fn a_generated_memo_is_cut_to_what_the_ledger_takes() {
+        assert_eq!(bounded("short".into(), 2000), "short");
+        let long = "é".repeat(2001);
+        assert_eq!(bounded(long, 2000).chars().count(), 2000);
+    }
 
     #[test]
     fn the_other_side_of_a_move_decides_the_account() {

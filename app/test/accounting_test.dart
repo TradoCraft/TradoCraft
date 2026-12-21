@@ -713,6 +713,48 @@ void postingTests() {
     );
     expect(find.byKey(const ValueKey('acc-mapping-add')), findsNothing);
     expect(find.byKey(const ValueKey('acc-tax-add')), findsNothing);
+    expect(
+      tester
+          .widget<OutlinedButton>(find.byKey(const ValueKey('acc-backfill')))
+          .onPressed,
+      isNull,
+    );
+  });
+
+  testWidgets('earlier documents are posted after a preview', (tester) async {
+    final settings = [
+      {'mode': 'export', 'lock_date': null, 'automatic_posting': true},
+    ];
+    final runs = <bool>[];
+    final http = FakeHttp({
+      ..._postingRoutes(_all, settings: () => settings),
+      'POST /api/v1/accounting/backfill': (body) {
+        final dry = (body! as Map)['dry_run'] == true;
+        runs.add(dry);
+        return {
+          'dry_run': dry,
+          'entries': 3,
+          'kinds': [
+            {'source_type': 'customer_invoice', 'documents': 2, 'entries': 2},
+            {'source_type': 'stock_move', 'documents': 1, 'entries': 1},
+          ],
+        };
+      },
+    });
+    await _app(tester, http, initial: '/accounting');
+    await tester.tap(find.text('Posting').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('acc-backfill')));
+    await tester.pumpAndSettle();
+    // The dry run shows what would be posted; nothing is posted yet.
+    expect(runs, [true]);
+    expect(find.textContaining('3 entries would be posted'), findsOneWidget);
+    expect(find.text('Customer invoices: 2'), findsOneWidget);
+    expect(find.text('Stock moves: 1'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('acc-backfill-run')));
+    await tester.pumpAndSettle();
+    expect(runs, [true, false]);
+    expect(find.text('3 entries posted.'), findsOneWidget);
   });
 
   testWidgets('the entry of a customer invoice opens the invoice', (
