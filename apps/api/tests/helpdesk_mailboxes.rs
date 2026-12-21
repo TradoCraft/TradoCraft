@@ -373,6 +373,8 @@ async fn mail_goes_to_the_mailbox_team_and_replies_leave_through_the_mailbox(db:
         Some(source),
     )
     .await
+    .unwrap()
+    .ticket()
     .unwrap();
     assert!(r.new_ticket);
     let (team_id, mailbox_id): (Option<Uuid>, Option<Uuid>) =

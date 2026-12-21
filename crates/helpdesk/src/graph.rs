@@ -603,8 +603,11 @@ impl GraphClient {
             Err(e) => return Err(e),
         };
         match ingest::ingest_from(db, blobs, company_id, &raw, Some(source)).await {
-            Ok(r) => {
+            Ok(ingest::Ingested::Ticket(r)) => {
                 tracing::info!(ticket = %r.ticket_number, new = r.new_ticket, "e-mail ingested")
+            }
+            Ok(ingest::Ingested::CalendarReply(outcome)) => {
+                tracing::info!(?outcome, "answer to a meeting invitation read")
             }
             Err(e) => {
                 tracing::error!(error = ?e, "could not ingest e-mail; it stays unread");

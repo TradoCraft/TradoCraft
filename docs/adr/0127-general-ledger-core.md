@@ -1,4 +1,4 @@
-# 0126 — General ledger core
+# 0127 — General ledger core
 
 **Status:** Accepted (implemented: phase L1 of the
 [accounting and warehouse plan](../superpowers/plans/2026-12-20-accounting-and-warehouse.md), backend;

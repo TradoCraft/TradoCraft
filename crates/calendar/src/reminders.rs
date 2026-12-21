@@ -287,26 +287,22 @@ async fn activity_reminders(conn: &mut PgConnection, now: DateTime<Utc>) -> AppR
         if group.is_empty() {
             continue;
         }
-        let ids: Vec<Uuid> = group.iter().map(|p| p.user_id).collect();
-        let claimed =
-            tradocraft_chatter::claim_activities_to_remind(conn, company, &ids, today).await?;
-        // An activity on a record its assignee may no longer read is left out of the mail
-        // altogether (not only its record's name) and stays unclaimed for when they may again.
-        let mut unreadable: Vec<Uuid> = Vec::new();
         for p in group {
             let user = p.as_user();
-            let mine: Vec<_> = claimed
-                .iter()
-                .filter(|a| a.assignee_id == p.user_id)
-                .filter(|a| {
-                    let ok = RecordKind::parse(&a.record_kind)
-                        .is_some_and(|k| user.can(k.read_permission()));
-                    if !ok {
-                        unreadable.push(a.id);
-                    }
-                    ok
-                })
+            // Only activities on records the assignee may read are claimed and mailed; the
+            // others stay unclaimed for when they may again, and never fill the batch.
+            let kinds: Vec<&str> = RecordKind::ALL
+                .into_iter()
+                .filter(|k| user.can(k.read_permission()))
+                .map(RecordKind::as_str)
                 .collect();
+            if kinds.is_empty() {
+                continue;
+            }
+            let mine = tradocraft_chatter::claim_activities_to_remind(
+                conn, company, p.user_id, &kinds, today,
+            )
+            .await?;
             if mine.is_empty() {
                 continue;
             }
@@ -340,16 +336,6 @@ async fn activity_reminders(conn: &mut PgConnection, now: DateTime<Utc>) -> AppR
             };
             mail::enqueue(conn, company, &p.email, &subject, &body).await?;
             mails += 1;
-        }
-        if !unreadable.is_empty() {
-            sqlx::query(
-                "UPDATE chatter.activities SET reminded_at = NULL
-                 WHERE company_id = $1 AND id = ANY($2)",
-            )
-            .bind(company)
-            .bind(&unreadable)
-            .execute(&mut *conn)
-            .await?;
         }
     }
     Ok(mails)

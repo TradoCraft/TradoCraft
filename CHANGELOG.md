@@ -17,7 +17,7 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Outgoing HTTPS requests trust the certificate store of the operating system instead of a built-in list.
 
 ### Added
-- Accounting: a **general ledger** (ADR 0123, ADR 0126; phase L1, API only), in a new module
+- Accounting: a **general ledger** (ADR 0123, ADR 0127; phase L1, API only), in a new module
   `accounting` with the permissions `accounting.read`, `accounting.write`, `accounting.post` and
   `accounting.admin` and a new role `accountant`. It has a chart of accounts, fiscal years with monthly
   periods that can be closed, reopened and locked, a lock date, and journals that number posted

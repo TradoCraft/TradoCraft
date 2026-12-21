@@ -19,12 +19,57 @@ pub struct InboundEmail {
     pub body: String,
     /// Files attached to the message (name as sent, may be empty).
     pub attachments: Vec<InboundAttachment>,
+    /// The receiving mail server says the From address failed its checks (the topmost
+    /// `Authentication-Results`: DMARC failed, or SPF failed without a passing DKIM signature).
+    /// A mail without that header counts as not failed: there is nothing to go on.
+    pub sender_failed_check: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct InboundAttachment {
     pub filename: String,
+    /// `type/subtype` in lower case, without parameters (`application/octet-stream` when absent).
+    pub content_type: String,
     pub data: Vec<u8>,
+}
+
+impl InboundEmail {
+    /// The iCalendar answer to an invitation (`text/calendar` with `METHOD:REPLY`) the mail
+    /// carries, if any (ADR 0126).
+    pub fn calendar_reply(&self) -> Option<&str> {
+        self.attachments
+            .iter()
+            .filter(|a| {
+                a.content_type == "text/calendar" || a.filename.to_lowercase().ends_with(".ics")
+            })
+            .filter_map(|a| std::str::from_utf8(&a.data).ok())
+            .find(|text| is_calendar_reply(text))
+    }
+}
+
+/// A calendar whose METHOD is REPLY (the line may be folded or in any case).
+pub fn is_calendar_reply(text: &str) -> bool {
+    let unfolded = text
+        .replace("\r\n ", "")
+        .replace("\r\n\t", "")
+        .replace("\n ", "");
+    unfolded.lines().any(|l| {
+        let l = l.trim();
+        // `get` and not slicing: the line may start with multi-byte characters.
+        l.get(..7)
+            .is_some_and(|m| m.eq_ignore_ascii_case("METHOD:"))
+            && l[7..].trim().eq_ignore_ascii_case("REPLY")
+    })
+}
+
+fn content_type_of(part: &mail_parser::MessagePart<'_>) -> String {
+    part.content_type()
+        .map(|c| match c.subtype() {
+            Some(sub) => format!("{}/{}", c.ctype(), sub),
+            None => c.ctype().to_string(),
+        })
+        .unwrap_or_else(|| "application/octet-stream".into())
+        .to_ascii_lowercase()
 }
 
 fn addresses(a: Option<AddressList<'_>>) -> Vec<String> {
@@ -138,6 +183,12 @@ pub fn parse(raw: &[u8]) -> Option<InboundEmail> {
         to: addresses(m.to()),
         cc: addresses(m.cc()),
         subject: m.subject().unwrap_or_default().trim().to_string(),
+        sender_failed_check: m
+            .headers()
+            .iter()
+            .find(|h| h.raw_name().eq_ignore_ascii_case("Authentication-Results"))
+            .and_then(|h| std::str::from_utf8(h.raw_value()).ok())
+            .is_some_and(authentication_failed),
         auto_submitted: m.headers().iter().any(|header| {
             std::str::from_utf8(header.raw_value())
                 .is_ok_and(|value| suppress_automatic_reply(header.raw_name(), value))
@@ -147,14 +198,87 @@ pub fn parse(raw: &[u8]) -> Option<InboundEmail> {
             .replace('\u{a0}', " ")
             .trim()
             .to_string(),
-        attachments: m
-            .attachments()
-            .map(|a| InboundAttachment {
-                filename: a.attachment_name().unwrap_or_default().to_string(),
-                data: a.decoded().into_owned(),
-            })
-            .collect(),
+        attachments: {
+            let mut files: Vec<InboundAttachment> = m
+                .attachments()
+                .map(|a| InboundAttachment {
+                    filename: a.attachment_name().unwrap_or_default().to_string(),
+                    content_type: content_type_of(&a),
+                    data: a.decoded().into_owned(),
+                })
+                .collect();
+            // A calendar part inside multipart/alternative is a body, not an attachment, for
+            // the parser; keep it too, so an answer to an invitation is seen.
+            for part in m.parts() {
+                if part.is_multipart() || content_type_of(&part) != "text/calendar" {
+                    continue;
+                }
+                let data = part.decoded().into_owned();
+                // Only a calendar copy counts as the same part: the same bytes sent as an
+                // attachment of another type would not be read as an answer.
+                if !files
+                    .iter()
+                    .any(|f| f.content_type == "text/calendar" && f.data == data)
+                {
+                    files.push(InboundAttachment {
+                        filename: part.attachment_name().unwrap_or_default().to_string(),
+                        content_type: "text/calendar".into(),
+                        data,
+                    });
+                }
+            }
+            files
+        },
     })
+}
+
+/// Whether an `Authentication-Results` value says the sender's address failed: DMARC failed, or
+/// SPF failed and no DKIM signature passed. The header allows comments in parentheses and
+/// spaces around `=` (RFC 8601), so `spf = fail (not permitted)` is read as `spf=fail`.
+fn authentication_failed(value: &str) -> bool {
+    let mut v = String::with_capacity(value.len());
+    let mut depth = 0usize;
+    let mut quoted = false;
+    let mut escaped = false;
+    for c in value.chars() {
+        if escaped {
+            escaped = false;
+            if depth == 0 {
+                v.push(c);
+            }
+            continue;
+        }
+        match c {
+            '\\' if quoted || depth > 0 => escaped = true,
+            '"' if depth == 0 => {
+                quoted = !quoted;
+                v.push(c);
+            }
+            '(' if !quoted => {
+                depth += 1;
+                // A comment separates words.
+                v.push(' ');
+            }
+            ')' if !quoted && depth > 0 => depth -= 1,
+            _ if depth == 0 => v.push(c.to_ascii_lowercase()),
+            _ => {}
+        }
+    }
+    let mut words: Vec<String> = Vec::new();
+    let mut joining = false;
+    for w in v.split(|c: char| c == ';' || c.is_whitespace()) {
+        if w.is_empty() {
+            continue;
+        }
+        // Glue `spf`, `=`, `fail` (or `spf=`, `fail`) back together.
+        match words.last_mut() {
+            Some(last) if joining || w.starts_with('=') => last.push_str(w),
+            _ => words.push(w.to_string()),
+        }
+        joining = w.ends_with('=');
+    }
+    let has = |result: &str| words.iter().any(|w| w == result);
+    has("dmarc=fail") || (has("spf=fail") && !has("dkim=pass"))
 }
 
 /// Very small HTML-to-text conversion for HTML-only mails: drops tags, keeps line breaks.
@@ -191,6 +315,29 @@ fn html_to_text(html: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn authentication_results_are_read_with_comments_and_spaces() {
+        use super::authentication_failed as failed;
+        assert!(failed(
+            "mx.example; spf=fail smtp.mailfrom=a.example; dkim=none; dmarc=fail"
+        ));
+        assert!(!failed("mx.example; spf=pass; dkim=pass; dmarc=pass"));
+        assert!(failed(
+            "mx.example; dmarc = fail (p=reject) header.from=a.example"
+        ));
+        assert!(failed(
+            "mx.example; dmarc=(policy says no)fail header.from=a.example"
+        ));
+        assert!(failed("mx.example; spf= fail; dkim =none"));
+        assert!(!failed(
+            "mx.example; spf=fail; dkim = pass (good signature)"
+        ));
+        assert!(!failed(
+            "mx.example; spf=pass (sender is not dmarc=fail) smtp.mailfrom=a.example"
+        ));
+        assert!(failed("mx.example; SPF=Fail (\\) dmarc=pass); DMARC=Fail"));
+    }
+
     use super::*;
 
     #[test]
@@ -250,6 +397,8 @@ Content-Transfer-Encoding: base64\r\n\r\nJVBERi0xLjQK\r\n--b1--\r\n";
         assert_eq!(e.body, "See attached");
         assert_eq!(e.attachments.len(), 1);
         assert_eq!(e.attachments[0].filename, "plan.pdf");
+        assert_eq!(e.attachments[0].content_type, "application/pdf");
+        assert!(e.calendar_reply().is_none());
         assert_eq!(e.attachments[0].data, b"%PDF-1.4\n");
     }
 
@@ -257,5 +406,80 @@ Content-Transfer-Encoding: base64\r\n\r\nJVBERi0xLjQK\r\n--b1--\r\n";
     fn html_only_mail_becomes_text() {
         let raw = b"From: x@y.example\r\nSubject: Hi\r\nContent-Type: text/html\r\n\r\n<p>Hello&nbsp;there</p><p>Second</p>";
         assert_eq!(parse(raw).unwrap().body, "Hello there\nSecond");
+    }
+
+    /// As Outlook answers an invitation: the calendar part is an alternative of the text.
+    const OUTLOOK_REPLY: &[u8] = b"From: Jan <jan@alpha.example>\r\nTo: office@example.com\r\n\
+Subject: Accepted: Review\r\nMIME-Version: 1.0\r\n\
+Content-Type: multipart/alternative; boundary=\"b1\"\r\n\r\n\
+--b1\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nSee you there\r\n\
+--b1\r\nContent-Type: text/calendar; charset=\"utf-8\"; method=REPLY\r\n\
+Content-Transfer-Encoding: base64\r\n\r\n\
+QkVHSU46VkNBTEVOREFSDQpNRVRIT0Q6UkVQTFkNClZFUlNJT046Mi4wDQpCRUdJTjpWRVZFTlQNClVJRDp4QHRyYWRvY3JhZnQNCkVORDpWRVZFTlQNCkVORDpWQ0FMRU5EQVINCg==\r\n\
+--b1--\r\n";
+
+    #[test]
+    fn a_calendar_answer_is_kept_with_its_type_and_recognised() {
+        let e = parse(OUTLOOK_REPLY).unwrap();
+        assert_eq!(e.body, "See you there");
+        let cal: Vec<_> = e
+            .attachments
+            .iter()
+            .filter(|a| a.content_type == "text/calendar")
+            .collect();
+        assert_eq!(cal.len(), 1, "{:?}", e.attachments);
+        let reply = e.calendar_reply().unwrap();
+        assert!(reply.contains("UID:x@tradocraft"));
+        // An invitation is not an answer.
+        assert!(!is_calendar_reply(
+            "BEGIN:VCALENDAR\r\nMETHOD:REQUEST\r\nEND:VCALENDAR"
+        ));
+        assert!(is_calendar_reply(
+            "BEGIN:VCALENDAR\r\nmethod:reply\r\nEND:VCALENDAR"
+        ));
+        assert!(is_calendar_reply(
+            "BEGIN:VCALENDAR\r\nMETH\r\n OD:REPLY\r\nEND:VCALENDAR"
+        ));
+        // Lines starting with multi-byte characters are no reason to stop.
+        assert!(!is_calendar_reply(
+            "BEGIN:VCALENDAR\r\néééé\r\nEND:VCALENDAR"
+        ));
+        assert!(is_calendar_reply("éééé\r\nMETHOD:REPLY"));
+    }
+
+    #[test]
+    fn a_calendar_part_is_kept_when_the_same_bytes_come_as_another_attachment() {
+        let ics = "BEGIN:VCALENDAR\r\nMETHOD:REPLY\r\nBEGIN:VEVENT\r\nUID:y@tradocraft\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+        let raw = format!(
+            "From: a@b.example\r\nTo: s@x.example\r\nSubject: x\r\nMIME-Version: 1.0\r\n\
+Content-Type: multipart/mixed; boundary=\"m\"\r\n\r\n--m\r\n\
+Content-Type: application/octet-stream\r\n\
+Content-Disposition: attachment\r\n\r\n{ics}--m\r\n\
+Content-Type: text/calendar; method=REPLY\r\n\r\n{ics}--m--\r\n"
+        );
+        let e = parse(raw.as_bytes()).unwrap();
+        assert!(e.calendar_reply().is_some(), "{:?}", e.attachments);
+    }
+
+    #[test]
+    fn the_receiving_servers_verdict_on_the_sender_is_read() {
+        let mail = |headers: &str| {
+            parse(format!("{headers}From: a@b.example\r\nSubject: x\r\n\r\nHi\r\n").as_bytes())
+                .unwrap()
+                .sender_failed_check
+        };
+        assert!(!mail(""));
+        assert!(!mail(
+            "Authentication-Results: mx; spf=pass; dkim=pass; dmarc=pass\r\n"
+        ));
+        assert!(mail(
+            "Authentication-Results: mx; spf=pass; dkim=fail; dmarc=fail\r\n"
+        ));
+        assert!(mail("Authentication-Results: mx; spf=fail; dkim=none\r\n"));
+        assert!(!mail("Authentication-Results: mx; spf=fail; dkim=pass\r\n"));
+        // Only the topmost one, added by the receiving server, counts.
+        assert!(!mail(
+            "Authentication-Results: mx; dmarc=pass\r\nAuthentication-Results: forged; dmarc=fail\r\n"
+        ));
     }
 }

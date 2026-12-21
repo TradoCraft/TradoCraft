@@ -55,6 +55,9 @@ pub fn format_change_entry(v: &serde_json::Value) -> Option<String> {
             return Some(format!("Meeting time changed: {t}"));
         }
         ("meeting_cancelled", Some(f), _) => return Some(format!("Meeting cancelled: {f}")),
+        ("meeting_answered", Some(f), Some(t)) => {
+            return Some(format!("Meeting invitation answered by {f}: {t}"));
+        }
         _ => {}
     }
     match (from.as_deref(), to.as_deref()) {
@@ -1001,6 +1004,10 @@ mod tests {
         assert_eq!(
             line("meeting_cancelled", "Kick-off".into(), null).as_deref(),
             Some("Meeting cancelled: Kick-off")
+        );
+        assert_eq!(
+            line("meeting_answered", "An Peeters".into(), "accepted".into()).as_deref(),
+            Some("Meeting invitation answered by An Peeters: accepted")
         );
     }
 

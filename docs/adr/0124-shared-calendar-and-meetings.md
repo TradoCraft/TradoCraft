@@ -11,7 +11,7 @@ with invitees, no way to see a colleague's day, no free/busy, no reminder shortl
 sells and services needs one place where "when" lives: meetings with customers and colleagues, next
 to the jobs and absences that already take people's time. Invitations by e-mail with an iCalendar
 file, the sync with Microsoft 365 and Google, and a feed for other calendar programs are planned
-(ADR 0124 onwards); this change stores what those need (UID, SEQUENCE, attendee answers, zone) so
+(ADR 0126 onwards); this change stores what those need (UID, SEQUENCE, attendee answers, zone) so
 they add to the schema and do not reshape it.
 
 **Decision.**
@@ -102,7 +102,7 @@ they add to the schema and do not reshape it.
     who are added or removed, or whose meeting is cancelled get a plain-text mail in their language
     (nl, fr, de, es, en) with the time in their own zone, unless they switched it off in their
     calendar settings (`email_notifications`); nobody is mailed about what they did themselves.
-    Contacts and free addresses get nothing yet (see below). The worker's new step
+    Contacts and free addresses get an iCalendar invitation instead (ADR 0126). The worker's new step
     `calendar::send_due_reminders` (a) mails each person `reminder_minutes` (15 until they choose;
     empty switches it off; 0 to 10080; 0 means at the start, up to ten minutes late) before each
     occurrence, with its own title, place and link when that occurrence was changed, once per person and occurrence
@@ -111,7 +111,8 @@ they add to the schema and do not reshape it.
     per person with the open activities assigned to them that are due today (in their zone) or
     overdue, each activity once (`chatter.activities.reminded_at`, cleared when its due date or
     assignee changes), unless `activity_reminders` is off. Only activities on records the person
-    may still read are in it, and an activity is only marked reminded when it was mailed. Only the outbox is written; the outbox
+    may still read are claimed and mailed; the others stay unmarked and never take a place in the
+    batch. Only the outbox is written; the outbox
     policy of ADR 0048 decides whether anything leaves the building.
 11. **Settings and directory.** `GET/PUT /calendar/settings` (own zone, reminder lead time, mail
     switches), `PUT /calendar/company-time-zone` (`users.admin`) and `GET /calendar/directory`
@@ -144,9 +145,11 @@ grid and list, meeting form, detail with answers, settings), the navigation entr
 hand-written DTOs in `crates/api-client/src/calendar.rs`. Both show times in the zone of the
 device.
 
+**Delivered later.** Invitations and replies by e-mail with an iCalendar file to contacts and
+outside addresses (and to colleagues who ask for them), and the feed of a user's calendar:
+[ADR 0126](0126-calendar-invitations-replies-and-feed.md).
+
 **Not yet.**
-- Invitations and replies by e-mail with an iCalendar file to contacts and outside addresses, and
-  the feed of a user's calendar (next change; UID, SEQUENCE and the answers are ready).
 - Sync with Microsoft 365 and Google calendars.
 - Showing times in the person's configured zone in the screens (they use the device's zone), a zone
   picker instead of a free text field, and dragging a meeting to a new time.

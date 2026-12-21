@@ -514,16 +514,11 @@ pub(crate) async fn agenda(
         items.push(item);
     }
     if user.can(Permission::PlanningRead) {
-        // An absence covers the colleague's own days, in their zone, as free/busy reads it; the
-        // dates are a day wider than the viewer's so that zones ahead or behind are found.
-        let absences = tradocraft_planning::agenda_absences(
-            &mut conn,
-            user.company_id,
-            &ids,
-            first_day - Duration::days(1),
-            last_day + Duration::days(1),
-        )
-        .await?;
+        // An absence covers the colleague's own days, in their zone, as free/busy reads it.
+        let (first, last) = absence_days(q.from, q.to);
+        let absences =
+            tradocraft_planning::agenda_absences(&mut conn, user.company_id, &ids, first, last)
+                .await?;
         truncated |= absences.len() >= tradocraft_planning::AGENDA_ABSENCES_LIMIT;
         for a in absences {
             let zone = who
@@ -631,11 +626,7 @@ pub(crate) async fn free_busy(
             .or_default()
             .push((j.scheduled_start, j.scheduled_end));
     }
-    let (first, last) = day_bounds(
-        chrono_tz::UTC,
-        q.from - Duration::days(1),
-        q.to + Duration::days(1),
-    );
+    let (first, last) = absence_days(q.from, q.to);
     let absences =
         tradocraft_planning::agenda_absences(&mut conn, user.company_id, &ids, first, last).await?;
     if absences.len() >= tradocraft_planning::AGENDA_ABSENCES_LIMIT {
@@ -672,6 +663,17 @@ pub(crate) async fn free_busy(
         to: q.to,
         users,
     }))
+}
+
+/// The dates to read absences on for the window `from`..`to`: every date some zone is on during
+/// it. Zones lie at most 14 hours from UTC, so the UTC dates a day wider hold them all; the
+/// absences found are then placed in their person's zone and filtered to the window.
+fn absence_days(from: DateTime<Utc>, to: DateTime<Utc>) -> (NaiveDate, NaiveDate) {
+    day_bounds(
+        chrono_tz::UTC,
+        from - Duration::days(1),
+        to + Duration::days(1),
+    )
 }
 
 #[cfg(test)]

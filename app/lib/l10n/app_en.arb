@@ -7580,7 +7580,7 @@
   "calRespTentative": "Maybe",
   "calEdit": "Change",
   "calCancelMeeting": "Cancel meeting",
-  "calCancelConfirm": "Cancel \"{title}\"? Invited colleagues who receive meeting mail are told; let customers and outside guests know yourself.",
+  "calCancelConfirm": "Cancel \"{title}\"? Customers and outside guests with an e-mail address get a cancellation they can add to their calendar; colleagues are told if they receive meeting mail.",
   "@calCancelConfirm": {
     "placeholders": {
       "title": {"type": "String"}
@@ -7627,6 +7627,32 @@
   "@chatterMeetingCancelled": {
     "placeholders": {
       "who": {"type": "String"},
+      "title": {"type": "String"}
+    }
+  },
+  "calSettingsInvites": "Invitations as calendar files",
+  "calSettingsInvitesHint": "Get a real invitation that your calendar program adds and answers, instead of a plain mail",
+  "calFeedTitle": "Subscribe in your calendar app",
+  "calFeedHint": "A private link to your meetings, from 30 days ago to a year ahead. Anyone who has the link can read them.",
+  "calFeedNone": "You have no link yet.",
+  "calFeedActive": "Link made on {date}.",
+  "@calFeedActive": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "calFeedCreate": "Create link",
+  "calFeedRotate": "New link",
+  "calFeedRevoke": "Revoke link",
+  "calFeedCopy": "Copy link",
+  "calFeedCopied": "Copied",
+  "calFeedShownOnce": "Copy the link now and add it to your calendar app as a subscription: it is shown only once. A new link stops the old one.",
+  "calFeedRevoked": "The link no longer works.",
+  "chatterMeetingAnswered": "{who} answered \"{answer}\" to the meeting invitation \"{title}\"",
+  "@chatterMeetingAnswered": {
+    "placeholders": {
+      "who": {"type": "String"},
+      "answer": {"type": "String"},
       "title": {"type": "String"}
     }
   },

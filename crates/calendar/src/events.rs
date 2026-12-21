@@ -17,6 +17,7 @@ use tradocraft_core::{new_id, AppError, AppResult, AppState, CurrentUser, Permis
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
+use crate::invites::{self, Send};
 use crate::link::MeetingRecordKind;
 use crate::model::*;
 use crate::notify::{self, Kind, MeetingMail};
@@ -325,6 +326,29 @@ fn instant(
             tz::local_to_utc(zone, local)
         }
     })
+}
+
+/// Both instants of new local times `l`: [`instant`] for each end, except that an end left out
+/// next to a given start follows that start (on the night the clocks go back the old end's
+/// instant can lie before it). The pair is checked in UTC, whatever the scope.
+fn instants(
+    zone: Tz,
+    l: Local,
+    before: Local,
+    before_at: (DateTime<Utc>, DateTime<Utc>),
+    given: (Option<DateTime<Utc>>, Option<DateTime<Utc>>),
+) -> AppResult<(DateTime<Utc>, DateTime<Utc>)> {
+    let s = instant(zone, l.start, before.start, before_at.0, given.0);
+    let mut e = instant(zone, l.end, before.end, before_at.1, given.1);
+    if given.0.is_some() && given.1.is_none() && e <= s {
+        e = s + (l.end - l.start);
+    }
+    if e <= s {
+        return Err(AppError::Validation(
+            "the meeting must end after it starts".into(),
+        ));
+    }
+    Ok((s, e))
 }
 
 /// Applies `starts_at`/`ends_at` of a patch to the current local times (in `tz`).
@@ -1085,6 +1109,7 @@ pub(crate) async fn create_event(
         &invited,
     )
     .await?;
+    invites::send(&mut tx, &user, id, Send::Request { new: true }, None).await?;
     let ev = to_events(&mut tx, &user, vec![row]).await?.remove(0);
     tx.commit().await?;
     Ok((StatusCode::CREATED, Json(ev)))
@@ -1277,10 +1302,10 @@ pub(crate) async fn patch_event(
                 return Err(AppError::NotFound("occurrence"));
             }
             let (s, e) = match merged {
-                Some((_, l)) => (
-                    Some(instant(zone, l.start, base.start, base_at.0, p.starts_at)),
-                    Some(instant(zone, l.end, base.end, base_at.1, p.ends_at)),
-                ),
+                Some((_, l)) => {
+                    let (s, e) = instants(zone, l, base, base_at, (p.starts_at, p.ends_at))?;
+                    (Some(s), Some(e))
+                }
                 None => (None, None),
             };
             sqlx::query(
@@ -1339,6 +1364,8 @@ pub(crate) async fn patch_event(
                 data.repeats = false;
                 let to = user_attendees(&mut tx, id).await?;
                 send_mail(&mut tx, &user, Kind::Changed, &data, &to).await?;
+                // The whole series goes out again, with this occurrence as its own VEVENT.
+                invites::send(&mut tx, &user, id, Send::Request { new: false }, None).await?;
             }
             if timed {
                 let utz = caller_zone(&mut tx, &user).await?;
@@ -1368,32 +1395,35 @@ pub(crate) async fn patch_event(
                     })
                 }
                 (Some((_, l)), None) => Some(l),
+                // Only the zone of an all-day series changes: the same days, as midnights of
+                // the new zone (whichever occurrence the patch came from).
+                (None, _) if cur.all_day && zone != cur.tz() => Some(Local {
+                    start: tz::to_local(cur.tz(), cur.starts_at),
+                    end: tz::to_local(cur.tz(), cur.ends_at),
+                }),
                 (None, _) => None,
             };
             let tz_changed = zone != cur.tz();
             // Unchanged ends keep their instants; given instants are taken as they are.
             let (starts_at, ends_at) = match (new_local, occ) {
                 (None, _) => (cur.starts_at, cur.ends_at),
-                (Some(l), Some(_)) => (
-                    instant(zone, l.start, series_local.start, cur.starts_at, None),
-                    instant(zone, l.end, series_local.end, cur.ends_at, None),
-                ),
-                (Some(l), None) => (
-                    instant(
-                        zone,
-                        l.start,
-                        series_local.start,
-                        cur.starts_at,
+                (Some(l), Some(_)) => instants(
+                    zone,
+                    l,
+                    series_local,
+                    (cur.starts_at, cur.ends_at),
+                    (None, None),
+                )?,
+                (Some(l), None) => instants(
+                    zone,
+                    l,
+                    series_local,
+                    (cur.starts_at, cur.ends_at),
+                    (
                         p.starts_at.filter(|_| !new_all_day),
-                    ),
-                    instant(
-                        zone,
-                        l.end,
-                        series_local.end,
-                        cur.ends_at,
                         p.ends_at.filter(|_| !new_all_day),
                     ),
-                ),
+                )?,
             };
             let time_changed = starts_at != cur.starts_at
                 || ends_at != cur.ends_at
@@ -1428,6 +1458,8 @@ pub(crate) async fn patch_event(
                 .clone()
                 .unwrap_or_else(|| cur.online_url.clone());
             let bump = time_changed || rule_changed || location != cur.location;
+            let before =
+                invites::recipients(&mut tx, user.company_id, id, cur.organizer_id).await?;
             sqlx::query(
                 "UPDATE calendar.events SET title = $2, description = $3, location = $4,
                     online_url = $5, starts_at = $6, ends_at = $7, all_day = $8, time_zone = $9,
@@ -1460,7 +1492,8 @@ pub(crate) async fn patch_event(
             }
             if time_changed || rule_changed {
                 sqlx::query(
-                    "UPDATE calendar.attendees SET response = 'needs_action', responded_at = NULL
+                    "UPDATE calendar.attendees SET response = 'needs_action', responded_at = NULL,
+                        reply_stamp = NULL
                      WHERE event_id = $1 AND user_id IS DISTINCT FROM $2",
                 )
                 .bind(id)
@@ -1492,6 +1525,48 @@ pub(crate) async fn patch_event(
             send_mail(&mut tx, &user, Kind::Invited, &data, &added).await?;
             let old = MailData::of(&cur, label);
             send_mail(&mut tx, &user, Kind::Cancelled, &old, &removed).await?;
+            let after = invites::recipients(&mut tx, user.company_id, id, cur.organizer_id).await?;
+            let new_people = invites::added(&before, &after);
+            let gone = invites::removed(&before, &after);
+            // A cancellation must come with a SEQUENCE above the invitation it cancels.
+            if !gone.is_empty() && !bump {
+                sqlx::query(
+                    "UPDATE calendar.events SET sequence = sequence + $2, updated_at = now() WHERE id = $1",
+                )
+                .bind(id)
+                .bind(1)
+                .execute(&mut *tx)
+                .await?;
+            }
+            if time_changed || rule_changed || text.material(&cur) {
+                let stayed = invites::removed(&after, &new_people);
+                invites::send(
+                    &mut tx,
+                    &user,
+                    id,
+                    Send::Request { new: false },
+                    Some(stayed),
+                )
+                .await?;
+            }
+            invites::send(
+                &mut tx,
+                &user,
+                id,
+                Send::Request { new: true },
+                Some(new_people),
+            )
+            .await?;
+            // Those taken off get the meeting as they knew it, not what this edit changed.
+            invites::send_as(
+                &mut tx,
+                &user,
+                id,
+                Send::Cancel { occurrence: None },
+                Some(gone),
+                Some(&cur),
+            )
+            .await?;
             if time_changed || rule_changed {
                 let utz = caller_zone(&mut tx, &user).await?;
                 log_chatter(
@@ -1509,6 +1584,10 @@ pub(crate) async fn patch_event(
             Ok(Json(ev))
         }
         RecurrenceScope::Following => {
+            // Who had the invitation before: the new series is a change for them and a first
+            // invitation for people added now.
+            let before =
+                invites::recipients(&mut tx, user.company_id, id, cur.organizer_id).await?;
             let o = occ.expect("following has an occurrence");
             let o_local = tz::to_local(zone, o);
             let local = match merged {
@@ -1519,20 +1598,19 @@ pub(crate) async fn patch_event(
                 },
             };
             let o_end = recur::end_of_occurrence(&timing, o);
-            let starts_at = instant(
+            let (starts_at, ends_at) = instants(
                 zone,
-                local.start,
-                o_local,
-                o,
-                p.starts_at.filter(|_| !new_all_day),
-            );
-            let ends_at = instant(
-                zone,
-                local.end,
-                tz::to_local(zone, o_end),
-                o_end,
-                p.ends_at.filter(|_| !new_all_day),
-            );
+                local,
+                Local {
+                    start: o_local,
+                    end: tz::to_local(zone, o_end),
+                },
+                (o, o_end),
+                (
+                    p.starts_at.filter(|_| !new_all_day),
+                    p.ends_at.filter(|_| !new_all_day),
+                ),
+            )?;
             let old_rule = cur.rrule.clone().expect("recurring");
             let done = recur::count_before(&timing, o).map_err(AppError::Validation)?;
             let rule = if p.clear_rrule {
@@ -1675,6 +1753,29 @@ pub(crate) async fn patch_event(
                 )
                 .await?;
             }
+            // Calendar programs end the old series (its rule now has an UNTIL) and take the new
+            // one, which has a UID of its own.
+            invites::send(&mut tx, &user, id, Send::Request { new: false }, None).await?;
+            let after =
+                invites::recipients(&mut tx, user.company_id, new_id_, cur.organizer_id).await?;
+            let new_people = invites::added(&before, &after);
+            let stayed = invites::removed(&after, &new_people);
+            invites::send(
+                &mut tx,
+                &user,
+                new_id_,
+                Send::Request { new: false },
+                Some(stayed),
+            )
+            .await?;
+            invites::send(
+                &mut tx,
+                &user,
+                new_id_,
+                Send::Request { new: true },
+                Some(new_people),
+            )
+            .await?;
             let ev = to_events(&mut tx, &user, vec![row]).await?.remove(0);
             tx.commit().await?;
             Ok(Json(ev))
@@ -1800,6 +1901,15 @@ pub(crate) async fn cancel_event(
     .await?;
     let to = user_attendees(&mut tx, id).await?;
     send_mail(&mut tx, &user, Kind::Cancelled, &data, &to).await?;
+    let what = match (scope, occ) {
+        (RecurrenceScope::This, Some(o)) => Send::Cancel {
+            occurrence: Some(o),
+        },
+        // The series goes on until just before the occurrence.
+        (RecurrenceScope::Following, Some(_)) => Send::Request { new: false },
+        _ => Send::Cancel { occurrence: None },
+    };
+    invites::send(&mut tx, &user, id, what, None).await?;
     tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
 }

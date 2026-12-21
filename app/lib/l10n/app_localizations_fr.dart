@@ -14296,7 +14296,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String calCancelConfirm(String title) {
-    return 'Annuler « $title » ? Les collègues invités qui reçoivent les e-mails de réunion sont prévenus ; prévenez vous-même les clients et les invités externes.';
+    return 'Annuler « $title » ? Les clients et invités externes ayant une adresse e-mail reçoivent une annulation pour leur agenda ; les collègues sont prévenus s’ils reçoivent les e-mails de réunion.';
   }
 
   @override
@@ -14368,6 +14368,55 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String chatterMeetingCancelled(String who, String title) {
     return '$who a annulé la réunion « $title »';
+  }
+
+  @override
+  String get calSettingsInvites => 'Invitations en fichier d\'agenda';
+
+  @override
+  String get calSettingsInvitesHint =>
+      'Recevez une vraie invitation que votre agenda ajoute et à laquelle il répond, au lieu d\'un simple e-mail';
+
+  @override
+  String get calFeedTitle => 'S\'abonner dans votre application d\'agenda';
+
+  @override
+  String get calFeedHint =>
+      'Un lien privé vers vos réunions, des 30 derniers jours à un an à l\'avance. Toute personne qui a le lien peut les lire.';
+
+  @override
+  String get calFeedNone => 'Vous n\'avez pas encore de lien.';
+
+  @override
+  String calFeedActive(String date) {
+    return 'Lien créé le $date.';
+  }
+
+  @override
+  String get calFeedCreate => 'Créer le lien';
+
+  @override
+  String get calFeedRotate => 'Nouveau lien';
+
+  @override
+  String get calFeedRevoke => 'Révoquer le lien';
+
+  @override
+  String get calFeedCopy => 'Copier le lien';
+
+  @override
+  String get calFeedCopied => 'Copié';
+
+  @override
+  String get calFeedShownOnce =>
+      'Copiez le lien maintenant et ajoutez-le comme abonnement dans votre application d\'agenda : il n\'est affiché qu\'une fois. Un nouveau lien désactive l\'ancien.';
+
+  @override
+  String get calFeedRevoked => 'Le lien ne fonctionne plus.';
+
+  @override
+  String chatterMeetingAnswered(String who, String answer, String title) {
+    return '$who a répondu « $answer » à l\'invitation à la réunion « $title »';
   }
 
   @override

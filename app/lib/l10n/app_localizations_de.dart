@@ -14304,7 +14304,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String calCancelConfirm(String title) {
-    return '„$title“ absagen? Eingeladene Kolleginnen und Kollegen, die Termin-E-Mails erhalten, werden informiert; Kunden und externe Gäste informieren Sie bitte selbst.';
+    return '„$title“ absagen? Kunden und externe Gäste mit E-Mail-Adresse erhalten eine Absage für ihren Kalender; Kolleginnen und Kollegen werden informiert, wenn sie Termin-E-Mails erhalten.';
   }
 
   @override
@@ -14376,6 +14376,55 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String chatterMeetingCancelled(String who, String title) {
     return '$who hat den Termin „$title“ abgesagt';
+  }
+
+  @override
+  String get calSettingsInvites => 'Einladungen als Kalenderdatei';
+
+  @override
+  String get calSettingsInvitesHint =>
+      'Erhalten Sie eine echte Einladung, die Ihr Kalenderprogramm einträgt und beantwortet, statt einer einfachen E-Mail';
+
+  @override
+  String get calFeedTitle => 'In Ihrer Kalender-App abonnieren';
+
+  @override
+  String get calFeedHint =>
+      'Ein privater Link zu Ihren Terminen, von vor 30 Tagen bis ein Jahr im Voraus. Wer den Link hat, kann sie lesen.';
+
+  @override
+  String get calFeedNone => 'Sie haben noch keinen Link.';
+
+  @override
+  String calFeedActive(String date) {
+    return 'Link erstellt am $date.';
+  }
+
+  @override
+  String get calFeedCreate => 'Link erstellen';
+
+  @override
+  String get calFeedRotate => 'Neuer Link';
+
+  @override
+  String get calFeedRevoke => 'Link widerrufen';
+
+  @override
+  String get calFeedCopy => 'Link kopieren';
+
+  @override
+  String get calFeedCopied => 'Kopiert';
+
+  @override
+  String get calFeedShownOnce =>
+      'Kopieren Sie den Link jetzt und fügen Sie ihn in Ihrer Kalender-App als Abonnement hinzu: Er wird nur einmal angezeigt. Ein neuer Link ersetzt den alten.';
+
+  @override
+  String get calFeedRevoked => 'Der Link funktioniert nicht mehr.';
+
+  @override
+  String chatterMeetingAnswered(String who, String answer, String title) {
+    return '$who hat auf die Einladung zu „$title“ mit „$answer“ geantwortet';
   }
 
   @override
