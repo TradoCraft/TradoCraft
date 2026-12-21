@@ -150,6 +150,13 @@ String _kind(AppLocalizations l, BillingJson summary) =>
     ? l.cbInvoice
     : l.cbCredit;
 
+/// Shows a customer invoice or credit note in its dialog, for screens that link to one.
+Future<void> showCustomerDocument(BuildContext context, String id) =>
+    showDialog<void>(
+      context: context,
+      builder: (_) => _BillingDetail(id: id),
+    );
+
 class _BillingDetail extends ConsumerStatefulWidget {
   const _BillingDetail({required this.id});
 

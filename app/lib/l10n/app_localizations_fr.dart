@@ -14694,6 +14694,64 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get accPosting => 'Comptabilisation';
+
+  @override
+  String get accAutomaticPosting => 'Comptabilisation automatique';
+
+  @override
+  String get accAutomaticPostingHint =>
+      'Les factures clients et les avoirs sont comptabilisés au grand livre lorsque le document est comptabilisé, les réceptions de marchandises lorsqu\'elles sont enregistrées et les factures fournisseurs lorsqu\'elles sont approuvées. Elle ne peut être activée que si chaque rôle comptable a un compte.';
+
+  @override
+  String get accAccountMappings => 'Affectation des comptes';
+
+  @override
+  String get accTaxMappings => 'Affectation des taxes';
+
+  @override
+  String get accAddOverride => 'Ajouter une exception';
+
+  @override
+  String get accCompanyWide => 'Toute la société';
+
+  @override
+  String get accNoAccount => 'Aucun compte';
+
+  @override
+  String get accRole => 'Rôle comptable';
+
+  @override
+  String get accDirection => 'Sens';
+
+  @override
+  String get accDirectionSales => 'Ventes';
+
+  @override
+  String get accDirectionPurchase => 'Achats';
+
+  @override
+  String get accVatRate => 'Taux de TVA';
+
+  @override
+  String get accTaxCode => 'Code de taxe';
+
+  @override
+  String get accBaseTags => 'Grilles de la base';
+
+  @override
+  String get accTaxTags => 'Grilles de la TVA';
+
+  @override
+  String get accTagsHint => 'Séparées par des virgules';
+
+  @override
+  String get accNewTaxMapping => 'Nouvelle affectation de taxe';
+
+  @override
+  String get accRemoveMappingConfirm => 'Retirer cette affectation ?';
+
+  @override
   String signInWith(String name) {
     return 'Se connecter avec $name';
   }

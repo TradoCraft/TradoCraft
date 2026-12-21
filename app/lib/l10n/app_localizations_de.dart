@@ -14703,6 +14703,64 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get accPosting => 'Buchung';
+
+  @override
+  String get accAutomaticPosting => 'Automatische Buchung';
+
+  @override
+  String get accAutomaticPostingHint =>
+      'Ausgangsrechnungen und Gutschriften werden beim Buchen des Belegs ins Hauptbuch übernommen, Wareneingänge beim Erfassen und Eingangsrechnungen bei der Freigabe. Sie lässt sich erst einschalten, wenn jede Buchungsrolle ein Konto hat.';
+
+  @override
+  String get accAccountMappings => 'Kontenzuordnungen';
+
+  @override
+  String get accTaxMappings => 'Steuerzuordnungen';
+
+  @override
+  String get accAddOverride => 'Abweichung hinzufügen';
+
+  @override
+  String get accCompanyWide => 'Ganzes Unternehmen';
+
+  @override
+  String get accNoAccount => 'Kein Konto';
+
+  @override
+  String get accRole => 'Buchungsrolle';
+
+  @override
+  String get accDirection => 'Richtung';
+
+  @override
+  String get accDirectionSales => 'Verkauf';
+
+  @override
+  String get accDirectionPurchase => 'Einkauf';
+
+  @override
+  String get accVatRate => 'MwSt.-Satz';
+
+  @override
+  String get accTaxCode => 'Steuerschlüssel';
+
+  @override
+  String get accBaseTags => 'Kennzeichen der Bemessungsgrundlage';
+
+  @override
+  String get accTaxTags => 'Kennzeichen der MwSt.';
+
+  @override
+  String get accTagsHint => 'Durch Kommas getrennt';
+
+  @override
+  String get accNewTaxMapping => 'Neue Steuerzuordnung';
+
+  @override
+  String get accRemoveMappingConfirm => 'Diese Zuordnung entfernen?';
+
+  @override
   String signInWith(String name) {
     return 'Anmelden mit $name';
   }

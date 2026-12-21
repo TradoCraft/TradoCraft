@@ -298,7 +298,7 @@ abstract class AccountingClient {
   @GET('/api/v1/accounting/settings')
   Future<AccountingSettings> getSettings();
 
-  /// Changes the ledger mode, the lock date or automatic posting (audited).
+  /// Changes the ledger mode, lock date or automatic posting (audited); what is left out is kept.
   @PUT('/api/v1/accounting/settings')
   Future<AccountingSettings> putSettings({
     @Body() required AccountingSettingsInput body,

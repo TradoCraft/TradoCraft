@@ -189,6 +189,8 @@ Map<String, Object? Function(Object?)> _routes(List<String> perms) => {
 };
 
 void main() {
+  postingTests();
+
   testWidgets('the section lists entries and switches to the chart', (
     tester,
   ) async {
@@ -552,3 +554,293 @@ void main() {
     expect(banner, findsNothing);
   });
 }
+
+Map<String, Object?> _mapping(
+  String id,
+  String role,
+  Map<String, Object?> account, {
+  String? familyId,
+}) => {
+  'id': id,
+  'role': role,
+  'account_id': account['id'],
+  'account_code': account['code'],
+  'account_name': account['name'],
+  'product_family_id': familyId,
+  'product_id': null,
+  'version': 1,
+};
+
+Map<String, Object? Function(Object?)> _postingRoutes(
+  List<String> perms, {
+  required List<Map<String, Object?>> Function() settings,
+  Object? Function(Object?)? putSettings,
+}) => {
+  ..._routes(perms),
+  'GET /api/v1/accounting/settings': (_) => settings().last,
+  'PUT /api/v1/accounting/settings': putSettings ?? (_) => settings().last,
+  'GET /api/v1/accounting/posting-roles': (_) => [
+    {'code': 'stock', 'description': 'Stock on hand', 'per_product': true},
+    {'code': 'payable', 'description': 'Suppliers', 'per_product': false},
+  ],
+  'GET /api/v1/accounting/account-mappings': (_) => [
+    _mapping('m1', 'stock', _accounts[0]),
+    _mapping('m2', 'stock', _accounts[1], familyId: 'f1'),
+  ],
+  'GET /api/v1/accounting/tax-mappings': (_) => [
+    {
+      'id': 't1',
+      'direction': 'sales',
+      'vat_regime': 'domestic',
+      'vat_rate': '21',
+      'account_id': 'a1',
+      'tax_code': 'S21',
+      'base_tags': ['03'],
+      'tax_tags': ['54'],
+      'version': 3,
+    },
+  ],
+  'GET /api/v1/product-families': (_) => [
+    {
+      'id': 'f1',
+      'code': 'FR',
+      'name': 'Frames',
+      'active': true,
+      'product_count': 4,
+    },
+  ],
+};
+
+void postingTests() {
+  testWidgets('the posting settings show the roles, overrides and taxes and '
+      'switch automatic posting on', (tester) async {
+    final settings = [
+      {'mode': 'export', 'lock_date': '2027-01-31', 'automatic_posting': false},
+    ];
+    final http = FakeHttp(
+      _postingRoutes(
+        _all,
+        settings: () => settings,
+        putSettings: (body) {
+          settings.add({
+            'mode': 'export',
+            'lock_date': '2027-01-31',
+            'automatic_posting': true,
+          });
+          return settings.last;
+        },
+      ),
+    );
+    await _app(tester, http, initial: '/accounting');
+    await tester.tap(find.text('Posting').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Stock on hand'), findsOneWidget);
+    expect(find.text('550000  Bank'), findsOneWidget);
+    // A role without a company account says so.
+    expect(find.text('No account'), findsOneWidget);
+    expect(find.text('Product family: Frames'), findsOneWidget);
+    expect(find.textContaining('· 21%'), findsOneWidget);
+    expect(find.textContaining('S21'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('acc-automatic-posting')));
+    await tester.pumpAndSettle();
+    final sent = http.bodies['PUT /api/v1/accounting/settings']! as Map;
+    expect(sent['automatic_posting'], true);
+    // Only the switch is sent: the mode and lock date stay as they are on the server, even if
+    // another administrator changed them since the page loaded.
+    expect(sent.keys, ['automatic_posting']);
+    expect(
+      tester
+          .widget<SwitchListTile>(
+            find.byKey(const ValueKey('acc-automatic-posting')),
+          )
+          .value,
+      isTrue,
+    );
+  });
+
+  testWidgets('a company mapping changes its account', (tester) async {
+    final settings = [
+      {'mode': 'export', 'lock_date': null, 'automatic_posting': false},
+    ];
+    final http = FakeHttp({
+      ..._postingRoutes(_all, settings: () => settings),
+      'PUT /api/v1/accounting/account-mappings/m1': (_) =>
+          _mapping('m1', 'stock', _accounts[1]),
+    });
+    await _app(tester, http, initial: '/accounting');
+    await tester.tap(find.text('Posting').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('acc-role-stock')));
+    await tester.pumpAndSettle();
+    final field = find.descendant(
+      of: find.byKey(const ValueKey('acc-mapping-account')),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(field, '6000');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('600000  Purchases').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('acc-mapping-save')));
+    await tester.pumpAndSettle();
+    final sent =
+        http.bodies['PUT /api/v1/accounting/account-mappings/m1']! as Map;
+    expect(sent['account_id'], 'a2');
+    expect(sent['role'], 'stock');
+    expect(sent['version'], 1);
+    expect(sent.containsKey('product_id'), isFalse);
+  });
+
+  testWidgets('without accounting.admin the posting settings are read only', (
+    tester,
+  ) async {
+    final settings = [
+      {'mode': 'export', 'lock_date': null, 'automatic_posting': true},
+    ];
+    final http = FakeHttp(
+      _postingRoutes(['accounting.read'], settings: () => settings),
+    );
+    await _app(tester, http, initial: '/accounting');
+    await tester.tap(find.text('Posting').first);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<SwitchListTile>(
+            find.byKey(const ValueKey('acc-automatic-posting')),
+          )
+          .onChanged,
+      isNull,
+    );
+    expect(find.byKey(const ValueKey('acc-mapping-add')), findsNothing);
+    expect(find.byKey(const ValueKey('acc-tax-add')), findsNothing);
+  });
+
+  testWidgets('the entry of a customer invoice opens the invoice', (
+    tester,
+  ) async {
+    final http = FakeHttp({
+      ..._routes(_all),
+      'GET /api/v1/accounting/entries/e1': (_) => {
+        ..._entry(status: 'posted', number: 'SAL/2027/0001', version: 2),
+        'source_type': 'customer_invoice',
+        'source_id': 'i1',
+      },
+      'GET /api/v1/customer-invoices/i1': (_) => {
+        'document': {
+          'id': 'i1',
+          'kind': 'invoice',
+          'status': 'posted',
+          'number': 'INV-7',
+          'customer_name': 'Alpha',
+          'document_date': '2027-04-02',
+          'currency': 'EUR',
+          'gross_total': '121.00',
+          'reason': '',
+          'is_legacy': false,
+        },
+        'lines': <Object>[],
+      },
+    });
+    await _app(tester, http, initial: '/accounting/entries/e1');
+    await tester.tap(find.byKey(const ValueKey('acc-entry-source')));
+    await tester.pumpAndSettle();
+    expect(http.requests, contains('GET /api/v1/customer-invoices/i1'));
+    expect(find.textContaining('INV-7'), findsOneWidget);
+  });
+
+  testWidgets('without access to product families the page still opens', (
+    tester,
+  ) async {
+    final settings = [
+      {'mode': 'export', 'lock_date': null, 'automatic_posting': false},
+    ];
+    final http = FakeHttp({
+      ..._postingRoutes(_all, settings: () => settings),
+      'GET /api/v1/product-families': (_) =>
+          const FakeStatus(403, {'code': 'forbidden', 'message': 'no'}),
+    });
+    await _app(tester, http, initial: '/accounting');
+    await tester.tap(find.text('Posting').first);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('acc-automatic-posting')), findsOneWidget);
+    // The override shows the family id instead of its name.
+    expect(find.text('Product family: f1'), findsOneWidget);
+  });
+
+  testWidgets('an override saves only the product the field shows', (
+    tester,
+  ) async {
+    final settings = [
+      {'mode': 'export', 'lock_date': null, 'automatic_posting': false},
+    ];
+    final http = FakeHttp({
+      ..._postingRoutes(_all, settings: () => settings),
+      'GET /api/v1/products': (_) => {
+        'total': 1,
+        'items': [_product],
+      },
+    });
+    await _app(tester, http, initial: '/accounting');
+    await tester.tap(find.text('Posting').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('acc-mapping-add')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('acc-mapping-role')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stock on hand').last);
+    await tester.pumpAndSettle();
+    final productField = find.descendant(
+      of: find.byKey(const ValueKey('acc-mapping-product')),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(productField, 'FR');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('FR-1 · Frame').last);
+    await tester.pumpAndSettle();
+    final accountField = find.descendant(
+      of: find.byKey(const ValueKey('acc-mapping-account')),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(accountField, '6000');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('600000  Purchases').last);
+    await tester.pumpAndSettle();
+    FilledButton save() => tester.widget<FilledButton>(
+      find.byKey(const ValueKey('acc-mapping-save')),
+    );
+    expect(save().onPressed, isNotNull);
+    // Typing over the product drops it.
+    await tester.enterText(productField, 'something else');
+    await tester.pumpAndSettle();
+    expect(save().onPressed, isNull);
+    // Picked again, it is kept through a switch to family scope and back.
+    await tester.enterText(productField, 'FR');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('FR-1 · Frame').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Product family').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Product').last);
+    await tester.pumpAndSettle();
+    expect(find.text('FR-1 · Frame'), findsOneWidget);
+    expect(save().onPressed, isNotNull);
+  });
+
+  test('entries of goods receipts and customer documents lead to them', () {
+    expect(sourceLocation('goods_receipt', 'g1'), '/goods-receipts/g1');
+    expect(sourceLocation('customer_invoice', 'i1'), isNull);
+  });
+}
+
+final _product = {
+  'id': 'p1',
+  'code': 'FR-1',
+  'name': 'Frame',
+  'description': '',
+  'unit': 'pcs',
+  'product_type': 'purchased',
+  'tracking': 'none',
+  ...pricingFlags('list'),
+  'vat_rate': '21',
+  'active': true,
+};

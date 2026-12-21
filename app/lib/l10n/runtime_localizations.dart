@@ -13322,6 +13322,63 @@ class RuntimeAppLocalizations extends AppLocalizations {
       _m('accOutOfBalance', {'amount': amount}) ?? this.base.accOutOfBalance(amount);
 
   @override
+  String get accPosting => _m('accPosting', const {}) ?? this.base.accPosting;
+
+  @override
+  String get accAutomaticPosting => _m('accAutomaticPosting', const {}) ?? this.base.accAutomaticPosting;
+
+  @override
+  String get accAutomaticPostingHint => _m('accAutomaticPostingHint', const {}) ?? this.base.accAutomaticPostingHint;
+
+  @override
+  String get accAccountMappings => _m('accAccountMappings', const {}) ?? this.base.accAccountMappings;
+
+  @override
+  String get accTaxMappings => _m('accTaxMappings', const {}) ?? this.base.accTaxMappings;
+
+  @override
+  String get accAddOverride => _m('accAddOverride', const {}) ?? this.base.accAddOverride;
+
+  @override
+  String get accCompanyWide => _m('accCompanyWide', const {}) ?? this.base.accCompanyWide;
+
+  @override
+  String get accNoAccount => _m('accNoAccount', const {}) ?? this.base.accNoAccount;
+
+  @override
+  String get accRole => _m('accRole', const {}) ?? this.base.accRole;
+
+  @override
+  String get accDirection => _m('accDirection', const {}) ?? this.base.accDirection;
+
+  @override
+  String get accDirectionSales => _m('accDirectionSales', const {}) ?? this.base.accDirectionSales;
+
+  @override
+  String get accDirectionPurchase => _m('accDirectionPurchase', const {}) ?? this.base.accDirectionPurchase;
+
+  @override
+  String get accVatRate => _m('accVatRate', const {}) ?? this.base.accVatRate;
+
+  @override
+  String get accTaxCode => _m('accTaxCode', const {}) ?? this.base.accTaxCode;
+
+  @override
+  String get accBaseTags => _m('accBaseTags', const {}) ?? this.base.accBaseTags;
+
+  @override
+  String get accTaxTags => _m('accTaxTags', const {}) ?? this.base.accTaxTags;
+
+  @override
+  String get accTagsHint => _m('accTagsHint', const {}) ?? this.base.accTagsHint;
+
+  @override
+  String get accNewTaxMapping => _m('accNewTaxMapping', const {}) ?? this.base.accNewTaxMapping;
+
+  @override
+  String get accRemoveMappingConfirm => _m('accRemoveMappingConfirm', const {}) ?? this.base.accRemoveMappingConfirm;
+
+  @override
   String signInWith(String name) =>
       _m('signInWith', {'name': name}) ?? this.base.signInWith(name);
 
@@ -17619,6 +17676,25 @@ const runtimeMessageKeys = <String>[
   'accLedgerEmpty',
   'accLedgerTruncated',
   'accOutOfBalance',
+  'accPosting',
+  'accAutomaticPosting',
+  'accAutomaticPostingHint',
+  'accAccountMappings',
+  'accTaxMappings',
+  'accAddOverride',
+  'accCompanyWide',
+  'accNoAccount',
+  'accRole',
+  'accDirection',
+  'accDirectionSales',
+  'accDirectionPurchase',
+  'accVatRate',
+  'accTaxCode',
+  'accBaseTags',
+  'accTaxTags',
+  'accTagsHint',
+  'accNewTaxMapping',
+  'accRemoveMappingConfirm',
   'signInWith',
   'signInOrOther',
   'signInWaiting',
