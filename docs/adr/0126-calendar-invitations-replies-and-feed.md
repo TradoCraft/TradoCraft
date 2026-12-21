@@ -126,7 +126,6 @@ and web screens and texts in five languages; the hand-written API client; integr
 `apps/api/tests/calendar_invites.rs`; the anonymizer clears the calendar parts of queued mail.
 
 **Not yet.**
-- Sync with Google calendars (Microsoft 365: [ADR 0128](0128-calendar-sync-with-microsoft-365.md)).
 - Answers per occurrence, `COUNTER` (proposing another time) and `REFRESH` from invitees.
 - Invitations for meetings of other organizers forwarded by attendees (`DELEGATED-TO`).
 - A feed of a team or of a colleague's free/busy.

@@ -330,6 +330,12 @@ pub struct CalendarSettings {
     /// The company has connected Microsoft 365, so the sync can be switched on.
     #[serde(default)]
     pub microsoft_available: bool,
+    /// Meetings this user organizes go to their Google calendar (ADR 0130).
+    #[serde(default)]
+    pub google_sync: bool,
+    /// The company has connected Google, so the sync can be switched on.
+    #[serde(default)]
+    pub google_available: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -346,6 +352,37 @@ pub struct CalendarSettingsInput {
     /// `None` keeps the saved value.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub microsoft_sync: Option<bool>,
+    /// `None` keeps the saved value.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub google_sync: Option<bool>,
+}
+
+/// The company's Google service account for the calendar sync (ADR 0130).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GoogleConnection {
+    pub client_email: String,
+    /// The worker reads `MAILBOX_SECRET_<secret_ref>`, bound by `MAILBOX_BIND_<secret_ref>`.
+    pub secret_ref: String,
+    pub active: bool,
+    #[serde(default)]
+    pub last_ok_at: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub last_error: Option<String>,
+    pub updated_at: DateTime<Utc>,
+}
+
+/// `GET /api/v1/calendar/google-connection`: absent when the company has none.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GoogleConnectionView {
+    #[serde(default)]
+    pub connection: Option<GoogleConnection>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GoogleConnectionInput {
+    pub client_email: String,
+    pub secret_ref: String,
+    pub active: bool,
 }
 
 /// The company's Microsoft 365 application for the calendar sync (ADR 0128).
@@ -593,6 +630,29 @@ impl Client {
     /// Removes the connection (`DELETE /api/v1/calendar/microsoft-connection`, `users.admin`).
     pub async fn delete_calendar_microsoft_connection(&self) -> Result<(), ApiError> {
         self.delete_empty("/api/v1/calendar/microsoft-connection")
+            .await
+    }
+
+    /// The company's Google connection (`GET /api/v1/calendar/google-connection`,
+    /// `users.admin`).
+    pub async fn calendar_google_connection(&self) -> Result<GoogleConnectionView, ApiError> {
+        self.get_json("/api/v1/calendar/google-connection", &())
+            .await
+    }
+
+    /// Connects Google or changes the connection (`PUT /api/v1/calendar/google-connection`,
+    /// `users.admin`).
+    pub async fn save_calendar_google_connection(
+        &self,
+        input: &GoogleConnectionInput,
+    ) -> Result<GoogleConnectionView, ApiError> {
+        self.put_json("/api/v1/calendar/google-connection", input)
+            .await
+    }
+
+    /// Removes the connection (`DELETE /api/v1/calendar/google-connection`, `users.admin`).
+    pub async fn delete_calendar_google_connection(&self) -> Result<(), ApiError> {
+        self.delete_empty("/api/v1/calendar/google-connection")
             .await
     }
 }

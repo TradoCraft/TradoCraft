@@ -13120,6 +13120,21 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get calMicrosoftWaiting => _m('calMicrosoftWaiting', const {}) ?? this.base.calMicrosoftWaiting;
 
   @override
+  String get calSettingsGoogle => _m('calSettingsGoogle', const {}) ?? this.base.calSettingsGoogle;
+
+  @override
+  String get calSettingsGoogleHint => _m('calSettingsGoogleHint', const {}) ?? this.base.calSettingsGoogleHint;
+
+  @override
+  String get calGoogleTitle => _m('calGoogleTitle', const {}) ?? this.base.calGoogleTitle;
+
+  @override
+  String get calGoogleHint => _m('calGoogleHint', const {}) ?? this.base.calGoogleHint;
+
+  @override
+  String get calGoogleAccount => _m('calGoogleAccount', const {}) ?? this.base.calGoogleAccount;
+
+  @override
   String get accTitle => _m('accTitle', const {}) ?? this.base.accTitle;
 
   @override
@@ -17500,6 +17515,11 @@ const runtimeMessageKeys = <String>[
   'calMicrosoftError',
   'calMicrosoftOk',
   'calMicrosoftWaiting',
+  'calSettingsGoogle',
+  'calSettingsGoogleHint',
+  'calGoogleTitle',
+  'calGoogleHint',
+  'calGoogleAccount',
   'accTitle',
   'accEntries',
   'accEntry',

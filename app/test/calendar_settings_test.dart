@@ -16,6 +16,8 @@ Map<String, Object?> _settings({
   bool invites = false,
   bool microsoft = false,
   bool available = false,
+  bool google = false,
+  bool googleAvailable = false,
 }) => {
   'time_zone': null,
   'company_time_zone': 'Europe/Brussels',
@@ -26,6 +28,8 @@ Map<String, Object?> _settings({
   'invite_mails': invites,
   'microsoft_sync': microsoft,
   'microsoft_available': available,
+  'google_sync': google,
+  'google_available': googleAvailable,
 };
 
 const _path = '/api/v1/calendar/feed/tcf_0123.ics';
@@ -263,6 +267,122 @@ void main() {
       expect(sent['microsoft_sync'], true);
     },
   );
+
+  testWidgets(
+    'one calendar at a time: switching Google on switches Microsoft 365 off',
+    (t) async {
+      t.view.physicalSize = const Size(1000, 2000);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final http = FakeHttp({
+        'GET /api/v1/me': (_) => meJson(['calendar.read']),
+        'GET /api/v1/calendar/settings': (_) =>
+            _settings(available: true, microsoft: true, googleAvailable: true),
+        'GET /api/v1/calendar/feed-token': (_) => {'active': false},
+        'PUT /api/v1/calendar/settings': (_) =>
+            _settings(available: true, googleAvailable: true, google: true),
+      });
+      await t.pumpWidget(_app(http));
+      await t.pumpAndSettle();
+      expect(
+        find.text('Put my meetings in my Google calendar'),
+        findsOneWidget,
+      );
+      await t.tap(find.byKey(const ValueKey('settings-google')));
+      await t.pump();
+      expect(
+        t
+            .widget<SwitchListTile>(
+              find.byKey(const ValueKey('settings-microsoft')),
+            )
+            .value,
+        isFalse,
+      );
+      await t.tap(find.byKey(const ValueKey('settings-save')));
+      await t.pumpAndSettle();
+      final sent = http.bodies['PUT /api/v1/calendar/settings']! as Map;
+      expect(sent['google_sync'], true);
+      expect(sent['microsoft_sync'], false);
+    },
+  );
+
+  testWidgets(
+    'switching Google on also sends Microsoft 365 off when it already looked off',
+    (t) async {
+      t.view.physicalSize = const Size(1000, 2000);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final http = FakeHttp({
+        'GET /api/v1/me': (_) => meJson(['calendar.read']),
+        'GET /api/v1/calendar/settings': (_) =>
+            _settings(available: true, googleAvailable: true),
+        'GET /api/v1/calendar/feed-token': (_) => {'active': false},
+        'PUT /api/v1/calendar/settings': (_) =>
+            _settings(available: true, googleAvailable: true, google: true),
+      });
+      await t.pumpWidget(_app(http));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('settings-google')));
+      await t.pump();
+      await t.tap(find.byKey(const ValueKey('settings-save')));
+      await t.pumpAndSettle();
+      final sent = http.bodies['PUT /api/v1/calendar/settings']! as Map;
+      expect(sent['google_sync'], true);
+      expect(sent['microsoft_sync'], false);
+    },
+  );
+
+  testWidgets('an administrator connects Google and the switch is offered', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(1000, 2400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    var connected = false;
+    final http = FakeHttp({
+      'GET /api/v1/me': (_) => meJson(['calendar.read', 'users.admin']),
+      'GET /api/v1/calendar/settings': (_) =>
+          _settings(googleAvailable: connected),
+      'GET /api/v1/calendar/feed-token': (_) => {'active': false},
+      'GET /api/v1/calendar/microsoft-connection': (_) => {'connection': null},
+      'GET /api/v1/calendar/google-connection': (_) => {'connection': null},
+      'PUT /api/v1/calendar/google-connection': (_) {
+        connected = true;
+        return {
+          'connection': {
+            'client_email': 'sync@acme.iam.gserviceaccount.com',
+            'secret_ref': 'GOOGLE_CALENDAR',
+            'active': true,
+            'last_ok_at': null,
+            'last_error': null,
+            'updated_at': '2027-03-01T08:00:00Z',
+          },
+        };
+      },
+    });
+    await t.pumpWidget(_app(http));
+    await t.pumpAndSettle();
+    expect(find.text('Google calendars'), findsOneWidget);
+    expect(find.byKey(const ValueKey('settings-google')), findsNothing);
+    await t.enterText(
+      find.byKey(const ValueKey('settings-google-account')),
+      ' sync@acme.iam.gserviceaccount.com ',
+    );
+    await t.enterText(
+      find.byKey(const ValueKey('settings-google-secret')),
+      'GOOGLE_CALENDAR',
+    );
+    await t.ensureVisible(find.byKey(const ValueKey('settings-google-save')));
+    await t.tap(find.byKey(const ValueKey('settings-google-save')));
+    await t.pumpAndSettle();
+    expect(http.bodies['PUT /api/v1/calendar/google-connection'], {
+      'client_email': 'sync@acme.iam.gserviceaccount.com',
+      'secret_ref': 'GOOGLE_CALENDAR',
+      'active': true,
+    });
+    expect(find.text('Not synced yet.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('settings-google')), findsOneWidget);
+  });
 
   testWidgets(
     'an earlier look at the connection that fails late does not hide the switch',

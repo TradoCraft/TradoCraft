@@ -14437,7 +14437,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get calSettingsMicrosoftHint =>
-      'Les réunions que vous organisez à partir de maintenant vont dans l\'agenda Outlook de votre adresse de connexion, et Outlook envoie les invitations et recueille les réponses. Une réunion qui se répète d\'une façon qu\'Outlook ne permet pas (par exemple le 31) garde ses invitations par e-mail.';
+      'Les réunions que vous organisez à partir de maintenant vont dans l\'agenda Outlook de votre adresse e-mail dans TradoCraft, et Outlook envoie les invitations et recueille les réponses. Une réunion qui se répète d\'une façon qu\'Outlook ne permet pas (par exemple le 31) garde ses invitations par e-mail.';
 
   @override
   String get calMicrosoftTitle => 'Agendas Microsoft 365';
@@ -14479,6 +14479,23 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get calMicrosoftWaiting => 'Pas encore synchronisé.';
+
+  @override
+  String get calSettingsGoogle => 'Mettre mes réunions dans mon agenda Google';
+
+  @override
+  String get calSettingsGoogleHint =>
+      'Les réunions que vous organisez à partir de maintenant vont dans l\'agenda Google de votre adresse e-mail dans TradoCraft, et Google envoie les invitations et recueille les réponses. Vos réunions vont dans un seul agenda : Microsoft 365 ou Google.';
+
+  @override
+  String get calGoogleTitle => 'Agendas Google';
+
+  @override
+  String get calGoogleHint =>
+      'Le compte de service Google Workspace de l\'entreprise, avec la délégation à l\'échelle du domaine pour le champ d\'application https://www.googleapis.com/auth/calendar.events. Le worker lit sa clé (le fichier de clé JSON) dans MAILBOX_SECRET_<nom>, autorisé par MAILBOX_BIND_<nom>.';
+
+  @override
+  String get calGoogleAccount => 'Compte de service (adresse)';
 
   @override
   String get accTitle => 'Comptabilité';

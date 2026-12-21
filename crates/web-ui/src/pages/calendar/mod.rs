@@ -11,7 +11,8 @@ use leptos_router::NavigateOptions;
 use tradocraft_api_client::{
     Agenda, AgendaItem, AgendaKind, AgendaParams, AttendeeResponse, CalendarDirectory,
     CalendarEvent, CalendarSettingsInput, CompanyTimeZoneInput, EventStatus, FeedTokenStatus,
-    MicrosoftConnection, MicrosoftConnectionInput, RecurrenceScope, ScopeParams,
+    GoogleConnection, GoogleConnectionInput, MicrosoftConnection, MicrosoftConnectionInput,
+    RecurrenceScope, ScopeParams,
 };
 use uuid::Uuid;
 
@@ -922,6 +923,9 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
     let microsoft_available = RwSignal::new(false);
     // The switch was changed in the dialog: a later look at the connection keeps that choice.
     let microsoft_touched = RwSignal::new(false);
+    let google = RwSignal::new(false);
+    let google_available = RwSignal::new(false);
+    let google_touched = RwSignal::new(false);
     // Whether the switch is on offer is being asked again: saving waits for the answer.
     let checking = RwSignal::new(false);
     // Counts those questions: only the answer to the last one is taken over.
@@ -952,6 +956,8 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
                 set_alive(invites, s.invite_mails);
                 set_alive(microsoft, s.microsoft_sync);
                 set_alive(microsoft_available, s.microsoft_available);
+                set_alive(google, s.google_sync);
+                set_alive(google_available, s.google_available);
                 set_alive(loaded, true);
             }
             Err(err) => {
@@ -970,10 +976,18 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
             email_notifications: mail.get_untracked(),
             activity_reminders: activities.get_untracked(),
             invite_mails: Some(invites.get_untracked()),
-            // Only offered while the company is connected; otherwise the choice is kept.
-            microsoft_sync: microsoft_available
-                .get_untracked()
-                .then(|| microsoft.get_untracked()),
+            // Only offered while the company is connected; otherwise the choice is kept, unless
+            // the other calendar is switched on: meetings go to one calendar.
+            microsoft_sync: if microsoft_available.get_untracked() {
+                Some(microsoft.get_untracked())
+            } else {
+                (google_available.get_untracked() && google.get_untracked()).then_some(false)
+            },
+            google_sync: if google_available.get_untracked() {
+                Some(google.get_untracked())
+            } else {
+                (microsoft_available.get_untracked() && microsoft.get_untracked()).then_some(false)
+            },
         };
         let new_company = company_zone.get_untracked().trim().to_string();
         let change_company = is_admin()
@@ -999,6 +1013,43 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
             },
         );
     };
+
+    let refresh = Callback::new(move |()| {
+        // Whether the personal sync is on offer may have changed; only that is
+        // taken over, what was edited in the dialog stays. Saving waits for it.
+        checking.set(true);
+        let round = check_round.get_untracked().wrapping_add(1);
+        check_round.set(round);
+        spawn_api(
+            ctx,
+            move |client| async move { client.calendar_settings().await },
+            move |res| {
+                if check_round.try_get_untracked() != Some(round) {
+                    // A later question was asked: its answer counts.
+                    return;
+                }
+                match res {
+                    Ok(s) => {
+                        if !microsoft_touched.get_untracked() {
+                            set_alive(microsoft, s.microsoft_sync);
+                        }
+                        set_alive(microsoft_available, s.microsoft_available);
+                        if !google_touched.get_untracked() {
+                            set_alive(google, s.google_sync);
+                        }
+                        set_alive(google_available, s.google_available);
+                    }
+                    Err(err) => {
+                        // Not known: the save leaves the choice as stored.
+                        set_alive(microsoft_available, false);
+                        set_alive(google_available, false);
+                        fb.fail(err.user_message());
+                    }
+                }
+                set_alive(checking, false);
+            },
+        );
+    });
 
     view! {
         <div class="tc-stack" data-target="calendar-settings-body">
@@ -1043,15 +1094,41 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
                     <label class="tc-checkbox">
                         <input type="checkbox" prop:checked=move || microsoft.get()
                             on:change=move |ev| {
-                                microsoft.set(event_target_checked(&ev));
+                                let on = event_target_checked(&ev);
+                                microsoft.set(on);
                                 microsoft_touched.set(true);
+                                // Even when already off: a later look keeps it off.
+                                if on {
+                                    google.set(false);
+                                    google_touched.set(true);
+                                }
                             }
                             data-target="calendar-settings-microsoft" />
                         <span>{tr("calendar.microsoft_sync", "Put my meetings in my Microsoft 365 calendar")}</span>
                     </label>
                     <p class="tc-label">{tr(
                         "calendar.microsoft_sync_hint",
-                        "Meetings you organize from now on go to the Outlook calendar of your sign-in address, and Outlook sends the invitations and collects the answers. A meeting that repeats in a way Outlook cannot (for example on the 31st) keeps its invitations by e-mail.",
+                        "Meetings you organize from now on go to the Outlook calendar of your e-mail address in TradoCraft, and Outlook sends the invitations and collects the answers. A meeting that repeats in a way Outlook cannot (for example on the 31st) keeps its invitations by e-mail.",
+                    )}</p>
+                </Show>
+                <Show when=move || google_available.get()>
+                    <label class="tc-checkbox">
+                        <input type="checkbox" prop:checked=move || google.get()
+                            on:change=move |ev| {
+                                let on = event_target_checked(&ev);
+                                google.set(on);
+                                google_touched.set(true);
+                                if on {
+                                    microsoft.set(false);
+                                    microsoft_touched.set(true);
+                                }
+                            }
+                            data-target="calendar-settings-google" />
+                        <span>{tr("calendar.google_sync", "Put my meetings in my Google calendar")}</span>
+                    </label>
+                    <p class="tc-label">{tr(
+                        "calendar.google_sync_hint",
+                        "Meetings you organize from now on go to the Google calendar of your e-mail address in TradoCraft, and Google sends the invitations and collects the answers. Your meetings go to one calendar: Microsoft 365 or Google.",
                     )}</p>
                 </Show>
                 <Show when=is_admin>
@@ -1070,37 +1147,8 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
                 </div>
                 <FeedSection />
                 <Show when=is_admin>
-                    <MicrosoftSection on_changed=Callback::new(move |()| {
-                        // Whether the personal sync is on offer may have changed; only that is
-                        // taken over, what was edited in the dialog stays. Saving waits for it.
-                        checking.set(true);
-                        let round = check_round.get_untracked().wrapping_add(1);
-                        check_round.set(round);
-                        spawn_api(
-                            ctx,
-                            move |client| async move { client.calendar_settings().await },
-                            move |res| {
-                                if check_round.try_get_untracked() != Some(round) {
-                                    // A later question was asked: its answer counts.
-                                    return;
-                                }
-                                match res {
-                                    Ok(s) => {
-                                        if !microsoft_touched.get_untracked() {
-                                            set_alive(microsoft, s.microsoft_sync);
-                                        }
-                                        set_alive(microsoft_available, s.microsoft_available);
-                                    }
-                                    Err(err) => {
-                                        // Not known: the save leaves the choice as stored.
-                                        set_alive(microsoft_available, false);
-                                        fb.fail(err.user_message());
-                                    }
-                                }
-                                set_alive(checking, false);
-                            },
-                        );
-                    }) />
+                    <MicrosoftSection on_changed=refresh />
+                    <GoogleSection on_changed=refresh />
                 </Show>
             </Show>
         </div>
@@ -1109,7 +1157,12 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
 
 /// The status line of a Microsoft 365 connection.
 fn microsoft_status(c: &MicrosoftConnection) -> String {
-    match (&c.last_error, c.last_ok_at) {
+    sync_status(c.last_error.as_deref(), c.last_ok_at)
+}
+
+/// The status line of a calendar connection: what went wrong, else when it last synced.
+fn sync_status(last_error: Option<&str>, last_ok_at: Option<DateTime<Utc>>) -> String {
+    match (last_error, last_ok_at) {
         (Some(e), _) => format!(
             "{} {e}",
             tr("calendar.microsoft_error", "Last attempt failed:")
@@ -1187,7 +1240,8 @@ fn MicrosoftSection(on_changed: Callback<()>) -> impl IntoView {
                     Ok(v) => {
                         show(v.connection);
                         fb.ok(saved_msg);
-                        on_changed.run(());
+                        // Not when the settings closed meanwhile.
+                        let _ = on_changed.try_run(());
                     }
                     Err(err) => {
                         fb.fail(err.user_message());
@@ -1211,7 +1265,8 @@ fn MicrosoftSection(on_changed: Callback<()>) -> impl IntoView {
                         set_alive(client_id, String::new());
                         set_alive(secret_ref, String::new());
                         set_alive(active, true);
-                        on_changed.run(());
+                        // Not when the settings closed meanwhile.
+                        let _ = on_changed.try_run(());
                     }
                     Err(err) => {
                         fb.fail(err.user_message());
@@ -1269,6 +1324,147 @@ fn MicrosoftSection(on_changed: Callback<()>) -> impl IntoView {
                     on:click=save>{tr("calendar.microsoft_save", "Save connection")}</button>
                 <Show when=move || current.with(Option::is_some)>
                     <button type="button" class="tc-btn" data-target="calendar-microsoft-remove"
+                        prop:disabled=locked
+                        on:click=remove>{tr("calendar.microsoft_remove", "Remove connection")}</button>
+                </Show>
+            </div>
+        </section>
+    }
+}
+
+/// The company's Google Workspace service account for the calendar sync (ADR 0130), for an
+/// administrator. `on_changed` runs after the connection was saved or removed.
+#[component]
+fn GoogleSection(on_changed: Callback<()>) -> impl IntoView {
+    let ctx = expect_context::<AppContext>();
+    let fb = Feedback::new();
+    let current = RwSignal::new(None::<GoogleConnection>);
+    let account = RwSignal::new(String::new());
+    let secret_ref = RwSignal::new(String::new());
+    let active = RwSignal::new(true);
+    let busy = RwSignal::new(false);
+    // Read-only until loaded and while saving, as in the Microsoft 365 section.
+    let loaded = RwSignal::new(false);
+    let locked = move || !loaded.get() || busy.get();
+
+    let show = move |c: Option<GoogleConnection>| {
+        if let Some(c) = &c {
+            set_alive(account, c.client_email.clone());
+            set_alive(secret_ref, c.secret_ref.clone());
+            set_alive(active, c.active);
+        }
+        set_alive(current, c);
+    };
+
+    spawn_api(
+        ctx,
+        move |client| async move { client.calendar_google_connection().await },
+        move |res| match res {
+            Ok(v) => {
+                show(v.connection);
+                set_alive(loaded, true);
+            }
+            Err(err) => {
+                fb.fail(err.user_message());
+            }
+        },
+    );
+
+    let saved_msg = StoredValue::new(tr("calendar.microsoft_saved", "Saved."));
+    let save = move |_| {
+        let saved_msg = saved_msg.get_value();
+        let input = GoogleConnectionInput {
+            client_email: account.get_untracked().trim().to_string(),
+            secret_ref: secret_ref.get_untracked().trim().to_string(),
+            active: active.get_untracked(),
+        };
+        busy.set(true);
+        spawn_api(
+            ctx,
+            move |client| async move { client.save_calendar_google_connection(&input).await },
+            move |res| {
+                set_alive(busy, false);
+                match res {
+                    Ok(v) => {
+                        show(v.connection);
+                        fb.ok(saved_msg);
+                        // Not when the settings closed meanwhile.
+                        let _ = on_changed.try_run(());
+                    }
+                    Err(err) => {
+                        fb.fail(err.user_message());
+                    }
+                }
+            },
+        );
+    };
+
+    let remove = move |_| {
+        busy.set(true);
+        spawn_api(
+            ctx,
+            move |client| async move { client.delete_calendar_google_connection().await },
+            move |res| {
+                set_alive(busy, false);
+                match res {
+                    Ok(()) => {
+                        set_alive(current, None);
+                        set_alive(account, String::new());
+                        set_alive(secret_ref, String::new());
+                        set_alive(active, true);
+                        // Not when the settings closed meanwhile.
+                        let _ = on_changed.try_run(());
+                    }
+                    Err(err) => {
+                        fb.fail(err.user_message());
+                    }
+                }
+            },
+        );
+    };
+
+    view! {
+        <section class="tc-stack" data-target="calendar-google">
+            <h3 class="tc-fs-16">{tr("calendar.google_title", "Google calendars")}</h3>
+            <p class="tc-label">{tr(
+                "calendar.google_hint",
+                "The company's Google Workspace service account, with domain-wide delegation for the scope https://www.googleapis.com/auth/calendar.events. The worker finds its key (the JSON key file) in MAILBOX_SECRET_<name>, allowed by MAILBOX_BIND_<name>.",
+            )}</p>
+            <FeedbackView fb prefix="calendar-google" dismissible=true />
+            <label class="tc-field">
+                <span>{tr("calendar.google_account", "Service account (address)")}</span>
+                <input class="tc-input" type="email"
+                    prop:value=move || account.get()
+                    prop:disabled=locked
+                    on:input=move |ev| account.set(event_target_value(&ev))
+                    data-target="calendar-google-account" />
+            </label>
+            <label class="tc-field">
+                <span>{tr("calendar.microsoft_secret_ref", "Secret name")}</span>
+                <input class="tc-input" type="text" placeholder="GOOGLE_CALENDAR"
+                    prop:value=move || secret_ref.get()
+                    prop:disabled=locked
+                    on:input=move |ev| secret_ref.set(event_target_value(&ev))
+                    data-target="calendar-google-secret-ref" />
+            </label>
+            <label class="tc-checkbox">
+                <input type="checkbox" prop:checked=move || active.get()
+                    prop:disabled=locked
+                    on:change=move |ev| active.set(event_target_checked(&ev))
+                    data-target="calendar-google-active" />
+                <span>{tr("calendar.microsoft_active", "Sync switched on")}</span>
+            </label>
+            {move || current.with(|c| c.as_ref().map(|c| view! {
+                <p class="tc-label" data-target="calendar-google-status">
+                    {sync_status(c.last_error.as_deref(), c.last_ok_at)}
+                </p>
+            }))}
+            <div class="tc-inline-actions">
+                <button type="button" class="tc-btn" data-target="calendar-google-save"
+                    prop:disabled=locked
+                    on:click=save>{tr("calendar.microsoft_save", "Save connection")}</button>
+                <Show when=move || current.with(Option::is_some)>
+                    <button type="button" class="tc-btn" data-target="calendar-google-remove"
                         prop:disabled=locked
                         on:click=remove>{tr("calendar.microsoft_remove", "Remove connection")}</button>
                 </Show>

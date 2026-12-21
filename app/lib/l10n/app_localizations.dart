@@ -25185,7 +25185,7 @@ abstract class AppLocalizations {
   /// No description provided for @calSettingsMicrosoftHint.
   ///
   /// In en, this message translates to:
-  /// **'Meetings you organize from now on go to the Outlook calendar of your sign-in address, and Outlook sends the invitations and collects the answers. A meeting that repeats in a way Outlook cannot (for example on the 31st) keeps its invitations by e-mail.'**
+  /// **'Meetings you organize from now on go to the Outlook calendar of your e-mail address in TradoCraft, and Outlook sends the invitations and collects the answers. A meeting that repeats in a way Outlook cannot (for example on the 31st) keeps its invitations by e-mail.'**
   String get calSettingsMicrosoftHint;
 
   /// No description provided for @calMicrosoftTitle.
@@ -25259,6 +25259,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not synced yet.'**
   String get calMicrosoftWaiting;
+
+  /// No description provided for @calSettingsGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Put my meetings in my Google calendar'**
+  String get calSettingsGoogle;
+
+  /// No description provided for @calSettingsGoogleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Meetings you organize from now on go to the Google calendar of your e-mail address in TradoCraft, and Google sends the invitations and collects the answers. Your meetings go to one calendar: Microsoft 365 or Google.'**
+  String get calSettingsGoogleHint;
+
+  /// No description provided for @calGoogleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Google calendars'**
+  String get calGoogleTitle;
+
+  /// No description provided for @calGoogleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The company\'s Google Workspace service account, with domain-wide delegation for the scope https://www.googleapis.com/auth/calendar.events. The worker finds its key (the JSON key file) in MAILBOX_SECRET_<name>, allowed by MAILBOX_BIND_<name>.'**
+  String get calGoogleHint;
+
+  /// No description provided for @calGoogleAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Service account (address)'**
+  String get calGoogleAccount;
 
   /// No description provided for @accTitle.
   ///

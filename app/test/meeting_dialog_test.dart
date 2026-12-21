@@ -58,6 +58,8 @@ Future<FakeHttp> _open(
       'invite_mails': false,
       'microsoft_sync': false,
       'microsoft_available': false,
+      'google_sync': false,
+      'google_available': false,
       'company_time_zone': 'Europe/Brussels',
       'effective_time_zone': 'Europe/Brussels',
       'email_notifications': true,
