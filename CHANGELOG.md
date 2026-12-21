@@ -56,6 +56,11 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   service parts accounts, maps every role and adds the VAT rates of the company's country. A posted
   customer invoice debits the receivable and credits revenue and VAT in the sales journal; a credit
   note does the opposite. A missing mapping refuses the posting (422) and names what to add.
+  A goods receipt debits stock per product account and credits goods received not invoiced, with
+  the supplier as partner, in the stock journal, at the value of its stock moves.
+- Accounting screens: a **Posting** segment with the automatic posting switch, the account of each
+  posting role and its overrides per product family or product, and the tax mappings. Entries of
+  goods receipts, customer invoices and credit notes open their document. In all five languages.
 - Inventory: stock valuation at a date (`GET /inventory/valuation`), and the integrity check and
   rebuild also cover the cost projection.
 - Import: opening balances (stock, lot and serial) take an optional `unit_cost` column; the default

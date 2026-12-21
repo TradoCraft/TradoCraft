@@ -2,9 +2,9 @@
 
 **Status:** Accepted (implemented in part: phase L2 of the
 [accounting and warehouse plan](../superpowers/plans/2026-12-20-accounting-and-warehouse.md).
-The mappings, the switch and customer invoices and credit notes are done; goods receipts, supplier
-invoices, shipments, production, counts, cost adjustments, the backfill and the export follow in
-later pull requests of L2.) Builds on [ADR 0123](0123-accounting-ledger.md) and
+The mappings with their screens, the switch, customer invoices and credit notes, and goods
+receipts are done; supplier invoices, shipments, production, counts, cost adjustments, the
+backfill and the export follow in later pull requests of L2.) Builds on [ADR 0123](0123-accounting-ledger.md) and
 [ADR 0127](0127-general-ledger-core.md).
 
 **Context.** L1 gave TradoCraft a general ledger that only takes manual entries. ADR 0123 decided
@@ -71,6 +71,25 @@ documents; this ADR fixes the rules they all follow and is extended as each land
    worth nothing posts no entry. Posting an invoice again does nothing, through the source link of
    ADR 0127. Legacy invoices registered for the rebate history (ADR 0097) are not posted: they
    belong to the books from before.
+
+7. **Goods receipts.** Booking a receipt against a purchase order
+   (`POST /purchase-orders/{id}/receipts`) writes one entry in the company's stock journal, dated
+   on the receipt date, with the receipt number as reference and the supplier name as memo, source
+   `goods_receipt`:
+   * stock is debited per account, by product, family or company (`stock`), with the value of the
+     receipt's stock moves in the company currency, that is the order price converted at the rate
+     the stock moves were booked at, so the ledger and the stock valuation agree;
+   * goods received not invoiced is credited with the total, with the supplier as partner. The
+     supplier invoice clears it in a later pull request.
+
+   A receipt worth nothing posts no entry. A retry of a receipt that was booked returns it
+   without posting again; a missing mapping refuses the receipt, which is then not booked either.
+   Services cannot be received, so every receipt line is stock.
+
+8. **Screens.** The Accounting section of the app has a Posting segment with the switch, the
+   account of each role with its overrides per product family or product, and the tax mappings.
+   Changes need `accounting.admin`; the switch sends the lock date back unchanged. An entry posted
+   from a goods receipt, a customer invoice or a credit note opens that document.
 
 ## Consequences
 
