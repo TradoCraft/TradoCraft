@@ -156,7 +156,10 @@ pub(crate) async fn put_connection(
     if let Some(old) = &before
         && !old.eq_ignore_ascii_case(&tenant)
     {
-        let n = held(&mut tx, user.company_id).await?;
+        // Retired first: that locks the meetings that are over, so none comes back to life
+        // between the count and the change. The count then sees every edit saved before.
+        retire(&mut tx, user.company_id).await?;
+        let n = held(&mut tx, user.company_id, Some(&tenant)).await?;
         if n > 0 {
             return Err(AppError::Validation(format!(
                 "{n} meeting(s) still to come are in Microsoft 365 calendars of tenant {old}; the tenant can change once they are over or cancelled"
@@ -226,7 +229,9 @@ pub(crate) async fn delete_connection(
         .bind(user.company_id)
         .execute(&mut *tx)
         .await?;
-    let n = held(&mut tx, user.company_id).await?;
+    // Retired first, as for a change of tenant; a refusal undoes it.
+    retire(&mut tx, user.company_id).await?;
+    let n = held(&mut tx, user.company_id, None).await?;
     if n > 0 {
         return Err(AppError::Validation(format!(
             "{n} meeting(s) still to come are in Microsoft 365 calendars: switch the connection off instead, so their changes wait for it"
@@ -254,17 +259,63 @@ pub(crate) async fn delete_connection(
 }
 
 /// Meetings Exchange may have sent invitations for that are still to come (or still to be
-/// cancelled there): they need the connection's tenant.
-async fn held(conn: &mut PgConnection, company_id: Uuid) -> AppResult<i64> {
+/// cancelled there): they need the tenant they were handed to. With `reached`, those of that
+/// tenant are not counted, since a connection to it still reaches them.
+async fn held(conn: &mut PgConnection, company_id: Uuid, reached: Option<&str>) -> AppResult<i64> {
     Ok(sqlx::query_scalar(
         "SELECT count(*) FROM calendar.microsoft_events m
          JOIN calendar.events e ON e.id = m.event_id AND e.company_id = m.company_id
          WHERE m.company_id = $1 AND m.submitted_at IS NOT NULL AND NOT m.cancelled
-           AND (e.status <> 'confirmed' OR e.rrule IS NOT NULL OR e.ends_at > now())",
+           AND (e.status <> 'confirmed' OR e.rrule IS NOT NULL OR e.ends_at > now())
+           AND ($2::text IS NULL OR lower(m.tenant_id) IS DISTINCT FROM lower($2))",
     )
     .bind(company_id)
+    .bind(reached)
     .fetch_one(&mut *conn)
     .await?)
+}
+
+/// The tenant is changed or the connection removed: the meetings handed to it that are over (or
+/// cancelled there) leave the sync, so that a later change goes out as iCalendar mail instead of
+/// being written through another tenant. One that came back to life since `held` was counted
+/// stays, and the worker refuses it while its tenant is not the connection's.
+async fn retire(conn: &mut PgConnection, company_id: Uuid) -> AppResult<()> {
+    // The meetings are locked first, and checked again once a change being saved to one of them
+    // is in: a meeting moved into the future meanwhile stays (its change saw it synced and sent no
+    // mail), and one changed after this waits and then finds it out of the sync.
+    let over: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT e.id FROM calendar.events e
+         JOIN calendar.microsoft_events m ON m.event_id = e.id AND m.company_id = e.company_id
+         WHERE e.company_id = $1 AND m.submitted_at IS NOT NULL
+           AND (m.cancelled OR (e.status = 'confirmed' AND e.rrule IS NULL AND e.ends_at <= now()))
+         ORDER BY e.id
+         FOR UPDATE OF e",
+    )
+    .bind(company_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let gone: Vec<Uuid> = sqlx::query_scalar(
+        "DELETE FROM calendar.microsoft_events m
+         USING calendar.events e
+         WHERE m.company_id = $1 AND m.event_id = ANY($2)
+           AND e.id = m.event_id AND e.company_id = m.company_id
+           AND m.submitted_at IS NOT NULL
+           AND (m.cancelled OR (e.status = 'confirmed' AND e.rrule IS NULL AND e.ends_at <= now()))
+         RETURNING m.event_id",
+    )
+    .bind(company_id)
+    .bind(&over)
+    .fetch_all(&mut *conn)
+    .await?;
+    sqlx::query(
+        "UPDATE calendar.events SET synced_to = NULL
+         WHERE company_id = $1 AND id = ANY($2) AND synced_to = 'microsoft'",
+    )
+    .bind(company_id)
+    .bind(&gone)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
 }
 
 /// Gives a meeting that never reached Exchange back to iCalendar mail. Returns whether it did.

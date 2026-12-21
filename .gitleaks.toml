@@ -12,3 +12,5 @@ condition = "AND"
 paths = ['''^apps/api/tests/calendar_google\.rs$''']
 regexTarget = "match"
 regexes = ['''-----BEGIN PRIVATE KEY-----''']
+description = "An RSA key made for the Google calendar sync's tests (apps/api/tests/calendar_google.rs) in one commit, before those tests moved to the identity provider's test keys above. It signs nothing outside the test run and protects nothing."
+commits = ["d64d7a0e5801fc02408ebb96959f1a8bfc4d74b8"]

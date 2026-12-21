@@ -22,9 +22,16 @@ left a seam for this: `invites::send` asks whether a provider sends the invitati
    one application can serve the helpdesk mailboxes and the calendars. The application needs the
    application permission `Calendars.ReadWrite`; an administrator can limit it to some mailboxes
    with an Exchange application access policy. The connection can be switched off or removed, and
-   its secret can be replaced; its tenant cannot change, nor can it be removed, while a meeting
-   Exchange invited for is still to come (422), because another tenant could not change or cancel
-   that meeting.
+   its secret can be replaced; its tenant cannot change to one that lacks a meeting Exchange
+   invited for that is still to come, nor can the connection be removed while there is one (422),
+   because another tenant could not change or cancel that meeting. When the tenant changes or the
+   connection is removed, the meetings handed to it that are over leave the sync first (locked,
+   so one moved into the future meanwhile stays and is counted), so a later change of one goes out
+   as iCalendar mail. Each meeting keeps the tenant it was handed to
+   (`calendar.microsoft_events.tenant_id`), and the worker does not write it through a connection
+   to another tenant. Meetings handed over before the tenant was kept take the connection's
+   tenant when the connection was not changed since, or when they are still to come; the others
+   are over and leave the sync.
 2. **A person opts in.** `calendar.user_settings.microsoft_sync`, off by default, and only while
    the connection is in force. The calendar is that of the person's sign-in address; nobody can
    name another mailbox (the application could write to any).
@@ -62,6 +69,8 @@ left a seam for this: `invites::send` asks whether a provider sends the invitati
    (with its `generation`, renewed when the tenant, application, secret or switch changes) around
    each meeting's write or read, so an administrator's change waits for the meeting in hand and the
    pass ends at the next one; the pass records its status only for the generation it started with.
+   A series deleted in Outlook is also found missing when only an occurrence changed (its
+   occurrences cannot be listed, or a remembered one is gone with it), and is made again then.
    Access tokens are kept per tenant, application and secret (by its hash). A changed or cancelled occurrence of a series
    is found among the series' instances by its original start, then changed or cancelled; what was
    written for each occurrence is remembered with the instance id, so it is written once. A change
