@@ -199,13 +199,15 @@ pub(crate) async fn delete_connection(
         .bind(user.company_id)
         .execute(&mut *tx)
         .await?;
+    // Retired first: that locks the meetings that are over, so none comes back to life between
+    // the count and the removal; a refusal undoes it.
+    retire(&mut tx, user.company_id).await?;
     let n = held(&mut tx, user.company_id).await?;
     if n > 0 {
         return Err(AppError::Validation(format!(
             "{n} meeting(s) still to come are in Google calendars: switch the connection off instead, so their changes wait for it"
         )));
     }
-    retire(&mut tx, user.company_id).await?;
     release(&mut tx, &user).await?;
     let gone = sqlx::query("DELETE FROM calendar.google_connections WHERE company_id = $1")
         .bind(user.company_id)

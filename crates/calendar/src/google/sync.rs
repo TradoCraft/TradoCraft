@@ -411,6 +411,7 @@ impl Pass<'_> {
         if row.is_cancelled() {
             // Its id is known, so even a create whose answer was lost is found and deleted.
             if p.submitted && !p.cancelled {
+                // Gone already counts as cancelled.
                 self.client
                     .delete(self.account, mailbox, &self.gid(row, p))
                     .await?;
@@ -604,36 +605,35 @@ impl Pass<'_> {
                     row.all_day,
                 )
             });
+            // Writes the occurrence; false when it is not there.
             let send = |i: String| {
                 let change = &change;
                 async move {
                     match change {
                         None => self.client.delete(self.account, mailbox, &i).await,
-                        Some(c) => self.client.patch(self.account, mailbox, &i, c).await,
+                        Some(c) => match self.client.patch(self.account, mailbox, &i, c).await {
+                            Ok(()) => Ok(true),
+                            Err(err) if is_gone(&err) => Ok(false),
+                            Err(err) => Err(err),
+                        },
                     }
                 }
             };
             // Not in the calendar: never an occurrence there.
-            let written = match instance.clone() {
-                None => Ok(()),
-                Some(i) => send(i).await,
+            let found = match instance.clone() {
+                None => true,
+                Some(i) => send(i).await?,
             };
-            match written {
-                Ok(()) => {}
-                // The occurrence remembered is gone: either with its series, or on its own, or
-                // Google holds it under another id, which is then written instead.
-                Err(err) if is_gone(&err) && known.is_some() => match find().await? {
+            // The occurrence remembered is gone: either with its series, or on its own, or Google
+            // holds it under another id, which is then written instead.
+            if !found && known.is_some() {
+                match find().await? {
                     None => return Ok(false),
                     Some(Some(other)) if Some(&other) != known.as_ref() => {
-                        match send(other.clone()).await {
-                            Ok(()) => instance = Some(other),
-                            Err(err) if is_gone(&err) => instance = None,
-                            Err(err) => return Err(err),
-                        }
+                        instance = send(other.clone()).await?.then_some(other);
                     }
                     Some(_) => instance = None,
-                },
-                Err(err) => return Err(err),
+                }
             }
             p.applied.insert(key, Applied { fp, id: instance });
         }

@@ -915,6 +915,36 @@ async fn a_meeting_deleted_in_google_comes_back_with_the_next_change(db: PgPool)
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_series_gone_from_google_is_made_again_when_an_occurrence_is_cancelled(db: PgPool) {
+    let w = world(db).await;
+    let series = w
+        .create(json!({"rrule": "FREQ=WEEKLY;BYDAY=TU;COUNT=6"}))
+        .await;
+    let sg = gid(&series);
+    w.pass().await;
+    w.standin.add_instance(&sg, "2027-04-13T08:00:00Z");
+    let uri = format!("/calendar/events/{series}?scope=this&occurrence=2027-04-13T08:00:00Z");
+    w.patch(&uri, json!({"title": "Second"})).await;
+    w.pass().await;
+    // Gone for good, with its occurrences; the remembered occurrence is then cancelled.
+    {
+        let mut s = w.standin.state();
+        s.events.remove(&sg);
+        s.instances.clear();
+    }
+    w.standin.calls();
+    let again = format!("{sg}v2");
+    let second = w.standin.add_instance(&again, "2027-04-13T08:00:00Z");
+    let (s, _) = send(&w.app, ADMIN, Method::DELETE, &uri, None).await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    let r = w.pass().await;
+    assert_eq!((r.written, r.failed), (1, 0), "{r:?}");
+    let calls = w.standin.calls();
+    assert!(calls.contains(&"POST events".to_string()), "{calls:?}");
+    assert!(w.standin.instance(&second).deleted, "{calls:?}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn a_create_whose_answer_was_lost_is_not_made_twice(db: PgPool) {
     let w = world(db).await;
     let id = w.create(json!({})).await;

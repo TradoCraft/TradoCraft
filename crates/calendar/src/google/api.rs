@@ -369,7 +369,14 @@ impl GoogleClient {
 
     /// Deletes the event (or one occurrence); Google tells the attendees. One that is gone
     /// already counts as deleted.
-    pub async fn delete(&self, account: &Account, calendar: &str, id: &str) -> anyhow::Result<()> {
+    /// Deletes an event or an occurrence. Returns whether it was there (one already gone is not
+    /// an error).
+    pub async fn delete(
+        &self,
+        account: &Account,
+        calendar: &str,
+        id: &str,
+    ) -> anyhow::Result<bool> {
         match self
             .call(
                 account,
@@ -381,8 +388,8 @@ impl GoogleClient {
             )
             .await
         {
-            Err(e) if is_gone(&e) => Ok(()),
-            r => r.map(|_| ()),
+            Err(e) if is_gone(&e) => Ok(false),
+            r => r.map(|_| true),
         }
     }
 
