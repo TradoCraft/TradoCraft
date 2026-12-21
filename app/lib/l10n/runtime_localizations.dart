@@ -13282,6 +13282,9 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get accAccountRequired => _m('accAccountRequired', const {}) ?? this.base.accAccountRequired;
 
   @override
+  String get accAmountInvalid => _m('accAmountInvalid', const {}) ?? this.base.accAmountInvalid;
+
+  @override
   String get accBalanced => _m('accBalanced', const {}) ?? this.base.accBalanced;
 
   @override
@@ -17551,6 +17554,7 @@ const runtimeMessageKeys = <String>[
   'accJournalRequired',
   'accDateInvalid',
   'accAccountRequired',
+  'accAmountInvalid',
   'accBalanced',
   'accEntryShortcuts',
   'accOpening',
