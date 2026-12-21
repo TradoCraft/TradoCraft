@@ -4814,6 +4814,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "tradocraft-einvoice"
+version = "0.8.0"
+dependencies = [
+ "chrono",
+ "quick-xml",
+ "rust_decimal",
+ "rust_decimal_macros",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "tradocraft-engineering"
 version = "0.8.0"
 dependencies = [
