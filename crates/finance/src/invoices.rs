@@ -986,6 +986,10 @@ async fn revalue_stock(
     };
     let po = po_orders::load(conn, user.company_id, po_id).await?;
     let mut rate = None;
+    // Several invoice lines can bill the same order line or product: they share its received
+    // units and the stock on hand instead of each counting all of it.
+    let mut received_used: HashMap<Uuid, Decimal> = HashMap::new();
+    let mut claimed: HashMap<Uuid, Decimal> = HashMap::new();
     for l in lines {
         let Some(pl) = l
             .purchase_order_line_id
@@ -993,7 +997,12 @@ async fn revalue_stock(
         else {
             continue;
         };
-        let received = l.quantity.min(pl.quantity_received).max(Decimal::ZERO);
+        let used = received_used.entry(pl.id).or_default();
+        let received = l
+            .quantity
+            .min(pl.quantity_received - *used)
+            .max(Decimal::ZERO);
+        *used += received;
         let difference = if approved && l.unit_price != pl.unit_price && received > Decimal::ZERO {
             let rate = match rate {
                 Some(r) => r,
@@ -1013,12 +1022,14 @@ async fn revalue_stock(
         } else {
             Decimal::ZERO
         };
-        costing::revalue_for_invoice(
+        let taken = claimed.entry(pl.product_id).or_default();
+        *taken += costing::revalue_for_invoice(
             &mut *conn,
             user.company_id,
             user.user_id,
             pl.product_id,
             received,
+            *taken,
             difference,
             ("supplier_invoice_line", l.id),
         )

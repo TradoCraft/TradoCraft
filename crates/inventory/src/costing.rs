@@ -108,6 +108,12 @@ pub(crate) fn apply_step(
         // Out of stock at the average (rounded to the unit cost scale): the average stays.
         before
     };
+    // An issue at the rounded unit cost can take out a little more than the value left while some
+    // stock remains: the overshoot is a rounding adjustment, and the stock keeps no negative value.
+    if !step.reversal && quantity > Decimal::ZERO && value < Decimal::ZERO {
+        adjustment = Some((-value, "rounding"));
+        value = Decimal::ZERO;
+    }
     (
         CostState {
             quantity,
@@ -286,10 +292,15 @@ pub async fn issued_value(
 /// invoice line should now add in total, in the company currency, for `invoiced` units
 /// (received units only): the price difference while the invoice is approved, zero once that is
 /// withdrawn. What earlier calls booked for this reference is subtracted, so the change is booked
-/// once and a repeated call is a no-op. The share of the change for the stock still on hand (at
-/// most `invoiced`) changes the value and so the average; the share for what was already issued
-/// is kept as the price difference (posted to the price difference account once the accounting
-/// ledger is active).
+/// once and a repeated call is a no-op.
+///
+/// The new total is split by the stock on hand now: the share for the units still in stock (at
+/// most `invoiced`, after the `claimed` units other lines of the same invoice took) changes the
+/// value and so the average; the share for what was already issued is kept as the price
+/// difference (posted to the price difference account once the accounting ledger is active).
+/// What earlier bookings put into stock is taken out only as far as it is still there: under
+/// average cost every move out of stock since a booking took its share of that booking along.
+/// Returns the units on hand this line claimed.
 #[allow(clippy::too_many_arguments)]
 pub async fn revalue_for_invoice(
     conn: &mut PgConnection,
@@ -297,25 +308,53 @@ pub async fn revalue_for_invoice(
     user_id: Uuid,
     product_id: Uuid,
     invoiced: Decimal,
+    claimed: Decimal,
     difference: Decimal,
     reference: (&str, Uuid),
-) -> AppResult<()> {
+) -> AppResult<Decimal> {
     let state = lock_product_cost(&mut *conn, company_id, product_id).await?;
-    let booked: Decimal = sqlx::query_scalar(
-        "SELECT COALESCE(sum(amount + price_difference), 0) FROM inventory.cost_adjustments
-         WHERE company_id = $1 AND reference_type = $2 AND reference_id = $3 AND product_id = $4",
+    let available = (state.quantity - claimed).max(Decimal::ZERO);
+    let claims = available.min(invoiced.max(Decimal::ZERO));
+    let bookings: Vec<(i64, Decimal, Decimal)> = sqlx::query_as(
+        "SELECT seq, amount, price_difference FROM inventory.cost_adjustments
+         WHERE company_id = $1 AND reference_type = $2 AND reference_id = $3 AND product_id = $4
+         ORDER BY seq",
     )
     .bind(company_id)
     .bind(reference.0)
     .bind(reference.1)
     .bind(product_id)
-    .fetch_one(&mut *conn)
+    .fetch_all(&mut *conn)
     .await?;
+    let booked: Decimal = bookings.iter().map(|b| b.1 + b.2).sum();
     let change = round_value(difference - booked);
     if change.is_zero() {
-        return Ok(());
+        return Ok(claims);
     }
-    let (in_stock, issued) = split_invoice_difference(state.quantity, invoiced, change);
+    let represented = match bookings.first() {
+        None => Decimal::ZERO,
+        Some((first_seq, _, _)) => {
+            let moves: Vec<(i64, Decimal)> = sqlx::query_as(
+                "SELECT m.seq,
+                        CASE WHEN tl.kind = 'internal' THEN m.quantity ELSE 0 END
+                      - CASE WHEN fl.kind = 'internal' THEN m.quantity ELSE 0 END
+                   FROM inventory.stock_moves m
+                   JOIN inventory.locations fl ON fl.id = m.from_location_id AND fl.company_id = m.company_id
+                   JOIN inventory.locations tl ON tl.id = m.to_location_id AND tl.company_id = m.company_id
+                  WHERE m.company_id = $1 AND m.product_id = $2 AND m.seq > $3
+                  ORDER BY m.seq",
+            )
+            .bind(company_id)
+            .bind(product_id)
+            .bind(first_seq)
+            .fetch_all(&mut *conn)
+            .await?;
+            let bookings: Vec<(i64, Decimal)> = bookings.iter().map(|b| (b.0, b.1)).collect();
+            still_in_stock(state.quantity, &bookings, &moves)
+        }
+    };
+    let (in_stock, issued) =
+        split_invoice_difference(available, invoiced, difference, represented, change);
     let mut next = state;
     next.value = round_value(state.value + in_stock);
     if next.quantity > Decimal::ZERO {
@@ -337,22 +376,60 @@ pub async fn revalue_for_invoice(
             user_id: Some(user_id),
         },
     )
-    .await
+    .await?;
+    Ok(claims)
 }
 
-/// Splits an invoice price difference into the share for the stock still on hand and the share
-/// for what was already issued.
+/// How much of earlier value bookings `(seq, amount)` is still in stock, given the quantity on
+/// hand now and the moves `(seq, change of the quantity in stock)` since the first booking. Under
+/// average cost a move out of stock takes the same share of every part of the value as of the
+/// quantity, and nothing is left once the stock reaches zero; a move into stock takes none.
+pub(crate) fn still_in_stock(
+    now: Decimal,
+    bookings: &[(i64, Decimal)],
+    moves: &[(i64, Decimal)],
+) -> Decimal {
+    let mut total = Decimal::ZERO;
+    for (seq, amount) in bookings {
+        let later: Vec<Decimal> = moves.iter().filter(|(s, _)| s > seq).map(|m| m.1).collect();
+        let mut quantity = now - later.iter().copied().sum::<Decimal>();
+        let mut share = Decimal::ONE;
+        for delta in later {
+            if delta < Decimal::ZERO {
+                share = if quantity <= Decimal::ZERO || quantity + delta <= Decimal::ZERO {
+                    Decimal::ZERO
+                } else {
+                    (share * (quantity + delta) / quantity).round_dp(12)
+                };
+            }
+            quantity += delta;
+            if share.is_zero() {
+                break;
+            }
+        }
+        total += amount * share;
+    }
+    round_value(total)
+}
+
+/// Splits the change of an invoice line's booking into the part that changes the stock value and
+/// the price difference. The line should now have `difference × on hand / invoiced` in stock
+/// (`on_hand` capped at `invoiced`); `represented` is what its earlier bookings still have there.
 pub(crate) fn split_invoice_difference(
     on_hand: Decimal,
     invoiced: Decimal,
     difference: Decimal,
+    represented: Decimal,
+    change: Decimal,
 ) -> (Decimal, Decimal) {
-    if invoiced <= Decimal::ZERO {
-        return (Decimal::ZERO, difference);
-    }
-    let remaining = on_hand.max(Decimal::ZERO).min(invoiced);
-    let in_stock = round_value(difference * remaining / invoiced);
-    (in_stock, round_value(difference - in_stock))
+    let target = if invoiced <= Decimal::ZERO {
+        Decimal::ZERO
+    } else {
+        let remaining = on_hand.max(Decimal::ZERO).min(invoiced);
+        round_value(difference * remaining / invoiced)
+    };
+    let in_stock = round_value(target - represented);
+    (in_stock, round_value(change - in_stock))
 }
 
 // -------------------------------------------------------------------------------------------
@@ -590,6 +667,24 @@ mod tests {
     }
 
     #[test]
+    fn an_issue_rounded_up_leaves_no_negative_value() {
+        // 3 units worth 0.0002: the average 0.000067 is booked at 0.0001 a unit, so issuing 2.5
+        // takes out 0.00025 while 0.5 unit stays.
+        let s = receive(CostState::default(), dec!(3), dec!(0));
+        let s = CostState {
+            value: dec!(0.0002),
+            average_cost: Some(dec!(0.000067)),
+            ..s
+        };
+        let (s, adj) = issue(s, dec!(2.5));
+        assert_eq!(adj, Some((dec!(0.00005), "rounding")));
+        assert_eq!(
+            (s.quantity, s.value, s.average_cost),
+            (dec!(0.5), dec!(0), Some(dec!(0.000067)))
+        );
+    }
+
+    #[test]
     fn transfers_change_nothing() {
         let s = receive(CostState::default(), dec!(2), dec!(7));
         let (t, adj) = apply_step(
@@ -605,17 +700,46 @@ mod tests {
 
     #[test]
     fn invoice_difference_splits_by_what_is_left() {
+        // A first booking: the share for what is on hand goes to stock.
         assert_eq!(
-            split_invoice_difference(dec!(4), dec!(10), dec!(20)),
+            split_invoice_difference(dec!(4), dec!(10), dec!(20), dec!(0), dec!(20)),
             (dec!(8), dec!(12))
         );
         assert_eq!(
-            split_invoice_difference(dec!(50), dec!(10), dec!(20)),
+            split_invoice_difference(dec!(50), dec!(10), dec!(20), dec!(0), dec!(20)),
             (dec!(20), dec!(0))
         );
+        // Withdrawn at once: what went to stock comes out of it again.
         assert_eq!(
-            split_invoice_difference(dec!(0), dec!(10), dec!(-20)),
-            (dec!(0), dec!(-20))
+            split_invoice_difference(dec!(4), dec!(10), dec!(0), dec!(8), dec!(-20)),
+            (dec!(-8), dec!(-12))
         );
+        // Withdrawn after the stock was issued and replenished: only what is still there comes
+        // out, however much is on hand now.
+        assert_eq!(
+            split_invoice_difference(dec!(100), dec!(10), dec!(0), dec!(3), dec!(-20)),
+            (dec!(-3), dec!(-17))
+        );
+    }
+
+    #[test]
+    fn a_booking_leaves_stock_with_the_moves_out() {
+        // 20 booked on 10 units; 6 issued, 100 received, 2 issued of 106.
+        let moves = [(2, dec!(-6)), (3, dec!(100)), (4, dec!(-2))];
+        let left = still_in_stock(dec!(102), &[(1, dec!(20))], &moves);
+        // 20 × 4/10 × 104/106
+        assert_eq!(left, dec!(7.84615385));
+        // A withdrawal booked after the moves takes out what was left: nothing remains.
+        assert_eq!(
+            still_in_stock(dec!(102), &[(1, dec!(20)), (5, dec!(-7.84615385))], &moves),
+            dec!(0)
+        );
+        // Stock that ran out took everything along.
+        assert_eq!(
+            still_in_stock(dec!(5), &[(1, dec!(20))], &[(2, dec!(-10)), (3, dec!(5))]),
+            dec!(0)
+        );
+        // Nothing moved: all of it is still there.
+        assert_eq!(still_in_stock(dec!(10), &[(1, dec!(20))], &[]), dec!(20));
     }
 }

@@ -146,43 +146,30 @@ async fn put_rate(
     .bind(rate_date)
     .fetch_optional(&mut *conn)
     .await?;
-    let id = match old {
-        Some((existing, _)) => {
-            sqlx::query(
-                "UPDATE core.exchange_rates SET rate = $2, source = $3, updated_at = now()
-                 WHERE id = $1 AND company_id = $4",
-            )
-            .bind(existing)
-            .bind(rate)
-            .bind(source)
-            .bind(user.company_id)
-            .execute(&mut *conn)
-            .await?;
-            existing
-        }
-        None => {
-            sqlx::query(
-                "INSERT INTO core.exchange_rates (id, company_id, currency, rate_date, rate, source, created_by)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7)",
-            )
-            .bind(id)
-            .bind(user.company_id)
-            .bind(currency)
-            .bind(rate_date)
-            .bind(rate)
-            .bind(source)
-            .bind(user.user_id)
-            .execute(&mut *conn)
-            .await?;
-            id
-        }
-    };
+    // Enter or replace in one statement: a rate entered at the same moment for the same currency
+    // and date is replaced instead of failing on the unique key.
+    let (id, created): (Uuid, bool) = sqlx::query_as(
+        "INSERT INTO core.exchange_rates (id, company_id, currency, rate_date, rate, source, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         ON CONFLICT (company_id, currency, rate_date)
+         DO UPDATE SET rate = EXCLUDED.rate, source = EXCLUDED.source, updated_at = now()
+         RETURNING id, (xmax = 0) AS created",
+    )
+    .bind(id)
+    .bind(user.company_id)
+    .bind(currency)
+    .bind(rate_date)
+    .bind(rate)
+    .bind(source)
+    .bind(user.user_id)
+    .fetch_one(&mut *conn)
+    .await?;
     audit::record(
         &mut *conn,
         user,
         "exchange_rate",
         id,
-        if old.is_some() { "updated" } else { "created" },
+        if created { "created" } else { "updated" },
         serde_json::json!({
             "currency": currency, "rate_date": rate_date, "rate": rate.to_string(),
             "old_rate": old.map(|o| o.1.to_string()), "source": source,
@@ -196,7 +183,7 @@ async fn put_rate(
     .bind(user.company_id)
     .fetch_one(conn)
     .await?;
-    Ok((saved, old.is_none()))
+    Ok((saved, created))
 }
 
 /// Enters the rate of a currency on a date; a rate already on that date is replaced.
