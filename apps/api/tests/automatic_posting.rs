@@ -1873,3 +1873,85 @@ async fn a_reversal_posts_back_to_the_accounts_of_the_move_it_reverses(db: PgPoo
     assert!(on(&entry, &old_stock).1 > Decimal::ZERO, "{entry}");
     assert_eq!(grni_balance(&e).await, Decimal::ZERO);
 }
+
+/// Goods receipts posted before the accounts of each move were kept get them from their entry.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_receipt_posted_before_the_accounts_were_kept_reverses_to_its_own(db: PgPool) {
+    let e = Env::new(db).await;
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    let old_stock = e.account("1200").await;
+    let po = approved_order(&e, "RV2", "EUR", &[("4", "12.50")]).await;
+    let gr = receive(&e, &po, &[(0, "4")]).await;
+    let receipt_move: Uuid = sqlx::query_scalar(
+        "SELECT id FROM inventory.stock_moves
+          WHERE reference_type = 'goods_receipt' AND reference_id = $1::uuid",
+    )
+    .bind(id(&gr))
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+
+    // As before the migration: no record, which the migration then fills in from the entry.
+    sqlx::query("DELETE FROM inventory.move_postings WHERE move_id = $1")
+        .bind(receipt_move)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    let migration = include_str!("../../../migrations/20270412000001_posting_backfill.sql");
+    let fill = &migration[migration
+        .find("-- Goods receipts were posted before")
+        .unwrap()..];
+    sqlx::raw_sql(fill).execute(&e.db).await.unwrap();
+    let (stock, counter, partner): (Uuid, Uuid, Option<Uuid>) = sqlx::query_as(
+        "SELECT stock_account_id, counter_account_id, partner_id
+           FROM inventory.move_postings WHERE move_id = $1",
+    )
+    .bind(receipt_move)
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    assert_eq!(stock.to_string(), old_stock);
+    assert_eq!(counter.to_string(), e.account("2150").await);
+    assert_eq!(
+        partner.map(|p| p.to_string()),
+        po["supplier_id"].as_str().map(String::from)
+    );
+
+    // The stock mapping moves; the reversal still credits the account the receipt debited.
+    let new_stock = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO accounting.accounts (id, company_id, code, name, kind)
+         VALUES ($1, $2::uuid, '1210', 'Stock elsewhere', 'asset')",
+    )
+    .bind(new_stock)
+    .bind(COMPANY)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    sqlx::query(
+        "UPDATE accounting.account_mappings SET account_id = $2
+          WHERE company_id = $1::uuid AND role = 'stock'
+            AND product_id IS NULL AND product_family_id IS NULL",
+    )
+    .bind(COMPANY)
+    .bind(new_stock)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    let (s, reversal) = post(
+        &e.app,
+        ADMIN,
+        &format!("/inventory/moves/{receipt_move}/reverse"),
+        json!({ "id": uid(), "note": "sent back" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{reversal}");
+    let entry = e.entry_of("stock_move", &id(&reversal)).await.unwrap();
+    assert_eq!(on(&entry, &old_stock), (Decimal::ZERO, Decimal::from(50)));
+    assert_eq!(
+        on(&entry, &new_stock.to_string()),
+        (Decimal::ZERO, Decimal::ZERO)
+    );
+    assert_eq!(grni_balance(&e).await, Decimal::ZERO);
+}
