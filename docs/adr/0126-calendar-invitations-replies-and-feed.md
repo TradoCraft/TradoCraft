@@ -35,8 +35,9 @@ without this design changing.
    with the organizer's name as `CN`. Calendar programs send answers to that address; a mailbox the
    helpdesk reads brings them back into the system (point 5): the default mailbox must fetch
    incoming mail, and without one, the worker's own IMAP account must receive the company
-   address, or the answers arrive unread. Falls back to the organizer's own address only when the
-   company has neither; those answers reach the organizer's own inbox and are not recorded.
+   address, or the answers arrive unread. The file falls back to the organizer's own address only
+   when the company has neither; such a company has no address to send from, so the mail is not
+   sent at all (as with every other system mail).
 3. **The mail.** `core.mail_outbox` gains `calendar_part` and `calendar_method` (`REQUEST` |
    `CANCEL`, both or neither). `core::mail::enqueue_invite` queues one; the helpdesk mailer builds
    `multipart/mixed` → (`multipart/alternative` → text/plain + inline
@@ -108,6 +109,13 @@ Answers to a single occurrence are not stored (ADR 0124 keeps one answer per att
 series). The feed is read by calendar programs on their own schedule (often hours), so a change can
 take that long to show there; the link is a bearer secret: whoever has it can read the owner's
 meetings until it is revoked.
+
+**Rollout.** The API and the worker are upgraded together. A worker of an earlier release that
+still sends from the outbox would send an invitation without its calendar part, and one that still
+fetches mail would file an answer as a ticket; the answer is then kept on that ticket, and the
+attendee's next answer is recorded. An e-mail file uploaded by hand ("import e-mail") never
+records an answer: anyone who may import can write such a file, so answers count only from mail
+fetched from the mail server.
 
 **Delivered.** Migration `20270404000001_calendar_invites.sql`; `ical.rs` with tests (escaping and
 line folding, VTIMEZONE for several zones, a weekly series across a clock change checked against

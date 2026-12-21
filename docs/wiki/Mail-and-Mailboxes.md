@@ -13,7 +13,7 @@ Deeper material: [helpdesk-mailboxes runbook](https://github.com/TradoCraft/Trad
 - Meeting invitations carry a calendar file and name the company's sending address as the organizer's address, so calendar programs send their accept and decline answers there. The helpdesk recognises such answers, records them on the meeting and makes no ticket ([[Calendar]]). Answers are only recorded when the worker fetches the mail of that address:
   - With an active default mailbox, its address is named. Its incoming mail must be fetched ("Fetch incoming e-mail" on): a default mailbox that only sends leaves the answers unread.
   - Without one, the company's e-mail address (company settings) is named. The answers are read when the worker's `IMAP_*` account receives the mail of that address, and are not read otherwise.
-  - Without either, the organizer's own e-mail address is named: the answers reach the organizer's own inbox and are not recorded.
+  - Without either, the company has no address to send from: invitations, like every other system mail, are not sent.
 - A company without mailboxes keeps using the worker's `MAIL_TRANSPORT`, `SMTP_*` and `IMAP_*` variables.
 
 ## Option A: one SMTP server by variables
