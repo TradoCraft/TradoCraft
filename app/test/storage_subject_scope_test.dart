@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tradocraft_app/app/session.dart';
 import 'package:tradocraft_app/auth/sign_in_session.dart';
 import 'package:tradocraft_app/features/field/offline/kv_store.dart';
+import 'package:tradocraft_app/features/tutorial/api_events.dart';
 import 'package:tradocraft_app/features/tutorial/controller.dart';
 
 /// Two providers may hand out the same `sub` to different people: what is kept per person on the
@@ -52,5 +53,11 @@ void main() {
       signedIn('https://a.example.com').read(tutorialScopeProvider),
       isNot(signedIn('https://b.example.com').read(tutorialScopeProvider)),
     );
+  });
+
+  test('tutorial events are told apart per issuer', () {
+    String id(String issuer) =>
+        tutorialSessionId(signedIn(issuer).read(sessionProvider));
+    expect(id('https://a.example.com'), isNot(id('https://b.example.com')));
   });
 }

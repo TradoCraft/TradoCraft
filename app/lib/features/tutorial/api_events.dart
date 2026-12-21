@@ -13,11 +13,12 @@ const tutorialScopeExtra = 'tutorialScope';
 
 /// Identifies who a request was sent as (server, user, company): events of another session or
 /// environment must not finish a step of this one. A token session is told apart by the token's
-/// user (its `sub`), or by the token itself when it is not a JWT, as tutorial progress is.
+/// user (its `sub`, qualified by the issuer for an interactive sign-in), or by the token itself
+/// when it is not a JWT, as tutorial progress is.
 String tutorialSessionId(Session s) {
   final who = !s.hasToken
       ? ''
-      : 'token:${s.subject ?? s.credentialKey.hashCode}';
+      : 'token:${s.storageSubject ?? s.credentialKey.hashCode}';
   return '${s.serverUrl}|${s.devUser ?? ''}|${s.companyId ?? ''}|$who';
 }
 
