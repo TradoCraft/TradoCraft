@@ -2236,3 +2236,108 @@ async fn the_backfill_posts_revaluations_of_replaced_invoice_lines(db: PgPool) {
     assert_eq!(s, StatusCode::OK, "{again}");
     assert_eq!(again["entries"], 0, "{again}");
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_revaluation_older_than_the_last_backfilled_one_is_posted_when_its_line_is_replaced(
+    db: PgPool,
+) {
+    let e = Env::new(db).await;
+    let invoice_action = |inv: String, what: &'static str, body: Value| {
+        let app = e.app.clone();
+        async move {
+            post(
+                &app,
+                ADMIN,
+                &format!("/supplier-invoices/{inv}/{what}"),
+                body,
+            )
+            .await
+        }
+    };
+    let scrap = |quantity: &'static str| {
+        let app = e.app.clone();
+        let main = e.main.clone();
+        async move {
+            let (s, r) = post(
+                &app,
+                STORES,
+                "/inventory/issues",
+                json!({ "id": uid(), "product_id": FRAME, "location_id": main,
+                        "quantity": quantity, "reason": "scrap" }),
+            )
+            .await;
+            assert_eq!(s, StatusCode::CREATED, "{r}");
+        }
+    };
+    let replace_lines = |inv: String, po: Value, price: &'static str| {
+        let app = e.app.clone();
+        async move {
+            let (s, r) = put(
+                &app,
+                ADMIN,
+                &format!("/supplier-invoices/{inv}"),
+                json!({ "lines": [{ "purchase_order_line_id": po["lines"][0]["id"],
+                                    "quantity": "10", "unit_price": price, "vat_rate": "21" }] }),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "{r}");
+        }
+    };
+
+    // Invoice A is revalued and disputed first; its lines are still there at the first backfill.
+    let po_a = approved_order(&e, "RLA", "EUR", &[("10", "10.00")]).await;
+    receive(&e, &po_a, &[(0, "10")]).await;
+    let a = approved_invoice(&e, &po_a, "RLA-1", &[(0, "10", "12.00")]).await;
+    scrap("5").await;
+    let (s, r) = invoice_action(a.clone(), "dispute", json!({ "reason": "wrong price" })).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    // Invoice B's lines are replaced later in time, so its revaluations come after A's.
+    let po_b = approved_order(&e, "RLB", "EUR", &[("10", "10.00")]).await;
+    receive(&e, &po_b, &[(0, "10")]).await;
+    let b = approved_invoice(&e, &po_b, "RLB-1", &[(0, "10", "12.00")]).await;
+    scrap("5").await;
+    let (s, r) = invoice_action(b.clone(), "dispute", json!({ "reason": "wrong price" })).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    let (s, r) = invoice_action(b.clone(), "reopen", json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    replace_lines(b.clone(), po_b.clone(), "11.00").await;
+    let (s, r) = invoice_action(b.clone(), "approve", json!({ "override_reason": "agreed" })).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, report) = post(&e.app, ADMIN, "/accounting/backfill", json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{report}");
+    assert_eq!(
+        backfilled(&report, "replaced_invoice_lines"),
+        (1, 1),
+        "{report}"
+    );
+
+    // A's lines are replaced only now: its older revaluations are posted by the next run.
+    let (s, r) = invoice_action(a.clone(), "reopen", json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    replace_lines(a.clone(), po_a.clone(), "11.00").await;
+    let (s, report) = post(&e.app, ADMIN, "/accounting/backfill", json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{report}");
+    assert_eq!(
+        backfilled(&report, "replaced_invoice_lines"),
+        (1, 1),
+        "{report}"
+    );
+    let valued: Decimal = sqlx::query_scalar(
+        "SELECT COALESCE(SUM(value), 0) FROM inventory.product_costs WHERE company_id = $1::uuid",
+    )
+    .bind(COMPANY)
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    let in_ledger = balance(&e, "1200").await;
+    assert!(
+        (in_ledger - money(valued)).abs() < Decimal::new(10, 2),
+        "{in_ledger} vs {valued}"
+    );
+    let (s, again) = post(&e.app, ADMIN, "/accounting/backfill", json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{again}");
+    assert_eq!(again["entries"], 0, "{again}");
+}

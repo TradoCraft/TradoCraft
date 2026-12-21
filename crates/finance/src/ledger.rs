@@ -715,6 +715,7 @@ pub(crate) const REPLACED_LINES_SOURCE: &str = "replaced_invoice_lines";
 
 #[derive(FromRow)]
 struct ReplacedRevaluation {
+    id: Uuid,
     seq: i64,
     product_id: Uuid,
     amount: Decimal,
@@ -735,7 +736,7 @@ pub(crate) async fn post_replaced_line_revaluations(
         return Ok(false);
     }
     let rows: Vec<ReplacedRevaluation> = sqlx::query_as(
-        "SELECT a.seq, a.product_id, a.amount, (a.created_at AT TIME ZONE 'UTC')::date AS day
+        "SELECT a.id, a.seq, a.product_id, a.amount, (a.created_at AT TIME ZONE 'UTC')::date AS day
            FROM inventory.cost_adjustments a
           WHERE a.company_id = $1 AND a.reference_type = 'supplier_invoice_line'
             AND NOT EXISTS (SELECT 1 FROM finance.supplier_invoice_lines l
@@ -743,15 +744,12 @@ pub(crate) async fn post_replaced_line_revaluations(
             AND NOT EXISTS (SELECT 1 FROM accounting.journal_entries e
                              WHERE e.company_id = a.company_id AND e.source_type = $2
                                AND e.created_at = a.created_at)
-            AND a.seq > COALESCE((SELECT max(split_part(e.purpose, ' ', 2)::bigint)
-                                    FROM accounting.journal_entries e
-                                   WHERE e.company_id = $1 AND e.source_type = $3
-                                     AND e.source_id = $1), 0)
+            AND NOT EXISTS (SELECT 1 FROM accounting.posted_revaluations p
+                             WHERE p.company_id = $1 AND p.adjustment_id = a.id)
           ORDER BY a.seq",
     )
     .bind(company_id)
     .bind(SUPPLIER_INVOICE_SOURCE)
-    .bind(REPLACED_LINES_SOURCE)
     .fetch_all(&mut *conn)
     .await?;
     let (Some(last), Some(day)) = (
@@ -803,7 +801,7 @@ pub(crate) async fn post_replaced_line_revaluations(
         return Ok(false);
     }
     let journal_id = accounting::journal_of_kind(&mut *conn, company_id, "stock").await?;
-    accounting::post_entry(
+    let entry = accounting::post_entry(
         &mut *conn,
         user,
         NewEntry {
@@ -819,6 +817,16 @@ pub(crate) async fn post_replaced_line_revaluations(
             lines,
         },
     )
+    .await?;
+    let posted: Vec<Uuid> = rows.iter().map(|r| r.id).collect();
+    sqlx::query(
+        "INSERT INTO accounting.posted_revaluations (adjustment_id, entry_id, company_id)
+         SELECT unnest($1::uuid[]), $2, $3",
+    )
+    .bind(&posted)
+    .bind(entry.id)
+    .bind(company_id)
+    .execute(&mut *conn)
     .await?;
     Ok(true)
 }

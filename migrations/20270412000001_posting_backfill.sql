@@ -47,6 +47,14 @@ CREATE TABLE accounting.partial_reversals (
     PRIMARY KEY (entry_id, reversed_by)
 );
 
+-- The revaluations of replaced supplier invoice lines that the backfill posted, so each is posted
+-- once whatever order their lines are replaced in.
+CREATE TABLE accounting.posted_revaluations (
+    adjustment_id  uuid PRIMARY KEY REFERENCES inventory.cost_adjustments(id),
+    entry_id       uuid NOT NULL REFERENCES accounting.journal_entries(id),
+    company_id     uuid NOT NULL REFERENCES core.companies(id)
+);
+
 -- Goods receipts were posted before move_postings existed: their moves get the accounts of their
 -- entry, so their reversals post back to them as well. Goods received not invoiced is the credit
 -- with the supplier, and the stock account is its debit. An entry that debited several stock

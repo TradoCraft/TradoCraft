@@ -205,7 +205,9 @@ documents; this ADR fixes the rules they all follow and is extended as each land
       replaced when it is edited) or deleted since, which no invoice entry takes any more: the
       ones no entry was made with go into one entry of the company (source
       `replaced_invoice_lines`), the stock against `price_difference`, as the approvals and
-      withdrawals of those lines would have posted together.
+      withdrawals of those lines would have posted together. Each revaluation it posted is recorded
+      (`accounting.posted_revaluations`), so one whose line is replaced after a later run is
+      still posted.
 
    The opening values and the stock opening balances post against a new role, `opening_balance`
    (account 3900 of the generic chart, mapped for the companies that ran the setup), which has
