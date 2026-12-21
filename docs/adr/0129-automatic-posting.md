@@ -2,9 +2,9 @@
 
 **Status:** Accepted (implemented in part: phase L2 of the
 [accounting and warehouse plan](../superpowers/plans/2026-12-20-accounting-and-warehouse.md).
-The mappings with their screens, the switch, customer invoices and credit notes, and goods
-receipts are done; supplier invoices, shipments, production, counts, cost adjustments, the
-backfill and the export follow in later pull requests of L2.) Builds on [ADR 0123](0123-accounting-ledger.md) and
+The mappings with their screens, the switch, customer invoices and credit notes, goods receipts
+and supplier invoices are done; shipments, production, counts, cost adjustments, the backfill
+and the export follow in later pull requests of L2.) Builds on [ADR 0123](0123-accounting-ledger.md) and
 [ADR 0127](0127-general-ledger-core.md).
 
 **Context.** L1 gave TradoCraft a general ledger that only takes manual entries. ADR 0123 decided
@@ -90,6 +90,30 @@ documents; this ADR fixes the rules they all follow and is extended as each land
    account of each role with its overrides per product family or product, and the tax mappings.
    Changes need `accounting.admin`; the switch sends the lock date back unchanged. An entry posted
    from a goods receipt, a customer invoice or a credit note opens that document.
+
+9. **Supplier invoices.** Approving a supplier invoice (`POST /supplier-invoices/{id}/approve`)
+   writes one entry in the company's purchase journal, dated on the invoice date, with the internal
+   invoice number as reference and the supplier and its invoice number as memo, source
+   `supplier_invoice`:
+   * the payable is credited with the gross amount, with the supplier as partner and the due date;
+   * VAT receivable is debited per rate on the account of the purchase tax mapping, with its tax
+     tags. Supplier invoices have no VAT regime of their own yet, so the `domestic` mapping is
+     used;
+   * a line of the purchase order debits goods received not invoiced with what the receipts of
+     that order line credited there for the units it bills (their value per unit times the units);
+   * a free line debits `purchase_expense`, by product when it has one;
+   * stock is debited with what the approval added to the stock value (ADR 0123 decision 4,
+     `inventory.cost_adjustments`), per product account, so the ledger follows the stock
+     valuation;
+   * the price difference account takes the rest: the share of the price difference that had
+     already left stock, an exchange difference between the receipt and the invoice, and
+     rounding.
+
+   Amounts in another currency are converted at the rate of the invoice date. A dispute that
+   withdraws an approval posts the opposite entry, dated on the day of the dispute, with the stock
+   part as the withdrawal booked it; it posts only when the approval was posted. Each approval and
+   withdrawal is its own entry (purposes `approval 1`, `withdrawal 1`, `approval 2` and so on).
+   Marking an invoice paid posts nothing: payments come with L3.
 
 ## Consequences
 

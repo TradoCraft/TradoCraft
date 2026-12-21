@@ -58,6 +58,10 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   note does the opposite. A missing mapping refuses the posting (422) and names what to add.
   A goods receipt debits stock per product account and credits goods received not invoiced, with
   the supplier as partner, in the stock journal, at the value of its stock moves.
+  An approved supplier invoice credits the payable and debits VAT receivable, clears goods
+  received not invoiced at the receipt value, and books the price difference to stock for what is
+  still on hand and to the price difference account for the rest; free lines go to purchase
+  expense. A dispute posts the opposite entry.
 - Accounting screens: a **Posting** segment with the automatic posting switch, the account of each
   posting role and its overrides per product family or product, and the tax mappings. Entries of
   goods receipts, customer invoices and credit notes open their document. In all five languages.

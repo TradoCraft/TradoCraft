@@ -1185,7 +1185,20 @@ pub async fn approve(
     .bind(override_reason)
     .execute(&mut *conn)
     .await?;
+    let line_ids: Vec<Uuid> = lines.iter().map(|l| l.id).collect();
+    let revalued_after =
+        costing::last_invoice_revaluation(&mut *conn, user.company_id, &line_ids).await?;
     revalue_stock(conn, user, &inv, &lines, true).await?;
+    // Post the approval to the ledger (ADR 0129), in this transaction.
+    crate::ledger::post_supplier_invoice(
+        conn,
+        user,
+        &inv,
+        &lines,
+        crate::ledger::Approval::Approved,
+        revalued_after,
+    )
+    .await?;
     audit::record(
         conn,
         user,
@@ -1232,7 +1245,19 @@ pub async fn dispute(
     .await?;
     if inv.status == "approved" {
         let lines = load_lines(conn, id).await?;
+        let line_ids: Vec<Uuid> = lines.iter().map(|l| l.id).collect();
+        let revalued_after =
+            costing::last_invoice_revaluation(&mut *conn, user.company_id, &line_ids).await?;
         revalue_stock(conn, user, &inv, &lines, false).await?;
+        crate::ledger::post_supplier_invoice(
+            conn,
+            user,
+            &inv,
+            &lines,
+            crate::ledger::Approval::Withdrawn,
+            revalued_after,
+        )
+        .await?;
     }
     audit::record(
         conn,

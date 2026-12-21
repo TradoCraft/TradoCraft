@@ -504,3 +504,39 @@ pub async fn receipt_lines(
     .await
     .map_err(Into::into)
 }
+
+/// What the goods receipts of an order brought into stock, per order line: `(order line, units
+/// received, value in the company currency)`. The value of a receipt line is its share of the
+/// value of the receipt's stock moves of that product, which is what the receipt credited to goods
+/// received not invoiced (ADR 0129).
+pub async fn received_values(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    po_id: Uuid,
+) -> AppResult<Vec<(Uuid, Decimal, Decimal)>> {
+    sqlx::query_as::<_, (Uuid, Decimal, Decimal)>(
+        "WITH moved AS (
+             SELECT m.reference_id AS receipt_id, m.product_id,
+                    COALESCE(SUM(m.value), 0) AS value, SUM(m.quantity) AS quantity
+               FROM inventory.stock_moves m
+              WHERE m.company_id = $1 AND m.reference_type = 'goods_receipt'
+                AND m.reference_id IN (
+                    SELECT id FROM purchasing.goods_receipts
+                     WHERE company_id = $1 AND purchase_order_id = $2)
+              GROUP BY m.reference_id, m.product_id
+         )
+         SELECT grl.po_line_id, SUM(grl.quantity_received),
+                SUM(CASE WHEN mv.quantity > 0
+                         THEN grl.quantity_received * mv.value / mv.quantity ELSE 0 END)
+           FROM purchasing.goods_receipt_lines grl
+           JOIN purchasing.goods_receipts gr ON gr.id = grl.goods_receipt_id
+           LEFT JOIN moved mv ON mv.receipt_id = gr.id AND mv.product_id = grl.product_id
+          WHERE gr.company_id = $1 AND gr.purchase_order_id = $2
+          GROUP BY grl.po_line_id",
+    )
+    .bind(company_id)
+    .bind(po_id)
+    .fetch_all(conn)
+    .await
+    .map_err(Into::into)
+}

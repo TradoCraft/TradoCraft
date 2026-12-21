@@ -718,3 +718,200 @@ async fn a_goods_receipt_posts_stock_against_goods_received_not_invoiced(db: PgP
     assert_eq!(s, StatusCode::OK);
     assert_eq!(integrity["ok"], true, "{integrity}");
 }
+
+/// The entries of a source, oldest first.
+async fn entries_of(e: &Env, kind: &str, source: &str) -> Vec<Value> {
+    let ids: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM accounting.journal_entries
+          WHERE company_id = $1::uuid AND source_type = $2 AND source_id = $3::uuid
+          ORDER BY created_at, purpose",
+    )
+    .bind(COMPANY)
+    .bind(kind)
+    .bind(source)
+    .fetch_all(&e.db)
+    .await
+    .unwrap();
+    let mut out = vec![];
+    for entry in ids {
+        let (s, v) = get(&e.app, ADMIN, &format!("/accounting/entries/{entry}")).await;
+        assert_eq!(s, StatusCode::OK, "{v}");
+        out.push(v);
+    }
+    out
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_supplier_invoice_clears_goods_received_and_splits_the_price_difference(db: PgPool) {
+    let e = Env::new(db).await;
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    let warehouse: Uuid =
+        sqlx::query_scalar("SELECT warehouse_id FROM inventory.locations WHERE id = $1::uuid")
+            .bind(&e.main)
+            .fetch_one(&e.db)
+            .await
+            .unwrap();
+    let (s, supplier) = post(
+        &e.app,
+        ADMIN,
+        "/suppliers",
+        json!({ "name": "Supplier SI", "code": "SI1", "country": "be", "payment_terms_days": 30 }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{supplier}");
+    let (s, po) = post(
+        &e.app,
+        ADMIN,
+        "/purchase-orders",
+        json!({ "supplier_id": id(&supplier), "lines": [
+            { "product_id": FRAME, "quantity": "10", "unit_price": "12.50", "vat_rate": "21" } ] }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{po}");
+    let (s, po) = post(
+        &e.app,
+        ADMIN,
+        &format!("/purchase-orders/{}/approve", id(&po)),
+        json!({}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{po}");
+    let (s, gr) = post(
+        &e.app,
+        STORES,
+        &format!("/purchase-orders/{}/receipts", id(&po)),
+        json!({ "warehouse_id": warehouse, "location_id": e.main,
+                "lines": [{ "po_line_id": po["lines"][0]["id"], "quantity": "10" }] }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{gr}");
+    // 6 of the 10 frames leave stock before the invoice comes.
+    let (s, m) = post(
+        &e.app,
+        ADMIN,
+        "/inventory/issues",
+        json!({ "id": uid(), "product_id": FRAME, "location_id": e.main, "quantity": "6" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{m}");
+
+    // Billed at 13.00 instead of 12.50, with freight on a free line.
+    let (s, inv) = post(
+        &e.app,
+        ADMIN,
+        "/supplier-invoices",
+        json!({
+            "purchase_order_id": id(&po),
+            "invoice_number": "S-100",
+            "invoice_date": tradocraft_core::today(),
+            "lines": [
+                { "purchase_order_line_id": po["lines"][0]["id"], "quantity": "10",
+                  "unit_price": "13.00", "vat_rate": "21" },
+                { "description": "Freight", "quantity": "1", "unit_price": "20.00",
+                  "vat_rate": "21" } ]
+        }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{inv}");
+    let inv_id = id(&inv);
+    let act = |what: &'static str, body: Value| {
+        let app = e.app.clone();
+        let inv_id = inv_id.clone();
+        async move {
+            post(
+                &app,
+                ADMIN,
+                &format!("/supplier-invoices/{inv_id}/{what}"),
+                body,
+            )
+            .await
+        }
+    };
+    let (s, approved) = act("approve", json!({ "override_reason": "agreed price" })).await;
+    assert_eq!(s, StatusCode::OK, "{approved}");
+    assert_eq!(dec(&approved["gross_total"]), Decimal::new(18150, 2));
+
+    let entries = entries_of(&e, "supplier_invoice", &inv_id).await;
+    assert_eq!(entries.len(), 1);
+    let entry = &entries[0];
+    assert_eq!(entry["journal_code"], "PUR");
+    assert_eq!(entry["entry_date"], approved["invoice_date"]);
+    let d = |v: i64| Decimal::new(v, 2);
+    // Goods received not invoiced is cleared at the receipt's value.
+    assert_eq!(
+        on(entry, &e.account("2150").await),
+        (d(12500), Decimal::ZERO)
+    );
+    // Of the 5.00 difference, the 4 frames still in stock take 2.00; 3.00 was already issued.
+    assert_eq!(on(entry, &e.account("1200").await), (d(200), Decimal::ZERO));
+    assert_eq!(on(entry, &e.account("5100").await), (d(300), Decimal::ZERO));
+    assert_eq!(
+        on(entry, &e.account("6000").await),
+        (d(2000), Decimal::ZERO)
+    );
+    assert_eq!(
+        on(entry, &e.account("2000").await),
+        (Decimal::ZERO, d(18150))
+    );
+    let payable = entry["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|l| l["account_code"] == "2000")
+        .unwrap();
+    assert_eq!(payable["partner_type"], "supplier");
+    assert_eq!(payable["partner_id"], supplier["id"]);
+    assert_eq!(payable["due_date"], approved["due_date"]);
+    let vat: Decimal = entry["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|l| l["label"] == "VAT 21%")
+        .map(|l| dec(&l["debit"]))
+        .sum();
+    assert_eq!(vat, d(3150));
+    // The stock part is what the stock valuation took.
+    let revalued: Decimal = sqlx::query_scalar(
+        "SELECT SUM(amount) FROM inventory.cost_adjustments WHERE reference_type = 'supplier_invoice_line'",
+    )
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    assert_eq!(revalued, d(200));
+
+    // A dispute withdraws the approval: the opposite entry, and the stock part as withdrawn.
+    let (s, disputed) = act("dispute", json!({ "reason": "wrong price" })).await;
+    assert_eq!(s, StatusCode::OK, "{disputed}");
+    let entries = entries_of(&e, "supplier_invoice", &inv_id).await;
+    assert_eq!(entries.len(), 2);
+    let withdrawal = entries
+        .iter()
+        .find(|x| x["purpose"] == "withdrawal 1")
+        .expect("the withdrawal");
+    assert_eq!(
+        on(withdrawal, &e.account("2150").await),
+        (Decimal::ZERO, d(12500))
+    );
+    assert_eq!(
+        on(withdrawal, &e.account("1200").await),
+        (Decimal::ZERO, d(200))
+    );
+    assert_eq!(
+        on(withdrawal, &e.account("2000").await),
+        (d(18150), Decimal::ZERO)
+    );
+
+    // Approved again, it posts a second approval.
+    let (s, r) = act("reopen", json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    let (s, r) = act("approve", json!({ "override_reason": "agreed after all" })).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    let entries = entries_of(&e, "supplier_invoice", &inv_id).await;
+    assert_eq!(entries.len(), 3);
+    assert!(entries.iter().any(|x| x["purpose"] == "approval 2"));
+
+    let (s, integrity) = get(&e.app, ADMIN, "/accounting/integrity").await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(integrity["ok"], true, "{integrity}");
+}
