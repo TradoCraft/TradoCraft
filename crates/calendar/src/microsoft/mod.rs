@@ -442,7 +442,7 @@ pub(crate) async fn check_change(
     event_id: Uuid,
 ) -> AppResult<()> {
     let s = shape(conn, company_id, event_id).await?;
-    if s.synced_to.is_none() {
+    if s.synced_to.as_deref() != Some(MICROSOFT) {
         return Ok(());
     }
     match s.refusal() {

@@ -750,74 +750,19 @@ impl Pass<'_> {
                 let Some(response) = mapping::response(&a.response) else {
                     continue;
                 };
-                if response == AttendeeResponse::NeedsAction {
-                    continue;
-                }
-                let hit: Option<(Uuid, String, String, Option<DateTime<Utc>>)> = sqlx::query_as(
-                    "SELECT a.id,
-                            coalesce(u.display_name, nullif(btrim(c.first_name || ' ' || c.last_name), ''),
-                                     a.email, '') AS name,
-                            a.response, a.responded_at
-                     FROM calendar.attendees a
-                     JOIN calendar.events e ON e.id = a.event_id
-                     LEFT JOIN core.users u ON u.id = a.user_id
-                     LEFT JOIN crm.contacts c ON c.id = a.contact_id
-                     WHERE a.event_id = $1 AND e.company_id = $2
-                       AND a.user_id IS DISTINCT FROM e.organizer_id
-                       AND (a.email = $3 OR lower(u.email) = $3
-                            OR EXISTS (SELECT 1 FROM crm.contact_emails m
-                                       WHERE m.contact_id = a.contact_id AND m.email = $3))
-                     ORDER BY a.created_at, a.id
-                     LIMIT 1",
-                )
-                .bind(id)
-                .bind(self.company_id)
-                .bind(&a.email)
-                .fetch_optional(&mut *tx)
-                .await?;
-                let Some((attendee, name, current, responded_at)) = hit else {
-                    continue;
-                };
-                let stamp = a.time.map(|t| t.min(Utc::now()));
-                let newer = match (responded_at, stamp) {
-                    (None, _) => true,
-                    (Some(before), Some(s)) => s > before,
-                    (Some(_), None) => false,
-                };
-                if !newer {
-                    continue;
-                }
-                if current == response.as_str() {
-                    // The same answer, given again later: its time moves on (no new message), so
-                    // an older answer by mail that arrives late does not count as newer.
-                    if let Some(s) = stamp {
-                        sqlx::query(
-                            "UPDATE calendar.attendees SET responded_at = $2
-                             WHERE id = $1 AND event_id IN (SELECT id FROM calendar.events
-                                                             WHERE id = $3 AND company_id = $4)",
-                        )
-                        .bind(attendee)
-                        .bind(s)
-                        .bind(id)
-                        .bind(self.company_id)
-                        .execute(&mut *tx)
-                        .await?;
-                    }
-                    continue;
-                }
-                replies::record(
+                if replies::record_provider_answer(
                     &mut tx,
                     self.company_id,
                     &event,
-                    attendee,
-                    &name,
+                    &a.email,
                     response,
-                    stamp,
-                    None,
+                    a.time,
                     "microsoft",
                 )
-                .await?;
-                recorded += 1;
+                .await?
+                {
+                    recorded += 1;
+                }
             }
         }
         sqlx::query(

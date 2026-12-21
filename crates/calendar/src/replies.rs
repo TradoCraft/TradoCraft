@@ -186,6 +186,79 @@ pub async fn apply(
     Ok(CalendarReplyOutcome::Recorded)
 }
 
+/// An answer a calendar provider collected (ADR 0128, 0129), for the attendee with that address:
+/// recorded when it is newer than the answer on record (`stamp`, capped at now). The same answer
+/// given again later moves its time on without a new message, so an older answer by mail that
+/// arrives late does not count as newer. Returns whether a new answer was recorded.
+pub(crate) async fn record_provider_answer(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    event: &EventHit,
+    email: &str,
+    response: AttendeeResponse,
+    stamp: Option<DateTime<Utc>>,
+    by: &str,
+) -> anyhow::Result<bool> {
+    if response == AttendeeResponse::NeedsAction {
+        return Ok(false);
+    }
+    let hit: Option<(Uuid, String, String, Option<DateTime<Utc>>)> = sqlx::query_as(
+        "SELECT a.id,
+                coalesce(u.display_name, nullif(btrim(c.first_name || ' ' || c.last_name), ''),
+                         a.email, '') AS name,
+                a.response, a.responded_at
+         FROM calendar.attendees a
+         JOIN calendar.events e ON e.id = a.event_id
+         LEFT JOIN core.users u ON u.id = a.user_id
+         LEFT JOIN crm.contacts c ON c.id = a.contact_id
+         WHERE a.event_id = $1 AND e.company_id = $2
+           AND a.user_id IS DISTINCT FROM e.organizer_id
+           AND (a.email = $3 OR lower(u.email) = $3
+                OR EXISTS (SELECT 1 FROM crm.contact_emails m
+                           WHERE m.contact_id = a.contact_id AND m.email = $3))
+         ORDER BY a.created_at, a.id
+         LIMIT 1",
+    )
+    .bind(event.id)
+    .bind(company_id)
+    .bind(email)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some((attendee, name, current, responded_at)) = hit else {
+        return Ok(false);
+    };
+    let stamp = stamp.map(|t| t.min(Utc::now()));
+    let newer = match (responded_at, stamp) {
+        (None, _) => true,
+        (Some(before), Some(s)) => s > before,
+        (Some(_), None) => false,
+    };
+    if !newer {
+        return Ok(false);
+    }
+    if current == response.as_str() {
+        if let Some(s) = stamp {
+            sqlx::query(
+                "UPDATE calendar.attendees SET responded_at = $2
+                 WHERE id = $1 AND event_id IN (SELECT id FROM calendar.events
+                                                 WHERE id = $3 AND company_id = $4)",
+            )
+            .bind(attendee)
+            .bind(s)
+            .bind(event.id)
+            .bind(company_id)
+            .execute(&mut *conn)
+            .await?;
+        }
+        return Ok(false);
+    }
+    record(
+        conn, company_id, event, attendee, &name, response, stamp, None, by,
+    )
+    .await?;
+    Ok(true)
+}
+
 /// Writes an attendee's answer, with its audit entry and the message on the linked record.
 /// `stamp` is when it was given (now when unknown); `mail_stamp` the DTSTAMP of an answer by
 /// mail as written (kept, so the same mail does not count twice); `by` says how it came in.
