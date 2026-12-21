@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -58,6 +59,7 @@ class SignInSessions {
 
   final SignInSessionFactory _create;
   final Map<String, SignInSession> _sessions = {};
+  final Map<String, SignInProvider> _providers = {};
   final Map<String, Future<SignInSession>> _restored = {};
 
   /// The session key: one per server and provider (two environments on different servers that use
@@ -66,18 +68,26 @@ class SignInSessions {
       .encode(utf8.encode('$serverUrl ${provider.issuer} ${provider.clientId}'))
       .replaceAll('=', '');
 
-  /// The session, created if needed but not restored (for a new sign-in).
-  SignInSession sessionFor(String serverUrl, SignInProvider provider) =>
-      _sessions.putIfAbsent(
-        keyOf(serverUrl, provider),
-        () => _create(provider, keyOf(serverUrl, provider)),
-      );
+  /// The session, created if needed but not restored (for a new sign-in). When the server now
+  /// describes the provider differently (other scopes or `token_use`), the session is made again
+  /// for the new settings: on the same stored tokens, which it restores once more.
+  SignInSession sessionFor(String serverUrl, SignInProvider provider) {
+    final key = keyOf(serverUrl, provider);
+    final existing = _sessions[key];
+    if (existing != null && _providers[key] == provider) return existing;
+    if (existing != null) {
+      _restored.remove(key);
+      unawaited(existing.dispose());
+    }
+    _providers[key] = provider;
+    return _sessions[key] = _create(provider, key);
+  }
 
   /// The session with its stored tokens read (once per run).
   Future<SignInSession> restored(String serverUrl, SignInProvider provider) {
+    final s = sessionFor(serverUrl, provider);
     final key = keyOf(serverUrl, provider);
     return _restored[key] ??= () async {
-      final s = sessionFor(serverUrl, provider);
       await s.restore();
       return s;
     }();
@@ -106,6 +116,13 @@ final signedOutCauseProvider =
 
 /// Called when the token store falls back to memory; the app shows a one-time notice.
 final memoryFallbackNoticeProvider = Provider<ValueNotifier<bool>>(
+  (ref) => ValueNotifier(false),
+);
+
+/// Set when a sign-in ended without the user signing out (the provider ended it) and this device
+/// could not confirm that its tokens are gone; the sign-in screen says so. Cleared by the next
+/// sign-in, which replaces whatever is stored.
+final notForgottenNoticeProvider = Provider<ValueNotifier<bool>>(
   (ref) => ValueNotifier(false),
 );
 

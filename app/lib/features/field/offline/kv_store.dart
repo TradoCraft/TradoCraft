@@ -106,7 +106,7 @@ final userKvStoreProvider = Provider<KvStore>((ref) {
     // Signed out: nobody to tell apart (the screens behind the login keep their old name).
     return ScopedKvStore(device, '${s.serverUrl}|token:${s.companyId ?? ''}');
   }
-  final sub = s.subject;
+  final sub = s.storageSubject;
   if (sub == null) return MemoryKvStore();
   return ScopedKvStore(
     device,
@@ -120,7 +120,7 @@ final userKvStoreProvider = Provider<KvStore>((ref) {
 final unpinnedKvStoreProvider = Provider<KvStore?>((ref) {
   final s = ref.watch(sessionProvider);
   if ((s.devUser?.isNotEmpty ?? false) || s.companyId == null) return null;
-  final sub = s.subject;
+  final sub = s.storageSubject;
   if (sub == null) return null;
   return ScopedKvStore(
     ref.watch(kvStoreProvider),

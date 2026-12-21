@@ -43,6 +43,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _token = TextEditingController();
   bool _useToken = false;
   bool _busy = false;
+
+  /// The tokens of a sign-in the server refused could not be removed from this device; the next
+  /// sign-in replaces them.
+  bool _removalFailed = false;
   String? _error;
 
   /// Whether the server in the address field has no company yet (offers the setup wizard).
@@ -57,6 +61,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   /// The authorization URL of [_pending], once known, for "Copy link".
   Uri? _pendingUrl;
   StreamSubscription<SignInState>? _pendingStates;
+
+  /// Counts interactive sign-ins and their cancels (also by leaving the page): an attempt goes on
+  /// only while its number is current, also after the browser part, while the server is asked.
+  int _attempt = 0;
 
   /// The address [_needsSetup] was asked for, so a late answer for another address is ignored.
   String? _setupAskedFor;
@@ -88,7 +96,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     _setupDebounce?.cancel();
     _pendingStates?.cancel();
     // Leaving the page (another environment, a closed window) ends a sign-in still waiting.
-    _pending?.cancelSignIn();
+    _cancelPending();
     super.dispose();
   }
 
@@ -202,9 +210,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final notifier = ref.read(sessionProvider.notifier);
     final cause = ref.read(signedOutCauseProvider.notifier);
     final signIn = sessions.sessionFor(server, option.provider);
+    final attempt = ++_attempt;
+    final notForgotten = ref.read(notForgottenNoticeProvider);
     setState(() {
       _busy = true;
       _error = null;
+      _removalFailed = false;
       _pending = signIn;
       _pendingUrl = null;
     });
@@ -214,7 +225,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     try {
       await signIn.signIn(present: _openBrowser);
       final state = signIn.state;
-      if (state is! SignedIn) {
+      if (state is! SignedIn || attempt != _attempt) {
+        if (state is SignedIn) await _forget(signIn);
         throw const SignInException(SignInFailure.cancelled);
       }
       sessions.markRestored(server, option.provider);
@@ -225,12 +237,20 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       );
       try {
         session = session.withCompany(await probe(session, sessions));
-      } catch (_) {
+      } catch (e) {
         // The server did not accept this person: keep no tokens for them on the device.
-        await signIn.signOut().then((_) {}, onError: (Object _) {});
+        if (!await _forget(signIn) && mounted) {
+          setState(() => _removalFailed = true);
+        }
         rethrow;
       }
+      // Cancelled (or the page left) while the server was asked: nobody is signed in.
+      if (attempt != _attempt) {
+        await _forget(signIn);
+        throw const SignInException(SignInFailure.cancelled);
+      }
       cause.set(null);
+      notForgotten.value = false;
       await notifier.signIn(session);
     } on SignInException catch (e) {
       final text = switch (e.failure) {
@@ -254,6 +274,18 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       }
     }
   }
+
+  /// Ends the browser wait of the current attempt and makes it stop at its next step.
+  void _cancelPending() {
+    _attempt++;
+    _pending?.cancelSignIn();
+  }
+
+  /// Drops the tokens of an attempt that does not go on; false when the device did not confirm.
+  static Future<bool> _forget(SignInSession signIn) => signIn.signOut().then(
+    (r) => r.removedFromDevice,
+    onError: (Object _) => false,
+  );
 
   /// Opens [url] in the system browser; false when none opened (the page then offers the link).
   static Future<bool> _openBrowser(Uri url) async {
@@ -307,7 +339,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             const SizedBox(width: 8),
             OutlinedButton(
               key: const ValueKey('login-cancel-sign-in'),
-              onPressed: pending.cancelSignIn,
+              onPressed: _cancelPending,
               child: Text(context.l10n.cancel),
             ),
           ],
@@ -395,6 +427,19 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             child: Text(
                               context.l10n.signInMemoryOnly,
                               style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: ref.watch(notForgottenNoticeProvider),
+                    builder: (context, notForgotten, _) =>
+                        notForgotten || _removalFailed
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: Text(
+                              context.l10n.signOutNotForgotten,
+                              key: const ValueKey('login-not-forgotten'),
                             ),
                           )
                         : const SizedBox.shrink(),

@@ -51,6 +51,16 @@ class Session {
   String? get subject =>
       oidc != null ? oidcSubject : tokenSubject(accessToken ?? '');
 
+  /// Who is signed in, for what is kept per person on this device (offline data, the tutorial):
+  /// the issuer qualifies an interactive sign-in's subject, since two providers can hand out the
+  /// same `sub` to different people (the server tells them apart the same way). A pasted token
+  /// keeps its bare subject, so storage kept under it before stays reachable.
+  String? get storageSubject {
+    if (oidc == null) return subject;
+    final sub = oidcSubject;
+    return sub == null ? null : 'oidc:${oidc!.issuer}#$sub';
+  }
+
   /// Tells two token sign-ins apart (the pasted token itself, or provider and subject).
   String? get credentialKey => oidc != null
       ? 'oidc:${oidc!.issuer}|${oidc!.clientId}|${oidcSubject ?? ''}'

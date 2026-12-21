@@ -69,7 +69,7 @@ final tutorialScopeProvider = Provider<TutorialScope>((ref) {
   final who = (s.devUser?.isNotEmpty ?? false)
       ? 'dev:${s.devUser}'
       : s.hasToken
-      ? 'token:${s.subject ?? ''}:${s.companyId ?? ''}'
+      ? 'token:${s.storageSubject ?? ''}:${s.companyId ?? ''}'
       : '';
   return TutorialScope(
     envId: env.id,

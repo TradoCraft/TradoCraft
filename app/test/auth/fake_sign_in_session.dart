@@ -20,7 +20,16 @@ class FakeSignInSession implements SignInSession {
   final List<String> tokens = [];
   Object? bearerError;
   final List<bool> bearerCalls = [];
+
+  /// Runs while [bearerToken] is fetching, given whether it was forced.
+  void Function(bool forceRefresh)? onBearer;
   int signOuts = 0;
+
+  /// Runs when [signOut] is called, before it changes anything.
+  void Function()? onSignOut;
+
+  /// What [signOut] reports.
+  SignOutResult signOutResult = const SignOutResult();
 
   void _set(SignInState s) {
     _state = s;
@@ -73,6 +82,7 @@ class FakeSignInSession implements SignInSession {
     bool forceRefresh = false,
   }) async {
     bearerCalls.add(forceRefresh);
+    onBearer?.call(forceRefresh);
     final e = bearerError;
     if (e != null) throw e;
     return tokens.length > 1 ? tokens.removeAt(0) : tokens.single;
@@ -81,10 +91,16 @@ class FakeSignInSession implements SignInSession {
   @override
   Future<SignOutResult> signOut() async {
     signOuts++;
+    onSignOut?.call();
     _set(const SignedOut());
-    return const SignOutResult();
+    return signOutResult;
   }
 
+  bool disposed = false;
+
   @override
-  Future<void> dispose() => _states.close();
+  Future<void> dispose() {
+    disposed = true;
+    return _states.close();
+  }
 }

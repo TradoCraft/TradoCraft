@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../auth/sign_in_session.dart';
 import '../auth/sign_in_sessions.dart';
 import '../l10n/l10n.dart';
 import 'api.dart';
@@ -32,17 +33,19 @@ Future<void> signOutAndWarn(BuildContext context, WidgetRef ref) async {
       // The token then lives until it expires, as before.
     }
   }
-  // A sign-in made meanwhile (to this provider too) is not this one's to end.
-  final current = identical(sessions.signInMark, started);
+  // A sign-in made meanwhile (to this provider too) is not this one's to end. The provider's
+  // session ends first: it is started before the login page shows, so a browser sign-in begun
+  // there cannot be ended by it (an expiry meanwhile reports on its own, see `api.dart`).
+  final ending = identical(sessions.signInMark, started)
+      ? _endInteractiveSignIn(signIns, session)
+      : null;
   var forgotten = true;
   try {
     await sessions.signOut(only: started);
   } on StateError {
     forgotten = false;
   }
-  if (current && !await _endInteractiveSignIn(signIns, session)) {
-    forgotten = false;
-  }
+  if (ending != null && !await ending) forgotten = false;
   if (!forgotten) {
     messenger?.showSnackBar(SnackBar(content: Text(notForgotten)));
   }
@@ -51,14 +54,18 @@ Future<void> signOutAndWarn(BuildContext context, WidgetRef ref) async {
 /// Ends an interactive sign-in (ADR 0053) on this device: its tokens go first, then the refresh
 /// token is revoked at the identity provider and its end-session page opens in the browser, so
 /// the provider's own session ends too. False when the secure store did not confirm the delete.
-Future<bool> _endInteractiveSignIn(
-  SignInSessions signIns,
-  Session session,
-) async {
+///
+/// The session's sign-out starts before the first await, so it is ordered before anything the
+/// caller lets happen afterwards.
+Future<bool> _endInteractiveSignIn(SignInSessions signIns, Session session) {
   final provider = session.oidc;
-  if (provider == null) return true;
+  if (provider == null) return Future.value(true);
   final signIn = signIns.sessionFor(session.serverUrl, provider);
-  final result = await signIn.signOut();
+  return _finishSignOut(signIn.signOut());
+}
+
+Future<bool> _finishSignOut(Future<SignOutResult> signingOut) async {
+  final result = await signingOut;
   final url = result.endSessionUrl;
   if (url != null) {
     try {
@@ -117,17 +124,19 @@ Future<void> signOutEverywhereAndWarn(
     );
     return;
   }
-  // A sign-in made meanwhile (to this provider too) is not this one's to end.
-  final current = identical(sessions.signInMark, started);
+  // A sign-in made meanwhile (to this provider too) is not this one's to end. The provider's
+  // session ends first: it is started before the login page shows, so a browser sign-in begun
+  // there cannot be ended by it (an expiry meanwhile reports on its own, see `api.dart`).
+  final ending = identical(sessions.signInMark, started)
+      ? _endInteractiveSignIn(signIns, session)
+      : null;
   var forgotten = true;
   try {
     await sessions.signOut(only: started);
   } on StateError {
     forgotten = false;
   }
-  if (current && !await _endInteractiveSignIn(signIns, session)) {
-    forgotten = false;
-  }
+  if (ending != null && !await ending) forgotten = false;
   if (!forgotten) {
     messenger?.showSnackBar(SnackBar(content: Text(l.signOutNotForgotten)));
   }

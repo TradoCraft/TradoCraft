@@ -253,14 +253,28 @@ signing in with the URL once known, signed in). `OidcSignInSession` implements i
   retries a 401 once with a forced renewal, and on `SignedOutException` signs out that environment
   only (if it is still the current sign-in) and records the cause, which the sign-in screen shows
   ("Your sign-in has ended"). An unreachable provider keeps the session and fails the request with
-  a "cannot reach the identity provider" message.
+  a "cannot reach the identity provider" message. A client made for one person sends nothing once
+  someone else is signed in to that provider session (checked before and after each token fetch,
+  so a 401 is not replayed with the new person's token); that fails the request without signing
+  anyone out.
+- When the server describes a provider differently (other scopes or `token_use`), its session is
+  made again for the new settings, on the same stored tokens.
 - Signing out (and "sign out everywhere") also signs out of the provider session: local tokens,
-  revocation, then the end-session URL opens in the browser. A one-time notice on the sign-in
-  screen says when the secure store fell back to memory.
+  revocation, then the end-session URL opens in the browser. The provider session's sign-out
+  starts before the app session ends, so a new browser sign-in begun on the login page is never
+  ended by it; an automatic sign-out (`SignedOutException`) does the same. When the secure store
+  did not confirm the delete, the user is told, on the sign-in screen for an automatic sign-out
+  or for a person the server refused (the next sign-in replaces the stored record). Cancel also
+  stops an attempt while the server is asked, and its tokens are dropped. A one-time notice on
+  the sign-in screen says when the secure store fell back to memory.
+- What is kept per person on the device (offline data, the tutorial) is keyed by issuer and `sub`
+  for an interactive sign-in (`Session.storageSubject`): two providers may hand out the same `sub`.
+  A pasted token keeps its bare subject.
 - Tests: the login page with a fake session (provider button, waiting panel, Copy link, cancel,
-  no browser answer, a person the server refuses, plain http), the interceptor (token added, one
-  retry after a 401 and no second one, signed out, provider unreachable), and the stored session
-  and environment.
+  cancel while the server is asked, no browser answer, a person the server refuses, an
+  unconfirmed removal, plain http), the interceptor (token added, one retry after a 401 and no
+  second one, signed out, provider unreachable, another person signed in), the session registry,
+  the sign-out order, the storage keys, and the stored session and environment.
 
 **Consequences.** Staff sign in with their company account and never handle tokens. The paste
 path stays for development. The server learns one setting; it stays free of client secrets.

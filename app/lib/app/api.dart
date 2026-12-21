@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -45,6 +46,19 @@ final Provider<Dio> dioProvider = Provider<Dio>((ref) {
             return;
           }
           container.read(signedOutCauseProvider.notifier).set(cause);
+          // The session already dropped its tokens; signing it out again (before the login page
+          // shows, so no new sign-in is touched) tells whether the device confirmed that.
+          final notice = container.read(notForgottenNoticeProvider);
+          final confirming = container
+              .read(signInSessionsProvider)
+              .sessionFor(built.serverUrl, built.oidc!)
+              .signOut();
+          unawaited(
+            confirming.then(
+              (r) => notice.value = notice.value || !r.removedFromDevice,
+              onError: (Object _) => notice.value = true,
+            ),
+          );
           container.read(sessionProvider.notifier).signOut().catchError((_) {});
         },
       ),

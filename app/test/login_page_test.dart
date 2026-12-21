@@ -225,6 +225,59 @@ void interactiveSignInTests() {
     expect(find.textContaining('forbidden'), findsOneWidget);
   });
 
+  testWidgets('cancel while the server is asked signs nobody in', (
+    tester,
+  ) async {
+    final answer = Completer<String>();
+    final (container, fake) = await pump(
+      tester,
+      probe: (_, _) => answer.future,
+    );
+    await tester.tap(button);
+    await settle(tester);
+    fake.finish('sub-1');
+    await settle(tester);
+    final cancel = find.byKey(const ValueKey('login-cancel-sign-in'));
+    await tester.ensureVisible(cancel);
+    await tester.tap(cancel);
+    answer.complete('co-1');
+    await settle(tester);
+    expect(container.read(sessionProvider).isSignedIn, isFalse);
+    expect(fake.signOuts, 1, reason: 'the tokens of the attempt are dropped');
+    expect(find.textContaining('Continue in your browser'), findsNothing);
+    expect(button, findsOneWidget);
+  });
+
+  testWidgets('a refused person is warned when the device kept the tokens', (
+    tester,
+  ) async {
+    final (_, fake) = await pump(
+      tester,
+      probe: (_, _) async => throw Exception('forbidden'),
+    );
+    fake.signOutResult = const SignOutResult(removedFromDevice: false);
+    await tester.tap(button);
+    await settle(tester);
+    fake.finish('sub-1');
+    await settle(tester);
+    expect(find.byKey(const ValueKey('login-not-forgotten')), findsOneWidget);
+  });
+
+  testWidgets('a sign-out the device did not confirm is shown until the '
+      'next sign-in', (tester) async {
+    final (container, fake) = await pump(tester);
+    container.read(notForgottenNoticeProvider).value = true;
+    await tester.pump();
+    final notice = find.byKey(const ValueKey('login-not-forgotten'));
+    expect(notice, findsOneWidget);
+    await tester.tap(button);
+    await settle(tester);
+    fake.finish('sub-1');
+    await settle(tester);
+    expect(container.read(sessionProvider).isSignedIn, isTrue);
+    expect(container.read(notForgottenNoticeProvider).value, isFalse);
+  });
+
   testWidgets('tokens are never sent in clear text to another computer', (
     tester,
   ) async {

@@ -132,4 +132,63 @@ void main() {
     );
     expect(signedOut, isEmpty);
   });
+
+  test('a request made after another user signed in is not sent', () async {
+    signIn.tokens.add('t1');
+    signIn.finish('sub-2');
+    await expectLater(
+      dio.get<Object?>('/api/v1/me'),
+      throwsA(
+        isA<DioException>().having(
+          (e) => e.error,
+          'error',
+          isA<StaleSignInException>(),
+        ),
+      ),
+    );
+    expect(api.seen, isEmpty);
+    expect(signIn.bearerCalls, isEmpty, reason: 'no token is fetched for it');
+    expect(signedOut, isEmpty);
+  });
+
+  test('a token fetched while another user signs in is not sent', () async {
+    signIn.tokens.add('t1');
+    signIn.onBearer = (_) => signIn.finish('sub-2');
+    await expectLater(
+      dio.get<Object?>('/api/v1/me'),
+      throwsA(
+        isA<DioException>().having(
+          (e) => e.error,
+          'error',
+          isA<StaleSignInException>(),
+        ),
+      ),
+    );
+    expect(api.seen, isEmpty);
+    expect(signedOut, isEmpty);
+  });
+
+  test('the signed-in user may be the one this client was built for', () async {
+    signIn.tokens.add('t1');
+    signIn.finish('sub-1');
+    await dio.get<Object?>('/api/v1/me');
+    expect(api.seen, ['Bearer t1']);
+  });
+
+  test(
+    'a 401 is not replayed when another user signs in during the renewal',
+    () async {
+      signIn.tokens.addAll(['old', 'new']);
+      api.rejected.add('old');
+      signIn.onBearer = (forced) {
+        if (forced) signIn.finish('sub-2');
+      };
+      await expectLater(
+        dio.get<Object?>('/api/v1/me'),
+        throwsA(isA<DioException>()),
+      );
+      expect(api.seen, ['Bearer old']);
+      expect(signedOut, isEmpty);
+    },
+  );
 }

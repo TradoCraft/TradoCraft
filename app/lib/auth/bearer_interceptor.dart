@@ -11,7 +11,9 @@ import 'sign_in_sessions.dart';
 /// * a session the provider ended ([SignedOutException]) signs out this environment only
 ///   ([onSignedOut]); other environments keep their sign-ins;
 /// * a provider that cannot be reached keeps the session: the request fails with
-///   [IdentityProviderUnreachable] as its error.
+///   [IdentityProviderUnreachable] as its error;
+/// * a request is only sent (and retried) with the tokens of the person the client was made for:
+///   once someone else signed in to the same provider, it fails with [StaleSignInException].
 class BearerInterceptor extends Interceptor {
   BearerInterceptor(this.built, this.sessions, this.dio, {this.onSignedOut});
 
@@ -28,6 +30,23 @@ class BearerInterceptor extends Interceptor {
   Future<SignInSession> _session() =>
       sessions.restored(built.serverUrl, built.oidc!);
 
+  /// The bearer token, while the provider's session is still the one this client was made for
+  /// (checked again after the token wait, which may renew or end it).
+  Future<String> _token({bool forceRefresh = false}) async {
+    final session = await _session();
+    _ensureOwner(session);
+    final token = await session.bearerToken(forceRefresh: forceRefresh);
+    _ensureOwner(session);
+    return token;
+  }
+
+  void _ensureOwner(SignInSession session) {
+    final state = session.state;
+    if (state is SignedIn && state.subject != built.oidcSubject) {
+      throw const StaleSignInException();
+    }
+  }
+
   @override
   Future<void> onRequest(
     RequestOptions options,
@@ -35,7 +54,7 @@ class BearerInterceptor extends Interceptor {
   ) async {
     if (built.oidc == null) return handler.next(options);
     try {
-      final token = await (await _session()).bearerToken();
+      final token = await _token();
       options.headers['Authorization'] = 'Bearer $token';
       handler.next(options);
     } catch (e) {
@@ -55,7 +74,7 @@ class BearerInterceptor extends Interceptor {
       return handler.next(err);
     }
     try {
-      final token = await (await _session()).bearerToken(forceRefresh: true);
+      final token = await _token(forceRefresh: true);
       options.extra[_retried] = true;
       options.headers['Authorization'] = 'Bearer $token';
       handler.resolve(await dio.fetch<dynamic>(options));
@@ -74,4 +93,12 @@ class BearerInterceptor extends Interceptor {
       error: e,
     );
   }
+}
+
+/// A request of a client made for someone who is no longer signed in to this provider here: it is
+/// not sent with the tokens of whoever signed in since.
+class StaleSignInException implements Exception {
+  const StaleSignInException();
+  @override
+  String toString() => 'the sign-in this request belongs to has been replaced';
 }
