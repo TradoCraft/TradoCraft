@@ -268,6 +268,8 @@ export 'models/favorite_item_input.dart';
 export 'models/favorite_remark.dart';
 export 'models/favorite_remark_input.dart';
 export 'models/favorite_summary.dart';
+export 'models/feed_token_created.dart';
+export 'models/feed_token_status.dart';
 export 'models/file_info.dart';
 export 'models/filter_op.dart';
 export 'models/finance_settings.dart';

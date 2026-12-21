@@ -79,6 +79,22 @@ class CalendarRepository {
 
   Future<CalendarSettings> saveCompanyTimeZone(String zone) =>
       _c.calendarCompanyTimeZonePut(body: CompanyTimeZoneInput(timeZone: zone));
+
+  /// Whether the caller has a feed link in force (ADR 0126).
+  Future<FeedTokenStatus> feedToken() => _c.calendarFeedTokenGet();
+
+  /// A new feed link; the one before, if any, stops working. Shown once.
+  Future<FeedTokenCreated> createFeedToken() => _c.calendarFeedTokenCreate();
+
+  Future<void> revokeFeedToken() => _c.calendarFeedTokenRevoke();
+}
+
+/// The full address of a feed link: the server's address and the path the API returned.
+String feedUrl(String serverUrl, String path) {
+  final base = serverUrl.endsWith('/')
+      ? serverUrl.substring(0, serverUrl.length - 1)
+      : serverUrl;
+  return '$base$path';
 }
 
 final calendarRepositoryProvider = Provider<CalendarRepository>(

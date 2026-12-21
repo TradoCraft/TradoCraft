@@ -3357,6 +3357,137 @@
         }
       }
     },
+    "/api/v1/calendar/feed-token": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendar_feed_token_get",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedTokenStatus"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendar_feed_token_create",
+        "responses": {
+          "201": {
+            "description": "A new link; the one in force before, if any, no longer works",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedTokenCreated"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendar_feed_token_revoke",
+        "responses": {
+          "204": {
+            "description": "The link no longer works (also when there was none)"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/feed/{token}": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "summary": "The calendar file of the feed `token` (the path segment may end in `.ics`).",
+        "operationId": "calendar_feed",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "description": "The feed token followed by `.ics`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The person's meetings from 30 days ago to a year ahead",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/calendar/free-busy": {
       "get": {
         "tags": [
@@ -44087,7 +44218,8 @@
           "effective_time_zone",
           "company_time_zone",
           "email_notifications",
-          "activity_reminders"
+          "activity_reminders",
+          "invite_mails"
         ],
         "properties": {
           "activity_reminders": {
@@ -44104,6 +44236,10 @@
           "email_notifications": {
             "type": "boolean",
             "description": "Mail when a meeting one is invited to is created, moved or cancelled."
+          },
+          "invite_mails": {
+            "type": "boolean",
+            "description": "Invitations and changes come as a real invitation with an iCalendar file (which a\ncalendar program adds and answers) instead of the plain notice. Off until switched on."
           },
           "reminder_minutes": {
             "type": [
@@ -44134,6 +44270,13 @@
           },
           "email_notifications": {
             "type": "boolean"
+          },
+          "invite_mails": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Absent: keep the current choice (off for someone who never chose)."
           },
           "reminder_minutes": {
             "type": [
@@ -50302,6 +50445,55 @@
           }
         }
       },
+      "FeedTokenCreated": {
+        "type": "object",
+        "description": "A new feed link. Store it now: it cannot be shown again.",
+        "required": [
+          "token",
+          "path",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "path": {
+            "type": "string",
+            "description": "`/api/v1/calendar/feed/{token}.ics`: put the API's address in front of it."
+          },
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "FeedTokenStatus": {
+        "type": "object",
+        "description": "The caller's feed link: whether one is in force. The link itself is shown only once.",
+        "required": [
+          "active"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "used_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When a calendar program last read the feed (to the minute)."
+          }
+        }
+      },
       "FileInfo": {
         "type": "object",
         "required": [
@@ -51790,12 +51982,15 @@
       "InboundResult": {
         "type": "object",
         "required": [
-          "ticket_id",
-          "ticket_number",
           "new_ticket",
-          "duplicate"
+          "duplicate",
+          "calendar_reply"
         ],
         "properties": {
+          "calendar_reply": {
+            "type": "boolean",
+            "description": "The mail answered a meeting invitation: no ticket. An imported file's answer is not\nrecorded either; answers count only from mail fetched from the mail server."
+          },
           "duplicate": {
             "type": "boolean"
           },
@@ -51803,11 +51998,18 @@
             "type": "boolean"
           },
           "ticket_id": {
-            "type": "string",
-            "format": "uuid"
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Absent when the mail was an answer to a meeting invitation (`calendar_reply`)."
           },
           "ticket_number": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

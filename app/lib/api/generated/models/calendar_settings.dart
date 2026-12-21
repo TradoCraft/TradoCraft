@@ -13,6 +13,7 @@ class CalendarSettings {
     required this.companyTimeZone,
     required this.effectiveTimeZone,
     required this.emailNotifications,
+    required this.inviteMails,
     this.reminderMinutes,
     this.timeZone,
   });
@@ -32,6 +33,11 @@ class CalendarSettings {
   /// Mail when a meeting one is invited to is created, moved or cancelled.
   @JsonKey(name: 'email_notifications')
   final bool emailNotifications;
+
+  /// Invitations and changes come as a real invitation with an iCalendar file (which a.
+  /// calendar program adds and answers) instead of the plain notice. Off until switched on.
+  @JsonKey(name: 'invite_mails')
+  final bool inviteMails;
 
   /// Minutes before a meeting that a reminder mail is sent; absent when switched off.
   /// 15 until the caller saves their settings.

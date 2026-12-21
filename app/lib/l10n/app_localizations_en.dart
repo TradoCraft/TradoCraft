@@ -14182,7 +14182,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String calCancelConfirm(String title) {
-    return 'Cancel \"$title\"? Invited colleagues who receive meeting mail are told; let customers and outside guests know yourself.';
+    return 'Cancel \"$title\"? Customers and outside guests with an e-mail address get a cancellation they can add to their calendar; colleagues are told if they receive meeting mail.';
   }
 
   @override
@@ -14254,6 +14254,55 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String chatterMeetingCancelled(String who, String title) {
     return '$who cancelled the meeting \"$title\"';
+  }
+
+  @override
+  String get calSettingsInvites => 'Invitations as calendar files';
+
+  @override
+  String get calSettingsInvitesHint =>
+      'Get a real invitation that your calendar program adds and answers, instead of a plain mail';
+
+  @override
+  String get calFeedTitle => 'Subscribe in your calendar app';
+
+  @override
+  String get calFeedHint =>
+      'A private link to your meetings, from 30 days ago to a year ahead. Anyone who has the link can read them.';
+
+  @override
+  String get calFeedNone => 'You have no link yet.';
+
+  @override
+  String calFeedActive(String date) {
+    return 'Link made on $date.';
+  }
+
+  @override
+  String get calFeedCreate => 'Create link';
+
+  @override
+  String get calFeedRotate => 'New link';
+
+  @override
+  String get calFeedRevoke => 'Revoke link';
+
+  @override
+  String get calFeedCopy => 'Copy link';
+
+  @override
+  String get calFeedCopied => 'Copied';
+
+  @override
+  String get calFeedShownOnce =>
+      'Copy the link now and add it to your calendar app as a subscription: it is shown only once. A new link stops the old one.';
+
+  @override
+  String get calFeedRevoked => 'The link no longer works.';
+
+  @override
+  String chatterMeetingAnswered(String who, String answer, String title) {
+    return '$who answered \"$answer\" to the meeting invitation \"$title\"';
   }
 
   @override

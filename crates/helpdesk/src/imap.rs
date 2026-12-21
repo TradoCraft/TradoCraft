@@ -229,8 +229,11 @@ where
                 continue;
             }
             match ingest::ingest_from(db, blobs, cfg.company_id, raw, cfg.source).await {
-                Ok(r) => {
+                Ok(ingest::Ingested::Ticket(r)) => {
                     tracing::info!(ticket = %r.ticket_number, new = r.new_ticket, "e-mail ingested")
+                }
+                Ok(ingest::Ingested::CalendarReply(outcome)) => {
+                    tracing::info!(?outcome, "answer to a meeting invitation read")
                 }
                 Err(e) => {
                     tracing::error!(uid, error = ?e, "could not ingest e-mail; it stays unread");

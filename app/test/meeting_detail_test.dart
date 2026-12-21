@@ -119,4 +119,21 @@ void main() {
       expect(result, isTrue);
     },
   );
+  test('if the reload after an answer fails, the occurrence keeps its details and gets the answer', () {
+    final occurrence = CalendarEvent.fromJson(
+      _event(
+        response: 'needs_action',
+        title: 'Moved sync',
+        start: '2027-03-15T08:00:00Z',
+        recurrenceId: '2027-03-15T08:00:00Z',
+      ),
+    );
+    final master = CalendarEvent.fromJson(_event(response: 'accepted'));
+    final shown = withAnswersOf(occurrence, master);
+    expect(shown.title, 'Moved sync');
+    expect(shown.startsAt, DateTime.utc(2027, 3, 15, 8));
+    expect(shown.recurrenceId, DateTime.utc(2027, 3, 15, 8));
+    expect(shown.myResponse, AttendeeResponse.accepted);
+    expect(shown.attendees.single.response, AttendeeResponse.accepted);
+  });
 }

@@ -5,6 +5,14 @@
 //! opens a new ticket. The sender is matched to a person (contact) by e-mail address, which also
 //! gives the customer and the language to answer in; failing that to a customer by e-mail
 //! address, then by company domain; quotation numbers in the text are linked; the language and a category are suggested.
+//!
+//! An answer to a meeting invitation (a `text/calendar` part with `METHOD:REPLY`, ADR 0126) is
+//! not a ticket: it goes to the calendar's handler, registered with
+//! [`set_calendar_reply_handler`] (the calendar module depends on this one, not the other way).
+
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::{Arc, OnceLock};
 
 use chrono::Datelike;
 use sqlx::{FromRow, PgConnection, PgPool};
@@ -22,6 +30,59 @@ pub struct IngestResult {
     pub new_ticket: bool,
     /// The message was already stored (same Message-ID); nothing changed.
     pub duplicate: bool,
+}
+
+/// What became of an incoming e-mail.
+#[derive(Debug, Clone)]
+pub enum Ingested {
+    /// A new ticket or an article on an existing one.
+    Ticket(IngestResult),
+    /// An answer to a meeting invitation, handed to the calendar; no ticket.
+    CalendarReply(CalendarReplyOutcome),
+}
+
+impl Ingested {
+    /// The ticket, when the mail became one.
+    pub fn ticket(self) -> Option<IngestResult> {
+        match self {
+            Ingested::Ticket(t) => Some(t),
+            Ingested::CalendarReply(_) => None,
+        }
+    }
+}
+
+/// What the calendar did with an answer to an invitation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CalendarReplyOutcome {
+    /// The attendee's answer was recorded.
+    Recorded,
+    /// The meeting (UID) is not known in the company.
+    UnknownMeeting,
+    /// Known meeting, but nothing was changed; the reason is for the log.
+    Ignored(String),
+}
+
+pub type CalendarReplyFuture<'a> =
+    Pin<Box<dyn Future<Output = anyhow::Result<CalendarReplyOutcome>> + Send + 'a>>;
+
+/// Records answers to invitations. `ics` is the calendar text, `from` the sender's address
+/// (lower case); runs in the ingest's transaction.
+pub trait CalendarReplyHandler: Send + Sync {
+    fn apply<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        company_id: Uuid,
+        from: &'a str,
+        ics: &'a str,
+    ) -> CalendarReplyFuture<'a>;
+}
+
+static CALENDAR_REPLIES: OnceLock<Arc<dyn CalendarReplyHandler>> = OnceLock::new();
+
+/// Registers the handler for answers to invitations (once per process; later calls are
+/// ignored). Without one, such a mail becomes a ticket like any other.
+pub fn set_calendar_reply_handler(handler: Arc<dyn CalendarReplyHandler>) {
+    let _ = CALENDAR_REPLIES.set(handler);
 }
 
 /// Free mail providers: a shared domain says nothing about which customer wrote.
@@ -162,29 +223,81 @@ pub struct Source {
     pub team_id: Option<Uuid>,
 }
 
-/// Ingests an e-mail that did not come from a helpdesk mailbox (an imported file, or the
-/// worker's single mailbox from the `IMAP_*` variables).
+/// Ingests an e-mail that did not come from a helpdesk mailbox: the worker's single mailbox
+/// from the `IMAP_*` variables.
 pub async fn ingest(
     db: &PgPool,
     blobs: &tradocraft_core::BlobStore,
     company_id: Uuid,
     raw: &[u8],
-) -> anyhow::Result<IngestResult> {
+) -> anyhow::Result<Ingested> {
     ingest_from(db, blobs, company_id, raw, None).await
 }
 
-/// Turns a raw e-mail into a new ticket or an article on an existing one. With a `source`, a new
-/// ticket remembers the mailbox (replies leave through it) and starts in the mailbox's team.
+/// Ingests an e-mail file someone uploaded ("import e-mail"). It becomes a ticket like any
+/// mail, but an answer to a meeting invitation in it is not recorded: anyone who may import
+/// can write such a file, with any sender and any check results in its headers. Answers count
+/// only from mail the worker fetched from the mail server.
+pub async fn import_file(
+    db: &PgPool,
+    blobs: &tradocraft_core::BlobStore,
+    company_id: Uuid,
+    raw: &[u8],
+) -> anyhow::Result<Ingested> {
+    let mail = parse(raw).ok_or_else(|| anyhow::anyhow!("not a valid e-mail message"))?;
+    if mail.calendar_reply().is_some() && CALENDAR_REPLIES.get().is_some() {
+        tracing::info!("answer to a meeting invitation in an imported file not recorded");
+        return Ok(Ingested::CalendarReply(CalendarReplyOutcome::Ignored(
+            "answers to invitations are only taken from mail fetched from the mail server".into(),
+        )));
+    }
+    let tx = db.begin().await?;
+    ingest_ticket(tx, blobs, company_id, raw, None, mail)
+        .await
+        .map(Ingested::Ticket)
+}
+
+/// Turns a raw e-mail into a new ticket or an article on an existing one, or hands an answer to
+/// a meeting invitation to the calendar. With a `source`, a new ticket remembers the mailbox
+/// (replies leave through it) and starts in the mailbox's team.
 pub async fn ingest_from(
     db: &PgPool,
     blobs: &tradocraft_core::BlobStore,
     company_id: Uuid,
     raw: &[u8],
     source: Option<Source>,
-) -> anyhow::Result<IngestResult> {
+) -> anyhow::Result<Ingested> {
     let mail = parse(raw).ok_or_else(|| anyhow::anyhow!("not a valid e-mail message"))?;
     let mut tx = db.begin().await?;
 
+    if let (Some(ics), Some(handler)) = (mail.calendar_reply(), CALENDAR_REPLIES.get()) {
+        // An answer counts only from the attendee's own address; one whose sender the
+        // receiving server could not confirm is not taken (and makes no ticket either).
+        if mail.sender_failed_check {
+            tracing::warn!("calendar answer from an address that failed the mail checks ignored");
+            return Ok(Ingested::CalendarReply(CalendarReplyOutcome::Ignored(
+                "the sender's address failed the mail server's checks".into(),
+            )));
+        }
+        let outcome = handler
+            .apply(&mut tx, company_id, &mail.from_address, ics)
+            .await?;
+        tx.commit().await?;
+        return Ok(Ingested::CalendarReply(outcome));
+    }
+    ingest_ticket(tx, blobs, company_id, raw, source, mail)
+        .await
+        .map(Ingested::Ticket)
+}
+
+async fn ingest_ticket(
+    mut tx: sqlx::Transaction<'_, sqlx::Postgres>,
+    blobs: &tradocraft_core::BlobStore,
+    company_id: Uuid,
+    raw: &[u8],
+    source: Option<Source>,
+    mail: InboundEmail,
+) -> anyhow::Result<IngestResult> {
     if let Some(mid) = &mail.message_id {
         let existing: Option<(Uuid, Uuid, String)> = sqlx::query_as(
             "SELECT a.id, t.id, t.number FROM helpdesk.articles a JOIN helpdesk.tickets t ON t.id = a.ticket_id

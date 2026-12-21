@@ -13,6 +13,8 @@ import '../models/calendar_settings_input.dart';
 import '../models/company_time_zone_input.dart';
 import '../models/event_input.dart';
 import '../models/event_patch.dart';
+import '../models/feed_token_created.dart';
+import '../models/feed_token_status.dart';
 import '../models/free_busy.dart';
 import '../models/meeting_record_kind.dart';
 import '../models/recurrence_scope.dart';
@@ -104,6 +106,23 @@ abstract class CalendarClient {
   Future<CalendarEvent> calendarEventRespond({
     @Path('id') required String id,
     @Body() required RespondInput body,
+  });
+
+  @GET('/api/v1/calendar/feed-token')
+  Future<FeedTokenStatus> calendarFeedTokenGet();
+
+  @POST('/api/v1/calendar/feed-token')
+  Future<FeedTokenCreated> calendarFeedTokenCreate();
+
+  @DELETE('/api/v1/calendar/feed-token')
+  Future<void> calendarFeedTokenRevoke();
+
+  /// The calendar file of the feed `token` (the path segment may end in `.ics`).
+  ///
+  /// [token] - The feed token followed by `.ics`.
+  @GET('/api/v1/calendar/feed/{token}')
+  Future<String> calendarFeed({
+    @Path('token') required String token,
   });
 
   /// [users] - Comma-separated user ids. Default: the caller.

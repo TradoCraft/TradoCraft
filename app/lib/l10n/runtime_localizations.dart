@@ -13016,6 +13016,50 @@ class RuntimeAppLocalizations extends AppLocalizations {
       _m('chatterMeetingCancelled', {'who': who, 'title': title}) ?? this.base.chatterMeetingCancelled(who, title);
 
   @override
+  String get calSettingsInvites => _m('calSettingsInvites', const {}) ?? this.base.calSettingsInvites;
+
+  @override
+  String get calSettingsInvitesHint => _m('calSettingsInvitesHint', const {}) ?? this.base.calSettingsInvitesHint;
+
+  @override
+  String get calFeedTitle => _m('calFeedTitle', const {}) ?? this.base.calFeedTitle;
+
+  @override
+  String get calFeedHint => _m('calFeedHint', const {}) ?? this.base.calFeedHint;
+
+  @override
+  String get calFeedNone => _m('calFeedNone', const {}) ?? this.base.calFeedNone;
+
+  @override
+  String calFeedActive(String date) =>
+      _m('calFeedActive', {'date': date}) ?? this.base.calFeedActive(date);
+
+  @override
+  String get calFeedCreate => _m('calFeedCreate', const {}) ?? this.base.calFeedCreate;
+
+  @override
+  String get calFeedRotate => _m('calFeedRotate', const {}) ?? this.base.calFeedRotate;
+
+  @override
+  String get calFeedRevoke => _m('calFeedRevoke', const {}) ?? this.base.calFeedRevoke;
+
+  @override
+  String get calFeedCopy => _m('calFeedCopy', const {}) ?? this.base.calFeedCopy;
+
+  @override
+  String get calFeedCopied => _m('calFeedCopied', const {}) ?? this.base.calFeedCopied;
+
+  @override
+  String get calFeedShownOnce => _m('calFeedShownOnce', const {}) ?? this.base.calFeedShownOnce;
+
+  @override
+  String get calFeedRevoked => _m('calFeedRevoked', const {}) ?? this.base.calFeedRevoked;
+
+  @override
+  String chatterMeetingAnswered(String who, String answer, String title) =>
+      _m('chatterMeetingAnswered', {'who': who, 'answer': answer, 'title': title}) ?? this.base.chatterMeetingAnswered(who, answer, title);
+
+  @override
   String get calErrInterval => _m('calErrInterval', const {}) ?? this.base.calErrInterval;
 
   @override
@@ -17186,6 +17230,20 @@ const runtimeMessageKeys = <String>[
   'chatterMeetingScheduled',
   'chatterMeetingRescheduled',
   'chatterMeetingCancelled',
+  'calSettingsInvites',
+  'calSettingsInvitesHint',
+  'calFeedTitle',
+  'calFeedHint',
+  'calFeedNone',
+  'calFeedActive',
+  'calFeedCreate',
+  'calFeedRotate',
+  'calFeedRevoke',
+  'calFeedCopy',
+  'calFeedCopied',
+  'calFeedShownOnce',
+  'calFeedRevoked',
+  'chatterMeetingAnswered',
   'calErrInterval',
   'calErrOccurrenceOnly',
   'calRepeatOnZone',
