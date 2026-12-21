@@ -567,5 +567,6 @@ cd app && flutter analyze && flutter test
 ## Out of scope (use external tools)
 
 Payroll, consolidation and intercompany flows, e-commerce, marketing automation, and operating Peppol
-(it goes through a certified access point). Statutory accounting, VAT returns and bank reconciliation
+(it goes through a certified access point). Sending through that access point is
+planned in the [Peppol sending plan](superpowers/plans/2026-12-21-peppol-sending.md). Statutory accounting, VAT returns and bank reconciliation
 are planned in track L ([ADR 0123](adr/0123-accounting-ledger.md)).
