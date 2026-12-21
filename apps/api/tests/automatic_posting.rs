@@ -2002,6 +2002,7 @@ async fn a_receipt_split_over_stock_accounts_before_the_upgrade_is_not_reversed_
         json!({ "supplier_id": id(&supplier), "lines": [
             { "product_id": FRAME, "quantity": "4", "unit_price": "12.50", "vat_rate": "21" },
             { "product_id": BOLT, "quantity": "10", "unit_price": "1.00", "vat_rate": "21" },
+            { "product_id": BOLT, "quantity": "10", "unit_price": "0.00", "vat_rate": "21" },
         ] }),
     )
     .await;
@@ -2014,7 +2015,7 @@ async fn a_receipt_split_over_stock_accounts_before_the_upgrade_is_not_reversed_
     )
     .await;
     assert_eq!(s, StatusCode::OK, "{po}");
-    let gr = receive(&e, &po, &[(0, "4"), (1, "10")]).await;
+    let gr = receive(&e, &po, &[(0, "4"), (1, "10"), (2, "10")]).await;
 
     // As before the upgrade, and the bolts' mapping removed since: the entry does not tell.
     sqlx::query(
@@ -2047,7 +2048,8 @@ async fn a_receipt_split_over_stock_accounts_before_the_upgrade_is_not_reversed_
 
     let bolts_move: Uuid = sqlx::query_scalar(
         "SELECT id FROM inventory.stock_moves
-          WHERE reference_id = $1::uuid AND product_id = $2::uuid",
+          WHERE reference_id = $1::uuid AND product_id = $2::uuid
+          ORDER BY value DESC LIMIT 1",
     )
     .bind(id(&gr))
     .bind(BOLT)
@@ -2072,6 +2074,30 @@ async fn a_receipt_split_over_stock_accounts_before_the_upgrade_is_not_reversed_
             .fetch_one(&e.db)
             .await
             .unwrap();
+    // The free bolts are worth nothing, but their reversal restores the average cost of the
+    // others: that adjustment cannot go to a guessed account either.
+    let free_move: Uuid = sqlx::query_scalar(
+        "SELECT id FROM inventory.stock_moves
+          WHERE reference_id = $1::uuid AND product_id = $2::uuid AND value = 0",
+    )
+    .bind(id(&gr))
+    .bind(BOLT)
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    let (s, body) = post(
+        &e.app,
+        ADMIN,
+        &format!("/inventory/moves/{free_move}/reverse"),
+        json!({ "id": uid(), "note": "sent back" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert!(
+        body.to_string().contains("several stock accounts"),
+        "{body}"
+    );
+
     assert_eq!(reversed, 0);
 
     // The way out: reversed with automatic posting off, its entry posted by hand. The backfill
