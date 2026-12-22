@@ -331,6 +331,11 @@ fn instant(
 /// Both instants of new local times `l`: [`instant`] for each end, except that an end left out
 /// next to a given start follows that start (on the night the clocks go back the old end's
 /// instant can lie before it). The pair is checked in UTC, whatever the scope.
+/// How many calendar days a start moved, each read on the clock of its own zone.
+fn moved_days(from_tz: Tz, from: DateTime<Utc>, to_tz: Tz, to: DateTime<Utc>) -> i64 {
+    (tz::to_local(to_tz, to).date() - tz::to_local(from_tz, from).date()).num_days()
+}
+
 fn instants(
     zone: Tz,
     l: Local,
@@ -1441,7 +1446,13 @@ pub(crate) async fn patch_event(
             } else {
                 match &p.rrule {
                     Some(r) => Some(recur::clean_rule(r).map_err(AppError::Validation)?),
-                    None => cur.rrule.clone(),
+                    // A series moved to other days keeps its weekdays in step with its start.
+                    None => cur.rrule.as_deref().map(|r| {
+                        recur::shift_weekdays(
+                            r,
+                            moved_days(cur.tz(), cur.starts_at, zone, starts_at),
+                        )
+                    }),
                 }
             };
             let rule_changed = rrule != cur.rrule;
@@ -1636,9 +1647,12 @@ pub(crate) async fn patch_event(
             } else {
                 match &p.rrule {
                     Some(r) => Some(recur::clean_rule(r).map_err(AppError::Validation)?),
-                    None => Some(recur::rest_after(&old_rule, done).ok_or_else(|| {
-                        AppError::Validation("no occurrence is left in the series".into())
-                    })?),
+                    None => Some(recur::shift_weekdays(
+                        &recur::rest_after(&old_rule, done).ok_or_else(|| {
+                            AppError::Validation("no occurrence is left in the series".into())
+                        })?,
+                        moved_days(zone, o, zone, starts_at),
+                    )),
                 }
             };
             check_rule(&Timing {

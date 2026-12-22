@@ -157,7 +157,14 @@ void main() {
       final local = now.toLocal();
       expect(
         CalendarZone.device.wall(now),
-        DateTime.utc(local.year, local.month, local.day, local.hour),
+        DateTime.utc(
+          local.year,
+          local.month,
+          local.day,
+          local.hour,
+          local.minute,
+          local.second,
+        ),
       );
       expect(CalendarZone.device.instant(CalendarZone.device.wall(now)), now);
     });
@@ -279,6 +286,38 @@ void main() {
     expect(body['ends_at'], '2027-03-03T16:00:00.000Z');
     expect(http.queries.length, greaterThan(1));
     expect(find.textContaining('Meeting moved to'), findsOneWidget);
+  });
+
+  testWidgets('a drop lands on a quarter hour and stays on its day', (t) async {
+    await _big(t);
+    final http = FakeHttp({
+      'GET /api/v1/me': (_) => meJson(['calendar.read', 'calendar.write']),
+      'GET /api/v1/calendar/settings': (_) =>
+          _settings(own: 'America/New_York'),
+      // 09:05 to 10:05 in New York.
+      'GET /api/v1/calendar/agenda': (_) => _agenda([
+        _item(start: '2027-03-02T14:05:00Z', end: '2027-03-02T15:05:00Z'),
+      ]),
+      'PATCH /api/v1/calendar/events/e1': (_) => _event(),
+    });
+    await t.pumpWidget(
+      _app(http, MeetingCalendarPage(initialDay: DateTime(2027, 3, 3))),
+    );
+    await t.pumpAndSettle();
+    final entry = find.byKey(const ValueKey('cal-entry-k1'));
+    await t.ensureVisible(entry);
+    await t.pumpAndSettle();
+    // About an hour down: 10:00, not 10:05.
+    await _drag(t, entry, const Offset(0, kHourHeight * 0.97));
+    var body = http.bodies['PATCH /api/v1/calendar/events/e1'] as Map;
+    expect(body['starts_at'], '2027-03-02T15:00:00.000Z');
+    expect(body['ends_at'], '2027-03-02T16:00:00.000Z');
+    // Far above midnight: midnight of the same day, not the evening before.
+    await t.ensureVisible(entry);
+    await t.pumpAndSettle();
+    await _drag(t, entry, const Offset(0, -kHourHeight * 12));
+    body = http.bodies['PATCH /api/v1/calendar/events/e1'] as Map;
+    expect(body['starts_at'], '2027-03-02T05:00:00.000Z');
   });
 
   testWidgets(

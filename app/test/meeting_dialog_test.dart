@@ -262,6 +262,22 @@ void main() {
     );
     expect(err(), isNull);
     expect(err(end: DateTime(2027, 3, 1, 9)), l.calErrEnd);
+    // The night the clocks go back the clock can read 02:45 to 02:15 for an ordered half
+    // hour: the instants decide.
+    expect(
+      meetingFormError(
+        l,
+        title: 'x',
+        start: DateTime.utc(2027, 10, 31, 2, 45),
+        end: DateTime.utc(2027, 10, 31, 2, 15),
+        allDay: false,
+        url: '',
+        recurrence: const RecurrenceSpec(),
+        startsAt: DateTime.utc(2027, 10, 31, 0, 45),
+        endsAt: DateTime.utc(2027, 10, 31, 1, 15),
+      ),
+      isNull,
+    );
     // A repeat interval below one is refused, not saved as one.
     expect(
       err(rec: const RecurrenceSpec(freq: RepeatFreq.daily, interval: 0)),

@@ -20,6 +20,21 @@ const nyClock = (at: Date): [number, number] => {
   return [h, m];
 };
 
+/** The instant at which the New York clock reads `hour`:`minute` on `day` (a clock change on that
+ *  day is not crossed: the test's times are around noon). */
+const nyInstant = (day: string, hour: number, minute: number): Date => {
+  const wanted = Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10), hour, minute);
+  // Start from the clock as if it were UTC, then correct by the offset New York has then.
+  let at = wanted;
+  for (let i = 0; i < 2; i++) {
+    const [h, m] = nyClock(new Date(at));
+    const d = nyDate(new Date(at));
+    const shown = Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10), h, m);
+    at += wanted - shown;
+  }
+  return new Date(at);
+};
+
 const addDays = (day: string, n: number): string => {
   const d = new Date(`${day}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
@@ -82,7 +97,8 @@ test('Calendar: times in the own zone, and a meeting dragged to another day and 
     );
     await expect(page.locator(`[data-target="calendar-col-${target}"] .tc-cal-block`, { hasText: title })).toHaveCount(1);
     const moved = await (await request.get(`${api}/calendar/events/${id}`, { headers: asAdmin })).json();
-    const expected = new Date(start.getTime() + ((sunday ? -24 : 24) + 1) * 3_600_000);
+    // An hour later by the New York clock on the target day (whatever its offset is then).
+    const expected = nyInstant(target, hour + 1, minute);
     expect(new Date(moved.starts_at).toISOString()).toBe(expected.toISOString());
     expect(new Date(moved.ends_at).getTime() - new Date(moved.starts_at).getTime()).toBe(3_600_000);
   });

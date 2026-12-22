@@ -248,6 +248,7 @@ pub fn CalendarPage() -> impl IntoView {
     let zone_name = RwSignal::new(Option::<String>::None);
     let zone_ready = RwSignal::new(false);
     let zone_asked = StoredValue::new(false);
+    let zone_guard = RequestGuard::new();
     // The meeting being dragged, and how far below its top it was picked up (pixels).
     let dragging = StoredValue::new(Option::<(Entry, f64)>::None);
     let pending_move = RwSignal::new(Option::<PendingMove>::None);
@@ -308,10 +309,17 @@ pub fn CalendarPage() -> impl IntoView {
     });
 
     let load_zone = move || {
+        let seq = zone_guard.bump();
         spawn_api(
             ctx,
             move |client| async move { client.calendar_settings().await },
             move |res| {
+                // Only the latest answer, and only while this page is shown, sets the zone the
+                // conversions use: an older one could put the times in another zone than the
+                // one the toolbar names.
+                if !zone_guard.is_current(seq) {
+                    return;
+                }
                 // Without the settings the browser's zone stands in.
                 let zone = zone::set_view_zone(res.ok().map(|s| s.effective_time_zone).as_deref());
                 if !zone_ready.get_untracked() {
@@ -455,6 +463,8 @@ pub fn CalendarPage() -> impl IntoView {
                             type="button"
                             class="tc-btn tc-btn-primary"
                             data-target="calendar-new"
+                            // The new meeting starts on today of the zone, known once it is loaded.
+                            disabled=move || !zone_ready.get()
                             on:click=move |_| form_seed.set(Some(FormSeed::new_at(None)))
                         >
                             {move || tr("calendar.new_meeting", "New meeting")}
@@ -894,12 +904,18 @@ pub fn CalendarPage() -> impl IntoView {
                 target="calendar-settings-modal"
             >
                 {move || settings_open.get().then(|| view! {
-                    <SettingsForm on_done=Callback::new(move |_| {
-                        settings_open.set(false);
-                        load_directory();
-                        // The zone of the screens may have changed.
-                        load_zone();
-                    }) />
+                    <SettingsForm
+                        on_done=Callback::new(move |_| {
+                            settings_open.set(false);
+                            load_directory();
+                            // The zone of the screens may have changed.
+                            load_zone();
+                        })
+                        on_failed=Callback::new(move |_| {
+                            // The company zone may be saved even when the rest was not.
+                            load_zone();
+                        })
+                    />
                 })}
             </Modal>
         </section>
@@ -1101,7 +1117,7 @@ fn MeetingDetail(
 
 /// The caller's calendar settings and, for an administrator, the company's time zone.
 #[component]
-fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
+fn SettingsForm(on_done: Callback<()>, on_failed: Callback<()>) -> impl IntoView {
     let ctx = expect_context::<AppContext>();
     let fb = Feedback::new();
     let loaded = RwSignal::new(false);
@@ -1209,6 +1225,9 @@ fn SettingsForm(on_done: Callback<()>) -> impl IntoView {
                 Ok(_) => on_done.run(()),
                 Err(err) => {
                     fb.fail(err.user_message());
+                    if change_company {
+                        on_failed.run(());
+                    }
                 }
             },
         );

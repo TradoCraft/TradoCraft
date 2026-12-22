@@ -202,9 +202,14 @@ class _MeetingDetailState extends ConsumerState<MeetingDetailDialog> {
   String _when(BuildContext context, CalendarEvent e) {
     final zone = ref.watch(calendarZoneProvider).value ?? CalendarZone.device;
     final shown = _span(context, e, zone);
-    if (e.allDay || zone.name == null || e.timeZone == zone.name) return shown;
+    if (e.allDay || e.timeZone == zone.name) return shown;
     final own = CalendarZone.named(e.timeZone);
-    if (own.name == null) return shown;
+    // Also against the device's zone (no name): only when its clock reads differently.
+    if (own.name == null ||
+        (own.wall(e.startsAt) == zone.wall(e.startsAt) &&
+            own.wall(e.endsAt) == zone.wall(e.endsAt))) {
+      return shown;
+    }
     final time = DateFormat.Hm(Localizations.localeOf(context).toString());
     return '$shown\n${e.timeZone}: ${time.format(own.wall(e.startsAt))} – '
         '${time.format(own.wall(e.endsAt))}';

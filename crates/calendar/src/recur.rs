@@ -322,9 +322,70 @@ pub fn rest_after(rule: &str, done: usize) -> Option<String> {
     Some(parts.join(";"))
 }
 
+/// The rule of a weekly series moved by `days` days: its `BYDAY` weekdays move along, so the
+/// moved first meeting still falls on one of them ("every Monday", dragged a day later,
+/// becomes "every Tuesday"). Other rules, and moves by whole weeks, keep the rule as it is.
+pub fn shift_weekdays(rule: &str, days: i64) -> String {
+    const DAYS: [&str; 7] = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
+    let shift = days.rem_euclid(7) as usize;
+    let weekly = rule.split(';').any(|p| {
+        p.split_once('=').is_some_and(|(k, v)| {
+            k.trim().eq_ignore_ascii_case("FREQ") && v.trim().eq_ignore_ascii_case("WEEKLY")
+        })
+    });
+    if shift == 0 || !weekly {
+        return rule.to_string();
+    }
+    rule.split(';')
+        .map(|p| match p.split_once('=') {
+            Some((k, v)) if k.trim().eq_ignore_ascii_case("BYDAY") => {
+                let moved: Vec<String> = v
+                    .split(',')
+                    .map(|d| {
+                        let d = d.trim().to_ascii_uppercase();
+                        let (prefix, code) = d.split_at(d.len().saturating_sub(2));
+                        match DAYS.iter().position(|x| *x == code) {
+                            Some(i) => format!("{prefix}{}", DAYS[(i + shift) % 7]),
+                            None => d.clone(),
+                        }
+                    })
+                    .collect();
+                format!("{k}={}", moved.join(","))
+            }
+            _ => p.to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join(";")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_weekly_rule_moves_its_weekdays_with_the_series() {
+        assert_eq!(
+            shift_weekdays("FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,WE;COUNT=5", 1),
+            "FREQ=WEEKLY;INTERVAL=1;BYDAY=TU,TH;COUNT=5"
+        );
+        assert_eq!(
+            shift_weekdays("FREQ=WEEKLY;BYDAY=MO", -1),
+            "FREQ=WEEKLY;BYDAY=SU"
+        );
+        assert_eq!(
+            shift_weekdays("FREQ=WEEKLY;BYDAY=SU", 8),
+            "FREQ=WEEKLY;BYDAY=MO"
+        );
+        assert_eq!(
+            shift_weekdays("FREQ=WEEKLY;BYDAY=MO", 7),
+            "FREQ=WEEKLY;BYDAY=MO"
+        );
+        assert_eq!(
+            shift_weekdays("FREQ=MONTHLY;BYDAY=1MO", 1),
+            "FREQ=MONTHLY;BYDAY=1MO"
+        );
+        assert_eq!(shift_weekdays("FREQ=DAILY", 3), "FREQ=DAILY");
+    }
 
     fn utc(s: &str) -> DateTime<Utc> {
         DateTime::parse_from_rfc3339(s).unwrap().with_timezone(&Utc)

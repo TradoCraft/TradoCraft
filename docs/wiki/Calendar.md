@@ -64,7 +64,8 @@ of invited people shows everyone's answer.
 **Move a meeting by dragging.** In the day and week view the organizer can drag one of their own
 meetings to another time or day of the week shown: in the app, press and hold the meeting, then
 move it; in the web interface, drag it. It lands on the nearest quarter of an hour and keeps its
-length. A repeating meeting first asks which meetings move. Everyone invited hears of the change as
+length. A repeating meeting first asks which meetings move; a weekly series moved to another day
+repeats on the new weekdays (every Monday, moved a day later, becomes every Tuesday). Everyone invited hears of the change as
 with any other change. All-day meetings and meetings of others cannot be dragged; open them instead.
 
 **Change or cancel.** Only the organizer can. For a repeating meeting you first choose what it is
@@ -76,7 +77,7 @@ to the series. A cancelled meeting tells the people invited.
 the reminder (from 0 minutes to a week before, or none), and whether you receive mail about
 invitations and changes and about your due activities. An administrator can also set the company's
 time zone here. A time zone is chosen from a list: type part of a city or region (for example
-"brussels" or "los ang") to find it; the list shows how far each zone is from UTC.
+"brussels" or "angeles") to find it; the list shows how far each zone is from UTC.
 
 Times in the app and in the web interface are shown in your time zone (the company's if you have
 none), whatever the zone of your device, and the times you type are in that zone too. A meeting is
@@ -251,8 +252,8 @@ set their own. That zone is the default zone of the meetings they plan, the zone
 mails are written in, the zone the screens show times in, and decides what "today" is for their
 activity reminders. A meeting repeats in its own zone, so a weekly meeting must repeat on the
 weekday it starts on in that zone. On the night the clocks go back, a time that comes twice means
-the first of the two; on the night they go forward, a time that is skipped means the same clock time
-an hour later.
+the first of the two; on the night they go forward, a time that is skipped moves forward by the size
+of the jump (an hour in most zones, so 02:30 becomes 03:30).
 
 ## For integrators
 
@@ -263,9 +264,10 @@ The calendar is served under `/api/v1/calendar/...` and described in `api/openap
 the RRULE value of RFC 5545 without DTSTART, for example `FREQ=WEEKLY;BYDAY=MO,WE;COUNT=10`. Each
 meeting has an iCalendar `uid` and a `sequence`; invitations are iTIP/iMIP mails (RFC 5546, 6047). The
 feed is `GET /api/v1/calendar/feed/{token}.ics` without a sign-in, rate-limited per address. An
-agenda item's `can_edit` says whether the caller may change (and so drag) the meeting. The
-design is in [ADR 0124](../adr/0124-shared-calendar-and-meetings.md),
-[ADR 0126](../adr/0126-calendar-invitations-replies-and-feed.md),
-[ADR 0128](../adr/0128-calendar-sync-with-microsoft-365.md),
-[ADR 0130](../adr/0130-calendar-sync-with-google.md) and
-[ADR 0131](../adr/0131-calendar-screens-in-the-own-zone.md).
+agenda item's `can_edit` says whether the caller may change the meeting; the screens let them drag it
+when it is also a timed meeting. The
+design is in [ADR 0124](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0124-shared-calendar-and-meetings.md),
+[ADR 0126](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0126-calendar-invitations-replies-and-feed.md),
+[ADR 0128](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0128-calendar-sync-with-microsoft-365.md),
+[ADR 0130](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0130-calendar-sync-with-google.md) and
+[ADR 0131](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0131-calendar-screens-in-the-own-zone.md).

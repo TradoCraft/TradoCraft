@@ -67,9 +67,18 @@ String? meetingFormError(
   required bool allDay,
   required String url,
   required RecurrenceSpec recurrence,
+  DateTime? startsAt,
+  DateTime? endsAt,
 }) {
   if (title.trim().isEmpty) return l.calErrTitle;
-  if (allDay ? end.isBefore(start) : !end.isAfter(start)) return l.calErrEnd;
+  // A timed meeting is checked by its instants when known: around a clock change the clock
+  // can read an end before the start.
+  final ordered = allDay
+      ? !end.isBefore(start)
+      : (startsAt != null && endsAt != null
+            ? endsAt.isAfter(startsAt)
+            : end.isAfter(start));
+  if (!ordered) return l.calErrEnd;
   final u = url.trim();
   if (u.isNotEmpty && !u.startsWith('http://') && !u.startsWith('https://')) {
     return l.calErrUrl;
@@ -352,6 +361,40 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
 
   bool get _repeating => _ev?.rrule != null;
 
+  /// The zone the meeting is planned in: its own zone field, else the zone of the screens.
+  CalendarZone get _meetingZone {
+    final own = CalendarZone.named(_zone.text.trim());
+    return own.name == null ? widget.zone : own;
+  }
+
+  /// The real start of a timed meeting: the stored one while the form still shows it (a time
+  /// the clock passes twice keeps its own occurrence), else the shown clock in the view's zone.
+  DateTime get _startsAt {
+    final e = _ev;
+    if (e != null && !_allDay && !_allDayLoaded && _from == _fromLoaded) {
+      return e.startsAt;
+    }
+    return widget.zone.instant(_from);
+  }
+
+  DateTime get _endsAt {
+    final e = _ev;
+    if (e != null && !_allDay && !_allDayLoaded && _to == _toLoaded) {
+      return e.endsAt;
+    }
+    return widget.zone.instant(_to);
+  }
+
+  /// The busy-check window: the meeting's instants, or for an all-day meeting its days from
+  /// midnight to midnight in the meeting's zone.
+  (DateTime, DateTime) get _window => _allDay
+      ? (_meetingZone.instant(_from), _meetingZone.instant(_to))
+      : (_startsAt, _endsAt);
+
+  /// The weekday a weekly repeat starts on: that of the first meeting in its own zone.
+  int get _startWeekday =>
+      _allDay ? _startDay.weekday : _meetingZone.wall(_startsAt).weekday;
+
   void _changed() {
     setState(() => _error = null);
     _scheduleCheck();
@@ -369,8 +412,7 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
 
   Future<void> _checkBusy() async {
     final token = ++_token;
-    final from = _from;
-    final to = _to;
+    final (from, to) = _window;
     if (!to.isAfter(from)) {
       if (mounted) {
         setState(() {
@@ -389,19 +431,12 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
     try {
       final fb = await ref
           .read(calendarRepositoryProvider)
-          .freeBusy(
-            widget.zone.instant(from),
-            widget.zone.instant(to),
-            users: users,
-            excludeEvent: _ev?.id,
-          );
+          .freeBusy(from, to, users: users, excludeEvent: _ev?.id);
       if (!mounted || token != _token) return;
       final busy = [
         for (final u in fb.users)
           if (u.busy.any(
-            (b) =>
-                b.startsAt.isBefore(widget.zone.instant(to)) &&
-                b.endsAt.isAfter(widget.zone.instant(from)),
+            (b) => b.startsAt.isBefore(to) && b.endsAt.isAfter(from),
           ))
             u.displayName,
       ];
@@ -443,7 +478,7 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
         _endDay = _dayOf(d);
       }
       if (_rec.freq == RepeatFreq.weekly && _rec.weekdays.isEmpty) {
-        _rec = _rec.copyWith(weekdays: {_startDay.weekday});
+        _rec = _rec.copyWith(weekdays: {_startWeekday});
       }
     });
     _changed();
@@ -476,7 +511,7 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
       _rec = _rec.copyWith(
         freq: f,
         weekdays: f == RepeatFreq.weekly && _rec.weekdays.isEmpty
-            ? {_startDay.weekday}
+            ? {_startWeekday}
             : null,
       );
     });
@@ -631,6 +666,8 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
     allDay: _allDay,
     url: _url.text,
     recurrence: _recNow,
+    startsAt: _allDay ? null : _startsAt,
+    endsAt: _allDay ? null : _endsAt,
   );
 
   Future<void> _save() async {
@@ -705,10 +742,8 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
           location: _location.text.trim(),
           onlineUrl: _url.text.trim(),
           allDay: series && _allDay != ev.allDay ? _allDay : null,
-          startsAt: timesChanged && !_allDay
-              ? widget.zone.instant(_from)
-              : null,
-          endsAt: timesChanged && !_allDay ? widget.zone.instant(_to) : null,
+          startsAt: timesChanged && !_allDay ? _startsAt : null,
+          endsAt: timesChanged && !_allDay ? _endsAt : null,
           startDate: daysSent ? _startDay : null,
           endDate: daysSent ? _endDay : null,
           timeZone: zoneChanged ? zone : null,

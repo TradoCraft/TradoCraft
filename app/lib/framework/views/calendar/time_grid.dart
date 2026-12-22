@@ -31,6 +31,7 @@ class CalendarTimeGrid extends StatefulWidget {
     this.onDayTap,
     this.canMove,
     this.onEntryMove,
+    this.movedEnd,
     this.now,
     this.firstHour = 7,
   });
@@ -50,6 +51,10 @@ class CalendarTimeGrid extends StatefulWidget {
 
   /// A dragged entry was dropped: its new start (same kind of `DateTime` as the entries).
   final void Function(CalendarEntry entry, DateTime start)? onEntryMove;
+
+  /// Where a dragged entry would end when it starts at `start`; the same length by the clock
+  /// when null. A calendar that keeps the real length across a clock change passes its own.
+  final DateTime Function(CalendarEntry entry, DateTime start)? movedEnd;
 
   /// The clock; tests pass a fixed time.
   final DateTime Function()? now;
@@ -77,32 +82,36 @@ class _CalendarTimeGridState extends State<CalendarTimeGrid> {
       widget.onEntryMove != null &&
       (widget.canMove?.call(e) ?? false);
 
-  /// Where the dragged entry would land: whole days across, snapped minutes down.
-  (int, int) _shift(_Drag d, double columnWidth) {
+  /// Where the dragged entry would land: whole days across, and minutes down (not snapped yet).
+  (int, double) _shift(_Drag d, double columnWidth) {
     final days = columnWidth <= 0
         ? 0
         : (d.offset.dx / columnWidth).round().clamp(
             -d.dayIndex,
             widget.days.length - 1 - d.dayIndex,
           );
-    final minutes =
-        (d.offset.dy / kHourHeight * 60 / kMoveSnapMinutes).round() *
-        kMoveSnapMinutes;
-    return (days, minutes);
+    return (days, d.offset.dy / kHourHeight * 60);
   }
 
-  DateTime _movedStart(CalendarEntry e, int days, int minutes) => atMinute(
-    addDays(dayOnly(e.start), days),
-    e.start.hour * 60 + e.start.minute + minutes,
-  );
+  /// The new start: on the day it lands on, at a clock time snapped to [kMoveSnapMinutes]
+  /// and kept within that day.
+  DateTime _movedStart(CalendarEntry e, int days, double minutes) {
+    final raw = e.start.hour * 60 + e.start.minute + minutes;
+    final snapped = (raw / kMoveSnapMinutes).round() * kMoveSnapMinutes;
+    return atMinute(
+      addDays(dayOnly(e.start), days),
+      snapped.clamp(0, 24 * 60 - kMoveSnapMinutes).toInt(),
+    );
+  }
 
   void _drop(double columnWidth) {
     final d = _drag;
     setState(() => _drag = null);
     if (d == null) return;
     final (days, minutes) = _shift(d, columnWidth);
-    if (days == 0 && minutes == 0) return;
-    widget.onEntryMove?.call(d.entry, _movedStart(d.entry, days, minutes));
+    final start = _movedStart(d.entry, days, minutes);
+    if (start == d.entry.start) return;
+    widget.onEntryMove?.call(d.entry, start);
   }
 
   /// The dragged entry as it would be after the drop, cut to the day it lands on.
@@ -112,7 +121,8 @@ class _CalendarTimeGridState extends State<CalendarTimeGrid> {
     final (days, minutes) = _shift(d, columnWidth);
     final e = d.entry;
     final start = _movedStart(e, days, minutes);
-    final end = start.add(e.end.difference(e.start));
+    final end =
+        widget.movedEnd?.call(e, start) ?? start.add(e.end.difference(e.start));
     final moved = CalendarEntry(
       id: e.id,
       title: e.title,
