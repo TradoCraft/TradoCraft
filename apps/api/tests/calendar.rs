@@ -1947,7 +1947,7 @@ async fn a_meeting_kept_in_place_is_not_reminded_again_when_its_series_changes(d
         tradocraft_calendar::send_due_reminders(&db).await.unwrap(),
         0
     );
-    // then dragged an hour later (the moved meeting stays where it was put),
+    // then dragged an hour later (the moved meeting stays where it was put).
     let split: String =
         sqlx::query_scalar("SELECT id::text FROM calendar.events WHERE title = 'Renamed'")
             .fetch_one(&db)
@@ -1967,16 +1967,50 @@ async fn a_meeting_kept_in_place_is_not_reminded_again_when_its_series_changes(d
         tradocraft_calendar::send_due_reminders(&db).await.unwrap(),
         0
     );
-    // and dragged from that meeting on, another hour later.
-    let latest = later + chrono::Duration::hours(1);
+    assert_eq!(outbox(&db).await.len(), 2);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_meeting_kept_in_place_is_not_reminded_again_when_its_series_is_dragged_from_a_meeting_on(
+    db: PgPool,
+) {
+    let app = setup(db.clone()).await;
+    english(&db).await;
+    let iso =
+        |t: chrono::DateTime<chrono::Utc>| t.to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    let (uri, today) =
+        series_with_a_meeting_moved_to_today(&app, chrono::Duration::minutes(2)).await;
+    clear_outbox(&db).await;
+    assert_eq!(
+        tradocraft_calendar::send_due_reminders(&db).await.unwrap(),
+        2
+    );
+    // Dragged an hour later from tomorrow's meeting on (not the series' first, so the series is
+    // split): the meeting moved to today goes to the new series and stays where it was put.
+    let tomorrow = today + chrono::Duration::days(1);
+    let later = tomorrow + chrono::Duration::hours(1);
     let (s, v) = patch(
         &app,
         ADMIN,
-        &format!("{split}?scope=following&occurrence={}", iso(later)),
-        json!({"starts_at": iso(latest), "ends_at": iso(latest + chrono::Duration::minutes(15))}),
+        &format!("{uri}?scope=following&occurrence={}", iso(tomorrow)),
+        json!({"starts_at": iso(later), "ends_at": iso(later + chrono::Duration::minutes(15))}),
     )
     .await;
     assert_eq!(s, StatusCode::OK, "{v}");
+    let series: i64 = sqlx::query_scalar("SELECT count(*) FROM calendar.events")
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert_eq!(series, 2);
+    let moved: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM calendar.exceptions x JOIN calendar.events e ON e.id = x.event_id
+         WHERE x.title = 'Moved' AND e.starts_at = $1",
+    )
+    .bind(later)
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!(moved, 1);
     assert_eq!(
         tradocraft_calendar::send_due_reminders(&db).await.unwrap(),
         0
