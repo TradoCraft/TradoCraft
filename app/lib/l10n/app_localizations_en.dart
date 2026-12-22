@@ -7507,6 +7507,27 @@ class AppLocalizationsEn extends AppLocalizations {
       'For invoices and credit notes between two Belgian businesses.';
 
   @override
+  String get eiIban => 'Bank account customers pay to (IBAN)';
+
+  @override
+  String get eiIbanHelp =>
+      'Printed on invoices and written in electronic ones. Posted invoices keep the account they had.';
+
+  @override
+  String get cbPaymentReference => 'Payment reference';
+
+  @override
+  String get cbPayTo => 'Pay to IBAN';
+
+  @override
+  String get cbPostedWithoutIban =>
+      'This invoice was posted without an IBAN: it does not say where to pay.';
+
+  @override
+  String get cbNoIban =>
+      'No valid IBAN is set for the company: the invoice does not say where to pay.';
+
+  @override
   String get eiOwnAddress => 'Peppol address of the company';
 
   @override

@@ -106,6 +106,8 @@ A template of at most 256 KiB of text is accepted. Images cannot be stored with 
 - The price list template is the exception: it gets its labels and group titles inside `data.json` (`d.labels`), chosen per list and language ([[Prices-and-Price-Lists]]).
 - Amounts are written in Belgian notation (`1.234,56`) and dates as `dd/mm/yyyy` by the API. A template cannot change this.
 
+- A customer invoice prints the account to pay to and the payment reference: `payment_iban` and `payment_reference` in `data.json`, both empty when the invoice has none. Your own copy of `customer_invoice.typ` keeps working but does not print them until you take over that block from the shipped template.
+
 ## Verify
 
 1. In the app, create a quotation, an order confirmation or a delivery note and open the PDF. A quotation that is still a draft carries a "draft" watermark; a planned delivery note a "preview" watermark. These come from the template, so seeing them shows your template was used.

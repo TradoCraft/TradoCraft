@@ -17,9 +17,9 @@ mod check;
 mod model;
 mod ubl;
 
-pub use check::{check, is_unit_code, Problem};
+pub use check::{check, is_iban, is_unit_code, Problem};
 pub use model::{
     Address, CreditTransfer, Delivery, Document, Exemption, Identifier, Kind, Line, Party,
     PrecedingInvoice, TaxCurrency, VatCategory,
 };
-pub use ubl::{to_ubl, CUSTOMIZATION_ID, PROFILE_ID};
+pub use ubl::{compact, to_ubl, CUSTOMIZATION_ID, PROFILE_ID};

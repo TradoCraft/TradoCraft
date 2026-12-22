@@ -10,6 +10,8 @@
   "customer_invoice.item": "Beschreibung",
   "customer_invoice.net": "Ohne MwSt.",
   "customer_invoice.original": "Ursprüngliche Rechnung",
+  "customer_invoice.pay_reference": "Zahlungsreferenz",
+  "customer_invoice.pay_to": "Zahlbar auf IBAN",
   "customer_invoice.price": "Einzelpreis",
   "customer_invoice.qty": "Menge",
   "customer_invoice.reason": "Grund",

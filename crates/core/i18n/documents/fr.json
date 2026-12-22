@@ -10,6 +10,8 @@
   "customer_invoice.item": "Description",
   "customer_invoice.net": "Hors TVA",
   "customer_invoice.original": "Facture d’origine",
+  "customer_invoice.pay_reference": "Communication de paiement",
+  "customer_invoice.pay_to": "À payer sur IBAN",
   "customer_invoice.price": "Prix unitaire",
   "customer_invoice.qty": "Quantité",
   "customer_invoice.reason": "Motif",

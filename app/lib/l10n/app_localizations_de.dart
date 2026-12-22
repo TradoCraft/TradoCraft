@@ -7559,6 +7559,27 @@ class AppLocalizationsDe extends AppLocalizations {
       'Für Rechnungen und Gutschriften zwischen zwei belgischen Unternehmen.';
 
   @override
+  String get eiIban => 'Konto, auf das Kunden zahlen (IBAN)';
+
+  @override
+  String get eiIbanHelp =>
+      'Steht auf Rechnungen und in elektronischen Rechnungen. Gebuchte Rechnungen behalten ihr Konto.';
+
+  @override
+  String get cbPaymentReference => 'Zahlungsreferenz';
+
+  @override
+  String get cbPayTo => 'Zahlbar auf IBAN';
+
+  @override
+  String get cbPostedWithoutIban =>
+      'Diese Rechnung wurde ohne IBAN gebucht: Sie nennt kein Konto für die Zahlung.';
+
+  @override
+  String get cbNoIban =>
+      'Für das Unternehmen ist keine gültige IBAN hinterlegt: Die Rechnung nennt kein Konto für die Zahlung.';
+
+  @override
   String get eiOwnAddress => 'Peppol-Adresse des Unternehmens';
 
   @override

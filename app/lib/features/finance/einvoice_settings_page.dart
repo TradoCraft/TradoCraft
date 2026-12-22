@@ -36,6 +36,7 @@ class EinvoiceSettingsPage extends ConsumerStatefulWidget {
 class _EinvoiceSettingsPageState extends ConsumerState<EinvoiceSettingsPage> {
   final _address = TextEditingController();
   final _reason = TextEditingController();
+  final _iban = TextEditingController();
   EinvoiceSettings? _settings;
   List<Uom> _units = const [];
   bool _required = false;
@@ -53,6 +54,7 @@ class _EinvoiceSettingsPageState extends ConsumerState<EinvoiceSettingsPage> {
   void dispose() {
     _address.dispose();
     _reason.dispose();
+    _iban.dispose();
     super.dispose();
   }
 
@@ -60,6 +62,7 @@ class _EinvoiceSettingsPageState extends ConsumerState<EinvoiceSettingsPage> {
     _settings = s;
     _address.text = s.peppolId;
     _reason.text = s.zeroVatReason;
+    _iban.text = s.iban ?? '';
     _required = s.requiredToPost;
     _category = s.zeroVatCategory ?? '';
   }
@@ -98,6 +101,10 @@ class _EinvoiceSettingsPageState extends ConsumerState<EinvoiceSettingsPage> {
             peppolId: _address.text.trim(),
             zeroVatCategory: _category,
             zeroVatReason: _reason.text.trim(),
+            // Sent only when it was changed, so an old one that is not valid does not block the rest.
+            iban: _iban.text.trim() == (_settings?.iban ?? '')
+                ? null
+                : _iban.text.trim(),
           ),
         );
     _apply(saved);
@@ -175,6 +182,19 @@ class _EinvoiceSettingsPageState extends ConsumerState<EinvoiceSettingsPage> {
                     helperText: address == null
                         ? l.eiAddressNone
                         : l.eiAddressInUse(address),
+                    helperMaxLines: 3,
+                  ),
+                ),
+                gap,
+                TextField(
+                  key: const ValueKey('einvoice-iban'),
+                  controller: _iban,
+                  enabled: !_busy,
+                  autocorrect: false,
+                  textCapitalization: TextCapitalization.characters,
+                  decoration: InputDecoration(
+                    labelText: l.eiIban,
+                    helperText: l.eiIbanHelp,
                     helperMaxLines: 3,
                   ),
                 ),

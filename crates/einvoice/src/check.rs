@@ -413,8 +413,24 @@ fn is_gln(value: &str) -> bool {
             .is_multiple_of(10)
 }
 
+/// How long an IBAN of each country is. The check digits do not notice a zero typed twice right after
+/// them, the length does. A country that is not in the list is judged by its check digits only.
+#[rustfmt::skip]
+const IBAN_LENGTHS: [(&str, usize); 76] = [
+    ("AD", 24), ("AE", 23), ("AL", 28), ("AT", 20), ("AZ", 28), ("BA", 20), ("BE", 16), ("BG", 22),
+    ("BH", 22), ("BR", 29), ("BY", 28), ("CH", 21), ("CR", 22), ("CY", 28), ("CZ", 24), ("DE", 22),
+    ("DK", 18), ("DO", 28), ("EE", 20), ("EG", 29), ("ES", 24), ("FI", 18), ("FO", 18), ("FR", 27),
+    ("GB", 22), ("GE", 22), ("GI", 23), ("GL", 18), ("GR", 27), ("GT", 28), ("HR", 21), ("HU", 28),
+    ("IE", 22), ("IL", 23), ("IQ", 23), ("IS", 26), ("IT", 27), ("JO", 30), ("KW", 30), ("KZ", 20),
+    ("LB", 28), ("LC", 32), ("LI", 21), ("LT", 20), ("LU", 20), ("LV", 21), ("MC", 27), ("MD", 24),
+    ("ME", 22), ("MK", 19), ("MR", 27), ("MT", 31), ("MU", 30), ("NL", 18), ("NO", 15), ("PK", 24),
+    ("PL", 28), ("PS", 29), ("PT", 25), ("QA", 29), ("RO", 24), ("RS", 22), ("SA", 24), ("SC", 31),
+    ("SE", 24), ("SI", 19), ("SK", 24), ("SM", 27), ("ST", 25), ("SV", 28), ("TN", 24), ("TR", 26),
+    ("UA", 29), ("VA", 22), ("VG", 24), ("XK", 20),
+];
+
 /// ISO 13616: moved four places and with letters as numbers, the remainder by 97 is 1.
-fn is_iban(iban: &str) -> bool {
+pub fn is_iban(iban: &str) -> bool {
     let iban = crate::ubl::compact(iban);
     if !(15..=34).contains(&iban.len()) || !iban.bytes().all(|b| b.is_ascii_alphanumeric()) {
         return false;
@@ -422,6 +438,12 @@ fn is_iban(iban: &str) -> bool {
     let (head, tail) = iban.split_at(4);
     if !head.bytes().take(2).all(|b| b.is_ascii_uppercase())
         || !head.bytes().skip(2).all(|b| b.is_ascii_digit())
+    {
+        return false;
+    }
+    if IBAN_LENGTHS
+        .iter()
+        .any(|(country, length)| *country == &head[..2] && *length != iban.len())
     {
         return false;
     }
@@ -498,6 +520,18 @@ mod tests {
         assert!(is_iban("GB82WEST12345698765432"));
         assert!(!is_iban("BE68539007547035"));
         assert!(!is_iban("BE68"));
+        // One zero too many: the check digits are still right.
+        assert!(!is_iban("BE680539007547034"));
+        // Examples of the IBAN registry, short and long.
+        let examples = [
+            "NO9386011117947",
+            "NL91ABNA0417164300",
+            "FR1420041010050500013M02606",
+            "DE89370400440532013000",
+            "LU280019400644750000",
+            "MT84MALT011000012345MTLCAST001S",
+        ];
+        assert_eq!(examples.map(is_iban), [true; 6]);
         assert!(!is_iban("é868539007547034"));
     }
 }

@@ -142,6 +142,10 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   looked up before anything is sent again. Off until a company sets up a connection; outside a live environment only
   test accounts are used, with `ALLOW_EINVOICES_IN_NON_LIVE=1`. Not yet tried against the real provider: start with
   the trial in the runbook.
+- Payment reference on customer invoices (phase L3b): posting gives an invoice a structured communication (Belgian
+  seller and customer) or an ISO 11649 `RF` reference, printed on the PDF with the company's IBAN and written in the
+  electronic invoice. The IBAN is entered under **Finance > E-invoicing**. An own copy of `customer_invoice.typ` prints
+  them only after taking over the new block.
 
 ### Changed
 - **Breaking:** the supplier invoice `paid` status, `paid_at`, `payment_reference`,
