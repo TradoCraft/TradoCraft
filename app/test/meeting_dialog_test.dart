@@ -807,4 +807,91 @@ void main() {
       );
     },
   );
+  testWidgets(
+    'a free time taken in the hour that comes twice moves a meeting shown at the same clock time',
+    (t) async {
+      // The meeting is 02:15-02:45 the first time (00:15Z); the free time is the second.
+      final event = CalendarEvent.fromJson(
+        _event()
+          ..['starts_at'] = '2027-10-31T00:15:00Z'
+          ..['ends_at'] = '2027-10-31T00:45:00Z',
+      );
+      final http = await _open(
+        t,
+        existing: event,
+        extra: {
+          'GET /api/v1/calendar/suggestions': (_) => {
+            'slots': [
+              {
+                'starts_at': '2027-10-31T01:15:00Z',
+                'ends_at': '2027-10-31T01:45:00Z',
+              },
+            ],
+          },
+          'PATCH /api/v1/calendar/events/e1': (_) => _event(),
+        },
+      );
+      await t.ensureVisible(find.byKey(const ValueKey('meeting-find')));
+      await t.tap(find.byKey(const ValueKey('meeting-find')));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.byKey(const ValueKey('meeting-found')));
+      await t.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('meeting-found')),
+          matching: find.byType(ActionChip),
+        ),
+      );
+      await t.pumpAndSettle(const Duration(seconds: 1));
+      await t.tap(find.byKey(const ValueKey('meeting-save')));
+      await t.pumpAndSettle();
+      final body = http.bodies['PATCH /api/v1/calendar/events/e1']! as Map;
+      expect(
+        DateTime.parse(body['starts_at'] as String),
+        DateTime.utc(2027, 10, 31, 1, 15),
+      );
+    },
+  );
+
+  testWidgets('a free time taken stops counting once the times are changed', (
+    t,
+  ) async {
+    final http = await _open(
+      t,
+      extra: {
+        'GET /api/v1/calendar/suggestions': (_) => {
+          'slots': [
+            {
+              'starts_at': '2027-10-31T01:15:00Z',
+              'ends_at': '2027-10-31T01:45:00Z',
+            },
+          ],
+        },
+      },
+    );
+    await t.enterText(find.byKey(const ValueKey('meeting-title')), 'Night');
+    await t.ensureVisible(find.byKey(const ValueKey('meeting-find')));
+    await t.tap(find.byKey(const ValueKey('meeting-find')));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const ValueKey('meeting-found')));
+    await t.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('meeting-found')),
+        matching: find.byType(ActionChip),
+      ),
+    );
+    await t.pumpAndSettle(const Duration(seconds: 1));
+    // All day and back: the same clock times, but now read as usual (the first 02:15).
+    await t.ensureVisible(find.byKey(const ValueKey('meeting-allday')));
+    await t.tap(find.byKey(const ValueKey('meeting-allday')));
+    await t.pumpAndSettle(const Duration(seconds: 1));
+    await t.tap(find.byKey(const ValueKey('meeting-allday')));
+    await t.pumpAndSettle(const Duration(seconds: 1));
+    await t.tap(find.byKey(const ValueKey('meeting-save')));
+    await t.pumpAndSettle();
+    final body = http.bodies['POST /api/v1/calendar/events']! as Map;
+    expect(
+      DateTime.parse(body['starts_at'] as String),
+      DateTime.utc(2027, 10, 31, 0, 15),
+    );
+  });
 }

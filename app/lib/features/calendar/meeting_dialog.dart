@@ -425,6 +425,10 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
     // earlier request that is still under way count for nothing.
     _token++;
     _formGen++;
+    // A free time taken stops counting once the times shown are no longer its own, even if
+    // they are set back.
+    final p = _picked;
+    if (p != null && (_allDay || _from != p.$1 || _to != p.$2)) _picked = null;
     _conflict = null;
     _conflictClear = false;
     _outside = null;
@@ -865,7 +869,22 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
 
   bool get _recUnchanged => _recNow.sameAs(_recLoaded);
 
+  /// A free time taken can show the same wall times as the meeting and still be another hour
+  /// (one that comes twice): its instants decide.
+  bool get _pickedMoved {
+    final p = _picked;
+    final e = _ev;
+    return p != null &&
+        e != null &&
+        !_allDay &&
+        _from == p.$1 &&
+        _to == p.$2 &&
+        (!p.$3.isAtSameMomentAs(e.startsAt) ||
+            !p.$4.isAtSameMomentAs(e.endsAt));
+  }
+
   bool get _timesChanged =>
+      _pickedMoved ||
       _allDay != _allDayLoaded ||
       !_from.isAtSameMomentAs(_fromLoaded) ||
       !_to.isAtSameMomentAs(_toLoaded);

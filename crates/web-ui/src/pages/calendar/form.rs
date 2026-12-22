@@ -353,14 +353,16 @@ pub fn MeetingForm(
     // A free/busy answer is about the times and people it was asked for: any change drops it,
     // and an answer still on its way is ignored.
     Effect::new(move |_| {
-        let _ = (
-            all_day.get(),
-            start.get(),
-            end.get(),
-            start_day.get(),
-            end_day.get(),
-            users.get(),
-        );
+        let (whole_days, s, e) = (all_day.get(), start.get(), end.get());
+        let _ = (start_day.get(), end_day.get(), users.get());
+        // A free time taken stops counting once the times shown are no longer its own, even
+        // if they are typed back.
+        if picked.with_value(|p| {
+            p.as_ref()
+                .is_some_and(|(ps, pe, _, _)| whole_days || *ps != s || *pe != e)
+        }) {
+            picked.set_value(None);
+        }
         busy_guard.bump();
         busy_note.set(None);
         // Free times found for other times or people are stale, also one still on its way.
@@ -747,14 +749,20 @@ pub fn MeetingForm(
                 let series = !series_locked;
                 // Times the user did not touch stay out: sending the shown occurrence's times
                 // with "All meetings" would move the whole series to it.
-                let times_changed = times0.with_value(|(a0, s0, e0, sd0, ed0)| {
-                    all != *a0
-                        || if all {
-                            start_day.get_untracked() != *sd0 || end_day.get_untracked() != *ed0
-                        } else {
-                            start.get_untracked() != *s0 || end.get_untracked() != *e0
-                        }
-                });
+                // A free time taken can show the same clock times as the meeting and still be
+                // another hour (one that comes twice): its instants decide.
+                let picked_moved = !all
+                    && picked.with_value(|p| p.is_some())
+                    && (from != ev.starts_at || to != ev.ends_at);
+                let times_changed = picked_moved
+                    || times0.with_value(|(a0, s0, e0, sd0, ed0)| {
+                        all != *a0
+                            || if all {
+                                start_day.get_untracked() != *sd0 || end_day.get_untracked() != *ed0
+                            } else {
+                                start.get_untracked() != *s0 || end.get_untracked() != *e0
+                            }
+                    });
                 let before_roles: Vec<(Uuid, AttendeeRole)> = ev
                     .attendees
                     .iter()
