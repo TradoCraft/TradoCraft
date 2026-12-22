@@ -78,6 +78,18 @@ jobs:
       - name: Check wasm32 web client and UI crates
         run: cargo check -p tradocraft-api-client -p tradocraft-web-ui --target wasm32-unknown-unknown
 
+  # The official Peppol rules over the sample invoices, which the Rust tests hold equal to what the
+  # code writes (crates/einvoice).
+  einvoice-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Validate the sample invoices
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --retries 5 lxml==6.2.1 saxonche==13.1.1
+          "$RUNNER_TEMP/venv/bin/python" scripts/validate-einvoices
+
   flutter:
     runs-on: ubuntu-latest
     defaults:

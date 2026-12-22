@@ -2,7 +2,7 @@
 
 **Purpose.** Every setting the services read from the environment. Source: [.env.example](https://github.com/TradoCraft/TradoCraft/blob/main/.env.example) and the code in `apps/` and `crates/`.
 
-Services: **API** = `tradocraft-api`, **portal** = `tradocraft-portal-api`, **worker** = `tradocraft-worker`. Settings are environment variables; a blank value counts as unset. For `cargo run` load `.env` with `set -a; source .env; set +a`. With Docker Compose put values in `.env` next to the Compose file, or in the service's `environment:` block.
+Services: **API** = `tradocraft-api`, **portal** = `tradocraft-portal-api`, **worker** = `tradocraft-worker`. Settings are environment variables; a blank value counts as unset. For `cargo run` load `.env` with `set -a; source .env; set +a`. With Docker Compose put values in the service's `environment:` block. A value in the `.env` file next to the Compose file reaches a service only if that block names it, for example `EINVOICE_SECRET_PEPPOL: ${EINVOICE_SECRET_PEPPOL}`; the worker's block does not name the `MAILBOX_*`, `EINVOICE_*` and `ALLOW_*` settings by itself.
 
 "Default" is what the code uses when the variable is unset. `.env.example` sometimes suggests another value for development; that is noted.
 
@@ -76,8 +76,11 @@ See [[Sign-in-and-MFA]] and [[First-Run-and-Bootstrap]].
 | `HELPDESK_COMPANY_ID` | Company that owns the `IMAP_*` mailbox. Needed when the database does not hold exactly one company. | the only company | worker | sometimes |
 | `MAILBOX_SECRET_<NAME>` | Password or client secret of the helpdesk mailbox whose "name of the secret" is `<NAME>`. Never commit a value. | unset | worker | per mailbox |
 | `MAILBOX_BIND_<NAME>` | Who may use that secret: `<company id>[:host,host]`. Without it the worker does not use the secret. | unset | worker | per mailbox |
+| `EINVOICE_SECRET_<NAME>` | The `<key>:<secret>` of the Peppol access point account whose "name of the secret" is `<NAME>`. Never commit a value. | unset | worker | per company |
+| `EINVOICE_BIND_<NAME>` | Who may use it and where it may go: `<company id>:app.recommand.eu`. Without it the worker does not use the secret. | unset | worker | per company |
 | `POLL_SECONDS` | Seconds between worker passes (at least 1; 0 stops the worker) | 30 (the Compose files set 15) | worker | no |
 | `ALLOW_INBOUND_MAIL_IN_NON_LIVE` | `1` lets a non-live worker poll IMAP; only for a dedicated test mailbox, polling marks mail as read | unset | worker | no |
+| `ALLOW_EINVOICES_IN_NON_LIVE` | `1` lets a non-live worker send electronic invoices to the access point's test accounts; real accounts are never used outside live | unset | worker | no |
 
 See [[Mail-and-Mailboxes]].
 

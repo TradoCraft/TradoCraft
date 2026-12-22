@@ -52,6 +52,13 @@ pub struct BillingSummary {
     #[schema(value_type = String)]
     pub gross_total: Decimal,
     pub posted_at: Option<DateTime<Utc>>,
+    /// Where its electronic invoice stands: the status of the transmission, `not_sent` when one is
+    /// needed, or `other_delivery`. Null when there is nothing to say. Only in the list.
+    #[sqlx(default)]
+    pub einvoice_status: Option<String>,
+    /// Somebody has to look at the electronic invoice. Only in the list.
+    #[sqlx(default)]
+    pub einvoice_attention: bool,
 }
 
 #[derive(Debug, Serialize, FromRow, ToSchema)]
@@ -167,6 +174,8 @@ pub struct BillingFilter {
     pub customer_id: Option<Uuid>,
     pub limit: Option<i64>,
     pub offset: Option<i64>,
+    /// Only documents whose electronic invoice needs a person.
+    pub einvoice_attention: Option<bool>,
 }
 
 #[derive(FromRow)]
@@ -189,6 +198,9 @@ struct InvoiceContext {
     customer: Json<BillingParty>,
     payment_terms_days: i32,
     shipped_date: NaiveDate,
+    customer_reference: String,
+    order_number: String,
+    delivery: serde_json::Value,
 }
 
 #[derive(FromRow)]
@@ -226,7 +238,36 @@ struct LineDraft {
     source_invoice_line_id: Option<Uuid>,
 }
 
-const FROM_DOCUMENTS: &str = " FROM finance.customer_documents WHERE company_id = ";
+/// The list, with where the electronic invoice of each document stands (ADR 0134). An invoice between
+/// Belgian businesses is `not_sent` from the day the company has a connection.
+const LIST_STATUS: &str = " customer_documents
+    LEFT JOIN LATERAL (
+        SELECT CASE WHEN t.status NOT IN ('failed', 'rejected') THEN t.status
+                    WHEN o.method IS NOT NULL THEN 'other_delivery'
+                    WHEN t.status IS NOT NULL THEN t.status
+                    WHEN needed.yes THEN 'not_sent' END AS einvoice_status,
+               t.first_attempt_at, t.queued_at
+        FROM (SELECT customer_documents.status = 'posted' AND NOT customer_documents.is_legacy
+                     AND customer_documents.seller->>'country_code' = 'BE'
+                     AND customer_documents.customer->>'country_code' = 'BE'
+                     AND coalesce(nullif(customer_documents.customer->>'vat_number', ''), cu.vat_number, '') <> ''
+                     AND EXISTS (SELECT 1 FROM finance.einvoice_connections c
+                                 WHERE c.company_id = customer_documents.company_id AND c.active
+                                   AND customer_documents.posted_at >= c.active_since) AS yes
+              FROM crm.customers cu WHERE cu.id = customer_documents.customer_id) needed
+        LEFT JOIN LATERAL (SELECT x.status, x.first_attempt_at, x.created_at AS queued_at
+                           FROM finance.einvoice_transmissions x
+                           WHERE x.document_id = customer_documents.id
+                           ORDER BY x.created_at DESC, x.id DESC LIMIT 1) t ON true
+        LEFT JOIN finance.einvoice_other_deliveries o ON o.document_id = customer_documents.id
+    ) e ON true
+    CROSS JOIN LATERAL (
+        SELECT coalesce(e.einvoice_status IN ('failed', 'rejected', 'not_sent')
+                   OR e.einvoice_status = 'unknown' AND e.first_attempt_at < now() - interval '1 hour'
+                   OR e.einvoice_status = 'queued' AND e.queued_at < now() - interval '1 hour'
+                   OR e.einvoice_status = 'accepted' AND e.first_attempt_at < now() - interval '3 days',
+               false) AS einvoice_attention
+    ) a";
 const DOC_FIELDS: &str =
     "id, customer_id, customer_name, number, kind, status, currency::text AS currency,
     document_date, due_date, delivery_note_id, source_invoice_id, source_invoice_number,
@@ -303,7 +344,7 @@ pub async fn list(
     let mut query = QueryBuilder::new("SELECT ");
     query
         .push(DOC_FIELDS)
-        .push(FROM_DOCUMENTS)
+        .push(", einvoice_status, einvoice_attention FROM (SELECT * FROM finance.customer_documents WHERE company_id = ")
         .push_bind(user.company_id);
     if let Some(kind) = filter.kind {
         if !matches!(kind.as_str(), "invoice" | "credit_note") {
@@ -320,11 +361,28 @@ pub async fn list(
     if let Some(customer_id) = filter.customer_id {
         query.push(" AND customer_id = ").push_bind(customer_id);
     }
-    query
-        .push(" ORDER BY document_date DESC, id DESC LIMIT ")
-        .push_bind(filter.limit.unwrap_or(100).clamp(1, 250))
-        .push(" OFFSET ")
-        .push_bind(filter.offset.unwrap_or(0).max(0));
+    const ORDER: &str = " ORDER BY document_date DESC, id DESC";
+    let page = |query: &mut QueryBuilder<sqlx::Postgres>| {
+        query
+            .push(" LIMIT ")
+            .push_bind(filter.limit.unwrap_or(100).clamp(1, 250))
+            .push(" OFFSET ")
+            .push_bind(filter.offset.unwrap_or(0).max(0));
+    };
+    // The electronic invoice is looked up for one page only, unless the filter needs it.
+    let attention = filter.einvoice_attention == Some(true);
+    if !attention {
+        query.push(ORDER);
+        page(&mut query);
+    }
+    query.push(")").push(LIST_STATUS);
+    if attention {
+        query.push(" WHERE einvoice_attention");
+    }
+    query.push(ORDER);
+    if attention {
+        page(&mut query);
+    }
     Ok(query.build_query_as().fetch_all(pool).await?)
 }
 
@@ -360,7 +418,11 @@ async fn header(
         .ok_or(AppError::NotFound("customer billing document"))
 }
 
-async fn load(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<BillingDocument> {
+pub(crate) async fn load(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    id: Uuid,
+) -> AppResult<BillingDocument> {
     let row = header(conn, company_id, id, false).await?;
     let lines = sqlx::query_as(
         "SELECT l.id, l.position, l.product_code, l.description, l.unit, l.quantity, l.net_unit_price,
@@ -522,7 +584,12 @@ async fn invoice_context(
                     'postal_code', s.postal_code, 'city', s.city,
                     'country_code', s.country_code, 'vat_number', s.vat_number) AS customer,
                 COALESCE(t.payment_terms_days, 30) AS payment_terms_days,
-                (n.shipped_at AT TIME ZONE 'UTC')::date AS shipped_date
+                (n.shipped_at AT TIME ZONE 'UTC')::date AS shipped_date,
+                o.customer_reference, o.number AS order_number,
+                jsonb_build_object('date', (n.shipped_at AT TIME ZONE 'UTC')::date,
+                    'name', n.ship_to_name, 'street', n.ship_to_street,
+                    'postal_code', n.ship_to_postal_code, 'city', n.ship_to_city,
+                    'country_code', n.ship_to_country_code) AS delivery
          FROM delivery.delivery_notes n
          JOIN sales.orders o ON o.id = n.order_id
          JOIN sales.order_customer_snapshots s ON s.order_id = o.id AND s.company_id = n.company_id
@@ -711,8 +778,10 @@ pub async fn create_invoice(
     sqlx::query(
         "INSERT INTO finance.customer_documents
              (id, company_id, customer_id, customer_name, kind, status, document_date, due_date,
-              currency, language, vat_regime, seller, customer, delivery_note_id, request_id, request_payload, created_by)
-         VALUES ($1, $2, $3, $4, 'invoice', 'draft', $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)",
+              currency, language, vat_regime, seller, customer, delivery_note_id, request_id, request_payload, created_by,
+              customer_reference, order_number, delivery)
+         VALUES ($1, $2, $3, $4, 'invoice', 'draft', $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
+                 $16, $17, $18)",
     )
     .bind(id)
     .bind(user.company_id)
@@ -729,6 +798,9 @@ pub async fn create_invoice(
     .bind(input.request_id)
     .bind(request_payload)
     .bind(user.user_id)
+    .bind(context.customer_reference)
+    .bind(context.order_number)
+    .bind(context.delivery)
     .execute(&mut *tx)
     .await?;
     write_lines(&mut tx, id, lines).await?;
@@ -913,9 +985,11 @@ pub async fn create_credit(
     sqlx::query(
         "INSERT INTO finance.customer_documents
              (id, company_id, customer_id, customer_name, kind, status, document_date, currency, language,
-              vat_regime, seller, customer, source_invoice_id, source_invoice_number, reason, request_id, request_payload, created_by)
+              vat_regime, seller, customer, source_invoice_id, source_invoice_number, reason, request_id, request_payload, created_by,
+              customer_reference, order_number, delivery)
          SELECT $1, company_id, customer_id, customer_name, 'credit_note', 'draft', $2, currency, language,
-                vat_regime, seller, customer, id, number, $3, $4, $5, $6
+                vat_regime, seller, customer, id, number, $3, $4, $5, $6,
+                customer_reference, order_number, delivery
          FROM finance.customer_documents WHERE id = $7 AND company_id = $8",
     )
     .bind(id)
@@ -1184,6 +1258,7 @@ pub async fn post(pool: &PgPool, user: &CurrentUser, id: Uuid) -> AppResult<Bill
                 .await?;
         }
     }
+    crate::einvoice::on_post(&mut tx, user, id).await?;
     crate::ledger::post_customer_document(&mut tx, user, id).await?;
     audit::record(
         &mut tx,
@@ -1199,6 +1274,55 @@ pub async fn post(pool: &PgPool, user: &CurrentUser, id: Uuid) -> AppResult<Bill
     let posted = load(&mut tx, user.company_id, id).await?;
     tx.commit().await?;
     Ok(posted)
+}
+
+/// Copies the present details of the company and the customer into a draft. They were taken from the
+/// order, so a VAT number or address that was completed later is not on it.
+pub async fn refresh_parties(
+    pool: &PgPool,
+    user: &CurrentUser,
+    id: Uuid,
+) -> AppResult<BillingDocument> {
+    user.require(Permission::CustomerBillingWrite)?;
+    let mut tx = pool.begin().await?;
+    let row = header(&mut tx, user.company_id, id, true).await?;
+    if row.document.status != "draft" {
+        return Err(AppError::Conflict("only a draft can be changed".into()));
+    }
+    let seller = seller(&mut tx, user.company_id).await?;
+    let customer: BillingParty = sqlx::query_as(
+        "SELECT name, street, postal_code, city, country_code::text AS country_code, vat_number
+         FROM crm.customers WHERE id = $1",
+    )
+    .bind(row.document.customer_id)
+    .fetch_one(&mut *tx)
+    .await?;
+    let changes = audit::Changes::new()
+        .field("seller", &row.seller.0, &seller)
+        .field("customer", &row.customer.0, &customer);
+    sqlx::query(
+        "UPDATE finance.customer_documents SET seller = $3, customer = $4, customer_name = $5
+         WHERE id = $1 AND company_id = $2",
+    )
+    .bind(id)
+    .bind(user.company_id)
+    .bind(Json(&seller))
+    .bind(Json(&customer))
+    .bind(&customer.name)
+    .execute(&mut *tx)
+    .await?;
+    audit::record(
+        &mut tx,
+        user,
+        "customer_document",
+        id,
+        "parties_refreshed",
+        changes.into_data(),
+    )
+    .await?;
+    let refreshed = load(&mut tx, user.company_id, id).await?;
+    tx.commit().await?;
+    Ok(refreshed)
 }
 
 pub async fn discard(pool: &PgPool, user: &CurrentUser, id: Uuid) -> AppResult<()> {

@@ -7487,6 +7487,282 @@ class AppLocalizationsEs extends AppLocalizations {
       'Diferencia máxima aceptada entre el pedido y la factura antes de que una línea cuente como diferencia.';
 
   @override
+  String get custPeppolId => 'Dirección Peppol';
+
+  @override
+  String get custPeppolHelp =>
+      'Por ejemplo 0208:0403170701. Déjelo vacío para una empresa belga: se deduce del número de IVA.';
+
+  @override
+  String get custPeppolInvalid =>
+      'Cuatro cifras, dos puntos y un número, como 0208:0403170701.';
+
+  @override
+  String get custInvoiceReference => 'Referencia en las facturas electrónicas';
+
+  @override
+  String get eiTitle => 'Factura electrónica';
+
+  @override
+  String get eiSettings => 'Facturación electrónica';
+
+  @override
+  String eiReady(String recipient) {
+    return 'Completa. Destinatario en Peppol: $recipient.';
+  }
+
+  @override
+  String get eiNotApplicable =>
+      'No hace falta: un cliente particular o sin dirección Peppol.';
+
+  @override
+  String get eiFixFirst => 'Corríjalo antes de contabilizar:';
+
+  @override
+  String get eiIncomplete =>
+      'Todavía no se puede crear la factura electrónica:';
+
+  @override
+  String get eiRefresh =>
+      'Tomar los datos actuales del cliente y de la empresa';
+
+  @override
+  String get eiOpenCustomer => 'Abrir cliente';
+
+  @override
+  String get eiOpenSettings => 'Abrir ajustes de facturación electrónica';
+
+  @override
+  String get eiRequiredToPost =>
+      'Rechazar la contabilización de una factura que no puede ser electrónica';
+
+  @override
+  String get eiRequiredHelp =>
+      'Para facturas y abonos entre dos empresas belgas.';
+
+  @override
+  String get eiOwnAddress => 'Dirección Peppol de la empresa';
+
+  @override
+  String eiAddressInUse(String address) {
+    return 'En uso: $address';
+  }
+
+  @override
+  String get eiAddressNone =>
+      'Todavía ninguna. Se deduce de un número de IVA belga, o escríbala aquí.';
+
+  @override
+  String get eiZeroVat => 'Líneas nacionales al 0 % de IVA';
+
+  @override
+  String get eiZeroUndecided => 'Sin decidir';
+
+  @override
+  String get eiZeroRated => 'Gravadas a tipo cero';
+
+  @override
+  String get eiZeroExempt => 'Exentas de IVA';
+
+  @override
+  String get eiZeroReason =>
+      'Motivo de la exención, tal como lo lee el cliente';
+
+  @override
+  String get eiUnits => 'Códigos de unidad';
+
+  @override
+  String get eiUnitsHelp =>
+      'Cada unidad de una factura electrónica necesita su código UN/ECE, por ejemplo H87 (pieza), KGM (kilogramo), MTR (metro), HUR (hora) o XBX (caja). Compartidos por todas las empresas.';
+
+  @override
+  String eiProblemUnit(String value) {
+    return 'La unidad \"$value\" no tiene código UN/ECE.';
+  }
+
+  @override
+  String get eiProblemZeroVat =>
+      'Los ajustes no indican si las líneas nacionales al 0 % van a tipo cero o están exentas.';
+
+  @override
+  String get eiProblemExemption => 'Falta el motivo de la exención de IVA.';
+
+  @override
+  String eiProblemRate(String value) {
+    return 'No hay tipo de cambio para $value en la fecha de la factura.';
+  }
+
+  @override
+  String get eiProblemSellerVat =>
+      'El número de IVA de la empresa falta o no es válido.';
+
+  @override
+  String get eiProblemSellerAddress =>
+      'La dirección Peppol de la empresa falta o no es válida.';
+
+  @override
+  String eiProblemIban(String value) {
+    return 'La cuenta bancaria \"$value\" de la empresa no es un IBAN válido.';
+  }
+
+  @override
+  String get eiProblemBuyerVat =>
+      'El número de IVA del cliente falta en este documento o no es válido.';
+
+  @override
+  String get eiProblemBuyerAddress =>
+      'La dirección Peppol del cliente falta o no es válida.';
+
+  @override
+  String get eiProblemCountry =>
+      'El país del cliente o de la empresa no es válido.';
+
+  @override
+  String get eiProblemDelivery =>
+      'Falta la fecha o la dirección de entrega, necesaria para una entrega a otro país de la UE.';
+
+  @override
+  String get eiAttention => 'Requiere atención';
+
+  @override
+  String get eiStatusNotSent => 'No enviada';
+
+  @override
+  String get eiStatusQueued => 'Pendiente de envío';
+
+  @override
+  String get eiStatusSending => 'Enviándose';
+
+  @override
+  String get eiStatusAccepted => 'En camino';
+
+  @override
+  String get eiStatusDelivered => 'Entregada';
+
+  @override
+  String get eiStatusRejected => 'No llegó';
+
+  @override
+  String get eiStatusFailed => 'Error de envío';
+
+  @override
+  String get eiStatusUnknown => 'No se sabe si se envió';
+
+  @override
+  String get eiStatusOther => 'Entregada de otra manera';
+
+  @override
+  String get eiStatusWithdrawn => 'No enviada, retirada';
+
+  @override
+  String get eiSend => 'Enviar por Peppol';
+
+  @override
+  String get eiSendAgain => 'Enviar de nuevo';
+
+  @override
+  String get eiRetry => 'Comprobar ahora';
+
+  @override
+  String get eiWithdraw => 'No enviar';
+
+  @override
+  String get eiArrived => 'Llegó';
+
+  @override
+  String get eiNotArrived => 'No se envió';
+
+  @override
+  String get eiUnknownHelp =>
+      'El punto de acceso no dio una respuesta clara. TradoCraft busca la factura por sí mismo durante un día. Después, búsquela en el proveedor o pregunte al cliente. Elija «Llegó» solo si el proveedor la muestra como entregada o el cliente la tiene. Si el proveedor la tiene pero aún no la ha entregado, haga clic en «Comprobar ahora». Si indica que no se envió cuando sí se envió, el cliente puede recibirla dos veces.';
+
+  @override
+  String get eiNotOnPeppol =>
+      'El cliente no puede recibirla por Peppol. Compruebe la dirección Peppol, o entregue la factura de otra manera y regístrelo.';
+
+  @override
+  String get eiNotConnected =>
+      'No hay conexión con un punto de acceso Peppol, así que no se envía nada.';
+
+  @override
+  String eiNextTry(String time) {
+    return 'Próximo intento: $time';
+  }
+
+  @override
+  String get eiHistory => 'Historial';
+
+  @override
+  String get eiRecordOther => 'Registrar otra entrega';
+
+  @override
+  String get eiMethodEmail => 'Por correo electrónico';
+
+  @override
+  String get eiMethodPost => 'Por correo postal';
+
+  @override
+  String get eiMethodPortal => 'En el portal del cliente';
+
+  @override
+  String get eiMethodOther => 'De otra manera';
+
+  @override
+  String get eiMethod => 'Cómo';
+
+  @override
+  String get eiDeliveredOn => 'Fecha';
+
+  @override
+  String get eiNote => 'Nota';
+
+  @override
+  String get eiConnection => 'Conexión con Peppol';
+
+  @override
+  String get eiConnectionHelp =>
+      'Las facturas pasan por Recommand. La clave no se introduce aquí: un administrador del servidor se la da al worker.';
+
+  @override
+  String get eiProviderCompany => 'Id de la empresa en Recommand';
+
+  @override
+  String get eiSecretRef => 'Nombre de la clave en el worker';
+
+  @override
+  String eiSecretHelp(String ref) {
+    return 'El worker necesita EINVOICE_SECRET_$ref y EINVOICE_BIND_$ref.';
+  }
+
+  @override
+  String get eiConnectionActive => 'La conexión está activada';
+
+  @override
+  String get eiTestAccount => 'Es una cuenta de prueba';
+
+  @override
+  String get eiTestOnly =>
+      'Este entorno solo envía a una cuenta de prueba del proveedor.';
+
+  @override
+  String get eiAutoSend => 'Enviar una factura en cuanto se contabiliza';
+
+  @override
+  String get eiAutoSendHelp =>
+      'Primero deje de enviar estas facturas desde su programa de contabilidad; si no, los clientes las recibirán dos veces.';
+
+  @override
+  String get eiChecking => 'El worker todavía no ha comprobado esta cuenta.';
+
+  @override
+  String eiWorks(String time) {
+    return 'La cuenta funciona. Última comprobación: $time';
+  }
+
+  @override
+  String get eiConnectionSave => 'Guardar conexión';
+
+  @override
   String get finCreateInvoice => 'Crear factura de proveedor';
 
   @override

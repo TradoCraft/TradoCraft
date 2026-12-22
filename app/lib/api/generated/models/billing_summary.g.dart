@@ -12,6 +12,7 @@ BillingSummary _$BillingSummaryFromJson(Map<String, dynamic> json) =>
       customerId: json['customer_id'] as String,
       customerName: json['customer_name'] as String,
       documentDate: DateTime.parse(json['document_date'] as String),
+      einvoiceAttention: json['einvoice_attention'] as bool,
       grossTotal: json['gross_total'] as String,
       id: json['id'] as String,
       isLegacy: json['is_legacy'] as bool,
@@ -24,6 +25,7 @@ BillingSummary _$BillingSummaryFromJson(Map<String, dynamic> json) =>
       dueDate: json['due_date'] == null
           ? null
           : DateTime.parse(json['due_date'] as String),
+      einvoiceStatus: json['einvoice_status'] as String?,
       evidenceReference: json['evidence_reference'] as String?,
       number: json['number'] as String?,
       postedAt: json['posted_at'] == null
@@ -41,6 +43,8 @@ Map<String, dynamic> _$BillingSummaryToJson(BillingSummary instance) =>
       'delivery_note_id': ?instance.deliveryNoteId,
       'document_date': instance.documentDate.toIso8601String(),
       'due_date': ?instance.dueDate?.toIso8601String(),
+      'einvoice_attention': instance.einvoiceAttention,
+      'einvoice_status': ?instance.einvoiceStatus,
       'evidence_reference': ?instance.evidenceReference,
       'gross_total': instance.grossTotal,
       'id': instance.id,

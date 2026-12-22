@@ -52,6 +52,13 @@ To unblock, open the customer, untick **Blocked** and save. Blocking is not the 
 
 Limits: the website is at most 200 characters, mobile and fax at most 50, the reason at most 500, and the delivery street 200, postal code 30 and city 100. The form shows a message under a field that is too long.
 
+### Peppol address and reference
+
+These two fields are for electronic invoices, and are shown in the app.
+
+- **Peppol address**: the customer's address on the Peppol network, for example `0208:0403170701`. Leave it empty for a Belgian business: TradoCraft then uses its VAT number. TradoCraft refuses an address with wrong check digits.
+- **Reference on electronic invoices**: what this customer wants to see on every invoice, such as a department (at most 100 characters). Empty: the reference of the order is used.
+
 All of these fields can also be set through the import (see [[Import-Entity-Reference]]) and the API.
 
 ## How do I check a VAT number?

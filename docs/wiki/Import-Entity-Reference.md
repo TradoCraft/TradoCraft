@@ -36,6 +36,8 @@ Key: `code`. Permission: `customers.write`. Terms (price zone, discount, payment
 | `blocked_reason` | no | at most 500 characters; cleared when `blocked` is false |
 | `website` | no | at most 200 characters; no `https://` needed |
 | `mobile`, `fax` | no | at most 50 characters each |
+| `peppol_id` | no | the Peppol address as `scheme:value`, for example `0208:0403170701`; check digits are verified |
+| `invoice_reference` | no | reference on electronic invoices, at most 100 characters |
 
 When importing a new export into an older version, map only the columns that version supports. An unmapped file with unknown columns is rejected. Keep the original file to retain all fields.
 

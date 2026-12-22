@@ -13,6 +13,7 @@ class BillingSummary {
     required this.customerId,
     required this.customerName,
     required this.documentDate,
+    required this.einvoiceAttention,
     required this.grossTotal,
     required this.id,
     required this.isLegacy,
@@ -23,6 +24,7 @@ class BillingSummary {
     required this.vatTotal,
     this.deliveryNoteId,
     this.dueDate,
+    this.einvoiceStatus,
     this.evidenceReference,
     this.number,
     this.postedAt,
@@ -43,6 +45,15 @@ class BillingSummary {
   final DateTime documentDate;
   @JsonKey(includeIfNull: false,name: 'due_date')
   final DateTime? dueDate;
+
+  /// Somebody has to look at the electronic invoice. Only in the list.
+  @JsonKey(name: 'einvoice_attention')
+  final bool einvoiceAttention;
+
+  /// Where its electronic invoice stands: the status of the transmission, `not_sent` when one is.
+  /// needed, or `other_delivery`. Null when there is nothing to say. Only in the list.
+  @JsonKey(includeIfNull: false,name: 'einvoice_status')
+  final String? einvoiceStatus;
   @JsonKey(includeIfNull: false,name: 'evidence_reference')
   final String? evidenceReference;
   @JsonKey(name: 'gross_total')

@@ -1,4 +1,6 @@
 {
+  "mail.einvoice.body": "Ces factures électroniques ne sont pas arrivées chez le client, ou on ne sait pas si elles le sont :\n\n{list}\n\nOuvrez Finance > Factures clients dans TradoCraft et choisissez « Demande attention » pour voir ce qu'il faut faire. Vous recevez ce message une seule fois par facture.\n",
+  "mail.einvoice.subject": "{count} factures électroniques demandent votre attention",
   "mail.order_confirmation.body": "Bonjour {customer},\n\nVeuillez trouver ci-joint la confirmation de commande {number}{rev}. Merci de la vérifier et de nous la confirmer. Pour toute remarque, n'hésitez pas à nous contacter.\n\nCordialement\n{company}\n",
   "mail.order_confirmation.subject": "Confirmation de commande {number}{rev}",
   "mail.outage.body": "Le traitement en arrière-plan de TradoCraft ne fonctionnait pas du {from} au {until} (environ {min} minutes). Il fonctionne à nouveau.\n\nPendant cette période, aucun e-mail n'a été envoyé ni relevé, aucune escalade SLA n'a eu lieu et aucune visite de maintenance n'a été planifiée. Ce qui était en attente est traité maintenant ; vérifiez si des points urgents s'y trouvaient.\n",

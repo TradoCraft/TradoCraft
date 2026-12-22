@@ -4,6 +4,7 @@
 pub mod e2e;
 pub mod graph;
 pub mod idp;
+pub mod invoicing;
 
 use std::path::PathBuf;
 use std::sync::Arc;

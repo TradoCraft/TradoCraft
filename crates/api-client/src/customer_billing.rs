@@ -40,6 +40,12 @@ pub struct BillingSummary {
     pub net_total: Decimal,
     pub vat_total: Decimal,
     pub gross_total: Decimal,
+    /// Where its electronic invoice stands. Only in the list.
+    #[serde(default)]
+    pub einvoice_status: Option<String>,
+    /// Somebody has to look at the electronic invoice. Only in the list.
+    #[serde(default)]
+    pub einvoice_attention: bool,
 }
 
 /// Seller or customer party snapshot on a billing document (OpenAPI schema `BillingParty`).

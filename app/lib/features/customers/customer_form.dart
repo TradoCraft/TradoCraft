@@ -20,6 +20,7 @@ import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/custom_fields_section.dart';
 import '../../shared/external_refs_section.dart';
+import '../finance/einvoice_panel.dart' show peppolIdPattern;
 import '../tutorial/targets.dart';
 
 final customerCountsProvider = FutureProvider.autoDispose
@@ -128,6 +129,10 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
   late final _country = TextEditingController(text: c?.countryCode ?? 'BE');
   late final _mobile = TextEditingController(text: c?.mobile);
   late final _fax = TextEditingController(text: c?.fax);
+  late final _peppolId = TextEditingController(text: c?.peppolId);
+  late final _invoiceReference = TextEditingController(
+    text: c?.invoiceReference,
+  );
   late final _website = TextEditingController(text: c?.website);
   late final _dStreet = TextEditingController(text: c?.deliveryStreet);
   late final _dPostal = TextEditingController(text: c?.deliveryPostalCode);
@@ -174,6 +179,8 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
     _country,
     _mobile,
     _fax,
+    _peppolId,
+    _invoiceReference,
     _website,
     _dStreet,
     _dPostal,
@@ -289,6 +296,8 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
         website: _website.text.trim(),
         mobile: _mobile.text.trim(),
         fax: _fax.text.trim(),
+        peppolId: _peppolId.text.trim(),
+        invoiceReference: _invoiceReference.text.trim(),
         language: _language,
         priceZoneId: _zoneId!,
         discountPercent: _discount.decimal ?? '0',
@@ -328,6 +337,8 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
       _country.text = fresh.countryCode;
       _mobile.text = fresh.mobile ?? '';
       _fax.text = fresh.fax ?? '';
+      _peppolId.text = fresh.peppolId ?? '';
+      _invoiceReference.text = fresh.invoiceReference ?? '';
       _website.text = fresh.website ?? '';
       _dStreet.text = fresh.deliveryStreet ?? '';
       _dPostal.text = fresh.deliveryPostalCode ?? '';
@@ -409,13 +420,18 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
     String label, {
     bool required = false,
     String? Function(String)? check,
+    String? helper,
     Key? key,
   }) => TextFormField(
     key: key,
     controller: t,
     focusNode: t is DecimalInputController ? t.focusNode : null,
     readOnly: _locked,
-    decoration: InputDecoration(labelText: label),
+    decoration: InputDecoration(
+      labelText: label,
+      helperText: helper,
+      helperMaxLines: 3,
+    ),
     validator: (v) {
       final s = (v ?? '').trim();
       if (required && s.isEmpty) return context.l10n.required;
@@ -602,6 +618,21 @@ class _CustomerFormState extends ConsumerState<CustomerForm> {
         ),
         gap,
         _field(_website, context.l10n.custWebsite, check: _atMost(200)),
+        gap,
+        _field(
+          _peppolId,
+          context.l10n.custPeppolId,
+          helper: context.l10n.custPeppolHelp,
+          check: (v) => v.isEmpty || peppolIdPattern.hasMatch(v)
+              ? null
+              : context.l10n.custPeppolInvalid,
+        ),
+        gap,
+        _field(
+          _invoiceReference,
+          context.l10n.custInvoiceReference,
+          check: _atMost(100),
+        ),
         gap,
         DropdownButtonFormField<String>(
           key: ValueKey('vat-regime-$_vatRegime'),

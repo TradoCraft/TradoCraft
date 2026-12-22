@@ -85,6 +85,9 @@ pub struct Uom {
     #[schema(value_type = String, example = "0.001")]
     pub factor: Decimal,
     pub active: bool,
+    /// The UN/ECE code of the unit on an electronic invoice (`H87` is a piece, `KGM` a kilogram).
+    #[schema(required = false)]
+    pub unece_code: Option<String>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -94,6 +97,60 @@ pub struct UomInput {
     pub category: String,
     #[schema(value_type = String, example = "0.001")]
     pub factor: Decimal,
+    /// The UN/ECE code of the unit on an electronic invoice.
+    #[serde(default)]
+    pub unece_code: Option<String>,
+}
+
+/// The UN/ECE code as it is stored: `None` when nothing was given, a 422 when it is unknown.
+fn unece_code(given: Option<&str>) -> AppResult<Option<String>> {
+    match given.map(|c| c.trim().to_uppercase()) {
+        Some(code) if code.is_empty() => Ok(None),
+        Some(code) if !tradocraft_einvoice::is_unit_code(&code) => Err(AppError::Validation(
+            format!("{code} is not a UN/ECE unit code (Recommendation 20 or 21)"),
+        )),
+        code => Ok(code),
+    }
+}
+
+/// Every unit, for the screens that need the list without the rest of the inventory.
+pub async fn uoms(db: impl sqlx::PgExecutor<'_>) -> AppResult<Vec<Uom>> {
+    Ok(sqlx::query_as(
+        "SELECT code, name, category, factor, active, unece_code FROM inventory.uoms
+         ORDER BY category, factor, code",
+    )
+    .fetch_all(db)
+    .await?)
+}
+
+/// Sets or clears the UN/ECE code of a unit (audited). The caller checks the permission. Units are
+/// shared by all companies.
+pub async fn set_unece_code(
+    conn: &mut sqlx::PgConnection,
+    user: &CurrentUser,
+    code: &str,
+    unece: Option<&str>,
+) -> AppResult<Uom> {
+    let unece = unece_code(unece)?;
+    let unit: Option<Uom> = sqlx::query_as(
+        "UPDATE inventory.uoms SET unece_code = $2 WHERE code = $1
+         RETURNING code, name, category, factor, active, unece_code",
+    )
+    .bind(code)
+    .bind(&unece)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let unit = unit.ok_or(AppError::NotFound("unit"))?;
+    audit::record(
+        conn,
+        user,
+        "uom",
+        new_id(),
+        "updated",
+        serde_json::json!({ "code": code, "unece_code": unece }),
+    )
+    .await?;
+    Ok(unit)
 }
 
 #[derive(Debug, Serialize, Deserialize, FromRow, ToSchema)]
@@ -534,11 +591,7 @@ async fn update_location(
 #[utoipa::path(get, path = "/inventory/uoms", tag = "inventory", responses((status = 200, body = Vec<Uom>)))]
 async fn list_uoms(State(state): State<AppState>, user: CurrentUser) -> AppResult<Json<Vec<Uom>>> {
     user.require(Permission::InventoryRead)?;
-    Ok(Json(
-        sqlx::query_as("SELECT code, name, category, factor, active FROM inventory.uoms ORDER BY category, factor, code")
-            .fetch_all(&state.db)
-            .await?,
-    ))
+    Ok(Json(uoms(&state.db).await?))
 }
 
 #[utoipa::path(post, path = "/inventory/uoms", tag = "inventory", request_body = UomInput,
@@ -556,14 +609,17 @@ async fn create_uom(
     if input.factor <= Decimal::ZERO {
         return Err(AppError::Validation("factor must be greater than 0".into()));
     }
+    let unece = unece_code(input.unece_code.as_deref())?;
     let mut tx = state.db.begin().await?;
     sqlx::query(
-        "INSERT INTO inventory.uoms (code, name, category, factor) VALUES ($1, $2, $3, $4)",
+        "INSERT INTO inventory.uoms (code, name, category, factor, unece_code)
+         VALUES ($1, $2, $3, $4, $5)",
     )
     .bind(code)
     .bind(input.name.trim())
     .bind(&input.category)
     .bind(input.factor)
+    .bind(unece)
     .execute(&mut *tx)
     .await?;
     audit::record(
@@ -576,7 +632,7 @@ async fn create_uom(
     )
     .await?;
     let u = sqlx::query_as(
-        "SELECT code, name, category, factor, active FROM inventory.uoms WHERE code = $1",
+        "SELECT code, name, category, factor, active, unece_code FROM inventory.uoms WHERE code = $1",
     )
     .bind(code)
     .fetch_one(&mut *tx)

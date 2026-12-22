@@ -33,6 +33,7 @@ use std::time::Duration;
 use anyhow::Context;
 use sqlx::postgres::PgPoolOptions;
 use tracing_subscriber::EnvFilter;
+use tradocraft_finance::einvoice_sending;
 use tradocraft_helpdesk::graph::GraphClient;
 use tradocraft_helpdesk::imap::{poll, ImapConfig};
 use tradocraft_helpdesk::mailboxes;
@@ -81,6 +82,20 @@ fn mailer(transport: &str) -> anyhow::Result<Mailer> {
 
 /// The pause between passes (`POLL_SECONDS`, default 30). Zero is refused: the import task and
 /// the main loop would then run their database work back to back.
+/// The secret of an access point account, bound to company and server as for a mailbox but under
+/// names of its own.
+fn access_point_secret(company_id: Uuid, reference: &str, host: &str) -> Option<String> {
+    mailboxes::env_secret_from(
+        einvoice_sending::SECRET_ENV_PREFIX,
+        einvoice_sending::BIND_ENV_PREFIX,
+        &mailboxes::SecretRequest {
+            reference,
+            company_id,
+            hosts: vec![host],
+        },
+    )
+}
+
 fn poll_interval(value: Option<&str>) -> anyhow::Result<Duration> {
     let seconds: u64 = value
         .map(str::parse)
@@ -219,6 +234,20 @@ async fn main() -> anyhow::Result<()> {
     let graph = GraphClient::new();
     let calendar_graph = tradocraft_calendar::microsoft::CalendarClient::new();
     let calendar_google = tradocraft_calendar::google::GoogleClient::new();
+    // Electronic invoices (ADR 0134): real accounts in a live environment only, and elsewhere the
+    // provider's test accounts, when that is switched on.
+    let access_point = tradocraft_finance::access_point::Recommand::default();
+    let allow_test = tradocraft_core::environment::OutboundPolicy::parse_opt_in(
+        env(einvoice_sending::ALLOW_TEST_VAR).as_deref(),
+    );
+    let einvoice_accounts = einvoice_sending::Accounts::of(environment.kind, allow_test);
+    if einvoice_accounts == Some(einvoice_sending::Accounts::Test) {
+        tracing::warn!(
+            "{} is set: electronic invoices go to the provider's test accounts",
+            einvoice_sending::ALLOW_TEST_VAR
+        );
+    }
+    let mut einvoice_verified = einvoice_sending::Verified::default();
     let blobs = tradocraft_core::BlobStore::from_env();
     let mut last_gc: Option<std::time::Instant> = None;
     let gc_every = Duration::from_secs(3600);
@@ -378,6 +407,33 @@ async fn main() -> anyhow::Result<()> {
                     "Google calendars synced"
                 ),
                 Err(e) => tracing::error!(error = ?e, "syncing Google calendars failed"),
+            }
+        }
+        // Electronic invoices to the Peppol access point, and the mail about those that did not
+        // arrive (only queued: the outbox below sends it).
+        if let Some(accounts) = einvoice_accounts {
+            match einvoice_sending::run_due(
+                &db,
+                &access_point,
+                &access_point_secret,
+                accounts,
+                &mut einvoice_verified,
+            )
+            .await
+            {
+                Ok(r) if r == Default::default() => {}
+                Ok(r) => tracing::info!(
+                    accepted = r.accepted,
+                    delivered = r.delivered,
+                    failed = r.failed,
+                    unknown = r.unknown,
+                    accounts_failed = r.accounts_failed,
+                    "electronic invoices processed"
+                ),
+                Err(e) => tracing::error!(error = ?e, "sending electronic invoices failed"),
+            }
+            if let Err(e) = einvoice_sending::notify(&db, accounts).await {
+                tracing::error!(error = ?e, "reporting failed electronic invoices failed");
             }
         }
         // Scheduled report mails (ADR 0065): builds the files and queues the mail; the outbox below

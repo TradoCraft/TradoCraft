@@ -1,4 +1,6 @@
 {
+  "mail.einvoice.body": "Deze elektronische facturen zijn niet bij de klant aangekomen, of dat is niet bekend:\n\n{list}\n\nOpen Financiën > Klantfacturen in TradoCraft en kies \"Vraagt aandacht\" om te zien wat u kunt doen. U krijgt dit bericht één keer per factuur.\n",
+  "mail.einvoice.subject": "{count} elektronische facturen vragen aandacht",
   "mail.order_confirmation.body": "Geachte {customer},\n\nIn bijlage vindt u de orderbevestiging {number}{rev}. Gelieve deze na te kijken en te bevestigen. Hebt u opmerkingen, laat het ons dan weten.\n\nMet vriendelijke groeten\n{company}\n",
   "mail.order_confirmation.subject": "Orderbevestiging {number}{rev}",
   "mail.outage.body": "De achtergrondverwerking van TradoCraft heeft van {from} tot {until} niet gedraaid (ongeveer {min} minuten). Ze draait weer.\n\nIn die periode werden geen e-mails verstuurd of opgehaald, geen SLA-escalaties gedaan en geen onderhoudsbezoeken gepland. Wat bleef liggen, wordt nu verwerkt; controleer of er tijdskritische zaken tussen zaten.\n",

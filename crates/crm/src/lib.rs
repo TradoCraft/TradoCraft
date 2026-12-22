@@ -81,6 +81,13 @@ pub struct Customer {
     pub mobile: String,
     #[schema(required = false)]
     pub fax: String,
+    /// The customer's address on the Peppol network as `scheme:value`, for example
+    /// `0208:0403170701`. Empty: unknown, or the one that follows from a Belgian VAT number.
+    #[schema(required = false)]
+    pub peppol_id: String,
+    /// What the customer wants to see on every electronic invoice, such as a department.
+    #[schema(required = false)]
+    pub invoice_reference: String,
     // Commercial terms in the active company (null if the customer has none there).
     pub price_zone_id: Option<Uuid>,
     pub price_zone_code: Option<String>,
@@ -150,6 +157,15 @@ pub struct CustomerInput {
     #[serde(default)]
     #[schema(required = false)]
     pub fax: Option<String>,
+    /// The Peppol address as `scheme:value`, for example `0208:0403170701`. Empty clears it. Left
+    /// out: the stored value is kept.
+    #[serde(default)]
+    #[schema(required = false)]
+    pub peppol_id: Option<String>,
+    /// At most 100 characters. Left out: the stored value is kept.
+    #[serde(default)]
+    #[schema(required = false)]
+    pub invoice_reference: Option<String>,
     pub price_zone_id: Uuid,
     #[serde(default)]
     #[schema(value_type = String, example = "0")]
@@ -182,6 +198,7 @@ const MAX_DELIVERY_CITY: usize = 100;
 const MAX_BLOCKED_REASON: usize = 500;
 const MAX_WEBSITE: usize = 200;
 const MAX_PHONE_LIKE: usize = 50;
+const MAX_INVOICE_FIELD: usize = 100;
 
 impl Customer {
     /// Whether the customer has a delivery address of its own: at least one delivery line.
@@ -204,6 +221,8 @@ impl Customer {
             website: self.website.clone(),
             mobile: self.mobile.clone(),
             fax: self.fax.clone(),
+            peppol_id: self.peppol_id.clone(),
+            invoice_reference: self.invoice_reference.clone(),
         }
     }
 
@@ -247,6 +266,8 @@ pub(crate) struct GeneralFields {
     pub website: String,
     pub mobile: String,
     pub fax: String,
+    pub peppol_id: String,
+    pub invoice_reference: String,
 }
 
 impl GeneralFields {
@@ -281,6 +302,16 @@ impl GeneralFields {
             .field("website", before.website.as_str(), self.website.as_str())
             .field("mobile", before.mobile.as_str(), self.mobile.as_str())
             .field("fax", before.fax.as_str(), self.fax.as_str())
+            .field(
+                "peppol_id",
+                before.peppol_id.as_str(),
+                self.peppol_id.as_str(),
+            )
+            .field(
+                "invoice_reference",
+                before.invoice_reference.as_str(),
+                self.invoice_reference.as_str(),
+            )
     }
 }
 
@@ -310,6 +341,11 @@ impl CustomerInput {
         text(&mut self.website, current.map(|c| c.website.as_str()));
         text(&mut self.mobile, current.map(|c| c.mobile.as_str()));
         text(&mut self.fax, current.map(|c| c.fax.as_str()));
+        text(&mut self.peppol_id, current.map(|c| c.peppol_id.as_str()));
+        text(
+            &mut self.invoice_reference,
+            current.map(|c| c.invoice_reference.as_str()),
+        );
         text(
             &mut self.delivery_country_code,
             current.and_then(|c| c.delivery_country_code.as_deref()),
@@ -341,6 +377,8 @@ impl CustomerInput {
             website: s(&self.website),
             mobile: s(&self.mobile),
             fax: s(&self.fax),
+            peppol_id: s(&self.peppol_id),
+            invoice_reference: s(&self.invoice_reference),
         }
     }
 
@@ -413,6 +451,20 @@ impl CustomerInput {
         too_long(&g.website, MAX_WEBSITE, "website", &mut out);
         too_long(&g.mobile, MAX_PHONE_LIKE, "mobile", &mut out);
         too_long(&g.fax, MAX_PHONE_LIKE, "fax", &mut out);
+        too_long(&g.peppol_id, MAX_INVOICE_FIELD, "peppol_id", &mut out);
+        too_long(
+            &g.invoice_reference,
+            MAX_INVOICE_FIELD,
+            "invoice_reference",
+            &mut out,
+        );
+        if !g.peppol_id.is_empty() && tradocraft_einvoice::Identifier::parse(&g.peppol_id).is_none()
+        {
+            out.push(
+                "peppol_id must be a scheme of four digits, a colon and a valid number, such as 0208:0403170701"
+                    .to_string(),
+            );
+        }
         let any_delivery = !g.delivery_street.is_empty()
             || !g.delivery_postal_code.is_empty()
             || !g.delivery_city.is_empty();
@@ -495,7 +547,7 @@ pub(crate) const SELECT_CUSTOMER: &str = r#"
            c.country_code::text AS country_code, c.language::text AS language, c.active,
            c.delivery_street, c.delivery_postal_code, c.delivery_city,
            c.delivery_country_code::text AS delivery_country_code,
-           c.blocked, c.blocked_reason, c.website, c.mobile, c.fax,
+           c.blocked, c.blocked_reason, c.website, c.mobile, c.fax, c.peppol_id, c.invoice_reference,
            t.price_zone_id, z.code AS price_zone_code, t.discount_percent, t.payment_terms_days
     FROM crm.customers c
     LEFT JOIN crm.customer_terms t ON t.customer_id = c.id AND t.company_id = $1
@@ -873,9 +925,9 @@ pub(crate) async fn insert_customer(
                                     country_code, language, active, vat_regime,
                                     delivery_street, delivery_postal_code, delivery_city,
                                     delivery_country_code, blocked, blocked_reason, website,
-                                    mobile, fax)
+                                    mobile, fax, peppol_id, invoice_reference)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
-                 $14, $15, $16, $17, $18, $19, $20, $21, $22)",
+                 $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)",
     )
     .bind(id)
     .bind(input.code.trim())
@@ -899,6 +951,8 @@ pub(crate) async fn insert_customer(
     .bind(&g.website)
     .bind(&g.mobile)
     .bind(&g.fax)
+    .bind(&g.peppol_id)
+    .bind(&g.invoice_reference)
     .execute(conn)
     .await?;
     Ok(())
@@ -919,7 +973,8 @@ pub(crate) async fn update_customer_row(
                 vat_regime = COALESCE($13, vat_regime),
                 delivery_street = $14, delivery_postal_code = $15, delivery_city = $16,
                 delivery_country_code = $17, blocked = $18, blocked_reason = $19,
-                website = $20, mobile = $21, fax = $22, updated_at = now()
+                website = $20, mobile = $21, fax = $22,
+                peppol_id = $23, invoice_reference = $24, updated_at = now()
          WHERE id = $1",
     )
     .bind(id)
@@ -944,6 +999,8 @@ pub(crate) async fn update_customer_row(
     .bind(&g.website)
     .bind(&g.mobile)
     .bind(&g.fax)
+    .bind(&g.peppol_id)
+    .bind(&g.invoice_reference)
     .execute(&mut *conn)
     .await?;
     if updated.rows_affected() == 0 {
