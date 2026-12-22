@@ -51,12 +51,60 @@ Map<String, Object?> _state({
   String scope = 'required',
   List<Map<String, Object?>> problems = const [],
   bool blocks = false,
+  bool connected = false,
+  bool canSend = false,
+  Map<String, Object?>? transmission,
+  Map<String, Object?>? other,
 }) => {
+  'connected': connected,
+  'can_send': canSend,
+  'transmission': transmission,
+  'history': [
+    if (transmission != null)
+      {
+        'status': 'queued',
+        'message': '',
+        'user_name': 'Ann',
+        'created_at': '2026-12-21T10:00:00Z',
+      },
+  ],
+  'other_delivery': other,
   'scope': scope,
   'blocks_posting': blocks,
   'recipient_id': '0208:0403170701',
   'problems': problems,
   'written_at': null,
+};
+
+Map<String, Object?> _sent(
+  String status, {
+  String? code,
+  String? error,
+  String? next,
+}) => {
+  'id': 't1',
+  'status': status,
+  'provider_document_id': null,
+  'attempts': 1,
+  'next_try_at': next,
+  'error_code': code,
+  'last_error': error,
+  'created_at': '2026-12-21T10:00:00Z',
+  'updated_at': '2026-12-21T10:00:00Z',
+};
+
+Map<String, Object?> _connection([Map<String, Object?> extra = const {}]) => {
+  'provider': 'recommand',
+  'provider_company_id': '',
+  'secret_ref': '',
+  'test_account': false,
+  'active': false,
+  'auto_send': false,
+  'checked_at': null,
+  'last_ok_at': null,
+  'last_error': null,
+  'needs_test_account': false,
+  ...extra,
 };
 
 Map<String, Object?> _settings([Map<String, Object?> extra = const {}]) => {
@@ -247,6 +295,8 @@ void main() {
       permissions: ['einvoicing.admin'],
       {
         'GET /api/v1/finance/einvoice-settings': (_) => _settings(),
+        'GET /api/v1/finance/einvoice-settings/connection': (_) =>
+            _connection(),
         'GET /api/v1/finance/einvoice-settings/units': (_) => [
           _unit('pcs', 'H87'),
           _unit('box', null),
@@ -286,5 +336,174 @@ void main() {
       'unece_code': 'xbx',
     });
     expect(find.byKey(const ValueKey('einvoice-unit-save-box')), findsNothing);
+  });
+
+  testWidgets('a posted invoice is sent and withdrawn', (t) async {
+    const path = '/api/v1/customer-invoices/d1/einvoice';
+    final http = await _pump(t, _opener, {
+      'GET /api/v1/customer-invoices/d1': (_) => _document(status: 'posted'),
+      'GET $path': (_) => _state(connected: true, canSend: true),
+      'POST $path/send': (_) => _state(
+        connected: true,
+        transmission: _sent('queued', next: '2026-12-21T10:01:00Z'),
+      ),
+      'POST $path/resolve': (_) => _state(
+        connected: true,
+        canSend: true,
+        transmission: _sent('failed', code: 'withdrawn'),
+      ),
+    });
+    await t.tap(find.text('OPEN'));
+    await t.pumpAndSettle();
+    expect(find.text('Not sent'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('einvoice-send')));
+    await t.pumpAndSettle();
+    expect(find.text('Waiting to be sent'), findsOneWidget);
+    expect(find.byKey(const ValueKey('einvoice-send')), findsNothing);
+    expect(find.byKey(const ValueKey('einvoice-record-other')), findsNothing);
+
+    await t.tap(find.byKey(const ValueKey('einvoice-withdraw')));
+    await t.pumpAndSettle();
+    expect(http.bodies['POST $path/resolve'], {'outcome': 'not_sent'});
+    expect(find.text('Not sent, withdrawn'), findsOneWidget);
+    expect(find.text('Send again'), findsOneWidget);
+    await t.tap(find.text('History'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Ann'), findsOneWidget);
+  });
+
+  testWidgets('a customer without Peppol gets it in another way', (t) async {
+    const path = '/api/v1/customer-invoices/d1/einvoice';
+    final http = await _pump(t, _opener, {
+      'GET /api/v1/customer-invoices/d1': (_) => _document(status: 'posted'),
+      'GET $path': (_) => _state(
+        connected: true,
+        canSend: true,
+        transmission: _sent(
+          'failed',
+          code: 'recipient_not_found',
+          error: 'Not registered.',
+        ),
+      ),
+      'POST $path/record-delivery': (_) => _state(
+        connected: true,
+        transmission: _sent('failed', code: 'recipient_not_found'),
+        other: {
+          'method': 'post',
+          'delivered_on': '2026-12-21',
+          'note': 'Registered letter',
+          'recorded_at': '2026-12-21T10:00:00Z',
+        },
+      ),
+    });
+    await t.tap(find.text('OPEN'));
+    await t.pumpAndSettle();
+    expect(find.text('Not registered.'), findsOneWidget);
+    expect(find.textContaining('cannot receive this over Peppol'), findsOne);
+    await t.tap(find.byKey(const ValueKey('einvoice-record-other')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('By e-mail'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('By post').last);
+    await t.pumpAndSettle();
+    await t.enterText(
+      find.byKey(const ValueKey('einvoice-note')),
+      'Registered letter',
+    );
+    await t.tap(find.byKey(const ValueKey('einvoice-other-save')));
+    await t.pumpAndSettle();
+    final body =
+        http.bodies['POST $path/record-delivery']! as Map<String, Object?>;
+    expect(body['method'], 'post');
+    expect(body['delivered_on'], startsWith('20'));
+    expect(find.textContaining('Registered letter'), findsOneWidget);
+    expect(
+      find.textContaining('cannot receive this over Peppol'),
+      findsNothing,
+    );
+  });
+
+  testWidgets('an unknown fate is for who may post', (t) async {
+    for (final permissions in [
+      _all,
+      ['billing.read'],
+    ]) {
+      await _pump(t, _opener, permissions: permissions, {
+        'GET /api/v1/customer-invoices/d1': (_) => _document(status: 'posted'),
+        'GET /api/v1/customer-invoices/d1/einvoice': (_) =>
+            _state(connected: true, transmission: _sent('unknown')),
+      });
+      await t.tap(find.text('OPEN'));
+      await t.pumpAndSettle();
+      expect(find.text('Not known whether it was sent'), findsOneWidget);
+      final offered = permissions == _all ? findsOneWidget : findsNothing;
+      for (final key in ['retry', 'arrived', 'not-arrived']) {
+        expect(find.byKey(ValueKey('einvoice-$key')), offered);
+      }
+      await t.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('the list shows the status and filters on it', (t) async {
+    final http = await _pump(t, const Scaffold(body: CustomerBillingPage()), {
+      'GET /api/v1/customer-invoices': (_) => [
+        {
+          ..._document(status: 'posted')['document']! as Map<String, Object?>,
+          'einvoice_status': 'rejected',
+          'einvoice_attention': true,
+        },
+      ],
+    });
+    expect(
+      find.textContaining('Electronic invoice: Did not arrive'),
+      findsOneWidget,
+    );
+    expect(http.queries.last.containsKey('einvoice_attention'), isFalse);
+    await t.tap(find.byKey(const ValueKey('einvoice-attention')));
+    await t.pumpAndSettle();
+    expect(http.queries.last['einvoice_attention'], true);
+  });
+
+  testWidgets('the connection is saved and reports its problem', (t) async {
+    const path = '/api/v1/finance/einvoice-settings';
+    final http = await _pump(
+      t,
+      const FinancePage(),
+      permissions: ['einvoicing.admin'],
+      {
+        'GET $path': (_) => _settings(),
+        'GET $path/units': (_) => <Object?>[],
+        'GET $path/connection': (_) =>
+            _connection({'needs_test_account': true}),
+        'PUT $path/connection': (body) => _connection({
+          ...(body! as Map<String, Object?>),
+          'needs_test_account': true,
+          'last_error': 'no such key',
+        }),
+      },
+    );
+    expect(find.textContaining('only sends to a test account'), findsOneWidget);
+    await t.enterText(
+      find.byKey(const ValueKey('einvoice-provider-company')),
+      'c_1',
+    );
+    await t.enterText(
+      find.byKey(const ValueKey('einvoice-secret-ref')),
+      'PEPPOL_TEST',
+    );
+    await t.pumpAndSettle();
+    expect(find.textContaining('MAILBOX_BIND_PEPPOL_TEST'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('einvoice-active')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('einvoice-connection-save')));
+    await t.pumpAndSettle();
+    expect(http.bodies['PUT $path/connection'], {
+      'provider_company_id': 'c_1',
+      'secret_ref': 'PEPPOL_TEST',
+      'active': true,
+      'auto_send': false,
+      'test_account': true,
+    });
+    expect(find.text('no such key'), findsOneWidget);
   });
 }

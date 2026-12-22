@@ -2,8 +2,10 @@
 
 > **For implementers:** one phase per branch and pull request from `origin/main`. P0 writes the ADR
 > (P1 took [0131](../../adr/0131-electronic-invoices-ubl.md) for the format; the provider gets its own). Verify with the commands under *Verification* in
-> the [ROADMAP](../../ROADMAP.md). **Status:** P1 and P2 are built
-> ([ADR 0132](../../adr/0132-electronic-invoices-from-billing-documents.md) says where P2 differs from this plan); nothing can be sent yet.
+> the [ROADMAP](../../ROADMAP.md). **Status:** P1 to P4 are built
+> ([ADR 0132](../../adr/0132-electronic-invoices-from-billing-documents.md) and
+> [ADR 0133](../../adr/0133-sending-electronic-invoices.md) say where they differ from this plan). P0, the trial with a
+> real test account, and P5, the pilot, are still to do.
 
 **Goal:** a customer invoice or credit note posted in TradoCraft reaches the customer over Peppol once,
 and staff can see whether it arrived. TradoCraft makes the UBL; a certified access point carries it
@@ -178,8 +180,8 @@ An accountant must confirm the "not found on Peppol" row, and the fallback refer
 | **P0** | ADR; trial with a Recommand test account; the open questions in sections 3 and 6 | S | One hand-made invoice passes validation and the provider is confirmed |
 | **P1** (done) | `crates/einvoice`: model, checks, UBL invoice and credit note | M | The samples below pass the official rules in CI |
 | **P2** (done) | Migration, snapshots at draft and posting, checks on the draft, unit codes, customer and company fields, their screens, XML download | L | Every postable demo invoice gives valid XML, or a clear list of problems |
-| **P3** | Connection, adapter, queue, worker step, polling, retry, audit | L | The failure tests below pass against the fake |
-| **P4** | Status in the app, needs-attention list, mail, runbook, wiki | M | A user can send, follow and fix an invoice without help |
+| **P3** (done) | Connection, adapter, queue, worker step, polling, retry, audit | L | The failure tests below pass against the fake |
+| **P4** (done) | Status in the app, needs-attention list, mail, runbook, wiki | M | A user can send, follow and fix an invoice without help |
 | **P5** | Pilot with one company, then `auto_send` | S | See below |
 
 Order: P0 beside P1 or P2, then P3, P4, P5. P1 and P2 do not depend on the provider.

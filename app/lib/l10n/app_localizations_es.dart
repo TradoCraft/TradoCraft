@@ -7622,6 +7622,147 @@ class AppLocalizationsEs extends AppLocalizations {
       'Falta la fecha o la dirección de entrega, necesaria para una entrega a otro país de la UE.';
 
   @override
+  String get eiAttention => 'Requiere atención';
+
+  @override
+  String get eiStatusNotSent => 'No enviada';
+
+  @override
+  String get eiStatusQueued => 'Pendiente de envío';
+
+  @override
+  String get eiStatusSending => 'Enviándose';
+
+  @override
+  String get eiStatusAccepted => 'En camino';
+
+  @override
+  String get eiStatusDelivered => 'Entregada';
+
+  @override
+  String get eiStatusRejected => 'No llegó';
+
+  @override
+  String get eiStatusFailed => 'Error de envío';
+
+  @override
+  String get eiStatusUnknown => 'No se sabe si se envió';
+
+  @override
+  String get eiStatusOther => 'Entregada de otra manera';
+
+  @override
+  String get eiStatusWithdrawn => 'No enviada, retirada';
+
+  @override
+  String get eiSend => 'Enviar por Peppol';
+
+  @override
+  String get eiSendAgain => 'Enviar de nuevo';
+
+  @override
+  String get eiRetry => 'Comprobar ahora';
+
+  @override
+  String get eiWithdraw => 'No enviar';
+
+  @override
+  String get eiArrived => 'Llegó';
+
+  @override
+  String get eiNotArrived => 'No se envió';
+
+  @override
+  String get eiUnknownHelp =>
+      'El punto de acceso no dio una respuesta clara. TradoCraft busca la factura por sí mismo durante un día. Después, búsquela en el proveedor o pregunte al cliente, y elija lo que averiguó. Si indica que no se envió cuando sí se envió, el cliente puede recibirla dos veces.';
+
+  @override
+  String get eiNotOnPeppol =>
+      'El cliente no puede recibirla por Peppol. Compruebe la dirección Peppol, o entregue la factura de otra manera y regístrelo.';
+
+  @override
+  String get eiNotConnected =>
+      'No hay conexión con un punto de acceso Peppol, así que no se envía nada.';
+
+  @override
+  String eiNextTry(String time) {
+    return 'Próximo intento: $time';
+  }
+
+  @override
+  String get eiHistory => 'Historial';
+
+  @override
+  String get eiRecordOther => 'Registrar otra entrega';
+
+  @override
+  String get eiMethodEmail => 'Por correo electrónico';
+
+  @override
+  String get eiMethodPost => 'Por correo postal';
+
+  @override
+  String get eiMethodPortal => 'En el portal del cliente';
+
+  @override
+  String get eiMethodOther => 'De otra manera';
+
+  @override
+  String get eiMethod => 'Cómo';
+
+  @override
+  String get eiDeliveredOn => 'Fecha';
+
+  @override
+  String get eiNote => 'Nota';
+
+  @override
+  String get eiConnection => 'Conexión con Peppol';
+
+  @override
+  String get eiConnectionHelp =>
+      'Las facturas pasan por Recommand. La clave no se introduce aquí: un administrador del servidor se la da al worker.';
+
+  @override
+  String get eiProviderCompany => 'Id de la empresa en Recommand';
+
+  @override
+  String get eiSecretRef => 'Nombre de la clave en el worker';
+
+  @override
+  String eiSecretHelp(String ref) {
+    return 'El worker necesita MAILBOX_SECRET_$ref y MAILBOX_BIND_$ref.';
+  }
+
+  @override
+  String get eiConnectionActive => 'La conexión está activada';
+
+  @override
+  String get eiTestAccount => 'Es una cuenta de prueba';
+
+  @override
+  String get eiTestOnly =>
+      'Este entorno solo envía a una cuenta de prueba del proveedor.';
+
+  @override
+  String get eiAutoSend => 'Enviar una factura en cuanto se contabiliza';
+
+  @override
+  String get eiAutoSendHelp =>
+      'Primero deje de enviar estas facturas desde su programa de contabilidad; si no, los clientes las recibirán dos veces.';
+
+  @override
+  String get eiChecking => 'El worker todavía no ha comprobado esta cuenta.';
+
+  @override
+  String eiWorks(String time) {
+    return 'La cuenta funciona. Última comprobación: $time';
+  }
+
+  @override
+  String get eiConnectionSave => 'Guardar conexión';
+
+  @override
   String get finCreateInvoice => 'Crear factura de proveedor';
 
   @override

@@ -7642,6 +7642,147 @@ class AppLocalizationsDe extends AppLocalizations {
       'Lieferdatum oder Lieferadresse fehlt; eine Lieferung in ein anderes EU-Land braucht sie.';
 
   @override
+  String get eiAttention => 'Braucht Aufmerksamkeit';
+
+  @override
+  String get eiStatusNotSent => 'Nicht gesendet';
+
+  @override
+  String get eiStatusQueued => 'Wartet auf Versand';
+
+  @override
+  String get eiStatusSending => 'Wird gesendet';
+
+  @override
+  String get eiStatusAccepted => 'Unterwegs';
+
+  @override
+  String get eiStatusDelivered => 'Zugestellt';
+
+  @override
+  String get eiStatusRejected => 'Nicht angekommen';
+
+  @override
+  String get eiStatusFailed => 'Senden fehlgeschlagen';
+
+  @override
+  String get eiStatusUnknown => 'Unbekannt, ob sie gesendet wurde';
+
+  @override
+  String get eiStatusOther => 'Auf anderem Weg zugestellt';
+
+  @override
+  String get eiStatusWithdrawn => 'Nicht gesendet, zurückgezogen';
+
+  @override
+  String get eiSend => 'Über Peppol senden';
+
+  @override
+  String get eiSendAgain => 'Erneut senden';
+
+  @override
+  String get eiRetry => 'Jetzt prüfen';
+
+  @override
+  String get eiWithdraw => 'Nicht senden';
+
+  @override
+  String get eiArrived => 'Sie ist angekommen';
+
+  @override
+  String get eiNotArrived => 'Sie wurde nicht gesendet';
+
+  @override
+  String get eiUnknownHelp =>
+      'Der Zugangspunkt gab keine klare Antwort. TradoCraft sucht die Rechnung einen Tag lang selbst. Suchen Sie sie danach beim Anbieter oder fragen Sie den Kunden, und wählen Sie, was Sie herausgefunden haben. Wenn Sie angeben, dass sie nicht gesendet wurde, obwohl sie es wurde, kann der Kunde sie zweimal erhalten.';
+
+  @override
+  String get eiNotOnPeppol =>
+      'Der Kunde kann dies nicht über Peppol empfangen. Prüfen Sie die Peppol-Adresse, oder stellen Sie die Rechnung auf anderem Weg zu und erfassen Sie das.';
+
+  @override
+  String get eiNotConnected =>
+      'Es besteht keine Verbindung zu einem Peppol-Zugangspunkt, daher wird nichts gesendet.';
+
+  @override
+  String eiNextTry(String time) {
+    return 'Nächster Versuch: $time';
+  }
+
+  @override
+  String get eiHistory => 'Verlauf';
+
+  @override
+  String get eiRecordOther => 'Andere Zustellung erfassen';
+
+  @override
+  String get eiMethodEmail => 'Per E-Mail';
+
+  @override
+  String get eiMethodPost => 'Per Post';
+
+  @override
+  String get eiMethodPortal => 'Im Portal des Kunden';
+
+  @override
+  String get eiMethodOther => 'Auf anderem Weg';
+
+  @override
+  String get eiMethod => 'Wie';
+
+  @override
+  String get eiDeliveredOn => 'Datum';
+
+  @override
+  String get eiNote => 'Notiz';
+
+  @override
+  String get eiConnection => 'Verbindung mit Peppol';
+
+  @override
+  String get eiConnectionHelp =>
+      'Rechnungen gehen über Recommand. Der Schlüssel wird nicht hier eingegeben: ein Administrator des Servers gibt ihn dem Worker.';
+
+  @override
+  String get eiProviderCompany => 'Unternehmens-ID bei Recommand';
+
+  @override
+  String get eiSecretRef => 'Name des Schlüssels im Worker';
+
+  @override
+  String eiSecretHelp(String ref) {
+    return 'Der Worker braucht MAILBOX_SECRET_$ref und MAILBOX_BIND_$ref.';
+  }
+
+  @override
+  String get eiConnectionActive => 'Verbindung ist eingeschaltet';
+
+  @override
+  String get eiTestAccount => 'Dies ist ein Testkonto';
+
+  @override
+  String get eiTestOnly =>
+      'Diese Umgebung sendet nur an ein Testkonto des Anbieters.';
+
+  @override
+  String get eiAutoSend => 'Eine Rechnung senden, sobald sie gebucht ist';
+
+  @override
+  String get eiAutoSendHelp =>
+      'Beenden Sie zuerst den Versand dieser Rechnungen aus Ihrem Buchhaltungsprogramm, sonst erhalten Kunden sie doppelt.';
+
+  @override
+  String get eiChecking => 'Der Worker hat dieses Konto noch nicht geprüft.';
+
+  @override
+  String eiWorks(String time) {
+    return 'Das Konto funktioniert. Zuletzt geprüft: $time';
+  }
+
+  @override
+  String get eiConnectionSave => 'Verbindung speichern';
+
+  @override
   String get finCreateInvoice => 'Eingangsrechnung anlegen';
 
   @override

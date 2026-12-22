@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/api.dart';
 import '../../l10n/l10n.dart';
+import 'einvoice_sending.dart';
 import 'einvoice_settings_page.dart';
 
 /// A Peppol address as it is written: the scheme, a colon and the number. The server also checks
@@ -42,14 +43,17 @@ class EinvoicePanel extends ConsumerWidget {
   const EinvoicePanel({
     super.key,
     required this.state,
+    required this.documentId,
     required this.customerId,
     required this.draft,
     required this.busy,
     required this.onRefreshParties,
     required this.onChanged,
+    required this.onAct,
   });
 
   final EinvoiceState state;
+  final String documentId;
   final String customerId;
   final bool draft;
   final bool busy;
@@ -59,6 +63,9 @@ class EinvoicePanel extends ConsumerWidget {
 
   /// Something that can solve a problem was closed.
   final VoidCallback onChanged;
+
+  /// Runs an action that answers with the new state.
+  final void Function(Future<EinvoiceState> Function()) onAct;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -132,6 +139,13 @@ class EinvoicePanel extends ConsumerWidget {
               ],
             ),
           ],
+          if (!draft && state.scope != EinvoiceScope.notApplicable)
+            EinvoiceSendingSection(
+              state: state,
+              documentId: documentId,
+              busy: busy,
+              onAct: onAct,
+            ),
         ],
       ),
     );

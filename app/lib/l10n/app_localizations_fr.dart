@@ -7637,6 +7637,147 @@ class AppLocalizationsFr extends AppLocalizations {
       'La date ou l\'adresse de livraison manque ; une livraison vers un autre pays de l\'UE l\'exige.';
 
   @override
+  String get eiAttention => 'Demande attention';
+
+  @override
+  String get eiStatusNotSent => 'Pas envoyée';
+
+  @override
+  String get eiStatusQueued => 'En attente d\'envoi';
+
+  @override
+  String get eiStatusSending => 'Envoi en cours';
+
+  @override
+  String get eiStatusAccepted => 'En route';
+
+  @override
+  String get eiStatusDelivered => 'Livrée';
+
+  @override
+  String get eiStatusRejected => 'Pas arrivée';
+
+  @override
+  String get eiStatusFailed => 'Échec de l\'envoi';
+
+  @override
+  String get eiStatusUnknown => 'On ne sait pas si elle est partie';
+
+  @override
+  String get eiStatusOther => 'Remise autrement';
+
+  @override
+  String get eiStatusWithdrawn => 'Pas envoyée, retirée';
+
+  @override
+  String get eiSend => 'Envoyer via Peppol';
+
+  @override
+  String get eiSendAgain => 'Envoyer à nouveau';
+
+  @override
+  String get eiRetry => 'Vérifier maintenant';
+
+  @override
+  String get eiWithdraw => 'Ne pas envoyer';
+
+  @override
+  String get eiArrived => 'Elle est arrivée';
+
+  @override
+  String get eiNotArrived => 'Elle n\'est pas partie';
+
+  @override
+  String get eiUnknownHelp =>
+      'Le point d\'accès n\'a pas donné de réponse claire. TradoCraft cherche la facture lui-même pendant un jour. Ensuite, cherchez-la chez le fournisseur ou demandez au client, et choisissez ce que vous avez constaté. Si vous indiquez qu\'elle n\'est pas partie alors qu\'elle l\'est, le client peut la recevoir deux fois.';
+
+  @override
+  String get eiNotOnPeppol =>
+      'Le client ne peut pas recevoir ceci via Peppol. Vérifiez l\'adresse Peppol, ou remettez la facture autrement et enregistrez-le.';
+
+  @override
+  String get eiNotConnected =>
+      'Il n\'y a pas de connexion à un point d\'accès Peppol ; rien n\'est envoyé.';
+
+  @override
+  String eiNextTry(String time) {
+    return 'Prochain essai : $time';
+  }
+
+  @override
+  String get eiHistory => 'Historique';
+
+  @override
+  String get eiRecordOther => 'Enregistrer une autre remise';
+
+  @override
+  String get eiMethodEmail => 'Par e-mail';
+
+  @override
+  String get eiMethodPost => 'Par la poste';
+
+  @override
+  String get eiMethodPortal => 'Sur le portail du client';
+
+  @override
+  String get eiMethodOther => 'Autrement';
+
+  @override
+  String get eiMethod => 'Comment';
+
+  @override
+  String get eiDeliveredOn => 'Date';
+
+  @override
+  String get eiNote => 'Note';
+
+  @override
+  String get eiConnection => 'Connexion à Peppol';
+
+  @override
+  String get eiConnectionHelp =>
+      'Les factures passent par Recommand. La clé ne se saisit pas ici : un administrateur du serveur la donne au worker.';
+
+  @override
+  String get eiProviderCompany => 'Id de la société chez Recommand';
+
+  @override
+  String get eiSecretRef => 'Nom de la clé dans le worker';
+
+  @override
+  String eiSecretHelp(String ref) {
+    return 'Le worker a besoin de MAILBOX_SECRET_$ref et MAILBOX_BIND_$ref.';
+  }
+
+  @override
+  String get eiConnectionActive => 'La connexion est active';
+
+  @override
+  String get eiTestAccount => 'C\'est un compte de test';
+
+  @override
+  String get eiTestOnly =>
+      'Cet environnement n\'envoie que vers un compte de test du fournisseur.';
+
+  @override
+  String get eiAutoSend => 'Envoyer une facture dès qu\'elle est comptabilisée';
+
+  @override
+  String get eiAutoSendHelp =>
+      'Arrêtez d\'abord d\'envoyer ces factures depuis votre logiciel comptable, sinon les clients les reçoivent deux fois.';
+
+  @override
+  String get eiChecking => 'Le worker n\'a pas encore vérifié ce compte.';
+
+  @override
+  String eiWorks(String time) {
+    return 'Le compte fonctionne. Dernière vérification : $time';
+  }
+
+  @override
+  String get eiConnectionSave => 'Enregistrer la connexion';
+
+  @override
   String get finCreateInvoice => 'Créer une facture fournisseur';
 
   @override

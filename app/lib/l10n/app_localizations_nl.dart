@@ -7622,6 +7622,148 @@ class AppLocalizationsNl extends AppLocalizations {
       'De leveringsdatum of het leveringsadres ontbreekt; een levering naar een ander EU-land heeft die nodig.';
 
   @override
+  String get eiAttention => 'Vraagt aandacht';
+
+  @override
+  String get eiStatusNotSent => 'Niet verzonden';
+
+  @override
+  String get eiStatusQueued => 'Wacht op verzending';
+
+  @override
+  String get eiStatusSending => 'Wordt verzonden';
+
+  @override
+  String get eiStatusAccepted => 'Onderweg';
+
+  @override
+  String get eiStatusDelivered => 'Afgeleverd';
+
+  @override
+  String get eiStatusRejected => 'Niet aangekomen';
+
+  @override
+  String get eiStatusFailed => 'Verzenden mislukt';
+
+  @override
+  String get eiStatusUnknown => 'Niet bekend of ze verzonden is';
+
+  @override
+  String get eiStatusOther => 'Op een andere manier bezorgd';
+
+  @override
+  String get eiStatusWithdrawn => 'Niet verzonden, ingetrokken';
+
+  @override
+  String get eiSend => 'Verzenden via Peppol';
+
+  @override
+  String get eiSendAgain => 'Opnieuw verzenden';
+
+  @override
+  String get eiRetry => 'Nu nakijken';
+
+  @override
+  String get eiWithdraw => 'Niet verzenden';
+
+  @override
+  String get eiArrived => 'Ze is aangekomen';
+
+  @override
+  String get eiNotArrived => 'Ze is niet verzonden';
+
+  @override
+  String get eiUnknownHelp =>
+      'Het toegangspunt gaf geen duidelijk antwoord. TradoCraft zoekt de factuur een dag lang zelf op. Zoek ze daarna op bij de provider of vraag het aan de klant, en kies wat u vond. Als u zegt dat ze niet verzonden is terwijl dat wel zo is, kan de klant ze twee keer krijgen.';
+
+  @override
+  String get eiNotOnPeppol =>
+      'De klant kan dit niet via Peppol ontvangen. Kijk het Peppol-adres na, of bezorg de factuur op een andere manier en leg dat vast.';
+
+  @override
+  String get eiNotConnected =>
+      'Er is geen verbinding met een Peppol-toegangspunt, dus er wordt niets verzonden.';
+
+  @override
+  String eiNextTry(String time) {
+    return 'Volgende poging: $time';
+  }
+
+  @override
+  String get eiHistory => 'Geschiedenis';
+
+  @override
+  String get eiRecordOther => 'Andere bezorging vastleggen';
+
+  @override
+  String get eiMethodEmail => 'Per e-mail';
+
+  @override
+  String get eiMethodPost => 'Per post';
+
+  @override
+  String get eiMethodPortal => 'In het portaal van de klant';
+
+  @override
+  String get eiMethodOther => 'Op een andere manier';
+
+  @override
+  String get eiMethod => 'Hoe';
+
+  @override
+  String get eiDeliveredOn => 'Datum';
+
+  @override
+  String get eiNote => 'Notitie';
+
+  @override
+  String get eiConnection => 'Verbinding met Peppol';
+
+  @override
+  String get eiConnectionHelp =>
+      'Facturen gaan via Recommand. De sleutel vult u hier niet in: een beheerder van de server geeft die aan de worker.';
+
+  @override
+  String get eiProviderCompany => 'Bedrijfs-id bij Recommand';
+
+  @override
+  String get eiSecretRef => 'Naam van de sleutel in de worker';
+
+  @override
+  String eiSecretHelp(String ref) {
+    return 'De worker heeft MAILBOX_SECRET_$ref en MAILBOX_BIND_$ref nodig.';
+  }
+
+  @override
+  String get eiConnectionActive => 'Verbinding staat aan';
+
+  @override
+  String get eiTestAccount => 'Dit is een testaccount';
+
+  @override
+  String get eiTestOnly =>
+      'Deze omgeving verzendt alleen naar een testaccount van de provider.';
+
+  @override
+  String get eiAutoSend => 'Een factuur verzenden zodra ze geboekt is';
+
+  @override
+  String get eiAutoSendHelp =>
+      'Stop eerst met het verzenden van deze facturen uit uw boekhoudprogramma, anders krijgen klanten ze twee keer.';
+
+  @override
+  String get eiChecking =>
+      'De worker heeft dit account nog niet gecontroleerd.';
+
+  @override
+  String eiWorks(String time) {
+    return 'Het account werkt. Laatst gecontroleerd: $time';
+  }
+
+  @override
+  String get eiConnectionSave => 'Verbinding opslaan';
+
+  @override
   String get finCreateInvoice => 'Inkoopfactuur aanmaken';
 
   @override

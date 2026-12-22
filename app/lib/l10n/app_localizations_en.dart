@@ -7592,6 +7592,147 @@ class AppLocalizationsEn extends AppLocalizations {
       'The delivery date or address is missing, which a delivery to another EU country needs.';
 
   @override
+  String get eiAttention => 'Needs attention';
+
+  @override
+  String get eiStatusNotSent => 'Not sent';
+
+  @override
+  String get eiStatusQueued => 'Waiting to be sent';
+
+  @override
+  String get eiStatusSending => 'Being sent';
+
+  @override
+  String get eiStatusAccepted => 'On its way';
+
+  @override
+  String get eiStatusDelivered => 'Delivered';
+
+  @override
+  String get eiStatusRejected => 'Did not arrive';
+
+  @override
+  String get eiStatusFailed => 'Sending failed';
+
+  @override
+  String get eiStatusUnknown => 'Not known whether it was sent';
+
+  @override
+  String get eiStatusOther => 'Delivered in another way';
+
+  @override
+  String get eiStatusWithdrawn => 'Not sent, withdrawn';
+
+  @override
+  String get eiSend => 'Send over Peppol';
+
+  @override
+  String get eiSendAgain => 'Send again';
+
+  @override
+  String get eiRetry => 'Check now';
+
+  @override
+  String get eiWithdraw => 'Do not send';
+
+  @override
+  String get eiArrived => 'It arrived';
+
+  @override
+  String get eiNotArrived => 'It was not sent';
+
+  @override
+  String get eiUnknownHelp =>
+      'The access point gave no clear answer. TradoCraft looks for the invoice by itself for a day. After that, look for it at the provider or ask the customer, and choose what you found. If you say it was not sent while it was, the customer can get it twice.';
+
+  @override
+  String get eiNotOnPeppol =>
+      'The customer cannot receive this over Peppol. Check the Peppol address, or deliver the invoice in another way and record that.';
+
+  @override
+  String get eiNotConnected =>
+      'There is no connection to a Peppol access point, so nothing is sent.';
+
+  @override
+  String eiNextTry(String time) {
+    return 'Next attempt: $time';
+  }
+
+  @override
+  String get eiHistory => 'History';
+
+  @override
+  String get eiRecordOther => 'Record another delivery';
+
+  @override
+  String get eiMethodEmail => 'By e-mail';
+
+  @override
+  String get eiMethodPost => 'By post';
+
+  @override
+  String get eiMethodPortal => 'In the customer\'s portal';
+
+  @override
+  String get eiMethodOther => 'In another way';
+
+  @override
+  String get eiMethod => 'How';
+
+  @override
+  String get eiDeliveredOn => 'Date';
+
+  @override
+  String get eiNote => 'Note';
+
+  @override
+  String get eiConnection => 'Connection to Peppol';
+
+  @override
+  String get eiConnectionHelp =>
+      'Invoices go through Recommand. The key is not entered here: an administrator of the server gives it to the worker.';
+
+  @override
+  String get eiProviderCompany => 'Company id at Recommand';
+
+  @override
+  String get eiSecretRef => 'Name of the key in the worker';
+
+  @override
+  String eiSecretHelp(String ref) {
+    return 'The worker needs MAILBOX_SECRET_$ref and MAILBOX_BIND_$ref.';
+  }
+
+  @override
+  String get eiConnectionActive => 'Connection is on';
+
+  @override
+  String get eiTestAccount => 'This is a test account';
+
+  @override
+  String get eiTestOnly =>
+      'This environment only sends to a test account of the provider.';
+
+  @override
+  String get eiAutoSend => 'Send an invoice as soon as it is posted';
+
+  @override
+  String get eiAutoSendHelp =>
+      'First stop sending these invoices from your accounting program, or customers get them twice.';
+
+  @override
+  String get eiChecking => 'The worker has not checked this account yet.';
+
+  @override
+  String eiWorks(String time) {
+    return 'The account works. Last checked: $time';
+  }
+
+  @override
+  String get eiConnectionSave => 'Save connection';
+
+  @override
   String get finCreateInvoice => 'Create supplier invoice';
 
   @override

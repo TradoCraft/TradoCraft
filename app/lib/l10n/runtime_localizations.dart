@@ -7052,6 +7052,138 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get eiProblemDelivery => _m('eiProblemDelivery', const {}) ?? this.base.eiProblemDelivery;
 
   @override
+  String get eiAttention => _m('eiAttention', const {}) ?? this.base.eiAttention;
+
+  @override
+  String get eiStatusNotSent => _m('eiStatusNotSent', const {}) ?? this.base.eiStatusNotSent;
+
+  @override
+  String get eiStatusQueued => _m('eiStatusQueued', const {}) ?? this.base.eiStatusQueued;
+
+  @override
+  String get eiStatusSending => _m('eiStatusSending', const {}) ?? this.base.eiStatusSending;
+
+  @override
+  String get eiStatusAccepted => _m('eiStatusAccepted', const {}) ?? this.base.eiStatusAccepted;
+
+  @override
+  String get eiStatusDelivered => _m('eiStatusDelivered', const {}) ?? this.base.eiStatusDelivered;
+
+  @override
+  String get eiStatusRejected => _m('eiStatusRejected', const {}) ?? this.base.eiStatusRejected;
+
+  @override
+  String get eiStatusFailed => _m('eiStatusFailed', const {}) ?? this.base.eiStatusFailed;
+
+  @override
+  String get eiStatusUnknown => _m('eiStatusUnknown', const {}) ?? this.base.eiStatusUnknown;
+
+  @override
+  String get eiStatusOther => _m('eiStatusOther', const {}) ?? this.base.eiStatusOther;
+
+  @override
+  String get eiStatusWithdrawn => _m('eiStatusWithdrawn', const {}) ?? this.base.eiStatusWithdrawn;
+
+  @override
+  String get eiSend => _m('eiSend', const {}) ?? this.base.eiSend;
+
+  @override
+  String get eiSendAgain => _m('eiSendAgain', const {}) ?? this.base.eiSendAgain;
+
+  @override
+  String get eiRetry => _m('eiRetry', const {}) ?? this.base.eiRetry;
+
+  @override
+  String get eiWithdraw => _m('eiWithdraw', const {}) ?? this.base.eiWithdraw;
+
+  @override
+  String get eiArrived => _m('eiArrived', const {}) ?? this.base.eiArrived;
+
+  @override
+  String get eiNotArrived => _m('eiNotArrived', const {}) ?? this.base.eiNotArrived;
+
+  @override
+  String get eiUnknownHelp => _m('eiUnknownHelp', const {}) ?? this.base.eiUnknownHelp;
+
+  @override
+  String get eiNotOnPeppol => _m('eiNotOnPeppol', const {}) ?? this.base.eiNotOnPeppol;
+
+  @override
+  String get eiNotConnected => _m('eiNotConnected', const {}) ?? this.base.eiNotConnected;
+
+  @override
+  String eiNextTry(String time) =>
+      _m('eiNextTry', {'time': time}) ?? this.base.eiNextTry(time);
+
+  @override
+  String get eiHistory => _m('eiHistory', const {}) ?? this.base.eiHistory;
+
+  @override
+  String get eiRecordOther => _m('eiRecordOther', const {}) ?? this.base.eiRecordOther;
+
+  @override
+  String get eiMethodEmail => _m('eiMethodEmail', const {}) ?? this.base.eiMethodEmail;
+
+  @override
+  String get eiMethodPost => _m('eiMethodPost', const {}) ?? this.base.eiMethodPost;
+
+  @override
+  String get eiMethodPortal => _m('eiMethodPortal', const {}) ?? this.base.eiMethodPortal;
+
+  @override
+  String get eiMethodOther => _m('eiMethodOther', const {}) ?? this.base.eiMethodOther;
+
+  @override
+  String get eiMethod => _m('eiMethod', const {}) ?? this.base.eiMethod;
+
+  @override
+  String get eiDeliveredOn => _m('eiDeliveredOn', const {}) ?? this.base.eiDeliveredOn;
+
+  @override
+  String get eiNote => _m('eiNote', const {}) ?? this.base.eiNote;
+
+  @override
+  String get eiConnection => _m('eiConnection', const {}) ?? this.base.eiConnection;
+
+  @override
+  String get eiConnectionHelp => _m('eiConnectionHelp', const {}) ?? this.base.eiConnectionHelp;
+
+  @override
+  String get eiProviderCompany => _m('eiProviderCompany', const {}) ?? this.base.eiProviderCompany;
+
+  @override
+  String get eiSecretRef => _m('eiSecretRef', const {}) ?? this.base.eiSecretRef;
+
+  @override
+  String eiSecretHelp(String ref) =>
+      _m('eiSecretHelp', {'ref': ref}) ?? this.base.eiSecretHelp(ref);
+
+  @override
+  String get eiConnectionActive => _m('eiConnectionActive', const {}) ?? this.base.eiConnectionActive;
+
+  @override
+  String get eiTestAccount => _m('eiTestAccount', const {}) ?? this.base.eiTestAccount;
+
+  @override
+  String get eiTestOnly => _m('eiTestOnly', const {}) ?? this.base.eiTestOnly;
+
+  @override
+  String get eiAutoSend => _m('eiAutoSend', const {}) ?? this.base.eiAutoSend;
+
+  @override
+  String get eiAutoSendHelp => _m('eiAutoSendHelp', const {}) ?? this.base.eiAutoSendHelp;
+
+  @override
+  String get eiChecking => _m('eiChecking', const {}) ?? this.base.eiChecking;
+
+  @override
+  String eiWorks(String time) =>
+      _m('eiWorks', {'time': time}) ?? this.base.eiWorks(time);
+
+  @override
+  String get eiConnectionSave => _m('eiConnectionSave', const {}) ?? this.base.eiConnectionSave;
+
+  @override
   String get finCreateInvoice => _m('finCreateInvoice', const {}) ?? this.base.finCreateInvoice;
 
   @override
@@ -15784,6 +15916,49 @@ const runtimeMessageKeys = <String>[
   'eiProblemBuyerAddress',
   'eiProblemCountry',
   'eiProblemDelivery',
+  'eiAttention',
+  'eiStatusNotSent',
+  'eiStatusQueued',
+  'eiStatusSending',
+  'eiStatusAccepted',
+  'eiStatusDelivered',
+  'eiStatusRejected',
+  'eiStatusFailed',
+  'eiStatusUnknown',
+  'eiStatusOther',
+  'eiStatusWithdrawn',
+  'eiSend',
+  'eiSendAgain',
+  'eiRetry',
+  'eiWithdraw',
+  'eiArrived',
+  'eiNotArrived',
+  'eiUnknownHelp',
+  'eiNotOnPeppol',
+  'eiNotConnected',
+  'eiNextTry',
+  'eiHistory',
+  'eiRecordOther',
+  'eiMethodEmail',
+  'eiMethodPost',
+  'eiMethodPortal',
+  'eiMethodOther',
+  'eiMethod',
+  'eiDeliveredOn',
+  'eiNote',
+  'eiConnection',
+  'eiConnectionHelp',
+  'eiProviderCompany',
+  'eiSecretRef',
+  'eiSecretHelp',
+  'eiConnectionActive',
+  'eiTestAccount',
+  'eiTestOnly',
+  'eiAutoSend',
+  'eiAutoSendHelp',
+  'eiChecking',
+  'eiWorks',
+  'eiConnectionSave',
   'finCreateInvoice',
   'userRoleFinance',
   'userRoleAccountant',

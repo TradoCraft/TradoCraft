@@ -4285,6 +4285,70 @@
   "eiProblemBuyerAddress": "The customer's Peppol address is missing or not valid.",
   "eiProblemCountry": "The country of the customer or the company is not valid.",
   "eiProblemDelivery": "The delivery date or address is missing, which a delivery to another EU country needs.",
+  "eiAttention": "Needs attention",
+  "eiStatusNotSent": "Not sent",
+  "eiStatusQueued": "Waiting to be sent",
+  "eiStatusSending": "Being sent",
+  "eiStatusAccepted": "On its way",
+  "eiStatusDelivered": "Delivered",
+  "eiStatusRejected": "Did not arrive",
+  "eiStatusFailed": "Sending failed",
+  "eiStatusUnknown": "Not known whether it was sent",
+  "eiStatusOther": "Delivered in another way",
+  "eiStatusWithdrawn": "Not sent, withdrawn",
+  "eiSend": "Send over Peppol",
+  "eiSendAgain": "Send again",
+  "eiRetry": "Check now",
+  "eiWithdraw": "Do not send",
+  "eiArrived": "It arrived",
+  "eiNotArrived": "It was not sent",
+  "eiUnknownHelp": "The access point gave no clear answer. TradoCraft looks for the invoice by itself for a day. After that, look for it at the provider or ask the customer, and choose what you found. If you say it was not sent while it was, the customer can get it twice.",
+  "eiNotOnPeppol": "The customer cannot receive this over Peppol. Check the Peppol address, or deliver the invoice in another way and record that.",
+  "eiNotConnected": "There is no connection to a Peppol access point, so nothing is sent.",
+  "eiNextTry": "Next attempt: {time}",
+  "@eiNextTry": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "eiHistory": "History",
+  "eiRecordOther": "Record another delivery",
+  "eiMethodEmail": "By e-mail",
+  "eiMethodPost": "By post",
+  "eiMethodPortal": "In the customer's portal",
+  "eiMethodOther": "In another way",
+  "eiMethod": "How",
+  "eiDeliveredOn": "Date",
+  "eiNote": "Note",
+  "eiConnection": "Connection to Peppol",
+  "eiConnectionHelp": "Invoices go through Recommand. The key is not entered here: an administrator of the server gives it to the worker.",
+  "eiProviderCompany": "Company id at Recommand",
+  "eiSecretRef": "Name of the key in the worker",
+  "eiSecretHelp": "The worker needs MAILBOX_SECRET_{ref} and MAILBOX_BIND_{ref}.",
+  "@eiSecretHelp": {
+    "placeholders": {
+      "ref": {
+        "type": "String"
+      }
+    }
+  },
+  "eiConnectionActive": "Connection is on",
+  "eiTestAccount": "This is a test account",
+  "eiTestOnly": "This environment only sends to a test account of the provider.",
+  "eiAutoSend": "Send an invoice as soon as it is posted",
+  "eiAutoSendHelp": "First stop sending these invoices from your accounting program, or customers get them twice.",
+  "eiChecking": "The worker has not checked this account yet.",
+  "eiWorks": "The account works. Last checked: {time}",
+  "@eiWorks": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "eiConnectionSave": "Save connection",
   "finCreateInvoice": "Create supplier invoice",
   "userRoleFinance": "Finance",
   "userRoleAccountant": "Accountant",

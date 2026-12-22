@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/api.dart';
 import '../../l10n/l10n.dart';
+import 'einvoice_sending.dart';
 
 /// Shows the settings on top of the document that needs them.
 Future<void> showEinvoiceSettings(BuildContext context) => showDialog<void>(
@@ -208,6 +209,8 @@ class _EinvoiceSettingsPageState extends ConsumerState<EinvoiceSettingsPage> {
                   onPressed: _busy ? null : _save,
                   child: Text(l.save),
                 ),
+                const SizedBox(height: 32),
+                const EinvoiceConnectionForm(),
                 const SizedBox(height: 32),
                 Text(l.eiUnits, style: theme.textTheme.titleMedium),
                 const SizedBox(height: 4),

@@ -74,10 +74,11 @@ See [[Sign-in-and-MFA]] and [[First-Run-and-Bootstrap]].
 | `IMAP_MAILBOX` | Folder to read | `INBOX` | worker | no |
 | `IMAP_TLS` | `false` only for localhost | on | worker | no |
 | `HELPDESK_COMPANY_ID` | Company that owns the `IMAP_*` mailbox. Needed when the database does not hold exactly one company. | the only company | worker | sometimes |
-| `MAILBOX_SECRET_<NAME>` | Password or client secret of the helpdesk mailbox whose "name of the secret" is `<NAME>`. Never commit a value. | unset | worker | per mailbox |
+| `MAILBOX_SECRET_<NAME>` | Password or client secret of the helpdesk mailbox whose "name of the secret" is `<NAME>`; also the `<key>:<secret>` of the Peppol access point. Never commit a value. | unset | worker | per mailbox |
 | `MAILBOX_BIND_<NAME>` | Who may use that secret: `<company id>[:host,host]`. Without it the worker does not use the secret. | unset | worker | per mailbox |
 | `POLL_SECONDS` | Seconds between worker passes (at least 1; 0 stops the worker) | 30 (the Compose files set 15) | worker | no |
 | `ALLOW_INBOUND_MAIL_IN_NON_LIVE` | `1` lets a non-live worker poll IMAP; only for a dedicated test mailbox, polling marks mail as read | unset | worker | no |
+| `ALLOW_EINVOICES_IN_NON_LIVE` | `1` lets a non-live worker send electronic invoices to the access point's test accounts; real accounts are never used outside live | unset | worker | no |
 
 See [[Mail-and-Mailboxes]].
 

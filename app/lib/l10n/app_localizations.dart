@@ -13626,6 +13626,264 @@ abstract class AppLocalizations {
   /// **'The delivery date or address is missing, which a delivery to another EU country needs.'**
   String get eiProblemDelivery;
 
+  /// No description provided for @eiAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get eiAttention;
+
+  /// No description provided for @eiStatusNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent'**
+  String get eiStatusNotSent;
+
+  /// No description provided for @eiStatusQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to be sent'**
+  String get eiStatusQueued;
+
+  /// No description provided for @eiStatusSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Being sent'**
+  String get eiStatusSending;
+
+  /// No description provided for @eiStatusAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'On its way'**
+  String get eiStatusAccepted;
+
+  /// No description provided for @eiStatusDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get eiStatusDelivered;
+
+  /// No description provided for @eiStatusRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Did not arrive'**
+  String get eiStatusRejected;
+
+  /// No description provided for @eiStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending failed'**
+  String get eiStatusFailed;
+
+  /// No description provided for @eiStatusUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Not known whether it was sent'**
+  String get eiStatusUnknown;
+
+  /// No description provided for @eiStatusOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered in another way'**
+  String get eiStatusOther;
+
+  /// No description provided for @eiStatusWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent, withdrawn'**
+  String get eiStatusWithdrawn;
+
+  /// No description provided for @eiSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send over Peppol'**
+  String get eiSend;
+
+  /// No description provided for @eiSendAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Send again'**
+  String get eiSendAgain;
+
+  /// No description provided for @eiRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Check now'**
+  String get eiRetry;
+
+  /// No description provided for @eiWithdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not send'**
+  String get eiWithdraw;
+
+  /// No description provided for @eiArrived.
+  ///
+  /// In en, this message translates to:
+  /// **'It arrived'**
+  String get eiArrived;
+
+  /// No description provided for @eiNotArrived.
+  ///
+  /// In en, this message translates to:
+  /// **'It was not sent'**
+  String get eiNotArrived;
+
+  /// No description provided for @eiUnknownHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The access point gave no clear answer. TradoCraft looks for the invoice by itself for a day. After that, look for it at the provider or ask the customer, and choose what you found. If you say it was not sent while it was, the customer can get it twice.'**
+  String get eiUnknownHelp;
+
+  /// No description provided for @eiNotOnPeppol.
+  ///
+  /// In en, this message translates to:
+  /// **'The customer cannot receive this over Peppol. Check the Peppol address, or deliver the invoice in another way and record that.'**
+  String get eiNotOnPeppol;
+
+  /// No description provided for @eiNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no connection to a Peppol access point, so nothing is sent.'**
+  String get eiNotConnected;
+
+  /// No description provided for @eiNextTry.
+  ///
+  /// In en, this message translates to:
+  /// **'Next attempt: {time}'**
+  String eiNextTry(String time);
+
+  /// No description provided for @eiHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get eiHistory;
+
+  /// No description provided for @eiRecordOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Record another delivery'**
+  String get eiRecordOther;
+
+  /// No description provided for @eiMethodEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'By e-mail'**
+  String get eiMethodEmail;
+
+  /// No description provided for @eiMethodPost.
+  ///
+  /// In en, this message translates to:
+  /// **'By post'**
+  String get eiMethodPost;
+
+  /// No description provided for @eiMethodPortal.
+  ///
+  /// In en, this message translates to:
+  /// **'In the customer\'s portal'**
+  String get eiMethodPortal;
+
+  /// No description provided for @eiMethodOther.
+  ///
+  /// In en, this message translates to:
+  /// **'In another way'**
+  String get eiMethodOther;
+
+  /// No description provided for @eiMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'How'**
+  String get eiMethod;
+
+  /// No description provided for @eiDeliveredOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get eiDeliveredOn;
+
+  /// No description provided for @eiNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get eiNote;
+
+  /// No description provided for @eiConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection to Peppol'**
+  String get eiConnection;
+
+  /// No description provided for @eiConnectionHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices go through Recommand. The key is not entered here: an administrator of the server gives it to the worker.'**
+  String get eiConnectionHelp;
+
+  /// No description provided for @eiProviderCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'Company id at Recommand'**
+  String get eiProviderCompany;
+
+  /// No description provided for @eiSecretRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of the key in the worker'**
+  String get eiSecretRef;
+
+  /// No description provided for @eiSecretHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The worker needs MAILBOX_SECRET_{ref} and MAILBOX_BIND_{ref}.'**
+  String eiSecretHelp(String ref);
+
+  /// No description provided for @eiConnectionActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection is on'**
+  String get eiConnectionActive;
+
+  /// No description provided for @eiTestAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a test account'**
+  String get eiTestAccount;
+
+  /// No description provided for @eiTestOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This environment only sends to a test account of the provider.'**
+  String get eiTestOnly;
+
+  /// No description provided for @eiAutoSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send an invoice as soon as it is posted'**
+  String get eiAutoSend;
+
+  /// No description provided for @eiAutoSendHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'First stop sending these invoices from your accounting program, or customers get them twice.'**
+  String get eiAutoSendHelp;
+
+  /// No description provided for @eiChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'The worker has not checked this account yet.'**
+  String get eiChecking;
+
+  /// No description provided for @eiWorks.
+  ///
+  /// In en, this message translates to:
+  /// **'The account works. Last checked: {time}'**
+  String eiWorks(String time);
+
+  /// No description provided for @eiConnectionSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save connection'**
+  String get eiConnectionSave;
+
   /// No description provided for @finCreateInvoice.
   ///
   /// In en, this message translates to:

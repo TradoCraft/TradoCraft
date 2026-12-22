@@ -96,7 +96,15 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   company's Peppol address, the treatment of domestic lines at 0 %, UN/ECE codes per unit, and a switch,
   off by default, that refuses to post an invoice between Belgian businesses while something is missing.
   Customers get a Peppol address and a reference for electronic invoices, also in the import and export.
-  Nothing is sent yet. In all five languages.
+  In all five languages.
+- Sending over Peppol (ADR 0133, [runbook](docs/runbooks/peppol-sending.md)): with a connection to the access point
+  Recommand, a posted invoice or credit note is sent by the background worker, by hand or as soon as it is posted
+  (`POST /customer-invoices/{id}/einvoice/send`, `/retry`, `/resolve`, `/record-delivery`,
+  `/finance/einvoice-settings/connection`). The invoice shows how far it is and what happened, the list shows its
+  status with a filter **Needs attention**, and administrators get a mail when one did not arrive. A lost answer is
+  looked up before anything is sent again. Off until a company sets up a connection; outside a live environment only
+  test accounts are used, with `ALLOW_EINVOICES_IN_NON_LIVE=1`. Not yet tried against the real provider: start with
+  the trial in the runbook.
 
 ### Changed
 - **Breaking:** approving a supplier invoice is refused (409) when it would bill more of an order line
