@@ -15003,6 +15003,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accExportDownload => 'Download';
 
   @override
+  String get accOpenItems => 'Open items';
+
+  @override
+  String get accOpenItemsHint =>
+      'Invoices, bills and payments that are not settled yet. Select items of one partner to reconcile them, or to register what was received or paid for them.';
+
+  @override
+  String get accOpenCustomers => 'Customers';
+
+  @override
+  String get accOpenSuppliers => 'Suppliers';
+
+  @override
+  String get accOpenNone => 'Nothing is open.';
+
+  @override
+  String accOpenDue(String date) {
+    return 'due $date';
+  }
+
+  @override
+  String accOpenResidual(String residual, String amount) {
+    return '$residual open of $amount';
+  }
+
+  @override
+  String accOpenSelected(int count, String total) {
+    return '$count selected, $total';
+  }
+
+  @override
+  String get accOnePartner => 'Select items of one partner.';
+
+  @override
+  String get accReconcile => 'Reconcile';
+
+  @override
+  String get accReconciled => 'The reconciliation is saved.';
+
+  @override
+  String get accUndo => 'Undo';
+
+  @override
+  String get accRegisterPayment => 'Register payment';
+
+  @override
+  String get accPaymentDiscount => 'Early-payment discount';
+
+  @override
+  String get accPaymentReference => 'Reference';
+
+  @override
+  String accPaymentRegistered(String number) {
+    return '$number is registered.';
+  }
+
+  @override
   String get accAccountMappings => 'Account mappings';
 
   @override

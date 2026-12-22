@@ -14,6 +14,7 @@ pub mod journals;
 pub mod mappings;
 pub mod periods;
 pub mod posting;
+pub mod reconcile;
 pub mod setup;
 
 use tradocraft_core::AppState;
@@ -22,6 +23,7 @@ use utoipa_axum::routes;
 
 pub use mappings::{account_for, posting_active, tax_for, ProductRef, TaxMapping};
 pub use posting::{journal_of_kind, post_entry, JournalEntry, LineInput, NewEntry, Source};
+pub use reconcile::{reconcile, Reconciliation};
 
 pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
@@ -74,4 +76,9 @@ pub fn router() -> OpenApiRouter<AppState> {
             mappings::delete_tax_mapping
         ))
         .routes(routes!(setup::setup))
+        .routes(routes!(
+            reconcile::list_reconciliations,
+            reconcile::create_reconciliation
+        ))
+        .routes(routes!(reconcile::delete_reconciliation))
 }

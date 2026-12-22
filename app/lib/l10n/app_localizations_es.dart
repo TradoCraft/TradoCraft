@@ -15093,6 +15093,63 @@ class AppLocalizationsEs extends AppLocalizations {
   String get accExportDownload => 'Descargar';
 
   @override
+  String get accOpenItems => 'Partidas abiertas';
+
+  @override
+  String get accOpenItemsHint =>
+      'Facturas, facturas de proveedor y pagos que aún no están liquidados. Seleccione partidas de un mismo tercero para conciliarlas o para registrar lo que se cobró o pagó por ellas.';
+
+  @override
+  String get accOpenCustomers => 'Clientes';
+
+  @override
+  String get accOpenSuppliers => 'Proveedores';
+
+  @override
+  String get accOpenNone => 'No hay nada abierto.';
+
+  @override
+  String accOpenDue(String date) {
+    return 'vence el $date';
+  }
+
+  @override
+  String accOpenResidual(String residual, String amount) {
+    return '$residual abierto de $amount';
+  }
+
+  @override
+  String accOpenSelected(int count, String total) {
+    return '$count seleccionadas, $total';
+  }
+
+  @override
+  String get accOnePartner => 'Seleccione partidas de un mismo tercero.';
+
+  @override
+  String get accReconcile => 'Conciliar';
+
+  @override
+  String get accReconciled => 'La conciliación está guardada.';
+
+  @override
+  String get accUndo => 'Deshacer';
+
+  @override
+  String get accRegisterPayment => 'Registrar pago';
+
+  @override
+  String get accPaymentDiscount => 'Descuento por pronto pago';
+
+  @override
+  String get accPaymentReference => 'Referencia';
+
+  @override
+  String accPaymentRegistered(String number) {
+    return '$number está registrado.';
+  }
+
+  @override
   String get accAccountMappings => 'Asignación de cuentas';
 
   @override

@@ -87,6 +87,18 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   notes open their document. A button posts earlier documents after showing what would be
   posted. An **Exports** segment shows what the next export takes, makes it as CSV or XML and
   lists the earlier exports to download again. In all five languages.
+- Accounting: **reconciliation, open items and payments** (ADR 0135; phase L3).
+  `POST /accounting/reconciliations` matches lines of one reconcilable account and partner, in
+  part or in full, the oldest due first; foreign lines match by their foreign amounts and an
+  exchange difference entry books what the rates left (new roles `exchange_gain` and
+  `exchange_loss`). A reconciliation can be undone; a reconciled entry is not reversed, and a
+  reversal is matched with its entry (also for the reversals made before). `GET
+  /accounting/open-items` lists what is still open with the partner, and `POST
+  /accounting/payments` registers a customer receipt or supplier payment in a bank or cash
+  journal and reconciles it with the items it settles, with an optional early-payment discount
+  (new roles `discount_granted` and `discount_received`, accounts 6050 and 4960). An **Open
+  items** segment selects items of one partner to reconcile them or register their payment. In
+  all five languages.
 - Inventory: stock valuation at a date (`GET /inventory/valuation`), and the integrity check and
   rebuild also cover the cost projection.
 - Import: opening balances (stock, lot and serial) take an optional `unit_cost` column; the default

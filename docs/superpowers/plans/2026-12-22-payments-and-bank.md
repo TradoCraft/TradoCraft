@@ -5,7 +5,7 @@
 > [ROADMAP](../../ROADMAP.md). This details phase L3 of the
 > [accounting and warehouse plan](2026-12-20-accounting-and-warehouse.md). **Status:** L3b is built.
 >
-> Pull request 372 builds a large part of L3a and of the payments of L3c in its own way (ADR 0135). Compare this
+> Pull request 372 (merged) built a large part of L3a and of the payments of L3c in its own way (ADR 0135). Compare this
 > plan with it before starting the next phase.
 
 **Goal:** TradoCraft knows which invoices are open, partly paid or paid, because it knows the payments. Staff
