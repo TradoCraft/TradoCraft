@@ -23,6 +23,7 @@ mod ledger;
 mod ledger_export;
 /// The three-way match as a pure function.
 pub mod matching;
+pub mod payments;
 /// HTTP routes and OpenAPI declarations.
 pub mod routes;
 /// Per-company match tolerances.
@@ -39,4 +40,5 @@ pub fn router() -> OpenApiRouter<AppState> {
         .merge(rebate_routes::router())
         .merge(backfill::router())
         .merge(ledger_export::router())
+        .merge(payments::router())
 }

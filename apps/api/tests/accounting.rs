@@ -151,7 +151,7 @@ fn cr(account: &str, amount: &str) -> Value {
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn setup_gives_a_chart_journals_dimensions_and_a_year_and_can_run_again(db: PgPool) {
     let l = Ledger::new(db).await;
-    assert_eq!(l.accounts.len(), 30);
+    assert_eq!(l.accounts.len(), 32);
     assert_eq!(l.journals.len(), 8);
     let (_, again) = post(&l.app, ADMIN, "/accounting/setup", json!({})).await;
     assert_eq!(again["accounts_created"], 0);
