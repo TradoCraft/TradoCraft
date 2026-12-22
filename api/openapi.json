@@ -48054,6 +48054,20 @@
               "$ref": "#/components/schemas/BillingLine"
             }
           },
+          "payment_iban": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The account to pay an invoice to: the company's when it was posted or, on a draft, the one\nit would get now. Null when the company had no valid IBAN at that moment, on credit notes and\non invoices posted before this was kept, whatever the company has now."
+          },
+          "payment_reference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What the customer mentions when paying. Given when an invoice is posted; null on drafts, on\ncredit notes and on invoices posted before references existed."
+          },
           "rebate_progress": {
             "oneOf": [
               {
@@ -54290,6 +54304,13 @@
               "null"
             ],
             "description": "The address in use: the one above, or the one that follows from the VAT number."
+          },
+          "iban": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The bank account customers pay to, printed on invoices and written in electronic ones."
           },
           "peppol_id": {
             "type": "string",
@@ -78803,6 +78824,14 @@
         "type": "object",
         "description": "Payload to change the settings; omitted fields keep their value.",
         "properties": {
+          "iban": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The company's bank account. An empty string clears it. Posted invoices keep theirs.",
+            "default": null
+          },
           "peppol_id": {
             "type": [
               "string",

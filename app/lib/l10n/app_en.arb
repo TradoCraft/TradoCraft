@@ -4235,6 +4235,12 @@
   "eiOpenSettings": "Open e-invoicing settings",
   "eiRequiredToPost": "Refuse to post an invoice that cannot become an electronic invoice",
   "eiRequiredHelp": "For invoices and credit notes between two Belgian businesses.",
+  "eiIban": "Bank account customers pay to (IBAN)",
+  "eiIbanHelp": "Printed on invoices and written in electronic ones. Posted invoices keep the account they had.",
+  "cbPaymentReference": "Payment reference",
+  "cbPayTo": "Pay to IBAN",
+  "cbPostedWithoutIban": "This invoice was posted without an IBAN: it does not say where to pay.",
+  "cbNoIban": "No valid IBAN is set for the company: the invoice does not say where to pay.",
   "eiOwnAddress": "Peppol address of the company",
   "eiAddressInUse": "In use: {address}",
   "@eiAddressInUse": {

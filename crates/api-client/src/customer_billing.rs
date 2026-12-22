@@ -119,6 +119,12 @@ pub struct BillingDocument {
     pub language: String,
     #[serde(default)]
     pub rebate_progress: Option<RebateProgress>,
+    /// What the customer mentions when paying.
+    #[serde(default)]
+    pub payment_reference: Option<String>,
+    /// The account to pay an invoice to.
+    #[serde(default)]
+    pub payment_iban: Option<String>,
 }
 
 /// Line quantity selection when creating a customer invoice draft from a delivery note

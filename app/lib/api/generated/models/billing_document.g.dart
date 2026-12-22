@@ -18,6 +18,8 @@ BillingDocument _$BillingDocumentFromJson(Map<String, dynamic> json) =>
           .toList(),
       seller: BillingParty.fromJson(json['seller'] as Map<String, dynamic>),
       vatRegime: json['vat_regime'] as String,
+      paymentIban: json['payment_iban'] as String?,
+      paymentReference: json['payment_reference'] as String?,
       rebateProgress: json['rebate_progress'] == null
           ? null
           : RebateProgress.fromJson(
@@ -31,6 +33,8 @@ Map<String, dynamic> _$BillingDocumentToJson(BillingDocument instance) =>
       'document': instance.document,
       'language': instance.language,
       'lines': instance.lines,
+      'payment_iban': ?instance.paymentIban,
+      'payment_reference': ?instance.paymentReference,
       'rebate_progress': ?instance.rebateProgress,
       'seller': instance.seller,
       'vat_regime': instance.vatRegime,

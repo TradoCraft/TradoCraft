@@ -343,6 +343,27 @@ class _BillingDetailState extends ConsumerState<_BillingDetail> {
                   Text(
                     '${l.cbTotal}: ${summary['gross_total']} ${summary['currency']}',
                   ),
+                  if (detail['payment_reference'] case final String reference)
+                    SelectableText(
+                      '${l.cbPaymentReference}: $reference',
+                      key: const ValueKey('billing-payment-reference'),
+                    ),
+                  if (summary['kind'] == 'invoice' &&
+                      summary['is_legacy'] != true)
+                    if (detail['payment_iban'] case final String iban)
+                      SelectableText('${l.cbPayTo}: $iban')
+                    // An invoice posted before the account was kept says nothing about it.
+                    else if (summary['status'] == 'draft' ||
+                        detail['payment_reference'] != null)
+                      Text(
+                        summary['status'] == 'draft'
+                            ? l.cbNoIban
+                            : l.cbPostedWithoutIban,
+                        key: const ValueKey('billing-no-iban'),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
                   if (detail['rebate_progress'] case {
                     'message': final String message,
                   })

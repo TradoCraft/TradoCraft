@@ -219,6 +219,10 @@ TradoCraft makes and numbers customer invoices and credit notes. Your accounting
 
 The draft has no number yet. Posting gives it a number like `INV-2027-000001`. You can click **Discard draft** instead. A posted invoice cannot be changed or deleted. The VAT is taken from the order's VAT regime, and the due date from the customer's payment days.
 
+Posting also gives the invoice a **payment reference**: what the customer mentions when paying, so that you recognise the payment. It is printed on the PDF with your IBAN, and written in the electronic invoice. A Belgian customer of a Belgian company gets a structured communication such as `+++202/7000/00122+++`; other customers get an international reference that starts with `RF`. Invoices posted before this existed have none, and are paid with the invoice number.
+
+If the invoice says "No valid IBAN is set for the company", fill it in under **Finance > E-invoicing** before you post. A posted invoice keeps the account it had.
+
 If you see "Shipped before unit conversions were recorded: cannot be invoiced until the ordered quantity is recorded in the stock unit.", ask your administrator or finance colleague to record the conversion.
 
 ### How do I correct an invoice (credit note)?
@@ -259,6 +263,7 @@ In the list, **Needs attention** shows only the invoices that wait for you. Admi
 
 - **Refuse to post an invoice that cannot become an electronic invoice**: applies between two Belgian businesses. Off by default.
 - **Peppol address of the company**: empty means the one from your Belgian VAT number.
+- **Bank account customers pay to (IBAN)**: printed on invoices and written in electronic ones. A mistyped number is refused. Changing it does not change invoices that are posted.
 - **Domestic lines at 0 % VAT**: taxed at a zero rate, or exempt with a reason. Ask your accountant.
 - **Connection to Peppol**: the account at the access point, and whether an invoice is sent as soon as it is posted. First stop sending these invoices from your accounting program, or customers get them twice. The [runbook](https://github.com/TradoCraft/TradoCraft/blob/main/docs/runbooks/peppol-sending.md) has the steps, starting with a trial.
 - **Unit codes**: the official code of each unit. The usual units are filled in. Units you added yourself need one, for example `XBX` for a box. The codes are shared by all companies.

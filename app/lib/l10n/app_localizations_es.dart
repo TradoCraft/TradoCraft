@@ -7538,6 +7538,27 @@ class AppLocalizationsEs extends AppLocalizations {
       'Para facturas y abonos entre dos empresas belgas.';
 
   @override
+  String get eiIban => 'Cuenta en la que pagan los clientes (IBAN)';
+
+  @override
+  String get eiIbanHelp =>
+      'Se imprime en las facturas y figura en las electrónicas. Las facturas contabilizadas conservan su cuenta.';
+
+  @override
+  String get cbPaymentReference => 'Referencia de pago';
+
+  @override
+  String get cbPayTo => 'Pagar al IBAN';
+
+  @override
+  String get cbPostedWithoutIban =>
+      'Esta factura se contabilizó sin IBAN: no indica dónde pagar.';
+
+  @override
+  String get cbNoIban =>
+      'La empresa no tiene un IBAN válido: la factura no indica dónde pagar.';
+
+  @override
   String get eiOwnAddress => 'Dirección Peppol de la empresa';
 
   @override
