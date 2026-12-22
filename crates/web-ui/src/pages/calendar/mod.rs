@@ -490,7 +490,9 @@ pub fn CalendarPage() -> impl IntoView {
         load_zone();
     });
     let settings_failed = Callback::new(move |_: ()| {
-        // The company zone may be saved even when the rest was not.
+        // The company zone may be saved even when the rest was not: the zones of the people
+        // without their own change with it.
+        load_directory();
         load_zone();
     });
 

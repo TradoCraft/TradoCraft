@@ -45,7 +45,9 @@ error was only caught by the server. And a meeting could only be moved through i
    of a series (or of its following part) by some days, the server shifts the rule's `BYDAY` by as
    many days, counted in the series' own zone, so every Monday dragged a day later becomes every
    Tuesday instead of a rule the new start breaks. A series that skips weeks (`INTERVAL` above 1)
-   also shifts `WKST`, Monday when unnamed, so its meetings stay grouped in the same weeks. A
+   also shifts `WKST`, Monday when unnamed, so its meetings stay grouped in the same weeks, and
+   an end given as `UNTIL` moves by the same span of wall-clock time, so the last meeting stays
+   in the series. A
    `PATCH` from the meeting form carries its other fields too and keeps the rule's weekdays: the
    form shows them, and the person may have kept them on purpose. Invitations,
    the chatter, reminders and the provider sync follow as for any other change. The agenda tells the screens which meetings the
