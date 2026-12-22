@@ -56,7 +56,10 @@ error was only caught by the server. And a meeting could only be moved through i
    so. A meeting kept at its time keeps the reminders already sent for it: the receipts in
    `sent_reminders` name the occurrence by its recurrence id as well as its start, so they follow
    it to its new place in the series (and to the new series when the drag splits it), and two
-   meetings of one series at the same start are reminded each. The drag is refused rather than
+   meetings of one series at the same start are reminded each. A change of a series waits for a
+   reminder pass under way, so the pass cannot send for a meeting whose receipt has just moved.
+   Receipts from before name only a start: they cover every meeting at that start, since which
+   one was reminded cannot be told. The drag is refused rather than
    lose a meeting: when the meetings up to the last exception, or up to an `UNTIL` end, are too
    many to count, and, for a series in a Microsoft 365 calendar, when a meeting moved on its
    own would end up on or past the day of a neighbour, which Exchange does not accept. The

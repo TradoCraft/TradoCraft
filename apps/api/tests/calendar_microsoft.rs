@@ -1466,3 +1466,36 @@ async fn a_series_is_not_dragged_past_a_meeting_moved_on_its_own(db: PgPool) {
         .await;
     assert_eq!(s, StatusCode::OK, "{v}");
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_meeting_is_not_moved_past_a_neighbour_moved_far_away(db: PgPool) {
+    let w = world(db).await;
+    let id = w
+        .create(json!({"rrule": "FREQ=WEEKLY;BYDAY=TU;COUNT=2"}))
+        .await;
+    let uri = format!("/calendar/events/{id}");
+    // The second meeting is moved five years on,
+    let (s, v) = w
+        .patch(
+            &format!("{uri}?scope=this&occurrence=2027-04-13T08:00:00Z"),
+            json!({"starts_at": "2032-04-13T08:00:00Z", "ends_at": "2032-04-13T09:00:00Z"}),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    // so the first cannot go past it, however far from its own place that is.
+    let (s, v) = w
+        .patch(
+            &format!("{uri}?scope=this&occurrence=2027-04-06T08:00:00Z"),
+            json!({"starts_at": "2032-04-14T08:00:00Z", "ends_at": "2032-04-14T09:00:00Z"}),
+        )
+        .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
+    assert!(v.to_string().contains("next"), "{v}");
+    let (s, v) = w
+        .patch(
+            &format!("{uri}?scope=this&occurrence=2027-04-06T08:00:00Z"),
+            json!({"starts_at": "2032-04-12T08:00:00Z", "ends_at": "2032-04-12T09:00:00Z"}),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+}

@@ -149,7 +149,8 @@ async fn sync_company(
                 return Ok(());
             };
             match pass.write(id).await {
-                Ok(()) => report.written += 1,
+                Ok(true) => report.written += 1,
+                Ok(false) => {}
                 Err(e) => {
                     report.failed += 1;
                     tracing::warn!(event = %id, error = %e, "writing a meeting to Microsoft 365 failed");
@@ -348,8 +349,9 @@ impl Pass<'_> {
         .await?)
     }
 
-    /// Writes one meeting, and records how far it got.
-    async fn write(&self, id: Uuid) -> anyhow::Result<()> {
+    /// Writes one meeting, and records how far it got. False when it was left for the next pass
+    /// (changed while it was read), so nothing was written.
+    async fn write(&self, id: Uuid) -> anyhow::Result<bool> {
         let mut conn = self.db.acquire().await?;
         let row: EventRow = sqlx::query_as(sqlx::AssertSqlSafe(format!(
             "{EVENT_SELECT} WHERE e.id = $1 AND e.company_id = $2"
@@ -408,7 +410,7 @@ impl Pass<'_> {
         .fetch_optional(&mut *conn)
         .await?;
         if current != Some(row.updated_at) {
-            return Ok(());
+            return Ok(false);
         }
         drop(conn);
         let mut p = Progress {
@@ -433,7 +435,7 @@ impl Pass<'_> {
         };
         self.save(id, row.updated_at, &p, map.attempts, outcome.as_ref().err())
             .await?;
-        outcome
+        outcome.map(|()| true)
     }
 
     async fn push(

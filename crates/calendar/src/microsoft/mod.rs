@@ -579,6 +579,22 @@ pub(crate) async fn check_move(
             break;
         }
     }
+    // A neighbour moved on its own can be far from its place in the series, outside every window
+    // above: the moved ones count by their place, wherever they are now.
+    for x in &excs {
+        let (r, Some((s, _))) = (x.recurrence_id, x.moved) else {
+            continue;
+        };
+        if x.cancelled {
+            continue;
+        }
+        if r < occurrence && before.is_none_or(|(b, _)| r > b) {
+            before = Some((r, s));
+        }
+        if r > occurrence && after.is_none_or(|(a, _)| r < a) {
+            after = Some((r, s));
+        }
+    }
     let day = |t: DateTime<Utc>| crate::tz::to_local(tz, t).date();
     let to = day(new_start);
     let refuse = |which: &str, d: chrono::NaiveDate| {

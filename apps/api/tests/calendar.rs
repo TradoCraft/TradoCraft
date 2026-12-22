@@ -2020,3 +2020,44 @@ async fn a_meeting_kept_in_place_is_not_reminded_again_when_its_series_is_dragge
     );
     assert_eq!(outbox(&db).await.len(), 2);
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_series_waits_for_a_running_reminder_pass_before_it_is_dragged(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let iso =
+        |t: chrono::DateTime<chrono::Utc>| t.to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    let (uri, today) =
+        series_with_a_meeting_moved_to_today(&app, chrono::Duration::minutes(2)).await;
+    // A reminder pass is under way (it holds the pass's lock until it is done).
+    let mut pass = db.begin().await.unwrap();
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtext('calendar.reminders'))")
+        .execute(&mut *pass)
+        .await
+        .unwrap();
+    let tomorrow = today + chrono::Duration::days(1);
+    let later = tomorrow + chrono::Duration::hours(1);
+    let drag = tokio::spawn({
+        let app = app.clone();
+        let uri = format!("{uri}?scope=following&occurrence={}", iso(tomorrow));
+        let body =
+            json!({"starts_at": iso(later), "ends_at": iso(later + chrono::Duration::minutes(15))});
+        async move { patch(&app, ADMIN, &uri, body).await }
+    });
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    assert!(
+        !drag.is_finished(),
+        "the drag did not wait for the reminder pass"
+    );
+    // An occurrence changed on its own does not wait.
+    let (s, v) = patch(
+        &app,
+        ADMIN,
+        &format!("{uri}?scope=this&occurrence={}", iso(today)),
+        json!({"title": "Today"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    pass.commit().await.unwrap();
+    let (s, v) = drag.await.unwrap();
+    assert_eq!(s, StatusCode::OK, "{v}");
+}

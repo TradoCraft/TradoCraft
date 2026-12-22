@@ -1358,6 +1358,14 @@ pub(crate) async fn patch_event(
 ) -> AppResult<Json<CalendarEvent>> {
     user.require(Permission::CalendarWrite)?;
     let mut tx = state.db.begin().await?;
+    // A change of a series (all of it or from an occurrence on) can take the reminders already
+    // sent along to the meetings' new places: not while a reminder pass, which read the meetings
+    // before, is still sending. Taken before the meeting's row, which that pass may wait for.
+    if q.scope != Some(RecurrenceScope::This) {
+        sqlx::query("SELECT pg_advisory_xact_lock(hashtext('calendar.reminders'))")
+            .execute(&mut *tx)
+            .await?;
+    }
     let cur = lock_own(&mut tx, &user, id).await?;
     let timing = cur.timing();
     let recurring = cur.rrule.is_some();
