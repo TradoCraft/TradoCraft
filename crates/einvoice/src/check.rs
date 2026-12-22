@@ -523,16 +523,15 @@ mod tests {
         // One zero too many: the check digits are still right.
         assert!(!is_iban("BE680539007547034"));
         // Examples of the IBAN registry, short and long.
-        for iban in [
+        let examples = [
             "NO9386011117947",
             "NL91ABNA0417164300",
             "FR1420041010050500013M02606",
             "DE89370400440532013000",
             "LU280019400644750000",
             "MT84MALT011000012345MTLCAST001S",
-        ] {
-            assert!(is_iban(iban), "{iban}");
-        }
+        ];
+        assert_eq!(examples.map(is_iban), [true; 6]);
         assert!(!is_iban("é868539007547034"));
     }
 }
