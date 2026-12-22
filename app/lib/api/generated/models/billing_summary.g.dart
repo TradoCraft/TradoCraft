@@ -21,6 +21,7 @@ BillingSummary _$BillingSummaryFromJson(Map<String, dynamic> json) =>
       reason: json['reason'] as String,
       status: json['status'] as String,
       vatTotal: json['vat_total'] as String,
+      amountDue: json['amount_due'] as String?,
       deliveryNoteId: json['delivery_note_id'] as String?,
       dueDate: json['due_date'] == null
           ? null
@@ -28,6 +29,7 @@ BillingSummary _$BillingSummaryFromJson(Map<String, dynamic> json) =>
       einvoiceStatus: json['einvoice_status'] as String?,
       evidenceReference: json['evidence_reference'] as String?,
       number: json['number'] as String?,
+      paymentState: json['payment_state'] as String?,
       postedAt: json['posted_at'] == null
           ? null
           : DateTime.parse(json['posted_at'] as String),
@@ -37,6 +39,7 @@ BillingSummary _$BillingSummaryFromJson(Map<String, dynamic> json) =>
 
 Map<String, dynamic> _$BillingSummaryToJson(BillingSummary instance) =>
     <String, dynamic>{
+      'amount_due': ?instance.amountDue,
       'currency': instance.currency,
       'customer_id': instance.customerId,
       'customer_name': instance.customerName,
@@ -52,6 +55,7 @@ Map<String, dynamic> _$BillingSummaryToJson(BillingSummary instance) =>
       'kind': instance.kind,
       'net_total': instance.netTotal,
       'number': ?instance.number,
+      'payment_state': ?instance.paymentState,
       'posted_at': ?instance.postedAt?.toIso8601String(),
       'reason': instance.reason,
       'source_invoice_id': ?instance.sourceInvoiceId,

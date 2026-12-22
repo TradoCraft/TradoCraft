@@ -56,6 +56,16 @@
     else if d.vat_regime == "domestic_reverse_charge" { l.domestic_reverse }
     else { l.export }))
 ]
+#let iban = d.at("payment_iban", default: none)
+#let reference = d.at("payment_reference", default: none)
+#if iban != none or reference != none [
+  #v(4mm)
+  #block(breakable: false, stroke: 0.5pt + luma(160), inset: 3mm, table(
+    columns: (auto, auto), align: left, stroke: none, inset: (x: 2mm, y: 1mm),
+    ..if iban != none { (l.pay_to, strong(iban)) },
+    ..if reference != none { (l.pay_reference, strong(reference)) },
+  ))
+]
 #if d.rebate != none [
   #v(4mm)
   #d.rebate.message

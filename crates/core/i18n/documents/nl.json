@@ -10,6 +10,8 @@
   "customer_invoice.item": "Omschrijving",
   "customer_invoice.net": "Excl. btw",
   "customer_invoice.original": "Oorspronkelijke factuur",
+  "customer_invoice.pay_reference": "Mededeling bij betaling",
+  "customer_invoice.pay_to": "Betalen op IBAN",
   "customer_invoice.price": "Eenheidsprijs",
   "customer_invoice.qty": "Aantal",
   "customer_invoice.reason": "Reden",

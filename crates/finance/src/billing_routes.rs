@@ -16,6 +16,7 @@ use crate::billing::{
     self, BillingDocument, BillingFilter, BillingSummary, CreditDraftInput, InvoiceDraftInput,
     LegacyInvoiceInput,
 };
+use crate::payment_reference::printed;
 
 #[derive(Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
@@ -25,6 +26,8 @@ struct BillingListQuery {
     customer_id: Option<Uuid>,
     /// `true`: only documents whose electronic invoice needs a person.
     einvoice_attention: Option<bool>,
+    /// not_paid, partial or paid: the payment state from the ledger (ADR 0135).
+    payment_state: Option<String>,
     limit: Option<i64>,
     offset: Option<i64>,
 }
@@ -36,6 +39,7 @@ impl From<BillingListQuery> for BillingFilter {
             status: value.status,
             customer_id: value.customer_id,
             einvoice_attention: value.einvoice_attention,
+            payment_state: value.payment_state,
             limit: value.limit,
             offset: value.offset,
         }
@@ -247,6 +251,8 @@ async fn download_customer_document(
         "vat_total": format_amount(document.vat_total),
         "gross_total": format_amount(document.gross_total),
         "rebate": progress,
+        "payment_iban": detail.payment_iban.as_deref().map(printed),
+        "payment_reference": detail.payment_reference.as_deref().map(printed),
     });
     let labels = tradocraft_core::translations::document_labels(
         &state.db,

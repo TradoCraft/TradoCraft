@@ -590,7 +590,7 @@ final invoicesMission = Mission(
       completion: const OnApi('POST', '/supplier-invoices/{invoiceId}/approve'),
       probe: Probe(
         '/api/v1/supplier-invoices/{invoiceId}',
-        done: (json, _) => _invStatus(json, {'approved', 'paid'}),
+        done: (json, _) => _invStatus(json, {'approved'}),
       ),
     ),
     MissionStep(
@@ -636,16 +636,6 @@ final invoicesMission = Mission(
       ),
     ),
     const MissionStep(id: 'tolerances', route: '/finance'),
-    MissionStep(
-      id: 'pay',
-      route: '/supplier-invoices/{invoiceId}',
-      targets: const ['inv-mark-paid'],
-      completion: const OnApi('POST', '/supplier-invoices/{invoiceId}/mark-paid'),
-      probe: Probe(
-        '/api/v1/supplier-invoices/{invoiceId}',
-        done: (json, _) => _invStatus(json, {'paid'}),
-      ),
-    ),
     const MissionStep(id: 'done'),
   ],
 );

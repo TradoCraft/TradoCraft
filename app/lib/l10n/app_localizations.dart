@@ -13140,11 +13140,11 @@ abstract class AppLocalizations {
   /// **'approved'**
   String get finStatusApproved;
 
-  /// No description provided for @finStatusPaid.
+  /// No description provided for @finPaymentPaid.
   ///
   /// In en, this message translates to:
   /// **'paid'**
-  String get finStatusPaid;
+  String get finPaymentPaid;
 
   /// No description provided for @finMatchOk.
   ///
@@ -13314,23 +13314,17 @@ abstract class AppLocalizations {
   /// **'Reopen'**
   String get finReopen;
 
-  /// No description provided for @finMarkPaid.
+  /// No description provided for @finPaymentNotPaid.
   ///
   /// In en, this message translates to:
-  /// **'Mark as paid'**
-  String get finMarkPaid;
+  /// **'not paid'**
+  String get finPaymentNotPaid;
 
-  /// No description provided for @finPaymentDate.
+  /// No description provided for @finPaymentPartial.
   ///
   /// In en, this message translates to:
-  /// **'Payment date'**
-  String get finPaymentDate;
-
-  /// No description provided for @finPaymentReference.
-  ///
-  /// In en, this message translates to:
-  /// **'Payment reference'**
-  String get finPaymentReference;
+  /// **'partly paid'**
+  String get finPaymentPartial;
 
   /// No description provided for @finDeleteDraft.
   ///
@@ -13368,11 +13362,11 @@ abstract class AppLocalizations {
   /// **'Override reason'**
   String get finOverrideShown;
 
-  /// No description provided for @finPaidOn.
+  /// No description provided for @finAmountDue.
   ///
   /// In en, this message translates to:
-  /// **'Paid on'**
-  String get finPaidOn;
+  /// **'Amount due'**
+  String get finAmountDue;
 
   /// No description provided for @finPurchaseOrder.
   ///
@@ -13499,6 +13493,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'For invoices and credit notes between two Belgian businesses.'**
   String get eiRequiredHelp;
+
+  /// No description provided for @eiIban.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank account customers pay to (IBAN)'**
+  String get eiIban;
+
+  /// No description provided for @eiIbanHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Printed on invoices and written in electronic ones. Posted invoices keep the account they had.'**
+  String get eiIbanHelp;
+
+  /// No description provided for @cbPaymentReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment reference'**
+  String get cbPaymentReference;
+
+  /// No description provided for @cbPayTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay to IBAN'**
+  String get cbPayTo;
+
+  /// No description provided for @cbPostedWithoutIban.
+  ///
+  /// In en, this message translates to:
+  /// **'This invoice was posted without an IBAN: it does not say where to pay.'**
+  String get cbPostedWithoutIban;
+
+  /// No description provided for @cbNoIban.
+  ///
+  /// In en, this message translates to:
+  /// **'No valid IBAN is set for the company: the invoice does not say where to pay.'**
+  String get cbNoIban;
 
   /// No description provided for @eiOwnAddress.
   ///
@@ -14429,18 +14459,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'How far an invoice may differ is a setting: open the Settings segment of Finance to see the quantity and price tolerances in percent. Look, then press Next; changing them is up to you.'**
   String get tutInvoicesTolerancesBody;
-
-  /// No description provided for @tutInvoicesPayTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Pay the good invoice'**
-  String get tutInvoicesPayTitle;
-
-  /// No description provided for @tutInvoicesPayBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Open the first supplier invoice you registered (the one that matched and was approved) and press Mark as paid. Enter a payment reference such as TUT-PAY-001. The app records the payment; the bank transfer itself happens elsewhere.'**
-  String get tutInvoicesPayBody;
 
   /// No description provided for @tutInvoicesDoneTitle.
   ///

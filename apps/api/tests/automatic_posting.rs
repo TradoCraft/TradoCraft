@@ -496,6 +496,28 @@ async fn an_invoice_and_its_credit_note_post_to_the_ledger_with_the_document(db:
         on(&centry, &e.account("2100").await),
         (dec(&cdoc["vat_total"]), Decimal::ZERO)
     );
+    // The credit note settles the invoice it credits as far as it goes (ADR 0135).
+    assert_eq!(cdoc["payment_state"], "paid", "{cdoc}");
+    assert_eq!(dec(&cdoc["amount_due"]), Decimal::ZERO);
+    let (s, inv) = get(&e.app, ADMIN, &format!("/customer-invoices/{}", id(doc))).await;
+    assert_eq!(s, StatusCode::OK, "{inv}");
+    assert_eq!(inv["document"]["payment_state"], "partial", "{inv}");
+    assert_eq!(
+        dec(&inv["document"]["amount_due"]),
+        gross - dec(&cdoc["gross_total"])
+    );
+    let (s, partial) = get(&e.app, ADMIN, "/customer-invoices?payment_state=partial").await;
+    assert_eq!(s, StatusCode::OK, "{partial}");
+    let ids: Vec<String> = partial.as_array().unwrap().iter().map(id).collect();
+    assert_eq!(ids, vec![id(doc)]);
+    // The invoice posted while automatic posting was off is not in the ledger.
+    let (_, unposted) = get(
+        &e.app,
+        ADMIN,
+        &format!("/customer-invoices/{}", id(&unposted["document"])),
+    )
+    .await;
+    assert_eq!(unposted["document"]["payment_state"], Value::Null);
     let (s, integrity) = get(&e.app, ADMIN, "/accounting/integrity").await;
     assert_eq!(s, StatusCode::OK);
     assert_eq!(integrity["ok"], true, "{integrity}");
@@ -2584,4 +2606,125 @@ async fn an_export_takes_only_the_journals_and_dates_asked(db: PgPool) {
     )
     .await;
     assert_eq!(s, StatusCode::FORBIDDEN, "{body}");
+}
+
+/// The open items of a document's entries.
+async fn open_items_of(e: &Env, partner_type: &str, source: &str) -> Vec<Value> {
+    let (s, items) = get(
+        &e.app,
+        ADMIN,
+        &format!("/accounting/open-items?partner_type={partner_type}"),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{items}");
+    items
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|i| i["source_id"] == source)
+        .cloned()
+        .collect()
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_supplier_invoice_is_paid_when_payments_settle_its_approval(db: PgPool) {
+    let e = Env::new(db).await;
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    let po = approved_order(&e, "PS1", "EUR", &[("4", "25")]).await;
+    receive(&e, &po, &[(0, "4")]).await;
+    let inv = approved_invoice(&e, &po, "PS-1", &[(0, "4", "25")]).await;
+    let state = |inv: String| {
+        let app = e.app.clone();
+        async move {
+            let (s, d) = get(&app, ADMIN, &format!("/supplier-invoices/{inv}")).await;
+            assert_eq!(s, StatusCode::OK, "{d}");
+            (d["payment_state"].clone(), d["amount_due"].clone())
+        }
+    };
+    assert_eq!(
+        state(inv.clone()).await,
+        (json!("not_paid"), json!("121.00"))
+    );
+    let payable = open_items_of(&e, "supplier", &inv).await;
+    assert_eq!(payable.len(), 1, "{payable:?}");
+    let bank = e.journal("BNK").await;
+    let pay = |amount: &'static str| {
+        let app = e.app.clone();
+        let body = json!({
+            "partner_type": "supplier", "partner_id": po["supplier_id"],
+            "journal_id": bank, "date": tradocraft_core::today(), "amount": amount,
+            "reference": "WIRE", "line_ids": [payable[0]["line_id"]]
+        });
+        async move {
+            let (s, p) = post(&app, ADMIN, "/accounting/payments", body).await;
+            assert_eq!(s, StatusCode::CREATED, "{p}");
+            p
+        }
+    };
+    let first = pay("21").await;
+    assert_eq!(
+        state(inv.clone()).await,
+        (json!("partial"), json!("100.00"))
+    );
+    let listed = |filter: &'static str| {
+        let app = e.app.clone();
+        async move {
+            let (s, page) = get(
+                &app,
+                ADMIN,
+                &format!("/supplier-invoices?payment_state={filter}"),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "{page}");
+            page["items"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(id)
+                .collect::<Vec<_>>()
+        }
+    };
+    assert_eq!(listed("partial").await, vec![inv.clone()]);
+    assert!(listed("paid").await.is_empty());
+    let (s, bad) = get(&e.app, ADMIN, "/supplier-invoices?payment_state=settled").await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{bad}");
+    // A paid invoice is not disputed while its payments are matched with it.
+    let (s, refused) = post(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices/{inv}/dispute"),
+        json!({ "reason": "wrong" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CONFLICT, "{refused}");
+    let second = pay("100").await;
+    assert_eq!(state(inv.clone()).await, (json!("paid"), json!("0.00")));
+    assert_eq!(listed("paid").await, vec![inv.clone()]);
+
+    // Undoing the payments' matching opens it again; a dispute then settles the approval with its
+    // withdrawal, so neither stays open.
+    for p in [&first, &second] {
+        let (s, _) = delete(
+            &e.app,
+            ADMIN,
+            &format!("/accounting/reconciliations/{}", id(&p["reconciliation"])),
+        )
+        .await;
+        assert_eq!(s, StatusCode::NO_CONTENT);
+    }
+    assert_eq!(
+        state(inv.clone()).await,
+        (json!("not_paid"), json!("121.00"))
+    );
+    let (s, d) = post(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices/{inv}/dispute"),
+        json!({ "reason": "wrong" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{d}");
+    assert_eq!(d["payment_state"], Value::Null);
+    assert!(open_items_of(&e, "supplier", &inv).await.is_empty());
 }

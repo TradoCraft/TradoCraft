@@ -1,6 +1,8 @@
 # 0046 — Supplier invoices and the three-way match (accounts-payable register)
 
-**Status:** Accepted
+**Status:** Accepted. The `paid` status, `paid_at`, `payment_reference` and `mark-paid` are
+removed by [ADR 0135](0135-reconciliation-and-payments.md): whether an invoice is paid follows from
+the ledger.
 
 **Context.** Purchasing (ADR 0031) ends at the goods receipt; the supplier's invoice still arrives
 on paper or by e-mail and is checked by eye against the order and the delivery note. ADR 0031

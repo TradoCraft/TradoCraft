@@ -29,12 +29,15 @@ abstract class CustomerBillingClient {
   factory CustomerBillingClient(Dio dio, {String? baseUrl}) = _CustomerBillingClient;
 
   /// [einvoiceAttention] - `true`: only documents whose electronic invoice needs a person.
+  ///
+  /// [paymentState] - not_paid, partial or paid: the payment state from the ledger (ADR 0135).
   @GET('/api/v1/customer-invoices')
   Future<List<BillingSummary>> listCustomerDocuments({
     @Query('kind') String? kind,
     @Query('status') String? status,
     @Query('customer_id') String? customerId,
     @Query('einvoice_attention') bool? einvoiceAttention,
+    @Query('payment_state') String? paymentState,
     @Query('limit') int? limit,
     @Query('offset') int? offset,
   });

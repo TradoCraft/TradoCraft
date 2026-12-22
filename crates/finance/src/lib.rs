@@ -16,23 +16,27 @@ mod einvoice_routes;
 pub mod einvoice_sending;
 mod rebate_routes;
 
-/// Supplier invoices: registration, match, approval, dispute, payment.
+/// Supplier invoices: registration, match, approval, dispute.
 pub mod invoices;
 /// Posting documents to the general ledger.
 mod ledger;
 mod ledger_export;
 /// The three-way match as a pure function.
 pub mod matching;
+/// What a customer mentions when paying an invoice.
+mod payment_reference;
 pub mod payments;
 /// HTTP routes and OpenAPI declarations.
 pub mod routes;
 /// Per-company match tolerances.
 pub mod settings;
+/// The payment state of documents, from reconciliation.
+pub mod settlement;
 
 use tradocraft_core::AppState;
 use utoipa_axum::router::OpenApiRouter;
 
-/// Builds the finance router (supplier invoices, match, approval, payment, settings).
+/// Builds the finance router (supplier invoices, match, approval, payments, settings).
 pub fn router() -> OpenApiRouter<AppState> {
     routes::router()
         .merge(billing_routes::router())

@@ -10,6 +10,8 @@
   "customer_invoice.item": "Description",
   "customer_invoice.net": "Excl. VAT",
   "customer_invoice.original": "Original invoice",
+  "customer_invoice.pay_reference": "Payment reference",
+  "customer_invoice.pay_to": "Pay to IBAN",
   "customer_invoice.price": "Unit price",
   "customer_invoice.qty": "Quantity",
   "customer_invoice.reason": "Reason",

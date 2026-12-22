@@ -1060,6 +1060,14 @@ pub fn CustomerBillingSection() -> impl IntoView {
                             {s.source_invoice_number.clone().map(|num| view! {
                                 <p class="tc-muted" style="margin: 0 0 6px;">"Original invoice: " {num}</p>
                             })}
+                            {d.payment_reference.clone().map(|reference| view! {
+                                <p class="tc-muted" style="margin: 0 0 6px;">
+                                    "Payment reference: " {reference}
+                                </p>
+                            })}
+                            {d.payment_iban.clone().map(|iban| view! {
+                                <p class="tc-muted" style="margin: 0 0 6px;">"Pay to IBAN: " {iban}</p>
+                            })}
                             {s.evidence_reference.clone().map(|ev_ref| view! {
                                 <p class="tc-muted" style="margin: 0 0 6px;">"Evidence reference: " {ev_ref}</p>
                             })}

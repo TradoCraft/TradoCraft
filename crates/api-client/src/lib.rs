@@ -124,8 +124,8 @@ pub use field::{
 pub use finance::{
     ApproveInvoiceInput, DisputeInvoiceInput, FinanceSettings, InvoiceDetail, InvoiceLine,
     InvoiceLineInput, InvoicePage, InvoiceSummary, LineMatch, LineStatus,
-    ListSupplierInvoicesParams, MarkPaidInput, MatchReport, NewInvoiceInput,
-    UpdateFinanceSettingsInput, UpdateInvoiceInput,
+    ListSupplierInvoicesParams, MatchReport, NewInvoiceInput, UpdateFinanceSettingsInput,
+    UpdateInvoiceInput,
 };
 pub use helpdesk::{
     AnswerText, CreateTicketInput, EscalateInput, LibraryPdf, ListPreparedAnswersParams,

@@ -6802,7 +6802,7 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get finStatusApproved => _m('finStatusApproved', const {}) ?? this.base.finStatusApproved;
 
   @override
-  String get finStatusPaid => _m('finStatusPaid', const {}) ?? this.base.finStatusPaid;
+  String get finPaymentPaid => _m('finPaymentPaid', const {}) ?? this.base.finPaymentPaid;
 
   @override
   String get finMatchOk => _m('finMatchOk', const {}) ?? this.base.finMatchOk;
@@ -6890,13 +6890,10 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get finReopen => _m('finReopen', const {}) ?? this.base.finReopen;
 
   @override
-  String get finMarkPaid => _m('finMarkPaid', const {}) ?? this.base.finMarkPaid;
+  String get finPaymentNotPaid => _m('finPaymentNotPaid', const {}) ?? this.base.finPaymentNotPaid;
 
   @override
-  String get finPaymentDate => _m('finPaymentDate', const {}) ?? this.base.finPaymentDate;
-
-  @override
-  String get finPaymentReference => _m('finPaymentReference', const {}) ?? this.base.finPaymentReference;
+  String get finPaymentPartial => _m('finPaymentPartial', const {}) ?? this.base.finPaymentPartial;
 
   @override
   String get finDeleteDraft => _m('finDeleteDraft', const {}) ?? this.base.finDeleteDraft;
@@ -6918,7 +6915,7 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get finOverrideShown => _m('finOverrideShown', const {}) ?? this.base.finOverrideShown;
 
   @override
-  String get finPaidOn => _m('finPaidOn', const {}) ?? this.base.finPaidOn;
+  String get finAmountDue => _m('finAmountDue', const {}) ?? this.base.finAmountDue;
 
   @override
   String get finPurchaseOrder => _m('finPurchaseOrder', const {}) ?? this.base.finPurchaseOrder;
@@ -6983,6 +6980,24 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get eiRequiredHelp => _m('eiRequiredHelp', const {}) ?? this.base.eiRequiredHelp;
+
+  @override
+  String get eiIban => _m('eiIban', const {}) ?? this.base.eiIban;
+
+  @override
+  String get eiIbanHelp => _m('eiIbanHelp', const {}) ?? this.base.eiIbanHelp;
+
+  @override
+  String get cbPaymentReference => _m('cbPaymentReference', const {}) ?? this.base.cbPaymentReference;
+
+  @override
+  String get cbPayTo => _m('cbPayTo', const {}) ?? this.base.cbPayTo;
+
+  @override
+  String get cbPostedWithoutIban => _m('cbPostedWithoutIban', const {}) ?? this.base.cbPostedWithoutIban;
+
+  @override
+  String get cbNoIban => _m('cbNoIban', const {}) ?? this.base.cbNoIban;
 
   @override
   String get eiOwnAddress => _m('eiOwnAddress', const {}) ?? this.base.eiOwnAddress;
@@ -7455,12 +7470,6 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get tutInvoicesTolerancesBody => _m('tutInvoicesTolerancesBody', const {}) ?? this.base.tutInvoicesTolerancesBody;
-
-  @override
-  String get tutInvoicesPayTitle => _m('tutInvoicesPayTitle', const {}) ?? this.base.tutInvoicesPayTitle;
-
-  @override
-  String get tutInvoicesPayBody => _m('tutInvoicesPayBody', const {}) ?? this.base.tutInvoicesPayBody;
 
   @override
   String get tutInvoicesDoneTitle => _m('tutInvoicesDoneTitle', const {}) ?? this.base.tutInvoicesDoneTitle;
@@ -16016,7 +16025,7 @@ const runtimeMessageKeys = <String>[
   'finStatusMatched',
   'finStatusDisputed',
   'finStatusApproved',
-  'finStatusPaid',
+  'finPaymentPaid',
   'finMatchOk',
   'finMatchNotReceived',
   'finMatchOverInvoiced',
@@ -16045,16 +16054,15 @@ const runtimeMessageKeys = <String>[
   'finDispute',
   'finDisputeReason',
   'finReopen',
-  'finMarkPaid',
-  'finPaymentDate',
-  'finPaymentReference',
+  'finPaymentNotPaid',
+  'finPaymentPartial',
   'finDeleteDraft',
   'finDeleteConfirm',
   'finNetTotal',
   'finGrossTotal',
   'finDisputeReasonShown',
   'finOverrideShown',
-  'finPaidOn',
+  'finAmountDue',
   'finPurchaseOrder',
   'finQuantityTolerance',
   'finPriceTolerance',
@@ -16076,6 +16084,12 @@ const runtimeMessageKeys = <String>[
   'eiOpenSettings',
   'eiRequiredToPost',
   'eiRequiredHelp',
+  'eiIban',
+  'eiIbanHelp',
+  'cbPaymentReference',
+  'cbPayTo',
+  'cbPostedWithoutIban',
+  'cbNoIban',
   'eiOwnAddress',
   'eiAddressInUse',
   'eiAddressNone',
@@ -16231,8 +16245,6 @@ const runtimeMessageKeys = <String>[
   'tutInvoicesDisputeBody',
   'tutInvoicesTolerancesTitle',
   'tutInvoicesTolerancesBody',
-  'tutInvoicesPayTitle',
-  'tutInvoicesPayBody',
   'tutInvoicesDoneTitle',
   'tutInvoicesDoneBody',
   'tutManufacturingTitle',

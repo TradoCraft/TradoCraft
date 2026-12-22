@@ -7361,7 +7361,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get finStatusApproved => 'freigegeben';
 
   @override
-  String get finStatusPaid => 'bezahlt';
+  String get finPaymentPaid => 'bezahlt';
 
   @override
   String get finMatchOk => 'in Ordnung';
@@ -7457,13 +7457,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get finReopen => 'Wieder öffnen';
 
   @override
-  String get finMarkPaid => 'Als bezahlt markieren';
+  String get finPaymentNotPaid => 'unbezahlt';
 
   @override
-  String get finPaymentDate => 'Zahlungsdatum';
-
-  @override
-  String get finPaymentReference => 'Zahlungsreferenz';
+  String get finPaymentPartial => 'teilweise bezahlt';
 
   @override
   String get finDeleteDraft => 'Entwurf löschen';
@@ -7486,7 +7483,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get finOverrideShown => 'Grund der Ausnahme';
 
   @override
-  String get finPaidOn => 'Bezahlt am';
+  String get finAmountDue => 'Offener Betrag';
 
   @override
   String get finPurchaseOrder => 'Bestellung';
@@ -7560,6 +7557,27 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get eiRequiredHelp =>
       'Für Rechnungen und Gutschriften zwischen zwei belgischen Unternehmen.';
+
+  @override
+  String get eiIban => 'Konto, auf das Kunden zahlen (IBAN)';
+
+  @override
+  String get eiIbanHelp =>
+      'Steht auf Rechnungen und in elektronischen Rechnungen. Gebuchte Rechnungen behalten ihr Konto.';
+
+  @override
+  String get cbPaymentReference => 'Zahlungsreferenz';
+
+  @override
+  String get cbPayTo => 'Zahlbar auf IBAN';
+
+  @override
+  String get cbPostedWithoutIban =>
+      'Diese Rechnung wurde ohne IBAN gebucht: Sie nennt kein Konto für die Zahlung.';
+
+  @override
+  String get cbNoIban =>
+      'Für das Unternehmen ist keine gültige IBAN hinterlegt: Die Rechnung nennt kein Konto für die Zahlung.';
 
   @override
   String get eiOwnAddress => 'Peppol-Adresse des Unternehmens';
@@ -8101,13 +8119,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get tutInvoicesTolerancesBody =>
       'Wie weit eine Rechnung abweichen darf, ist eine Einstellung: Öffnen Sie das Segment Einstellungen in Finanzen, um die Mengen- und Preistoleranz in Prozent zu sehen. Sehen Sie nach und drücken Sie Weiter; Änderungen liegen bei Ihnen.';
-
-  @override
-  String get tutInvoicesPayTitle => 'Bezahlen Sie die richtige Rechnung';
-
-  @override
-  String get tutInvoicesPayBody =>
-      'Öffnen Sie die erste Eingangsrechnung, die Sie erfasst haben (die, die gepasst hat und freigegeben wurde), und drücken Sie Als bezahlt markieren. Geben Sie eine Zahlungsreferenz wie TUT-PAY-001 ein. Die App erfasst die Zahlung; die Überweisung selbst geschieht anderswo.';
 
   @override
   String get tutInvoicesDoneTitle => 'Was Sie gelernt haben';

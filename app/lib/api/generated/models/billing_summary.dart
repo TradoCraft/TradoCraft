@@ -22,11 +22,13 @@ class BillingSummary {
     required this.reason,
     required this.status,
     required this.vatTotal,
+    this.amountDue,
     this.deliveryNoteId,
     this.dueDate,
     this.einvoiceStatus,
     this.evidenceReference,
     this.number,
+    this.paymentState,
     this.postedAt,
     this.sourceInvoiceId,
     this.sourceInvoiceNumber,
@@ -34,6 +36,10 @@ class BillingSummary {
   
   factory BillingSummary.fromJson(Map<String, Object?> json) => _$BillingSummaryFromJson(json);
   
+  /// What is still to be paid (or refunded, for a credit note), in the document currency, from.
+  /// what is matched with its entry in the ledger (ADR 0135). Null while it is not in the ledger.
+  @JsonKey(includeIfNull: false,name: 'amount_due')
+  final String? amountDue;
   final String currency;
   @JsonKey(name: 'customer_id')
   final String customerId;
@@ -66,6 +72,10 @@ class BillingSummary {
   final String netTotal;
   @JsonKey(includeIfNull: false)
   final String? number;
+
+  /// not_paid | partial | paid, from the same matching; null while not in the ledger.
+  @JsonKey(includeIfNull: false,name: 'payment_state')
+  final String? paymentState;
   @JsonKey(includeIfNull: false,name: 'posted_at')
   final DateTime? postedAt;
   final String reason;

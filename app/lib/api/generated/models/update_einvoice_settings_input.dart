@@ -10,6 +10,7 @@ part 'update_einvoice_settings_input.g.dart';
 @JsonSerializable()
 class UpdateEinvoiceSettingsInput {
   const UpdateEinvoiceSettingsInput({
+    required this.iban,
     required this.peppolId,
     required this.requiredToPost,
     required this.zeroVatCategory,
@@ -18,6 +19,10 @@ class UpdateEinvoiceSettingsInput {
   
   factory UpdateEinvoiceSettingsInput.fromJson(Map<String, Object?> json) => _$UpdateEinvoiceSettingsInputFromJson(json);
   
+  /// The company's bank account. An empty string clears it. Posted invoices keep theirs.
+  @JsonKey(includeIfNull: true)
+  final String? iban;
+
   /// An empty string clears it.
   @JsonKey(includeIfNull: true,name: 'peppol_id')
   final String? peppolId;

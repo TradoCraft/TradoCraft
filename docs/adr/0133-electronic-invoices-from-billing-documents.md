@@ -45,6 +45,10 @@ change, so what is missing has to be found before.
 
 - The customer's reference is written both as purchase order number and as buyer reference. A reference on
   the customer record replaces the second one. When there is none, our order number satisfies the rule.
+- Posting an invoice gives it a **payment reference** and keeps the company's IBAN of that moment (phase L3b). Both are
+  on the PDF and in the XML (`PaymentID`, `PayeeFinancialAccount`). Between a Belgian seller and customer the reference
+  is the structured communication, written with its `+++` and slashes; otherwise it is an ISO 11649 `RF` reference.
+  Invoices posted before keep their number as reference in the XML. The IBAN is entered in the e-invoice settings.
 - A payment by bank transfer is only mentioned when the company has an IBAN. An invoice without one is
   valid, so this is not reported.
 - The customer's fields are shared by all companies, like the rest of that record.

@@ -11008,6 +11008,15 @@
             }
           },
           {
+            "name": "payment_state",
+            "in": "query",
+            "description": "not_paid, partial or paid: the payment state from the ledger (ADR 0135).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -40758,7 +40767,7 @@
           {
             "name": "status",
             "in": "query",
-            "description": "draft | matched | disputed | approved | paid",
+            "description": "draft | matched | disputed | approved",
             "required": false,
             "schema": {
               "type": [
@@ -40791,6 +40800,18 @@
                 "null"
               ],
               "format": "uuid"
+            }
+          },
+          {
+            "name": "payment_state",
+            "in": "query",
+            "description": "Only invoices in this payment state: not_paid, partial or paid (ADR 0135).",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
           {
@@ -41338,89 +41359,6 @@
           },
           "422": {
             "description": "Unprocessable Entity",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/supplier-invoices/{id}/mark-paid": {
-      "post": {
-        "tags": [
-          "finance"
-        ],
-        "summary": "Records that an approved invoice was paid.",
-        "operationId": "mark_paid",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Supplier invoice ID",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MarkPaidInput"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvoiceDetail"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -48323,6 +48261,20 @@
               "$ref": "#/components/schemas/BillingLine"
             }
           },
+          "payment_iban": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The account to pay an invoice to: the company's when it was posted or, on a draft, the one\nit would get now. Null when the company had no valid IBAN at that moment, on credit notes and\non invoices posted before this was kept, whatever the company has now."
+          },
+          "payment_reference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What the customer mentions when paying. Given when an invoice is posted; null on drafts, on\ncredit notes and on invoices posted before references existed."
+          },
           "rebate_progress": {
             "oneOf": [
               {
@@ -48477,6 +48429,13 @@
           "einvoice_attention"
         ],
         "properties": {
+          "amount_due": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What is still to be paid (or refunded, for a credit note), in the document currency, from\nwhat is matched with its entry in the ledger (ADR 0135). Null while it is not in the ledger."
+          },
           "currency": {
             "type": "string"
           },
@@ -48543,6 +48502,13 @@
               "string",
               "null"
             ]
+          },
+          "payment_state": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "not_paid | partial | paid, from the same matching; null while not in the ledger."
           },
           "posted_at": {
             "type": [
@@ -54591,6 +54557,13 @@
             ],
             "description": "The address in use: the one above, or the one that follows from the VAT number."
           },
+          "iban": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The bank account customers pay to, printed on invoices and written in electronic ones."
+          },
           "peppol_id": {
             "type": "string",
             "description": "The company's own Peppol address (`0208:0403170701`). Empty: it follows from a Belgian VAT\nnumber."
@@ -58644,11 +58617,17 @@
           "dispute_reason",
           "override_reason",
           "created_by_user_id",
-          "payment_reference",
           "created_at",
           "updated_at"
         ],
         "properties": {
+          "amount_due": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What is still to be paid, in the invoice currency, from the payments matched with its\napproval in the ledger. Null while the approval is not in the ledger."
+          },
           "approved_at": {
             "type": [
               "string",
@@ -58727,17 +58706,12 @@
             "type": "string",
             "description": "Reason given when the invoice was approved against a failed match."
           },
-          "paid_at": {
+          "payment_state": {
             "type": [
               "string",
               "null"
             ],
-            "format": "date",
-            "description": "Payment date, once paid."
-          },
-          "payment_reference": {
-            "type": "string",
-            "description": "Bank or payment reference, once paid."
+            "description": "not_paid | partial | paid, from the same matching; null while not in the ledger."
           },
           "purchase_order_id": {
             "type": [
@@ -58756,7 +58730,7 @@
           },
           "status": {
             "type": "string",
-            "description": "draft | matched | disputed | approved | paid"
+            "description": "draft | matched | disputed | approved"
           },
           "supplier_id": {
             "type": "string",
@@ -61664,27 +61638,6 @@
           "supports_transforms": {
             "type": "boolean",
             "description": "Set when the editor understands transforms and can intentionally remove them."
-          }
-        }
-      },
-      "MarkPaidInput": {
-        "type": "object",
-        "description": "Payload to record a payment.",
-        "properties": {
-          "paid_at": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date",
-            "description": "Payment date, default today."
-          },
-          "payment_reference": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Bank or payment reference."
           }
         }
       },
@@ -79280,6 +79233,14 @@
         "type": "object",
         "description": "Payload to change the settings; omitted fields keep their value.",
         "properties": {
+          "iban": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The company's bank account. An empty string clears it. Posted invoices keep theirs.",
+            "default": null
+          },
           "peppol_id": {
             "type": [
               "string",

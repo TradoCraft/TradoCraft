@@ -43,7 +43,7 @@ pub struct InvoiceSummary {
     pub invoice_date: NaiveDate,
     pub due_date: NaiveDate,
     pub currency: String,
-    /// `draft | matched | approved | disputed | paid`
+    /// `draft | matched | approved | disputed`
     pub status: String,
     pub net_total: Decimal,
     pub vat_total: Decimal,
@@ -54,9 +54,12 @@ pub struct InvoiceSummary {
     pub approved_by_user_id: Option<Uuid>,
     #[serde(default)]
     pub approved_at: Option<DateTime<Utc>>,
+    /// Still to be paid, from the ledger; `None` while the approval is not in the ledger.
     #[serde(default)]
-    pub paid_at: Option<NaiveDate>,
-    pub payment_reference: String,
+    pub amount_due: Option<Decimal>,
+    /// `not_paid | partial | paid`, from the ledger.
+    #[serde(default)]
+    pub payment_state: Option<String>,
     pub notes: String,
     pub created_by_user_id: Uuid,
     pub created_at: DateTime<Utc>,
@@ -179,9 +182,12 @@ pub struct InvoiceDetail {
     pub approved_by_user_id: Option<Uuid>,
     #[serde(default)]
     pub approved_at: Option<DateTime<Utc>>,
+    /// Still to be paid, from the ledger; `None` while the approval is not in the ledger.
     #[serde(default)]
-    pub paid_at: Option<NaiveDate>,
-    pub payment_reference: String,
+    pub amount_due: Option<Decimal>,
+    /// `not_paid | partial | paid`, from the ledger.
+    #[serde(default)]
+    pub payment_state: Option<String>,
     pub notes: String,
     pub created_by_user_id: Uuid,
     pub created_at: DateTime<Utc>,
@@ -254,15 +260,6 @@ pub struct DisputeInvoiceInput {
     pub reason: String,
 }
 
-/// Payload to mark an approved supplier invoice as paid (OpenAPI schema `MarkPaidInput`).
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct MarkPaidInput {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub paid_at: Option<NaiveDate>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub payment_reference: Option<String>,
-}
-
 /// Query parameters for `GET /api/v1/supplier-invoices`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct ListSupplierInvoicesParams {
@@ -272,6 +269,9 @@ pub struct ListSupplierInvoicesParams {
     pub supplier_id: Option<Uuid>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub purchase_order_id: Option<Uuid>,
+    /// `not_paid | partial | paid`
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub payment_state: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub q: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -355,16 +355,6 @@ impl Client {
             .await
     }
 
-    /// Mark an approved supplier invoice as paid (`POST /api/v1/supplier-invoices/{id}/mark-paid`).
-    pub async fn mark_supplier_invoice_paid(
-        &self,
-        id: Uuid,
-        body: &MarkPaidInput,
-    ) -> Result<InvoiceDetail, ApiError> {
-        self.post_json(&format!("/api/v1/supplier-invoices/{id}/mark-paid"), body)
-            .await
-    }
-
     /// Reopen a matched or disputed supplier invoice back to draft
     /// (`POST /api/v1/supplier-invoices/{id}/reopen`).
     pub async fn reopen_supplier_invoice(&self, id: Uuid) -> Result<InvoiceDetail, ApiError> {
@@ -405,8 +395,6 @@ mod tests {
             "override_reason": "",
             "approved_by_user_id": null,
             "approved_at": null,
-            "paid_at": null,
-            "payment_reference": "",
             "notes": "",
             "created_by_user_id": "00000000-0000-0000-0000-000000000005",
             "created_at": "2026-11-01T10:00:00Z",

@@ -7311,7 +7311,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get finStatusApproved => 'approved';
 
   @override
-  String get finStatusPaid => 'paid';
+  String get finPaymentPaid => 'paid';
 
   @override
   String get finMatchOk => 'ok';
@@ -7406,13 +7406,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get finReopen => 'Reopen';
 
   @override
-  String get finMarkPaid => 'Mark as paid';
+  String get finPaymentNotPaid => 'not paid';
 
   @override
-  String get finPaymentDate => 'Payment date';
-
-  @override
-  String get finPaymentReference => 'Payment reference';
+  String get finPaymentPartial => 'partly paid';
 
   @override
   String get finDeleteDraft => 'Delete draft';
@@ -7435,7 +7432,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get finOverrideShown => 'Override reason';
 
   @override
-  String get finPaidOn => 'Paid on';
+  String get finAmountDue => 'Amount due';
 
   @override
   String get finPurchaseOrder => 'Purchase order';
@@ -7508,6 +7505,27 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get eiRequiredHelp =>
       'For invoices and credit notes between two Belgian businesses.';
+
+  @override
+  String get eiIban => 'Bank account customers pay to (IBAN)';
+
+  @override
+  String get eiIbanHelp =>
+      'Printed on invoices and written in electronic ones. Posted invoices keep the account they had.';
+
+  @override
+  String get cbPaymentReference => 'Payment reference';
+
+  @override
+  String get cbPayTo => 'Pay to IBAN';
+
+  @override
+  String get cbPostedWithoutIban =>
+      'This invoice was posted without an IBAN: it does not say where to pay.';
+
+  @override
+  String get cbNoIban =>
+      'No valid IBAN is set for the company: the invoice does not say where to pay.';
 
   @override
   String get eiOwnAddress => 'Peppol address of the company';
@@ -8049,13 +8067,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tutInvoicesTolerancesBody =>
       'How far an invoice may differ is a setting: open the Settings segment of Finance to see the quantity and price tolerances in percent. Look, then press Next; changing them is up to you.';
-
-  @override
-  String get tutInvoicesPayTitle => 'Pay the good invoice';
-
-  @override
-  String get tutInvoicesPayBody =>
-      'Open the first supplier invoice you registered (the one that matched and was approved) and press Mark as paid. Enter a payment reference such as TUT-PAY-001. The app records the payment; the bank transfer itself happens elsewhere.';
 
   @override
   String get tutInvoicesDoneTitle => 'What you learned';

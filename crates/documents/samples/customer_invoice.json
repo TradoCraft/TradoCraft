@@ -49,6 +49,8 @@
   "net_total": "4.941,00",
   "vat_total": "1.037,61",
   "gross_total": "5.978,61",
+  "payment_iban": "BE68 5390 0754 7034",
+  "payment_reference": "+++202/7000/00122+++",
   "rebate": {
     "eligible_sales": "18.200,00",
     "next_threshold": "25.000,00",
