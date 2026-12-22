@@ -4798,7 +4798,7 @@
   "calOutsideHours": "En dehors des heures de travail : {names}",
   "calFindTime": "Trouver un moment",
   "calFindLength": "Les moments libres sont cherchés pour des réunions de 5 minutes à une journée.",
-  "calNoFreeTime": "Aucun moment libre pour tous pendant les heures de travail dans les deux semaines à partir du jour choisi.",
+  "calNoFreeTime": "Aucun moment trouvé pendant les heures de travail dans les deux semaines à partir du jour choisi.",
   "calErrTitle": "Saisissez un titre",
   "calErrEnd": "La fin doit être après le début",
   "calErrUrl": "Le lien doit commencer par http:// ou https://",

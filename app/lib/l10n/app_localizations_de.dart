@@ -14565,7 +14565,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get calNoFreeTime =>
-      'Kein gemeinsamer freier Termin innerhalb der Arbeitszeit in den zwei Wochen ab dem gewählten Tag.';
+      'Keine Termine innerhalb der Arbeitszeit in den zwei Wochen ab dem gewählten Tag gefunden.';
 
   @override
   String get calErrTitle => 'Geben Sie einen Titel ein';

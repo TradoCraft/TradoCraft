@@ -14560,7 +14560,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get calNoFreeTime =>
-      'Aucun moment libre pour tous pendant les heures de travail dans les deux semaines à partir du jour choisi.';
+      'Aucun moment trouvé pendant les heures de travail dans les deux semaines à partir du jour choisi.';
 
   @override
   String get calErrTitle => 'Saisissez un titre';

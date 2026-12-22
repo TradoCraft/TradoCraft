@@ -25377,7 +25377,7 @@ abstract class AppLocalizations {
   /// No description provided for @calNoFreeTime.
   ///
   /// In en, this message translates to:
-  /// **'No free time for everybody within working hours in the two weeks from the chosen day.'**
+  /// **'No times found within working hours in the two weeks from the chosen day.'**
   String get calNoFreeTime;
 
   /// No description provided for @calErrTitle.

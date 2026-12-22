@@ -58,8 +58,9 @@ moments in the two weeks from the chosen day when you and every invited colleagu
 free for the meeting's length and within working hours. Click one to take its start and end. The
 working hours are those of the planning: each person's own, else the company's (**Planning
 settings > Working hours**). Without any, Monday to Friday 08:00-17:00 is assumed for finding a
-time. "No free time for everybody within working hours in the two weeks from the chosen day." means
-there is no such moment: try a shorter meeting, another week, or fewer people.
+time. "No times found within working hours in the two weeks from the chosen day." means
+none of the times tried (starting on a quarter of an hour) suits everybody: try a shorter meeting,
+another week, or fewer people.
 
 **Plan a meeting about a record.** On a customer, opportunity, quotation or order, **Plan meeting**
 in the chatter panel opens the form with that record linked; on a ticket it is the calendar button

@@ -215,9 +215,15 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
   /// [_token], which every busy check also moves on.
   int _formGen = 0;
 
-  /// The free time taken: the wall times it filled in and its instants. While the form still
-  /// shows those wall times the meeting keeps the instants, also when a clock time comes twice.
-  (DateTime, DateTime, DateTime, DateTime)? _picked;
+  /// The start and end of the free time taken: the wall time each filled in and its instant.
+  /// While the form still shows that wall time the meeting keeps the instant, also when a clock
+  /// time comes twice; each end on its own, so changing one keeps the other.
+  (DateTime, DateTime)? _pickedStart;
+  (DateTime, DateTime)? _pickedEnd;
+
+  /// The instant kept for a shown wall time, if [p] is still shown.
+  DateTime? _kept((DateTime, DateTime)? p, DateTime shown) =>
+      p != null && !_allDay && shown == p.$1 ? p.$2 : null;
   Timer? _debounce;
   int _token = 0;
 
@@ -385,8 +391,8 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
   /// The real start of a timed meeting: the stored one while the form still shows it (a time
   /// the clock passes twice keeps its own occurrence), else the shown clock in the view's zone.
   DateTime get _startsAt {
-    final p = _picked;
-    if (p != null && !_allDay && _from == p.$1 && _to == p.$2) return p.$3;
+    final kept = _kept(_pickedStart, _from);
+    if (kept != null) return kept;
     final e = _ev;
     if (e != null && !_allDay && !_allDayLoaded && _from == _fromLoaded) {
       return e.startsAt;
@@ -395,8 +401,8 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
   }
 
   DateTime get _endsAt {
-    final p = _picked;
-    if (p != null && !_allDay && _from == p.$1 && _to == p.$2) return p.$4;
+    final kept = _kept(_pickedEnd, _to);
+    if (kept != null) return kept;
     final e = _ev;
     if (e != null && !_allDay && !_allDayLoaded && _to == _toLoaded) {
       return e.endsAt;
@@ -425,10 +431,10 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
     // earlier request that is still under way count for nothing.
     _token++;
     _formGen++;
-    // A free time taken stops counting once the times shown are no longer its own, even if
-    // they are set back.
-    final p = _picked;
-    if (p != null && (_allDay || _from != p.$1 || _to != p.$2)) _picked = null;
+    // An end of a free time taken stops counting once the time shown is no longer its own,
+    // even if it is set back.
+    if (_kept(_pickedStart, _from) == null) _pickedStart = null;
+    if (_kept(_pickedEnd, _to) == null) _pickedEnd = null;
     _conflict = null;
     _conflictClear = false;
     _outside = null;
@@ -539,7 +545,8 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
       _startTime = TimeOfDay(hour: s.hour, minute: s.minute);
       _endDay = _dayOf(e);
       _endTime = TimeOfDay(hour: e.hour, minute: e.minute);
-      _picked = (_from, _to, start, end);
+      _pickedStart = (_from, start);
+      _pickedEnd = (_to, end);
       _found = null;
     });
     _changed();
@@ -872,15 +879,12 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
   /// A free time taken can show the same wall times as the meeting and still be another hour
   /// (one that comes twice): its instants decide.
   bool get _pickedMoved {
-    final p = _picked;
     final e = _ev;
-    return p != null &&
-        e != null &&
-        !_allDay &&
-        _from == p.$1 &&
-        _to == p.$2 &&
-        (!p.$3.isAtSameMomentAs(e.startsAt) ||
-            !p.$4.isAtSameMomentAs(e.endsAt));
+    if (e == null) return false;
+    final start = _kept(_pickedStart, _from);
+    final end = _kept(_pickedEnd, _to);
+    return (start != null && !start.isAtSameMomentAs(e.startsAt)) ||
+        (end != null && !end.isAtSameMomentAs(e.endsAt));
   }
 
   bool get _timesChanged =>

@@ -191,7 +191,7 @@ pub const SOURCE: &[(&str, &str)] = &[
     ),
     (
         "calendar.no_free_time",
-        "No free time for everybody within working hours in the two weeks from the chosen day.",
+        "No times found within working hours in the two weeks from the chosen day.",
     ),
     ("calendar.err_title", "Enter a title."),
     ("calendar.err_url", "The link must start with http:// or https://."),

@@ -14531,7 +14531,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get calNoFreeTime =>
-      'Geen vrij moment voor iedereen binnen de werkuren in de twee weken vanaf de gekozen dag.';
+      'Geen momenten gevonden binnen de werkuren in de twee weken vanaf de gekozen dag.';
 
   @override
   String get calErrTitle => 'Vul een titel in';

@@ -14536,7 +14536,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get calNoFreeTime =>
-      'No hay ningún hueco libre para todos dentro del horario laboral en las dos semanas a partir del día elegido.';
+      'No se encontraron horas dentro del horario laboral en las dos semanas a partir del día elegido.';
 
   @override
   String get calErrTitle => 'Introduzca un título';

@@ -861,21 +861,27 @@ fn offset_spans(zone: Tz, from: DateTime<Utc>, to: DateTime<Utc>) -> Vec<(Block,
     let (mut start, mut off) = (from, offset_at(zone, from));
     let mut at = from;
     while at < to {
-        // No zone changes its offset twice within an hour; the change itself is found to the
-        // second.
+        // No zone changes its offset twice within an hour. Changes fall on whole seconds, so
+        // the search runs over whole seconds and ends on the exact instant of the change: the
+        // first second with the new offset.
         let next = (at + Duration::hours(1)).min(to);
         if offset_at(zone, next) != off {
-            let (mut lo, mut hi) = (at, next);
-            while hi - lo > Duration::seconds(1) {
+            let second = |s: i64| DateTime::from_timestamp(s, 0).unwrap_or(next);
+            let (mut lo, mut hi) = (at.timestamp(), next.timestamp());
+            if second(hi) < next {
+                hi += 1;
+            }
+            while hi - lo > 1 {
                 let mid = lo + (hi - lo) / 2;
-                if offset_at(zone, mid) == off {
+                if offset_at(zone, second(mid)) == off {
                     lo = mid;
                 } else {
                     hi = mid;
                 }
             }
-            spans.push(((start, hi), off));
-            (start, off) = (hi, offset_at(zone, hi));
+            let change = second(hi).clamp(at, next);
+            spans.push(((start, change), off));
+            (start, off) = (change, offset_at(zone, change));
         }
         at = next;
     }
@@ -1025,6 +1031,16 @@ mod tests {
                 (t("2027-10-31T01:30:00Z"), t("2027-10-31T02:30:00Z")),
             ]
         );
+        // A window that starts off a whole second still finds the change at exactly 01:00 UTC.
+        let from = t("2027-10-31T00:05:00.123456789Z");
+        let working = working_blocks(chrono_tz::Europe::Brussels, &slots, from, to);
+        assert_eq!(
+            working[0],
+            (t("2027-10-31T00:30:00Z"), t("2027-10-31T01:00:00Z"))
+        );
+        let spans = offset_spans(chrono_tz::Europe::Brussels, from, to);
+        assert_eq!(spans.len(), 2);
+        assert_eq!(spans[0].0 .1, t("2027-10-31T01:00:00Z"));
         // On the night the clocks go forward (28 March 2027, 02:00 becomes 03:00), the skipped
         // half hour is not worked: only 03:00-03:30 summer time, 01:00-01:30 UTC.
         let (from, to) = (t("2027-03-27T22:00:00Z"), t("2027-03-28T22:00:00Z"));

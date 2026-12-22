@@ -4798,7 +4798,7 @@
   "calOutsideHours": "Außerhalb der Arbeitszeit: {names}",
   "calFindTime": "Termin finden",
   "calFindLength": "Freie Zeiten werden für Termine von 5 Minuten bis zu einem Tag gesucht.",
-  "calNoFreeTime": "Kein gemeinsamer freier Termin innerhalb der Arbeitszeit in den zwei Wochen ab dem gewählten Tag.",
+  "calNoFreeTime": "Keine Termine innerhalb der Arbeitszeit in den zwei Wochen ab dem gewählten Tag gefunden.",
   "calErrTitle": "Geben Sie einen Titel ein",
   "calErrEnd": "Das Ende muss nach dem Beginn liegen",
   "calErrUrl": "Der Link muss mit http:// oder https:// beginnen",

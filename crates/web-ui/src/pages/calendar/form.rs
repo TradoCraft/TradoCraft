@@ -306,9 +306,19 @@ pub fn MeetingForm(
     // Free times found for the meeting's length, from its day on.
     let found = RwSignal::new(Option::<Vec<(DateTime<Utc>, DateTime<Utc>)>>::None);
     let found_guard = RequestGuard::new();
-    // The instants of the free time taken, with the clock times it filled in: while those are
-    // unchanged the meeting keeps them, also when a clock time comes twice (clocks going back).
-    let picked = StoredValue::new(Option::<(String, String, DateTime<Utc>, DateTime<Utc>)>::None);
+    // The start and end of the free time taken, each with the clock time it filled in: while
+    // that is unchanged the meeting keeps the instant, also when a clock time comes twice
+    // (clocks going back); each end on its own, so changing one keeps the other.
+    let picked_start = StoredValue::new(Option::<(String, DateTime<Utc>)>::None);
+    let picked_end = StoredValue::new(Option::<(String, DateTime<Utc>)>::None);
+    // The instant kept for the clock time shown, if it is still the one picked.
+    let kept = move |p: StoredValue<Option<(String, DateTime<Utc>)>>, shown: &str| {
+        p.with_value(|p| {
+            p.as_ref()
+                .filter(|(text, _)| text == shown)
+                .map(|(_, at)| *at)
+        })
+    };
     let saving = RwSignal::new(false);
     // One id for this form, so that saving again after a lost answer finds the meeting the
     // server already made instead of making a second one.
@@ -355,13 +365,13 @@ pub fn MeetingForm(
     Effect::new(move |_| {
         let (whole_days, s, e) = (all_day.get(), start.get(), end.get());
         let _ = (start_day.get(), end_day.get(), users.get());
-        // A free time taken stops counting once the times shown are no longer its own, even
-        // if they are typed back.
-        if picked.with_value(|p| {
-            p.as_ref()
-                .is_some_and(|(ps, pe, _, _)| whole_days || *ps != s || *pe != e)
-        }) {
-            picked.set_value(None);
+        // An end of a free time taken stops counting once the time shown is no longer its own,
+        // even if it is typed back.
+        if whole_days || kept(picked_start, &s).is_none() {
+            picked_start.set_value(None);
+        }
+        if whole_days || kept(picked_end, &e).is_none() {
+            picked_end.set_value(None);
         }
         busy_guard.bump();
         busy_note.set(None);
@@ -388,21 +398,19 @@ pub fn MeetingForm(
                 local_to_utc((e + Days::new(1)).and_hms_opt(0, 0, 0).unwrap_or_default()),
             ))
         } else {
-            let s = parse_local(&start.get_untracked())
+            let (s_text, e_text) = (start.get_untracked(), end.get_untracked());
+            let s = parse_local(&s_text)
                 .ok_or_else(|| tr("calendar.err_start", "Enter a start date."))?;
-            let e = parse_local(&end.get_untracked())
+            let e = parse_local(&e_text)
                 .ok_or_else(|| tr("calendar.err_end_missing", "Enter an end date."))?;
-            if e <= s {
+            // The instants decide the order: a free time across the night the clocks go back
+            // can end at an earlier clock time than it starts.
+            let from = kept(picked_start, &s_text).unwrap_or_else(|| local_to_utc(s));
+            let to = kept(picked_end, &e_text).unwrap_or_else(|| local_to_utc(e));
+            if to <= from {
                 return Err(tr("calendar.err_end", "The end must be after the start."));
             }
-            let taken = picked.with_value(|p| {
-                p.as_ref()
-                    .filter(|(ps, pe, _, _)| {
-                        *ps == start.get_untracked() && *pe == end.get_untracked()
-                    })
-                    .map(|(_, _, from, to)| (*from, *to))
-            });
-            Ok(taken.unwrap_or((local_to_utc(s), local_to_utc(e))))
+            Ok((from, to))
         }
     };
 
@@ -562,7 +570,8 @@ pub fn MeetingForm(
     };
     let take_time = move |(s, e): (DateTime<Utc>, DateTime<Utc>)| {
         let (s_text, e_text) = (local_input(utc_to_local(s)), local_input(utc_to_local(e)));
-        picked.set_value(Some((s_text.clone(), e_text.clone(), s, e)));
+        picked_start.set_value(Some((s_text.clone(), s)));
+        picked_end.set_value(Some((e_text.clone(), e)));
         start.set(s_text);
         end.set(e_text);
         found.set(None);
@@ -752,7 +761,8 @@ pub fn MeetingForm(
                 // A free time taken can show the same clock times as the meeting and still be
                 // another hour (one that comes twice): its instants decide.
                 let picked_moved = !all
-                    && picked.with_value(|p| p.is_some())
+                    && (kept(picked_start, &start.get_untracked()).is_some()
+                        || kept(picked_end, &end.get_untracked()).is_some())
                     && (from != ev.starts_at || to != ev.ends_at);
                 let times_changed = picked_moved
                     || times0.with_value(|(a0, s0, e0, sd0, ed0)| {
@@ -1091,7 +1101,7 @@ pub fn MeetingForm(
             {move || found.get().map(|slots| if slots.is_empty() {
                 view! {
                     <p role="status" data-target="calendar-form-found">
-                        {tr("calendar.no_free_time", "No free time for everybody within working hours in the two weeks from the chosen day.")}
+                        {tr("calendar.no_free_time", "No times found within working hours in the two weeks from the chosen day.")}
                     </p>
                 }.into_any()
             } else {
