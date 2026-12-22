@@ -324,8 +324,9 @@ pub fn rest_after(rule: &str, done: usize) -> Option<String> {
 
 /// The rule of a weekly series moved by `days` days: its `BYDAY` weekdays move along, so the
 /// moved first meeting still falls on one of them ("every Monday", dragged a day later,
-/// becomes "every Tuesday"). A series that skips weeks also moves the day its weeks begin
-/// (`WKST`, Monday when unnamed), so the moved meetings stay grouped in the same weeks.
+/// becomes "every Tuesday"). A series that skips weeks, or picks days by position in a week
+/// (`BYSETPOS`), also moves the day its weeks begin (`WKST`, Monday when unnamed), so the
+/// moved meetings stay grouped in the same weeks.
 /// Other rules, and moves by whole weeks, keep the rule as it is.
 pub fn shift_weekdays(rule: &str, days: i64) -> String {
     const DAYS: [&str; 7] = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
@@ -365,7 +366,8 @@ pub fn shift_weekdays(rule: &str, days: i64) -> String {
             _ => p.to_string(),
         })
         .collect();
-    if skips_weeks && value("WKST").is_none() {
+    // Weeks also matter when a position picks one of the days of each week.
+    if (skips_weeks || value("BYSETPOS").is_some()) && value("WKST").is_none() {
         parts.push(format!("WKST={}", move_day("MO")));
     }
     parts.join(";")
@@ -426,16 +428,21 @@ mod tests {
                 .map(|o| o.starts_at)
                 .collect::<Vec<_>>()
         };
-        let rule = "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,SU;COUNT=4";
-        // Monday 22 March, Sunday 28 March, Monday 5 April, Sunday 11 April.
-        let before = starts("2027-03-22T08:00:00Z", rule);
-        for days in [1, -1, 3] {
-            let moved = starts(
-                &(utc("2027-03-22T08:00:00Z") + Duration::days(days)).to_rfc3339(),
-                &shift_weekdays(rule, days),
-            );
-            let expected: Vec<_> = before.iter().map(|s| *s + Duration::days(days)).collect();
-            assert_eq!(moved, expected, "moved by {days} days");
+        // Monday 22 March, Sunday 28 March, Monday 5 April, Sunday 11 April; and the first day
+        // of each week, Monday.
+        for rule in [
+            "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,SU;COUNT=4",
+            "FREQ=WEEKLY;BYDAY=MO,SU;BYSETPOS=1;COUNT=4",
+        ] {
+            let before = starts("2027-03-22T08:00:00Z", rule);
+            for days in [1, -1, 3] {
+                let moved = starts(
+                    &(utc("2027-03-22T08:00:00Z") + Duration::days(days)).to_rfc3339(),
+                    &shift_weekdays(rule, days),
+                );
+                let expected: Vec<_> = before.iter().map(|s| *s + Duration::days(days)).collect();
+                assert_eq!(moved, expected, "{rule} moved by {days} days");
+            }
         }
     }
 

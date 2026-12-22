@@ -522,6 +522,9 @@ pub fn CalendarPage() -> impl IntoView {
                         type="button"
                         class="tc-btn tc-btn-secondary"
                         data-target="calendar-settings"
+                        // A save still under way closes the dialog when it is done: no second one
+                        // opens before then, so it cannot close that one and lose its edits.
+                        disabled=move || settings_saving.get()
                         on:click=move |_| settings_open.set(true)
                     >
                         {move || tr("calendar.settings", "Settings")}
@@ -579,6 +582,7 @@ pub fn CalendarPage() -> impl IntoView {
                                 class="tc-btn tc-btn-secondary"
                                 data-target="calendar-zone"
                                 title=tr("calendar.zone_hint", "The calendar shows times in this zone. Change it in the calendar settings.")
+                                disabled=move || settings_saving.get()
                                 on:click=move |_| settings_open.set(true)
                             >
                                 {format!("{} {z}", tr("calendar.times_in", "Times in"))}
@@ -1226,7 +1230,8 @@ fn SettingsForm(
     );
 
     let save = move |_| {
-        if checking.get_untracked() {
+        // One save at a time: each clears the shared flag when done.
+        if checking.get_untracked() || saving.get_untracked() {
             return;
         }
         if !zone_ok(&zone.get_untracked()) || !zone_ok(&company_zone.get_untracked()) {
@@ -1411,7 +1416,7 @@ fn SettingsForm(
                 </Show>
                 <div class="tc-inline-actions">
                     <button type="button" class="tc-btn tc-btn-primary" data-target="calendar-settings-save"
-                        prop:disabled=move || checking.get()
+                        prop:disabled=move || checking.get() || saving.get()
                         on:click=save>{tr("calendar.save", "Save")}</button>
                 </div>
                 <FeedSection />
