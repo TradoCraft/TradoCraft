@@ -752,13 +752,6 @@ endpoints = [
         "InvoiceDetail",
     ),
     (
-        "/api/v1/supplier-invoices/{id}/mark-paid",
-        "post",
-        None,
-        "MarkPaidInput",
-        "InvoiceDetail",
-    ),
-    (
         "/api/v1/supplier-invoices/{id}/reopen",
         "post",
         None,
@@ -1427,7 +1420,6 @@ checks = [
     ("crates/api-client/src/finance.rs", "UpdateInvoiceInput", "UpdateInvoiceInput"),
     ("crates/api-client/src/finance.rs", "ApproveInvoiceInput", "ApproveInvoiceInput"),
     ("crates/api-client/src/finance.rs", "DisputeInvoiceInput", "DisputeInvoiceInput"),
-    ("crates/api-client/src/finance.rs", "MarkPaidInput", "MarkPaidInput"),
     # Customer Billing & Rebates
     ("crates/api-client/src/customer_billing.rs", "BillingSummary", "BillingSummary"),
     ("crates/api-client/src/customer_billing.rs", "BillingParty", "BillingParty"),

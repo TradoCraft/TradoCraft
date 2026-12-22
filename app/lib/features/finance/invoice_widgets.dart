@@ -8,7 +8,7 @@ import '../../shared/app_icons.dart';
 import '../../shared/decimal_field.dart';
 
 /// Supplier invoice statuses in lifecycle order, used by the filter chips.
-const invoiceStatuses = ['draft', 'matched', 'disputed', 'approved', 'paid'];
+const invoiceStatuses = ['draft', 'matched', 'disputed', 'approved'];
 
 /// The localized caption of a supplier invoice [status].
 String invoiceStatusLabel(AppLocalizations l, String status) =>
@@ -17,7 +17,6 @@ String invoiceStatusLabel(AppLocalizations l, String status) =>
       'matched' => l.finStatusMatched,
       'disputed' => l.finStatusDisputed,
       'approved' => l.finStatusApproved,
-      'paid' => l.finStatusPaid,
       _ => status,
     };
 
@@ -59,7 +58,6 @@ class InvoiceStatusChip extends StatelessWidget {
       'matched' => (Colors.teal, Icons.rule),
       'disputed' => (Colors.red, Icons.report_problem_outlined),
       'approved' => (Colors.blue, Icons.check_circle_outline),
-      'paid' => (Colors.green, Icons.paid_outlined),
       _ => (Colors.grey, Icons.help_outline),
     };
     return _chip(
@@ -67,6 +65,38 @@ class InvoiceStatusChip extends StatelessWidget {
       color,
       icon,
       invoiceStatusLabel(context.l10n, status),
+    );
+  }
+}
+
+/// The localized caption of a payment [state] from the ledger (ADR 0135).
+String paymentStateLabel(AppLocalizations l, String state) => switch (state) {
+  'not_paid' => l.finPaymentNotPaid,
+  'partial' => l.finPaymentPartial,
+  'paid' => l.finPaymentPaid,
+  _ => state,
+};
+
+/// Whether an invoice is paid, from the payments matched with it in the ledger.
+class PaymentStateChip extends StatelessWidget {
+  /// Shows [state] (`not_paid`, `partial` or `paid`).
+  const PaymentStateChip({super.key, required this.state});
+
+  /// The backend payment state.
+  final String state;
+
+  @override
+  Widget build(BuildContext context) {
+    final (color, icon) = switch (state) {
+      'paid' => (Colors.green, Icons.paid_outlined),
+      'partial' => (Colors.amber, Icons.timelapse),
+      _ => (Colors.orange, Icons.schedule),
+    };
+    return _chip(
+      ValueKey('inv-payment-$state'),
+      color,
+      icon,
+      paymentStateLabel(context.l10n, state),
     );
   }
 }

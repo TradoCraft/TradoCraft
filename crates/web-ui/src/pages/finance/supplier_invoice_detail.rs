@@ -10,7 +10,7 @@ use leptos_router::NavigateOptions;
 use rust_decimal::Decimal;
 use tradocraft_api_client::finance::{
     ApproveInvoiceInput, DisputeInvoiceInput, InvoiceDetail, InvoiceLineInput, LineStatus,
-    MarkPaidInput, UpdateInvoiceInput,
+    UpdateInvoiceInput,
 };
 use uuid::Uuid;
 
@@ -21,7 +21,9 @@ use crate::components::inputs::{format_decimal_clean, DecimalInput};
 use crate::components::modal::{ConfirmDialog, Modal};
 use crate::components::shell::app_href;
 use crate::components::todo_widgets::ObjectTodosButton;
-use crate::pages::finance::{invoice_status_badge_class, invoice_status_label, today_iso};
+use crate::pages::finance::{
+    invoice_status_badge_class, invoice_status_label, payment_state_label,
+};
 use crate::pages::{opt_trimmed, parse_decimal};
 use crate::state::AppContext;
 
@@ -74,9 +76,6 @@ pub fn SupplierInvoiceDetailPage() -> impl IntoView {
     let override_reason = RwSignal::new(String::new());
     let dispute_open = RwSignal::new(false);
     let dispute_reason = RwSignal::new(String::new());
-    let paid_open = RwSignal::new(false);
-    let paid_at = RwSignal::new(today_iso());
-    let paid_ref = RwSignal::new(String::new());
     let delete_open = RwSignal::new(false);
 
     let is_signed_in = Memo::new(move |_| ctx.session.with(|s| s.is_some()));
@@ -420,46 +419,6 @@ pub fn SupplierInvoiceDetailPage() -> impl IntoView {
         );
     });
 
-    let submit_paid = Callback::new(move |ev: SubmitEvent| {
-        ev.prevent_default();
-        let Some(id) = inv_id.get_untracked() else {
-            return;
-        };
-        let date = match opt_trimmed(&paid_at.get_untracked()) {
-            Some(raw) => match NaiveDate::parse_from_str(&raw, "%Y-%m-%d") {
-                Ok(d) => Some(d),
-                Err(_) => {
-                    fb.fail("Paid date must use YYYY-MM-DD format.");
-                    return;
-                }
-            },
-            None => None,
-        };
-        let body = MarkPaidInput {
-            paid_at: date,
-            payment_reference: opt_trimmed(&paid_ref.get_untracked()),
-        };
-        busy.set(true);
-        fb.clear();
-        spawn_api(
-            ctx,
-            move |client| async move { client.mark_supplier_invoice_paid(id, &body).await },
-            move |res| {
-                set_alive(busy, false);
-                paid_open.set(false);
-                match res {
-                    Ok(updated) => {
-                        inv.set(Some(updated));
-                        fb.ok("Supplier invoice marked as paid.");
-                    }
-                    Err(err) => {
-                        fb.fail(err.user_message());
-                    }
-                }
-            },
-        );
-    });
-
     let confirm_delete = {
         let navigate = navigate.clone();
         Callback::new(move |()| {
@@ -535,6 +494,14 @@ pub fn SupplierInvoiceDetailPage() -> impl IntoView {
                                         <span class=invoice_status_badge_class(&d.status) data-target="inv-detail-status">
                                             {invoice_status_label(&d.status).to_string()}
                                         </span>
+                                        {d.payment_state.as_deref().map(|s| view! {
+                                            <span
+                                                class=if s == "paid" { "tc-badge tc-badge-success" } else { "tc-badge" }
+                                                data-target="inv-detail-payment"
+                                            >
+                                                {payment_state_label(s).to_string()}
+                                            </span>
+                                        })}
                                     })}
                                 </div>
                                 <h1 class="tc-page-title" data-target="inv-detail-title">
@@ -631,21 +598,6 @@ pub fn SupplierInvoiceDetailPage() -> impl IntoView {
                                                     "Approve"
                                                 </button>
                                             </Show>
-                                            <Show when=move || is_approved && can_approve.get() && !editing.get()>
-                                                <button
-                                                    type="button"
-                                                    class="tc-btn tc-btn-primary"
-                                                    disabled=move || busy.get()
-                                                    data-target="inv-mark-paid"
-                                                    on:click=move |_| {
-                                                        paid_at.set(today_iso());
-                                                        paid_ref.set(String::new());
-                                                        paid_open.set(true);
-                                                    }
-                                                >
-                                                    "Mark paid"
-                                                </button>
-                                            </Show>
                                             <Show when=move || can_dispute && can_write.get() && !editing.get()>
                                                 <button
                                                     type="button"
@@ -696,19 +648,11 @@ pub fn SupplierInvoiceDetailPage() -> impl IntoView {
                                             <span>{format!("Net: {} {}", d.net_total, d.currency)}</span>
                                             <span>{format!("VAT: {} {}", d.vat_total, d.currency)}</span>
                                             <span><strong>{format!("Gross: {} {}", d.gross_total, d.currency)}</strong></span>
+                                            {d.amount_due.map(|due| view! {
+                                                <span data-target="inv-detail-due">{format!("Due: {} {}", due, d.currency)}</span>
+                                            })}
                                             <span>{format!("Updated: {}", format_timestamp(d.updated_at))}</span>
                                         </div>
-
-                                        {d.paid_at.map(|pa| view! {
-                                            <p class="tc-muted" style="margin: 6px 0 0;">
-                                                {format!("Paid on {pa}")}
-                                                {if d.payment_reference.trim().is_empty() {
-                                                    String::new()
-                                                } else {
-                                                    format!(" · Ref: {}", d.payment_reference)
-                                                }}
-                                            </p>
-                                        })}
                                         {(!d.dispute_reason.trim().is_empty()).then(|| view! {
                                             <div class="tc-error tc-mt-sm" data-target="inv-dispute-banner">
                                                 <strong>"Dispute reason: "</strong>
@@ -1014,47 +958,7 @@ pub fn SupplierInvoiceDetailPage() -> impl IntoView {
                 </form>
             </Modal>
 
-            // Mark Paid Modal
-            <Modal
-                open=Signal::derive(move || paid_open.get())
-                title=Signal::derive(|| "Mark supplier invoice paid".to_string())
-                on_close=Callback::new(move |()| paid_open.set(false))
-                target="inv-paid-modal"
-            >
-                <form class="tc-form" on:submit=move |ev| submit_paid.run(ev)>
-                    <label class="tc-field">
-                        <span>"Payment date (YYYY-MM-DD)"</span>
-                        <input
-                            class="tc-input"
-                            type="date"
-                            data-target="inv-paid-date"
-                            prop:value=move || paid_at.get()
-                            on:input=move |ev| paid_at.set(event_target_value(&ev))
-                        />
-                    </label>
-                    <label class="tc-field">
-                        <span>"Payment reference"</span>
-                        <input
-                            class="tc-input"
-                            type="text"
-                            data-target="inv-paid-ref"
-                            prop:value=move || paid_ref.get()
-                            on:input=move |ev| paid_ref.set(event_target_value(&ev))
-                        />
-                    </label>
-                    <div class="tc-form-actions">
-                        <button type="button" class="tc-btn" on:click=move |_| paid_open.set(false)>"Cancel"</button>
-                        <button
-                            type="submit"
-                            class="tc-btn tc-btn-primary"
-                            disabled=move || busy.get()
-                            data-target="inv-paid-submit"
-                        >
-                            "Confirm payment"
-                        </button>
-                    </div>
-                </form>
-            </Modal>
+
 
             <ConfirmDialog
                 open=Signal::derive(move || delete_open.get())

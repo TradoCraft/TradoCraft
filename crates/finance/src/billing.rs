@@ -59,6 +59,14 @@ pub struct BillingSummary {
     /// Somebody has to look at the electronic invoice. Only in the list.
     #[sqlx(default)]
     pub einvoice_attention: bool,
+    /// What is still to be paid (or refunded, for a credit note), in the document currency, from
+    /// what is matched with its entry in the ledger (ADR 0135). Null while it is not in the ledger.
+    #[sqlx(default)]
+    #[schema(value_type = Option<String>)]
+    pub amount_due: Option<Decimal>,
+    /// not_paid | partial | paid, from the same matching; null while not in the ledger.
+    #[sqlx(default)]
+    pub payment_state: Option<String>,
 }
 
 #[derive(Debug, Serialize, FromRow, ToSchema)]
@@ -176,6 +184,8 @@ pub struct BillingFilter {
     pub offset: Option<i64>,
     /// Only documents whose electronic invoice needs a person.
     pub einvoice_attention: Option<bool>,
+    /// Only documents in this payment state: not_paid, partial or paid.
+    pub payment_state: Option<String>,
 }
 
 #[derive(FromRow)]
@@ -361,6 +371,10 @@ pub async fn list(
     if let Some(customer_id) = filter.customer_id {
         query.push(" AND customer_id = ").push_bind(customer_id);
     }
+    if let Some(state) = &filter.payment_state {
+        crate::settlement::check_state(state)?;
+        crate::settlement::push_filter(&mut query, user.company_id, "id", &SOURCES, state);
+    }
     const ORDER: &str = " ORDER BY document_date DESC, id DESC";
     let page = |query: &mut QueryBuilder<sqlx::Postgres>| {
         query
@@ -383,7 +397,29 @@ pub async fn list(
     if attention {
         page(&mut query);
     }
-    Ok(query.build_query_as().fetch_all(pool).await?)
+    let mut items: Vec<BillingSummary> = query.build_query_as().fetch_all(pool).await?;
+    fill_settlement(&mut *pool.acquire().await?, user.company_id, &mut items).await?;
+    Ok(items)
+}
+
+/// Source kinds of the ledger entries of customer invoices and credit notes.
+const SOURCES: [&str; 2] = ["customer_invoice", "customer_credit_note"];
+
+/// Fills the payment state of documents from the ledger.
+async fn fill_settlement(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    items: &mut [BillingSummary],
+) -> AppResult<()> {
+    let ids: Vec<Uuid> = items.iter().map(|d| d.id).collect();
+    let paid = crate::settlement::of(conn, company_id, &SOURCES, &ids).await?;
+    for d in items {
+        if let Some(s) = paid.get(&d.id) {
+            d.amount_due = Some(s.amount_due);
+            d.payment_state = Some(s.state.to_string());
+        }
+    }
+    Ok(())
 }
 
 pub async fn get(pool: &PgPool, user: &CurrentUser, id: Uuid) -> AppResult<BillingDocument> {
@@ -423,7 +459,13 @@ pub(crate) async fn load(
     company_id: Uuid,
     id: Uuid,
 ) -> AppResult<BillingDocument> {
-    let row = header(conn, company_id, id, false).await?;
+    let mut row = header(conn, company_id, id, false).await?;
+    fill_settlement(
+        &mut *conn,
+        company_id,
+        std::slice::from_mut(&mut row.document),
+    )
+    .await?;
     let lines = sqlx::query_as(
         "SELECT l.id, l.position, l.product_code, l.description, l.unit, l.quantity, l.net_unit_price,
                 l.net_total, l.vat_rate, l.vat_total, l.gross_total, l.included_in_turnover,

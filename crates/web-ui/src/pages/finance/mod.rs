@@ -40,7 +40,6 @@ pub const INVOICE_STATUSES: &[(&str, &str)] = &[
     ("matched", "Matched"),
     ("disputed", "Disputed"),
     ("approved", "Approved"),
-    ("paid", "Paid"),
 ];
 
 pub fn invoice_status_badge_class(status: &str) -> &'static str {
@@ -49,7 +48,6 @@ pub fn invoice_status_badge_class(status: &str) -> &'static str {
         "matched" => "tc-badge tc-badge-primary",
         "disputed" => "tc-badge tc-badge-error",
         "approved" => "tc-badge tc-badge-primary",
-        "paid" => "tc-badge tc-badge-success",
         _ => "tc-badge",
     }
 }
@@ -60,6 +58,15 @@ pub fn invoice_status_label(status: &str) -> &str {
         "matched" => "Matched",
         "disputed" => "Disputed",
         "approved" => "Approved",
+        other => other,
+    }
+}
+
+/// Label of a payment state from the ledger (ADR 0135).
+pub fn payment_state_label(state: &str) -> &str {
+    match state {
+        "not_paid" => "Not paid",
+        "partial" => "Partly paid",
         "paid" => "Paid",
         other => other,
     }
@@ -322,6 +329,7 @@ fn SupplierInvoicesSection(initial_po_id: Memo<Option<Uuid>>) -> impl IntoView {
             status,
             supplier_id: sup_id,
             purchase_order_id: po_id,
+            payment_state: None,
             q: search,
             limit: Some(INVOICES_PAGE_LIMIT),
             offset: Some(off),

@@ -7354,7 +7354,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get finStatusApproved => 'approuvée';
 
   @override
-  String get finStatusPaid => 'payée';
+  String get finPaymentPaid => 'payée';
 
   @override
   String get finMatchOk => 'conforme';
@@ -7450,13 +7450,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get finReopen => 'Rouvrir';
 
   @override
-  String get finMarkPaid => 'Marquer comme payée';
+  String get finPaymentNotPaid => 'non payée';
 
   @override
-  String get finPaymentDate => 'Date de paiement';
-
-  @override
-  String get finPaymentReference => 'Référence de paiement';
+  String get finPaymentPartial => 'payée en partie';
 
   @override
   String get finDeleteDraft => 'Supprimer le brouillon';
@@ -7479,7 +7476,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get finOverrideShown => 'Motif de dérogation';
 
   @override
-  String get finPaidOn => 'Payée le';
+  String get finAmountDue => 'Montant dû';
 
   @override
   String get finPurchaseOrder => 'Commande d\'achat';
@@ -8095,13 +8092,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get tutInvoicesTolerancesBody =>
       'L\'écart permis d\'une facture est un réglage : ouvrez le segment Réglages de Finance pour voir les tolérances de quantité et de prix en pourcentage. Regardez puis appuyez sur Suivant ; les modifier est votre choix.';
-
-  @override
-  String get tutInvoicesPayTitle => 'Payez la bonne facture';
-
-  @override
-  String get tutInvoicesPayBody =>
-      'Ouvrez la première facture fournisseur que vous avez enregistrée (celle qui concordait et a été approuvée) et appuyez sur Marquer comme payée. Saisissez une référence de paiement comme TUT-PAY-001. L\'app enregistre le paiement ; le virement se fait ailleurs.';
 
   @override
   String get tutInvoicesDoneTitle => 'Ce que vous avez appris';

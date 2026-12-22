@@ -7,7 +7,7 @@ The path of a purchase:
 1. A **purchase order** is made, approved and sent to the supplier.
 2. The goods arrive and you **receive** them. Stock goes up.
 3. The supplier's **invoice** arrives. You register it and TradoCraft checks it against the order and the receipts.
-4. You approve it and, later, mark it paid.
+4. You approve it. Its payment is registered in Accounting, and the invoice shows when it is paid.
 
 ## Suppliers
 
@@ -122,13 +122,12 @@ At the top you read either "The invoice matches the order and the receipts." or 
 |---|---|
 | draft | Edit, **Check match**, **Approve**, **Dispute**, **Delete draft** |
 | matched | **Approve**, **Dispute**, **Reopen** |
-| approved | **Mark as paid**, **Dispute** |
+| approved | **Dispute** |
 | disputed | **Reopen** (back to draft, to edit) |
-| paid | Done |
 
 - **Approve**: allowed when the match is clean. If it is not, you see "Approve despite mismatch": "The invoice does not match. Give the reason for approving it anyway; it is stored with the approval." Fill in the **Override reason**.
 - **Dispute**: give a **Dispute reason**. A disputed invoice does not count as invoiced on the order.
-- **Mark as paid**: enter the **Payment date** and **Payment reference**. This only records that the invoice was paid elsewhere.
+- **Paid?** When the company keeps its ledger in TradoCraft, an approved invoice shows **not paid**, **partly paid** or **paid** and the **Amount due**. Register the payment under **Accounting > Open items**: pick the invoice and press **Register payment**. An invoice with payments matched to it cannot be disputed until those are undone.
 
 ## Stock
 

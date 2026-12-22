@@ -10,7 +10,7 @@ use uuid::Uuid;
 
 use crate::invoices::{
     self, ApproveInvoiceInput, DisputeInvoiceInput, InvoiceDetail, InvoiceFilter, InvoicePage,
-    MarkPaidInput, NewInvoiceInput, UpdateInvoiceInput,
+    NewInvoiceInput, UpdateInvoiceInput,
 };
 use crate::settings::{self, FinanceSettings, UpdateFinanceSettingsInput};
 
@@ -20,12 +20,14 @@ type ErrorBody = tradocraft_core::error::ErrorBody;
 /// Query filters for listing supplier invoices.
 #[derive(Debug, Deserialize, IntoParams)]
 pub struct ListInvoicesParams {
-    /// draft | matched | disputed | approved | paid
+    /// draft | matched | disputed | approved
     pub status: Option<String>,
     /// Only invoices of this supplier.
     pub supplier_id: Option<Uuid>,
     /// Only invoices against this purchase order.
     pub purchase_order_id: Option<Uuid>,
+    /// Only invoices in this payment state: not_paid, partial or paid (ADR 0135).
+    pub payment_state: Option<String>,
     /// Searches the supplier's invoice number and the internal number.
     pub q: Option<String>,
     /// Page size (default 50, at most 200).
@@ -61,6 +63,7 @@ async fn list_invoices(
             status: p.status,
             supplier_id: p.supplier_id,
             purchase_order_id: p.purchase_order_id,
+            payment_state: p.payment_state,
             q: p.q,
             limit: p.limit,
             offset: p.offset,
@@ -291,34 +294,6 @@ async fn reopen_invoice(
     Ok(Json(d))
 }
 
-/// Records that an approved invoice was paid.
-#[utoipa::path(
-    post,
-    path = "/supplier-invoices/{id}/mark-paid",
-    tag = "finance",
-    params(("id" = Uuid, Path, description = "Supplier invoice ID")),
-    request_body = MarkPaidInput,
-    responses(
-        (status = 200, body = InvoiceDetail),
-        (status = 401, body = ErrorBody),
-        (status = 403, body = ErrorBody),
-        (status = 404, body = ErrorBody),
-        (status = 409, body = ErrorBody)
-    )
-)]
-async fn mark_paid(
-    State(state): State<AppState>,
-    user: CurrentUser,
-    Path(id): Path<Uuid>,
-    Json(input): Json<MarkPaidInput>,
-) -> AppResult<Json<InvoiceDetail>> {
-    user.require(Permission::FinanceApprove)?;
-    let mut tx = state.db.begin().await?;
-    let d = invoices::mark_paid(&mut tx, &user, id, input).await?;
-    tx.commit().await?;
-    Ok(Json(d))
-}
-
 /// Returns the match tolerances of the company.
 #[utoipa::path(
     get,
@@ -373,6 +348,5 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(approve_invoice))
         .routes(routes!(dispute_invoice))
         .routes(routes!(reopen_invoice))
-        .routes(routes!(mark_paid))
         .routes(routes!(get_settings, update_settings))
 }

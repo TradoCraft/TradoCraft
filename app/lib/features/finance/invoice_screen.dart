@@ -203,20 +203,6 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
     );
   }
 
-  Future<void> _markPaid() async {
-    final result = await showDialog<(DateTime, String)>(
-      context: context,
-      builder: (_) => const _MarkPaidDialog(),
-    );
-    if (result == null) return;
-    await _transition(
-      () => _api.markPaid(
-        id: widget.id,
-        body: MarkPaidInput(paidAt: result.$1, paymentReference: result.$2),
-      ),
-    );
-  }
-
   Future<void> _delete() async {
     final l = context.l10n;
     final number = _inv!.invoiceNumber;
@@ -284,12 +270,6 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
           onPressed: _busy ? null : _approve,
           child: Text(l.finApprove),
         )),
-      if (st == 'approved' && canApprove)
-        TutorialTarget(id: 'inv-mark-paid', child: FilledButton(
-          key: const ValueKey('inv-mark-paid'),
-          onPressed: _busy ? null : _markPaid,
-          child: Text(l.finMarkPaid),
-        )),
       if ((open || st == 'approved') && canWrite)
         TutorialTarget(id: 'inv-dispute', child: TextButton(
           key: const ValueKey('inv-dispute'),
@@ -344,6 +324,8 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             InvoiceStatusChip(status: s.status),
+            if (s.paymentState != null)
+              PaymentStateChip(state: s.paymentState!),
             if (!editing) ..._actions(s),
           ],
         ),
@@ -380,9 +362,8 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
               InfoItem(l.finDisputeReasonShown, s.disputeReason),
             if (s.overrideReason.isNotEmpty)
               InfoItem(l.finOverrideShown, s.overrideReason),
-            if (s.paidAt != null) InfoItem(l.finPaidOn, date(s.paidAt)),
-            if (s.paymentReference.isNotEmpty)
-              InfoItem(l.finPaymentReference, s.paymentReference),
+            if (s.amountDue != null)
+              InfoItem(l.finAmountDue, money(s.amountDue!, currency: s.currency)),
           ],
         ),
         if (s.purchaseOrderId != null)
@@ -615,60 +596,6 @@ class _MatchCell extends StatelessWidget {
             ),
         ],
       ),
-    );
-  }
-}
-
-class _MarkPaidDialog extends StatefulWidget {
-  const _MarkPaidDialog();
-
-  @override
-  State<_MarkPaidDialog> createState() => _MarkPaidDialogState();
-}
-
-class _MarkPaidDialogState extends State<_MarkPaidDialog> {
-  DateTime _paid = DateTime.now();
-  final _ref = TextEditingController();
-
-  @override
-  void dispose() {
-    _ref.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    return AlertDialog(
-      title: Text(l.finMarkPaid),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          InvoiceDateField(
-            label: l.finPaymentDate,
-            value: _paid,
-            onChanged: (d) => setState(() => _paid = d!),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const ValueKey('inv-payment-reference'),
-            controller: _ref,
-            decoration: InputDecoration(labelText: l.finPaymentReference),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l.cancel),
-        ),
-        FilledButton(
-          key: const ValueKey('inv-paid-ok'),
-          onPressed: () => Navigator.pop(context, (_paid, _ref.text.trim())),
-          child: Text(l.finMarkPaid),
-        ),
-      ],
     );
   }
 }

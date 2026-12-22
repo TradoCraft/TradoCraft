@@ -12,6 +12,7 @@ import '../../shared/search_picker.dart';
 import 'einvoice_panel.dart';
 import 'einvoice_sending.dart';
 import 'invoice_form.dart';
+import 'invoice_widgets.dart';
 import 'shipment_conversion_dialog.dart';
 
 const customerBillingPath = '/api/v1/customer-invoices';
@@ -159,7 +160,8 @@ class _CustomerBillingPageState extends ConsumerState<CustomerBillingPage> {
   }
 }
 
-/// The kind and date, and where the electronic invoice stands when there is something to say.
+/// The kind, date and payment state, and where the electronic invoice stands when there is
+/// something to say.
 class _BillingSubtitle extends StatelessWidget {
   const _BillingSubtitle({required this.document});
 
@@ -168,7 +170,12 @@ class _BillingSubtitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final text = '${_kind(l, document)} · ${document['document_date']}';
+    final payment = document['payment_state'] as String?;
+    final text = [
+      _kind(l, document),
+      '${document['document_date']}',
+      if (payment != null) paymentStateLabel(l, payment),
+    ].join(' · ');
     final status = document['einvoice_status'] as String?;
     if (status == null) return Text(text);
     return Text.rich(

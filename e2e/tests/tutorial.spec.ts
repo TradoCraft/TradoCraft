@@ -292,13 +292,6 @@ test('the whole tutorial, chapter by chapter', async ({ page, request }) => {
     await overviewTab(page);
     await page.getByRole('button', { name: 'Settings' }).click();
     await next(page);
-    await expectStep(page, 'invoices', 'pay');
-    await takeMeThere(page);
-    await page.getByRole('button', { name: 'Mark as paid' }).click();
-    await page.waitForTimeout(800);
-    await dump(page, 'pay-dialog');
-    await typeInto(page.getByRole('alertdialog').getByRole('textbox').first(), 'TUT-PAY-001');
-    await page.getByRole('alertdialog').getByRole('button', { name: /OK|Save|Mark as paid/ }).click();
     await expectStep(page, 'invoices', 'done');
     await next(page);
     await startNextChapter(page);
