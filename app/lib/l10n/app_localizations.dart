@@ -24525,7 +24525,7 @@ abstract class AppLocalizations {
   /// No description provided for @calSettingsTimeZoneHint.
   ///
   /// In en, this message translates to:
-  /// **'Leave empty to use the company zone ({zone})'**
+  /// **'Without a zone of your own, the company zone ({zone}) is used'**
   String calSettingsTimeZoneHint(String zone);
 
   /// No description provided for @calSettingsReminder.
@@ -24623,6 +24623,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Time zone'**
   String get calTimeZone;
+
+  /// No description provided for @calTimesIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Times in {zone}'**
+  String calTimesIn(String zone);
+
+  /// No description provided for @calZoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The calendar shows times in this zone. Change it in the calendar settings.'**
+  String get calZoneHint;
+
+  /// No description provided for @calMovedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting moved to {when}'**
+  String calMovedTo(String when);
+
+  /// No description provided for @calMoveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Press and hold one of your meetings to move it.'**
+  String get calMoveHint;
+
+  /// No description provided for @calZonePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a time zone'**
+  String get calZonePick;
+
+  /// No description provided for @calZoneSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for a city or region'**
+  String get calZoneSearch;
+
+  /// No description provided for @calZoneNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No time zone matches.'**
+  String get calZoneNoMatch;
+
+  /// No description provided for @calZoneCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'The company zone ({zone})'**
+  String calZoneCompany(String zone);
 
   /// No description provided for @calRepeat.
   ///

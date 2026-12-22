@@ -3,8 +3,9 @@ import 'package:material_ui/material_ui.dart';
 /// How much of the calendar is on screen.
 enum CalendarMode { day, week, month }
 
-/// One block on the calendar, independent of what it stands for. Times are in the zone of the
-/// device (the caller converts).
+/// One block on the calendar, independent of what it stands for. Times are clock times as the
+/// calendar shows them (the caller converts): local `DateTime`s, or `DateTime.utc` values
+/// that carry the clock of another zone. The helpers below keep whichever kind they are given.
 class CalendarEntry {
   const CalendarEntry({
     required this.id,
@@ -61,9 +62,18 @@ class PlacedEntry {
   final int columns;
 }
 
-DateTime dayOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+/// A date like [d] (local or UTC, as [d] is).
+DateTime _date(DateTime d, int year, int month, int day) =>
+    d.isUtc ? DateTime.utc(year, month, day) : DateTime(year, month, day);
 
-DateTime addDays(DateTime d, int n) => DateTime(d.year, d.month, d.day + n);
+DateTime dayOnly(DateTime d) => _date(d, d.year, d.month, d.day);
+
+DateTime addDays(DateTime d, int n) => _date(d, d.year, d.month, d.day + n);
+
+/// [minute] minutes after midnight on [day], by the clock.
+DateTime atMinute(DateTime day, int minute) => day.isUtc
+    ? DateTime.utc(day.year, day.month, day.day, 0, minute)
+    : DateTime(day.year, day.month, day.day, 0, minute);
 
 /// Monday of the week of [d].
 DateTime weekStartOf(DateTime d) => addDays(dayOnly(d), 1 - d.weekday);
@@ -77,7 +87,7 @@ List<DateTime> daysOf(CalendarMode mode, DateTime anchor) {
       final monday = weekStartOf(anchor);
       return [for (var i = 0; i < 7; i++) addDays(monday, i)];
     case CalendarMode.month:
-      final first = DateTime(anchor.year, anchor.month, 1);
+      final first = _date(anchor, anchor.year, anchor.month, 1);
       final monday = weekStartOf(first);
       return [for (var i = 0; i < 42; i++) addDays(monday, i)];
   }
@@ -91,7 +101,7 @@ DateTime stepAnchor(CalendarMode mode, DateTime anchor, int direction) {
     case CalendarMode.week:
       return addDays(anchor, 7 * direction);
     case CalendarMode.month:
-      return DateTime(anchor.year, anchor.month + direction, 1);
+      return _date(anchor, anchor.year, anchor.month + direction, 1);
   }
 }
 

@@ -8,6 +8,8 @@ import 'calendar_feed_section.dart';
 import 'calendar_google_section.dart';
 import 'calendar_microsoft_section.dart';
 import 'calendar_repository.dart';
+import 'calendar_zone.dart';
+import 'zone_picker.dart';
 
 /// Reminder choices in minutes before a meeting; null is "no reminder".
 const reminderChoices = <int?>[null, 0, 5, 10, 15, 30, 60, 120, 1440];
@@ -119,36 +121,47 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
     final s = _s;
     if (s == null) return;
     final repo = ref.read(calendarRepositoryProvider);
+    // Everything the save needs is read now: the dialog may be closed while it runs, and the
+    // writes still finish and refresh the shown zone.
+    final container = ProviderScope.containerOf(context, listen: false);
+    final isAdmin =
+        ref.read(meProvider).value?.permissions.contains('users.admin') ??
+        false;
+    final company = _company.text.trim();
+    final input = CalendarSettingsInput(
+      timeZone: _zone.text.trim().isEmpty ? null : _zone.text.trim(),
+      reminderMinutes: _reminder,
+      emailNotifications: _mail,
+      activityReminders: _activities,
+      inviteMails: _invites,
+      // Only offered while the company is connected; otherwise the choice is kept, unless
+      // the other calendar was switched on (one calendar per person).
+      microsoftSync: _available
+          ? _microsoft
+          : (_googleAvailable && _google ? false : null),
+      googleSync: _googleAvailable
+          ? _google
+          : (_available && _microsoft ? false : null),
+    );
     setState(() {
       _saving = true;
       _error = null;
     });
     try {
-      final isAdmin =
-          ref.read(meProvider).value?.permissions.contains('users.admin') ??
-          false;
-      if (isAdmin &&
-          _company.text.trim() != s.companyTimeZone &&
-          _company.text.trim().isNotEmpty) {
-        await repo.saveCompanyTimeZone(_company.text.trim());
+      if (isAdmin && company != s.companyTimeZone && company.isNotEmpty) {
+        try {
+          await repo.saveCompanyTimeZone(company);
+        } finally {
+          // Saved or not, the screens read the zone again.
+          container.invalidate(calendarZoneProvider);
+        }
       }
-      await repo.saveSettings(
-        CalendarSettingsInput(
-          timeZone: _zone.text.trim().isEmpty ? null : _zone.text.trim(),
-          reminderMinutes: _reminder,
-          emailNotifications: _mail,
-          activityReminders: _activities,
-          inviteMails: _invites,
-          // Only offered while the company is connected; otherwise the choice is kept, unless
-          // the other calendar was switched on (one calendar per person).
-          microsoftSync: _available
-              ? _microsoft
-              : (_googleAvailable && _google ? false : null),
-          googleSync: _googleAvailable
-              ? _google
-              : (_available && _microsoft ? false : null),
-        ),
-      );
+      try {
+        await repo.saveSettings(input);
+      } finally {
+        // The screens show times in the zone that may just have changed.
+        container.invalidate(calendarZoneProvider);
+      }
       if (!mounted) return;
       ScaffoldMessenger.maybeOf(
         context,
@@ -191,16 +204,13 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    TextField(
+                    ZoneField(
                       key: const ValueKey('settings-zone'),
                       controller: _zone,
-                      decoration: InputDecoration(
-                        labelText: l.calSettingsTimeZone,
-                        helperText: l.calSettingsTimeZoneHint(
-                          s.companyTimeZone,
-                        ),
-                        helperMaxLines: 2,
-                      ),
+                      label: l.calSettingsTimeZone,
+                      helperText: l.calSettingsTimeZoneHint(s.companyTimeZone),
+                      emptyLabel: l.calZoneCompany(s.companyTimeZone),
+                      onChanged: () => setState(() {}),
                     ),
                     const SizedBox(height: Space.md),
                     DropdownButtonFormField<int?>(
@@ -281,12 +291,11 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
                       onChanged: (v) => setState(() => _activities = v),
                     ),
                     if (isAdmin)
-                      TextField(
+                      ZoneField(
                         key: const ValueKey('settings-company-zone'),
                         controller: _company,
-                        decoration: InputDecoration(
-                          labelText: l.calSettingsCompanyZone,
-                        ),
+                        label: l.calSettingsCompanyZone,
+                        onChanged: () => setState(() {}),
                       ),
                     const Divider(height: Space.lg),
                     const CalendarFeedSection(),

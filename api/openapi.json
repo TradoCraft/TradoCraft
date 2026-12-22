@@ -45272,6 +45272,10 @@
           "all_day": {
             "type": "boolean"
           },
+          "can_edit": {
+            "type": "boolean",
+            "description": "Meeting: the caller may change it (they organize it and may write meetings), so the\nscreens let them move it."
+          },
           "end_date": {
             "type": [
               "string",

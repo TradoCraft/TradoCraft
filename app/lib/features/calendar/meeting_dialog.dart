@@ -10,6 +10,8 @@ import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/photos.dart' show newClientId;
 import 'calendar_repository.dart';
+import 'calendar_zone.dart';
+import 'zone_picker.dart';
 import 'recurrence_spec.dart';
 import 'scope_dialog.dart';
 
@@ -65,9 +67,18 @@ String? meetingFormError(
   required bool allDay,
   required String url,
   required RecurrenceSpec recurrence,
+  DateTime? startsAt,
+  DateTime? endsAt,
 }) {
   if (title.trim().isEmpty) return l.calErrTitle;
-  if (allDay ? end.isBefore(start) : !end.isAfter(start)) return l.calErrEnd;
+  // A timed meeting is checked by its instants when known: around a clock change the clock
+  // can read an end before the start.
+  final ordered = allDay
+      ? !end.isBefore(start)
+      : (startsAt != null && endsAt != null
+            ? endsAt.isAfter(startsAt)
+            : end.isAfter(start));
+  if (!ordered) return l.calErrEnd;
   final u = url.trim();
   if (u.isNotEmpty && !u.startsWith('http://') && !u.startsWith('https://')) {
     return l.calErrUrl;
@@ -82,8 +93,17 @@ String? meetingFormError(
     }
     if (recurrence.end == RepeatEnd.onDate) {
       final until = recurrence.until;
+      // By the calendar: [until] is a date, [start] the clock of the form's zone.
       if (until == null ||
-          DateTime(until.year, until.month, until.day + 1).isBefore(start)) {
+          DateTime.utc(until.year, until.month, until.day + 1).isBefore(
+            DateTime.utc(
+              start.year,
+              start.month,
+              start.day,
+              start.hour,
+              start.minute,
+            ),
+          )) {
         return l.calErrUntil;
       }
     }
@@ -100,19 +120,32 @@ DateTime keepDaySpan(DateTime start, DateTime end, DateTime newStart) {
     end.month,
     end.day,
   ).difference(DateTime.utc(start.year, start.month, start.day)).inDays;
-  return DateTime(newStart.year, newStart.month, newStart.day + days);
+  return newStart.isUtc
+      ? DateTime.utc(newStart.year, newStart.month, newStart.day + days)
+      : DateTime(newStart.year, newStart.month, newStart.day + days);
 }
 
 /// The meeting form. Pass [existing] to change a meeting (an occurrence of a series when
-/// `recurrenceId` is set); [link] pre-links a record; [start] pre-fills the start. Returns the
-/// saved meeting, or null when the form was closed.
+/// `recurrenceId` is set); [link] pre-links a record; [start] pre-fills the start, a wall time
+/// of the calendar's zone. Times are shown and typed in the zone of the calendar screens
+/// ([calendarZoneProvider]). Returns the saved meeting, or null when the form was closed.
 Future<CalendarEvent?> showMeetingDialog(
   BuildContext context, {
   CalendarEvent? existing,
   MeetingLink? link,
   DateTime? start,
   List<AttendeeDraft> attendees = const [],
-}) {
+}) async {
+  CalendarZone zone;
+  try {
+    zone = await ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(calendarZoneProvider.future);
+  } catch (_) {
+    zone = CalendarZone.device;
+  }
+  if (!context.mounted) return null;
   return showDialog<CalendarEvent>(
     context: context,
     builder: (_) => MeetingDialog(
@@ -120,6 +153,7 @@ Future<CalendarEvent?> showMeetingDialog(
       link: link,
       start: start,
       attendees: attendees,
+      zone: zone,
     ),
   );
 }
@@ -131,11 +165,15 @@ class MeetingDialog extends ConsumerStatefulWidget {
     this.link,
     this.start,
     this.attendees = const [],
+    this.zone = CalendarZone.device,
   });
   final CalendarEvent? existing;
   final MeetingLink? link;
   final DateTime? start;
   final List<AttendeeDraft> attendees;
+
+  /// The zone the times are shown and typed in.
+  final CalendarZone zone;
 
   @override
   ConsumerState<MeetingDialog> createState() => _MeetingDialogState();
@@ -187,8 +225,8 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
       _description.text = e.description;
       _zone.text = e.timeZone;
       _allDay = e.allDay;
-      final s = e.startsAt.toLocal();
-      final en = e.endsAt.toLocal();
+      final s = widget.zone.wall(e.startsAt);
+      final en = widget.zone.wall(e.endsAt);
       if (e.allDay) {
         _startDay = _dayOf(e.startDate ?? s);
         _endDay = _dayOf(e.endDate ?? _startDay);
@@ -200,7 +238,7 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
         _startTime = TimeOfDay.fromDateTime(s);
         _endTime = TimeOfDay.fromDateTime(en);
       }
-      _rec = RecurrenceSpec.parse(e.rrule);
+      _rec = RecurrenceSpec.parse(e.rrule, zone: widget.zone);
       _visibility = e.visibility;
       if (e.recordKind != null && e.recordId != null) {
         _link = MeetingLink(
@@ -232,6 +270,8 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
       _endTime = TimeOfDay(hour: end.hour, minute: end.minute);
       _link = widget.link;
       _attendees.addAll(widget.attendees);
+      // A new meeting is planned in the zone the times are shown in.
+      _zone.text = widget.zone.name ?? '';
     }
     _interval.text = '${_rec.interval}';
     _count.text = '${_rec.count}';
@@ -260,11 +300,12 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
     super.dispose();
   }
 
-  static DateTime _dayOf(DateTime d) => DateTime(d.year, d.month, d.day);
+  /// The form's days and times are wall times of [MeetingDialog.zone] (see [CalendarZone]).
+  static DateTime _dayOf(DateTime d) => wallDay(d);
 
-  static DateTime _nextHour() {
-    final n = DateTime.now();
-    return DateTime(n.year, n.month, n.day, n.hour + 1);
+  DateTime _nextHour() {
+    final n = widget.zone.now();
+    return DateTime.utc(n.year, n.month, n.day, n.hour + 1);
   }
 
   Future<void> _loadLookups() async {
@@ -299,7 +340,7 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
 
   DateTime get _from => _allDay
       ? _startDay
-      : DateTime(
+      : DateTime.utc(
           _startDay.year,
           _startDay.month,
           _startDay.day,
@@ -309,8 +350,8 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
 
   /// Exclusive end.
   DateTime get _to => _allDay
-      ? DateTime(_endDay.year, _endDay.month, _endDay.day + 1)
-      : DateTime(
+      ? DateTime.utc(_endDay.year, _endDay.month, _endDay.day + 1)
+      : DateTime.utc(
           _endDay.year,
           _endDay.month,
           _endDay.day,
@@ -319,6 +360,40 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
         );
 
   bool get _repeating => _ev?.rrule != null;
+
+  /// The zone the meeting is planned in: its own zone field, else the zone of the screens.
+  CalendarZone get _meetingZone {
+    final own = CalendarZone.named(_zone.text.trim());
+    return own.name == null ? widget.zone : own;
+  }
+
+  /// The real start of a timed meeting: the stored one while the form still shows it (a time
+  /// the clock passes twice keeps its own occurrence), else the shown clock in the view's zone.
+  DateTime get _startsAt {
+    final e = _ev;
+    if (e != null && !_allDay && !_allDayLoaded && _from == _fromLoaded) {
+      return e.startsAt;
+    }
+    return widget.zone.instant(_from);
+  }
+
+  DateTime get _endsAt {
+    final e = _ev;
+    if (e != null && !_allDay && !_allDayLoaded && _to == _toLoaded) {
+      return e.endsAt;
+    }
+    return widget.zone.instant(_to);
+  }
+
+  /// The busy-check window: the meeting's instants, or for an all-day meeting its days from
+  /// midnight to midnight in the meeting's zone.
+  (DateTime, DateTime) get _window => _allDay
+      ? (_meetingZone.instant(_from), _meetingZone.instant(_to))
+      : (_startsAt, _endsAt);
+
+  /// The weekday a weekly repeat starts on: that of the first meeting in its own zone.
+  int get _startWeekday =>
+      _allDay ? _startDay.weekday : _meetingZone.wall(_startsAt).weekday;
 
   void _changed() {
     setState(() => _error = null);
@@ -337,8 +412,7 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
 
   Future<void> _checkBusy() async {
     final token = ++_token;
-    final from = _from;
-    final to = _to;
+    final (from, to) = _window;
     if (!to.isAfter(from)) {
       if (mounted) {
         setState(() {
@@ -362,9 +436,7 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
       final busy = [
         for (final u in fb.users)
           if (u.busy.any(
-            (b) =>
-                b.startsAt.isBefore(to.toUtc()) &&
-                b.endsAt.isAfter(from.toUtc()),
+            (b) => b.startsAt.isBefore(to) && b.endsAt.isAfter(from),
           ))
             u.displayName,
       ];
@@ -383,8 +455,11 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
   }
 
   Future<void> _pickDate({required bool start}) async {
-    final cur = start ? _startDay : _endDay;
-    final now = DateTime.now();
+    // The picker works with local dates; the form keeps wall times.
+    final c = start ? _startDay : _endDay;
+    final cur = DateTime(c.year, c.month, c.day);
+    final n = widget.zone.now();
+    final now = DateTime(n.year, n.month, n.day);
     final d = await showDatePicker(
       context: context,
       initialDate: cur,
@@ -403,7 +478,7 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
         _endDay = _dayOf(d);
       }
       if (_rec.freq == RepeatFreq.weekly && _rec.weekdays.isEmpty) {
-        _rec = _rec.copyWith(weekdays: {_startDay.weekday});
+        _rec = _rec.copyWith(weekdays: {_startWeekday});
       }
     });
     _changed();
@@ -436,7 +511,7 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
       _rec = _rec.copyWith(
         freq: f,
         weekdays: f == RepeatFreq.weekly && _rec.weekdays.isEmpty
-            ? {_startDay.weekday}
+            ? {_startWeekday}
             : null,
       );
     });
@@ -591,6 +666,8 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
     allDay: _allDay,
     url: _url.text,
     recurrence: _recNow,
+    startsAt: _allDay ? null : _startsAt,
+    endsAt: _allDay ? null : _endsAt,
   );
 
   Future<void> _save() async {
@@ -622,7 +699,9 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
       final zone = _zone.text.trim();
       // An untouched repeat section keeps the stored rule as it is: the form cannot always
       // write it back the same (an end one second before a split, a weekly rule without days).
-      final rule = ev != null && _recUnchanged ? ev.rrule : _recNow.toRrule();
+      final rule = ev != null && _recUnchanged
+          ? ev.rrule
+          : _recNow.toRrule(zone: widget.zone);
       final CalendarEvent saved;
       if (ev == null) {
         saved = await repo.create(
@@ -633,8 +712,8 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
             location: _location.text.trim(),
             onlineUrl: _url.text.trim(),
             allDay: _allDay,
-            startsAt: _allDay ? null : _from.toUtc(),
-            endsAt: _allDay ? null : _to.toUtc(),
+            startsAt: _allDay ? null : widget.zone.instant(_from),
+            endsAt: _allDay ? null : widget.zone.instant(_to),
             startDate: _allDay ? _startDay : null,
             endDate: _allDay ? _endDay : null,
             timeZone: zone.isEmpty ? null : zone,
@@ -663,8 +742,8 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
           location: _location.text.trim(),
           onlineUrl: _url.text.trim(),
           allDay: series && _allDay != ev.allDay ? _allDay : null,
-          startsAt: timesChanged && !_allDay ? _from.toUtc() : null,
-          endsAt: timesChanged && !_allDay ? _to.toUtc() : null,
+          startsAt: timesChanged && !_allDay ? _startsAt : null,
+          endsAt: timesChanged && !_allDay ? _endsAt : null,
           startDate: daysSent ? _startDay : null,
           endDate: daysSent ? _endDay : null,
           timeZone: zoneChanged ? zone : null,
@@ -803,13 +882,14 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
                       onTime: () => _pickTime(start: false),
                     ),
                     const SizedBox(height: Space.sm),
-                    TextField(
+                    ZoneField(
                       key: const ValueKey('meeting-zone'),
                       controller: _zone,
-                      decoration: InputDecoration(
-                        labelText: l.calTimeZone,
-                        hintText: 'Europe/Brussels',
-                      ),
+                      label: l.calTimeZone,
+                      onChanged: () {
+                        setState(() {});
+                        _changed();
+                      },
                     ),
                     const SizedBox(height: Space.md),
                     _recurrenceSection(context),

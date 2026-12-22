@@ -121,6 +121,48 @@ pub struct EventPatch {
     pub team_ids: Vec<Uuid>,
 }
 
+impl EventPatch {
+    /// The change only moves the meeting in time, as a drag on the calendar does. Then the
+    /// weekdays of a weekly series move with it. A change made in the form keeps the weekdays
+    /// the form shows, even when its dates move.
+    fn moves_only(&self) -> bool {
+        let EventPatch {
+            title,
+            description,
+            location,
+            online_url,
+            all_day,
+            starts_at: _,
+            ends_at: _,
+            start_date: _,
+            end_date: _,
+            time_zone,
+            rrule,
+            clear_rrule,
+            visibility,
+            record_kind,
+            record_id,
+            clear_record,
+            attendees,
+            team_ids,
+        } = self;
+        title.is_none()
+            && description.is_none()
+            && location.is_none()
+            && online_url.is_none()
+            && all_day.is_none()
+            && time_zone.is_none()
+            && rrule.is_none()
+            && !clear_rrule
+            && visibility.is_none()
+            && record_kind.is_none()
+            && record_id.is_none()
+            && !clear_record
+            && attendees.is_none()
+            && team_ids.is_empty()
+    }
+}
+
 #[derive(Debug, Deserialize, IntoParams)]
 pub struct ScopeQuery {
     /// For a repeating meeting: `this` occurrence, `following` (this and the later ones) or `all`
@@ -1441,6 +1483,12 @@ pub(crate) async fn patch_event(
             } else {
                 match &p.rrule {
                     Some(r) => Some(recur::clean_rule(r).map_err(AppError::Validation)?),
+                    // A dragged series keeps its weekdays and its end in step with its start.
+                    // A change of times alone keeps the zone.
+                    None if p.moves_only() => cur
+                        .rrule
+                        .as_deref()
+                        .map(|r| recur::moved_series(r, zone, cur.starts_at, starts_at)),
                     None => cur.rrule.clone(),
                 }
             };
@@ -1636,9 +1684,17 @@ pub(crate) async fn patch_event(
             } else {
                 match &p.rrule {
                     Some(r) => Some(recur::clean_rule(r).map_err(AppError::Validation)?),
-                    None => Some(recur::rest_after(&old_rule, done).ok_or_else(|| {
-                        AppError::Validation("no occurrence is left in the series".into())
-                    })?),
+                    None => {
+                        let rest = recur::rest_after(&old_rule, done).ok_or_else(|| {
+                            AppError::Validation("no occurrence is left in the series".into())
+                        })?;
+                        // A change of times alone keeps the zone.
+                        Some(if p.moves_only() {
+                            recur::moved_series(&rest, zone, o, starts_at)
+                        } else {
+                            rest
+                        })
+                    }
                 }
             };
             check_rule(&Timing {

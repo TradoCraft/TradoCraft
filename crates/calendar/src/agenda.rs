@@ -70,6 +70,10 @@ pub struct AgendaItem {
     pub recurrence_id: Option<DateTime<Utc>>,
     /// The person's answer to the meeting.
     pub response: Option<AttendeeResponse>,
+    /// Meeting: the caller may change it (they organize it and may write meetings), so the
+    /// screens let them move it.
+    #[serde(default)]
+    pub can_edit: bool,
     /// Further detail by kind: job status, activity kind (`todo`, `call`, `email`, `meeting`),
     /// absence kind (`vacation`, `sick`, `training`, `other`).
     pub sub_kind: Option<String>,
@@ -347,6 +351,7 @@ fn dated_item(
         event_id: None,
         recurrence_id: None,
         response: None,
+        can_edit: false,
         sub_kind: None,
         link_kind: None,
         link_id: None,
@@ -405,6 +410,9 @@ fn meeting_item(user: &CurrentUser, m: &MeetingOcc) -> AgendaItem {
         event_id: if hidden { None } else { Some(row.id) },
         recurrence_id: if hidden { None } else { m.occ.recurrence_id },
         response: if hidden { None } else { Some(m.response) },
+        can_edit: !hidden
+            && row.organizer_id == user.user_id
+            && user.can(tradocraft_core::Permission::CalendarWrite),
         sub_kind: None,
         link_kind: if hidden {
             None
@@ -475,6 +483,7 @@ pub(crate) async fn agenda(
                 event_id: None,
                 recurrence_id: None,
                 response: None,
+                can_edit: false,
                 sub_kind: Some(j.status),
                 link_kind: Some("field_job".into()),
                 link_id: Some(j.id),

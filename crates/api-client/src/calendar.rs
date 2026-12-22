@@ -263,6 +263,8 @@ pub struct AgendaItem {
     #[serde(default)]
     pub response: Option<AttendeeResponse>,
     #[serde(default)]
+    pub can_edit: bool,
+    #[serde(default)]
     pub sub_kind: Option<String>,
     #[serde(default)]
     pub link_kind: Option<String>,

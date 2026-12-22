@@ -149,11 +149,10 @@ device.
 outside addresses (and to colleagues who ask for them), and the feed of a user's calendar:
 [ADR 0126](0126-calendar-invitations-replies-and-feed.md). The sync with Microsoft 365 calendars:
 [ADR 0128](0128-calendar-sync-with-microsoft-365.md); with Google calendars:
-[ADR 0130](0130-calendar-sync-with-google.md).
+[ADR 0130](0130-calendar-sync-with-google.md). The screens in the person's zone, a zone picker and
+dragging a meeting to a new time: [ADR 0131](0131-calendar-screens-in-the-own-zone.md).
 
 **Not yet.**
-- Showing times in the person's configured zone in the screens (they use the device's zone), a zone
-  picker instead of a free text field, and dragging a meeting to a new time.
 - Answers per occurrence of a series, rooms and resources, working hours in the free/busy answer,
   suggesting a free time, attachments on a meeting, reminders for all-day meetings, changing the
   organizer, and archiving ended series.

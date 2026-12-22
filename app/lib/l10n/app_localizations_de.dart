@@ -14083,7 +14083,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String calSettingsTimeZoneHint(String zone) {
-    return 'Leer lassen für die Zeitzone der Firma ($zone)';
+    return 'Ohne eigene Zeitzone gilt die der Firma ($zone)';
   }
 
   @override
@@ -14136,6 +14136,38 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get calTimeZone => 'Zeitzone';
+
+  @override
+  String calTimesIn(String zone) {
+    return 'Zeiten in $zone';
+  }
+
+  @override
+  String get calZoneHint =>
+      'Der Kalender zeigt Zeiten in dieser Zeitzone. Ändern Sie sie in den Kalendereinstellungen.';
+
+  @override
+  String calMovedTo(String when) {
+    return 'Besprechung verschoben auf $when';
+  }
+
+  @override
+  String get calMoveHint =>
+      'Halten Sie eine Ihrer Besprechungen gedrückt, um sie zu verschieben.';
+
+  @override
+  String get calZonePick => 'Zeitzone wählen';
+
+  @override
+  String get calZoneSearch => 'Nach Stadt oder Region suchen';
+
+  @override
+  String get calZoneNoMatch => 'Keine passende Zeitzone.';
+
+  @override
+  String calZoneCompany(String zone) {
+    return 'Zeitzone der Firma ($zone)';
+  }
 
   @override
   String get calRepeat => 'Wiederholen';

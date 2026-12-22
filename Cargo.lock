@@ -5240,6 +5240,7 @@ name = "tradocraft-web-ui"
 version = "0.8.0"
 dependencies = [
  "chrono",
+ "chrono-tz",
  "console_error_panic_hook",
  "js-sys",
  "leptos",

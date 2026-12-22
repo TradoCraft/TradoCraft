@@ -7490,7 +7490,7 @@
   "calAllDay": "All day",
   "calSettings": "Calendar settings",
   "calSettingsTimeZone": "My time zone",
-  "calSettingsTimeZoneHint": "Leave empty to use the company zone ({zone})",
+  "calSettingsTimeZoneHint": "Without a zone of your own, the company zone ({zone}) is used",
   "@calSettingsTimeZoneHint": {
     "placeholders": {
       "zone": {"type": "String"}
@@ -7517,6 +7517,17 @@
   "calUntilTime": "Until",
   "calDate": "Date",
   "calTimeZone": "Time zone",
+  "calTimesIn": "Times in {zone}",
+  "@calTimesIn": {"placeholders": {"zone": {"type": "String"}}},
+  "calZoneHint": "The calendar shows times in this zone. Change it in the calendar settings.",
+  "calMovedTo": "Meeting moved to {when}",
+  "@calMovedTo": {"placeholders": {"when": {"type": "String"}}},
+  "calMoveHint": "Press and hold one of your meetings to move it.",
+  "calZonePick": "Choose a time zone",
+  "calZoneSearch": "Search for a city or region",
+  "calZoneNoMatch": "No time zone matches.",
+  "calZoneCompany": "The company zone ({zone})",
+  "@calZoneCompany": {"placeholders": {"zone": {"type": "String"}}},
   "calRepeat": "Repeat",
   "calRepeatNone": "Does not repeat",
   "calRepeatDaily": "Daily",

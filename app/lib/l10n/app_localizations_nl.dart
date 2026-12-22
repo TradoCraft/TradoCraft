@@ -14046,7 +14046,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String calSettingsTimeZoneHint(String zone) {
-    return 'Leeg laten voor de tijdzone van het bedrijf ($zone)';
+    return 'Zonder eigen tijdzone geldt die van het bedrijf ($zone)';
   }
 
   @override
@@ -14099,6 +14099,38 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get calTimeZone => 'Tijdzone';
+
+  @override
+  String calTimesIn(String zone) {
+    return 'Tijden in $zone';
+  }
+
+  @override
+  String get calZoneHint =>
+      'De agenda toont tijden in deze tijdzone. Wijzig die in de agenda-instellingen.';
+
+  @override
+  String calMovedTo(String when) {
+    return 'Vergadering verplaatst naar $when';
+  }
+
+  @override
+  String get calMoveHint =>
+      'Houd een van je vergaderingen ingedrukt om ze te verplaatsen.';
+
+  @override
+  String get calZonePick => 'Kies een tijdzone';
+
+  @override
+  String get calZoneSearch => 'Zoek een stad of regio';
+
+  @override
+  String get calZoneNoMatch => 'Geen tijdzone gevonden.';
+
+  @override
+  String calZoneCompany(String zone) {
+    return 'De tijdzone van het bedrijf ($zone)';
+  }
 
   @override
   String get calRepeat => 'Herhalen';

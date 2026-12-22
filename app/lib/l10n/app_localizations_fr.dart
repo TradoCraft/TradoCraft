@@ -14076,7 +14076,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String calSettingsTimeZoneHint(String zone) {
-    return 'Laissez vide pour le fuseau de l\'entreprise ($zone)';
+    return 'Sans fuseau propre, celui de l\'entreprise ($zone) s\'applique';
   }
 
   @override
@@ -14129,6 +14129,38 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get calTimeZone => 'Fuseau horaire';
+
+  @override
+  String calTimesIn(String zone) {
+    return 'Heures en $zone';
+  }
+
+  @override
+  String get calZoneHint =>
+      'L\'agenda affiche les heures dans ce fuseau. Modifiez-le dans les paramètres de l\'agenda.';
+
+  @override
+  String calMovedTo(String when) {
+    return 'Réunion déplacée au $when';
+  }
+
+  @override
+  String get calMoveHint =>
+      'Maintenez appuyée l\'une de vos réunions pour la déplacer.';
+
+  @override
+  String get calZonePick => 'Choisir un fuseau horaire';
+
+  @override
+  String get calZoneSearch => 'Rechercher une ville ou une région';
+
+  @override
+  String get calZoneNoMatch => 'Aucun fuseau ne correspond.';
+
+  @override
+  String calZoneCompany(String zone) {
+    return 'Le fuseau de l\'entreprise ($zone)';
+  }
 
   @override
   String get calRepeat => 'Répéter';
