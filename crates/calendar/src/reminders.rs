@@ -53,6 +53,11 @@ pub async fn send_due_reminders(db: &PgPool) -> AppResult<usize> {
     if !locked {
         return Ok(0);
     }
+    // Waits for the changes of series under way, which move the receipts of the meetings they
+    // keep in place (`events::patch_event`), and keeps new ones out until the pass is done.
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtext('calendar.reminder_receipts'))")
+        .execute(&mut *tx)
+        .await?;
     let now = Utc::now();
     let meetings = meeting_reminders(&mut tx, now).await?;
     let activities = activity_reminders(&mut tx, now).await?;

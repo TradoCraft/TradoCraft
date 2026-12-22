@@ -28,10 +28,13 @@ use tradocraft_helpdesk::mailboxes::{
 };
 use uuid::Uuid;
 
-use super::graph::{status_of, App, CalendarClient};
+use super::graph::{code_of, status_of, App, CalendarClient};
 use super::mapping::{self, GraphAttendee, Meeting, OccurrenceChange};
 use crate::model::*;
 use crate::replies;
+
+/// Exchange refuses to move an occurrence onto or past the day of its neighbour.
+const CROSSING: &str = "ErrorOccurrenceCrossingBoundary";
 
 /// Meetings written per company and pass; the rest follow in the next pass.
 const WRITES_PER_PASS: i64 = 50;
@@ -581,96 +584,118 @@ impl Pass<'_> {
         let timing = row.timing();
         // Cancellations first: Exchange does not move an occurrence past the day of its
         // neighbour, so a neighbour that is gone has to be gone before a move that needs that.
-        let ordered = exceptions
+        // Moves are sent in the series' order, but one can depend on another made later (a
+        // meeting moved onto a day its next one leaves): one that Exchange refuses for that is
+        // sent again after the others, for as long as that gets any further.
+        let mut pending: Vec<&ExceptionRow> = exceptions
             .iter()
             .filter(|x| x.cancelled)
-            .chain(exceptions.iter().filter(|x| !x.cancelled));
-        for x in ordered {
-            let key = x.recurrence_id.to_rfc3339();
-            let fp = occurrence_fingerprint(x);
-            let before = p.applied.get(&key).cloned();
-            if before.as_ref().is_some_and(|a| a.fp == fp) {
-                continue;
-            }
-            let (s, e) = x.starts_at.zip(x.ends_at).unwrap_or((
-                x.recurrence_id,
-                crate::recur::end_of_occurrence(&timing, x.recurrence_id),
-            ));
-            let from = s.min(x.recurrence_id) - Duration::days(1);
-            let to = e.max(x.recurrence_id) + Duration::days(2);
-            // The occurrence in the mailbox, if any; None for the outer level when the series is
-            // not there at all.
-            let find = || async {
-                match self
-                    .client
-                    .instances(self.app, mailbox, &gid, from, to)
-                    .await
-                {
-                    Ok(list) => Ok(Some(
-                        list.into_iter()
-                            .find(|i| i.original_start == x.recurrence_id)
-                            .map(|i| i.id),
-                    )),
-                    Err(e) if status_of(&e) == Some(404) => Ok(None),
-                    Err(e) => Err(e),
+            .chain(exceptions.iter().filter(|x| !x.cancelled))
+            .collect();
+        loop {
+            let mut deferred = Vec::new();
+            let mut refused = None;
+            let mut progress = false;
+            for x in pending {
+                let key = x.recurrence_id.to_rfc3339();
+                let fp = occurrence_fingerprint(x);
+                let before = p.applied.get(&key).cloned();
+                if before.as_ref().is_some_and(|a| a.fp == fp) {
+                    continue;
                 }
-            };
-            let known = before.and_then(|a| a.id);
-            let mut instance = match known.clone() {
-                Some(i) => Some(i),
-                None => match find().await? {
-                    Some(i) => i,
-                    None => return Ok(false),
-                },
-            };
-            let change = (!x.cancelled).then(|| {
-                mapping::occurrence(
-                    &OccurrenceChange {
-                        starts_at: s,
-                        ends_at: e,
-                        title: x.title.as_deref().unwrap_or(&row.title),
-                        description: x.description.as_deref().unwrap_or(&row.description),
-                        location: x.location.as_deref().unwrap_or(&row.location),
-                        online_url: x.online_url.as_deref().unwrap_or(&row.online_url),
+                let (s, e) = x.starts_at.zip(x.ends_at).unwrap_or((
+                    x.recurrence_id,
+                    crate::recur::end_of_occurrence(&timing, x.recurrence_id),
+                ));
+                let from = s.min(x.recurrence_id) - Duration::days(1);
+                let to = e.max(x.recurrence_id) + Duration::days(2);
+                // The occurrence in the mailbox, if any; None for the outer level when the series is
+                // not there at all.
+                let find = || async {
+                    match self
+                        .client
+                        .instances(self.app, mailbox, &gid, from, to)
+                        .await
+                    {
+                        Ok(list) => Ok(Some(
+                            list.into_iter()
+                                .find(|i| i.original_start == x.recurrence_id)
+                                .map(|i| i.id),
+                        )),
+                        Err(e) if status_of(&e) == Some(404) => Ok(None),
+                        Err(e) => Err(e),
+                    }
+                };
+                let known = before.and_then(|a| a.id);
+                let mut instance = match known.clone() {
+                    Some(i) => Some(i),
+                    None => match find().await? {
+                        Some(i) => i,
+                        None => return Ok(false),
                     },
-                    timing.tz,
-                    row.all_day,
-                )
-            });
-            // Writes the occurrence; false when it is not there.
-            let send = |i: String| {
-                let change = &change;
-                async move {
-                    match change {
-                        None => self.client.cancel(self.app, mailbox, &i).await,
-                        Some(c) => match self.client.update(self.app, mailbox, &i, c).await {
-                            Ok(()) => Ok(true),
-                            Err(err) if status_of(&err) == Some(404) => Ok(false),
-                            Err(err) => Err(err),
+                };
+                let change = (!x.cancelled).then(|| {
+                    mapping::occurrence(
+                        &OccurrenceChange {
+                            starts_at: s,
+                            ends_at: e,
+                            title: x.title.as_deref().unwrap_or(&row.title),
+                            description: x.description.as_deref().unwrap_or(&row.description),
+                            location: x.location.as_deref().unwrap_or(&row.location),
+                            online_url: x.online_url.as_deref().unwrap_or(&row.online_url),
                         },
+                        timing.tz,
+                        row.all_day,
+                    )
+                });
+                // Writes the occurrence; false when it is not there.
+                let send = |i: String| {
+                    let change = &change;
+                    async move {
+                        match change {
+                            None => self.client.cancel(self.app, mailbox, &i).await,
+                            Some(c) => match self.client.update(self.app, mailbox, &i, c).await {
+                                Ok(()) => Ok(true),
+                                Err(err) if status_of(&err) == Some(404) => Ok(false),
+                                Err(err) => Err(err),
+                            },
+                        }
+                    }
+                };
+                // Not in the mailbox: already gone, or never an occurrence there.
+                let found = match instance.clone() {
+                    None => true,
+                    Some(i) => match send(i).await {
+                        Ok(found) => found,
+                        Err(err) if code_of(&err) == Some(CROSSING) => {
+                            deferred.push(x);
+                            refused = Some(err);
+                            continue;
+                        }
+                        Err(err) => return Err(err),
+                    },
+                };
+                // The occurrence remembered is gone: either the series went with it, or only the
+                // occurrence was deleted in Outlook, or Outlook holds it under another id, which is
+                // then written instead.
+                if !found && known.is_some() {
+                    match find().await? {
+                        None => return Ok(false),
+                        Some(Some(other)) if Some(&other) != known.as_ref() => {
+                            instance = send(other.clone()).await?.then_some(other);
+                        }
+                        Some(_) => instance = None,
                     }
                 }
-            };
-            // Not in the mailbox: already gone, or never an occurrence there.
-            let found = match instance.clone() {
-                None => true,
-                Some(i) => send(i).await?,
-            };
-            // The occurrence remembered is gone: either the series went with it, or only the
-            // occurrence was deleted in Outlook, or Outlook holds it under another id, which is
-            // then written instead.
-            if !found && known.is_some() {
-                match find().await? {
-                    None => return Ok(false),
-                    Some(Some(other)) if Some(&other) != known.as_ref() => {
-                        instance = send(other.clone()).await?.then_some(other);
-                    }
-                    Some(_) => instance = None,
-                }
+                p.applied.insert(key, Applied { fp, id: instance });
+                progress = true;
             }
-            p.applied.insert(key, Applied { fp, id: instance });
+            match refused {
+                None => return Ok(true),
+                Some(err) if !progress => return Err(err),
+                Some(_) => pending = deferred,
+            }
         }
-        Ok(true)
     }
 
     /// Saves what was written; on success the meeting is done up to `version`, else it is tried

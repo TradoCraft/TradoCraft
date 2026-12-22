@@ -565,6 +565,10 @@ async fn insert_attendee(
 
 type AttendeeKeyRow = (Uuid, Option<Uuid>, Option<Uuid>, Option<String>, String);
 
+/// A reminder already sent, to be put back under another place: the person, the new place, the
+/// start and when it was sent.
+type ReceiptRow = (Uuid, DateTime<Utc>, DateTime<Utc>, DateTime<Utc>);
+
 /// An exception as stored, to be put back under another start.
 type CarriedRow = (
     Uuid,
@@ -615,6 +619,7 @@ async fn carry_exceptions(
         .execute(&mut *conn)
         .await?;
     let mut moved_alone = Vec::new();
+    let mut kept = Vec::new();
     for (x, start) in found.into_iter().zip(mapped) {
         let Some(start) = start else { continue };
         let (id, was_at, cancelled, s, e, title, description, location, online_url, created) = x;
@@ -638,24 +643,47 @@ async fn carry_exceptions(
         .execute(&mut *conn)
         .await?;
         if let (Some(s), false) = (s, cancelled) {
-            // Still at its own time: the reminders already sent for it stay sent.
-            sqlx::query(
-                "INSERT INTO calendar.sent_reminders
-                     (event_id, user_id, recurrence_id, occurrence_start, sent_at)
-                 SELECT $2, user_id, $4, occurrence_start, sent_at
-                 FROM calendar.sent_reminders
-                 WHERE event_id = $1 AND recurrence_id = $3 AND occurrence_start = $5
-                 ON CONFLICT DO NOTHING",
-            )
-            .bind(from)
-            .bind(to)
-            .bind(was_at)
-            .bind(start)
-            .bind(s)
-            .execute(&mut *conn)
-            .await?;
             moved_alone.push((start, s));
+            kept.push((was_at, start, s));
         }
+    }
+    // A meeting moved on its own is still at its own time: the reminders already sent for it
+    // stay sent, under its new place. Taken from the old place (which can now be another
+    // meeting's) and put under the new one in two statements, as the exceptions above.
+    let (was_at, now_at, at): (Vec<_>, Vec<_>, Vec<_>) = kept.into_iter().fold(
+        (Vec::new(), Vec::new(), Vec::new()),
+        |(mut a, mut b, mut c), (x, y, z)| {
+            a.push(x);
+            b.push(y);
+            c.push(z);
+            (a, b, c)
+        },
+    );
+    let receipts: Vec<ReceiptRow> = sqlx::query_as(
+        "DELETE FROM calendar.sent_reminders r
+         USING unnest($2::timestamptz[], $3::timestamptz[], $4::timestamptz[]) AS m(old_place, new_place, start_at)
+         WHERE r.event_id = $1 AND r.recurrence_id = m.old_place AND r.occurrence_start = m.start_at
+         RETURNING r.user_id, m.new_place, r.occurrence_start, r.sent_at",
+    )
+    .bind(from)
+    .bind(&was_at)
+    .bind(&now_at)
+    .bind(&at)
+    .fetch_all(&mut *conn)
+    .await?;
+    for (user, place, start, sent) in receipts {
+        sqlx::query(
+            "INSERT INTO calendar.sent_reminders
+                 (event_id, user_id, recurrence_id, occurrence_start, sent_at)
+             VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING",
+        )
+        .bind(to)
+        .bind(user)
+        .bind(place)
+        .bind(start)
+        .bind(sent)
+        .execute(&mut *conn)
+        .await?;
     }
     // Checked once all are in place: the neighbours are where they are now.
     for (start, at) in moved_alone {
@@ -1360,9 +1388,11 @@ pub(crate) async fn patch_event(
     let mut tx = state.db.begin().await?;
     // A change of a series (all of it or from an occurrence on) can take the reminders already
     // sent along to the meetings' new places: not while a reminder pass, which read the meetings
-    // before, is still sending. Taken before the meeting's row, which that pass may wait for.
+    // before, is still sending. Shared, so changes do not wait for each other, and a pass waits
+    // for those under way rather than being skipped. Taken before the meeting's row, which that
+    // pass may wait for.
     if q.scope != Some(RecurrenceScope::This) {
-        sqlx::query("SELECT pg_advisory_xact_lock(hashtext('calendar.reminders'))")
+        sqlx::query("SELECT pg_advisory_xact_lock_shared(hashtext('calendar.reminder_receipts'))")
             .execute(&mut *tx)
             .await?;
     }
@@ -1492,7 +1522,7 @@ pub(crate) async fn patch_event(
             let timed = s.zip(e).is_some_and(|t| t != base_at);
             let bump = timed || text.location.as_ref().is_some_and(|l| *l != cur.location);
             sqlx::query(
-                "UPDATE calendar.events SET sequence = sequence + $2, updated_at = now() WHERE id = $1",
+                "UPDATE calendar.events SET sequence = sequence + $2, updated_at = greatest(clock_timestamp(), updated_at + interval '1 microsecond') WHERE id = $1",
             )
             .bind(id)
             .bind(i32::from(bump))
@@ -1628,7 +1658,7 @@ pub(crate) async fn patch_event(
                 "UPDATE calendar.events SET title = $2, description = $3, location = $4,
                     online_url = $5, starts_at = $6, ends_at = $7, all_day = $8, time_zone = $9,
                     rrule = $10, visibility = coalesce($11, visibility), record_kind = $12,
-                    record_id = $13, sequence = sequence + $14, updated_at = now()
+                    record_id = $13, sequence = sequence + $14, updated_at = greatest(clock_timestamp(), updated_at + interval '1 microsecond')
                  WHERE id = $1",
             )
             .bind(id)
@@ -1714,7 +1744,7 @@ pub(crate) async fn patch_event(
             // A cancellation must come with a SEQUENCE above the invitation it cancels.
             if !gone.is_empty() && !bump {
                 sqlx::query(
-                    "UPDATE calendar.events SET sequence = sequence + $2, updated_at = now() WHERE id = $1",
+                    "UPDATE calendar.events SET sequence = sequence + $2, updated_at = greatest(clock_timestamp(), updated_at + interval '1 microsecond') WHERE id = $1",
                 )
                 .bind(id)
                 .bind(1)
@@ -1838,7 +1868,7 @@ pub(crate) async fn patch_event(
                 .unwrap_or_else(|| cur.online_url.clone());
             // The earlier part ends just before the occurrence.
             sqlx::query(
-                "UPDATE calendar.events SET rrule = $2, sequence = sequence + 1, updated_at = now()
+                "UPDATE calendar.events SET rrule = $2, sequence = sequence + 1, updated_at = greatest(clock_timestamp(), updated_at + interval '1 microsecond')
                  WHERE id = $1",
             )
             .bind(id)
@@ -2071,7 +2101,7 @@ pub(crate) async fn cancel_event(
             .bind(o)
             .execute(&mut *tx)
             .await?;
-            sqlx::query("UPDATE calendar.events SET sequence = sequence + 1, updated_at = now() WHERE id = $1")
+            sqlx::query("UPDATE calendar.events SET sequence = sequence + 1, updated_at = greatest(clock_timestamp(), updated_at + interval '1 microsecond') WHERE id = $1")
                 .bind(id)
                 .execute(&mut *tx)
                 .await?;
@@ -2081,7 +2111,7 @@ pub(crate) async fn cancel_event(
         }
         (RecurrenceScope::Following, Some(o)) => {
             sqlx::query(
-                "UPDATE calendar.events SET rrule = $2, sequence = sequence + 1, updated_at = now()
+                "UPDATE calendar.events SET rrule = $2, sequence = sequence + 1, updated_at = greatest(clock_timestamp(), updated_at + interval '1 microsecond')
                  WHERE id = $1",
             )
             .bind(id)
@@ -2104,7 +2134,7 @@ pub(crate) async fn cancel_event(
         _ => {
             sqlx::query(
                 "UPDATE calendar.events SET status = 'cancelled', sequence = sequence + 1,
-                    updated_at = now() WHERE id = $1",
+                    updated_at = greatest(clock_timestamp(), updated_at + interval '1 microsecond') WHERE id = $1",
             )
             .bind(id)
             .execute(&mut *tx)

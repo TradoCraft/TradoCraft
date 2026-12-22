@@ -23,7 +23,7 @@ mod sync;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::Json;
-use chrono::{DateTime, Duration, Utc};
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgConnection};
 use tradocraft_core::audit;
@@ -550,51 +550,17 @@ pub(crate) async fn check_move(
         .map(ExceptionRow::as_exception)
         .collect();
     // The neighbours in the series, where they are now (moved or not); cancelled ones are gone
-    // from Exchange too. Looked for around the meeting itself, in a wider window until both are
-    // found; a window with more meetings than one expansion holds says nothing about them.
-    let mut before: Option<(DateTime<Utc>, DateTime<Utc>)> = None;
-    let mut after: Option<(DateTime<Utc>, DateTime<Utc>)> = None;
-    for days in [8, 40, 400, 1500] {
-        let Ok(found) = recur::expand(
-            &timing,
-            &excs,
-            occurrence - Duration::days(days),
-            occurrence + Duration::days(days),
-        ) else {
-            return Ok(());
-        };
-        if found.truncated {
-            break;
-        }
-        for o in found.occurrences {
-            let Some(r) = o.recurrence_id else { continue };
-            if r < occurrence && before.is_none_or(|(b, _)| r > b) {
-                before = Some((r, o.starts_at));
-            }
-            if r > occurrence && after.is_none_or(|(a, _)| r < a) {
-                after = Some((r, o.starts_at));
-            }
-        }
-        if before.is_some() && after.is_some() {
-            break;
-        }
-    }
-    // A neighbour moved on its own can be far from its place in the series, outside every window
-    // above: the moved ones count by their place, wherever they are now.
-    for x in &excs {
-        let (r, Some((s, _))) = (x.recurrence_id, x.moved) else {
-            continue;
-        };
-        if x.cancelled {
-            continue;
-        }
-        if r < occurrence && before.is_none_or(|(b, _)| r > b) {
-            before = Some((r, s));
-        }
-        if r > occurrence && after.is_none_or(|(a, _)| r < a) {
-            after = Some((r, s));
-        }
-    }
+    // from Exchange too. Found by their place in the series, however far either is.
+    let (previous, next) =
+        recur::neighbours(&timing, &excs, occurrence).map_err(AppError::Validation)?;
+    let now_at = |r: DateTime<Utc>| {
+        excs.iter()
+            .find(|x| x.recurrence_id == r)
+            .and_then(|x| x.moved)
+            .map_or(r, |(s, _)| s)
+    };
+    let before = previous.map(|r| (r, now_at(r)));
+    let after = next.map(|r| (r, now_at(r)));
     let day = |t: DateTime<Utc>| crate::tz::to_local(tz, t).date();
     let to = day(new_start);
     let refuse = |which: &str, d: chrono::NaiveDate| {

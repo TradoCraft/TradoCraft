@@ -1968,6 +1968,18 @@ async fn a_meeting_kept_in_place_is_not_reminded_again_when_its_series_changes(d
         0
     );
     assert_eq!(outbox(&db).await.len(), 2);
+    // Its reminder went to its new place in the series and is no longer under the old one,
+    // which is now another meeting's.
+    let places: Vec<chrono::DateTime<chrono::Utc>> = sqlx::query_scalar(
+        "SELECT r.recurrence_id FROM calendar.sent_reminders r
+         JOIN calendar.events e ON e.id = r.event_id
+         WHERE e.title = 'Renamed' AND r.occurrence_start = $1",
+    )
+    .bind(today + chrono::Duration::minutes(2))
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    assert_eq!(places, [later]);
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
@@ -2028,9 +2040,9 @@ async fn a_series_waits_for_a_running_reminder_pass_before_it_is_dragged(db: PgP
         |t: chrono::DateTime<chrono::Utc>| t.to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
     let (uri, today) =
         series_with_a_meeting_moved_to_today(&app, chrono::Duration::minutes(2)).await;
-    // A reminder pass is under way (it holds the pass's lock until it is done).
+    // A reminder pass is under way (it holds the pass's locks until it is done).
     let mut pass = db.begin().await.unwrap();
-    sqlx::query("SELECT pg_advisory_xact_lock(hashtext('calendar.reminders'))")
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtext('calendar.reminder_receipts'))")
         .execute(&mut *pass)
         .await
         .unwrap();
@@ -2057,6 +2069,16 @@ async fn a_series_waits_for_a_running_reminder_pass_before_it_is_dragged(db: PgP
     )
     .await;
     assert_eq!(s, StatusCode::OK, "{v}");
+    let version = || async {
+        sqlx::query_scalar::<_, chrono::DateTime<chrono::Utc>>(
+            "SELECT updated_at FROM calendar.events WHERE id = $1",
+        )
+        .bind(uuid::Uuid::parse_str(uri.trim_start_matches("/calendar/events/")).unwrap())
+        .fetch_one(&db)
+        .await
+        .unwrap()
+    };
+    let edited = version().await;
     // The pass read the meetings before the drag: it sends today's two reminders under the
     // series as it was, then is done.
     let series = uuid::Uuid::parse_str(uri.trim_start_matches("/calendar/events/")).unwrap();
@@ -2080,6 +2102,9 @@ async fn a_series_waits_for_a_running_reminder_pass_before_it_is_dragged(db: PgP
     pass.commit().await.unwrap();
     let (s, v) = drag.await.unwrap();
     assert_eq!(s, StatusCode::OK, "{v}");
+    // The drag began before that edit but is the later change: a calendar sync that wrote the
+    // edit still sees it.
+    assert!(version().await > edited);
     // The meeting kept at its time went to the new series with its reminder: the next pass sends
     // nothing again.
     clear_outbox(&db).await;
@@ -2087,4 +2112,26 @@ async fn a_series_waits_for_a_running_reminder_pass_before_it_is_dragged(db: PgP
         tradocraft_calendar::send_due_reminders(&db).await.unwrap(),
         0
     );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_reminder_pass_waits_for_a_series_being_dragged_rather_than_skipping(db: PgPool) {
+    let app = setup(db.clone()).await;
+    english(&db).await;
+    series_with_a_meeting_moved_to_today(&app, chrono::Duration::minutes(2)).await;
+    clear_outbox(&db).await;
+    // A change of a series is under way (it holds its lock until it is done).
+    let mut drag = db.begin().await.unwrap();
+    sqlx::query("SELECT pg_advisory_xact_lock_shared(hashtext('calendar.reminder_receipts'))")
+        .execute(&mut *drag)
+        .await
+        .unwrap();
+    let pass = tokio::spawn({
+        let db = db.clone();
+        async move { tradocraft_calendar::send_due_reminders(&db).await.unwrap() }
+    });
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    assert!(!pass.is_finished(), "the pass did not wait for the change");
+    drag.commit().await.unwrap();
+    assert_eq!(pass.await.unwrap(), 2);
 }

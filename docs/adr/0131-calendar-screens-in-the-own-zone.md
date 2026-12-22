@@ -55,16 +55,24 @@ error was only caught by the server. And a meeting could only be moved through i
    change of the series' times in the form does, would lose them without the question saying
    so. A meeting kept at its time keeps the reminders already sent for it: the receipts in
    `sent_reminders` name the occurrence by its recurrence id as well as its start, so they follow
-   it to its new place in the series (and to the new series when the drag splits it), and two
-   meetings of one series at the same start are reminded each. A change of a series waits for a
-   reminder pass under way, so the pass cannot send for a meeting whose receipt has just moved.
+   it to its new place in the series (and to the new series when the drag splits it), moved
+   rather than copied, since the old place can now be another meeting's, and two meetings of
+   one series at the same start are reminded each. A change of a series and a reminder pass do
+   not overlap: the change holds a shared lock and the pass an exclusive one, so the pass cannot
+   send for a meeting whose receipt has just moved, changes do not wait for each other, and a
+   pass waits for a change under way instead of being skipped. A change that waited is still
+   stamped later than one made meanwhile (`updated_at` is taken when the row is written, and
+   always moves forward), so a calendar sync that wrote the other does not take it as done.
    Receipts from before name only a start: they cover every meeting at that start, since which
    one was reminded cannot be told. The drag is refused rather than
    lose a meeting: when the meetings up to the last exception, or up to an `UNTIL` end, are too
    many to count, and, for a series in a Microsoft 365 calendar, when a meeting moved on its
-   own would end up on or past the day of a neighbour, which Exchange does not accept. The
+   own would end up on or past the day of a neighbour, which Exchange does not accept (the
+   neighbours are found by their place in the series, however far away they are). The
    Microsoft 365 sync writes the cancelled meetings of a series before the moved ones, so a
-   neighbour that is gone is gone in Exchange before a move that needs it; both syncs leave a
+   neighbour that is gone is gone in Exchange before a move that needs it, and sends a move that
+   Exchange refuses for its neighbour again after the other moves, as long as that gets any
+   further; both syncs leave a
    meeting changed between reading the series and reading its meetings to their next pass. A `PATCH` from the meeting form carries its other fields too and keeps the rule's weekdays: the
    form shows them, and the person may have kept them on purpose. Invitations,
    the chatter, reminders and the provider sync follow as for any other change. The agenda tells the screens which meetings the
