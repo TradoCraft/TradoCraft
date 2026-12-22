@@ -805,6 +805,37 @@ async fn a_dragged_series_keeps_its_cancelled_and_edited_meetings(db: PgPool) {
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_series_dragged_a_week_on_moves_its_exceptions_onto_each_others_places(db: PgPool) {
+    let app = setup(db).await;
+    let uri = series_with_exceptions(&app).await;
+    // The renamed second meeting takes the place the cancelled third one had, and so on.
+    let (s, v) = patch(
+        &app,
+        ADMIN,
+        &format!("{uri}?scope=all&occurrence=2027-01-04T08:00:00Z"),
+        json!({"starts_at": "2027-01-11T08:00:00Z", "ends_at": "2027-01-11T08:30:00Z"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let a = agenda(
+        &app,
+        ADMIN,
+        "2027-01-01T00:00:00Z",
+        "2027-02-08T00:00:00Z",
+        ADMIN_ID,
+    )
+    .await;
+    assert_eq!(
+        meetings(&a),
+        [
+            ("Stand-up".to_string(), "2027-01-11T08:00:00Z".to_string()),
+            ("Renamed".to_string(), "2027-01-18T08:00:00Z".to_string()),
+            ("Moved".to_string(), "2027-01-27T13:00:00Z".to_string()),
+        ]
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn a_series_dragged_from_a_meeting_on_keeps_its_later_exceptions(db: PgPool) {
     let app = setup(db).await;
     let uri = series_with_exceptions(&app).await;

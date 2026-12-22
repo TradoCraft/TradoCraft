@@ -565,49 +565,86 @@ async fn insert_attendee(
 
 type AttendeeKeyRow = (Uuid, Option<Uuid>, Option<Uuid>, Option<String>, String);
 
+/// An exception as stored, to be put back under another start.
+type CarriedRow = (
+    Uuid,
+    DateTime<Utc>,
+    bool,
+    Option<DateTime<Utc>>,
+    Option<DateTime<Utc>>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    DateTime<Utc>,
+);
+
 /// Moves the exceptions of the series `from` (all of them, or those from `since` on) onto the
 /// same meetings of `to`, the series as it is after a change of its times alone: a cancelled or
-/// edited meeting stays cancelled or edited where it went. An exception whose meeting is no longer
-/// found in the moved series is dropped.
+/// edited meeting stays cancelled or edited where it went, and one moved on its own keeps its
+/// time. An exception whose meeting is past the end of the moved series is dropped. Refused when
+/// the meetings cannot be counted, or when a synced calendar cannot hold a meeting moved on its
+/// own where it now is among the moved ones.
 async fn carry_exceptions(
     conn: &mut PgConnection,
+    company_id: Uuid,
     (from, was): (Uuid, &Timing),
     (to, now): (Uuid, &Timing),
     since: Option<DateTime<Utc>>,
 ) -> AppResult<()> {
-    let found: Vec<(Uuid, DateTime<Utc>)> = sqlx::query_as(
-        "SELECT id, recurrence_id FROM calendar.exceptions
+    let found: Vec<CarriedRow> = sqlx::query_as(
+        "SELECT id, recurrence_id, cancelled, starts_at, ends_at, title, description, location,
+                online_url, created_at
+         FROM calendar.exceptions
          WHERE event_id = $1 AND ($2::timestamptz IS NULL OR recurrence_id >= $2)",
     )
     .bind(from)
     .bind(since)
     .fetch_all(&mut *conn)
     .await?;
-    let (ids, starts): (Vec<Uuid>, Vec<DateTime<Utc>>) = found
-        .into_iter()
-        .filter_map(|(x, r)| recur::same_meeting(was, now, r).map(|n| (x, n)))
-        .unzip();
-    // Taken out and put back in one statement: a new start may be another's old one.
-    sqlx::query(
-        "WITH gone AS (
-             DELETE FROM calendar.exceptions
-             WHERE event_id = $1 AND ($2::timestamptz IS NULL OR recurrence_id >= $2)
-             RETURNING *
-         )
-         INSERT INTO calendar.exceptions
-             (id, event_id, recurrence_id, cancelled, starts_at, ends_at, title, description,
-              location, online_url, created_at)
-         SELECT g.id, $3, m.start, g.cancelled, g.starts_at, g.ends_at, g.title, g.description,
-                g.location, g.online_url, g.created_at
-         FROM gone g JOIN unnest($4::uuid[], $5::timestamptz[]) AS m(id, start) ON m.id = g.id",
-    )
-    .bind(from)
-    .bind(since)
-    .bind(to)
-    .bind(&ids)
-    .bind(&starts)
-    .execute(&mut *conn)
-    .await?;
+    if found.is_empty() {
+        return Ok(());
+    }
+    let starts: Vec<DateTime<Utc>> = found.iter().map(|x| x.1).collect();
+    let mapped = recur::same_meetings(was, now, &starts).map_err(AppError::Validation)?;
+    // Taken out first and put back after, in two statements: a new start may be another's old
+    // one, and the key on (event, start) is checked row by row.
+    let ids: Vec<Uuid> = found.iter().map(|x| x.0).collect();
+    sqlx::query("DELETE FROM calendar.exceptions WHERE id = ANY($1)")
+        .bind(&ids)
+        .execute(&mut *conn)
+        .await?;
+    let mut moved_alone = Vec::new();
+    for (x, start) in found.into_iter().zip(mapped) {
+        let Some(start) = start else { continue };
+        let (id, _, cancelled, s, e, title, description, location, online_url, created) = x;
+        sqlx::query(
+            "INSERT INTO calendar.exceptions
+                 (id, event_id, recurrence_id, cancelled, starts_at, ends_at, title, description,
+                  location, online_url, created_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
+        )
+        .bind(id)
+        .bind(to)
+        .bind(start)
+        .bind(cancelled)
+        .bind(s)
+        .bind(e)
+        .bind(title)
+        .bind(description)
+        .bind(location)
+        .bind(online_url)
+        .bind(created)
+        .execute(&mut *conn)
+        .await?;
+        if let (Some(s), false) = (s, cancelled) {
+            moved_alone.push((start, s));
+        }
+    }
+    // Checked once all are in place: the neighbours are where they are now.
+    for (start, at) in moved_alone {
+        crate::microsoft::check_move(conn, company_id, to, start, at).await?;
+    }
     Ok(())
 }
 
@@ -1592,7 +1629,7 @@ pub(crate) async fn patch_event(
                     tz: zone,
                     rrule: rrule.clone(),
                 };
-                carry_exceptions(&mut tx, (id, &timing), (id, &now), None).await?;
+                carry_exceptions(&mut tx, user.company_id, (id, &timing), (id, &now), None).await?;
             } else if time_changed || rule_changed {
                 // Exceptions are keyed on original starts, which just changed.
                 sqlx::query("DELETE FROM calendar.exceptions WHERE event_id = $1")
@@ -1828,7 +1865,8 @@ pub(crate) async fn patch_event(
             };
             // Exceptions from the occurrence on belong to the new series: as they are when it did
             // not move, onto the same meetings when it was dragged, else they are dropped.
-            if p.moves_only() && rule.is_some() {
+            let moved = starts_at != o || ends_at != o_end;
+            if moved && p.moves_only() && rule.is_some() {
                 // Counted from the occurrence on, in the old series and the new one.
                 let was = Timing {
                     starts_at: o,
@@ -1842,7 +1880,14 @@ pub(crate) async fn patch_event(
                     tz: zone,
                     rrule: rule.clone(),
                 };
-                carry_exceptions(&mut tx, (id, &was), (new_id_, &now), Some(o)).await?;
+                carry_exceptions(
+                    &mut tx,
+                    user.company_id,
+                    (id, &was),
+                    (new_id_, &now),
+                    Some(o),
+                )
+                .await?;
             } else if starts_at == o && ends_at == recur::end_of_occurrence(&timing, o) {
                 sqlx::query(
                     "UPDATE calendar.exceptions SET event_id = $2

@@ -1425,3 +1425,44 @@ async fn failures_are_shown_and_tried_again_later(db: PgPool) {
     // A create whose answer was lost and that is tried again finds the first (transaction id).
     assert_eq!(w.standin.state().events.len(), 1);
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_series_is_not_dragged_past_a_meeting_moved_on_its_own(db: PgPool) {
+    let w = world(db).await;
+    let id = w
+        .create(json!({"rrule": "FREQ=WEEKLY;BYDAY=TU;COUNT=4"}))
+        .await;
+    let uri = format!("/calendar/events/{id}");
+    // The third Tuesday is moved to the Thursday before it.
+    let (s, v) = w
+        .patch(
+            &format!("{uri}?scope=this&occurrence=2027-04-20T08:00:00Z"),
+            json!({"starts_at": "2027-04-15T08:00:00Z", "ends_at": "2027-04-15T09:00:00Z"}),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    // Dragged to the Fridays, the second meeting would be after it: Exchange cannot hold that.
+    let (s, v) = w
+        .patch(
+            &format!("{uri}?scope=all&occurrence=2027-04-06T08:00:00Z"),
+            json!({"starts_at": "2027-04-09T08:00:00Z", "ends_at": "2027-04-09T09:00:00Z"}),
+        )
+        .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
+    assert!(v.to_string().contains("Microsoft 365"), "{v}");
+    let rule: Option<String> =
+        sqlx::query_scalar("SELECT rrule FROM calendar.events WHERE id = $1")
+            .bind(Uuid::parse_str(&id).unwrap())
+            .fetch_one(&w.db)
+            .await
+            .unwrap();
+    assert_eq!(rule.as_deref(), Some("FREQ=WEEKLY;BYDAY=TU;COUNT=4"));
+    // A day later is still fine: the moved meeting stays between its neighbours.
+    let (s, v) = w
+        .patch(
+            &format!("{uri}?scope=all&occurrence=2027-04-06T08:00:00Z"),
+            json!({"starts_at": "2027-04-07T08:00:00Z", "ends_at": "2027-04-07T09:00:00Z"}),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+}

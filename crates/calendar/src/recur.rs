@@ -286,18 +286,47 @@ pub fn count_before(timing: &Timing, before: DateTime<Utc>) -> Result<usize, Str
     Ok(found.dates.len())
 }
 
-/// The start in the series `now` of the meeting that starts at `start` in the series `was`, when
-/// `now` is `was` moved to other times (the same meetings in the same order): the n-th meeting of
-/// one is the n-th of the other. `None` when `start` is not a meeting of `was`, or is beyond what
-/// the expansion counts.
-pub fn same_meeting(was: &Timing, now: &Timing, start: DateTime<Utc>) -> Option<DateTime<Utc>> {
-    if !is_occurrence(was, start) {
-        return None;
+/// The starts in the series `now` of the meetings that start at `starts` in the series `was`,
+/// when `now` is `was` moved to other times (the same meetings in the same order): the n-th
+/// meeting of one is the n-th of the other. `None` for a start that is not a meeting of `was`
+/// (or past the end of `now`). An error when the series has more meetings up to the last of
+/// `starts` than are counted, rather than an answer that would lose the later ones.
+pub fn same_meetings(
+    was: &Timing,
+    now: &Timing,
+    starts: &[DateTime<Utc>],
+) -> Result<Vec<Option<DateTime<Utc>>>, String> {
+    let (Some(last), Some(was_rule), Some(now_rule)) = (
+        starts.iter().max(),
+        was.rrule.as_deref(),
+        now.rrule.as_deref(),
+    ) else {
+        return Ok(vec![None; starts.len()]);
+    };
+    let tz = rrule::Tz::from(was.tz);
+    let found = set_for(was, was_rule)?
+        .before(last.with_timezone(&tz))
+        .all(u16::MAX);
+    if found.limited {
+        return Err("the series has too many meetings before its last changed one to move".into());
     }
-    let n = count_before(was, start).ok()?;
-    let set = set_for(now, now.rrule.as_deref()?).ok()?;
-    let found = set.all(u16::try_from(n + 1).ok()?);
-    found.dates.get(n).map(|d| d.with_timezone(&Utc))
+    let old: Vec<DateTime<Utc>> = found.dates.iter().map(|d| d.with_timezone(&Utc)).collect();
+    if old.is_empty() {
+        return Ok(vec![None; starts.len()]);
+    }
+    // Fewer than `u16::MAX`, since the count above was not cut.
+    let new = set_for(now, now_rule)?
+        .all(u16::try_from(old.len()).unwrap_or(u16::MAX))
+        .dates;
+    Ok(starts
+        .iter()
+        .map(|s| {
+            old.binary_search(s)
+                .ok()
+                .and_then(|i| new.get(i))
+                .map(|d| d.with_timezone(&Utc))
+        })
+        .collect())
 }
 
 /// The rule with its end replaced: `UNTIL` set to the instant, `COUNT` removed. Used to end the
@@ -546,6 +575,40 @@ mod tests {
                 utc("2027-10-30T23:30:00Z")
             ]
         );
+    }
+
+    #[test]
+    fn the_same_meetings_are_found_by_their_place_in_the_moved_series() {
+        let tz = chrono_tz::UTC;
+        let series = |start: &str, rule: &str| Timing {
+            starts_at: utc(start),
+            ends_at: utc(start) + Duration::hours(1),
+            tz,
+            rrule: Some(rule.to_string()),
+        };
+        let was = series("2027-01-04T08:00:00Z", "FREQ=WEEKLY;BYDAY=MO;COUNT=3");
+        let now = series("2027-01-05T09:00:00Z", "FREQ=WEEKLY;BYDAY=TU;COUNT=3");
+        assert_eq!(
+            same_meetings(
+                &was,
+                &now,
+                &[
+                    utc("2027-01-18T08:00:00Z"),
+                    utc("2027-01-11T08:00:00Z"),
+                    // Not a meeting of the series.
+                    utc("2027-01-12T08:00:00Z"),
+                ]
+            )
+            .unwrap(),
+            [
+                Some(utc("2027-01-19T09:00:00Z")),
+                Some(utc("2027-01-12T09:00:00Z")),
+                None
+            ]
+        );
+        // More meetings before the last one than are counted: refused, not cut short.
+        let daily = series("2027-01-01T08:00:00Z", "FREQ=DAILY");
+        assert!(same_meetings(&daily, &daily, &[utc("2227-01-01T08:00:00Z")]).is_err());
     }
 
     #[test]
