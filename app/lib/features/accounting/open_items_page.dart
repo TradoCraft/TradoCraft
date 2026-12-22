@@ -28,7 +28,7 @@ final _paymentJournalsProvider = FutureProvider.autoDispose<List<Journal>>(
 
 Decimal _d(String? v) => Decimal.tryParse(v ?? '') ?? Decimal.zero;
 
-/// The open items of customers or suppliers (ADR 0132): select items of one partner to reconcile
+/// The open items of customers or suppliers (ADR 0135): select items of one partner to reconcile
 /// them, or to register the receipt or payment that settles them.
 class OpenItemsPage extends ConsumerStatefulWidget {
   const OpenItemsPage({super.key});
