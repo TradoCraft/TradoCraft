@@ -2706,3 +2706,64 @@ async fn a_series_too_dense_to_check_does_not_book_a_room(db: PgPool) {
     assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
     assert!(v["message"].as_str().unwrap().contains("too often"), "{v}");
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_series_with_moved_occurrences_is_checked_over_its_whole_year(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let board = room(&app, "Board room").await;
+    create(
+        &app,
+        ADMIN,
+        meeting(
+            json!({"starts_at": "2027-08-02T08:00:00Z", "ends_at": "2027-08-02T09:00:00Z",
+                       "resource_ids": [board]}),
+        ),
+    )
+    .await;
+    let series = create(
+        &app,
+        MANAGER,
+        meeting(
+            json!({"starts_at": "2027-04-06T08:00:00Z", "ends_at": "2027-04-06T08:05:00Z",
+                       "rrule": "FREQ=HOURLY"}),
+        ),
+    )
+    .await;
+    // More than a thousand early occurrences cancelled and a late one moved: an expansion cut
+    // short (it reads two thousand starts, to late June) then ends on the moved occurrence, far
+    // past the starts it read, and the booking of August lies in between.
+    let event_id: uuid::Uuid = id(&series).parse().unwrap();
+    let start: chrono::DateTime<chrono::Utc> = "2027-04-06T08:00:00Z".parse().unwrap();
+    sqlx::query(
+        "INSERT INTO calendar.exceptions (id, event_id, recurrence_id, cancelled)
+         SELECT gen_random_uuid(), $1, $2 + make_interval(hours => h), true
+         FROM generate_series(0, 1009) h",
+    )
+    .bind(event_id)
+    .bind(start)
+    .execute(&db)
+    .await
+    .unwrap();
+    let moved: chrono::DateTime<chrono::Utc> = "2027-12-01T08:00:00Z".parse().unwrap();
+    sqlx::query(
+        "INSERT INTO calendar.exceptions (id, event_id, recurrence_id, starts_at, ends_at)
+         VALUES ($1, $2, $3, $4, $5)",
+    )
+    .bind(uuid::Uuid::now_v7())
+    .bind(event_id)
+    .bind(moved)
+    .bind(moved + chrono::Duration::minutes(30))
+    .bind(moved + chrono::Duration::minutes(35))
+    .execute(&db)
+    .await
+    .unwrap();
+    let (s, v) = patch(
+        &app,
+        MANAGER,
+        &format!("/calendar/events/{event_id}?scope=all"),
+        json!({"resource_ids": [board]}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CONFLICT, "{v}");
+    assert!(v["message"].as_str().unwrap().contains("2027-08-02"), "{v}");
+}

@@ -34,9 +34,11 @@ same room at the same time, and nothing helps to find a time when the room is fr
    resources. The resources are locked (in id order, `FOR NO KEY UPDATE`, which does not wait on the
    key-share locks of the booking rows) when the booking is validated, so two meetings that
    book the same room at the same moment are checked one after the other and the second is
-   refused, and a resource switched off meanwhile is not booked anew. A series is checked in
-   parts of at most a thousand occurrences, so a frequent one is checked over the whole year; a
-   check that cannot read all the bookings refuses the meeting rather than letting it through.
+   refused, and a resource switched off meanwhile is not booked anew. A series is checked
+   window by window, a window whose expansion was cut short being split in two, so a frequent one
+   is checked over the whole year, moved occurrences included; a series that cannot be checked
+   completely (still cut short over an hour, or too many bookings to read) is refused rather than
+   let through.
 4. **Bookings count as busy.** `GET /calendar/free-busy` takes `resources` (comma-separated ids)
    and returns `resources` next to `users`: each resource's name and its merged busy blocks
    (`exclude_event` leaves the meeting being edited out). `GET /calendar/suggestions` takes

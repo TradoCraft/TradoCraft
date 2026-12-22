@@ -31,6 +31,8 @@ pub const MAX_PER_MEETING: usize = 20;
 const CHECK_DAYS: i64 = 366;
 /// Bookings one answer expands at most.
 const MAX_BOOKINGS: usize = 5000;
+/// The most expansions the check of one series may need (windows split in two each time).
+const MAX_CHECK_WINDOWS: usize = 256;
 
 type Block = (DateTime<Utc>, DateTime<Utc>);
 
@@ -599,8 +601,8 @@ pub(crate) async fn resolve(
 
 /// Refuses a meeting whose occurrences overlap another booking of one of its resources: the
 /// one-off meeting itself, or the occurrences of a series from its start (or yesterday, for a
-/// series that started earlier) up to a year ahead, in parts of at most the expansion limit, so
-/// that a frequent series is checked over the whole year. Locks the resources first, so that
+/// series that started earlier) up to a year ahead, window by window: a window whose expansion
+/// was cut short is split in two, so that a frequent series is checked over the whole year. Locks the resources first, so that
 /// two meetings booking the same resource at once are checked one after the other. The lock
 /// is `FOR NO KEY UPDATE`: the booking rows already written hold a key-share lock on their
 /// resource, which `FOR UPDATE` would wait on, so that two such meetings would deadlock.
@@ -642,23 +644,37 @@ pub(crate) async fn check_free(
     };
     let excs = exceptions_of(conn, &[event_id]).await?;
     let zone = event.tz();
-    let mut cursor = from;
-    loop {
-        // The occurrences from the cursor on; when the expansion stops early, the next part
-        // starts after the last occurrence read (one that overlaps the cursor is read twice,
-        // which is harmless).
-        let (own, cut) = occurrences(&event, &excs, cursor, to);
-        // A series whose occurrences overlap each other so much that the expansion cannot get
-        // past the cursor cannot be checked: refused rather than let through unchecked.
-        let unchecked = || {
-            AppError::Validation(
-                "this series repeats too often to check its resources: book them on a less frequent series".into(),
-            )
-        };
+    let unchecked = || {
+        AppError::Validation(
+            "this series repeats too often to check its resources: book them on a less frequent series".into(),
+        )
+    };
+    // The span is checked window by window. An expansion that was not cut short holds every
+    // occurrence that overlaps its window (moved ones included), so the check of that window is
+    // complete; a window whose expansion was cut short is split in two. A series that is still
+    // cut short over an hour, or needs too many windows, is refused rather than let through.
+    let mut windows = vec![(from, to)];
+    let mut expansions = 0usize;
+    while let Some((w_from, w_to)) = windows.pop() {
+        expansions += 1;
+        if expansions > MAX_CHECK_WINDOWS {
+            return Err(unchecked());
+        }
+        let (own, cut) = occurrences(&event, &excs, w_from, w_to);
+        if cut {
+            if w_to - w_from <= Duration::hours(1) {
+                return Err(unchecked());
+            }
+            let mid = w_from + (w_to - w_from) / 2;
+            // Later half first on the stack, so the earlier half is checked first.
+            windows.push((mid, w_to));
+            windows.push((w_from, mid));
+            continue;
+        }
         let Some(first) = own.iter().map(|(s, _)| *s).min() else {
-            return if cut { Err(unchecked()) } else { Ok(()) };
+            continue;
         };
-        let last = own.iter().map(|(_, e)| *e).max().unwrap_or(to);
+        let last = own.iter().map(|(_, e)| *e).max().unwrap_or(w_to);
         let (others, incomplete) =
             bookings(conn, company_id, &ids, first, last, Some(event_id)).await?;
         if incomplete {
@@ -680,13 +696,6 @@ pub(crate) async fn check_free(
                 ));
             }
         }
-        let next = own.iter().map(|(s, _)| *s).max().unwrap_or(to) + Duration::seconds(1);
-        if !cut || next >= to {
-            return Ok(());
-        }
-        if next <= cursor {
-            return Err(unchecked());
-        }
-        cursor = next;
     }
+    Ok(())
 }
