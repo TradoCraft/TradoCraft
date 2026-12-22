@@ -14682,6 +14682,49 @@ class AppLocalizationsEs extends AppLocalizations {
       'Las facturas de cliente y los abonos se contabilizan en el libro mayor al contabilizar el documento, las recepciones de mercancía al registrarlas y las facturas de proveedor al aprobarlas. Solo se puede activar cuando cada función contable tiene una cuenta.';
 
   @override
+  String get accBackfill => 'Contabilizar documentos anteriores';
+
+  @override
+  String get accBackfillHint =>
+      'Contabiliza lo registrado mientras la contabilización automática estaba desactivada, cada documento en su propia fecha, con las cuentas asignadas ahora: revíselas primero. Primero ve lo que se contabilizaría.';
+
+  @override
+  String accBackfillPreview(int count) {
+    return 'Se contabilizarían $count asientos. Sus fechas necesitan periodos abiertos.';
+  }
+
+  @override
+  String accBackfillDone(int count) {
+    return '$count asientos contabilizados.';
+  }
+
+  @override
+  String get accBackfillNothing =>
+      'No hay documentos anteriores que contabilizar.';
+
+  @override
+  String get accBackfillRun => 'Contabilizar';
+
+  @override
+  String accBackfillKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'customer_invoice': 'Facturas de cliente',
+      'customer_credit_note': 'Abonos',
+      'goods_receipt': 'Recepciones de mercancía',
+      'stock_opening_value': 'Valor inicial del stock',
+      'delivery_note': 'Envíos',
+      'production_order': 'Órdenes de producción',
+      'stock_count': 'Recuentos de stock',
+      'stock_move': 'Movimientos de stock',
+      'supplier_invoice': 'Facturas de proveedor',
+      'replaced_invoice_lines':
+          'Revalorizaciones de líneas de factura sustituidas',
+      'other': '$kind',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get accAccountMappings => 'Asignación de cuentas';
 
   @override

@@ -60,7 +60,7 @@ fn line(account_id: Uuid, label: String, amount: Decimal) -> LineInput {
 
 /// Posts a goods receipt that was just booked. Does nothing while automatic posting is off, or
 /// for a receipt worth nothing (every product received at a cost of 0).
-pub(crate) async fn post_goods_receipt(
+pub async fn post_goods_receipt(
     conn: &mut PgConnection,
     user: &CurrentUser,
     id: Uuid,
@@ -95,6 +95,7 @@ pub(crate) async fn post_goods_receipt(
     .fetch_all(&mut *conn)
     .await?;
     let mut stock: BTreeMap<Uuid, Decimal> = BTreeMap::new();
+    let mut stock_of: BTreeMap<Uuid, Uuid> = BTreeMap::new();
     for v in &values {
         let product = ProductRef {
             id: v.product_id,
@@ -103,6 +104,7 @@ pub(crate) async fn post_goods_receipt(
         };
         let account =
             accounting::account_for(&mut *conn, company_id, "stock", Some(product)).await?;
+        stock_of.insert(v.product_id, account);
         *stock.entry(account).or_default() += v.value;
     }
     // Stock values have 8 decimals and the ledger 2: each account is rounded, and goods received
@@ -141,5 +143,28 @@ pub(crate) async fn post_goods_receipt(
         },
     )
     .await?;
-    Ok(())
+    // A reversal of a receipt move posts back to these accounts, with the supplier.
+    let moves: Vec<(Uuid, Uuid)> = sqlx::query_as(
+        "SELECT id, product_id FROM inventory.stock_moves
+          WHERE company_id = $1 AND reference_type = $2 AND reference_id = $3",
+    )
+    .bind(company_id)
+    .bind(GOODS_RECEIPT_SOURCE)
+    .bind(id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let accounts: Vec<tradocraft_inventory::posting::MoveAccounts> = moves
+        .into_iter()
+        .filter_map(|(move_id, product)| {
+            stock_of.get(&product).map(|stock| {
+                (
+                    move_id,
+                    *stock,
+                    grni,
+                    Some(("supplier".to_string(), receipt.supplier_id)),
+                )
+            })
+        })
+        .collect();
+    tradocraft_inventory::posting::record_move_accounts(conn, company_id, &accounts).await
 }

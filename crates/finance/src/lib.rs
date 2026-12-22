@@ -4,6 +4,7 @@
 //! [`ledger`] once automatic posting is on (ADR 0123).
 
 /// Customer invoice and credit note lifecycle.
+pub mod backfill;
 pub mod billing;
 mod billing_routes;
 /// Annual customer turnover and rebates.
@@ -29,4 +30,5 @@ pub fn router() -> OpenApiRouter<AppState> {
     routes::router()
         .merge(billing_routes::router())
         .merge(rebate_routes::router())
+        .merge(backfill::router())
 }

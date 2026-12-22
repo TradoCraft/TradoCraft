@@ -1330,3 +1330,47 @@ pub async fn mark_paid(
     .await?;
     load(conn, user.company_id, id).await
 }
+
+/// Posts the approval of an invoice that was approved while automatic posting was off (the
+/// backfill, ADR 0129). Its stock part is every revaluation of its lines since its last
+/// withdrawal was posted, or all of them when no approval of it was ever posted: what the
+/// approvals and disputes that never reached the ledger left in the stock value.
+pub(crate) async fn post_unposted_approval(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    id: Uuid,
+) -> AppResult<bool> {
+    let inv = lock(conn, user.company_id, id).await?;
+    // Read again under the lock: a dispute, or a dispute and a new approval, may have committed
+    // since the backfill chose the invoice.
+    let outstanding: i64 = sqlx::query_scalar(
+        "SELECT count(*) FILTER (WHERE purpose LIKE 'approval %')
+              - count(*) FILTER (WHERE purpose LIKE 'withdrawal %')
+           FROM accounting.journal_entries
+          WHERE company_id = $1 AND source_type = 'supplier_invoice' AND source_id = $2",
+    )
+    .bind(user.company_id)
+    .bind(id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if !matches!(inv.status.as_str(), "approved" | "paid") || outstanding != 0 {
+        return Ok(false);
+    }
+    let lines = load_lines(conn, id).await?;
+    let line_ids: Vec<Uuid> = lines.iter().map(|l| l.id).collect();
+    let revalued_after: i64 = sqlx::query_scalar(
+        "SELECT COALESCE(MAX(a.seq), 0) FROM inventory.cost_adjustments a
+          WHERE a.company_id = $1 AND a.reference_type = 'supplier_invoice_line'
+            AND a.reference_id = ANY($2)
+            AND a.created_at <= (SELECT max(e.created_at) FROM accounting.journal_entries e
+                                  WHERE e.company_id = $1 AND e.source_type = 'supplier_invoice'
+                                    AND e.source_id = $3 AND e.purpose LIKE 'withdrawal %')",
+    )
+    .bind(user.company_id)
+    .bind(&line_ids)
+    .bind(id)
+    .fetch_one(&mut *conn)
+    .await?;
+    crate::ledger::post_supplier_invoice_approval(conn, user, &inv, &lines, revalued_after).await?;
+    Ok(true)
+}

@@ -709,6 +709,128 @@ pub(crate) async fn post_supplier_invoice_withdrawal(
     .await
 }
 
+/// Source kind of the entry of the revaluations booked on supplier invoice lines that were
+/// replaced since (a draft's lines are replaced when it is edited) or deleted with their invoice.
+pub(crate) const REPLACED_LINES_SOURCE: &str = "replaced_invoice_lines";
+
+#[derive(FromRow)]
+struct ReplacedRevaluation {
+    id: Uuid,
+    seq: i64,
+    product_id: Uuid,
+    amount: Decimal,
+    day: NaiveDate,
+}
+
+/// Posts the revaluations booked on supplier invoice lines that no longer exist and were not
+/// posted (no entry of an invoice was made with them), in one entry of the company: the stock
+/// takes what they added to its value and the price difference account the opposite, as the
+/// approvals and withdrawals of those lines would have posted together. The purpose names the last
+/// revaluation taken, so a later run takes only newer ones. Returns whether an entry was posted.
+pub(crate) async fn post_replaced_line_revaluations(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+) -> AppResult<bool> {
+    let company_id = user.company_id;
+    if !accounting::posting_active(&mut *conn, company_id).await? {
+        return Ok(false);
+    }
+    let rows: Vec<ReplacedRevaluation> = sqlx::query_as(
+        "SELECT a.id, a.seq, a.product_id, a.amount, (a.created_at AT TIME ZONE 'UTC')::date AS day
+           FROM inventory.cost_adjustments a
+          WHERE a.company_id = $1 AND a.reference_type = 'supplier_invoice_line'
+            AND NOT EXISTS (SELECT 1 FROM finance.supplier_invoice_lines l
+                             WHERE l.id = a.reference_id)
+            AND NOT EXISTS (SELECT 1 FROM accounting.journal_entries e
+                             WHERE e.company_id = a.company_id AND e.source_type = $2
+                               AND e.created_at = a.created_at)
+            AND NOT EXISTS (SELECT 1 FROM accounting.posted_revaluations p
+                             WHERE p.company_id = $1 AND p.adjustment_id = a.id)
+          ORDER BY a.seq",
+    )
+    .bind(company_id)
+    .bind(SUPPLIER_INVOICE_SOURCE)
+    .fetch_all(&mut *conn)
+    .await?;
+    let (Some(last), Some(day)) = (
+        rows.iter().map(|r| r.seq).max(),
+        rows.iter().map(|r| r.day).max(),
+    ) else {
+        return Ok(false);
+    };
+    let ids: Vec<Uuid> = rows.iter().map(|r| r.product_id).collect();
+    let products = products(&mut *conn, &ids).await?;
+    let mut amounts: BTreeMap<Uuid, Decimal> = BTreeMap::new();
+    let mut difference_account = None;
+    for r in &rows {
+        let product = product_ref(&products, Some(r.product_id));
+        let stock = accounting::account_for(&mut *conn, company_id, "stock", product).await?;
+        let difference =
+            accounting::account_for(&mut *conn, company_id, "price_difference", product).await?;
+        *amounts.entry(stock).or_default() += r.amount;
+        *amounts.entry(difference).or_default() -= r.amount;
+        difference_account.get_or_insert(difference);
+    }
+    let mut rounded: BTreeMap<Uuid, Decimal> =
+        amounts.into_iter().map(|(a, v)| (a, money(v))).collect();
+    // Each account is rounded; the price difference takes the cent that leaves.
+    let rest: Decimal = rounded.values().sum();
+    if let Some(account) = difference_account {
+        *rounded.entry(account).or_default() -= rest;
+    }
+    let lines: Vec<LineInput> = rounded
+        .into_iter()
+        .filter(|(_, v)| !v.is_zero())
+        .map(|(account_id, v)| LineInput {
+            account_id,
+            label: REVALUATION_LABEL.into(),
+            debit: v.max(Decimal::ZERO),
+            credit: (-v).max(Decimal::ZERO),
+            currency: None,
+            amount_currency: None,
+            rate: None,
+            partner_type: None,
+            partner_id: None,
+            tax_code: None,
+            tax_tags: vec![],
+            due_date: None,
+            analytics: vec![],
+        })
+        .collect();
+    if lines.is_empty() {
+        return Ok(false);
+    }
+    let journal_id = accounting::journal_of_kind(&mut *conn, company_id, "stock").await?;
+    let entry = accounting::post_entry(
+        &mut *conn,
+        user,
+        NewEntry {
+            journal_id,
+            entry_date: day,
+            reference: "Replaced invoice lines".into(),
+            memo: "Revaluations booked on supplier invoice lines that were replaced".into(),
+            source: Some(Source {
+                kind: REPLACED_LINES_SOURCE.into(),
+                id: company_id,
+                purpose: format!("through {last}"),
+            }),
+            lines,
+        },
+    )
+    .await?;
+    let posted: Vec<Uuid> = rows.iter().map(|r| r.id).collect();
+    sqlx::query(
+        "INSERT INTO accounting.posted_revaluations (adjustment_id, entry_id, company_id)
+         SELECT unnest($1::uuid[]), $2, $3",
+    )
+    .bind(&posted)
+    .bind(entry.id)
+    .bind(company_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(true)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

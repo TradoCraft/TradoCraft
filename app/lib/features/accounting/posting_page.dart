@@ -150,6 +150,68 @@ class _PostingPageState extends ConsumerState<PostingPage> {
         ),
   );
 
+  /// Shows what posting the earlier documents would post (a dry run), then posts them.
+  Future<void> _backfill() async {
+    final l = context.l10n;
+    final accounting = ref.read(apiProvider).accounting;
+    BackfillReport? preview;
+    setState(() => _busy = true);
+    final ok = await runAction(context, () async {
+      preview = await accounting.backfill(
+        body: const BackfillInput(dryRun: true),
+      );
+    });
+    if (!mounted) return;
+    setState(() => _busy = false);
+    final p = preview;
+    if (!ok || p == null) return;
+    if (p.kinds.isEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.accBackfillNothing)));
+      return;
+    }
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: Text(l.accBackfill),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.accBackfillPreview(p.entries)),
+            const SizedBox(height: 8),
+            for (final k in p.kinds)
+              Text('${l.accBackfillKind(k.sourceType)}: ${k.documents}'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            key: const ValueKey('acc-backfill-run'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l.accBackfillRun),
+          ),
+        ],
+      ),
+    );
+    if (go != true || !mounted) return;
+    BackfillReport? done;
+    await _run(() async {
+      done = await accounting.backfill(
+        body: const BackfillInput(dryRun: false),
+      );
+    });
+    final d = done;
+    if (d != null && mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.accBackfillDone(d.entries))));
+    }
+  }
+
   Future<void> _editMapping(
     PostingSetup setup, {
     AccountMapping? mapping,
@@ -277,6 +339,17 @@ class _PostingPageState extends ConsumerState<PostingPage> {
           value: setup.settings.automaticPosting,
           onChanged: admin ? (v) => _switch(v) : null,
         ),
+        if (setup.settings.automaticPosting)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l.accBackfill),
+            subtitle: Text(l.accBackfillHint),
+            trailing: OutlinedButton(
+              key: const ValueKey('acc-backfill'),
+              onPressed: admin ? _backfill : null,
+              child: Text(l.accBackfillRun),
+            ),
+          ),
         heading(
           l.accAccountMappings,
           action: admin

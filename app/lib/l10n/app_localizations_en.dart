@@ -14596,6 +14596,47 @@ class AppLocalizationsEn extends AppLocalizations {
       'Customer invoices and credit notes post to the ledger when the document is posted, goods receipts when they are booked, and supplier invoices when they are approved. It can only be switched on when every posting role has an account.';
 
   @override
+  String get accBackfill => 'Post earlier documents';
+
+  @override
+  String get accBackfillHint =>
+      'Posts what was booked while automatic posting was off, each document on its own date, with the accounts mapped now: check them first. You see what would be posted before anything is.';
+
+  @override
+  String accBackfillPreview(int count) {
+    return '$count entries would be posted. Their dates need open periods.';
+  }
+
+  @override
+  String accBackfillDone(int count) {
+    return '$count entries posted.';
+  }
+
+  @override
+  String get accBackfillNothing => 'There are no earlier documents to post.';
+
+  @override
+  String get accBackfillRun => 'Post them';
+
+  @override
+  String accBackfillKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'customer_invoice': 'Customer invoices',
+      'customer_credit_note': 'Credit notes',
+      'goods_receipt': 'Goods receipts',
+      'stock_opening_value': 'Opening stock value',
+      'delivery_note': 'Shipments',
+      'production_order': 'Production orders',
+      'stock_count': 'Stock counts',
+      'stock_move': 'Stock moves',
+      'supplier_invoice': 'Supplier invoices',
+      'replaced_invoice_lines': 'Revaluations of replaced invoice lines',
+      'other': '$kind',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get accAccountMappings => 'Account mappings';
 
   @override
