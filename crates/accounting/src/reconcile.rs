@@ -439,7 +439,7 @@ pub(crate) async fn reconcile_reversal(
 /// Whether a line of the entry was taken by a reconciliation. The entry's lines are locked
 /// first, in the order a reconciliation locks them, and stay locked until the commit: a
 /// reconciliation of them waits for the reversal, then finds them matched with it.
-pub(crate) async fn entry_is_reconciled(
+pub async fn entry_is_reconciled(
     conn: &mut PgConnection,
     company_id: Uuid,
     entry_id: Uuid,

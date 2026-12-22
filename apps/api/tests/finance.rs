@@ -575,7 +575,7 @@ async fn an_invoice_must_use_the_currency_and_supplier_of_its_order(db: PgPool) 
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
-async fn dispute_reopen_and_payment_lifecycle(db: PgPool) {
+async fn dispute_and_reopen_lifecycle(db: PgPool) {
     let e = env(db).await;
     let s = e.supplier("S1").await;
     let po = e.po(&s).await;
@@ -583,9 +583,6 @@ async fn dispute_reopen_and_payment_lifecycle(db: PgPool) {
     let inv = e.invoice(&po, "INV-1", &[(0, "10", "12.50")]).await;
     let id = &inv["id"];
 
-    // Paying needs an approved invoice.
-    let (status, _) = e.act(FIN, id, "mark-paid", json!({})).await;
-    assert_eq!(status, StatusCode::CONFLICT);
     // A dispute needs a reason.
     let (status, _) = e.act(FIN, id, "dispute", json!({ "reason": " " })).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
@@ -596,7 +593,7 @@ async fn dispute_reopen_and_payment_lifecycle(db: PgPool) {
     assert_eq!(d["status"], "disputed");
     assert_eq!(d["dispute_reason"], "Wrong quantity");
     // Disputed: not editable, not approvable, not matchable; reopen makes it a draft again.
-    for what in ["approve", "submit-match", "mark-paid"] {
+    for what in ["approve", "submit-match"] {
         let (status, _) = e.act(FIN, id, what, json!({})).await;
         assert_eq!(status, StatusCode::CONFLICT, "{what}");
     }
@@ -615,26 +612,13 @@ async fn dispute_reopen_and_payment_lifecycle(db: PgPool) {
     assert_eq!(status, StatusCode::OK, "{d}");
     assert!(d["approved_at"].is_null());
     e.act(FIN, id, "reopen", json!({})).await;
-    e.act(FIN, id, "approve", json!({})).await;
-
-    let (status, p) = e
-        .act(
-            FIN,
-            id,
-            "mark-paid",
-            json!({ "paid_at": "2027-03-10", "payment_reference": " BANK-77 " }),
-        )
-        .await;
-    assert_eq!(status, StatusCode::OK, "{p}");
-    assert_eq!(p["status"], "paid");
-    assert_eq!(p["paid_at"], "2027-03-10");
-    assert_eq!(p["payment_reference"], "BANK-77");
-    // Paid is final.
-    for what in ["approve", "dispute", "reopen", "mark-paid", "submit-match"] {
-        let (status, _) = e.act(FIN, id, what, json!({ "reason": "x" })).await;
-        assert_eq!(status, StatusCode::CONFLICT, "{what}");
-    }
-    for action in ["disputed", "reopened", "paid"] {
+    let (_, a) = e.act(FIN, id, "approve", json!({})).await;
+    assert_eq!(a["status"], "approved");
+    // Without the ledger there is no payment state; marking paid is gone (ADR 0135).
+    assert!(a["payment_state"].is_null(), "{a}");
+    let (status, _) = e.act(FIN, id, "mark-paid", json!({})).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    for action in ["disputed", "reopened"] {
         assert!(e.audit_count(id, action).await >= 1, "{action}");
     }
 }
@@ -719,7 +703,7 @@ async fn permissions_follow_the_roles(db: PgPool) {
         )
         .await;
         assert_eq!(status, StatusCode::FORBIDDEN, "{user}");
-        for what in ["submit-match", "approve", "dispute", "reopen", "mark-paid"] {
+        for what in ["submit-match", "approve", "dispute", "reopen"] {
             let (status, _) = post(
                 &e.app,
                 user,
@@ -886,7 +870,7 @@ async fn invoices_are_listed_with_filters_and_paging(db: PgPool) {
 }
 
 /// The app sends dates as `DateTime.toIso8601String()` (`2027-02-01T00:00:00.000`); the invoice
-/// inputs must accept that like the purchasing ones do (create, update and mark paid).
+/// inputs must accept that like the purchasing ones do (create and update).
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn dates_accept_the_date_time_format_the_app_sends(db: PgPool) {
     let e = env(db).await;
@@ -924,15 +908,6 @@ async fn dates_accept_the_date_time_format_the_app_sends(db: PgPool) {
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{approved}");
-    let (status, paid) = post(
-        &e.app,
-        FIN,
-        &format!("/supplier-invoices/{id}/mark-paid"),
-        json!({ "paid_at": "2027-03-05T00:00:00.000", "payment_reference": "BANK-1" }),
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK, "{paid}");
-    assert_eq!(paid["status"], "paid");
 }
 
 /// (quantity, value, average) of a product in the cost projection.

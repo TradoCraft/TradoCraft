@@ -31,6 +31,7 @@ struct DocumentRow {
     document_date: NaiveDate,
     due_date: Option<NaiveDate>,
     vat_regime: String,
+    source_invoice_id: Option<Uuid>,
 }
 
 #[derive(FromRow)]
@@ -116,7 +117,7 @@ pub(crate) async fn post_customer_document(
     }
     let doc: DocumentRow = sqlx::query_as(
         "SELECT kind, number, customer_id, customer_name, currency::text AS currency,
-                document_date, due_date, vat_regime
+                document_date, due_date, vat_regime, source_invoice_id
            FROM finance.customer_documents WHERE company_id = $1 AND id = $2",
     )
     .bind(company_id)
@@ -226,7 +227,7 @@ pub(crate) async fn post_customer_document(
         return Ok(());
     }
     let journal_id = accounting::journal_of_kind(&mut *conn, company_id, "sales").await?;
-    accounting::post_entry(
+    let entry = accounting::post_entry(
         &mut *conn,
         user,
         NewEntry {
@@ -247,6 +248,63 @@ pub(crate) async fn post_customer_document(
         },
     )
     .await?;
+    // A credit note settles the invoice it credits, as far as that is still open (ADR 0135).
+    if let Some(invoice) = doc.source_invoice_id {
+        let invoice_entries: Vec<Uuid> = sqlx::query_scalar(
+            "SELECT e.id FROM accounting.journal_entries e
+              WHERE e.company_id = $1 AND e.source_type = 'customer_invoice' AND e.source_id = $2
+                AND e.status = 'posted'",
+        )
+        .bind(company_id)
+        .bind(invoice)
+        .fetch_all(&mut *conn)
+        .await?;
+        let mut entries = vec![entry.id];
+        entries.extend(invoice_entries);
+        match_partner_lines(conn, user, &entries).await?;
+    }
+    Ok(())
+}
+
+/// Matches the open partner lines of the given entries with each other, per account and partner,
+/// where some are open on each side.
+pub(crate) async fn match_partner_lines(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    entry_ids: &[Uuid],
+) -> AppResult<()> {
+    let lines: Vec<(Uuid, Uuid, Uuid, bool)> = sqlx::query_as(
+        "SELECT l.id, l.account_id, l.partner_id,
+                CASE WHEN r.residual <> 0 THEN r.residual > 0 ELSE r.residual_currency > 0 END
+           FROM accounting.journal_lines l
+           JOIN accounting.line_residuals r ON r.company_id = l.company_id AND r.line_id = l.id
+           JOIN accounting.journal_entries e ON e.company_id = l.company_id AND e.id = l.entry_id
+          WHERE l.company_id = $1 AND l.entry_id = ANY($2) AND l.partner_id IS NOT NULL
+            AND e.status = 'posted'
+            AND NOT EXISTS (SELECT 1 FROM accounting.journal_entries v
+                             WHERE v.company_id = e.company_id AND v.reversed_of = e.id)
+            AND (r.residual <> 0 OR COALESCE(r.residual_currency, 0) <> 0)
+          ORDER BY l.id",
+    )
+    .bind(user.company_id)
+    .bind(entry_ids)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut groups: BTreeMap<(Uuid, Uuid), (Vec<Uuid>, bool, bool)> = BTreeMap::new();
+    for (id, account, partner, debit) in lines {
+        let g = groups.entry((account, partner)).or_default();
+        g.0.push(id);
+        if debit {
+            g.1 = true;
+        } else {
+            g.2 = true;
+        }
+    }
+    for (ids, debits, credits) in groups.into_values() {
+        if debits && credits {
+            accounting::reconcile(&mut *conn, user, &ids).await?;
+        }
+    }
     Ok(())
 }
 
@@ -495,7 +553,7 @@ pub(crate) async fn post_supplier_invoice_approval(
                FROM finance.supplier_invoice_lines l
                JOIN finance.supplier_invoices i ON i.id = l.invoice_id
               WHERE i.company_id = $1 AND i.purchase_order_id = $2 AND i.id <> $3
-                AND i.status IN ('approved', 'paid') AND l.purchase_order_line_id IS NOT NULL
+                AND i.status = 'approved' AND l.purchase_order_line_id IS NOT NULL
               GROUP BY l.purchase_order_line_id",
         )
         .bind(company_id)
@@ -679,6 +737,13 @@ pub(crate) async fn post_supplier_invoice_withdrawal(
     let Some((approval_id, purpose)) = outstanding else {
         return Ok(());
     };
+    // Payments matched with the approval stay with it: they are undone first.
+    if accounting::reconcile::entry_is_reconciled(&mut *conn, company_id, approval_id).await? {
+        return Err(AppError::Conflict(format!(
+            "supplier invoice {} has payments matched with it: undo them on the Open items screen first",
+            inv.number
+        )));
+    }
     let approval = accounting::posting::load_entry(&mut *conn, company_id, approval_id).await?;
     let mut parts: Vec<Part> = approval
         .lines
@@ -697,16 +762,20 @@ pub(crate) async fn post_supplier_invoice_withdrawal(
     let line_ids: Vec<Uuid> = lines.iter().map(|l| l.id).collect();
     parts.extend(revaluation_parts(&mut *conn, company_id, &line_ids, revalued_after).await?);
     let rate = approval.lines.iter().find_map(|l| l.rate);
-    post_parts(
-        conn,
-        user,
-        inv,
-        parts,
-        rate,
-        purpose.replacen("approval", "withdrawal", 1),
-        today(),
+    let purpose = purpose.replacen("approval", "withdrawal", 1);
+    post_parts(conn, user, inv, parts, rate, purpose.clone(), today()).await?;
+    // The withdrawal settles the approval's partner lines, which it mirrors.
+    let withdrawal: Uuid = sqlx::query_scalar(
+        "SELECT id FROM accounting.journal_entries
+          WHERE company_id = $1 AND source_type = $2 AND source_id = $3 AND purpose = $4",
     )
-    .await
+    .bind(company_id)
+    .bind(SUPPLIER_INVOICE_SOURCE)
+    .bind(inv.id)
+    .bind(&purpose)
+    .fetch_one(&mut *conn)
+    .await?;
+    match_partner_lines(conn, user, &[approval_id, withdrawal]).await
 }
 
 /// Source kind of the entry of the revaluations booked on supplier invoice lines that were

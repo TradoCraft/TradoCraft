@@ -46,6 +46,12 @@ pub struct BillingSummary {
     /// Somebody has to look at the electronic invoice. Only in the list.
     #[serde(default)]
     pub einvoice_attention: bool,
+    /// Still to be paid (or refunded), from the ledger; `None` while not in the ledger.
+    #[serde(default)]
+    pub amount_due: Option<Decimal>,
+    /// `not_paid | partial | paid`, from the ledger.
+    #[serde(default)]
+    pub payment_state: Option<String>,
 }
 
 /// Seller or customer party snapshot on a billing document (OpenAPI schema `BillingParty`).

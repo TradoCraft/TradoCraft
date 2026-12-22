@@ -1,6 +1,6 @@
-//! Supplier invoices: registration, the live three-way match, approval, dispute and payment
-//! status (ADR 0046). Purchase order, goods receipt and supplier data are read only through the
-//! public `tradocraft_purchasing` functions.
+//! Supplier invoices: registration, the live three-way match, approval and dispute (ADR 0046);
+//! whether they are paid follows from the ledger (ADR 0135). Purchase order, goods receipt and
+//! supplier data are read only through the public `tradocraft_purchasing` functions.
 
 use crate::matching::{self, LineInput, MatchReport, PoFigures};
 use crate::settings;
@@ -16,8 +16,11 @@ use tradocraft_purchasing::{orders as po_orders, receipts, suppliers};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
+/// Source kind of the ledger entries of an invoice's approvals and withdrawals.
+const SOURCE: &str = "supplier_invoice";
+
 /// Invoice statuses.
-pub const STATUSES: [&str; 5] = ["draft", "matched", "disputed", "approved", "paid"];
+pub const STATUSES: [&str; 4] = ["draft", "matched", "disputed", "approved"];
 
 /// A supplier invoice header.
 #[derive(Debug, Clone, Serialize, FromRow, ToSchema)]
@@ -46,7 +49,7 @@ pub struct InvoiceSummary {
     pub due_date: NaiveDate,
     /// Currency; equals the purchase order's currency when there is one.
     pub currency: String,
-    /// draft | matched | disputed | approved | paid
+    /// draft | matched | disputed | approved
     pub status: String,
     /// Sum of the line net amounts.
     #[schema(value_type = String)]
@@ -69,10 +72,14 @@ pub struct InvoiceSummary {
     pub approved_by_user_id: Option<Uuid>,
     /// When it was approved.
     pub approved_at: Option<DateTime<Utc>>,
-    /// Payment date, once paid.
-    pub paid_at: Option<NaiveDate>,
-    /// Bank or payment reference, once paid.
-    pub payment_reference: String,
+    /// What is still to be paid, in the invoice currency, from the payments matched with its
+    /// approval in the ledger. Null while the approval is not in the ledger.
+    #[sqlx(default)]
+    #[schema(value_type = Option<String>)]
+    pub amount_due: Option<Decimal>,
+    /// not_paid | partial | paid, from the same matching; null while not in the ledger.
+    #[sqlx(default)]
+    pub payment_state: Option<String>,
     /// Creation time.
     pub created_at: DateTime<Utc>,
     /// Last change.
@@ -211,16 +218,6 @@ pub struct DisputeInvoiceInput {
     pub reason: String,
 }
 
-/// Payload to record a payment.
-#[derive(Debug, Clone, Default, Deserialize, ToSchema)]
-pub struct MarkPaidInput {
-    /// Payment date, default today.
-    #[serde(default, deserialize_with = "tradocraft_core::serde_util::opt_date")]
-    pub paid_at: Option<NaiveDate>,
-    /// Bank or payment reference.
-    pub payment_reference: Option<String>,
-}
-
 /// Filters for listing invoices.
 #[derive(Debug, Clone, Default)]
 pub struct InvoiceFilter {
@@ -230,6 +227,8 @@ pub struct InvoiceFilter {
     pub supplier_id: Option<Uuid>,
     /// Only this purchase order.
     pub purchase_order_id: Option<Uuid>,
+    /// Only invoices in this payment state: not_paid, partial or paid.
+    pub payment_state: Option<String>,
     /// Substring of the supplier invoice number or the internal number.
     pub q: Option<String>,
     /// Page size (default 50, at most 200).
@@ -242,7 +241,7 @@ pub struct InvoiceFilter {
 const SELECT_SUMMARY: &str = "SELECT id, company_id, number, supplier_id, purchase_order_id,
     invoice_number, invoice_date, due_date, currency, status, net_total, vat_total, gross_total,
     notes, dispute_reason, override_reason, created_by_user_id, approved_by_user_id, approved_at,
-    paid_at, payment_reference, created_at, updated_at
+    created_at, updated_at
     FROM finance.supplier_invoices";
 
 /// Rounds an amount to 2 decimals, half away from zero.
@@ -508,7 +507,8 @@ pub async fn match_report(
     Ok(report)
 }
 
-/// Fills supplier names and purchase order numbers, read through purchasing.
+/// Fills supplier names and purchase order numbers, read through purchasing, and the payment
+/// state from the ledger.
 async fn fill_names(
     conn: &mut PgConnection,
     company_id: Uuid,
@@ -524,9 +524,15 @@ async fn fill_names(
         .await?
         .into_iter()
         .collect();
+    let ids: Vec<Uuid> = items.iter().map(|i| i.id).collect();
+    let paid = crate::settlement::of(conn, company_id, &[SOURCE], &ids).await?;
     for i in items {
         i.supplier_name = sup.get(&i.supplier_id).cloned().unwrap_or_default();
         i.purchase_order_number = i.purchase_order_id.and_then(|p| pos.get(&p).cloned());
+        if let Some(s) = paid.get(&i.id) {
+            i.amount_due = Some(s.amount_due);
+            i.payment_state = Some(s.state.to_string());
+        }
     }
     Ok(())
 }
@@ -595,6 +601,9 @@ pub async fn list(
         if let Some(p) = f.purchase_order_id {
             qb.push(" AND purchase_order_id = ").push_bind(p);
         }
+        if let Some(s) = &f.payment_state {
+            crate::settlement::push_filter(qb, company_id, "id", &[SOURCE], s);
+        }
         if let Some(like) = tradocraft_core::search::pattern(f.q.as_deref()) {
             qb.push(" AND (core.search_fold(invoice_number) LIKE core.search_fold(")
                 .push_bind(like.clone())
@@ -610,6 +619,9 @@ pub async fn list(
             "status must be one of {}",
             STATUSES.join(", ")
         )));
+    }
+    if let Some(s) = &f.payment_state {
+        crate::settlement::check_state(s)?;
     }
     let mut count = QueryBuilder::new("SELECT count(*) FROM finance.supplier_invoices");
     filters(&mut count, company_id, &f);
@@ -975,7 +987,7 @@ pub async fn submit_match(
 /// difference converted at the rate of the invoice date. `approved` false withdraws what an
 /// earlier approval booked.
 ///
-/// The received units of an order line are billed once: lines of other approved or paid invoices
+/// The received units of an order line are billed once: lines of other approved invoices
 /// and earlier lines of this one come first. What is left of the line's receipts in stock is
 /// shared by the invoices in proportion to the units they bill (see
 /// `costing::revalue_for_invoice`).
@@ -995,7 +1007,7 @@ async fn revalue_stock(
            FROM finance.supplier_invoice_lines l
            JOIN finance.supplier_invoices i ON i.id = l.invoice_id
           WHERE i.company_id = $1 AND i.purchase_order_id = $2 AND i.id <> $3
-            AND i.status IN ('approved', 'paid') AND l.purchase_order_line_id IS NOT NULL
+            AND i.status = 'approved' AND l.purchase_order_line_id IS NOT NULL
           GROUP BY l.purchase_order_line_id",
     )
     .bind(user.company_id)
@@ -1081,7 +1093,7 @@ async fn revalue_stock(
 }
 
 /// Refuses an approval that would bill more of an order line than has been received, counting the
-/// other approved and paid invoices. An override does not cover it: the received units are what an
+/// other approved invoices. An override does not cover it: the received units are what an
 /// approval revalues, so billing ahead of a receipt would make the stock value depend on the order
 /// of approvals and receipts. The order is locked, as a receipt does, so the two cannot interleave.
 async fn check_billed_within_received(
@@ -1109,7 +1121,7 @@ async fn check_billed_within_received(
            FROM finance.supplier_invoice_lines l
            JOIN finance.supplier_invoices i ON i.id = l.invoice_id
           WHERE i.company_id = $1 AND i.purchase_order_id = $2 AND i.id <> $3
-            AND i.status IN ('approved', 'paid') AND l.purchase_order_line_id IS NOT NULL
+            AND i.status = 'approved' AND l.purchase_order_line_id IS NOT NULL
           GROUP BY l.purchase_order_line_id",
     )
     .bind(user.company_id)
@@ -1287,50 +1299,6 @@ pub async fn reopen(
     load(conn, user.company_id, id).await
 }
 
-/// Records that an approved invoice was paid (audited). Payment itself happens in the bank or
-/// accounting package (ADR 0008).
-pub async fn mark_paid(
-    conn: &mut PgConnection,
-    user: &CurrentUser,
-    id: Uuid,
-    input: MarkPaidInput,
-) -> AppResult<InvoiceDetail> {
-    let inv = lock(conn, user.company_id, id).await?;
-    if inv.status != "approved" {
-        return Err(conflict_status(&inv, "marked paid"));
-    }
-    let paid_at = input.paid_at.unwrap_or_else(today);
-    let reference = input
-        .payment_reference
-        .unwrap_or_default()
-        .trim()
-        .to_string();
-    sqlx::query(
-        "UPDATE finance.supplier_invoices
-         SET status = 'paid', paid_at = $2, payment_reference = $3, updated_at = now()
-         WHERE id = $1",
-    )
-    .bind(id)
-    .bind(paid_at)
-    .bind(&reference)
-    .execute(&mut *conn)
-    .await?;
-    audit::record(
-        conn,
-        user,
-        "supplier_invoice",
-        id,
-        "paid",
-        serde_json::json!({
-            "number": inv.number,
-            "paid_at": paid_at.to_string(),
-            "payment_reference": reference,
-        }),
-    )
-    .await?;
-    load(conn, user.company_id, id).await
-}
-
 /// Posts the approval of an invoice that was approved while automatic posting was off (the
 /// backfill, ADR 0129). Its stock part is every revaluation of its lines since its last
 /// withdrawal was posted, or all of them when no approval of it was ever posted: what the
@@ -1353,7 +1321,7 @@ pub(crate) async fn post_unposted_approval(
     .bind(id)
     .fetch_one(&mut *conn)
     .await?;
-    if !matches!(inv.status.as_str(), "approved" | "paid") || outstanding != 0 {
+    if inv.status != "approved" || outstanding != 0 {
         return Ok(false);
     }
     let lines = load_lines(conn, id).await?;
