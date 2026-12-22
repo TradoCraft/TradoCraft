@@ -548,7 +548,6 @@ void main() {
           'inv-edit',
           'inv-submit-match',
           'inv-approve',
-          'inv-mark-paid',
           'inv-dispute',
           'inv-reopen',
           'inv-delete',
@@ -580,10 +579,9 @@ void main() {
         'inv-dispute',
         'inv-reopen',
       });
-      await check(_all, 'approved', {'inv-mark-paid', 'inv-dispute'});
+      await check(_all, 'approved', {'inv-dispute'});
       await check(_write, 'approved', {'inv-dispute'});
       await check(_all, 'disputed', {'inv-reopen'});
-      await check(_all, 'paid', {});
     });
 
     testWidgets('submit match, then approve a clean match without a reason', (
@@ -675,27 +673,21 @@ void main() {
       expect(find.byKey(const ValueKey('inv-status-draft')), findsOneWidget);
     });
 
-    testWidgets('mark paid sends date and reference', (tester) async {
-      final http = await open(
+    testWidgets('the payment state and the amount due come from the ledger', (
+      tester,
+    ) async {
+      await open(
         tester,
         _all,
-        () => _detail(status: 'approved'),
-        extra: {
-          'POST /api/v1/supplier-invoices/i1/mark-paid': (_) =>
-              _detail(status: 'paid'),
+        () => {
+          ..._detail(status: 'approved'),
+          'payment_state': 'partial',
+          'amount_due': '21.00',
         },
       );
-      await _tapKey(tester, 'inv-mark-paid');
-      await tester.enterText(
-        find.byKey(const ValueKey('inv-payment-reference')),
-        'BANK-77',
-      );
-      await _tapKey(tester, 'inv-paid-ok');
-      final body =
-          http.bodies['POST /api/v1/supplier-invoices/i1/mark-paid']! as Map;
-      expect(body['payment_reference'], 'BANK-77');
-      expect(body['paid_at'], isNotNull);
-      expect(find.byKey(const ValueKey('inv-status-paid')), findsOneWidget);
+      expect(find.byKey(const ValueKey('inv-payment-partial')), findsOneWidget);
+      expect(find.textContaining('21,00'), findsWidgets);
+      expect(find.byKey(const ValueKey('inv-mark-paid')), findsNothing);
     });
 
     testWidgets('lifecycle conflicts show in the banner', (tester) async {

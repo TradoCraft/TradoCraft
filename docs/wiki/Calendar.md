@@ -49,8 +49,18 @@ record it belongs to; those cannot be changed here.
   the linked customer, and e-mail addresses of outside people. Each is **required** or
   **optional**.
 
-While you choose people and times, a note says whether anyone invited is busy at that time (in the
-web interface press **Check who is free**). It is a hint: you can still plan the meeting.
+While you choose people and times, a note says whether anyone invited is busy at that time, and
+whom the time falls outside working hours for (in the web interface press **Check who is free**).
+It is a hint: you can still plan the meeting.
+
+**Find a time.** For a meeting with times (not all day), **Find a time** looks for up to six
+moments in the two weeks from the chosen day when you and every invited colleague are
+free for the meeting's length and within working hours. Click one to take its start and end. The
+working hours are those of the planning: each person's own, else the company's (**Planning
+settings > Working hours**). Without any, Monday to Friday 08:00-17:00 is assumed for finding a
+time. "No times found within working hours in the two weeks from the chosen day." means
+none of the times tried (starting on a quarter of an hour) suits everybody: try a shorter meeting,
+another week, or fewer people.
 
 **Plan a meeting about a record.** On a customer, opportunity, quotation or order, **Plan meeting**
 in the chatter panel opens the form with that record linked; on a ticket it is the calendar button
@@ -265,7 +275,8 @@ of the jump (an hour in most zones, so 02:30 becomes 03:30).
 
 The calendar is served under `/api/v1/calendar/...` and described in `api/openapi.json`: events
 (list, create, read, change with `scope=this|following|all` and `occurrence`, cancel, respond),
-`agenda`, `free-busy`, `settings`, `company-time-zone`, `directory`, `feed-token` and
+`agenda`, `free-busy` (with each person's `outside_hours`), `suggestions` (free times for a
+length), `settings`, `company-time-zone`, `directory`, `feed-token` and
 `microsoft-connection`. A repeat rule is
 the RRULE value of RFC 5545 without DTSTART, for example `FREQ=WEEKLY;BYDAY=MO,WE;COUNT=10`. Each
 meeting has an iCalendar `uid` and a `sequence`; invitations are iTIP/iMIP mails (RFC 5546, 6047). The

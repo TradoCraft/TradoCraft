@@ -13140,11 +13140,11 @@ abstract class AppLocalizations {
   /// **'approved'**
   String get finStatusApproved;
 
-  /// No description provided for @finStatusPaid.
+  /// No description provided for @finPaymentPaid.
   ///
   /// In en, this message translates to:
   /// **'paid'**
-  String get finStatusPaid;
+  String get finPaymentPaid;
 
   /// No description provided for @finMatchOk.
   ///
@@ -13314,23 +13314,17 @@ abstract class AppLocalizations {
   /// **'Reopen'**
   String get finReopen;
 
-  /// No description provided for @finMarkPaid.
+  /// No description provided for @finPaymentNotPaid.
   ///
   /// In en, this message translates to:
-  /// **'Mark as paid'**
-  String get finMarkPaid;
+  /// **'not paid'**
+  String get finPaymentNotPaid;
 
-  /// No description provided for @finPaymentDate.
+  /// No description provided for @finPaymentPartial.
   ///
   /// In en, this message translates to:
-  /// **'Payment date'**
-  String get finPaymentDate;
-
-  /// No description provided for @finPaymentReference.
-  ///
-  /// In en, this message translates to:
-  /// **'Payment reference'**
-  String get finPaymentReference;
+  /// **'partly paid'**
+  String get finPaymentPartial;
 
   /// No description provided for @finDeleteDraft.
   ///
@@ -13368,11 +13362,11 @@ abstract class AppLocalizations {
   /// **'Override reason'**
   String get finOverrideShown;
 
-  /// No description provided for @finPaidOn.
+  /// No description provided for @finAmountDue.
   ///
   /// In en, this message translates to:
-  /// **'Paid on'**
-  String get finPaidOn;
+  /// **'Amount due'**
+  String get finAmountDue;
 
   /// No description provided for @finPurchaseOrder.
   ///
@@ -14465,18 +14459,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'How far an invoice may differ is a setting: open the Settings segment of Finance to see the quantity and price tolerances in percent. Look, then press Next; changing them is up to you.'**
   String get tutInvoicesTolerancesBody;
-
-  /// No description provided for @tutInvoicesPayTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Pay the good invoice'**
-  String get tutInvoicesPayTitle;
-
-  /// No description provided for @tutInvoicesPayBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Open the first supplier invoice you registered (the one that matched and was approved) and press Mark as paid. Enter a payment reference such as TUT-PAY-001. The app records the payment; the bank transfer itself happens elsewhere.'**
-  String get tutInvoicesPayBody;
 
   /// No description provided for @tutInvoicesDoneTitle.
   ///
@@ -25391,6 +25373,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The invited colleagues are free at this time.'**
   String get calNoConflict;
+
+  /// No description provided for @calOutsideHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside working hours: {names}'**
+  String calOutsideHours(String names);
+
+  /// No description provided for @calFindTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a time'**
+  String get calFindTime;
+
+  /// No description provided for @calFindLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Free times are found for meetings of 5 minutes to a day.'**
+  String get calFindLength;
+
+  /// No description provided for @calNoFreeTime.
+  ///
+  /// In en, this message translates to:
+  /// **'No times found within working hours in the two weeks from the chosen day.'**
+  String get calNoFreeTime;
 
   /// No description provided for @calErrTitle.
   ///

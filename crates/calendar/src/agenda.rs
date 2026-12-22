@@ -9,7 +9,7 @@ use std::collections::HashMap;
 
 use axum::extract::{Query, State};
 use axum::Json;
-use chrono::{DateTime, Duration, NaiveDate, Utc};
+use chrono::{DateTime, Datelike, Duration, NaiveDate, NaiveTime, Offset, TimeZone, Utc};
 use chrono_tz::Tz;
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgConnection};
@@ -128,6 +128,12 @@ pub struct FreeBusyUser {
     pub display_name: String,
     /// Merged: blocks that touch or overlap are one.
     pub busy: Vec<BusyBlock>,
+    /// The times of the window outside the person's working hours (the working hours of the
+    /// planning: their own, else the company's). Empty when no working hours are set.
+    /// Not required, so that a client also reads the answer of a server from before working
+    /// hours, which leaves it out.
+    #[schema(required = false)]
+    pub outside_hours: Vec<BusyBlock>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -146,6 +152,36 @@ pub struct FreeBusyQuery {
     pub teams: Option<String>,
     /// Leave this meeting out, when its own times are being edited.
     pub exclude_event: Option<Uuid>,
+}
+
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct SuggestionQuery {
+    /// Start of the search: no time before it (nor before now) is suggested.
+    pub from: DateTime<Utc>,
+    /// End of the search: a suggested meeting ends by then. At most 100 days after `from`.
+    pub to: DateTime<Utc>,
+    /// Length of the meeting, 5 to 1440 minutes.
+    #[param(minimum = 5, maximum = 1440)]
+    pub duration_minutes: i64,
+    /// Comma-separated user ids. Default: the caller.
+    pub users: Option<String>,
+    pub teams: Option<String>,
+    /// Leave this meeting out, when its own times are being looked for.
+    pub exclude_event: Option<Uuid>,
+    /// How many times to suggest, 1 to 20; 5 by default.
+    #[param(minimum = 1, maximum = 20)]
+    pub limit: Option<usize>,
+    /// Also outside working hours. Without this, the planning's working hours count (own, else
+    /// the company's, else Monday to Friday 08:00-17:00 in the planning's zone).
+    #[serde(default)]
+    pub any_time: bool,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct Suggestions {
+    /// Times when everybody asked for is free (and, unless `any_time`, within their working
+    /// hours), earliest first, starting on a quarter of an hour.
+    pub slots: Vec<BusyBlock>,
 }
 
 fn parse_ids(what: &str, s: Option<&str>) -> AppResult<Vec<Uuid>> {
@@ -182,7 +218,7 @@ async fn resolve_people(
     teams: Option<&str>,
 ) -> AppResult<Vec<Person>> {
     let mut ids = parse_ids("users", users)?;
-    let named = ids.len();
+    let named = ids.clone();
     let team_ids = parse_ids("teams", teams)?;
     if !team_ids.is_empty() {
         ids.extend(
@@ -200,7 +236,11 @@ async fn resolve_people(
         )));
     }
     let found = people::load(conn, user.company_id, &ids).await?;
-    if named > 0 && team_ids.is_empty() && found.len() != ids.len() {
+    // Every colleague named is there; a team's inactive members are left out.
+    if named
+        .iter()
+        .any(|id| !found.iter().any(|p| p.user_id == *id))
+    {
         return Err(AppError::Validation(
             "a user is not an active colleague".into(),
         ));
@@ -601,22 +641,111 @@ pub(crate) async fn free_busy(
     check_window(q.from, q.to)?;
     let mut conn = state.db.acquire().await?;
     let who = resolve_people(&mut conn, &user, q.users.as_deref(), q.teams.as_deref()).await?;
+    let mut blocks = busy_of(&mut conn, &user, &who, q.from, q.to, q.exclude_event).await?;
+    let mut outside = outside_hours(&mut conn, user.company_id, &who, q.from, q.to, false).await?;
+    let shown = |b: Vec<Block>| {
+        b.into_iter()
+            .filter(|(s, e)| *s < q.to && *e > q.from)
+            .map(|(s, e)| BusyBlock {
+                starts_at: s,
+                ends_at: e,
+            })
+            .collect()
+    };
+    let users = who
+        .iter()
+        .map(|p| FreeBusyUser {
+            user_id: p.user_id,
+            display_name: p.display_name.clone(),
+            busy: shown(merge_blocks(blocks.remove(&p.user_id).unwrap_or_default())),
+            outside_hours: shown(outside.remove(&p.user_id).unwrap_or_default()),
+        })
+        .collect();
+    Ok(Json(FreeBusy {
+        from: q.from,
+        to: q.to,
+        users,
+    }))
+}
+
+/// Times when all the people are free for a meeting of the given length.
+#[utoipa::path(get, path = "/calendar/suggestions", tag = "calendar", operation_id = "calendar_suggestions",
+    params(SuggestionQuery),
+    responses((status = 200, body = Suggestions), (status = 403, body = ErrorBody),
+              (status = 422, body = ErrorBody)))]
+pub(crate) async fn suggestions(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Query(q): Query<SuggestionQuery>,
+) -> AppResult<Json<Suggestions>> {
+    user.require(Permission::CalendarRead)?;
+    check_window(q.from, q.to)?;
+    if !(5..=1440).contains(&q.duration_minutes) {
+        return Err(AppError::Validation(
+            "the length is 5 to 1440 minutes".into(),
+        ));
+    }
+    let limit = q.limit.unwrap_or(5);
+    if !(1..=20).contains(&limit) {
+        return Err(AppError::Validation("suggest 1 to 20 times".into()));
+    }
+    let mut conn = state.db.acquire().await?;
+    let who = resolve_people(&mut conn, &user, q.users.as_deref(), q.teams.as_deref()).await?;
+    let mut all: Vec<Block> = busy_of(&mut conn, &user, &who, q.from, q.to, q.exclude_event)
+        .await?
+        .into_values()
+        .flatten()
+        .collect();
+    if !q.any_time {
+        all.extend(
+            outside_hours(&mut conn, user.company_id, &who, q.from, q.to, true)
+                .await?
+                .into_values()
+                .flatten(),
+        );
+    }
+    let from = q.from.max(Utc::now());
+    let slots = free_slots(
+        &merge_blocks(all),
+        from,
+        q.to,
+        Duration::minutes(q.duration_minutes),
+        limit,
+    )
+    .into_iter()
+    .map(|(s, e)| BusyBlock {
+        starts_at: s,
+        ends_at: e,
+    })
+    .collect();
+    Ok(Json(Suggestions { slots }))
+}
+
+/// The blocks of each person in which they are busy: meetings, field jobs and absences, not
+/// merged. An error rather than an incomplete answer, in which a gap would read as free time.
+async fn busy_of(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    who: &[Person],
+    from: DateTime<Utc>,
+    to: DateTime<Utc>,
+    exclude_event: Option<Uuid>,
+) -> AppResult<HashMap<Uuid, Vec<Block>>> {
     let ids: Vec<Uuid> = who.iter().map(|p| p.user_id).collect();
     let (meetings, cut) = meeting_occurrences(
-        &mut conn,
+        &mut *conn,
         user.company_id,
         user.user_id,
         &ids,
-        q.from,
-        q.to,
-        q.exclude_event,
+        from,
+        to,
+        exclude_event,
     )
     .await?;
     // Only that someone is busy is told, never why: field jobs and absences count for everybody.
     let jobs =
-        tradocraft_fieldservice::agenda_jobs(&mut conn, user.company_id, None, &ids, q.from, q.to)
+        tradocraft_fieldservice::agenda_jobs(&mut *conn, user.company_id, None, &ids, from, to)
             .await?;
-    // A gap in an incomplete answer would read as free time: ask for less instead.
     if cut || jobs.len() >= tradocraft_fieldservice::AGENDA_JOBS_LIMIT {
         return Err(AppError::Validation(
             "too much is planned in this window to answer completely: ask for fewer people or a shorter period".into(),
@@ -635,9 +764,10 @@ pub(crate) async fn free_busy(
             .or_default()
             .push((j.scheduled_start, j.scheduled_end));
     }
-    let (first, last) = absence_days(q.from, q.to);
+    let (first, last) = absence_days(from, to);
     let absences =
-        tradocraft_planning::agenda_absences(&mut conn, user.company_id, &ids, first, last).await?;
+        tradocraft_planning::agenda_absences(&mut *conn, user.company_id, &ids, first, last)
+            .await?;
     if absences.len() >= tradocraft_planning::AGENDA_ABSENCES_LIMIT {
         return Err(AppError::Validation(
             "too much is planned in this window to answer completely: ask for fewer people or a shorter period".into(),
@@ -652,26 +782,196 @@ pub(crate) async fn free_busy(
             ));
         }
     }
-    let users = who
-        .iter()
-        .map(|p| FreeBusyUser {
-            user_id: p.user_id,
-            display_name: p.display_name.clone(),
-            busy: merge_blocks(blocks.remove(&p.user_id).unwrap_or_default())
-                .into_iter()
-                .filter(|(s, e)| *s < q.to && *e > q.from)
-                .map(|(s, e)| BusyBlock {
-                    starts_at: s,
-                    ends_at: e,
-                })
-                .collect(),
-        })
-        .collect();
-    Ok(Json(FreeBusy {
-        from: q.from,
-        to: q.to,
-        users,
-    }))
+    Ok(blocks)
+}
+
+/// A block of working hours on a weekday (1 = Monday), in wall-clock time.
+type HoursSlot = (u32, NaiveTime, NaiveTime);
+
+/// Monday to Friday 08:00-17:00: what the planning assumes when it suggests a time for someone
+/// without working hours.
+fn assumed_hours() -> Vec<HoursSlot> {
+    let (start, end) = (
+        NaiveTime::from_hms_opt(8, 0, 0).unwrap_or_default(),
+        NaiveTime::from_hms_opt(17, 0, 0).unwrap_or_default(),
+    );
+    (1..=5).map(|w| (w, start, end)).collect()
+}
+
+/// The times of `from..to` outside each person's working hours: those of the planning, their
+/// own or else the company's, in the planning's zone. Without any, nobody is outside them, or,
+/// with `assume`, the [`assumed_hours`] apply (as when the planning suggests a time).
+async fn outside_hours(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    who: &[Person],
+    from: DateTime<Utc>,
+    to: DateTime<Utc>,
+    assume: bool,
+) -> AppResult<HashMap<Uuid, Vec<Block>>> {
+    let ids: Vec<Uuid> = who.iter().map(|p| p.user_id).collect();
+    let rows: Vec<(Option<Uuid>, i16, NaiveTime, NaiveTime)> = sqlx::query_as(
+        "SELECT user_id, weekday, start_time, end_time FROM planning.working_hours
+         WHERE company_id = $1 AND (user_id = ANY($2) OR user_id IS NULL)",
+    )
+    .bind(company_id)
+    .bind(&ids)
+    .fetch_all(&mut *conn)
+    .await?;
+    if rows.is_empty() && !assume {
+        return Ok(HashMap::new());
+    }
+    let zone = tradocraft_planning::calendar::load_settings(&mut *conn, company_id)
+        .await?
+        .timezone;
+    let zone = tz::parse(&zone).unwrap_or(chrono_tz::Europe::Brussels);
+    let of = |u: Option<Uuid>| -> Vec<HoursSlot> {
+        rows.iter()
+            .filter(|r| r.0 == u)
+            .map(|r| (u32::try_from(r.1).unwrap_or(0), r.2, r.3))
+            .collect()
+    };
+    let mut defaults = of(None);
+    if defaults.is_empty() && assume {
+        defaults = assumed_hours();
+    }
+    let mut out = HashMap::new();
+    for id in ids {
+        let own = of(Some(id));
+        let slots = if own.is_empty() { &defaults } else { &own };
+        if slots.is_empty() {
+            continue;
+        }
+        let working = working_blocks(zone, slots, from, to);
+        out.insert(id, outside(&working, from, to));
+    }
+    Ok(out)
+}
+
+/// The offset from UTC of `zone` at `t`, in seconds.
+fn offset_at(zone: Tz, t: DateTime<Utc>) -> i32 {
+    zone.offset_from_utc_datetime(&t.naive_utc())
+        .fix()
+        .local_minus_utc()
+}
+
+/// `from..to` cut where the zone changes its offset: `(start, end, offset in seconds)`.
+fn offset_spans(zone: Tz, from: DateTime<Utc>, to: DateTime<Utc>) -> Vec<(Block, i32)> {
+    let mut spans = Vec::new();
+    let (mut start, mut off) = (from, offset_at(zone, from));
+    let mut at = from;
+    while at < to {
+        // No zone changes its offset twice within an hour. Changes fall on whole seconds, so
+        // the search runs over whole seconds and ends on the exact instant of the change: the
+        // first second with the new offset.
+        let next = (at + Duration::hours(1)).min(to);
+        if offset_at(zone, next) != off {
+            let second = |s: i64| DateTime::from_timestamp(s, 0).unwrap_or(next);
+            let (mut lo, mut hi) = (at.timestamp(), next.timestamp());
+            if second(hi) < next {
+                hi += 1;
+            }
+            while hi - lo > 1 {
+                let mid = lo + (hi - lo) / 2;
+                if offset_at(zone, second(mid)) == off {
+                    lo = mid;
+                } else {
+                    hi = mid;
+                }
+            }
+            let change = second(hi).clamp(at, next);
+            spans.push(((start, change), off));
+            (start, off) = (change, offset_at(zone, change));
+        }
+        at = next;
+    }
+    spans.push(((start, to), off));
+    spans
+}
+
+/// The working hours within `from..to`, merged, as instants. Each block lies within one stretch
+/// of constant offset, so every instant in it reads as a working-hours clock time: when the
+/// clocks go back, the repeated hour counts only where its clock time is within the hours, and
+/// when they go forward the skipped clock times count for nothing.
+fn working_blocks(
+    zone: Tz,
+    slots: &[HoursSlot],
+    from: DateTime<Utc>,
+    to: DateTime<Utc>,
+) -> Vec<Block> {
+    let mut blocks = Vec::new();
+    for ((a, b), off) in offset_spans(zone, from, to) {
+        let off = Duration::seconds(i64::from(off));
+        let (first, last) = ((a + off).date_naive(), (b + off).date_naive());
+        for day in first.iter_days().take_while(|d| *d <= last) {
+            let weekday = day.weekday().number_from_monday();
+            for (_, s, e) in slots.iter().filter(|(w, _, _)| *w == weekday) {
+                let start = (day.and_time(*s) - off).and_utc().max(a);
+                let end = (day.and_time(*e) - off).and_utc().min(b);
+                if start < end {
+                    blocks.push((start, end));
+                }
+            }
+        }
+    }
+    merge_blocks(blocks)
+}
+
+/// What of `from..to` the merged blocks `inside` leave free.
+fn outside(inside: &[Block], from: DateTime<Utc>, to: DateTime<Utc>) -> Vec<Block> {
+    let mut out = Vec::new();
+    let mut at = from;
+    for (s, e) in inside {
+        if *s > at {
+            out.push((at, (*s).min(to)));
+        }
+        at = at.max(*e);
+        if at >= to {
+            break;
+        }
+    }
+    if at < to {
+        out.push((at, to));
+    }
+    out.retain(|(s, e)| e > s);
+    out
+}
+
+/// The first instant at or after `t` on a quarter of an hour (which is one in every zone).
+fn quarter_up(t: DateTime<Utc>) -> DateTime<Utc> {
+    let q = 15 * 60;
+    let secs = t.timestamp();
+    let up = secs.div_euclid(q) * q
+        + if secs.rem_euclid(q) == 0 && t.timestamp_subsec_nanos() == 0 {
+            0
+        } else {
+            q
+        };
+    DateTime::from_timestamp(up, 0).unwrap_or(t)
+}
+
+/// Up to `limit` times of `length` within `from..to` that touch none of the merged `busy`
+/// blocks, earliest first, each starting on a quarter of an hour, one after the other.
+fn free_slots(
+    busy: &[Block],
+    from: DateTime<Utc>,
+    to: DateTime<Utc>,
+    length: Duration,
+    limit: usize,
+) -> Vec<Block> {
+    let mut out = Vec::new();
+    let mut at = quarter_up(from);
+    while out.len() < limit && at + length <= to {
+        let end = at + length;
+        match busy.iter().find(|(s, e)| *s < end && *e > at) {
+            Some((_, e)) => at = quarter_up(*e),
+            None => {
+                out.push((at, end));
+                at = quarter_up(end);
+            }
+        }
+    }
+    out
 }
 
 /// The dates to read absences on for the window `from`..`to`: every date some zone is on during
@@ -691,6 +991,95 @@ mod tests {
 
     fn t(s: &str) -> DateTime<Utc> {
         DateTime::parse_from_rfc3339(s).unwrap().with_timezone(&Utc)
+    }
+
+    #[test]
+    fn working_hours_leave_the_rest_of_the_window_outside() {
+        let nine = NaiveTime::from_hms_opt(9, 0, 0).unwrap();
+        let five = NaiveTime::from_hms_opt(17, 0, 0).unwrap();
+        // Monday to Friday, 09:00-17:00 in Brussels; Friday 26 March to Monday 29 March 2027,
+        // over the night the clocks go forward.
+        let slots: Vec<HoursSlot> = (1..=5).map(|d| (d, nine, five)).collect();
+        let (from, to) = (t("2027-03-26T00:00:00Z"), t("2027-03-30T00:00:00Z"));
+        let working = working_blocks(chrono_tz::Europe::Brussels, &slots, from, to);
+        assert_eq!(
+            outside(&working, from, to),
+            [
+                (t("2027-03-26T00:00:00Z"), t("2027-03-26T08:00:00Z")),
+                (t("2027-03-26T16:00:00Z"), t("2027-03-29T07:00:00Z")),
+                (t("2027-03-29T15:00:00Z"), t("2027-03-30T00:00:00Z")),
+            ]
+        );
+        assert_eq!(outside(&[], from, to), [(from, to)]);
+    }
+
+    #[test]
+    fn a_repeated_hour_counts_only_where_its_clock_time_is_within_the_hours() {
+        // Sunday 31 October 2027, Brussels: at 01:00 UTC the clocks go back from 03:00 to 02:00.
+        // Hours 02:30-03:30 are 00:30-01:00 UTC (summer time) and 01:30-02:30 UTC (winter
+        // time); 01:00-01:30 UTC reads 02:00-02:30, before the hours.
+        let slots: Vec<HoursSlot> = vec![(
+            7,
+            NaiveTime::from_hms_opt(2, 30, 0).unwrap(),
+            NaiveTime::from_hms_opt(3, 30, 0).unwrap(),
+        )];
+        let (from, to) = (t("2027-10-30T22:00:00Z"), t("2027-10-31T23:00:00Z"));
+        assert_eq!(
+            working_blocks(chrono_tz::Europe::Brussels, &slots, from, to),
+            [
+                (t("2027-10-31T00:30:00Z"), t("2027-10-31T01:00:00Z")),
+                (t("2027-10-31T01:30:00Z"), t("2027-10-31T02:30:00Z")),
+            ]
+        );
+        // A window that starts off a whole second still finds the change at exactly 01:00 UTC.
+        let from = t("2027-10-31T00:05:00.123456789Z");
+        let working = working_blocks(chrono_tz::Europe::Brussels, &slots, from, to);
+        assert_eq!(
+            working[0],
+            (t("2027-10-31T00:30:00Z"), t("2027-10-31T01:00:00Z"))
+        );
+        let spans = offset_spans(chrono_tz::Europe::Brussels, from, to);
+        assert_eq!(spans.len(), 2);
+        assert_eq!(spans[0].0 .1, t("2027-10-31T01:00:00Z"));
+        // On the night the clocks go forward (28 March 2027, 02:00 becomes 03:00), the skipped
+        // half hour is not worked: only 03:00-03:30 summer time, 01:00-01:30 UTC.
+        let (from, to) = (t("2027-03-27T22:00:00Z"), t("2027-03-28T22:00:00Z"));
+        assert_eq!(
+            working_blocks(chrono_tz::Europe::Brussels, &slots, from, to),
+            [(t("2027-03-28T01:00:00Z"), t("2027-03-28T01:30:00Z"))]
+        );
+    }
+
+    #[test]
+    fn free_times_start_on_a_quarter_and_skip_what_is_busy() {
+        assert_eq!(
+            quarter_up(t("2027-04-06T08:00:00Z")),
+            t("2027-04-06T08:00:00Z")
+        );
+        assert_eq!(
+            quarter_up(t("2027-04-06T08:00:01Z")),
+            t("2027-04-06T08:15:00Z")
+        );
+        let busy = [
+            (t("2027-04-06T09:10:00Z"), t("2027-04-06T10:00:00Z")),
+            (t("2027-04-06T10:40:00Z"), t("2027-04-06T11:00:00Z")),
+        ];
+        let found = free_slots(
+            &busy,
+            t("2027-04-06T08:05:00Z"),
+            t("2027-04-06T12:00:00Z"),
+            Duration::minutes(30),
+            4,
+        );
+        assert_eq!(
+            found,
+            [
+                (t("2027-04-06T08:15:00Z"), t("2027-04-06T08:45:00Z")),
+                (t("2027-04-06T10:00:00Z"), t("2027-04-06T10:30:00Z")),
+                (t("2027-04-06T11:00:00Z"), t("2027-04-06T11:30:00Z")),
+                (t("2027-04-06T11:30:00Z"), t("2027-04-06T12:00:00Z")),
+            ]
+        );
     }
 
     #[test]

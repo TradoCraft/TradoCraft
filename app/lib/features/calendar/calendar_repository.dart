@@ -72,6 +72,22 @@ class CalendarRepository {
     excludeEvent: excludeEvent,
   );
 
+  Future<Suggestions> suggestions(
+    DateTime from,
+    DateTime to,
+    int minutes, {
+    Iterable<String> users = const [],
+    String? excludeEvent,
+    int? limit,
+  }) => _c.calendarSuggestions(
+    from: from.toUtc(),
+    to: to.toUtc(),
+    durationMinutes: minutes,
+    users: _csv(users),
+    excludeEvent: excludeEvent,
+    limit: limit,
+  );
+
   Future<CalendarSettings> settings() => _c.calendarSettingsGet();
 
   Future<CalendarSettings> saveSettings(CalendarSettingsInput input) =>

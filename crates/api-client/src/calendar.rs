@@ -303,6 +303,16 @@ pub struct FreeBusyUser {
     pub user_id: Uuid,
     pub display_name: String,
     pub busy: Vec<BusyBlock>,
+    /// The times of the window outside the person's working hours; empty when none are set.
+    #[serde(default)]
+    pub outside_hours: Vec<BusyBlock>,
+}
+
+/// Free times for a meeting (`GET /api/v1/calendar/suggestions`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Suggestions {
+    /// Earliest first, each starting on a quarter of an hour.
+    pub slots: Vec<BusyBlock>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -488,6 +498,28 @@ pub struct FreeBusyParams {
     pub exclude_event: Option<Uuid>,
 }
 
+/// Query parameters for `GET /api/v1/calendar/suggestions`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SuggestionParams {
+    pub from: DateTime<Utc>,
+    pub to: DateTime<Utc>,
+    /// Length of the meeting, 5 to 1440 minutes.
+    pub duration_minutes: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub users: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub teams: Option<String>,
+    /// Leaves this meeting out, when its own times are being looked for.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub exclude_event: Option<Uuid>,
+    /// 1 to 20; 5 when left out.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub limit: Option<usize>,
+    /// Also outside working hours.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub any_time: bool,
+}
+
 /// Which occurrence(s) of a repeating meeting a change or cancellation is for.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
 pub struct ScopeParams {
@@ -518,6 +550,14 @@ impl Client {
     /// Busy blocks of the people (`GET /api/v1/calendar/free-busy`).
     pub async fn calendar_free_busy(&self, params: &FreeBusyParams) -> Result<FreeBusy, ApiError> {
         self.get_json("/api/v1/calendar/free-busy", params).await
+    }
+
+    /// Times when the people are free for a meeting (`GET /api/v1/calendar/suggestions`).
+    pub async fn calendar_suggestions(
+        &self,
+        params: &SuggestionParams,
+    ) -> Result<Suggestions, ApiError> {
+        self.get_json("/api/v1/calendar/suggestions", params).await
     }
 
     /// One meeting, or one occurrence of a series (`GET /api/v1/calendar/events/{id}`).

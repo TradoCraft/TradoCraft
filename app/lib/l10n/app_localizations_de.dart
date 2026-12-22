@@ -7361,7 +7361,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get finStatusApproved => 'freigegeben';
 
   @override
-  String get finStatusPaid => 'bezahlt';
+  String get finPaymentPaid => 'bezahlt';
 
   @override
   String get finMatchOk => 'in Ordnung';
@@ -7457,13 +7457,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get finReopen => 'Wieder öffnen';
 
   @override
-  String get finMarkPaid => 'Als bezahlt markieren';
+  String get finPaymentNotPaid => 'unbezahlt';
 
   @override
-  String get finPaymentDate => 'Zahlungsdatum';
-
-  @override
-  String get finPaymentReference => 'Zahlungsreferenz';
+  String get finPaymentPartial => 'teilweise bezahlt';
 
   @override
   String get finDeleteDraft => 'Entwurf löschen';
@@ -7486,7 +7483,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get finOverrideShown => 'Grund der Ausnahme';
 
   @override
-  String get finPaidOn => 'Bezahlt am';
+  String get finAmountDue => 'Offener Betrag';
 
   @override
   String get finPurchaseOrder => 'Bestellung';
@@ -8122,13 +8119,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get tutInvoicesTolerancesBody =>
       'Wie weit eine Rechnung abweichen darf, ist eine Einstellung: Öffnen Sie das Segment Einstellungen in Finanzen, um die Mengen- und Preistoleranz in Prozent zu sehen. Sehen Sie nach und drücken Sie Weiter; Änderungen liegen bei Ihnen.';
-
-  @override
-  String get tutInvoicesPayTitle => 'Bezahlen Sie die richtige Rechnung';
-
-  @override
-  String get tutInvoicesPayBody =>
-      'Öffnen Sie die erste Eingangsrechnung, die Sie erfasst haben (die, die gepasst hat und freigegeben wurde), und drücken Sie Als bezahlt markieren. Geben Sie eine Zahlungsreferenz wie TUT-PAY-001 ein. Die App erfasst die Zahlung; die Überweisung selbst geschieht anderswo.';
 
   @override
   String get tutInvoicesDoneTitle => 'Was Sie gelernt haben';
@@ -14571,6 +14561,22 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get calNoConflict =>
       'Die eingeladenen Kolleginnen und Kollegen sind zu dieser Zeit frei.';
+
+  @override
+  String calOutsideHours(String names) {
+    return 'Außerhalb der Arbeitszeit: $names';
+  }
+
+  @override
+  String get calFindTime => 'Termin finden';
+
+  @override
+  String get calFindLength =>
+      'Freie Zeiten werden für Termine von 5 Minuten bis zu einem Tag gesucht.';
+
+  @override
+  String get calNoFreeTime =>
+      'Keine Termine innerhalb der Arbeitszeit in den zwei Wochen ab dem gewählten Tag gefunden.';
 
   @override
   String get calErrTitle => 'Geben Sie einen Titel ein';

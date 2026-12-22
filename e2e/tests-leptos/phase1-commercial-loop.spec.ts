@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { api, asAdmin, attachErrorCollector, openModule, signInAsAdmin, unique } from './support';
 
 test.describe('Phase 1 — Core Commercial & Supply-Chain Loop', () => {
-  test('purchasing PO -> goods receipt -> supplier invoice 3-way match -> mark paid', async ({
+  test('purchasing PO -> goods receipt -> supplier invoice 3-way match -> approve', async ({
     page,
     request,
   }) => {
@@ -112,7 +112,7 @@ test.describe('Phase 1 — Core Commercial & Supply-Chain Loop', () => {
       await expect(page).toHaveURL(new RegExp(`/app/purchase-orders/${po.id}$`));
     });
 
-    await test.step('Create supplier invoice from PO -> 3-way match -> approve -> mark paid', async () => {
+    await test.step('Create supplier invoice from PO -> 3-way match -> approve', async () => {
       await page.locator('[data-target="po-create-invoice"]').click();
       await expect(page).toHaveURL(new RegExp(`/app/finance\\?tab=invoices&po=${po.id}$`));
       await expect(page.locator('[data-target="finance-page"]')).toBeVisible();
@@ -138,11 +138,8 @@ test.describe('Phase 1 — Core Commercial & Supply-Chain Loop', () => {
       }
       await expect(page.locator('[data-target="inv-detail-status"]')).toContainText('Approved');
 
-      await page.locator('[data-target="inv-mark-paid"]').click();
-      await expect(page.locator('[data-target="inv-paid-modal"]')).toBeVisible();
-      await page.locator('[data-target="inv-paid-ref"]').fill(`WIRE-${suffix}`);
-      await page.locator('[data-target="inv-paid-submit"]').click();
-      await expect(page.locator('[data-target="inv-detail-status"]')).toContainText('Paid');
+      // Payments are registered and matched in accounting; there is no marking paid here.
+      await expect(page.locator('[data-target="inv-mark-paid"]')).toHaveCount(0);
     });
 
     errors.assertClean();

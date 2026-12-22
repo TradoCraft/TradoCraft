@@ -203,6 +203,27 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
   bool _saving = false;
   String? _conflict;
   bool _conflictClear = false;
+
+  /// Invited colleagues for whom the times fall outside their working hours.
+  String? _outside;
+
+  /// Free times found for the meeting's length; `null` until asked.
+  List<(DateTime, DateTime)>? _found;
+  bool _finding = false;
+
+  /// Counts the edits of times and people, to drop free times asked for before one. Apart from
+  /// [_token], which every busy check also moves on.
+  int _formGen = 0;
+
+  /// The start and end of the free time taken: the wall time each filled in and its instant.
+  /// While the form still shows that wall time the meeting keeps the instant, also when a clock
+  /// time comes twice; each end on its own, so changing one keeps the other.
+  (DateTime, DateTime)? _pickedStart;
+  (DateTime, DateTime)? _pickedEnd;
+
+  /// The instant kept for a shown wall time, if [p] is still shown.
+  DateTime? _kept((DateTime, DateTime)? p, DateTime shown) =>
+      p != null && !_allDay && shown == p.$1 ? p.$2 : null;
   Timer? _debounce;
   int _token = 0;
 
@@ -370,6 +391,8 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
   /// The real start of a timed meeting: the stored one while the form still shows it (a time
   /// the clock passes twice keeps its own occurrence), else the shown clock in the view's zone.
   DateTime get _startsAt {
+    final kept = _kept(_pickedStart, _from);
+    if (kept != null) return kept;
     final e = _ev;
     if (e != null && !_allDay && !_allDayLoaded && _from == _fromLoaded) {
       return e.startsAt;
@@ -378,6 +401,8 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
   }
 
   DateTime get _endsAt {
+    final kept = _kept(_pickedEnd, _to);
+    if (kept != null) return kept;
     final e = _ev;
     if (e != null && !_allDay && !_allDayLoaded && _to == _toLoaded) {
       return e.endsAt;
@@ -405,8 +430,15 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
     // The shown answer was for the previous times and people: drop it, and make a reply to an
     // earlier request that is still under way count for nothing.
     _token++;
+    _formGen++;
+    // An end of a free time taken stops counting once the time shown is no longer its own,
+    // even if it is set back.
+    if (_kept(_pickedStart, _from) == null) _pickedStart = null;
+    if (_kept(_pickedEnd, _to) == null) _pickedEnd = null;
     _conflict = null;
     _conflictClear = false;
+    _outside = null;
+    _found = null;
     _debounce = Timer(const Duration(milliseconds: 400), _checkBusy);
   }
 
@@ -418,40 +450,106 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
         setState(() {
           _conflict = null;
           _conflictClear = false;
+          _outside = null;
         });
       }
       return;
     }
-    final users = [
-      for (final a in _attendees)
-        if (a.userId != null) a.userId!,
-    ];
-    final me = ref.read(meProvider).value?.userId;
-    if (me != null) users.add(me);
+    final users = _colleagues;
     try {
       final fb = await ref
           .read(calendarRepositoryProvider)
           .freeBusy(from, to, users: users, excludeEvent: _ev?.id);
       if (!mounted || token != _token) return;
+      bool touches(BusyBlock b) =>
+          b.startsAt.isBefore(to) && b.endsAt.isAfter(from);
       final busy = [
         for (final u in fb.users)
-          if (u.busy.any(
-            (b) => b.startsAt.isBefore(to) && b.endsAt.isAfter(from),
-          ))
-            u.displayName,
+          if (u.busy.any(touches)) u.displayName,
+      ];
+      final outside = [
+        for (final u in fb.users)
+          // A server from before working hours leaves them out.
+          if ((u.outsideHours ?? const []).any(touches)) u.displayName,
       ];
       setState(() {
         _conflict = busy.isEmpty ? null : busy.join(', ');
-        _conflictClear = busy.isEmpty;
+        _outside = outside.isEmpty ? null : outside.join(', ');
+        _conflictClear = busy.isEmpty && outside.isEmpty;
       });
     } catch (_) {
       if (mounted && token == _token) {
         setState(() {
           _conflict = null;
           _conflictClear = false;
+          _outside = null;
         });
       }
     }
+  }
+
+  /// The invited colleagues and the user.
+  List<String> get _colleagues {
+    final users = [
+      for (final a in _attendees)
+        if (a.userId != null) a.userId!,
+    ];
+    final me = ref.read(meProvider).value?.userId;
+    if (me != null) users.add(me);
+    return users;
+  }
+
+  /// Free times for everybody, for the length of the meeting, from the start of its day on
+  /// and for two weeks, within their working hours.
+  Future<void> _findTime() async {
+    final l = context.l10n;
+    final (from, to) = _window;
+    final minutes = to.difference(from).inMinutes;
+    if (minutes < 5 || minutes > 1440) {
+      setState(() => _error = l.calFindLength);
+      return;
+    }
+    final gen = _formGen;
+    final day = widget.zone.instant(wallDay(_startDay));
+    setState(() {
+      _finding = true;
+      _error = null;
+    });
+    try {
+      final s = await ref
+          .read(calendarRepositoryProvider)
+          .suggestions(
+            day,
+            day.add(const Duration(days: 14)),
+            minutes,
+            users: _colleagues,
+            excludeEvent: _ev?.id,
+            limit: 6,
+          );
+      if (!mounted || gen != _formGen) return;
+      setState(
+        () => _found = [for (final b in s.slots) (b.startsAt, b.endsAt)],
+      );
+    } catch (e) {
+      if (mounted && gen == _formGen) setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _finding = false);
+    }
+  }
+
+  void _takeTime(DateTime start, DateTime end) {
+    final s = widget.zone.wall(start);
+    final e = widget.zone.wall(end);
+    setState(() {
+      _startDay = _dayOf(s);
+      _startTime = TimeOfDay(hour: s.hour, minute: s.minute);
+      _endDay = _dayOf(e);
+      _endTime = TimeOfDay(hour: e.hour, minute: e.minute);
+      _pickedStart = (_from, start);
+      _pickedEnd = (_to, end);
+      _found = null;
+    });
+    _changed();
   }
 
   Future<void> _pickDate({required bool start}) async {
@@ -712,8 +810,8 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
             location: _location.text.trim(),
             onlineUrl: _url.text.trim(),
             allDay: _allDay,
-            startsAt: _allDay ? null : widget.zone.instant(_from),
-            endsAt: _allDay ? null : widget.zone.instant(_to),
+            startsAt: _allDay ? null : _startsAt,
+            endsAt: _allDay ? null : _endsAt,
             startDate: _allDay ? _startDay : null,
             endDate: _allDay ? _endDay : null,
             timeZone: zone.isEmpty ? null : zone,
@@ -778,7 +876,19 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
 
   bool get _recUnchanged => _recNow.sameAs(_recLoaded);
 
+  /// A free time taken can show the same wall times as the meeting and still be another hour
+  /// (one that comes twice): its instants decide.
+  bool get _pickedMoved {
+    final e = _ev;
+    if (e == null) return false;
+    final start = _kept(_pickedStart, _from);
+    final end = _kept(_pickedEnd, _to);
+    return (start != null && !start.isAtSameMomentAs(e.startsAt)) ||
+        (end != null && !end.isAtSameMomentAs(e.endsAt));
+  }
+
   bool get _timesChanged =>
+      _pickedMoved ||
       _allDay != _allDayLoaded ||
       !_from.isAtSameMomentAs(_fromLoaded) ||
       !_to.isAtSameMomentAs(_toLoaded);
@@ -1007,6 +1117,51 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
                         key: const ValueKey('meeting-free'),
                         style: theme.textTheme.bodySmall,
                       ),
+                    if (_outside != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: Space.xs),
+                        child: Text(
+                          l.calOutsideHours(_outside!),
+                          key: const ValueKey('meeting-outside'),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.tertiary,
+                          ),
+                        ),
+                      ),
+                    if (!_allDay) ...[
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton.icon(
+                          key: const ValueKey('meeting-find'),
+                          onPressed: _finding ? null : _findTime,
+                          icon: const Icon(AppIcons.search, size: 18),
+                          label: Text(l.calFindTime),
+                        ),
+                      ),
+                      if (_found case final found?)
+                        if (found.isEmpty)
+                          Text(
+                            l.calNoFreeTime,
+                            key: const ValueKey('meeting-found-none'),
+                            style: theme.textTheme.bodySmall,
+                          )
+                        else
+                          Wrap(
+                            key: const ValueKey('meeting-found'),
+                            spacing: Space.sm,
+                            runSpacing: Space.xs,
+                            children: [
+                              for (final (s, e) in found)
+                                ActionChip(
+                                  label: Text(
+                                    '${DateFormat.MMMEd(locale).add_Hm().format(widget.zone.wall(s))}'
+                                    '–${DateFormat.Hm(locale).format(widget.zone.wall(e))}',
+                                  ),
+                                  onPressed: () => _takeTime(s, e),
+                                ),
+                            ],
+                          ),
+                    ],
                     if (_error != null)
                       Padding(
                         padding: const EdgeInsets.only(top: Space.sm),

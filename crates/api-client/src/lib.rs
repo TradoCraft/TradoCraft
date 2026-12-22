@@ -68,7 +68,7 @@ pub use calendar::{
     EventPatch, EventStatus, FeedTokenCreated, FeedTokenStatus, FreeBusy, FreeBusyParams,
     FreeBusyUser, GoogleConnection, GoogleConnectionInput, GoogleConnectionView, MeetingRecordKind,
     MeetingVisibility, MicrosoftConnection, MicrosoftConnectionInput, MicrosoftConnectionView,
-    RecurrenceScope, RespondInput, ScopeParams,
+    RecurrenceScope, RespondInput, ScopeParams, SuggestionParams, Suggestions,
 };
 pub use chatter::{
     Activity, ActivityDoneInput, ActivityInput, ActivityKind, ActivityPatch, ChatterNoteEdit,
@@ -122,8 +122,8 @@ pub use field::{
 pub use finance::{
     ApproveInvoiceInput, DisputeInvoiceInput, FinanceSettings, InvoiceDetail, InvoiceLine,
     InvoiceLineInput, InvoicePage, InvoiceSummary, LineMatch, LineStatus,
-    ListSupplierInvoicesParams, MarkPaidInput, MatchReport, NewInvoiceInput,
-    UpdateFinanceSettingsInput, UpdateInvoiceInput,
+    ListSupplierInvoicesParams, MatchReport, NewInvoiceInput, UpdateFinanceSettingsInput,
+    UpdateInvoiceInput,
 };
 pub use helpdesk::{
     AnswerText, CreateTicketInput, EscalateInput, LibraryPdf, ListPreparedAnswersParams,

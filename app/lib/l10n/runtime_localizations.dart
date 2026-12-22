@@ -6802,7 +6802,7 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get finStatusApproved => _m('finStatusApproved', const {}) ?? this.base.finStatusApproved;
 
   @override
-  String get finStatusPaid => _m('finStatusPaid', const {}) ?? this.base.finStatusPaid;
+  String get finPaymentPaid => _m('finPaymentPaid', const {}) ?? this.base.finPaymentPaid;
 
   @override
   String get finMatchOk => _m('finMatchOk', const {}) ?? this.base.finMatchOk;
@@ -6890,13 +6890,10 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get finReopen => _m('finReopen', const {}) ?? this.base.finReopen;
 
   @override
-  String get finMarkPaid => _m('finMarkPaid', const {}) ?? this.base.finMarkPaid;
+  String get finPaymentNotPaid => _m('finPaymentNotPaid', const {}) ?? this.base.finPaymentNotPaid;
 
   @override
-  String get finPaymentDate => _m('finPaymentDate', const {}) ?? this.base.finPaymentDate;
-
-  @override
-  String get finPaymentReference => _m('finPaymentReference', const {}) ?? this.base.finPaymentReference;
+  String get finPaymentPartial => _m('finPaymentPartial', const {}) ?? this.base.finPaymentPartial;
 
   @override
   String get finDeleteDraft => _m('finDeleteDraft', const {}) ?? this.base.finDeleteDraft;
@@ -6918,7 +6915,7 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get finOverrideShown => _m('finOverrideShown', const {}) ?? this.base.finOverrideShown;
 
   @override
-  String get finPaidOn => _m('finPaidOn', const {}) ?? this.base.finPaidOn;
+  String get finAmountDue => _m('finAmountDue', const {}) ?? this.base.finAmountDue;
 
   @override
   String get finPurchaseOrder => _m('finPurchaseOrder', const {}) ?? this.base.finPurchaseOrder;
@@ -7473,12 +7470,6 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get tutInvoicesTolerancesBody => _m('tutInvoicesTolerancesBody', const {}) ?? this.base.tutInvoicesTolerancesBody;
-
-  @override
-  String get tutInvoicesPayTitle => _m('tutInvoicesPayTitle', const {}) ?? this.base.tutInvoicesPayTitle;
-
-  @override
-  String get tutInvoicesPayBody => _m('tutInvoicesPayBody', const {}) ?? this.base.tutInvoicesPayBody;
 
   @override
   String get tutInvoicesDoneTitle => _m('tutInvoicesDoneTitle', const {}) ?? this.base.tutInvoicesDoneTitle;
@@ -13186,6 +13177,19 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get calNoConflict => _m('calNoConflict', const {}) ?? this.base.calNoConflict;
 
   @override
+  String calOutsideHours(String names) =>
+      _m('calOutsideHours', {'names': names}) ?? this.base.calOutsideHours(names);
+
+  @override
+  String get calFindTime => _m('calFindTime', const {}) ?? this.base.calFindTime;
+
+  @override
+  String get calFindLength => _m('calFindLength', const {}) ?? this.base.calFindLength;
+
+  @override
+  String get calNoFreeTime => _m('calNoFreeTime', const {}) ?? this.base.calNoFreeTime;
+
+  @override
   String get calErrTitle => _m('calErrTitle', const {}) ?? this.base.calErrTitle;
 
   @override
@@ -15993,7 +15997,7 @@ const runtimeMessageKeys = <String>[
   'finStatusMatched',
   'finStatusDisputed',
   'finStatusApproved',
-  'finStatusPaid',
+  'finPaymentPaid',
   'finMatchOk',
   'finMatchNotReceived',
   'finMatchOverInvoiced',
@@ -16022,16 +16026,15 @@ const runtimeMessageKeys = <String>[
   'finDispute',
   'finDisputeReason',
   'finReopen',
-  'finMarkPaid',
-  'finPaymentDate',
-  'finPaymentReference',
+  'finPaymentNotPaid',
+  'finPaymentPartial',
   'finDeleteDraft',
   'finDeleteConfirm',
   'finNetTotal',
   'finGrossTotal',
   'finDisputeReasonShown',
   'finOverrideShown',
-  'finPaidOn',
+  'finAmountDue',
   'finPurchaseOrder',
   'finQuantityTolerance',
   'finPriceTolerance',
@@ -16214,8 +16217,6 @@ const runtimeMessageKeys = <String>[
   'tutInvoicesDisputeBody',
   'tutInvoicesTolerancesTitle',
   'tutInvoicesTolerancesBody',
-  'tutInvoicesPayTitle',
-  'tutInvoicesPayBody',
   'tutInvoicesDoneTitle',
   'tutInvoicesDoneBody',
   'tutManufacturingTitle',
@@ -18034,6 +18035,10 @@ const runtimeMessageKeys = <String>[
   'calRemove',
   'calConflict',
   'calNoConflict',
+  'calOutsideHours',
+  'calFindTime',
+  'calFindLength',
+  'calNoFreeTime',
   'calErrTitle',
   'calErrEnd',
   'calErrUrl',

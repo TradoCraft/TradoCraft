@@ -2,7 +2,7 @@
 
 **Status:** Accepted (implemented in part: phase L3 of the
 [accounting and warehouse plan](../superpowers/plans/2026-12-20-accounting-and-warehouse.md).
-Reconciliation, open items and payments are done; the invoice payment state, supplier credit
+Reconciliation, open items, payments and the invoice payment state are done; supplier credit
 notes, bank statements, payment runs, aged balances and customer statements follow in later pull
 requests of L3.) Builds on [ADR 0123](0123-accounting-ledger.md),
 [ADR 0127](0127-general-ledger-core.md) and [ADR 0129](0129-automatic-posting.md).
@@ -63,12 +63,32 @@ receivables, payables, payments and bank statements.
    suppliers. Items of one partner can be reconciled, or settled with a payment that is
    pre-filled with what they leave open; a reconciliation can be undone from its message.
 
+9. **Payment state.** Whether a supplier invoice, a customer invoice or a credit note is paid
+   follows from its entries: what their partner lines leave open (`accounting.source_balances`,
+   per source document, in the document currency, leaving out entries that were reversed). The
+   documents carry `amount_due` and `payment_state` (`not_paid`, `partial` or `paid`), null while
+   the document is not in the ledger, and their lists filter on `payment_state`. The supplier
+   invoice `paid` status, `paid_at`, `payment_reference` and `mark-paid` of ADR 0046 are removed
+   (ADR 0123, decision 7): the migration makes paid invoices `approved`. This is a **breaking
+   change**.
+
+10. **Matching what belongs together.** Posting a customer credit note reconciles it with the
+    invoice it credits, as far as the invoice is open. Withdrawing a supplier invoice approval (a
+    dispute) reconciles the approval's partner lines with the withdrawal's, which mirror them; an
+    approval with payments matched to it is not withdrawn (409) until they are undone. The
+    migration matches the withdrawals and the credit notes in the company currency posted before;
+    foreign credit notes posted before are matched on the Open items screen.
+
+11. **Screens.** Supplier invoices show their payment state and what is due, in the list and on
+    the invoice; *Mark as paid* is gone, payments are registered on the Open items screen. The
+    customer documents show their payment state. The purchasing tutorial ends after the dispute.
+
 ## Consequences
 
 * Customer and supplier balances can be read per item, which aged balances and customer
   statements need.
-* Until the invoice payment state follows from reconciliation, the supplier invoice `paid`
-  status and `mark-paid` of ADR 0046 stay as they are; a later part of L3 replaces them.
-* A withdrawal of a supplier invoice approval posts an opposite payable line; it is not matched
-  with the approval automatically.
+* A company that does not keep the ledger (automatic posting off) no longer records that a
+  supplier invoice is paid: its invoices have no payment state.
+* Invoices paid before the upgrade show as not paid until their payments are registered and
+  matched on the Open items screen.
 * The VAT on an early-payment discount is left for the countries that require its correction.

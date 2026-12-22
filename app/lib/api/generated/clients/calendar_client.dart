@@ -23,6 +23,7 @@ import '../models/microsoft_connection_input.dart';
 import '../models/microsoft_connection_view.dart';
 import '../models/recurrence_scope.dart';
 import '../models/respond_input.dart';
+import '../models/suggestions.dart';
 
 part 'calendar_client.g.dart';
 
@@ -169,5 +170,33 @@ abstract class CalendarClient {
   @PUT('/api/v1/calendar/settings')
   Future<CalendarSettings> calendarSettingsPut({
     @Body() required CalendarSettingsInput body,
+  });
+
+  /// Times when all the people are free for a meeting of the given length.
+  ///
+  /// [from] - Start of the search: no time before it (nor before now) is suggested.
+  ///
+  /// [to] - End of the search: a suggested meeting ends by then. At most 100 days after `from`.
+  ///
+  /// [durationMinutes] - Length of the meeting, 5 to 1440 minutes.
+  ///
+  /// [users] - Comma-separated user ids. Default: the caller.
+  ///
+  /// [excludeEvent] - Leave this meeting out, when its own times are being looked for.
+  ///
+  /// [limit] - How many times to suggest, 1 to 20; 5 by default.
+  ///
+  /// [anyTime] - Also outside working hours. Without this, the planning's working hours count (own, else.
+  /// the company's, else Monday to Friday 08:00-17:00 in the planning's zone).
+  @GET('/api/v1/calendar/suggestions')
+  Future<Suggestions> calendarSuggestions({
+    @Query('from') required DateTime from,
+    @Query('to') required DateTime to,
+    @Query('duration_minutes') required int durationMinutes,
+    @Query('users') String? users,
+    @Query('teams') String? teams,
+    @Query('exclude_event') String? excludeEvent,
+    @Query('limit') int? limit,
+    @Query('any_time') bool? anyTime,
   });
 }

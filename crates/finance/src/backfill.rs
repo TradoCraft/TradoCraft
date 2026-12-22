@@ -354,7 +354,7 @@ pub async fn run(
     let invoices: Vec<Document> = sqlx::query_as(
         "SELECT 'supplier_invoice' AS kind, i.id, i.number AS label, NULL::date AS day
            FROM finance.supplier_invoices i
-          WHERE i.company_id = $1 AND i.status IN ('approved', 'paid')
+          WHERE i.company_id = $1 AND i.status = 'approved'
             AND (SELECT count(*) FILTER (WHERE e.purpose LIKE 'approval %')
                       - count(*) FILTER (WHERE e.purpose LIKE 'withdrawal %')
                    FROM accounting.journal_entries e

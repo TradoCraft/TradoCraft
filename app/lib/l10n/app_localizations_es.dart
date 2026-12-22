@@ -7340,7 +7340,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get finStatusApproved => 'aprobada';
 
   @override
-  String get finStatusPaid => 'pagada';
+  String get finPaymentPaid => 'pagada';
 
   @override
   String get finMatchOk => 'correcto';
@@ -7436,13 +7436,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get finReopen => 'Reabrir';
 
   @override
-  String get finMarkPaid => 'Marcar como pagada';
+  String get finPaymentNotPaid => 'no pagada';
 
   @override
-  String get finPaymentDate => 'Fecha de pago';
-
-  @override
-  String get finPaymentReference => 'Referencia de pago';
+  String get finPaymentPartial => 'pagada en parte';
 
   @override
   String get finDeleteDraft => 'Eliminar borrador';
@@ -7465,7 +7462,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get finOverrideShown => 'Motivo de la excepción';
 
   @override
-  String get finPaidOn => 'Pagada el';
+  String get finAmountDue => 'Importe pendiente';
 
   @override
   String get finPurchaseOrder => 'Pedido de compra';
@@ -8102,13 +8099,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get tutInvoicesTolerancesBody =>
       'Cuánto puede diferir una factura es un ajuste: abra el segmento Ajustes de Finanzas para ver las tolerancias de cantidad y precio en porcentaje. Mire y pulse Siguiente; cambiarlas queda a su criterio.';
-
-  @override
-  String get tutInvoicesPayTitle => 'Pague la factura correcta';
-
-  @override
-  String get tutInvoicesPayBody =>
-      'Abra la primera factura de proveedor que registró (la que coincidió y se aprobó) y pulse Marcar como pagada. Introduzca una referencia de pago como TUT-PAY-001. La app registra el pago; la transferencia se hace en otro sitio.';
 
   @override
   String get tutInvoicesDoneTitle => 'Lo que ha aprendido';
@@ -14542,6 +14532,22 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get calNoConflict =>
       'Los compañeros invitados están libres a esta hora.';
+
+  @override
+  String calOutsideHours(String names) {
+    return 'Fuera del horario laboral: $names';
+  }
+
+  @override
+  String get calFindTime => 'Buscar un hueco';
+
+  @override
+  String get calFindLength =>
+      'Los huecos libres se buscan para reuniones de 5 minutos a un día.';
+
+  @override
+  String get calNoFreeTime =>
+      'No se encontraron horas dentro del horario laboral en las dos semanas a partir del día elegido.';
 
   @override
   String get calErrTitle => 'Introduzca un título';

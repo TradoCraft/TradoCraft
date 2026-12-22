@@ -7311,7 +7311,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get finStatusApproved => 'approved';
 
   @override
-  String get finStatusPaid => 'paid';
+  String get finPaymentPaid => 'paid';
 
   @override
   String get finMatchOk => 'ok';
@@ -7406,13 +7406,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get finReopen => 'Reopen';
 
   @override
-  String get finMarkPaid => 'Mark as paid';
+  String get finPaymentNotPaid => 'not paid';
 
   @override
-  String get finPaymentDate => 'Payment date';
-
-  @override
-  String get finPaymentReference => 'Payment reference';
+  String get finPaymentPartial => 'partly paid';
 
   @override
   String get finDeleteDraft => 'Delete draft';
@@ -7435,7 +7432,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get finOverrideShown => 'Override reason';
 
   @override
-  String get finPaidOn => 'Paid on';
+  String get finAmountDue => 'Amount due';
 
   @override
   String get finPurchaseOrder => 'Purchase order';
@@ -8070,13 +8067,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tutInvoicesTolerancesBody =>
       'How far an invoice may differ is a setting: open the Settings segment of Finance to see the quantity and price tolerances in percent. Look, then press Next; changing them is up to you.';
-
-  @override
-  String get tutInvoicesPayTitle => 'Pay the good invoice';
-
-  @override
-  String get tutInvoicesPayBody =>
-      'Open the first supplier invoice you registered (the one that matched and was approved) and press Mark as paid. Enter a payment reference such as TUT-PAY-001. The app records the payment; the bank transfer itself happens elsewhere.';
 
   @override
   String get tutInvoicesDoneTitle => 'What you learned';
@@ -14457,6 +14447,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calNoConflict => 'The invited colleagues are free at this time.';
+
+  @override
+  String calOutsideHours(String names) {
+    return 'Outside working hours: $names';
+  }
+
+  @override
+  String get calFindTime => 'Find a time';
+
+  @override
+  String get calFindLength =>
+      'Free times are found for meetings of 5 minutes to a day.';
+
+  @override
+  String get calNoFreeTime =>
+      'No times found within working hours in the two weeks from the chosen day.';
 
   @override
   String get calErrTitle => 'Enter a title';

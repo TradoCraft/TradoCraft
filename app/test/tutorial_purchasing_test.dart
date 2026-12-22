@@ -916,7 +916,6 @@ void main() {
               },
         'POST /api/v1/supplier-invoices/i1/approve': (_) => {'id': 'i1'},
         'POST /api/v1/supplier-invoices/i2/dispute': (_) => {'id': 'i2'},
-        'POST /api/v1/supplier-invoices/i1/mark-paid': (_) => {'id': 'i1'},
       });
       final c = _boot(
         http,
@@ -965,8 +964,7 @@ void main() {
       await dio.post<Object?>('/api/v1/supplier-invoices/i2/dispute');
       expect(step(), 9);
       t.next(); // tolerances
-      await dio.post<Object?>('/api/v1/supplier-invoices/i1/mark-paid');
-      expect(step(), 11);
+      expect(step(), 10);
       t.next();
       expect(c.read(tutorialProvider).completed, contains('invoices'));
     });
@@ -981,7 +979,7 @@ void main() {
             {'id': 'i2', 'invoice_number': 'TUT-INV-002', 'purchase_order_id': null},
           ],
         },
-        'GET /api/v1/supplier-invoices/i1': (_) => {'status': 'paid'},
+        'GET /api/v1/supplier-invoices/i1': (_) => {'status': 'approved'},
         'GET /api/v1/supplier-invoices/i2': (_) => {'status': 'disputed'},
       });
       final c = _boot(
@@ -997,7 +995,7 @@ void main() {
       expect(c.read(tutorialProvider).stepIndex, 1, reason: 'needs skipped');
       t.routeChanged('/purchase-orders/po1');
       await pumpEventQueue(times: 200);
-      // create, approve (paid counts), second and dispute are done; the match explanations
+      // create, approve, second and dispute are done; the match explanations
       // and the tolerances wait for Next.
       expect(c.read(tutorialProvider).stepIndex, 3);
       t.next(); // match
@@ -1014,7 +1012,7 @@ void main() {
       expect(c.read(tutorialProvider).stepIndex, 9, reason: 'dispute is done');
       t.next(); // tolerances
       await pumpEventQueue(times: 200);
-      expect(c.read(tutorialProvider).stepIndex, 11, reason: 'paid is done');
+      expect(c.read(tutorialProvider).stepIndex, 10, reason: 'the summary is next');
       expect(
         http.queries.any((q) => q['purchase_order_id'] == 'po1'),
         isTrue,

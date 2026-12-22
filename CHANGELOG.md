@@ -99,6 +99,12 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   (new roles `discount_granted` and `discount_received`, accounts 6050 and 4960). An **Open
   items** segment selects items of one partner to reconcile them or register their payment. In
   all five languages.
+- Accounting: the **payment state** of invoices follows from reconciliation (ADR 0135; phase L3).
+  Supplier invoices and customer invoices and credit notes carry `amount_due` and
+  `payment_state` (`not_paid`, `partial`, `paid`; null while not in the ledger), and their lists
+  filter on `payment_state`. A customer credit note is matched with the invoice it credits, and a
+  withdrawn supplier invoice approval with its withdrawal (also for those posted before). The
+  screens show the state and the amount due. In all five languages.
 - Inventory: stock valuation at a date (`GET /inventory/valuation`), and the integrity check and
   rebuild also cover the cost projection.
 - Import: opening balances (stock, lot and serial) take an optional `unit_cost` column; the default
@@ -142,8 +148,14 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   them only after taking over the new block.
 
 ### Changed
+- **Breaking:** the supplier invoice `paid` status, `paid_at`, `payment_reference`,
+  `POST /supplier-invoices/{id}/mark-paid` and `MarkPaidInput` are removed (ADR 0123 decision 7,
+  ADR 0135): invoices marked paid become `approved`, and whether an invoice is paid is its
+  `payment_state`. Register payments on the Open items screen. A supplier invoice with payments
+  matched to its approval is not disputed (409) until they are undone. The purchasing tutorial no
+  longer has its payment step.
 - **Breaking:** approving a supplier invoice is refused (409) when it would bill more of an order line
-  than has been received, counting the other approved and paid invoices; an `override_reason` no
+  than has been received, counting the other approved invoices; an `override_reason` no
   longer covers that. Approve once the goods are in, or correct the quantities. Every approved invoice then revalues
   all of its units; the share still in stock is measured when it is approved.
 - Inventory: a move without a cost of its own is booked at the average cost of the product instead
