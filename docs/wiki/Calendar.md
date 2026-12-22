@@ -155,7 +155,8 @@ answered, a field job or an absence. It never says why.
   itself.
 - A **reminder** is mailed 15 minutes before a meeting starts (a person can choose 0 minutes to a
   week, or switch it off). It is sent once for each occurrence, not to someone who declined, and not
-  for all-day meetings.
+  for all-day meetings. Two meetings of a series at the same time are each reminded; a meeting
+  moved to another time is reminded again there, but not when only the rest of its series changed.
 - A **reminder for activities**: one mail with the open activities assigned to you that are due today
   or overdue, once per activity. It can be switched off in the calendar settings.
 

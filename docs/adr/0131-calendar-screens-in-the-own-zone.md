@@ -53,9 +53,16 @@ error was only caught by the server. And a meeting could only be moved through i
    (the n-th meeting stays the n-th), so a cancelled meeting stays cancelled and a renamed one
    keeps its name, and one moved on its own keeps the time it was given. Dropping them, as a
    change of the series' times in the form does, would lose them without the question saying
-   so. The drag is refused rather than lose one: when the meetings up to the last exception are
-   too many to count, and, for a series in a Microsoft 365 calendar, when a meeting moved on its
-   own would end up on or past the day of a neighbour, which Exchange does not accept. A `PATCH` from the meeting form carries its other fields too and keeps the rule's weekdays: the
+   so. A meeting kept at its time keeps the reminders already sent for it: the receipts in
+   `sent_reminders` name the occurrence by its recurrence id as well as its start, so they follow
+   it to its new place in the series (and to the new series when the drag splits it), and two
+   meetings of one series at the same start are reminded each. The drag is refused rather than
+   lose a meeting: when the meetings up to the last exception, or up to an `UNTIL` end, are too
+   many to count, and, for a series in a Microsoft 365 calendar, when a meeting moved on its
+   own would end up on or past the day of a neighbour, which Exchange does not accept. The
+   Microsoft 365 sync writes the cancelled meetings of a series before the moved ones, so a
+   neighbour that is gone is gone in Exchange before a move that needs it; both syncs leave a
+   meeting changed between reading the series and reading its meetings to their next pass. A `PATCH` from the meeting form carries its other fields too and keeps the rule's weekdays: the
    form shows them, and the person may have kept them on purpose. Invitations,
    the chatter, reminders and the provider sync follow as for any other change. The agenda tells the screens which meetings the
    caller may move: `can_edit` on an agenda item is true for the organizer with `calendar.write`

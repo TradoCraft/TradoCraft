@@ -482,8 +482,12 @@ pub fn CalendarPage() -> impl IntoView {
                             .unwrap_or(u32::MAX);
                         if failed <= DIRECTORY_RETRIES {
                             set_timeout(
+                                // Not when a newer request was started meanwhile: asking again
+                                // would set that one's answer aside.
                                 move || {
-                                    directory_retry.try_update(|n| *n += 1);
+                                    if directory_guard.is_current(seq) {
+                                        directory_retry.try_update(|n| *n += 1);
+                                    }
                                 },
                                 std::time::Duration::from_secs(2 * u64::from(failed)),
                             );

@@ -423,15 +423,21 @@ pub fn shift_weekdays(rule: &str, days: i64) -> String {
 
 /// The rule of a series moved from `from` to `to` (its first meeting, in its zone) by a change
 /// of its times alone: the weekdays move along ([`shift_weekdays`]), and so does an end given
-/// as `UNTIL`, by the same wall-clock span, so the last meeting is still in the series.
-pub fn moved_series(rule: &str, tz: Tz, from: DateTime<Utc>, to: DateTime<Utc>) -> String {
+/// as `UNTIL`, by the same wall-clock span, so the last meeting is still in the series. An
+/// error when the meetings up to that end are too many to find the last one.
+pub fn moved_series(
+    rule: &str,
+    tz: Tz,
+    from: DateTime<Utc>,
+    to: DateTime<Utc>,
+) -> Result<String, String> {
     let (was, now) = (to_local(tz, from), to_local(tz, to));
     let shifted = shift_weekdays(rule, (now.date() - was.date()).num_days());
     let by = now - was;
     if by.is_zero() {
-        return shifted;
+        return Ok(shifted);
     }
-    shifted
+    let parts = shifted
         .split(';')
         .map(|p| match p.split_once('=') {
             Some((k, v)) if k.trim().eq_ignore_ascii_case("UNTIL") => {
@@ -442,60 +448,66 @@ pub fn moved_series(rule: &str, tz: Tz, from: DateTime<Utc>, to: DateTime<Utc>) 
                     d.checked_add_signed(days)
                         .map(|d| d.format("%Y%m%d").to_string())
                 } else if let Some(utc) = v.strip_suffix(['Z', 'z']) {
-                    NaiveDateTime::parse_from_str(utc, "%Y%m%dT%H%M%S")
-                        .ok()
-                        .map(|u| {
+                    match NaiveDateTime::parse_from_str(utc, "%Y%m%dT%H%M%S") {
+                        Ok(u) => {
                             let until = u.and_utc();
                             let moved = |t| local_to_utc(tz, to_local(tz, t) + by);
                             // An end in the hour that repeats when the clocks go back can be
                             // later than a meeting whose clock time is after it; the moved last
                             // meeting keeps its place before the end.
-                            let end = match last_until(rule, tz, from, until) {
+                            let end = match last_until(rule, tz, from, until)? {
                                 Some(last) => moved(until).max(moved(last)),
                                 None => moved(until),
                             };
-                            end.format("%Y%m%dT%H%M%SZ").to_string()
-                        })
+                            Some(end.format("%Y%m%dT%H%M%SZ").to_string())
+                        }
+                        Err(_) => None,
+                    }
                 } else {
                     NaiveDateTime::parse_from_str(v, "%Y%m%dT%H%M%S")
                         .ok()
                         .map(|u| (u + by).format("%Y%m%dT%H%M%S").to_string())
                 };
-                match moved {
+                Ok(match moved {
                     Some(m) => format!("{k}={m}"),
                     None => p.to_string(),
-                }
+                })
             }
-            _ => p.to_string(),
+            _ => Ok(p.to_string()),
         })
-        .collect::<Vec<_>>()
-        .join(";")
+        .collect::<Result<Vec<_>, String>>()?;
+    Ok(parts.join(";"))
 }
 
-/// The last meeting of the series `rule` starting at `start` that is not after `until`, when
-/// the expansion can say.
+/// The last meeting of the series `rule` starting at `start` that is not after `until`; an
+/// error when they are too many to count.
 fn last_until(
     rule: &str,
     tz: Tz,
     start: DateTime<Utc>,
     until: DateTime<Utc>,
-) -> Option<DateTime<Utc>> {
+) -> Result<Option<DateTime<Utc>>, String> {
     let timing = Timing {
         starts_at: start,
         ends_at: start,
         tz,
         rrule: None,
     };
-    let set = set_for(&timing, rule).ok()?;
+    let Ok(set) = set_for(&timing, rule) else {
+        return Ok(None);
+    };
     let found = set.all(u16::MAX);
     if found.limited {
-        return None;
+        return Err(
+            "the series has too many meetings to move them all; change its times in the form"
+                .into(),
+        );
     }
-    found
+    Ok(found
         .dates
         .into_iter()
         .map(|t| t.with_timezone(&Utc))
-        .rfind(|t| *t <= until)
+        .rfind(|t| *t <= until))
 }
 
 #[cfg(test)]
@@ -558,7 +570,7 @@ mod tests {
         let rule = "FREQ=WEEKLY;BYDAY=SU;UNTIL=20271031T010000Z";
         let from = utc("2027-10-17T00:30:00Z");
         let to = utc("2027-10-16T23:30:00Z");
-        let moved = moved_series(rule, tz, from, to);
+        let moved = moved_series(rule, tz, from, to).unwrap();
         let t = Timing {
             starts_at: to,
             ends_at: to + Duration::minutes(30),
@@ -618,7 +630,7 @@ mod tests {
         let rule = "FREQ=WEEKLY;BYDAY=MO;UNTIL=20270329T070000Z";
         let from = utc("2027-03-22T08:00:00Z");
         let to = utc("2027-03-23T09:00:00Z");
-        let moved = moved_series(rule, tz, from, to);
+        let moved = moved_series(rule, tz, from, to).unwrap();
         // 29 March is summer time (07:00Z is 09:00); its move is 30 March 10:00, 08:00Z.
         assert_eq!(moved, "FREQ=WEEKLY;BYDAY=TU;UNTIL=20270330T080000Z");
         let t = Timing {
@@ -635,13 +647,21 @@ mod tests {
         );
         // A date as the end moves by whole days; a move within the day keeps it.
         assert_eq!(
-            moved_series("FREQ=DAILY;UNTIL=20270330", tz, from, to),
+            moved_series("FREQ=DAILY;UNTIL=20270330", tz, from, to).unwrap(),
             "FREQ=DAILY;UNTIL=20270331"
         );
         assert_eq!(
-            moved_series("FREQ=DAILY;COUNT=3", tz, from, from + Duration::hours(2)),
+            moved_series("FREQ=DAILY;COUNT=3", tz, from, from + Duration::hours(2)).unwrap(),
             "FREQ=DAILY;COUNT=3"
         );
+        // Too many meetings up to the end to find the last one: refused, not cut short.
+        assert!(moved_series(
+            "FREQ=HOURLY;UNTIL=20350101T000000Z",
+            tz,
+            from,
+            from + Duration::hours(1)
+        )
+        .is_err());
     }
 
     #[test]

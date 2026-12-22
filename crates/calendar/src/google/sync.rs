@@ -408,6 +408,17 @@ impl Pass<'_> {
                 })
                 .collect();
         let exceptions = exceptions_of(&mut conn, &[id]).await?;
+        // The meeting and its occurrences are read one after the other: a change saved in
+        // between (a dragged series carries its occurrences to their new places) would pair the
+        // old series with the new occurrences. Left to the next pass, which reads them anew.
+        let current: Option<DateTime<Utc>> =
+            sqlx::query_scalar("SELECT updated_at FROM calendar.events WHERE id = $1")
+                .bind(id)
+                .fetch_optional(&mut *conn)
+                .await?;
+        if current != Some(row.updated_at) {
+            return Ok(());
+        }
         drop(conn);
         let mut p = Progress {
             master_hash: map.master_hash.clone(),

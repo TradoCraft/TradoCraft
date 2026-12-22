@@ -617,7 +617,7 @@ async fn carry_exceptions(
     let mut moved_alone = Vec::new();
     for (x, start) in found.into_iter().zip(mapped) {
         let Some(start) = start else { continue };
-        let (id, _, cancelled, s, e, title, description, location, online_url, created) = x;
+        let (id, was_at, cancelled, s, e, title, description, location, online_url, created) = x;
         sqlx::query(
             "INSERT INTO calendar.exceptions
                  (id, event_id, recurrence_id, cancelled, starts_at, ends_at, title, description,
@@ -638,6 +638,22 @@ async fn carry_exceptions(
         .execute(&mut *conn)
         .await?;
         if let (Some(s), false) = (s, cancelled) {
+            // Still at its own time: the reminders already sent for it stay sent.
+            sqlx::query(
+                "INSERT INTO calendar.sent_reminders
+                     (event_id, user_id, recurrence_id, occurrence_start, sent_at)
+                 SELECT $2, user_id, $4, occurrence_start, sent_at
+                 FROM calendar.sent_reminders
+                 WHERE event_id = $1 AND recurrence_id = $3 AND occurrence_start = $5
+                 ON CONFLICT DO NOTHING",
+            )
+            .bind(from)
+            .bind(to)
+            .bind(was_at)
+            .bind(start)
+            .bind(s)
+            .execute(&mut *conn)
+            .await?;
             moved_alone.push((start, s));
         }
     }
@@ -1571,7 +1587,9 @@ pub(crate) async fn patch_event(
                     None if p.moves_only() => cur
                         .rrule
                         .as_deref()
-                        .map(|r| recur::moved_series(r, zone, cur.starts_at, starts_at)),
+                        .map(|r| recur::moved_series(r, zone, cur.starts_at, starts_at))
+                        .transpose()
+                        .map_err(AppError::Validation)?,
                     None => cur.rrule.clone(),
                 }
             };
@@ -1783,6 +1801,7 @@ pub(crate) async fn patch_event(
                         // A change of times alone keeps the zone.
                         Some(if p.moves_only() {
                             recur::moved_series(&rest, zone, o, starts_at)
+                                .map_err(AppError::Validation)?
                         } else {
                             rest
                         })
@@ -1892,6 +1911,19 @@ pub(crate) async fn patch_event(
                 sqlx::query(
                     "UPDATE calendar.exceptions SET event_id = $2
                      WHERE event_id = $1 AND recurrence_id >= $3",
+                )
+                .bind(id)
+                .bind(new_id_)
+                .bind(o)
+                .execute(&mut *tx)
+                .await?;
+                // The meetings are where they were: the reminders already sent stay sent.
+                sqlx::query(
+                    "INSERT INTO calendar.sent_reminders
+                         (event_id, user_id, recurrence_id, occurrence_start, sent_at)
+                     SELECT $2, user_id, recurrence_id, occurrence_start, sent_at
+                     FROM calendar.sent_reminders WHERE event_id = $1 AND recurrence_id >= $3
+                     ON CONFLICT DO NOTHING",
                 )
                 .bind(id)
                 .bind(new_id_)
