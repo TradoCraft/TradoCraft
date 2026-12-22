@@ -276,6 +276,9 @@ pub fn CalendarPage() -> impl IntoView {
     // A zone answer is awaited: a form opened now would take its clock fields in one zone and
     // be saved in the other, so none opens until it is in.
     let zone_loading = RwSignal::new(false);
+    // A settings save is under way (perhaps with its dialog already closed): it may change the
+    // zone, so no form opens until it and the zone refresh after it are done.
+    let settings_saving = RwSignal::new(false);
     // The meeting being dragged, and how far below its top it was picked up (pixels).
     // The dragged meeting, how far below its own start it was picked up (in pixels), and how
     // many minutes before the picked day it began.
@@ -507,7 +510,9 @@ pub fn CalendarPage() -> impl IntoView {
                             class="tc-btn tc-btn-primary"
                             data-target="calendar-new"
                             // The new meeting starts on today of the zone, known once it is loaded.
-                            disabled=move || !zone_ready.get() || zone_loading.get()
+                            disabled=move || {
+                                !zone_ready.get() || zone_loading.get() || settings_saving.get()
+                            }
                             on:click=move |_| form_seed.set(Some(FormSeed::new_at(None)))
                         >
                             {move || tr("calendar.new_meeting", "New meeting")}
@@ -880,7 +885,7 @@ pub fn CalendarPage() -> impl IntoView {
                         changed=detail_changed
                         on_close=Callback::new(move |_| close_detail.run(()))
                         on_edit=Callback::new(move |(event, scope): (CalendarEvent, Option<RecurrenceScope>)| {
-                            if zone_loading.get_untracked() {
+                            if zone_loading.get_untracked() || settings_saving.get_untracked() {
                                 return;
                             }
                             opened.set(None);
@@ -955,7 +960,7 @@ pub fn CalendarPage() -> impl IntoView {
                 target="calendar-settings-modal"
             >
                 {move || settings_open.get().then(|| view! {
-                    <SettingsForm on_done=settings_saved on_failed=settings_failed />
+                    <SettingsForm on_done=settings_saved on_failed=settings_failed saving=settings_saving />
                 })}
             </Modal>
         </section>
@@ -1157,7 +1162,12 @@ fn MeetingDetail(
 
 /// The caller's calendar settings and, for an administrator, the company's time zone.
 #[component]
-fn SettingsForm(on_done: Callback<()>, on_failed: Callback<()>) -> impl IntoView {
+fn SettingsForm(
+    on_done: Callback<()>,
+    on_failed: Callback<()>,
+    /// Owned by the page: set while a save is under way, even after this form is gone.
+    saving: RwSignal<bool>,
+) -> impl IntoView {
     let ctx = expect_context::<AppContext>();
     let fb = Feedback::new();
     let loaded = RwSignal::new(false);
@@ -1249,6 +1259,7 @@ fn SettingsForm(on_done: Callback<()>, on_failed: Callback<()>) -> impl IntoView
         let change_company = is_admin()
             && !new_company.is_empty()
             && new_company != original_company.get_untracked();
+        saving.set(true);
         spawn_api(
             ctx,
             move |client| async move {
@@ -1261,12 +1272,16 @@ fn SettingsForm(on_done: Callback<()>, on_failed: Callback<()>) -> impl IntoView
                 }
                 client.save_calendar_settings(&input).await
             },
-            move |res| match res {
-                Ok(_) => on_done.run(()),
-                Err(err) => {
-                    fb.fail(err.user_message());
-                    if change_company {
-                        on_failed.run(());
+            move |res| {
+                // Cleared first: a zone refresh the callbacks start holds forms back from here.
+                set_alive(saving, false);
+                match res {
+                    Ok(_) => on_done.run(()),
+                    Err(err) => {
+                        fb.fail(err.user_message());
+                        if change_company {
+                            on_failed.run(());
+                        }
                     }
                 }
             },
