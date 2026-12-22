@@ -26334,6 +26334,102 @@ abstract class AppLocalizations {
   /// **'Download'**
   String get accExportDownload;
 
+  /// No description provided for @accOpenItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Open items'**
+  String get accOpenItems;
+
+  /// No description provided for @accOpenItemsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices, bills and payments that are not settled yet. Select items of one partner to reconcile them, or to register what was received or paid for them.'**
+  String get accOpenItemsHint;
+
+  /// No description provided for @accOpenCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers'**
+  String get accOpenCustomers;
+
+  /// No description provided for @accOpenSuppliers.
+  ///
+  /// In en, this message translates to:
+  /// **'Suppliers'**
+  String get accOpenSuppliers;
+
+  /// No description provided for @accOpenNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is open.'**
+  String get accOpenNone;
+
+  /// No description provided for @accOpenDue.
+  ///
+  /// In en, this message translates to:
+  /// **'due {date}'**
+  String accOpenDue(String date);
+
+  /// No description provided for @accOpenResidual.
+  ///
+  /// In en, this message translates to:
+  /// **'{residual} open of {amount}'**
+  String accOpenResidual(String residual, String amount);
+
+  /// No description provided for @accOpenSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected, {total}'**
+  String accOpenSelected(int count, String total);
+
+  /// No description provided for @accOnePartner.
+  ///
+  /// In en, this message translates to:
+  /// **'Select items of one partner.'**
+  String get accOnePartner;
+
+  /// No description provided for @accReconcile.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconcile'**
+  String get accReconcile;
+
+  /// No description provided for @accReconciled.
+  ///
+  /// In en, this message translates to:
+  /// **'The reconciliation is saved.'**
+  String get accReconciled;
+
+  /// No description provided for @accUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get accUndo;
+
+  /// No description provided for @accRegisterPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Register payment'**
+  String get accRegisterPayment;
+
+  /// No description provided for @accPaymentDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Early-payment discount'**
+  String get accPaymentDiscount;
+
+  /// No description provided for @accPaymentReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference'**
+  String get accPaymentReference;
+
+  /// No description provided for @accPaymentRegistered.
+  ///
+  /// In en, this message translates to:
+  /// **'{number} is registered.'**
+  String accPaymentRegistered(String number);
+
   /// No description provided for @accAccountMappings.
   ///
   /// In en, this message translates to:

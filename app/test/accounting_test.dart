@@ -194,6 +194,7 @@ Map<String, Object? Function(Object?)> _routes(List<String> perms) => {
 void main() {
   postingTests();
   exportTests();
+  openItemTests();
 
   testWidgets('the section lists entries and switches to the chart', (
     tester,
@@ -1009,5 +1010,122 @@ void exportTests() {
       isNull,
     );
     expect(find.byKey(const ValueKey('acc-export-download-1')), findsOneWidget);
+  });
+}
+
+Map<String, Object?> _openItem(
+  String line,
+  String residual, {
+  String partner = 'c1',
+}) => {
+  'line_id': line,
+  'entry_id': 'e-$line',
+  'entry_number': 'SAL/2027/$line',
+  'entry_date': '2027-04-01',
+  'journal_code': 'SAL',
+  'reference': '',
+  'label': '',
+  'source_type': null,
+  'source_id': null,
+  'account_id': 'a1100',
+  'account_code': '1100',
+  'partner_type': 'customer',
+  'partner_id': partner,
+  'partner_name': partner == 'c1' ? 'Alpha' : 'Beta',
+  'due_date': '2027-04-30',
+  'amount': residual,
+  'residual': residual,
+  'currency': null,
+  'amount_currency': null,
+  'residual_currency': null,
+};
+
+void openItemTests() {
+  Map<String, Object? Function(Object?)> routes(
+    List<Map<String, Object?>> items,
+  ) => {..._routes(_all), 'GET /api/v1/accounting/open-items': (_) => items};
+
+  testWidgets('a payment settles the items picked', (tester) async {
+    final items = [_openItem('1', '100.00'), _openItem('2', '50.00')];
+    final http = FakeHttp({
+      ...routes(items),
+      'GET /api/v1/accounting/journals': (_) => [
+        {
+          'id': 'jb',
+          'code': 'BNK',
+          'name': 'Bank',
+          'kind': 'bank',
+          'default_account_id': 'a1000',
+          'active': true,
+          'version': 1,
+        },
+      ],
+      'POST /api/v1/accounting/payments': (_) {
+        items.clear();
+        return {
+          'entry_id': 'p1',
+          'entry_number': 'BNK/2027/00001',
+          'reconciliation': null,
+        };
+      },
+    });
+    await _app(tester, http, initial: '/accounting');
+    await tester.tap(find.text('Open items').first);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.byKey(const ValueKey('acc-register-payment')),
+          )
+          .onPressed,
+      isNull,
+    );
+    await tester.tap(find.byKey(const ValueKey('acc-open-1')));
+    await tester.tap(find.byKey(const ValueKey('acc-open-2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('acc-register-payment')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('acc-payment-amount')))
+          .controller!
+          .text,
+      '150',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('acc-payment-reference')),
+      'Transfer 17',
+    );
+    await tester.tap(find.byKey(const ValueKey('acc-payment-save')));
+    await tester.pumpAndSettle();
+    final sent = http.bodies['POST /api/v1/accounting/payments']! as Map;
+    expect(sent['journal_id'], 'jb');
+    expect(sent['partner_id'], 'c1');
+    expect(sent['line_ids'], ['1', '2']);
+    expect(sent['reference'], 'Transfer 17');
+    expect(find.text('BNK/2027/00001 is registered.'), findsOneWidget);
+    expect(find.text('Nothing is open.'), findsOneWidget);
+  });
+
+  testWidgets('items of two partners do not reconcile', (tester) async {
+    final http = FakeHttp(
+      routes([
+        _openItem('1', '100.00'),
+        _openItem('2', '-40.00', partner: 'c2'),
+      ]),
+    );
+    await _app(tester, http, initial: '/accounting');
+    await tester.tap(find.text('Open items').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('acc-open-1')));
+    await tester.tap(find.byKey(const ValueKey('acc-open-2')));
+    await tester.pumpAndSettle();
+    expect(find.text('Select items of one partner.'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const ValueKey('acc-reconcile')))
+          .onPressed,
+      isNull,
+    );
   });
 }

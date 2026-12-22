@@ -15119,6 +15119,63 @@ class AppLocalizationsDe extends AppLocalizations {
   String get accExportDownload => 'Herunterladen';
 
   @override
+  String get accOpenItems => 'Offene Posten';
+
+  @override
+  String get accOpenItemsHint =>
+      'Rechnungen, Eingangsrechnungen und Zahlungen, die noch nicht ausgeglichen sind. Wählen Sie Posten eines Partners, um sie auszugleichen oder um zu erfassen, was dafür eingegangen oder bezahlt wurde.';
+
+  @override
+  String get accOpenCustomers => 'Kunden';
+
+  @override
+  String get accOpenSuppliers => 'Lieferanten';
+
+  @override
+  String get accOpenNone => 'Nichts ist offen.';
+
+  @override
+  String accOpenDue(String date) {
+    return 'fällig $date';
+  }
+
+  @override
+  String accOpenResidual(String residual, String amount) {
+    return '$residual offen von $amount';
+  }
+
+  @override
+  String accOpenSelected(int count, String total) {
+    return '$count ausgewählt, $total';
+  }
+
+  @override
+  String get accOnePartner => 'Wählen Sie Posten eines Partners.';
+
+  @override
+  String get accReconcile => 'Ausgleichen';
+
+  @override
+  String get accReconciled => 'Der Ausgleich ist gespeichert.';
+
+  @override
+  String get accUndo => 'Rückgängig';
+
+  @override
+  String get accRegisterPayment => 'Zahlung erfassen';
+
+  @override
+  String get accPaymentDiscount => 'Skonto';
+
+  @override
+  String get accPaymentReference => 'Referenz';
+
+  @override
+  String accPaymentRegistered(String number) {
+    return '$number ist erfasst.';
+  }
+
+  @override
   String get accAccountMappings => 'Kontenzuordnungen';
 
   @override

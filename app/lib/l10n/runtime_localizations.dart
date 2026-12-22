@@ -13677,6 +13677,58 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get accExportDownload => _m('accExportDownload', const {}) ?? this.base.accExportDownload;
 
   @override
+  String get accOpenItems => _m('accOpenItems', const {}) ?? this.base.accOpenItems;
+
+  @override
+  String get accOpenItemsHint => _m('accOpenItemsHint', const {}) ?? this.base.accOpenItemsHint;
+
+  @override
+  String get accOpenCustomers => _m('accOpenCustomers', const {}) ?? this.base.accOpenCustomers;
+
+  @override
+  String get accOpenSuppliers => _m('accOpenSuppliers', const {}) ?? this.base.accOpenSuppliers;
+
+  @override
+  String get accOpenNone => _m('accOpenNone', const {}) ?? this.base.accOpenNone;
+
+  @override
+  String accOpenDue(String date) =>
+      _m('accOpenDue', {'date': date}) ?? this.base.accOpenDue(date);
+
+  @override
+  String accOpenResidual(String residual, String amount) =>
+      _m('accOpenResidual', {'residual': residual, 'amount': amount}) ?? this.base.accOpenResidual(residual, amount);
+
+  @override
+  String accOpenSelected(int count, String total) =>
+      _m('accOpenSelected', {'count': count, 'total': total}) ?? this.base.accOpenSelected(count, total);
+
+  @override
+  String get accOnePartner => _m('accOnePartner', const {}) ?? this.base.accOnePartner;
+
+  @override
+  String get accReconcile => _m('accReconcile', const {}) ?? this.base.accReconcile;
+
+  @override
+  String get accReconciled => _m('accReconciled', const {}) ?? this.base.accReconciled;
+
+  @override
+  String get accUndo => _m('accUndo', const {}) ?? this.base.accUndo;
+
+  @override
+  String get accRegisterPayment => _m('accRegisterPayment', const {}) ?? this.base.accRegisterPayment;
+
+  @override
+  String get accPaymentDiscount => _m('accPaymentDiscount', const {}) ?? this.base.accPaymentDiscount;
+
+  @override
+  String get accPaymentReference => _m('accPaymentReference', const {}) ?? this.base.accPaymentReference;
+
+  @override
+  String accPaymentRegistered(String number) =>
+      _m('accPaymentRegistered', {'number': number}) ?? this.base.accPaymentRegistered(number);
+
+  @override
   String get accAccountMappings => _m('accAccountMappings', const {}) ?? this.base.accAccountMappings;
 
   @override
@@ -18134,6 +18186,22 @@ const runtimeMessageKeys = <String>[
   'accExportLine',
   'accExportNone',
   'accExportDownload',
+  'accOpenItems',
+  'accOpenItemsHint',
+  'accOpenCustomers',
+  'accOpenSuppliers',
+  'accOpenNone',
+  'accOpenDue',
+  'accOpenResidual',
+  'accOpenSelected',
+  'accOnePartner',
+  'accReconcile',
+  'accReconciled',
+  'accUndo',
+  'accRegisterPayment',
+  'accPaymentDiscount',
+  'accPaymentReference',
+  'accPaymentRegistered',
   'accAccountMappings',
   'accTaxMappings',
   'accAddOverride',

@@ -33,9 +33,14 @@ import '../models/journal_input.dart';
 import '../models/ledger_export.dart';
 import '../models/ledger_integrity.dart';
 import '../models/ledger_rebuilt.dart';
+import '../models/open_item.dart';
+import '../models/payment.dart';
+import '../models/payment_input.dart';
 import '../models/pending_export.dart';
 import '../models/post_input.dart';
 import '../models/posting_role.dart';
+import '../models/reconcile_input.dart';
+import '../models/reconciliation.dart';
 import '../models/reverse_entry_input.dart';
 import '../models/setup_result.dart';
 import '../models/tax_mapping.dart';
@@ -311,6 +316,23 @@ abstract class AccountingClient {
     @Body() required JournalInput body,
   });
 
+  /// The lines of reconcilable accounts that are still open, the oldest due first.
+  ///
+  /// [partnerType] - customer | supplier.
+  @GET('/api/v1/accounting/open-items')
+  Future<List<OpenItem>> openItems({
+    @Query('partner_type') String? partnerType,
+    @Query('partner_id') String? partnerId,
+    @Query('account_id') String? accountId,
+  });
+
+  /// Registers a customer receipt or a supplier payment in a bank or cash journal and reconciles.
+  /// it with the open items it settles.
+  @POST('/api/v1/accounting/payments')
+  Future<Payment> registerPayment({
+    @Body() required PaymentInput body,
+  });
+
   /// Closes an open period: nothing more can be posted into it until it is reopened.
   @POST('/api/v1/accounting/periods/{id}/close')
   Future<FiscalPeriod> closePeriod({
@@ -336,6 +358,26 @@ abstract class AccountingClient {
   /// Rebuilds the balance projections from the posted lines (audited).
   @POST('/api/v1/accounting/rebuild')
   Future<LedgerRebuilt> rebuildRoute();
+
+  /// The reconciliations that took a line.
+  ///
+  /// [lineId] - The reconciliations that took this line.
+  @GET('/api/v1/accounting/reconciliations')
+  Future<List<Reconciliation>> listReconciliations({
+    @Query('line_id') required String lineId,
+  });
+
+  /// Reconciles lines of one reconcilable account and one partner.
+  @POST('/api/v1/accounting/reconciliations')
+  Future<Reconciliation> createReconciliation({
+    @Body() required ReconcileInput body,
+  });
+
+  /// Undoes a reconciliation; its exchange difference entry, if any, is reversed.
+  @DELETE('/api/v1/accounting/reconciliations/{id}')
+  Future<void> deleteReconciliation({
+    @Path('id') required String id,
+  });
 
   @GET('/api/v1/accounting/settings')
   Future<AccountingSettings> getSettings();
