@@ -43,6 +43,8 @@ impl std::fmt::Debug for App {
 #[derive(Debug)]
 pub struct GraphStatus {
     pub status: u16,
+    /// Graph's own error code, e.g. `ErrorOccurrenceCrossingBoundary`.
+    code: Option<String>,
     text: String,
 }
 
@@ -57,6 +59,12 @@ impl std::error::Error for GraphStatus {}
 /// The HTTP status of a failed call, when Graph gave one.
 pub fn status_of(e: &anyhow::Error) -> Option<u16> {
     e.downcast_ref::<GraphStatus>().map(|s| s.status)
+}
+
+/// Graph's own code of a failed call, when it gave one.
+pub fn code_of(e: &anyhow::Error) -> Option<&str> {
+    e.downcast_ref::<GraphStatus>()
+        .and_then(|s| s.code.as_deref())
 }
 
 /// An occurrence of a series in the mailbox.
@@ -120,11 +128,16 @@ async fn check(res: reqwest::Response, what: &str) -> anyhow::Result<reqwest::Re
         return Ok(res);
     }
     // Graph's own error text, cut short: it can be long, and is only for the administrator.
-    let detail = res
+    let answer = res
         .text()
         .await
         .ok()
-        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok());
+    let code = answer
+        .as_ref()
+        .and_then(|v| v["error"]["code"].as_str())
+        .map(str::to_string);
+    let detail = answer
         .and_then(|v| {
             let e = &v["error"];
             e["message"]
@@ -136,6 +149,7 @@ async fn check(res: reqwest::Response, what: &str) -> anyhow::Result<reqwest::Re
         .unwrap_or_default();
     Err(GraphStatus {
         status: status.as_u16(),
+        code,
         text: if detail.is_empty() {
             format!("{what}: HTTP {}", status.as_u16())
         } else {

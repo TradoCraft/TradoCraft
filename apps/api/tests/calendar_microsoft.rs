@@ -201,8 +201,41 @@ async fn handle(
                 if moved {
                     s.answers.remove(id);
                 }
-            } else if let Some(i) = s.instances.get_mut(id) {
-                i.changes = Some(json_body);
+            } else if let Some(i) = s.instances.get(id).cloned() {
+                // As Exchange: no move onto or past the day of the occurrence before or after
+                // (of those this stand-in knows), where that one is now.
+                let day = |i: &Instance| {
+                    i.changes
+                        .as_ref()
+                        .and_then(|c| c["start"]["dateTime"].as_str())
+                        .unwrap_or(&i.original_start)[..10]
+                        .to_string()
+                };
+                let to = json_body["start"]["dateTime"]
+                    .as_str()
+                    .map(|t| t[..10].to_string());
+                let others = s
+                    .instances
+                    .iter()
+                    .filter(|(k, o)| *k != id && o.master == i.master && !o.cancelled);
+                let before = others
+                    .clone()
+                    .filter(|(_, o)| o.original_start < i.original_start)
+                    .max_by_key(|(_, o)| o.original_start.clone());
+                let after = others
+                    .filter(|(_, o)| o.original_start > i.original_start)
+                    .min_by_key(|(_, o)| o.original_start.clone());
+                if let Some(to) = to
+                    && (before.is_some_and(|(_, o)| to <= day(o))
+                        || after.is_some_and(|(_, o)| to >= day(o)))
+                {
+                    return reply(
+                        StatusCode::BAD_REQUEST,
+                        json!({"error": {"code": "ErrorOccurrenceCrossingBoundary",
+                                          "message": "crossing boundary"}}),
+                    );
+                }
+                s.instances.get_mut(id).unwrap().changes = Some(json_body);
             } else {
                 return graph_error(StatusCode::NOT_FOUND, "no such event");
             }
@@ -1498,4 +1531,81 @@ async fn a_meeting_is_not_moved_past_a_neighbour_moved_far_away(db: PgPool) {
         )
         .await;
     assert_eq!(s, StatusCode::OK, "{v}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_meeting_is_not_moved_past_a_neighbour_years_away(db: PgPool) {
+    let w = world(db).await;
+    let id = w
+        .create(json!({"rrule": "FREQ=YEARLY;INTERVAL=5;COUNT=2"}))
+        .await;
+    let uri = format!("/calendar/events/{id}?scope=this&occurrence=2027-04-06T08:00:00Z");
+    let (s, v) = w
+        .patch(
+            &uri,
+            json!({"starts_at": "2032-04-07T08:00:00Z", "ends_at": "2032-04-07T09:00:00Z"}),
+        )
+        .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
+    assert!(v.to_string().contains("next"), "{v}");
+    let (s, v) = w
+        .patch(
+            &uri,
+            json!({"starts_at": "2032-04-05T08:00:00Z", "ends_at": "2032-04-05T09:00:00Z"}),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn moves_that_depend_on_a_later_one_are_written_after_it(db: PgPool) {
+    let w = world(db).await;
+    let id = w
+        .create(json!({"rrule": "FREQ=WEEKLY;BYDAY=TU;COUNT=3"}))
+        .await;
+    w.pass().await;
+    let second = w.standin.add_instance("ev-1", "2027-04-13T08:00:00Z");
+    let third = w.standin.add_instance("ev-1", "2027-04-20T08:00:00Z");
+    let uri = format!("/calendar/events/{id}");
+    // The third meeting goes to the Friday, then the second to the day the third left: in the
+    // series' order, Exchange would refuse the second while the third is still on its day.
+    for (from, to) in [
+        ("2027-04-20T08:00:00Z", "2027-04-23T08:00:00Z"),
+        ("2027-04-13T08:00:00Z", "2027-04-21T08:00:00Z"),
+    ] {
+        let (s, v) = w
+            .patch(
+                &format!("{uri}?scope=this&occurrence={from}"),
+                json!({"starts_at": to, "ends_at": to.replace("T08:", "T09:")}),
+            )
+            .await;
+        assert_eq!(s, StatusCode::OK, "{v}");
+    }
+    w.pass().await;
+    let calls = w.standin.calls();
+    let patches: Vec<&String> = calls.iter().filter(|c| c.starts_with("PATCH")).collect();
+    assert_eq!(
+        patches,
+        [
+            &format!("PATCH events/{second}"),
+            &format!("PATCH events/{third}"),
+            &format!("PATCH events/{second}"),
+        ],
+        "{calls:?}"
+    );
+    let day = |id: &str| {
+        w.standin.instance(id).changes.unwrap()["start"]["dateTime"]
+            .as_str()
+            .unwrap()[..10]
+            .to_string()
+    };
+    assert_eq!(day(&second), "2027-04-21");
+    assert_eq!(day(&third), "2027-04-23");
+    // Done: the next pass writes nothing.
+    w.pass().await;
+    assert!(
+        !w.standin.calls().iter().any(|c| c.starts_with("PATCH")),
+        "{:?}",
+        w.standin.calls()
+    );
 }

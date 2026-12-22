@@ -270,6 +270,68 @@ pub fn is_occurrence(timing: &Timing, start: DateTime<Utc>) -> bool {
         .any(|d| d.with_timezone(&Utc) == start)
 }
 
+/// The places in the series of the meetings before and after one, when there are.
+pub type Neighbours = (Option<DateTime<Utc>>, Option<DateTime<Utc>>);
+
+/// The places in the series (original starts) of the meetings just before and just after the one
+/// at `place`, leaving out cancelled ones, however far away they are. An error when the meetings
+/// before it are too many to look through.
+pub fn neighbours(
+    timing: &Timing,
+    exceptions: &[Exception],
+    place: DateTime<Utc>,
+) -> Result<Neighbours, String> {
+    let Some(rule) = &timing.rrule else {
+        return Ok((None, None));
+    };
+    let set = set_for(timing, rule)?;
+    let tz = rrule::Tz::from(timing.tz);
+    let gone = |d: &DateTime<Utc>| {
+        exceptions
+            .iter()
+            .any(|x| x.cancelled && x.recurrence_id == *d)
+    };
+    // Every meeting passed over on the way to the next is a cancelled one, so no more than those
+    // (and the meeting itself) are read.
+    let cancelled = exceptions.iter().filter(|x| x.cancelled).count();
+    let n = u16::try_from(cancelled + 2)
+        .map_err(|_| "the series has too many cancelled meetings to check".to_string())?;
+    let next = set
+        .clone()
+        .after(place.with_timezone(&tz))
+        .all(n)
+        .dates
+        .iter()
+        .map(|d| d.with_timezone(&Utc))
+        .find(|d| *d > place && !gone(d));
+    // The one before: looked for in a span before the meeting that doubles until it holds one,
+    // or reaches back to the start of the series.
+    let mut previous = None;
+    let mut span = Duration::minutes(1);
+    while previous.is_none() && place > timing.starts_at {
+        let from = place - span;
+        let found = set
+            .clone()
+            .after(from.with_timezone(&tz))
+            .before(place.with_timezone(&tz))
+            .all(MAX_OCCURRENCES);
+        if found.limited {
+            return Err("the series has too many meetings just before this one to check".into());
+        }
+        previous = found
+            .dates
+            .iter()
+            .rev()
+            .map(|d| d.with_timezone(&Utc))
+            .find(|d| *d < place && !gone(d));
+        if from <= timing.starts_at {
+            break;
+        }
+        span = span * 2;
+    }
+    Ok((previous, next))
+}
+
 /// How many occurrences the rule has strictly before `before` (for splitting a series with a
 /// COUNT). Capped, a rule with more than the cap before the split is not supported.
 pub fn count_before(timing: &Timing, before: DateTime<Utc>) -> Result<usize, String> {
@@ -951,5 +1013,45 @@ mod tests {
         );
         let t = weekly();
         assert_eq!(count_before(&t, utc("2027-04-05T07:00:00Z")).unwrap(), 2);
+    }
+
+    #[test]
+    fn the_neighbours_of_a_meeting_are_found_however_far_they_are() {
+        let utc_timing = |start: &str, rule: &str| Timing {
+            starts_at: utc(start),
+            ends_at: utc(start) + Duration::hours(1),
+            tz: chrono_tz::UTC,
+            rrule: Some(rule.into()),
+        };
+        // Five years apart.
+        let t = utc_timing("2027-04-06T08:00:00Z", "FREQ=YEARLY;INTERVAL=5;COUNT=3");
+        assert_eq!(
+            neighbours(&t, &[], utc("2032-04-06T08:00:00Z")).unwrap(),
+            (
+                Some(utc("2027-04-06T08:00:00Z")),
+                Some(utc("2037-04-06T08:00:00Z"))
+            )
+        );
+        assert_eq!(
+            neighbours(&t, &[], utc("2027-04-06T08:00:00Z")).unwrap(),
+            (None, Some(utc("2032-04-06T08:00:00Z")))
+        );
+        // Daily, with the next 400 meetings cancelled: the next is the one after them, and the
+        // one before a meeting after them is the first.
+        let t = utc_timing("2027-01-01T08:00:00Z", "FREQ=DAILY");
+        let first = utc("2027-01-01T08:00:00Z");
+        let gone: Vec<Exception> = (1..=400)
+            .map(|d| Exception {
+                recurrence_id: first + Duration::days(d),
+                cancelled: true,
+                moved: None,
+            })
+            .collect();
+        let after = first + Duration::days(401);
+        assert_eq!(neighbours(&t, &gone, first).unwrap(), (None, Some(after)));
+        assert_eq!(
+            neighbours(&t, &gone, after).unwrap(),
+            (Some(first), Some(after + Duration::days(1)))
+        );
     }
 }
