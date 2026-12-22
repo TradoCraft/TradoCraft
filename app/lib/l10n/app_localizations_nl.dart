@@ -7553,6 +7553,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get cbPayTo => 'Betalen op IBAN';
 
   @override
+  String get cbPostedWithoutIban =>
+      'Deze factuur is geboekt zonder IBAN: ze zegt niet waar te betalen.';
+
+  @override
   String get cbNoIban =>
       'Er is geen geldige IBAN van het bedrijf ingesteld: de factuur zegt niet waar te betalen.';
 

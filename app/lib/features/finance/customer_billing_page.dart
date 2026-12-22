@@ -345,9 +345,13 @@ class _BillingDetailState extends ConsumerState<_BillingDetail> {
                       summary['is_legacy'] != true)
                     if (detail['payment_iban'] case final String iban)
                       SelectableText('${l.cbPayTo}: $iban')
-                    else
+                    // An invoice posted before the account was kept says nothing about it.
+                    else if (summary['status'] == 'draft' ||
+                        detail['payment_reference'] != null)
                       Text(
-                        l.cbNoIban,
+                        summary['status'] == 'draft'
+                            ? l.cbNoIban
+                            : l.cbPostedWithoutIban,
                         key: const ValueKey('billing-no-iban'),
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.error,

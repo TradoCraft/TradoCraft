@@ -405,7 +405,19 @@ pub(crate) async fn on_post(
         return Ok(());
     }
     let detail = billing::load(&mut *conn, user.company_id, id).await?;
-    let built = build(&mut *conn, user.company_id, &settings, &detail).await?;
+    let mut built = build(&mut *conn, user.company_id, &settings, &detail).await?;
+    // The invoice did not take over an account that is not valid, so `build` does not see it.
+    if detail.payment_reference.is_some()
+        && detail.payment_iban.is_none()
+        && let Some(iban) = settings
+            .iban
+            .as_ref()
+            .filter(|iban| !iban.trim().is_empty())
+    {
+        built
+            .problems
+            .push(describe(&Problem::IbanInvalid(iban.clone())));
+    }
     match built.scope {
         EinvoiceScope::Required if settings.required_to_post => {}
         // Without the switch the document is posted, and listed as not sent.
@@ -536,7 +548,9 @@ async fn build(
                 (SELECT s.document_date FROM finance.customer_documents s
                  WHERE s.id = d.source_invoice_id) AS source_date,
                 c.peppol_id, c.invoice_reference,
-                c.vat_number AS current_vat_number, coalesce(d.payment_iban, o.iban) AS iban
+                c.vat_number AS current_vat_number,
+                -- An invoice with a reference keeps the account of its posting, also when it had none.
+                CASE WHEN d.payment_reference IS NULL THEN o.iban ELSE d.payment_iban END AS iban
          FROM finance.customer_documents d
          JOIN crm.customers c ON c.id = d.customer_id
          JOIN core.companies o ON o.id = d.company_id

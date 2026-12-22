@@ -2550,6 +2550,7 @@
   "eiIbanHelp": "Imprimé sur les factures et repris dans les factures électroniques. Les factures comptabilisées gardent leur compte.",
   "cbPaymentReference": "Communication de paiement",
   "cbPayTo": "À payer sur IBAN",
+  "cbPostedWithoutIban": "Cette facture a été comptabilisée sans IBAN : elle n’indique pas où payer.",
   "cbNoIban": "Aucun IBAN valide n’est défini pour la société : la facture n’indique pas où payer.",
   "eiOwnAddress": "Adresse Peppol de la société",
   "eiAddressInUse": "Utilisée : {address}",

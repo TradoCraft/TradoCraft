@@ -13524,6 +13524,12 @@ abstract class AppLocalizations {
   /// **'Pay to IBAN'**
   String get cbPayTo;
 
+  /// No description provided for @cbPostedWithoutIban.
+  ///
+  /// In en, this message translates to:
+  /// **'This invoice was posted without an IBAN: it does not say where to pay.'**
+  String get cbPostedWithoutIban;
+
   /// No description provided for @cbNoIban.
   ///
   /// In en, this message translates to:

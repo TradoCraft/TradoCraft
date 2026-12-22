@@ -47987,14 +47987,14 @@
               "string",
               "null"
             ],
-            "description": "The account to pay an invoice to: the company's when it was posted or, on a draft, the one\nit would get now. Null when the company has no valid IBAN."
+            "description": "The account to pay an invoice to: the company's when it was posted or, on a draft, the one\nit would get now. Null when the company had no valid IBAN at that moment, on credit notes and\non invoices posted before this was kept, whatever the company has now."
           },
           "payment_reference": {
             "type": [
               "string",
               "null"
             ],
-            "description": "What the customer mentions when paying. Given when an invoice is posted."
+            "description": "What the customer mentions when paying. Given when an invoice is posted; null on drafts, on\ncredit notes and on invoices posted before references existed."
           },
           "rebate_progress": {
             "oneOf": [

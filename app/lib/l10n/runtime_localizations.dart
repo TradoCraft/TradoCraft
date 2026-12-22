@@ -6997,6 +6997,9 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get cbPayTo => _m('cbPayTo', const {}) ?? this.base.cbPayTo;
 
   @override
+  String get cbPostedWithoutIban => _m('cbPostedWithoutIban', const {}) ?? this.base.cbPostedWithoutIban;
+
+  @override
   String get cbNoIban => _m('cbNoIban', const {}) ?? this.base.cbNoIban;
 
   @override
@@ -16054,6 +16057,7 @@ const runtimeMessageKeys = <String>[
   'eiIbanHelp',
   'cbPaymentReference',
   'cbPayTo',
+  'cbPostedWithoutIban',
   'cbNoIban',
   'eiOwnAddress',
   'eiAddressInUse',

@@ -50,6 +50,9 @@ async fn a_draft_names_every_problem_and_posting_waits_for_them(db: PgPool) {
         json!({ "code": "pcs", "unece_code": "h87" }),
     )
     .await;
+    let (status, refused) = e.post(&id).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "only the IBAN");
+    assert!(text(&refused["message"]).contains("IBAN"), "{refused}");
     e.settings(json!({ "iban": "be68 5390 0754 7034" })).await;
     let (status, posted) = e.post(&id).await;
     assert_eq!(status, StatusCode::OK, "{posted}");
@@ -196,6 +199,26 @@ async fn a_posted_invoice_keeps_the_account_and_reference_it_had(db: PgPool) {
     .await
     .unwrap();
     assert_eq!(changes, 1);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_invoice_posted_without_an_account_does_not_get_one_later(db: PgPool) {
+    let e = Env::new(db).await;
+    e.settings(json!({ "iban": "" })).await;
+    let id = e.draft().await;
+    let (status, posted) = e.post(&id).await;
+    assert_eq!(status, StatusCode::OK, "{posted}");
+    assert!(posted["payment_reference"].is_string() && posted["payment_iban"].is_null());
+    e.settings(json!({ "iban": "BE68 5390 0754 7034" })).await;
+    // Whatever was stored at posting is set aside, so that the XML is made again.
+    e.sql("DELETE FROM finance.einvoices").await;
+    let xml = e.xml("without-account", &id).await;
+    assert!(!xml.contains("BE68539007547034"), "{xml}");
+    // One from before the account was kept takes the current one.
+    e.sql("UPDATE finance.customer_documents SET payment_reference = NULL")
+        .await;
+    let xml = e.xml("before-references", &id).await;
+    assert!(xml.contains("BE68539007547034"), "{xml}");
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]

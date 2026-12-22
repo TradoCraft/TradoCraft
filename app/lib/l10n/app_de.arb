@@ -2550,6 +2550,7 @@
   "eiIbanHelp": "Steht auf Rechnungen und in elektronischen Rechnungen. Gebuchte Rechnungen behalten ihr Konto.",
   "cbPaymentReference": "Zahlungsreferenz",
   "cbPayTo": "Zahlbar auf IBAN",
+  "cbPostedWithoutIban": "Diese Rechnung wurde ohne IBAN gebucht: Sie nennt kein Konto für die Zahlung.",
   "cbNoIban": "Für das Unternehmen ist keine gültige IBAN hinterlegt: Die Rechnung nennt kein Konto für die Zahlung.",
   "eiOwnAddress": "Peppol-Adresse des Unternehmens",
   "eiAddressInUse": "In Verwendung: {address}",

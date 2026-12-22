@@ -7569,6 +7569,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get cbPayTo => 'À payer sur IBAN';
 
   @override
+  String get cbPostedWithoutIban =>
+      'Cette facture a été comptabilisée sans IBAN : elle n’indique pas où payer.';
+
+  @override
   String get cbNoIban =>
       'Aucun IBAN valide n’est défini pour la société : la facture n’indique pas où payer.';
 

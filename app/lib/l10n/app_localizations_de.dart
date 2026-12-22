@@ -7575,6 +7575,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get cbPayTo => 'Zahlbar auf IBAN';
 
   @override
+  String get cbPostedWithoutIban =>
+      'Diese Rechnung wurde ohne IBAN gebucht: Sie nennt kein Konto für die Zahlung.';
+
+  @override
   String get cbNoIban =>
       'Für das Unternehmen ist keine gültige IBAN hinterlegt: Die Rechnung nennt kein Konto für die Zahlung.';
 

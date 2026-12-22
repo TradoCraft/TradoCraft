@@ -286,9 +286,27 @@ void main() {
     await t.tap(find.text('OPEN'));
     await t.pumpAndSettle();
     expect(find.byKey(const ValueKey('einvoice-xml')), findsOneWidget);
-    // No account is set: the invoice does not say where to pay.
-    expect(find.byKey(const ValueKey('billing-no-iban')), findsOneWidget);
+    // It was posted before the account was kept, so there is nothing to warn about.
+    expect(find.byKey(const ValueKey('billing-no-iban')), findsNothing);
   });
+
+  for (final (status, reference, message) in [
+    ('draft', null, 'No valid IBAN is set'),
+    ('posted', '+++202/7000/00122+++', 'posted without an IBAN'),
+  ]) {
+    testWidgets('a $status invoice without an account says so', (t) async {
+      await _pump(t, _opener, {
+        'GET /api/v1/customer-invoices/d1': (_) => {
+          ..._document(status: status),
+          'payment_reference': reference,
+        },
+        'GET /api/v1/customer-invoices/d1/einvoice': (_) => _state(),
+      });
+      await t.tap(find.text('OPEN'));
+      await t.pumpAndSettle();
+      expect(find.textContaining(message), findsOneWidget);
+    });
+  }
 
   testWidgets('a posted invoice shows how to pay it', (t) async {
     await _pump(t, _opener, {

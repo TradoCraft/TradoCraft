@@ -7523,6 +7523,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cbPayTo => 'Pay to IBAN';
 
   @override
+  String get cbPostedWithoutIban =>
+      'This invoice was posted without an IBAN: it does not say where to pay.';
+
+  @override
   String get cbNoIban =>
       'No valid IBAN is set for the company: the invoice does not say where to pay.';
 
