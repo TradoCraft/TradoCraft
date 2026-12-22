@@ -4214,6 +4214,141 @@
   "finToleranceInvalid": "Enter a percentage between 0 and 100.",
   "finSettingsSaved": "Settings saved.",
   "finSettingsHelp": "Largest accepted difference between the order and the invoice before a line counts as a mismatch.",
+  "custPeppolId": "Peppol address",
+  "custPeppolHelp": "For example 0208:0403170701. Leave empty for a Belgian business: it follows from the VAT number.",
+  "custPeppolInvalid": "Four digits, a colon and a number, such as 0208:0403170701.",
+  "custInvoiceReference": "Reference on electronic invoices",
+  "eiTitle": "Electronic invoice",
+  "eiSettings": "E-invoicing",
+  "eiReady": "Complete. Recipient on Peppol: {recipient}.",
+  "@eiReady": {
+    "placeholders": {
+      "recipient": {
+        "type": "String"
+      }
+    }
+  },
+  "eiNotApplicable": "Not needed: a private customer, or a customer without a Peppol address.",
+  "eiFixFirst": "Fix this before posting:",
+  "eiIncomplete": "The electronic invoice cannot be made yet:",
+  "eiRefresh": "Take over the current details of customer and company",
+  "eiOpenCustomer": "Open customer",
+  "eiOpenSettings": "Open e-invoicing settings",
+  "eiRequiredToPost": "Refuse to post an invoice that cannot become an electronic invoice",
+  "eiRequiredHelp": "For invoices and credit notes between two Belgian businesses.",
+  "eiOwnAddress": "Peppol address of the company",
+  "eiAddressInUse": "In use: {address}",
+  "@eiAddressInUse": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "eiAddressNone": "None yet. It follows from a Belgian VAT number, or type it here.",
+  "eiZeroVat": "Domestic lines at 0 % VAT",
+  "eiZeroUndecided": "Not decided",
+  "eiZeroRated": "Taxed at a zero rate",
+  "eiZeroExempt": "Exempt from VAT",
+  "eiZeroReason": "Reason for the exemption, as the customer reads it",
+  "eiUnits": "Unit codes",
+  "eiUnitsHelp": "Every unit on an electronic invoice needs its UN/ECE code, for example H87 (piece), KGM (kilogram), MTR (metre), HUR (hour) or XBX (box). Shared by all companies.",
+  "eiProblemUnit": "The unit \"{value}\" has no UN/ECE code.",
+  "@eiProblemUnit": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "eiProblemZeroVat": "The settings do not say whether domestic lines at 0 % are zero-rated or exempt.",
+  "eiProblemExemption": "The reason for the VAT exemption is missing.",
+  "eiProblemRate": "There is no exchange rate for {value} on the invoice date.",
+  "@eiProblemRate": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "eiProblemSellerVat": "The company's VAT number is missing or not valid.",
+  "eiProblemSellerAddress": "The company's Peppol address is missing or not valid.",
+  "eiProblemIban": "The company's bank account \"{value}\" is not a valid IBAN.",
+  "@eiProblemIban": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "eiProblemBuyerVat": "The customer's VAT number is missing on this document or not valid.",
+  "eiProblemBuyerAddress": "The customer's Peppol address is missing or not valid.",
+  "eiProblemCountry": "The country of the customer or the company is not valid.",
+  "eiProblemDelivery": "The delivery date or address is missing, which a delivery to another EU country needs.",
+  "eiAttention": "Needs attention",
+  "eiStatusNotSent": "Not sent",
+  "eiStatusQueued": "Waiting to be sent",
+  "eiStatusSending": "Being sent",
+  "eiStatusAccepted": "On its way",
+  "eiStatusDelivered": "Delivered",
+  "eiStatusRejected": "Did not arrive",
+  "eiStatusFailed": "Sending failed",
+  "eiStatusUnknown": "Not known whether it was sent",
+  "eiStatusOther": "Delivered in another way",
+  "eiStatusWithdrawn": "Not sent, withdrawn",
+  "eiSend": "Send over Peppol",
+  "eiSendAgain": "Send again",
+  "eiRetry": "Check now",
+  "eiWithdraw": "Do not send",
+  "eiArrived": "It arrived",
+  "eiNotArrived": "It was not sent",
+  "eiUnknownHelp": "The access point gave no clear answer. TradoCraft looks for the invoice by itself for a day. After that, look for it at the provider or ask the customer. Choose “It arrived” only if the provider shows it as delivered or the customer has it. If the provider has it but it is not delivered yet, click “Check now”. If you say it was not sent while it was, the customer can get it twice.",
+  "eiNotOnPeppol": "The customer cannot receive this over Peppol. Check the Peppol address, or deliver the invoice in another way and record that.",
+  "eiNotConnected": "There is no connection to a Peppol access point, so nothing is sent.",
+  "eiNextTry": "Next attempt: {time}",
+  "@eiNextTry": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "eiHistory": "History",
+  "eiRecordOther": "Record another delivery",
+  "eiMethodEmail": "By e-mail",
+  "eiMethodPost": "By post",
+  "eiMethodPortal": "In the customer's portal",
+  "eiMethodOther": "In another way",
+  "eiMethod": "How",
+  "eiDeliveredOn": "Date",
+  "eiNote": "Note",
+  "eiConnection": "Connection to Peppol",
+  "eiConnectionHelp": "Invoices go through Recommand. The key is not entered here: an administrator of the server gives it to the worker.",
+  "eiProviderCompany": "Company id at Recommand",
+  "eiSecretRef": "Name of the key in the worker",
+  "eiSecretHelp": "The worker needs EINVOICE_SECRET_{ref} and EINVOICE_BIND_{ref}.",
+  "@eiSecretHelp": {
+    "placeholders": {
+      "ref": {
+        "type": "String"
+      }
+    }
+  },
+  "eiConnectionActive": "Connection is on",
+  "eiTestAccount": "This is a test account",
+  "eiTestOnly": "This environment only sends to a test account of the provider.",
+  "eiAutoSend": "Send an invoice as soon as it is posted",
+  "eiAutoSendHelp": "First stop sending these invoices from your accounting program, or customers get them twice.",
+  "eiChecking": "The worker has not checked this account yet.",
+  "eiWorks": "The account works. Last checked: {time}",
+  "@eiWorks": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "eiConnectionSave": "Save connection",
   "finCreateInvoice": "Create supplier invoice",
   "userRoleFinance": "Finance",
   "userRoleAccountant": "Accountant",

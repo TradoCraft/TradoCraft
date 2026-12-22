@@ -25,6 +25,7 @@ class _CustomerBillingClient implements CustomerBillingClient {
     String? kind,
     String? status,
     String? customerId,
+    bool? einvoiceAttention,
     int? limit,
     int? offset,
   }) async {
@@ -33,6 +34,7 @@ class _CustomerBillingClient implements CustomerBillingClient {
       r'kind': kind,
       r'status': status,
       r'customer_id': customerId,
+      r'einvoice_attention': einvoiceAttention,
       r'limit': limit,
       r'offset': offset,
     };
@@ -239,6 +241,35 @@ class _CustomerBillingClient implements CustomerBillingClient {
           .compose(
             _dio.options,
             '/api/v1/customer-invoices/${id}/post',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late BillingDocument _value;
+    try {
+      _value = BillingDocument.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<BillingDocument> refreshCustomerDocumentParties({
+    required String id,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    const Map<String, dynamic>? _data = null;
+    final _options = _setStreamType<BillingDocument>(
+      Options(method: 'POST', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/api/v1/customer-invoices/${id}/refresh-parties',
             queryParameters: queryParameters,
             data: _data,
           )

@@ -227,6 +227,42 @@ If you see "Shipped before unit conversions were recorded: cannot be invoiced un
 2. Choose the **Original invoice number**, the lines and quantities to credit, and fill in the **Credit reason** (required).
 3. Click **Save draft**, then **Post document**. Credit notes are numbered like `CN-2027-000001`.
 
+### Electronic invoice
+
+An open invoice or credit note shows a section **Electronic invoice**. It says one of these:
+
+- **Complete**, with the customer's address on Peppol. Once the document is posted, **XML** downloads the electronic invoice.
+- **Not needed**: a private customer, or a customer without a Peppol address.
+- **Fix this before posting**, or **cannot be made yet**, with everything that is missing. The buttons below the list open the customer or the settings. After you corrected the customer or the company, click **Take over the current details of customer and company**, because the draft holds a copy.
+
+#### Sending it over Peppol
+
+This needs a connection to an access point, which an administrator sets up (see the settings below). Without one you can download the XML and upload it yourself, for example in your accounting program.
+
+On a posted invoice, click **Send over Peppol**. The background worker sends it within about a minute. If the company chose to send on posting, this happens by itself. The section then says how far it is:
+
+| Status | Meaning |
+|---|---|
+| Waiting to be sent | In the queue. **Do not send** takes it out |
+| On its way | The access point has it |
+| Delivered | The customer's access point has it. This does not mean that the customer accepts it |
+| Sending failed, Did not arrive | The reason is shown. Correct it and click **Send again** |
+| Not known whether it was sent | TradoCraft looks for it at the access point. After a day you choose **It arrived** or **It was not sent** |
+
+If the customer is not on Peppol, deliver the invoice in another way and click **Record another delivery**.
+
+In the list, **Needs attention** shows only the invoices that wait for you. Administrators also get a mail about invoices that did not arrive.
+
+#### Settings
+
+**Finance > E-invoicing** is for administrators and accountants:
+
+- **Refuse to post an invoice that cannot become an electronic invoice**: applies between two Belgian businesses. Off by default.
+- **Peppol address of the company**: empty means the one from your Belgian VAT number.
+- **Domestic lines at 0 % VAT**: taxed at a zero rate, or exempt with a reason. Ask your accountant.
+- **Connection to Peppol**: the account at the access point, and whether an invoice is sent as soon as it is posted. First stop sending these invoices from your accounting program, or customers get them twice. The [runbook](https://github.com/TradoCraft/TradoCraft/blob/main/docs/runbooks/peppol-sending.md) has the steps, starting with a trial.
+- **Unit codes**: the official code of each unit. The usual units are filled in. Units you added yourself need one, for example `XBX` for a box. The codes are shared by all companies.
+
 Tips:
 
 - The same screen lists all invoices and credit notes. A posted invoice that has been credited shows what is still creditable.

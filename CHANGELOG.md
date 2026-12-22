@@ -103,6 +103,22 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Flutter app: scanning with the camera of a phone or tablet, with USB and Bluetooth scanners and Android
   handhelds in keyboard mode, and with Zebra and Honeywell handhelds that send scans as broadcast intents.
   The product form edits the barcodes; receipts, transfers and counts take scans.
+- Electronic invoices (ADR 0132, ADR 0133): a customer invoice or credit note can be downloaded as Peppol
+  BIS Billing 3.0 UBL (`GET /customer-invoices/{id}/einvoice/xml`). A draft lists everything that is still
+  missing, with buttons to the customer and the settings; `POST /customer-invoices/{id}/refresh-parties`
+  takes over corrected details. New: **Finance > E-invoicing** (permission `einvoicing.admin`) with the
+  company's Peppol address, the treatment of domestic lines at 0 %, UN/ECE codes per unit, and a switch,
+  off by default, that refuses to post an invoice between Belgian businesses while something is missing.
+  Customers get a Peppol address and a reference for electronic invoices, also in the import and export.
+  In all five languages.
+- Sending over Peppol (ADR 0134, [runbook](docs/runbooks/peppol-sending.md)): with a connection to the access point
+  Recommand, a posted invoice or credit note is sent by the background worker, by hand or as soon as it is posted
+  (`POST /customer-invoices/{id}/einvoice/send`, `/retry`, `/resolve`, `/record-delivery`,
+  `/finance/einvoice-settings/connection`). The invoice shows how far it is and what happened, the list shows its
+  status with a filter **Needs attention**, and administrators get a mail when one did not arrive. A lost answer is
+  looked up before anything is sent again. Off until a company sets up a connection; outside a live environment only
+  test accounts are used, with `ALLOW_EINVOICES_IN_NON_LIVE=1`. Not yet tried against the real provider: start with
+  the trial in the runbook.
 
 ### Changed
 - **Breaking:** approving a supplier invoice is refused (409) when it would bill more of an order line

@@ -588,11 +588,20 @@ fn bound(binding: &str, req: &SecretRequest<'_>) -> bool {
 /// The secret of a mailbox from the process environment, when it is bound to the company and the
 /// servers of the request.
 pub fn env_secret(req: &SecretRequest<'_>) -> Option<String> {
-    let binding = std::env::var(format!("{BIND_ENV_PREFIX}{}", req.reference)).ok()?;
+    env_secret_from(SECRET_ENV_PREFIX, BIND_ENV_PREFIX, req)
+}
+
+/// The same for a secret under other variable names.
+pub fn env_secret_from(
+    secret_prefix: &str,
+    bind_prefix: &str,
+    req: &SecretRequest<'_>,
+) -> Option<String> {
+    let binding = std::env::var(format!("{bind_prefix}{}", req.reference)).ok()?;
     if !bound(&binding, req) {
         return None;
     }
-    std::env::var(format!("{SECRET_ENV_PREFIX}{}", req.reference))
+    std::env::var(format!("{secret_prefix}{}", req.reference))
         .ok()
         .filter(|v| !v.is_empty())
 }

@@ -8,18 +8,23 @@ publish.workspace = true
 
 [dependencies]
 tradocraft-core.workspace = true
+tradocraft-einvoice.workspace = true
 tradocraft-accounting.workspace = true
 tradocraft-documents.workspace = true
 tradocraft-purchasing.workspace = true
 tradocraft-inventory.workspace = true
+sha2 = "0.11"
+anyhow.workspace = true
 tradocraft-production.workspace = true
 tradocraft-delivery.workspace = true
 axum.workspace = true
 chrono.workspace = true
+reqwest.workspace = true
 rust_decimal.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sqlx.workspace = true
+tracing.workspace = true
 utoipa.workspace = true
 utoipa-axum.workspace = true
 uuid.workspace = true

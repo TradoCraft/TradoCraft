@@ -7457,6 +7457,282 @@ class AppLocalizationsEn extends AppLocalizations {
       'Largest accepted difference between the order and the invoice before a line counts as a mismatch.';
 
   @override
+  String get custPeppolId => 'Peppol address';
+
+  @override
+  String get custPeppolHelp =>
+      'For example 0208:0403170701. Leave empty for a Belgian business: it follows from the VAT number.';
+
+  @override
+  String get custPeppolInvalid =>
+      'Four digits, a colon and a number, such as 0208:0403170701.';
+
+  @override
+  String get custInvoiceReference => 'Reference on electronic invoices';
+
+  @override
+  String get eiTitle => 'Electronic invoice';
+
+  @override
+  String get eiSettings => 'E-invoicing';
+
+  @override
+  String eiReady(String recipient) {
+    return 'Complete. Recipient on Peppol: $recipient.';
+  }
+
+  @override
+  String get eiNotApplicable =>
+      'Not needed: a private customer, or a customer without a Peppol address.';
+
+  @override
+  String get eiFixFirst => 'Fix this before posting:';
+
+  @override
+  String get eiIncomplete => 'The electronic invoice cannot be made yet:';
+
+  @override
+  String get eiRefresh =>
+      'Take over the current details of customer and company';
+
+  @override
+  String get eiOpenCustomer => 'Open customer';
+
+  @override
+  String get eiOpenSettings => 'Open e-invoicing settings';
+
+  @override
+  String get eiRequiredToPost =>
+      'Refuse to post an invoice that cannot become an electronic invoice';
+
+  @override
+  String get eiRequiredHelp =>
+      'For invoices and credit notes between two Belgian businesses.';
+
+  @override
+  String get eiOwnAddress => 'Peppol address of the company';
+
+  @override
+  String eiAddressInUse(String address) {
+    return 'In use: $address';
+  }
+
+  @override
+  String get eiAddressNone =>
+      'None yet. It follows from a Belgian VAT number, or type it here.';
+
+  @override
+  String get eiZeroVat => 'Domestic lines at 0 % VAT';
+
+  @override
+  String get eiZeroUndecided => 'Not decided';
+
+  @override
+  String get eiZeroRated => 'Taxed at a zero rate';
+
+  @override
+  String get eiZeroExempt => 'Exempt from VAT';
+
+  @override
+  String get eiZeroReason =>
+      'Reason for the exemption, as the customer reads it';
+
+  @override
+  String get eiUnits => 'Unit codes';
+
+  @override
+  String get eiUnitsHelp =>
+      'Every unit on an electronic invoice needs its UN/ECE code, for example H87 (piece), KGM (kilogram), MTR (metre), HUR (hour) or XBX (box). Shared by all companies.';
+
+  @override
+  String eiProblemUnit(String value) {
+    return 'The unit \"$value\" has no UN/ECE code.';
+  }
+
+  @override
+  String get eiProblemZeroVat =>
+      'The settings do not say whether domestic lines at 0 % are zero-rated or exempt.';
+
+  @override
+  String get eiProblemExemption =>
+      'The reason for the VAT exemption is missing.';
+
+  @override
+  String eiProblemRate(String value) {
+    return 'There is no exchange rate for $value on the invoice date.';
+  }
+
+  @override
+  String get eiProblemSellerVat =>
+      'The company\'s VAT number is missing or not valid.';
+
+  @override
+  String get eiProblemSellerAddress =>
+      'The company\'s Peppol address is missing or not valid.';
+
+  @override
+  String eiProblemIban(String value) {
+    return 'The company\'s bank account \"$value\" is not a valid IBAN.';
+  }
+
+  @override
+  String get eiProblemBuyerVat =>
+      'The customer\'s VAT number is missing on this document or not valid.';
+
+  @override
+  String get eiProblemBuyerAddress =>
+      'The customer\'s Peppol address is missing or not valid.';
+
+  @override
+  String get eiProblemCountry =>
+      'The country of the customer or the company is not valid.';
+
+  @override
+  String get eiProblemDelivery =>
+      'The delivery date or address is missing, which a delivery to another EU country needs.';
+
+  @override
+  String get eiAttention => 'Needs attention';
+
+  @override
+  String get eiStatusNotSent => 'Not sent';
+
+  @override
+  String get eiStatusQueued => 'Waiting to be sent';
+
+  @override
+  String get eiStatusSending => 'Being sent';
+
+  @override
+  String get eiStatusAccepted => 'On its way';
+
+  @override
+  String get eiStatusDelivered => 'Delivered';
+
+  @override
+  String get eiStatusRejected => 'Did not arrive';
+
+  @override
+  String get eiStatusFailed => 'Sending failed';
+
+  @override
+  String get eiStatusUnknown => 'Not known whether it was sent';
+
+  @override
+  String get eiStatusOther => 'Delivered in another way';
+
+  @override
+  String get eiStatusWithdrawn => 'Not sent, withdrawn';
+
+  @override
+  String get eiSend => 'Send over Peppol';
+
+  @override
+  String get eiSendAgain => 'Send again';
+
+  @override
+  String get eiRetry => 'Check now';
+
+  @override
+  String get eiWithdraw => 'Do not send';
+
+  @override
+  String get eiArrived => 'It arrived';
+
+  @override
+  String get eiNotArrived => 'It was not sent';
+
+  @override
+  String get eiUnknownHelp =>
+      'The access point gave no clear answer. TradoCraft looks for the invoice by itself for a day. After that, look for it at the provider or ask the customer. Choose “It arrived” only if the provider shows it as delivered or the customer has it. If the provider has it but it is not delivered yet, click “Check now”. If you say it was not sent while it was, the customer can get it twice.';
+
+  @override
+  String get eiNotOnPeppol =>
+      'The customer cannot receive this over Peppol. Check the Peppol address, or deliver the invoice in another way and record that.';
+
+  @override
+  String get eiNotConnected =>
+      'There is no connection to a Peppol access point, so nothing is sent.';
+
+  @override
+  String eiNextTry(String time) {
+    return 'Next attempt: $time';
+  }
+
+  @override
+  String get eiHistory => 'History';
+
+  @override
+  String get eiRecordOther => 'Record another delivery';
+
+  @override
+  String get eiMethodEmail => 'By e-mail';
+
+  @override
+  String get eiMethodPost => 'By post';
+
+  @override
+  String get eiMethodPortal => 'In the customer\'s portal';
+
+  @override
+  String get eiMethodOther => 'In another way';
+
+  @override
+  String get eiMethod => 'How';
+
+  @override
+  String get eiDeliveredOn => 'Date';
+
+  @override
+  String get eiNote => 'Note';
+
+  @override
+  String get eiConnection => 'Connection to Peppol';
+
+  @override
+  String get eiConnectionHelp =>
+      'Invoices go through Recommand. The key is not entered here: an administrator of the server gives it to the worker.';
+
+  @override
+  String get eiProviderCompany => 'Company id at Recommand';
+
+  @override
+  String get eiSecretRef => 'Name of the key in the worker';
+
+  @override
+  String eiSecretHelp(String ref) {
+    return 'The worker needs EINVOICE_SECRET_$ref and EINVOICE_BIND_$ref.';
+  }
+
+  @override
+  String get eiConnectionActive => 'Connection is on';
+
+  @override
+  String get eiTestAccount => 'This is a test account';
+
+  @override
+  String get eiTestOnly =>
+      'This environment only sends to a test account of the provider.';
+
+  @override
+  String get eiAutoSend => 'Send an invoice as soon as it is posted';
+
+  @override
+  String get eiAutoSendHelp =>
+      'First stop sending these invoices from your accounting program, or customers get them twice.';
+
+  @override
+  String get eiChecking => 'The worker has not checked this account yet.';
+
+  @override
+  String eiWorks(String time) {
+    return 'The account works. Last checked: $time';
+  }
+
+  @override
+  String get eiConnectionSave => 'Save connection';
+
+  @override
   String get finCreateInvoice => 'Create supplier invoice';
 
   @override

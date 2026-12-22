@@ -14,6 +14,7 @@ class Uom {
     required this.code,
     required this.factor,
     required this.name,
+    this.uneceCode,
   });
   
   factory Uom.fromJson(Map<String, Object?> json) => _$UomFromJson(json);
@@ -27,6 +28,10 @@ class Uom {
   /// Size in the base unit of the category (kg = 1, g = 0.001).
   final String factor;
   final String name;
+
+  /// The UN/ECE code of the unit on an electronic invoice (`H87` is a piece, `KGM` a kilogram).
+  @JsonKey(includeIfNull: false,name: 'unece_code')
+  final String? uneceCode;
 
   Map<String, Object?> toJson() => _$UomToJson(this);
 }

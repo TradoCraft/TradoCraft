@@ -1,0 +1,16 @@
+[package]
+name = "tradocraft-einvoice"
+description = "Pure, I/O-free electronic invoices: checks a customer document and writes it as Peppol BIS Billing 3.0 UBL."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+chrono.workspace = true
+quick-xml.workspace = true
+rust_decimal.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+rust_decimal_macros.workspace = true

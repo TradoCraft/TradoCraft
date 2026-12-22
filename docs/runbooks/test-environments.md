@@ -84,6 +84,8 @@ server the same way, so the dump and the copied files come from one installation
   poll the mailbox (override only with a dedicated mailbox: `ALLOW_INBOUND_MAIL_IN_NON_LIVE=1`).
   `envctl` never passes the shell's `SMTP_*` and `IMAP_*` variables to a clone's API or worker, so
   that override only reaches a helpdesk mailbox switched on in the clone itself.
+  The connection to the Peppol access point is deleted and invoices under way are closed, so a
+  clone never sends an invoice ([runbook](peppol-sending.md)).
   To-do reminders (ADR 0061) are ordinary system mail: in a clone's worker they too are only
   written as files, for items that were not yet reminded when the clone was taken.
 - `--anonymize` additionally: e-mail addresses and phone numbers of customers, suppliers, company,

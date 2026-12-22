@@ -28,8 +28,10 @@ class Customer {
     this.discountPercent,
     this.email,
     this.fax,
+    this.invoiceReference,
     this.mobile,
     this.paymentTermsDays,
+    this.peppolId,
     this.phone,
     this.priceZoneCode,
     this.priceZoneId,
@@ -72,12 +74,21 @@ class Customer {
   @JsonKey(includeIfNull: false)
   final String? fax;
   final String id;
+
+  /// What the customer wants to see on every electronic invoice, such as a department.
+  @JsonKey(includeIfNull: false,name: 'invoice_reference')
+  final String? invoiceReference;
   final String language;
   @JsonKey(includeIfNull: false)
   final String? mobile;
   final String name;
   @JsonKey(includeIfNull: false,name: 'payment_terms_days')
   final int? paymentTermsDays;
+
+  /// The customer's address on the Peppol network as `scheme:value`, for example.
+  /// `0208:0403170701`. Empty: unknown, or the one that follows from a Belgian VAT number.
+  @JsonKey(includeIfNull: false,name: 'peppol_id')
+  final String? peppolId;
   @JsonKey(includeIfNull: false)
   final String? phone;
   @JsonKey(name: 'postal_code')

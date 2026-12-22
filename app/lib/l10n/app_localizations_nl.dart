@@ -7487,6 +7487,283 @@ class AppLocalizationsNl extends AppLocalizations {
       'Grootste toegestane verschil tussen order en factuur voordat een regel als afwijking telt.';
 
   @override
+  String get custPeppolId => 'Peppol-adres';
+
+  @override
+  String get custPeppolHelp =>
+      'Bijvoorbeeld 0208:0403170701. Laat leeg voor een Belgische onderneming: het volgt uit het btw-nummer.';
+
+  @override
+  String get custPeppolInvalid =>
+      'Vier cijfers, een dubbelpunt en een nummer, zoals 0208:0403170701.';
+
+  @override
+  String get custInvoiceReference => 'Referentie op elektronische facturen';
+
+  @override
+  String get eiTitle => 'Elektronische factuur';
+
+  @override
+  String get eiSettings => 'E-facturatie';
+
+  @override
+  String eiReady(String recipient) {
+    return 'Volledig. Ontvanger op Peppol: $recipient.';
+  }
+
+  @override
+  String get eiNotApplicable =>
+      'Niet nodig: een particuliere klant, of een klant zonder Peppol-adres.';
+
+  @override
+  String get eiFixFirst => 'Los dit op voor het boeken:';
+
+  @override
+  String get eiIncomplete =>
+      'De elektronische factuur kan nog niet gemaakt worden:';
+
+  @override
+  String get eiRefresh => 'Huidige gegevens van klant en bedrijf overnemen';
+
+  @override
+  String get eiOpenCustomer => 'Klant openen';
+
+  @override
+  String get eiOpenSettings => 'Instellingen e-facturatie openen';
+
+  @override
+  String get eiRequiredToPost =>
+      'Boeken weigeren als de factuur geen elektronische factuur kan worden';
+
+  @override
+  String get eiRequiredHelp =>
+      'Voor facturen en creditnota\'s tussen twee Belgische ondernemingen.';
+
+  @override
+  String get eiOwnAddress => 'Peppol-adres van het bedrijf';
+
+  @override
+  String eiAddressInUse(String address) {
+    return 'In gebruik: $address';
+  }
+
+  @override
+  String get eiAddressNone =>
+      'Nog geen. Het volgt uit een Belgisch btw-nummer, of vul het hier in.';
+
+  @override
+  String get eiZeroVat => 'Binnenlandse lijnen aan 0 % btw';
+
+  @override
+  String get eiZeroUndecided => 'Niet bepaald';
+
+  @override
+  String get eiZeroRated => 'Belast aan het nultarief';
+
+  @override
+  String get eiZeroExempt => 'Vrijgesteld van btw';
+
+  @override
+  String get eiZeroReason =>
+      'Reden van de vrijstelling, zoals de klant ze leest';
+
+  @override
+  String get eiUnits => 'Eenheidscodes';
+
+  @override
+  String get eiUnitsHelp =>
+      'Elke eenheid op een elektronische factuur heeft een UN/ECE-code nodig, bijvoorbeeld H87 (stuk), KGM (kilogram), MTR (meter), HUR (uur) of XBX (doos). Gedeeld door alle bedrijven.';
+
+  @override
+  String eiProblemUnit(String value) {
+    return 'De eenheid \"$value\" heeft geen UN/ECE-code.';
+  }
+
+  @override
+  String get eiProblemZeroVat =>
+      'De instellingen zeggen niet of binnenlandse lijnen aan 0 % onder het nultarief vallen of vrijgesteld zijn.';
+
+  @override
+  String get eiProblemExemption =>
+      'De reden van de btw-vrijstelling ontbreekt.';
+
+  @override
+  String eiProblemRate(String value) {
+    return 'Er is geen wisselkoers voor $value op de factuurdatum.';
+  }
+
+  @override
+  String get eiProblemSellerVat =>
+      'Het btw-nummer van het bedrijf ontbreekt of is ongeldig.';
+
+  @override
+  String get eiProblemSellerAddress =>
+      'Het Peppol-adres van het bedrijf ontbreekt of is ongeldig.';
+
+  @override
+  String eiProblemIban(String value) {
+    return 'De bankrekening \"$value\" van het bedrijf is geen geldige IBAN.';
+  }
+
+  @override
+  String get eiProblemBuyerVat =>
+      'Het btw-nummer van de klant ontbreekt op dit document of is ongeldig.';
+
+  @override
+  String get eiProblemBuyerAddress =>
+      'Het Peppol-adres van de klant ontbreekt of is ongeldig.';
+
+  @override
+  String get eiProblemCountry =>
+      'Het land van de klant of het bedrijf is ongeldig.';
+
+  @override
+  String get eiProblemDelivery =>
+      'De leveringsdatum of het leveringsadres ontbreekt; een levering naar een ander EU-land heeft die nodig.';
+
+  @override
+  String get eiAttention => 'Vraagt aandacht';
+
+  @override
+  String get eiStatusNotSent => 'Niet verzonden';
+
+  @override
+  String get eiStatusQueued => 'Wacht op verzending';
+
+  @override
+  String get eiStatusSending => 'Wordt verzonden';
+
+  @override
+  String get eiStatusAccepted => 'Onderweg';
+
+  @override
+  String get eiStatusDelivered => 'Afgeleverd';
+
+  @override
+  String get eiStatusRejected => 'Niet aangekomen';
+
+  @override
+  String get eiStatusFailed => 'Verzenden mislukt';
+
+  @override
+  String get eiStatusUnknown => 'Niet bekend of ze verzonden is';
+
+  @override
+  String get eiStatusOther => 'Op een andere manier bezorgd';
+
+  @override
+  String get eiStatusWithdrawn => 'Niet verzonden, ingetrokken';
+
+  @override
+  String get eiSend => 'Verzenden via Peppol';
+
+  @override
+  String get eiSendAgain => 'Opnieuw verzenden';
+
+  @override
+  String get eiRetry => 'Nu nakijken';
+
+  @override
+  String get eiWithdraw => 'Niet verzenden';
+
+  @override
+  String get eiArrived => 'Ze is aangekomen';
+
+  @override
+  String get eiNotArrived => 'Ze is niet verzonden';
+
+  @override
+  String get eiUnknownHelp =>
+      'Het toegangspunt gaf geen duidelijk antwoord. TradoCraft zoekt de factuur een dag lang zelf op. Zoek ze daarna op bij de provider of vraag het aan de klant. Kies “Ze is aangekomen” alleen als de provider ze als afgeleverd toont of de klant ze heeft. Heeft de provider ze wel maar is ze nog niet afgeleverd, klik dan op “Nu nakijken”. Als u zegt dat ze niet verzonden is terwijl dat wel zo is, kan de klant ze twee keer krijgen.';
+
+  @override
+  String get eiNotOnPeppol =>
+      'De klant kan dit niet via Peppol ontvangen. Kijk het Peppol-adres na, of bezorg de factuur op een andere manier en leg dat vast.';
+
+  @override
+  String get eiNotConnected =>
+      'Er is geen verbinding met een Peppol-toegangspunt, dus er wordt niets verzonden.';
+
+  @override
+  String eiNextTry(String time) {
+    return 'Volgende poging: $time';
+  }
+
+  @override
+  String get eiHistory => 'Geschiedenis';
+
+  @override
+  String get eiRecordOther => 'Andere bezorging vastleggen';
+
+  @override
+  String get eiMethodEmail => 'Per e-mail';
+
+  @override
+  String get eiMethodPost => 'Per post';
+
+  @override
+  String get eiMethodPortal => 'In het portaal van de klant';
+
+  @override
+  String get eiMethodOther => 'Op een andere manier';
+
+  @override
+  String get eiMethod => 'Hoe';
+
+  @override
+  String get eiDeliveredOn => 'Datum';
+
+  @override
+  String get eiNote => 'Notitie';
+
+  @override
+  String get eiConnection => 'Verbinding met Peppol';
+
+  @override
+  String get eiConnectionHelp =>
+      'Facturen gaan via Recommand. De sleutel vult u hier niet in: een beheerder van de server geeft die aan de worker.';
+
+  @override
+  String get eiProviderCompany => 'Bedrijfs-id bij Recommand';
+
+  @override
+  String get eiSecretRef => 'Naam van de sleutel in de worker';
+
+  @override
+  String eiSecretHelp(String ref) {
+    return 'De worker heeft EINVOICE_SECRET_$ref en EINVOICE_BIND_$ref nodig.';
+  }
+
+  @override
+  String get eiConnectionActive => 'Verbinding staat aan';
+
+  @override
+  String get eiTestAccount => 'Dit is een testaccount';
+
+  @override
+  String get eiTestOnly =>
+      'Deze omgeving verzendt alleen naar een testaccount van de provider.';
+
+  @override
+  String get eiAutoSend => 'Een factuur verzenden zodra ze geboekt is';
+
+  @override
+  String get eiAutoSendHelp =>
+      'Stop eerst met het verzenden van deze facturen uit uw boekhoudprogramma, anders krijgen klanten ze twee keer.';
+
+  @override
+  String get eiChecking =>
+      'De worker heeft dit account nog niet gecontroleerd.';
+
+  @override
+  String eiWorks(String time) {
+    return 'Het account werkt. Laatst gecontroleerd: $time';
+  }
+
+  @override
+  String get eiConnectionSave => 'Verbinding opslaan';
+
+  @override
   String get finCreateInvoice => 'Inkoopfactuur aanmaken';
 
   @override

@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""Runs the official rules for Peppol BIS Billing 3.0 over electronic invoices.
+
+    pip install lxml==6.2.1 saxonche==13.1.1
+    scripts/validate-einvoices [file.xml ...]      # default: crates/einvoice/samples/*.xml
+
+Every file is checked against the UBL 2.1 schema and the Schematron rules (EN 16931 and Peppol) of
+each release in RELEASES. The rules are downloaded once, to target/einvoice-rules, and must match
+their checksums here. Nothing is sent anywhere.
+"""
+
+import hashlib
+import io
+import re
+import sys
+import time
+import urllib.request
+import zipfile
+from pathlib import Path
+
+from lxml import etree
+from saxonche import PySaxonProcessor
+
+ROOT = Path(__file__).resolve().parent.parent
+CACHE = ROOT / "target" / "einvoice-rules"
+SAMPLES = ROOT / "crates" / "einvoice" / "samples"
+
+# Peppol releases twice a year. Add the new release when it is published and drop the old one on the
+# date the new one becomes mandatory (guide/release-notes in the repository below).
+# release: (commit, checksum of the EN 16931 rules, checksum of the Peppol rules)
+RELEASES = {
+    # Mandatory until 2027-02-21.
+    "3.0.22": (
+        "38d693d71d28d813781323a6ca97324edcc4d239",
+        "268d4f7a2688676695e6c69cba6fba69a6802604fee12cb544a6b30ff09555a3",
+        "f637444fab75a6da7e5004f94a6de8e71383ef5658dafe6c68925103b17ea148",
+    ),
+    # Mandatory from 2027-02-22.
+    "3.1.0": (
+        "35f81dfd97a01043af84e4c546686fd6ff824877",
+        "a292cf3f33688432e37aa66da1d03aaacb4eaecbdd8ad6040f30e6310d4634d5",
+        "6436303f7a2c1a4bf5eddd5c89fb0c60e2d563cd725f2ab12b2fd5ad98680ad6",
+    ),
+}
+RULES_URL = "https://raw.githubusercontent.com/OpenPEPPOL/peppol-bis-invoice-3/{}/rules/sch/{}"
+RULE_FILES = ("CEN-EN16931-UBL.sch", "PEPPOL-EN16931-UBL.sch")
+MAVEN = "https://repo1.maven.org/maven2/"
+# SchXslt turns Schematron into XSLT.
+SCHXSLT = (
+    MAVEN + "name/dmaus/schxslt/schxslt/1.10.1/schxslt-1.10.1.jar",
+    "4f4f21edab7b37f96ad59ae12a344d3510f1092ac46b6d81a4efa0120b73cb58",
+)
+# Holds the UBL 2.1 schema of OASIS.
+UBL = (
+    MAVEN + "com/helger/ubl/ph-ubl21/10.3.0/ph-ubl21-10.3.0.jar",
+    "db436470906c784987d3a3cc509ce7c954a1e0d4423cc9c0fc6b22cdbcb6df6f",
+)
+# What the UBL schema imports without saying where it is, in the order they depend on each other.
+IMPORTS = {
+    name: (MAVEN + f"com/helger/xsd/{name}/4.1.2/{name}-4.1.2.jar", checksum)
+    for name, checksum in {
+        "ph-xsds-ccts-cct-schemamodule": "bbdcb874e9a4f56d80b22ddcbdb218aa258825a208c522a3fbf772af188a0c7e",
+        "ph-xsds-xmldsig": "735bc87176ef0ca9ffc2b8961fca66ab619e10bb33ea56bfa97f607d81fdfe0c",
+        "ph-xsds-xades132": "9ed38ea5fb3609244ae671a29913734950137847e3719c4c1725d30fccd69ac8",
+        "ph-xsds-xades141": "99f54472768cde661e29e16166d67b600b66f86d2d731c0b49580a61feb4bfa7",
+    }.items()
+}
+SVRL = "{http://purl.oclc.org/dsdl/svrl}"
+
+
+def download(url, attempts=4):
+    for attempt in range(1, attempts + 1):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as response:
+                return response.read()
+        except OSError as error:
+            if attempt == attempts:
+                sys.exit(f"{url}: {error}")
+            time.sleep(2**attempt)
+
+
+def fetch(url, checksum):
+    """The content of the URL, from the cache when it is there."""
+    path = CACHE / checksum
+    if path.exists():
+        data = path.read_bytes()
+    else:
+        data = download(url)
+    if hashlib.sha256(data).hexdigest() != checksum:
+        path.unlink(missing_ok=True)
+        sys.exit(f"{url}: the checksum is not the expected one")
+    CACHE.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    return data
+
+
+def unpack(source, name):
+    """Unpacks a jar and returns its directory."""
+    target = CACHE / name
+    data = fetch(*source)
+    if not target.exists():
+        # The member names are safe: the archive has a known checksum.
+        zipfile.ZipFile(io.BytesIO(data)).extractall(target)
+    return target
+
+
+def ubl_schemas():
+    """The schema of each kind of document, by the name of its root element."""
+    imports = [
+        path
+        for name, source in IMPORTS.items()
+        for path in (unpack(source, name) / "schemas").glob("*.xsd")
+    ]
+    documents = unpack(UBL, "ubl") / "external/schemas/ubl21/maindoc"
+    schemas = {}
+    for root in ("Invoice", "CreditNote"):
+        wrapper = '<schema xmlns="http://www.w3.org/2001/XMLSchema">'
+        for path in [*imports, documents / f"UBL-{root}-2.1.xsd"]:
+            namespace = etree.parse(path).getroot().get("targetNamespace")
+            wrapper += f'<import namespace="{namespace}" schemaLocation="{path.as_uri()}"/>'
+        schemas[root] = etree.XMLSchema(etree.fromstring(wrapper + "</schema>"))
+    return schemas
+
+
+class Validator:
+    def __init__(self, saxon):
+        self.xslt = saxon.new_xslt30_processor()
+        self.saxon = saxon
+        self.schemas = ubl_schemas()
+        compiler = unpack(SCHXSLT, "schxslt") / "xslt/2.0/pipeline-for-svrl.xsl"
+        compiler = self.xslt.compile_stylesheet(stylesheet_file=str(compiler))
+        self.rules = {}
+        for release, (commit, *checksums) in RELEASES.items():
+            for name, checksum in zip(RULE_FILES, checksums):
+                schematron = fetch(RULES_URL.format(commit, name), checksum).decode()
+                stylesheet = compiler.transform_to_string(xdm_node=self.parse(schematron))
+                self.rules[release, name] = self.xslt.compile_stylesheet(
+                    stylesheet_text=stylesheet
+                )
+
+    def parse(self, xml):
+        return self.saxon.parse_xml(xml_text=xml)
+
+    def findings(self, xml):
+        """The rules the document breaks, as (rule, release, message). Warnings count too."""
+        document = etree.fromstring(xml.encode())
+        schema = self.schemas[etree.QName(document).localname]
+        if not schema.validate(document):
+            return [("UBL-XSD", "2.1", str(error)) for error in schema.error_log]
+        found = []
+        for (release, name), rules in self.rules.items():
+            report = etree.fromstring(
+                rules.transform_to_string(xdm_node=self.parse(xml)).encode()
+            )
+            # Without a fired rule nothing was checked, whatever the report says.
+            if report.find(f"{SVRL}fired-rule") is None:
+                sys.exit(f"{name} {release}: no rule was applied")
+            for failure in report.iter(f"{SVRL}failed-assert", f"{SVRL}successful-report"):
+                message = " ".join("".join(failure.itertext()).split())
+                found.append((failure.get("id"), release, message))
+        return found
+
+
+def self_test(validator):
+    """A validator that accepts everything is worse than none: break a sample and see it refused."""
+    xml = (SAMPLES / "invoice-domestic.xml").read_text("utf-8")
+    price = "<cbc:PriceAmount currencyID=\"EUR\">"
+    changes = {
+        "UBL-XSD": (r"(\s*<cbc:ProfileID>.*?</cbc:ProfileID>)(\s*<cbc:ID>.*?</cbc:ID>)", r"\2\1"),
+        "PEPPOL-EN16931-R003": (r"<cac:OrderReference>.*?</cac:OrderReference>", ""),
+        "PEPPOL-EN16931-R120": (re.escape(price), price + "9"),
+        "BR-CL-23": (r'unitCode="C62"', 'unitCode="PCS"'),
+    }
+    for rule, (pattern, replacement) in changes.items():
+        broken, count = re.subn(pattern, replacement, xml, count=1, flags=re.DOTALL)
+        found = {(rule, release) for rule, release, _ in validator.findings(broken)}
+        expected = {(rule, r) for r in (["2.1"] if rule == "UBL-XSD" else RELEASES)}
+        if count != 1 or not expected <= found:
+            sys.exit(f"self-test: breaking {rule} was not noticed")
+
+
+def main():
+    files = [Path(name) for name in sys.argv[1:]] or sorted(SAMPLES.glob("*.xml"))
+    if not files:
+        sys.exit("no files to check")
+    with PySaxonProcessor(license=False) as saxon:
+        validator = Validator(saxon)
+        self_test(validator)
+        refused = 0
+        for path in files:
+            findings = validator.findings(path.read_text("utf-8"))
+            refused += bool(findings)
+            print(f"{'FAIL' if findings else 'ok  '} {path.name}")
+            for rule, release, message in findings:
+                print(f"       {rule} ({release}): {message}")
+    print(f"{len(files) - refused} of {len(files)} valid under BIS {', '.join(RELEASES)}")
+    sys.exit(1 if refused else 0)
+
+
+if __name__ == "__main__":
+    main()

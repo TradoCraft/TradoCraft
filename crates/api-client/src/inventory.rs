@@ -77,6 +77,9 @@ pub struct Uom {
     pub category: String,
     pub factor: Decimal,
     pub active: bool,
+    /// The UN/ECE code of the unit on an electronic invoice.
+    #[serde(default)]
+    pub unece_code: Option<String>,
 }
 
 /// Request payload for `POST /api/v1/inventory/uoms` (OpenAPI schema `UomInput`).
@@ -86,6 +89,8 @@ pub struct UomInput {
     pub name: String,
     pub category: String,
     pub factor: Decimal,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unece_code: Option<String>,
 }
 
 /// Per-product UoM conversion factor (OpenAPI schema `ProductUom`).
