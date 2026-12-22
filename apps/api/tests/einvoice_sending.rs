@@ -36,6 +36,8 @@ struct Provider {
     answers: VecDeque<Answer>,
     /// The list does not show what it took.
     hides: bool,
+    /// The key belongs to a real account instead of a playground.
+    real: bool,
     delivery: Option<Value>,
     calls: usize,
     sends: usize,
@@ -63,6 +65,8 @@ impl Fake {
         use axum::routing::{get, post};
         let app = Router::new()
             .route("/api/v1/companies/{id}", get(company))
+            .route("/api/v1/companies/{id}/identifiers", get(identifiers))
+            .route("/api/v1/playgrounds/current", get(playground))
             .route("/api/v1/{company}/send", post(send))
             .route("/api/v1/documents", get(list))
             .route("/api/v1/documents/{id}", get(document))
@@ -110,6 +114,25 @@ async fn company(
     (
         StatusCode::OK,
         Json(json!({ "success": true, "company": company })),
+    )
+}
+
+async fn identifiers(headers: HeaderMap) -> Json<Value> {
+    assert!(allowed(&headers));
+    Json(json!({ "success": true,
+                 "identifiers": [{ "scheme": "0088", "identifier": "5412345000013" }] }))
+}
+
+async fn playground(State(fake): State<Fake>, headers: HeaderMap) -> (StatusCode, Json<Value>) {
+    assert!(allowed(&headers));
+    if fake.with(|p| p.real) {
+        let errors = json!({ "success": false, "errors": { "root": ["Playground not found"] } });
+        return (StatusCode::NOT_FOUND, Json(errors));
+    }
+    let playground = json!({ "id": "team_1", "isPlayground": true, "useTestNetwork": false });
+    (
+        StatusCode::OK,
+        Json(json!({ "success": true, "playground": playground })),
     )
 }
 
@@ -228,6 +251,13 @@ impl Sending {
                 json!({}),
             )
             .await
+    }
+
+    /// Settles the transmission the invoice shows now.
+    async fn resolve(&self, id: &str, outcome: &str) -> (StatusCode, Value) {
+        let shown = self.e.state(id).await["transmission"]["id"].clone();
+        let body = json!({ "outcome": outcome, "transmission_id": shown });
+        self.act(id, "resolve", body).await
     }
 
     async fn act(&self, id: &str, action: &str, body: Value) -> (StatusCode, Value) {
@@ -401,8 +431,7 @@ async fn a_worker_that_dies_while_sending_leaves_no_doubt_behind(db: PgPool) {
         .await;
     // Not while that worker may still be busy.
     assert_eq!(s.pass().await, Report::default());
-    let resolve = json!({ "outcome": "delivered" });
-    assert_eq!(s.act(&id, "resolve", resolve).await.0, StatusCode::CONFLICT);
+    assert_eq!(s.resolve(&id, "delivered").await.0, StatusCode::CONFLICT);
     s.e.sql("UPDATE finance.einvoice_transmissions SET busy_until = now()")
         .await;
     assert_eq!(s.pass().await.accepted, 1);
@@ -422,6 +451,20 @@ async fn a_worker_that_dies_while_sending_leaves_no_doubt_behind(db: PgPool) {
     assert_eq!(s.pass().await.accepted, 1);
     assert_eq!(s.status(&id).await, "accepted");
     assert_eq!(s.fake.count(), 2);
+
+    // Died, and the account stopped working too: a person can still settle it.
+    let id = s.queued().await;
+    s.e.sql(
+        "UPDATE finance.einvoice_transmissions SET status = 'sending', attempts = 1, first_attempt_at = now(),
+             busy_until = now() WHERE status = 'queued'",
+    )
+    .await;
+    s.e.sql("UPDATE finance.einvoice_connections SET secret_ref = 'GONE', checked_at = NULL")
+        .await;
+    assert_eq!(s.pass().await.accounts_failed, 1);
+    assert_eq!(s.status(&id).await, "unknown");
+    assert_eq!(s.resolve(&id, "delivered").await.0, StatusCode::OK);
+    assert_eq!(s.status(&id).await, "delivered");
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
@@ -463,12 +506,14 @@ async fn once_the_key_has_expired_a_person_decides(db: PgPool) {
 
     // It cannot be sent before somebody says that it did not go out.
     assert_eq!(s.act(&id, "send", json!({})).await.0, StatusCode::CONFLICT);
-    let (status, state) = s
-        .act(&id, "resolve", json!({ "outcome": "not_sent" }))
-        .await;
+    let (status, state) = s.resolve(&id, "not_sent").await;
     assert_eq!(status, StatusCode::OK, "{state}");
     assert_eq!(state["transmission"]["status"], "failed");
     assert_eq!(s.act(&id, "send", json!({})).await.0, StatusCode::OK);
+    // Somebody who still looks at the first attempt does not settle the second.
+    let stale = json!({ "outcome": "not_sent", "transmission_id": state["transmission"]["id"] });
+    assert_eq!(s.act(&id, "resolve", stale).await.0, StatusCode::CONFLICT);
+    assert_eq!(s.status(&id).await, "queued");
     s.pass().await;
     assert_eq!(s.status(&id).await, "accepted");
     assert_eq!(s.fake.count(), 1);
@@ -557,9 +602,7 @@ async fn posting_queues_when_the_company_wants_that(db: PgPool) {
     let id = s.posted().await;
     assert_eq!(s.status(&id).await, "queued");
     // A person can still take it back.
-    let (status, state) = s
-        .act(&id, "resolve", json!({ "outcome": "not_sent" }))
-        .await;
+    let (status, state) = s.resolve(&id, "not_sent").await;
     assert_eq!(status, StatusCode::OK, "{state}");
     assert_eq!(s.pass().await, Report::default());
     assert_eq!(s.fake.with(|p| p.sends), 0);
@@ -601,6 +644,24 @@ async fn an_account_that_does_not_work_holds_everything_back(db: PgPool) {
         assert!(text(&account["last_error"]).contains(problem), "{account}");
         assert_eq!(s.status(&id).await, "queued");
     }
+    assert_eq!(s.fake.with(|p| p.sends), 0);
+
+    // A real account that is saved as a test account.
+    s.fake.with(|p| p.real = true);
+    s.connect(json!({})).await;
+    assert_eq!(s.pass().await.accounts_failed, 1);
+    let account = s.account().await;
+    assert!(
+        text(&account["last_error"]).contains("real account"),
+        "{account}"
+    );
+    assert_eq!(s.fake.with(|p| p.sends), 0);
+    // And a test account that is saved as a real one, in a live environment.
+    s.fake.with(|p| p.real = false);
+    s.e.sql("UPDATE finance.einvoice_connections SET test_account = false, checked_at = NULL")
+        .await;
+    let live = run_due(&s.e.db, &s.access, &secret, Accounts::Live).await;
+    assert_eq!(live.unwrap().accounts_failed, 1);
     assert_eq!(s.fake.with(|p| p.sends), 0);
 
     s.connect(json!({})).await;
@@ -670,4 +731,45 @@ async fn a_queued_invoice_from_a_restored_backup_is_looked_up_first(db: PgPool) 
     s.pass().await;
     assert_eq!(s.status(&id).await, "accepted");
     assert_eq!(s.fake.with(|p| (p.documents.len(), p.sends)), (1, 1));
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn another_kind_of_address_has_to_be_registered_at_the_provider(db: PgPool) {
+    let s = Sending::new(db).await;
+    s.e.settings(json!({ "peppol_id": "0088:4006381333931" }))
+        .await;
+    let id = s.queued().await;
+    assert_eq!(s.pass().await.accounts_failed, 1);
+    assert_eq!(s.status(&id).await, "queued");
+
+    s.e.settings(json!({ "peppol_id": "0088:5412345000013" }))
+        .await;
+    s.connect(json!({})).await;
+    assert_eq!(s.pass().await.accepted, 1);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_address_shown_is_the_one_it_goes_to(db: PgPool) {
+    let s = Sending::new(db).await;
+    s.e.settings(json!({ "required_to_post": true })).await;
+    let id = s.posted().await;
+    let shown = s.e.state(&id).await["recipient_id"].clone();
+    s.e.sql(&format!(
+        "UPDATE crm.customers SET peppol_id = '0088:5412345000013' WHERE id = '{ALPHA}'"
+    ))
+    .await;
+    assert_eq!(s.e.state(&id).await["recipient_id"], shown);
+    s.fake.next(Answer::Status(400, Value::Null));
+    assert_eq!(s.act(&id, "send", json!({})).await.0, StatusCode::OK);
+    assert_eq!(s.pass().await.failed, 1);
+
+    // After the refusal it is written again, for the new address.
+    let state = s.e.state(&id).await;
+    assert_eq!(state["recipient_id"], "0088:5412345000013");
+    assert_eq!(s.act(&id, "send", json!({})).await.0, StatusCode::OK);
+    assert_eq!(s.pass().await.accepted, 1);
+    assert_eq!(
+        s.fake.with(|p| p.documents[0].2.clone()),
+        "0088:5412345000013"
+    );
 }

@@ -7689,7 +7689,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get eiUnknownHelp =>
-      'Le point d\'accès n\'a pas donné de réponse claire. TradoCraft cherche la facture lui-même pendant un jour. Ensuite, cherchez-la chez le fournisseur ou demandez au client, et choisissez ce que vous avez constaté. Si vous indiquez qu\'elle n\'est pas partie alors qu\'elle l\'est, le client peut la recevoir deux fois.';
+      'Le point d\'accès n\'a pas donné de réponse claire. TradoCraft cherche la facture lui-même pendant un jour. Ensuite, cherchez-la chez le fournisseur ou demandez au client. Choisissez « Elle est arrivée » seulement si le fournisseur l\'indique comme livrée ou si le client l\'a reçue. Si le fournisseur l\'a mais ne l\'a pas encore livrée, cliquez sur « Vérifier maintenant ». Si vous indiquez qu\'elle n\'est pas partie alors qu\'elle l\'est, le client peut la recevoir deux fois.';
 
   @override
   String get eiNotOnPeppol =>

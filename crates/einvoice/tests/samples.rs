@@ -263,6 +263,7 @@ fn samples() -> Vec<(&'static str, Document)> {
             ..line("WS-M8", "Washer M8", dec!(0.21), "C62", dec!(0.3333))
         },
     ]);
+    partial_credit.lines[1].vat_total = dec!(0.02);
     totals(&mut partial_credit);
 
     vec![
@@ -467,6 +468,11 @@ fn wrong_lines_are_named_by_their_number() {
             d.lines[0].vat = VatCategory::Standard(Decimal::ZERO);
             add_up(d);
         },
+        &[Problem::LineVatRateInvalid { line: 1 }],
+    );
+    // Too large to calculate with.
+    breaks(
+        |d| d.lines[0].vat = VatCategory::Standard(Decimal::MAX),
         &[Problem::LineVatRateInvalid { line: 1 }],
     );
     breaks(

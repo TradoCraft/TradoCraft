@@ -15,10 +15,14 @@ used against the real service yet.
    of your company in the app or in `core.companies`.
 
    ```bash
-   MAILBOX_SECRET_PEPPOL='<key>:<secret>'
-   MAILBOX_BIND_PEPPOL='<company id>:app.recommand.eu'
-   ALLOW_EINVOICES_IN_NON_LIVE=1
+   export MAILBOX_SECRET_PEPPOL='<key>:<secret>'
+   export MAILBOX_BIND_PEPPOL='<company id>:app.recommand.eu'
+   export ALLOW_EINVOICES_IN_NON_LIVE=1
    ```
+
+   Then start the worker from the same shell, or restart it if it was running: it reads them only when it starts.
+   `envctl` does not take them from its configuration file. With Docker Compose, add them to the `environment` of
+   the `worker` service; in `.env` alone they do not reach it. The API does not need them.
 
 3. In the app: **Finance > E-invoicing > Connection to Peppol**. Fill in the company id at Recommand and the name
    `PEPPOL`, switch on **This is a test account** and **Connection is on**, and save.
@@ -33,7 +37,8 @@ used against the real service yet.
 
 1. **Stop sending these invoices from your accounting program.** Otherwise customers get them twice.
 2. Check **Finance > E-invoicing**: switch on **Refuse to post an invoice that cannot become an electronic invoice**.
-3. The company must be allowed to post in live: `CUSTOMER_BILLING_LIVE_COMPANIES`.
+3. The company must be allowed to post in live: `CUSTOMER_BILLING_LIVE_COMPANIES` of the API. Add it only once the
+   handoff of its invoices to accounting works too ([ADR 0097](../adr/0097-customer-billing-and-rebates.md)).
 4. Set `MAILBOX_SECRET_…` and `MAILBOX_BIND_…` for the live worker with a key of the **real** account, restart it, and
    save the connection with **This is a test account** off.
 5. Send a few invoices by hand to customers you know, and ask them what they received.
@@ -42,7 +47,8 @@ used against the real service yet.
 ## 3. When something goes wrong
 
 **Finance > Customer invoices > Needs attention** lists every invoice that waits for a person. Administrators also get
-a mail.
+one mail about an invoice that failed, did not arrive, or is not known to be sent for a day. There is **no mail** about
+invoices that were never sent, wait in the queue, or are on their way for days, so look at the filter regularly.
 
 | What it says | What to do |
 |---|---|
@@ -59,7 +65,10 @@ The access point gave no clear answer. TradoCraft looks for the invoice at the p
 cases by itself. If it stays:
 
 1. Look for the invoice number at Recommand, under sent documents. If in doubt, ask the customer.
-2. Found: click **It arrived**. Not found: click **It was not sent**, then **Send again**.
+2. Choose by what you found:
+   - Delivered according to Recommand, or the customer has it: **It arrived**.
+   - At Recommand, but not delivered yet or failed there: **Check now**. TradoCraft finds it and follows it further.
+   - Not there, and the customer does not have it: **It was not sent**, then **Send again**.
 
 Never choose **It was not sent** as a guess: the customer can then get the invoice twice.
 
@@ -71,7 +80,8 @@ The settings page shows the reason. Nothing is lost: invoices wait in the queue.
 |---|---|
 | the worker has no `MAILBOX_SECRET_…` variable, or `MAILBOX_BIND_…` does not allow … | The variable is missing, the company id is wrong, or the server after the colon is not `app.recommand.eu` |
 | … (status 401) or (status 403) | The key is wrong, withdrawn, or may not do this |
-| the company at Recommand is … | The company id at Recommand belongs to another company |
+| the company at Recommand is … | The company id at Recommand belongs to another company. A Peppol address that is not your enterprise or VAT number, such as a GLN, must be registered for the company there |
+| this is a real account … / this is a test account … | The key is of the wrong kind: test environments use a playground, live uses a real account |
 
 The worker checks again every five minutes, and right after the connection is saved.
 

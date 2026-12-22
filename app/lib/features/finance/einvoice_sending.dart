@@ -87,7 +87,10 @@ class EinvoiceSendingSection extends ConsumerWidget {
     Future<EinvoiceState> resolve(EinvoiceOutcome outcome) =>
         client.resolveEinvoice(
           id: documentId,
-          body: EinvoiceResolveInput(outcome: outcome),
+          body: EinvoiceResolveInput(
+            outcome: outcome,
+            transmissionId: sent!.id,
+          ),
         );
 
     final actions = [

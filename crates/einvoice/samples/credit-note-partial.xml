@@ -82,10 +82,10 @@
     </cac:DeliveryParty>
   </cac:Delivery>
   <cac:TaxTotal>
-    <cbc:TaxAmount currencyID="EUR">21.01</cbc:TaxAmount>
+    <cbc:TaxAmount currencyID="EUR">21.02</cbc:TaxAmount>
     <cac:TaxSubtotal>
       <cbc:TaxableAmount currencyID="EUR">100.07</cbc:TaxableAmount>
-      <cbc:TaxAmount currencyID="EUR">21.01</cbc:TaxAmount>
+      <cbc:TaxAmount currencyID="EUR">21.02</cbc:TaxAmount>
       <cac:TaxCategory>
         <cbc:ID>S</cbc:ID>
         <cbc:Percent>21</cbc:Percent>
@@ -98,8 +98,8 @@
   <cac:LegalMonetaryTotal>
     <cbc:LineExtensionAmount currencyID="EUR">100.07</cbc:LineExtensionAmount>
     <cbc:TaxExclusiveAmount currencyID="EUR">100.07</cbc:TaxExclusiveAmount>
-    <cbc:TaxInclusiveAmount currencyID="EUR">121.08</cbc:TaxInclusiveAmount>
-    <cbc:PayableAmount currencyID="EUR">121.08</cbc:PayableAmount>
+    <cbc:TaxInclusiveAmount currencyID="EUR">121.09</cbc:TaxInclusiveAmount>
+    <cbc:PayableAmount currencyID="EUR">121.09</cbc:PayableAmount>
   </cac:LegalMonetaryTotal>
   <cac:CreditNoteLine>
     <cbc:ID>1</cbc:ID>

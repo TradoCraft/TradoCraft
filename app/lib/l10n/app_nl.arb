@@ -2584,7 +2584,7 @@
   "eiWithdraw": "Niet verzenden",
   "eiArrived": "Ze is aangekomen",
   "eiNotArrived": "Ze is niet verzonden",
-  "eiUnknownHelp": "Het toegangspunt gaf geen duidelijk antwoord. TradoCraft zoekt de factuur een dag lang zelf op. Zoek ze daarna op bij de provider of vraag het aan de klant, en kies wat u vond. Als u zegt dat ze niet verzonden is terwijl dat wel zo is, kan de klant ze twee keer krijgen.",
+  "eiUnknownHelp": "Het toegangspunt gaf geen duidelijk antwoord. TradoCraft zoekt de factuur een dag lang zelf op. Zoek ze daarna op bij de provider of vraag het aan de klant. Kies “Ze is aangekomen” alleen als de provider ze als afgeleverd toont of de klant ze heeft. Heeft de provider ze wel maar is ze nog niet afgeleverd, klik dan op “Nu nakijken”. Als u zegt dat ze niet verzonden is terwijl dat wel zo is, kan de klant ze twee keer krijgen.",
   "eiNotOnPeppol": "De klant kan dit niet via Peppol ontvangen. Kijk het Peppol-adres na, of bezorg de factuur op een andere manier en leg dat vast.",
   "eiNotConnected": "Er is geen verbinding met een Peppol-toegangspunt, dus er wordt niets verzonden.",
   "eiNextTry": "Volgende poging: {time}",

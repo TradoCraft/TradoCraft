@@ -7674,7 +7674,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get eiUnknownHelp =>
-      'Het toegangspunt gaf geen duidelijk antwoord. TradoCraft zoekt de factuur een dag lang zelf op. Zoek ze daarna op bij de provider of vraag het aan de klant, en kies wat u vond. Als u zegt dat ze niet verzonden is terwijl dat wel zo is, kan de klant ze twee keer krijgen.';
+      'Het toegangspunt gaf geen duidelijk antwoord. TradoCraft zoekt de factuur een dag lang zelf op. Zoek ze daarna op bij de provider of vraag het aan de klant. Kies “Ze is aangekomen” alleen als de provider ze als afgeleverd toont of de klant ze heeft. Heeft de provider ze wel maar is ze nog niet afgeleverd, klik dan op “Nu nakijken”. Als u zegt dat ze niet verzonden is terwijl dat wel zo is, kan de klant ze twee keer krijgen.';
 
   @override
   String get eiNotOnPeppol =>

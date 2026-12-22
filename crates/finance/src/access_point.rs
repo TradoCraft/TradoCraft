@@ -102,6 +102,7 @@ pub trait AccessPoint: Sync {
         &self,
         account: &Account,
         seller_id: &str,
+        test_account: bool,
     ) -> impl Future<Output = anyhow::Result<()>> + Send;
     fn send(
         &self,
@@ -180,6 +181,28 @@ impl Recommand {
             .basic_auth(key.trim(), Some(secret.trim()))
     }
 
+    /// Whether the key belongs to a playground. Recommand answers 404 for any other team.
+    async fn is_playground(&self, account: &Account) -> anyhow::Result<bool> {
+        let what = "reading the kind of account at Recommand";
+        let response = self
+            .request(account, reqwest::Method::GET, "playgrounds/current")
+            .send()
+            .await
+            .map_err(|e| anyhow::anyhow!("{what}: {}", plain(&e)))?;
+        let status = response.status();
+        let body = read(response)
+            .await
+            .map_err(|e| anyhow::anyhow!("{what}: {e}"))?;
+        match (
+            status.as_u16(),
+            body["playground"]["isPlayground"].as_bool(),
+        ) {
+            (200, Some(is)) => Ok(is),
+            (404, _) => Ok(false),
+            _ => anyhow::bail!("{what}: {}", said(status.as_u16(), &body)),
+        }
+    }
+
     async fn get(&self, request: reqwest::RequestBuilder, what: &str) -> anyhow::Result<Value> {
         let response = request
             .send()
@@ -207,7 +230,12 @@ impl AccessPoint for Recommand {
         Duration::from_secs(3600)
     }
 
-    async fn check(&self, account: &Account, seller_id: &str) -> anyhow::Result<()> {
+    async fn check(
+        &self,
+        account: &Account,
+        seller_id: &str,
+        test_account: bool,
+    ) -> anyhow::Result<()> {
         let path = format!("companies/{}", account.company_id);
         let body = self
             .get(
@@ -221,18 +249,46 @@ impl AccessPoint for Recommand {
             "Recommand does not know a company {}",
             account.company_id
         );
-        // Another company's account would send our invoices in its name.
+        // Another company's account would send our invoices in its name. A Peppol address that is not
+        // the enterprise or VAT number, such as a GLN, has to be registered for the company there.
         let ours = digits(seller_id.split_once(':').map_or(seller_id, |(_, v)| v));
-        let theirs: Vec<String> = ["enterpriseNumber", "vatNumber"]
-            .iter()
-            .filter_map(|field| company[field].as_str())
-            .map(digits)
-            .filter(|n| !n.is_empty())
-            .collect();
+        let ours_by_number = !ours.is_empty()
+            && ["enterpriseNumber", "vatNumber"]
+                .iter()
+                .filter_map(|field| company[field].as_str())
+                .any(|theirs| digits(theirs) == ours);
+        let ours_by_address = ours_by_number || {
+            let body = self
+                .get(
+                    self.request(
+                        account,
+                        reqwest::Method::GET,
+                        &format!("{path}/identifiers"),
+                    ),
+                    "reading the Peppol addresses of the company at Recommand",
+                )
+                .await?;
+            body["identifiers"].as_array().is_some_and(|all| {
+                all.iter().any(|i| {
+                    let address = |field: &str| i[field].as_str().unwrap_or_default().to_owned();
+                    format!("{}:{}", address("scheme"), address("identifier"))
+                        .eq_ignore_ascii_case(seller_id)
+                })
+            })
+        };
         anyhow::ensure!(
-            !ours.is_empty() && theirs.contains(&ours),
+            ours_by_address,
             "the company at Recommand is {}, not the one with Peppol address {seller_id}",
             company["name"].as_str().unwrap_or("another one")
+        );
+        let is_test = self.is_playground(account).await?;
+        anyhow::ensure!(
+            is_test == test_account,
+            if is_test {
+                "this is a test account (playground) at Recommand, not a real one"
+            } else {
+                "this is a real account at Recommand, not a test account (playground)"
+            }
         );
         Ok(())
     }

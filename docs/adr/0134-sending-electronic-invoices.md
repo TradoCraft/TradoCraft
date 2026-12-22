@@ -34,14 +34,15 @@ knowing, after a lost answer, whether it was sent.
    refused attempts. Only when it is not there, and within an hour of the first attempt, is it sent again
    under the same key. The provider does not publish how long it keeps a key, so an hour is deliberately
    short. A refusal of such a repeat proves nothing about the first attempt and leaves it `unknown`. After a
-   day a person decides (`POST …/einvoice/resolve`).
+   day a person decides (`POST …/einvoice/resolve`, which names the transmission looked into).
 6. **An invoice that waited over an hour is looked up before its first attempt too.** It may come from a
    restored backup, made before it was sent.
 7. **After `failed` or `rejected`** the invoice can be sent again: a new transmission, with the XML written anew
    from the corrected data and the same number. When the customer is not on Peppol, another delivery is
    recorded (`POST …/einvoice/record-delivery`).
 8. **Live environments use real accounts and all others use test accounts, never the other way round.** Outside
-   live the worker also needs `ALLOW_EINVOICES_IN_NON_LIVE=1`. `envctl clone` deletes the connection and closes
+   live the worker also needs `ALLOW_EINVOICES_IN_NON_LIVE=1`. The worker asks the provider which kind the account
+   is and does not go by the switch in the settings alone. `envctl clone` deletes the connection and closes
    what was under way.
 9. **Polling, no webhooks**: the API need not be reachable from the internet.
 10. **The document list says where each invoice stands**, with a filter `einvoice_attention`: failed, rejected,

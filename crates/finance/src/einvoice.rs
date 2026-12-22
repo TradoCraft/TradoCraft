@@ -289,9 +289,8 @@ pub async fn state(pool: &PgPool, user: &CurrentUser, id: Uuid) -> AppResult<Ein
     let detail = billing::load(&mut *conn, user.company_id, id).await?;
     let settings = load_settings(&mut *conn, user.company_id).await?;
     let built = build(&mut *conn, user.company_id, &settings, &detail).await?;
-    let written_at = stored(&mut *conn, user.company_id, id)
-        .await?
-        .map(|e| e.created_at);
+    let stored = stored(&mut *conn, user.company_id, id).await?;
+    let written_at = stored.as_ref().map(|e| e.created_at);
     let sendable = matches!(
         built.scope,
         EinvoiceScope::Required | EinvoiceScope::Optional
@@ -302,6 +301,20 @@ pub async fn state(pool: &PgPool, user: &CurrentUser, id: Uuid) -> AppResult<Ein
         None => written_at.is_some() || built.problems.is_empty(),
         Some(t) => sending::is_over(&t.status) && built.problems.is_empty(),
     };
+    // The address in the XML that goes out or went out, unless it is going to be written again.
+    let again = trail
+        .transmission
+        .as_ref()
+        .is_some_and(|t| sending::is_over(&t.status));
+    let recipient_id = match stored {
+        Some(e) if !again => Some(e.recipient_id),
+        _ => built
+            .document
+            .buyer
+            .endpoint
+            .as_ref()
+            .map(ToString::to_string),
+    };
     Ok(EinvoiceState {
         connected: trail.active,
         can_send: trail.active && sendable && ready && detail.document.status == "posted",
@@ -310,7 +323,7 @@ pub async fn state(pool: &PgPool, user: &CurrentUser, id: Uuid) -> AppResult<Ein
         other_delivery: trail.other_delivery,
         scope: built.scope,
         blocks_posting: detail.document.status == "draft" && blocks(&settings, &built),
-        recipient_id: built.document.buyer.endpoint.map(|id| id.to_string()),
+        recipient_id,
         problems: if sendable { built.problems } else { vec![] },
         written_at,
     })

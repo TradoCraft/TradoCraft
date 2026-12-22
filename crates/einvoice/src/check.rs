@@ -315,6 +315,10 @@ fn check_lines(document: &Document, problems: &mut Vec<Problem>) {
         let VatCategory::Standard(rate) = *category else {
             continue;
         };
+        // Reported per line above; the product could overflow.
+        if rate <= Decimal::ZERO || rate > Decimal::ONE_HUNDRED {
+            continue;
+        }
         let expected = (net * rate / Decimal::ONE_HUNDRED)
             .round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero);
         // BR-CO-17 and BR-S-09 accept less than one unit of currency. An invoice is exact, but a

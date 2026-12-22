@@ -13731,7 +13731,7 @@ abstract class AppLocalizations {
   /// No description provided for @eiUnknownHelp.
   ///
   /// In en, this message translates to:
-  /// **'The access point gave no clear answer. TradoCraft looks for the invoice by itself for a day. After that, look for it at the provider or ask the customer, and choose what you found. If you say it was not sent while it was, the customer can get it twice.'**
+  /// **'The access point gave no clear answer. TradoCraft looks for the invoice by itself for a day. After that, look for it at the provider or ask the customer. Choose “It arrived” only if the provider shows it as delivered or the customer has it. If the provider has it but it is not delivered yet, click “Check now”. If you say it was not sent while it was, the customer can get it twice.'**
   String get eiUnknownHelp;
 
   /// No description provided for @eiNotOnPeppol.

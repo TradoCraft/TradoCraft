@@ -12,11 +12,16 @@ part 'einvoice_resolve_input.g.dart';
 class EinvoiceResolveInput {
   const EinvoiceResolveInput({
     required this.outcome,
+    required this.transmissionId,
   });
   
   factory EinvoiceResolveInput.fromJson(Map<String, Object?> json) => _$EinvoiceResolveInputFromJson(json);
   
   final EinvoiceOutcome outcome;
+
+  /// The transmission that was looked into. A newer one is not touched.
+  @JsonKey(name: 'transmission_id')
+  final String transmissionId;
 
   Map<String, Object?> toJson() => _$EinvoiceResolveInputToJson(this);
 }

@@ -2,7 +2,7 @@
 
 **Purpose.** Every setting the services read from the environment. Source: [.env.example](https://github.com/TradoCraft/TradoCraft/blob/main/.env.example) and the code in `apps/` and `crates/`.
 
-Services: **API** = `tradocraft-api`, **portal** = `tradocraft-portal-api`, **worker** = `tradocraft-worker`. Settings are environment variables; a blank value counts as unset. For `cargo run` load `.env` with `set -a; source .env; set +a`. With Docker Compose put values in `.env` next to the Compose file, or in the service's `environment:` block.
+Services: **API** = `tradocraft-api`, **portal** = `tradocraft-portal-api`, **worker** = `tradocraft-worker`. Settings are environment variables; a blank value counts as unset. For `cargo run` load `.env` with `set -a; source .env; set +a`. With Docker Compose put values in the service's `environment:` block. A value in the `.env` file next to the Compose file reaches a service only if that block names it, for example `MAILBOX_SECRET_PEPPOL: ${MAILBOX_SECRET_PEPPOL}`; the worker's block does not name the `MAILBOX_*` and `ALLOW_*` settings by itself.
 
 "Default" is what the code uses when the variable is unset. `.env.example` sometimes suggests another value for development; that is noted.
 

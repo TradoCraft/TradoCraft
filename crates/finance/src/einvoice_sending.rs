@@ -277,6 +277,8 @@ pub enum EinvoiceOutcome {
 
 #[derive(Debug, Clone, Deserialize, ToSchema)]
 pub struct EinvoiceResolveInput {
+    /// The transmission that was looked into. A newer one is not touched.
+    pub transmission_id: Uuid,
     pub outcome: EinvoiceOutcome,
 }
 
@@ -500,6 +502,11 @@ pub async fn resolve(
         Some((t, status, false)) => (t, status),
         None => (Uuid::nil(), String::new()),
     };
+    if transmission != input.transmission_id {
+        return Err(AppError::Conflict(
+            "this electronic invoice changed meanwhile; look at it again".into(),
+        ));
+    }
     let to = match (input.outcome, status.as_str()) {
         (EinvoiceOutcome::Delivered, "unknown" | "accepted") => "delivered",
         (EinvoiceOutcome::NotSent, "unknown" | "queued") => "failed",
@@ -687,7 +694,6 @@ struct Row {
     /// The status it had when it was taken up.
     was: String,
     /// It was being sent by a worker that never came back.
-    died: bool,
     attempts: i32,
     created_at: DateTime<Utc>,
     first_attempt_at: DateTime<Utc>,
@@ -713,6 +719,7 @@ pub async fn run_due(
     secrets: SecretLookup<'_>,
     accounts: Accounts,
 ) -> Result<Report, sqlx::Error> {
+    release_abandoned(db).await?;
     let connections: Vec<Connection> = sqlx::query_as(
         "SELECT company_id, provider_company_id, secret_ref, last_error, checked_at, updated_at
          FROM finance.einvoice_connections WHERE active AND test_account = $1 ORDER BY random()",
@@ -727,7 +734,7 @@ pub async fn run_due(
         if started.elapsed() > PASS_TIME {
             break;
         }
-        let account = match usable(db, access, secrets, &c).await? {
+        let account = match usable(db, access, secrets, accounts, &c).await? {
             Ok(a) => a,
             Err(_) => {
                 report.accounts_failed += 1;
@@ -760,11 +767,31 @@ pub async fn run_due(
     Ok(report)
 }
 
+/// What a dead worker left in `sending` becomes `unknown`, also when the account does not work any
+/// more: the provider is asked as soon as it does, and a person can settle it meanwhile.
+async fn release_abandoned(db: &PgPool) -> Result<(), sqlx::Error> {
+    let mut tx = db.begin().await?;
+    let rows: Vec<(Uuid, Uuid)> = sqlx::query_as(
+        "UPDATE finance.einvoice_transmissions
+         SET status = 'unknown', busy_until = NULL, updated_at = now()
+         WHERE status = 'sending' AND busy_until <= now()
+         RETURNING company_id, id",
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    for (company_id, id) in rows {
+        let message = "the worker stopped while it was sending";
+        event(&mut tx, company_id, id, "unknown", message, None).await?;
+    }
+    tx.commit().await
+}
+
 /// The account of a connection, after checking now and then that it works and is the company's own.
 async fn usable(
     db: &PgPool,
     access: &impl AccessPoint,
     secrets: SecretLookup<'_>,
+    accounts: Accounts,
     c: &Connection,
 ) -> Result<Result<Account, String>, sqlx::Error> {
     let Some(secret) = secrets(c.company_id, &c.secret_ref, access.host()) else {
@@ -801,7 +828,7 @@ async fn usable(
     let result = match seller {
         None => Err("the company has no Peppol address".to_string()),
         Some(seller) => access
-            .check(&account, &seller)
+            .check(&account, &seller, accounts == Accounts::Test)
             .await
             .map_err(|e| format!("{e:#}")),
     };
@@ -830,8 +857,7 @@ async fn checked(db: &PgPool, c: &Connection, result: Result<(), &str>) -> Resul
     Ok(())
 }
 
-/// Takes the next row in hand and commits that, before anything is sent. A row that a dead worker
-/// left in `sending` is taken up as `unknown`.
+/// Takes the next row in hand and commits that, before anything is sent.
 async fn take_up(db: &PgPool, c: &Connection) -> Result<Option<Row>, sqlx::Error> {
     let mut tx = db.begin().await?;
     // The connection may have been switched off or changed since the pass began. The lock keeps it
@@ -844,36 +870,30 @@ async fn take_up(db: &PgPool, c: &Connection) -> Result<Option<Row>, sqlx::Error
     .await?;
     let row: Option<Row> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "UPDATE finance.einvoice_transmissions t
-         SET status = CASE due.status WHEN 'queued' THEN 'sending' WHEN 'sending' THEN 'unknown'
-                                      ELSE due.status END,
+         SET status = CASE due.status WHEN 'queued' THEN 'sending' ELSE due.status END,
              attempts = t.attempts + 1,
              first_attempt_at = coalesce(t.first_attempt_at, now()),
              busy_until = now() + interval '{BUSY}', updated_at = now()
          FROM (SELECT q.id, q.status FROM finance.einvoice_transmissions q
                JOIN finance.einvoice_connections k ON k.company_id = q.company_id
                WHERE q.company_id = $1 AND k.active AND k.updated_at = $2
-                 AND q.status IN ('queued', 'sending', 'accepted', 'unknown')
+                 AND q.status IN ('queued', 'accepted', 'unknown')
                  AND q.next_try_at <= now() AND coalesce(q.busy_until <= now(), true)
                ORDER BY q.status = 'accepted', q.next_try_at, q.id
                LIMIT 1 FOR UPDATE OF q SKIP LOCKED) due,
               finance.einvoices e, finance.customer_documents d
          WHERE t.id = due.id AND e.id = t.einvoice_id AND d.id = t.document_id
          RETURNING t.id, t.document_id,
-                   CASE due.status WHEN 'sending' THEN 'unknown' ELSE due.status END AS was,
+                   due.status AS was,
                    t.attempts, t.created_at, t.first_attempt_at, coalesce(d.number, '') AS number,
-                   e.recipient_id, e.xml, due.status = 'sending' AS died"
+                   e.recipient_id, e.xml"
     )))
     .bind(c.company_id)
     .bind(c.updated_at)
     .fetch_optional(&mut *tx)
     .await?;
-    let note = row.as_ref().and_then(|r| match r.was.as_str() {
-        "queued" => Some((r.id, "sending", "")),
-        _ if r.died => Some((r.id, "unknown", "the worker stopped while it was sending")),
-        _ => None,
-    });
-    if let Some((id, status, message)) = note {
-        event(&mut tx, c.company_id, id, status, message, None).await?;
+    if let Some(r) = row.as_ref().filter(|r| r.was == "queued") {
+        event(&mut tx, c.company_id, r.id, "sending", "", None).await?;
     }
     tx.commit().await?;
     Ok(row)

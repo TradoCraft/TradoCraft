@@ -7694,7 +7694,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get eiUnknownHelp =>
-      'Der Zugangspunkt gab keine klare Antwort. TradoCraft sucht die Rechnung einen Tag lang selbst. Suchen Sie sie danach beim Anbieter oder fragen Sie den Kunden, und wählen Sie, was Sie herausgefunden haben. Wenn Sie angeben, dass sie nicht gesendet wurde, obwohl sie es wurde, kann der Kunde sie zweimal erhalten.';
+      'Der Zugangspunkt gab keine klare Antwort. TradoCraft sucht die Rechnung einen Tag lang selbst. Suchen Sie sie danach beim Anbieter oder fragen Sie den Kunden. Wählen Sie „Sie ist angekommen“ nur, wenn der Anbieter sie als zugestellt zeigt oder der Kunde sie hat. Hat der Anbieter sie, aber noch nicht zugestellt, klicken Sie auf „Jetzt prüfen“. Wenn Sie angeben, dass sie nicht gesendet wurde, obwohl sie es wurde, kann der Kunde sie zweimal erhalten.';
 
   @override
   String get eiNotOnPeppol =>

@@ -2584,7 +2584,7 @@
   "eiWithdraw": "Ne pas envoyer",
   "eiArrived": "Elle est arrivée",
   "eiNotArrived": "Elle n'est pas partie",
-  "eiUnknownHelp": "Le point d'accès n'a pas donné de réponse claire. TradoCraft cherche la facture lui-même pendant un jour. Ensuite, cherchez-la chez le fournisseur ou demandez au client, et choisissez ce que vous avez constaté. Si vous indiquez qu'elle n'est pas partie alors qu'elle l'est, le client peut la recevoir deux fois.",
+  "eiUnknownHelp": "Le point d'accès n'a pas donné de réponse claire. TradoCraft cherche la facture lui-même pendant un jour. Ensuite, cherchez-la chez le fournisseur ou demandez au client. Choisissez « Elle est arrivée » seulement si le fournisseur l'indique comme livrée ou si le client l'a reçue. Si le fournisseur l'a mais ne l'a pas encore livrée, cliquez sur « Vérifier maintenant ». Si vous indiquez qu'elle n'est pas partie alors qu'elle l'est, le client peut la recevoir deux fois.",
   "eiNotOnPeppol": "Le client ne peut pas recevoir ceci via Peppol. Vérifiez l'adresse Peppol, ou remettez la facture autrement et enregistrez-le.",
   "eiNotConnected": "Il n'y a pas de connexion à un point d'accès Peppol ; rien n'est envoyé.",
   "eiNextTry": "Prochain essai : {time}",

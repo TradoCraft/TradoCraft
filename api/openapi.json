@@ -53609,11 +53609,17 @@
       "EinvoiceResolveInput": {
         "type": "object",
         "required": [
+          "transmission_id",
           "outcome"
         ],
         "properties": {
           "outcome": {
             "$ref": "#/components/schemas/EinvoiceOutcome"
+          },
+          "transmission_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The transmission that was looked into. A newer one is not touched."
           }
         }
       },

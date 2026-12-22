@@ -4302,7 +4302,7 @@
   "eiWithdraw": "Do not send",
   "eiArrived": "It arrived",
   "eiNotArrived": "It was not sent",
-  "eiUnknownHelp": "The access point gave no clear answer. TradoCraft looks for the invoice by itself for a day. After that, look for it at the provider or ask the customer, and choose what you found. If you say it was not sent while it was, the customer can get it twice.",
+  "eiUnknownHelp": "The access point gave no clear answer. TradoCraft looks for the invoice by itself for a day. After that, look for it at the provider or ask the customer. Choose “It arrived” only if the provider shows it as delivered or the customer has it. If the provider has it but it is not delivered yet, click “Check now”. If you say it was not sent while it was, the customer can get it twice.",
   "eiNotOnPeppol": "The customer cannot receive this over Peppol. Check the Peppol address, or deliver the invoice in another way and record that.",
   "eiNotConnected": "There is no connection to a Peppol access point, so nothing is sent.",
   "eiNextTry": "Next attempt: {time}",

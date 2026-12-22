@@ -2584,7 +2584,7 @@
   "eiWithdraw": "Nicht senden",
   "eiArrived": "Sie ist angekommen",
   "eiNotArrived": "Sie wurde nicht gesendet",
-  "eiUnknownHelp": "Der Zugangspunkt gab keine klare Antwort. TradoCraft sucht die Rechnung einen Tag lang selbst. Suchen Sie sie danach beim Anbieter oder fragen Sie den Kunden, und wählen Sie, was Sie herausgefunden haben. Wenn Sie angeben, dass sie nicht gesendet wurde, obwohl sie es wurde, kann der Kunde sie zweimal erhalten.",
+  "eiUnknownHelp": "Der Zugangspunkt gab keine klare Antwort. TradoCraft sucht die Rechnung einen Tag lang selbst. Suchen Sie sie danach beim Anbieter oder fragen Sie den Kunden. Wählen Sie „Sie ist angekommen“ nur, wenn der Anbieter sie als zugestellt zeigt oder der Kunde sie hat. Hat der Anbieter sie, aber noch nicht zugestellt, klicken Sie auf „Jetzt prüfen“. Wenn Sie angeben, dass sie nicht gesendet wurde, obwohl sie es wurde, kann der Kunde sie zweimal erhalten.",
   "eiNotOnPeppol": "Der Kunde kann dies nicht über Peppol empfangen. Prüfen Sie die Peppol-Adresse, oder stellen Sie die Rechnung auf anderem Weg zu und erfassen Sie das.",
   "eiNotConnected": "Es besteht keine Verbindung zu einem Peppol-Zugangspunkt, daher wird nichts gesendet.",
   "eiNextTry": "Nächster Versuch: {time}",

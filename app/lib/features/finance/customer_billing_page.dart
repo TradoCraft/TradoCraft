@@ -386,9 +386,11 @@ class _BillingDetailState extends ConsumerState<_BillingDetail> {
             ),
           if (summary != null &&
               posted &&
-              _einvoice?.problems.isEmpty == true &&
-              (_einvoice!.scope == EinvoiceScope.valueRequired ||
-                  _einvoice!.scope == EinvoiceScope.optional))
+              // The stored XML stays available whatever changes later.
+              (_einvoice?.writtenAt != null ||
+                  _einvoice?.problems.isEmpty == true &&
+                      (_einvoice!.scope == EinvoiceScope.valueRequired ||
+                          _einvoice!.scope == EinvoiceScope.optional)))
             OutlinedButton(
               key: const ValueKey('einvoice-xml'),
               onPressed: _busy ? null : () => _xml(summary['number'] as String),

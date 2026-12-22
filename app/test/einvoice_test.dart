@@ -364,7 +364,10 @@ void main() {
 
     await t.tap(find.byKey(const ValueKey('einvoice-withdraw')));
     await t.pumpAndSettle();
-    expect(http.bodies['POST $path/resolve'], {'outcome': 'not_sent'});
+    expect(http.bodies['POST $path/resolve'], {
+      'outcome': 'not_sent',
+      'transmission_id': 't1',
+    });
     expect(find.text('Not sent, withdrawn'), findsOneWidget);
     expect(find.text('Send again'), findsOneWidget);
     await t.tap(find.text('History'));
@@ -505,5 +508,21 @@ void main() {
       'test_account': true,
     });
     expect(find.text('no such key'), findsOneWidget);
+  });
+
+  testWidgets('stored XML stays available when a setting is gone', (t) async {
+    await _pump(t, _opener, {
+      'GET /api/v1/customer-invoices/d1': (_) => _document(status: 'posted'),
+      'GET /api/v1/customer-invoices/d1/einvoice': (_) => {
+        ..._state(
+          connected: true,
+          problems: [_problem('line_unit_invalid', 'units', 'box')],
+        ),
+        'written_at': '2026-12-21T10:00:00Z',
+      },
+    });
+    await t.tap(find.text('OPEN'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('einvoice-xml')), findsOneWidget);
   });
 }
