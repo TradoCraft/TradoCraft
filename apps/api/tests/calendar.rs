@@ -2677,3 +2677,32 @@ async fn a_frequent_series_is_checked_over_its_whole_year(db: PgPool) {
     assert_eq!(v["code"], "resource_booked");
     assert!(v["message"].as_str().unwrap().contains("2027-06-05"), "{v}");
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_series_too_dense_to_check_does_not_book_a_room(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let board = room(&app, "Board room").await;
+    create(
+        &app,
+        ADMIN,
+        meeting(
+            json!({"starts_at": "2027-06-05T08:00:00Z", "ends_at": "2027-06-05T09:00:00Z",
+                       "resource_ids": [board]}),
+        ),
+    )
+    .await;
+    // Every minute, a day long each: more than a thousand occurrences run at any moment, so the
+    // check cannot get through the series. It is refused rather than booked unchecked.
+    let (s, v) = post(
+        &app,
+        MANAGER,
+        "/calendar/events",
+        meeting(
+            json!({"starts_at": "2027-04-06T08:00:00Z", "ends_at": "2027-04-07T08:00:00Z",
+                       "rrule": "FREQ=MINUTELY", "resource_ids": [board]}),
+        ),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
+    assert!(v["message"].as_str().unwrap().contains("too often"), "{v}");
+}

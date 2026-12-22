@@ -648,8 +648,15 @@ pub(crate) async fn check_free(
         // starts after the last occurrence read (one that overlaps the cursor is read twice,
         // which is harmless).
         let (own, cut) = occurrences(&event, &excs, cursor, to);
+        // A series whose occurrences overlap each other so much that the expansion cannot get
+        // past the cursor cannot be checked: refused rather than let through unchecked.
+        let unchecked = || {
+            AppError::Validation(
+                "this series repeats too often to check its resources: book them on a less frequent series".into(),
+            )
+        };
         let Some(first) = own.iter().map(|(s, _)| *s).min() else {
-            return Ok(());
+            return if cut { Err(unchecked()) } else { Ok(()) };
         };
         let last = own.iter().map(|(_, e)| *e).max().unwrap_or(to);
         let (others, incomplete) =
@@ -674,8 +681,11 @@ pub(crate) async fn check_free(
             }
         }
         let next = own.iter().map(|(s, _)| *s).max().unwrap_or(to) + Duration::seconds(1);
-        if !cut || next >= to || next <= cursor {
+        if !cut || next >= to {
             return Ok(());
+        }
+        if next <= cursor {
+            return Err(unchecked());
         }
         cursor = next;
     }
