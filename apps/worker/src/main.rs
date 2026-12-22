@@ -242,6 +242,7 @@ async fn main() -> anyhow::Result<()> {
             einvoice_sending::ALLOW_TEST_VAR
         );
     }
+    let mut einvoice_verified = einvoice_sending::Verified::default();
     let blobs = tradocraft_core::BlobStore::from_env();
     let mut last_gc: Option<std::time::Instant> = None;
     let gc_every = Duration::from_secs(3600);
@@ -406,8 +407,14 @@ async fn main() -> anyhow::Result<()> {
         // Electronic invoices to the Peppol access point, and the mail about those that did not
         // arrive (only queued: the outbox below sends it).
         if let Some(accounts) = einvoice_accounts {
-            match einvoice_sending::run_due(&db, &access_point, &access_point_secret, accounts)
-                .await
+            match einvoice_sending::run_due(
+                &db,
+                &access_point,
+                &access_point_secret,
+                accounts,
+                &mut einvoice_verified,
+            )
+            .await
             {
                 Ok(r) if r == Default::default() => {}
                 Ok(r) => tracing::info!(

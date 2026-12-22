@@ -14,6 +14,7 @@
 //! An `unknown` invoice is looked up at the provider first. Only when it is not there, and while the
 //! provider still knows the key of the first attempt, are the same bytes sent under the same key.
 
+use std::collections::HashMap;
 use std::time::Duration;
 
 use chrono::{DateTime, NaiveDate, Utc};
@@ -662,6 +663,11 @@ impl Accounts {
 /// Finds the secret with this name for a company, when the worker may send it to this server.
 pub type SecretLookup<'a> = &'a (dyn Fn(Uuid, &str, &str) -> Option<String> + Send + Sync);
 
+/// The accounts this worker has checked itself, with the secret it has now. The database only knows
+/// that some worker checked the connection, perhaps with another key under the same name.
+#[derive(Default)]
+pub struct Verified(HashMap<Uuid, Account>);
+
 /// What a pass did.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Report {
@@ -718,6 +724,7 @@ pub async fn run_due(
     access: &impl AccessPoint,
     secrets: SecretLookup<'_>,
     accounts: Accounts,
+    verified: &mut Verified,
 ) -> Result<Report, sqlx::Error> {
     release_abandoned(db).await?;
     let connections: Vec<Connection> = sqlx::query_as(
@@ -734,7 +741,7 @@ pub async fn run_due(
         if started.elapsed() > PASS_TIME {
             break;
         }
-        let account = match usable(db, access, secrets, accounts, &c).await? {
+        let account = match usable(db, access, secrets, accounts, verified, &c).await? {
             Ok(a) => a,
             Err(_) => {
                 report.accounts_failed += 1;
@@ -758,6 +765,7 @@ pub async fn run_due(
                 _ => {}
             }
             if let Some(problem) = account_problem {
+                verified.0.remove(&c.company_id);
                 checked(db, &c, Err(&problem)).await?;
                 report.accounts_failed += 1;
                 break;
@@ -792,6 +800,7 @@ async fn usable(
     access: &impl AccessPoint,
     secrets: SecretLookup<'_>,
     accounts: Accounts,
+    verified: &mut Verified,
     c: &Connection,
 ) -> Result<Result<Account, String>, sqlx::Error> {
     let Some(secret) = secrets(c.company_id, &c.secret_ref, access.host()) else {
@@ -811,7 +820,9 @@ async fn usable(
     let due = match (&c.last_error, age) {
         (_, None) => true,
         (Some(_), Some(age)) => age > chrono::Duration::minutes(5),
-        (None, Some(age)) => age > chrono::Duration::days(1),
+        (None, Some(age)) => {
+            age > chrono::Duration::days(1) || verified.0.get(&c.company_id) != Some(&account)
+        }
     };
     if !due {
         return Ok(match &c.last_error {
@@ -819,6 +830,7 @@ async fn usable(
             None => Ok(account),
         });
     }
+    verified.0.remove(&c.company_id);
     let mut conn = db.acquire().await?;
     let seller = einvoice::load_settings(&mut conn, c.company_id)
         .await
@@ -833,6 +845,9 @@ async fn usable(
             .map_err(|e| format!("{e:#}")),
     };
     checked(db, c, result.as_ref().copied().map_err(String::as_str)).await?;
+    if result.is_ok() {
+        verified.0.insert(c.company_id, account.clone());
+    }
     Ok(result.map(|()| account))
 }
 

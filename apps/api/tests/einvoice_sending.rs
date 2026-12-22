@@ -15,7 +15,7 @@ use common::invoicing::{text, Env, ADMIN, ALPHA, COMPANY, SALES, VIEWER};
 use serde_json::{json, Value};
 use sqlx::PgPool;
 use tradocraft_finance::access_point::Recommand;
-use tradocraft_finance::einvoice_sending::{notify, run_due, Accounts, Report};
+use tradocraft_finance::einvoice_sending::{notify, run_due, Accounts, Report, Verified};
 use uuid::Uuid;
 
 /// How the provider answers one send.
@@ -216,6 +216,8 @@ struct Sending {
     e: Env,
     fake: Fake,
     access: Recommand,
+    /// What the running worker has checked.
+    verified: tokio::sync::Mutex<Verified>,
 }
 
 impl Sending {
@@ -226,6 +228,7 @@ impl Sending {
             e: Env::new(db).await,
             fake,
             access,
+            verified: Default::default(),
         };
         let saved = s.connect(json!({})).await;
         assert_eq!(saved["needs_test_account"], true);
@@ -283,9 +286,40 @@ impl Sending {
     }
 
     async fn pass(&self) -> Report {
-        run_due(&self.e.db, &self.access, &secret, Accounts::Test)
-            .await
-            .unwrap()
+        self.pass_with("key:hush").await
+    }
+
+    /// A pass of a worker that has this secret.
+    async fn pass_with(&self, key: &'static str) -> Report {
+        let find = move |c: Uuid, r: &str, h: &str| secret(c, r, h).map(|_| key.to_string());
+        let mut verified = self.verified.lock().await;
+        run_due(
+            &self.e.db,
+            &self.access,
+            &find,
+            Accounts::Test,
+            &mut verified,
+        )
+        .await
+        .unwrap()
+    }
+
+    async fn live_pass(&self) -> Report {
+        let mut verified = Verified::default();
+        run_due(
+            &self.e.db,
+            &self.access,
+            &secret,
+            Accounts::Live,
+            &mut verified,
+        )
+        .await
+        .unwrap()
+    }
+
+    /// The worker stops and starts.
+    async fn restart(&self) {
+        *self.verified.lock().await = Verified::default();
     }
 
     /// Lets time go by for everything that waits.
@@ -660,8 +694,8 @@ async fn an_account_that_does_not_work_holds_everything_back(db: PgPool) {
     s.fake.with(|p| p.real = false);
     s.e.sql("UPDATE finance.einvoice_connections SET test_account = false, checked_at = NULL")
         .await;
-    let live = run_due(&s.e.db, &s.access, &secret, Accounts::Live).await;
-    assert_eq!(live.unwrap().accounts_failed, 1);
+    let live = s.live_pass().await;
+    assert_eq!(live.accounts_failed, 1);
     assert_eq!(s.fake.with(|p| p.sends), 0);
 
     s.connect(json!({})).await;
@@ -695,8 +729,8 @@ async fn a_copy_of_the_database_sends_nothing(db: PgPool) {
     let s = Sending::new(db).await;
     let id = s.queued().await;
     // A live worker leaves test accounts alone, and the other way round.
-    let live = run_due(&s.e.db, &s.access, &secret, Accounts::Live).await;
-    assert_eq!(live.unwrap(), Report::default());
+    let live = s.live_pass().await;
+    assert_eq!(live, Report::default());
     s.e.sql("UPDATE finance.einvoice_connections SET test_account = false")
         .await;
     assert_eq!(s.pass().await, Report::default());
@@ -772,4 +806,36 @@ async fn the_address_shown_is_the_one_it_goes_to(db: PgPool) {
         s.fake.with(|p| p.documents[0].2.clone()),
         "0088:5412345000013"
     );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_worker_trusts_only_its_own_check_of_the_key_it_has(db: PgPool) {
+    let s = Sending::new(db).await;
+    s.queued().await;
+    assert_eq!(s.pass().await.accepted, 1);
+    let calls = s.fake.with(|p| p.calls);
+    assert_eq!(s.pass().await, Report::default());
+    assert_eq!(s.fake.with(|p| p.calls), calls, "checked once");
+
+    // The same name now stands for the key of a real account; the check of today is still there.
+    let id = s.queued().await;
+    s.fake.with(|p| p.real = true);
+    s.restart().await;
+    assert_eq!(s.pass().await.accounts_failed, 1);
+    let account = s.account().await;
+    assert!(
+        text(&account["last_error"]).contains("real account"),
+        "{account}"
+    );
+    assert_eq!(s.status(&id).await, "queued");
+    assert_eq!(s.fake.with(|p| p.sends), 1);
+
+    // Another key without a restart is checked as well.
+    s.fake.with(|p| p.real = false);
+    s.connect(json!({})).await;
+    assert_eq!(s.pass().await.accepted, 1);
+    let id = s.queued().await;
+    assert_eq!(s.pass_with("key:other").await.accounts_failed, 1);
+    assert_eq!(s.status(&id).await, "queued");
+    assert_eq!(s.fake.with(|p| p.sends), 2);
 }
