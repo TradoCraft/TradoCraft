@@ -50,6 +50,17 @@ fn dropped_start(day: NaiveDate, top_px: f64, before: i64, from: NaiveDateTime) 
     midnight + chrono::Duration::minutes(minutes.clamp(-before.max(0), 24 * 60 - MOVE_SNAP_MINUTES))
 }
 
+/// The instant a meeting dropped at the wall time `start` begins at, or `None` when it did not
+/// move. A meeting let go at its own wall time stays put, even at the second of two equal
+/// clock times when the clocks go back, which a conversion would read as the first.
+fn moved_start(e: &Entry, start: NaiveDateTime) -> Option<DateTime<Utc>> {
+    if start == e.start {
+        return None;
+    }
+    let at = local_to_utc(start);
+    (at != e.item.starts_at).then_some(at)
+}
+
 /// How many minutes a meeting began before the midnight of `day` (0 if it began on it).
 fn began_before(day: NaiveDate, start: NaiveDateTime) -> i64 {
     (day.and_hms_opt(0, 0, 0).unwrap_or_default() - start)
@@ -409,10 +420,9 @@ pub fn CalendarPage() -> impl IntoView {
         let Some(id) = e.item.event_id else {
             return;
         };
-        let starts_at = local_to_utc(start);
-        if starts_at == e.item.starts_at {
+        let Some(starts_at) = moved_start(&e, start) else {
             return;
-        }
+        };
         let m = PendingMove {
             id,
             occurrence: e.item.recurrence_id,
@@ -1959,6 +1969,34 @@ mod tests {
         assert_eq!(dropped_start(day, 24.0 * 40.0 + 50.0, 0, from), at(23, 45));
         // Let go where it was (or nearly), it keeps its odd minutes.
         assert_eq!(dropped_start(day, 14.0 * 40.0 + 5.0, 0, from), from);
+    }
+
+    #[test]
+    fn a_meeting_let_go_in_place_on_the_night_the_clocks_go_back_stays_put() {
+        zone::set_view_zone(Some("Europe/Brussels"));
+        // 31 October 2027: 02:30 comes twice in Brussels. This one is the second (01:30 UTC).
+        let mut i = item("meeting", true, false);
+        i.starts_at = DateTime::parse_from_rfc3339("2027-10-31T01:30:00Z")
+            .unwrap()
+            .with_timezone(&Utc);
+        i.ends_at = i.starts_at + chrono::Duration::hours(1);
+        let day = NaiveDate::from_ymd_opt(2027, 10, 31).unwrap();
+        let e = Entry {
+            start: day.and_hms_opt(2, 30, 0).unwrap(),
+            end: day.and_hms_opt(3, 30, 0).unwrap(),
+            item: i,
+        };
+        assert_eq!(moved_start(&e, e.start), None);
+        // Moved, it takes the usual reading of the new time.
+        assert_eq!(
+            moved_start(&e, day.and_hms_opt(10, 0, 0).unwrap()),
+            Some(
+                DateTime::parse_from_rfc3339("2027-10-31T09:00:00Z")
+                    .unwrap()
+                    .with_timezone(&Utc)
+            )
+        );
+        zone::set_view_zone(None);
     }
 
     #[test]
