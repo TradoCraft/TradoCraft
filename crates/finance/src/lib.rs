@@ -7,6 +7,10 @@
 pub mod access_point;
 /// Customer invoice and credit note lifecycle.
 pub mod backfill;
+/// Bank accounts and imported bank statements.
+pub mod bank;
+/// Which open items a bank movement pays, as a pure function.
+mod bank_match;
 pub mod billing;
 mod billing_routes;
 /// Annual customer turnover and rebates.
@@ -45,4 +49,5 @@ pub fn router() -> OpenApiRouter<AppState> {
         .merge(backfill::router())
         .merge(ledger_export::router())
         .merge(payments::router())
+        .merge(bank::router())
 }
