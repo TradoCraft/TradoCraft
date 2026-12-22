@@ -91,7 +91,8 @@ left a seam for this: `invites::send` asks whether a provider sends the invitati
 9. **One way.** A meeting changed or deleted in Outlook is not read back; the next change in
    TradoCraft writes over it (and makes it again if it was deleted). An occurrence of a synced
    series cannot be moved onto or past the day of the occurrence before or after it, which Exchange
-   refuses (422).
+   refuses (422). Since [ADR 0138](0138-calendar-changes-read-back.md), the title, text, place and
+   times of a meeting on its own are read back, and a meeting deleted in Outlook is cancelled.
 
 **Consequences.** Invitations come from the organizer's own mailbox and land in their Outlook
 calendar; answers no longer depend on the helpdesk mailbox. A test environment never writes to real
@@ -108,7 +109,8 @@ tests in `apps/api/tests/calendar_microsoft.rs` against a stand-in for Graph; th
 the connections off and the anonymizer replaces the mailbox addresses.
 
 **Not yet.**
-- Reading changes made in Outlook back (a two-way sync with change notifications or delta queries).
+- Reading changes made in Outlook back: delivered in part in
+  [ADR 0138](0138-calendar-changes-read-back.md), by the periodic read.
 - Google calendars: delivered in [ADR 0130](0130-calendar-sync-with-google.md).
 - A self-check of the connection from the screen (the helpdesk's `check-mailbox` has one).
 - Teams meetings created with the event.

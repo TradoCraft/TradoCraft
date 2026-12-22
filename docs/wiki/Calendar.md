@@ -216,9 +216,11 @@ pass or two, with the changed and cancelled occurrences of a series. A meeting m
 keeps its invitations by e-mail. Exchange cannot repeat every rule the same way (for example the 31st
 of every month): such a meeting stays with invitations by e-mail, and a synced meeting cannot be
 changed to such a rule, nor can one of its occurrences be moved onto or past the day of the one
-before or after it. Changes made in Outlook are not read back; the next change in TradoCraft writes
-over them (and makes a meeting deleted in Outlook again). A test environment never writes to
-Microsoft 365.
+before or after it. What the organizer changes in Outlook comes back within about ten minutes: the
+title, the text, the place and, for a meeting on its own, its times; a meeting deleted in Outlook is
+cancelled in TradoCraft. A change made in TradoCraft meanwhile wins. The times and repetition of a
+series, and occurrences changed in Outlook on their own, are not read back: the next change in
+TradoCraft writes over them. A test environment never writes to Microsoft 365.
 
 A meeting Outlook has invited for stays with Outlook. When the connection is switched off, changes
 to such meetings wait and are written once it is on again; meetings not yet written go back to
@@ -252,8 +254,8 @@ the answers.
 Meetings the person organizes from then on are written to their calendar by the worker, within a
 pass or two, with the changed and cancelled occurrences of a series. Google repeats every rule
 TradoCraft offers. A meeting made before the switch keeps its invitations by e-mail. Changes made in
-Google are not read back; the next change in TradoCraft writes over them (and brings back a meeting
-deleted in Google). A test environment never writes to Google. Personal Gmail accounts are not
+Google come back as for Outlook: the title, the text, the place and the times of a meeting on its own,
+and a meeting deleted in Google is cancelled. A test environment never writes to Google. Personal Gmail accounts are not
 covered.
 
 As with Microsoft 365, a meeting Google has invited for stays with Google: while the connection is

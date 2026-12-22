@@ -82,6 +82,19 @@ pub struct Answer {
     pub time: Option<DateTime<Utc>>,
 }
 
+/// A meeting as the organizer's calendar holds it: the attendees' answers, and the fields the
+/// organizer may have changed there (ADR 0138).
+#[derive(Debug, Clone)]
+pub struct Remote {
+    pub answers: Vec<Answer>,
+    pub title: String,
+    /// The text, when Graph gives it as plain text.
+    pub body: Option<String>,
+    pub location: String,
+    /// The times, unless the meeting there is all-day or they cannot be read.
+    pub times: Option<(DateTime<Utc>, DateTime<Utc>)>,
+}
+
 struct Token {
     value: String,
     expires: Instant,
@@ -195,6 +208,62 @@ fn graph_time(v: &Value) -> Option<DateTime<Utc>> {
         .map(|t| t.and_utc())
 }
 
+/// A `dateTimeTimeZone` of Graph: a wall-clock time in UTC (as asked for) or in an IANA zone.
+fn zoned_time(v: &Value) -> Option<DateTime<Utc>> {
+    let local =
+        chrono::NaiveDateTime::parse_from_str(v["dateTime"].as_str()?, "%Y-%m-%dT%H:%M:%S%.f")
+            .ok()?;
+    match v["timeZone"].as_str().unwrap_or("UTC") {
+        "UTC" | "Etc/UTC" | "" => Some(local.and_utc()),
+        name => {
+            let tz: chrono_tz::Tz = name.parse().ok()?;
+            local
+                .and_local_timezone(tz)
+                .earliest()
+                .map(|t| t.with_timezone(&Utc))
+        }
+    }
+}
+
+/// The meeting's fields as Graph shows them.
+fn remote_of(v: &Value) -> Remote {
+    let answers = v["attendees"]
+        .as_array()
+        .map(|list| {
+            list.iter()
+                .filter_map(|a| {
+                    Some(Answer {
+                        email: a["emailAddress"]["address"].as_str()?.trim().to_lowercase(),
+                        response: a["status"]["response"].as_str()?.to_string(),
+                        time: graph_time(&a["status"]["time"]).filter(|t| t.timestamp() > 0),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let body = v["body"]["content"]
+        .as_str()
+        .filter(|_| {
+            v["body"]["contentType"]
+                .as_str()
+                .is_none_or(|t| t.eq_ignore_ascii_case("text"))
+        })
+        .map(str::to_string);
+    let times = (!v["isAllDay"].as_bool().unwrap_or(false))
+        .then(|| zoned_time(&v["start"]).zip(zoned_time(&v["end"])))
+        .flatten();
+    Remote {
+        answers,
+        title: v["subject"].as_str().unwrap_or_default().to_string(),
+        body,
+        location: v["location"]["displayName"]
+            .as_str()
+            .unwrap_or_default()
+            .to_string(),
+        times,
+    }
+}
+
 impl CalendarClient {
     pub fn new() -> Self {
         Self::with_urls(GRAPH_URL, LOGIN_URL)
@@ -279,12 +348,29 @@ impl CalendarClient {
         body: Option<&Value>,
         what: &str,
     ) -> anyhow::Result<reqwest::Response> {
+        self.call_preferring(app, method, url, body, what, &[])
+            .await
+    }
+
+    /// A call with more `Prefer` headers than the immutable ids every call asks for.
+    async fn call_preferring(
+        &self,
+        app: &App,
+        method: reqwest::Method,
+        url: reqwest::Url,
+        body: Option<&Value>,
+        what: &str,
+        prefer: &[&str],
+    ) -> anyhow::Result<reqwest::Response> {
         let token = self.token(app).await?;
         let mut req = self
             .http
             .request(method, url)
             .bearer_auth(token)
             .header("Prefer", "IdType=\"ImmutableId\"");
+        for p in prefer {
+            req = req.header("Prefer", *p);
+        }
         if let Some(b) = body {
             req = req.json(b);
         }
@@ -410,33 +496,57 @@ impl CalendarClient {
     }
 
     /// The answers of the attendees.
-    pub async fn answers(&self, app: &App, mailbox: &str, id: &str) -> anyhow::Result<Vec<Answer>> {
+    /// Reads the meeting: its attendees' answers and the fields the organizer may have changed,
+    /// with the times in UTC and the text as plain text.
+    pub async fn read(&self, app: &App, mailbox: &str, id: &str) -> anyhow::Result<Remote> {
         let mut url = self.url(mailbox, &[id])?;
-        url.query_pairs_mut().append_pair("$select", "attendees");
+        url.query_pairs_mut().append_pair(
+            "$select",
+            "attendees,subject,body,location,start,end,isAllDay",
+        );
         let res = self
-            .call(app, reqwest::Method::GET, url, None, "reading the answers")
+            .call_preferring(
+                app,
+                reqwest::Method::GET,
+                url,
+                None,
+                "reading the meeting",
+                &[
+                    "outlook.timezone=\"UTC\"",
+                    "outlook.body-content-type=\"text\"",
+                ],
+            )
             .await?;
-        let v = json(res, "the answers").await?;
-        Ok(v["attendees"]
-            .as_array()
-            .map(|list| {
-                list.iter()
-                    .filter_map(|a| {
-                        Some(Answer {
-                            email: a["emailAddress"]["address"].as_str()?.trim().to_lowercase(),
-                            response: a["status"]["response"].as_str()?.to_string(),
-                            time: graph_time(&a["status"]["time"]).filter(|t| t.timestamp() > 0),
-                        })
-                    })
-                    .collect()
-            })
-            .unwrap_or_default())
+        Ok(remote_of(&json(res, "the meeting").await?))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_meeting_reads_back_in_utc_or_in_its_zone() {
+        let v = json!({
+            "subject": "Review",
+            "body": {"contentType": "text", "content": "Agenda"},
+            "location": {"displayName": "Room 2"},
+            "start": {"dateTime": "2027-04-06T10:00:00.0000000", "timeZone": "Europe/Brussels"},
+            "end": {"dateTime": "2027-04-06T09:00:00.0000000", "timeZone": "UTC"},
+            "isAllDay": false,
+        });
+        let r = remote_of(&v);
+        let (s, e) = r.times.unwrap();
+        assert_eq!(s.to_rfc3339(), "2027-04-06T08:00:00+00:00");
+        assert_eq!(e.to_rfc3339(), "2027-04-06T09:00:00+00:00");
+        assert_eq!(r.body.as_deref(), Some("Agenda"));
+        // A text in HTML is not compared, nor are the days of an all-day meeting.
+        let mut html = v.clone();
+        html["body"]["contentType"] = json!("html");
+        html["isAllDay"] = json!(true);
+        let r = remote_of(&html);
+        assert_eq!((r.body, r.times), (None, None));
+    }
 
     #[test]
     fn a_token_belongs_to_the_secret_it_was_obtained_with() {

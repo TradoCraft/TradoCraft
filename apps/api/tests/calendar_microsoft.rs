@@ -271,8 +271,12 @@ async fn handle(
             reply(StatusCode::OK, json!({"value": list}))
         }
         ("GET", Some(id), None) => {
-            let Some(e) = s.events.get(id) else {
-                return graph_error(StatusCode::NOT_FOUND, "no such event");
+            let Some(e) = s.events.get(id).filter(|e| !e.cancelled) else {
+                return reply(
+                    StatusCode::NOT_FOUND,
+                    json!({"error": {"code": "ErrorItemNotFound",
+                                      "message": "The specified object was not found in the store."}}),
+                );
             };
             let given = s.answers.get(id).cloned().unwrap_or_default();
             let attendees: Vec<Value> = e.body["attendees"]
@@ -294,7 +298,16 @@ async fn handle(
                     })
                 })
                 .collect();
-            reply(StatusCode::OK, json!({"attendees": attendees}))
+            // The fields as written, or as the organizer changed them in Outlook.
+            reply(
+                StatusCode::OK,
+                json!({
+                    "attendees": attendees,
+                    "subject": e.body["subject"], "body": e.body["body"],
+                    "location": e.body["location"], "start": e.body["start"],
+                    "end": e.body["end"], "isAllDay": e.body["isAllDay"],
+                }),
+            )
         }
         _ => graph_error(StatusCode::NOT_FOUND, "no such path"),
     }
@@ -1608,4 +1621,234 @@ async fn moves_that_depend_on_a_later_one_are_written_after_it(db: PgPool) {
         "{:?}",
         w.standin.calls()
     );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Changes made in Outlook (ADR 0138)
+// ---------------------------------------------------------------------------------------------
+
+impl World {
+    async fn get(&self, id: &str) -> Value {
+        let (s, v) = send(
+            &self.app,
+            ADMIN,
+            Method::GET,
+            &format!("/calendar/events/{id}"),
+            None,
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{v}");
+        v
+    }
+
+    /// The organizer changes the meeting in Outlook.
+    fn edit_in_outlook(&self, gid: &str, change: Value) {
+        let mut s = self.standin.state();
+        let e = s.events.get_mut(gid).unwrap();
+        for (k, v) in change.as_object().unwrap() {
+            e.body[k] = v.clone();
+        }
+    }
+
+    async fn audit(&self, action: &str) -> Vec<Value> {
+        sqlx::query_scalar(
+            "SELECT data FROM audit.events WHERE entity = 'calendar_event' AND action = $1
+             ORDER BY id",
+        )
+        .bind(action)
+        .fetch_all(&self.db)
+        .await
+        .unwrap()
+    }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_change_made_in_outlook_is_taken_into_the_meeting(db: PgPool) {
+    let w = world(db).await;
+    let id = w
+        .create(
+            json!({"description": "Agenda", "online_url": "https://meet.example/abc",
+                       "attendees": [{"contact_id": JAN}, {"user_id": SALES_ID}]}),
+        )
+        .await;
+    w.pass().await;
+    w.standin.calls();
+    // The organizer moves it in Outlook, renames it and gives it a place; the text is shown back
+    // with other line ends, which is no change.
+    w.edit_in_outlook(
+        "ev-1",
+        json!({
+            "subject": "Review (moved)",
+            "start": {"dateTime": "2027-04-07T14:00:00.0000000", "timeZone": "UTC"},
+            "end": {"dateTime": "2027-04-07T15:30:00.0000000", "timeZone": "UTC"},
+            "location": {"displayName": "Room 2"},
+            "body": {"contentType": "text", "content": "Agenda\r\n\r\nhttps://meet.example/abc\r\n"},
+        }),
+    );
+    w.standin
+        .answer("ev-1", JAN_MAIL, "accepted", "2027-04-02T09:00:00Z");
+    w.answers_due().await;
+    let r = w.pass().await;
+    assert_eq!(
+        (r.taken, r.answers, r.written, r.failed),
+        (1, 1, 0, 0),
+        "{r:?}"
+    );
+    let ev = w.get(&id).await;
+    assert_eq!(ev["title"], "Review (moved)");
+    assert_eq!(ev["starts_at"], "2027-04-07T14:00:00Z");
+    assert_eq!(ev["ends_at"], "2027-04-07T15:30:00Z");
+    assert_eq!(ev["location"], "Room 2");
+    assert_eq!(ev["description"], "Agenda");
+    assert_eq!(ev["online_url"], "https://meet.example/abc");
+    // The answer read with it is for the new time.
+    let jan = ev["attendees"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["contact_id"] == JAN)
+        .unwrap()
+        .clone();
+    assert_eq!(jan["response"], "accepted");
+    let data = w.audit("updated").await;
+    assert_eq!(data.last().unwrap()["by"], "microsoft");
+    assert_eq!(
+        data.last().unwrap()["fields"],
+        json!(["title", "location", "times"])
+    );
+    // The colleague hears of the new time, as for a change made in TradoCraft.
+    let notices: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM core.mail_outbox WHERE to_address = $1 AND calendar_part IS NULL",
+    )
+    .bind(SALES)
+    .fetch_one(&w.db)
+    .await
+    .unwrap();
+    assert!(notices >= 2, "{notices}");
+    // Nothing is written back, and the same read takes nothing again.
+    w.standin.calls();
+    w.answers_due().await;
+    let r = w.pass().await;
+    assert_eq!((r.taken, r.written), (0, 0), "{r:?}");
+    assert_eq!(w.standin.calls(), ["GET events/ev-1"]);
+    // The next change in TradoCraft writes the meeting whole, with what Outlook changed.
+    w.patch(
+        &format!("/calendar/events/{id}"),
+        json!({"description": "New agenda"}),
+    )
+    .await;
+    w.pass().await;
+    assert_eq!(w.standin.calls(), ["PATCH events/ev-1"]);
+    let e = w.standin.event("ev-1");
+    assert_eq!(e.body["subject"], "Review (moved)");
+    assert_eq!(e.body["location"]["displayName"], "Room 2");
+    assert_eq!(
+        e.body["body"]["content"],
+        "New agenda\n\nhttps://meet.example/abc"
+    );
+    assert_eq!(w.invitations().await, 0);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_change_made_in_tradocraft_wins_over_one_in_outlook(db: PgPool) {
+    let w = world(db).await;
+    let id = w.create(json!({})).await;
+    w.pass().await;
+    w.edit_in_outlook("ev-1", json!({"subject": "Theirs"}));
+    // Changed in TradoCraft before Outlook's change was read: written over it.
+    w.patch(&format!("/calendar/events/{id}"), json!({"title": "Ours"}))
+        .await;
+    w.answers_due().await;
+    let r = w.pass().await;
+    assert_eq!((r.written, r.taken), (1, 0), "{r:?}");
+    assert_eq!(w.standin.event("ev-1").body["subject"], "Ours");
+    assert_eq!(w.get(&id).await["title"], "Ours");
+    // A field changed in Outlook while another changes in TradoCraft: each keeps its own.
+    w.edit_in_outlook("ev-1", json!({"location": {"displayName": "Room 3"}}));
+    w.answers_due().await;
+    assert_eq!(w.pass().await.taken, 1);
+    let ev = w.get(&id).await;
+    assert_eq!(
+        (ev["title"].clone(), ev["location"].clone()),
+        (json!("Ours"), json!("Room 3"))
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_meeting_deleted_in_outlook_is_cancelled(db: PgPool) {
+    let w = world(db).await;
+    let id = w
+        .create(json!({"attendees": [{"user_id": SALES_ID}]}))
+        .await;
+    w.pass().await;
+    w.standin.calls();
+    // The organizer deletes it in Outlook; Exchange tells the attendees.
+    w.standin.state().events.remove("ev-1");
+    w.answers_due().await;
+    let r = w.pass().await;
+    assert_eq!((r.taken, r.failed), (1, 0), "{r:?}");
+    assert_eq!(w.get(&id).await["status"], "cancelled");
+    assert_eq!(
+        w.audit("cancelled").await.last().unwrap()["by"],
+        "microsoft"
+    );
+    // Nothing is written: no cancel of what is gone, no iCalendar mail.
+    w.standin.calls();
+    w.answers_due().await;
+    let r = w.pass().await;
+    assert_eq!((r.written, r.taken), (0, 0), "{r:?}");
+    assert!(w.standin.calls().is_empty());
+    assert_eq!(w.invitations().await, 0);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_mailbox_that_does_not_answer_cancels_nothing(db: PgPool) {
+    let w = world(db).await;
+    let id = w.create(json!({})).await;
+    w.pass().await;
+    // Not "item not found" but another 404 (the mailbox is not there): nothing is taken.
+    w.standin.state().fail_next = Some(404);
+    w.answers_due().await;
+    let r = w.pass().await;
+    assert_eq!(r.taken, 0, "{r:?}");
+    assert_eq!(w.get(&id).await["status"], "confirmed");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_meeting_written_before_is_read_from_its_first_read_on(db: PgPool) {
+    let w = world(db).await;
+    let id = w.create(json!({})).await;
+    w.pass().await;
+    // Written before what Outlook shows was kept: the first read only notes it.
+    sqlx::query("UPDATE calendar.microsoft_events SET seen = NULL")
+        .execute(&w.db)
+        .await
+        .unwrap();
+    w.edit_in_outlook("ev-1", json!({"subject": "Renamed earlier"}));
+    w.answers_due().await;
+    assert_eq!(w.pass().await.taken, 0);
+    assert_eq!(w.get(&id).await["title"], "Review");
+    w.edit_in_outlook("ev-1", json!({"subject": "Renamed now"}));
+    w.answers_due().await;
+    assert_eq!(w.pass().await.taken, 1);
+    assert_eq!(w.get(&id).await["title"], "Renamed now");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_series_takes_its_title_but_not_its_times_from_outlook(db: PgPool) {
+    let w = world(db).await;
+    let id = w.create(json!({"rrule": "FREQ=WEEKLY;COUNT=4"})).await;
+    w.pass().await;
+    w.edit_in_outlook(
+        "ev-1",
+        json!({
+            "subject": "Weekly review",
+            "start": {"dateTime": "2027-04-06T12:00:00", "timeZone": "Europe/Brussels"},
+        }),
+    );
+    w.answers_due().await;
+    assert_eq!(w.pass().await.taken, 1);
+    let ev = w.get(&id).await;
+    assert_eq!(ev["title"], "Weekly review");
+    assert_eq!(ev["starts_at"], "2027-04-06T08:00:00Z");
 }

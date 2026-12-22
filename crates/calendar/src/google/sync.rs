@@ -9,7 +9,9 @@
 //!    their original start; what was written for each is remembered. A failure is tried again
 //!    later, waiting longer each time (up to six hours). A meeting deleted in Google is brought
 //!    back by the next change (`status: confirmed`), or created again if it is gone for good.
-//! 2. **Read the answers.** Every ten minutes per meeting, once its current version is written.
+//! 2. **Read the answers and the organizer's changes.** Every ten minutes per meeting, once its
+//!    current version is written; the title, text, place and times the organizer changed in
+//!    Google are taken into the meeting, and one deleted there is cancelled (ADR 0138).
 //!    Google gives no time with an answer, so only an answer that changed in Google since the
 //!    last read is recorded, at the event's `updated` time, if that is newer than the answer on
 //!    record.
@@ -29,6 +31,7 @@ use uuid::Uuid;
 use super::api::{is_gone, Account, GoogleClient};
 use super::mapping::{self, GoogleAttendee, Meeting, OccurrenceChange};
 use crate::model::*;
+use crate::readback::{self, Changes, Seen};
 use crate::replies;
 
 /// Meetings written per company and pass; the rest follow in the next pass.
@@ -47,6 +50,8 @@ pub struct SyncReport {
     pub written: usize,
     /// Answers recorded.
     pub answers: usize,
+    /// Meetings changed or deleted in Google whose change was taken.
+    pub taken: usize,
     /// Meetings that could not be written or read; tried again later.
     pub failed: usize,
 }
@@ -232,6 +237,8 @@ struct Progress {
     created: bool,
     /// Made again under a new id: the answers start over.
     remade: bool,
+    /// The meeting itself (not only an occurrence) was written in this pass.
+    wrote_master: bool,
 }
 
 fn occurrence_fingerprint(x: &ExceptionRow) -> String {
@@ -269,9 +276,10 @@ impl Pass<'_> {
             let Some(fence) = self.fence().await? else {
                 return Ok(());
             };
-            match self.read_answers(id, &mailbox, creates, version).await {
-                Ok(n) => {
+            match self.read(id, &mailbox, creates, version).await {
+                Ok((n, taken)) => {
                     report.answers += n;
+                    report.taken += usize::from(taken);
                     answered = true;
                 }
                 Err(e) => {
@@ -433,12 +441,23 @@ impl Pass<'_> {
             creates: map.creates,
             created: map.created,
             remade: false,
+            wrote_master: false,
         };
         let outcome = self
             .push(&row, &map.mailbox, &attendees, &exceptions, &mut p)
             .await;
-        self.save(id, row.updated_at, &p, map.attempts, outcome.as_ref().err())
-            .await?;
+        // What Google shows once the meeting itself is written: a change made there later is
+        // told from it.
+        let seen = p.wrote_master.then(|| Seen::written(&row));
+        self.save(
+            id,
+            row.updated_at,
+            &p,
+            map.attempts,
+            outcome.as_ref().err(),
+            seen.as_ref(),
+        )
+        .await?;
         outcome.map(|()| true)
     }
 
@@ -483,6 +502,7 @@ impl Pass<'_> {
                 p.master_hash = None;
             } else {
                 p.master_hash = Some(master.clone());
+                p.wrote_master = true;
             }
             p.created = true;
             p.applied.clear();
@@ -499,6 +519,7 @@ impl Pass<'_> {
                 .await
             {
                 Ok(()) => {
+                    p.wrote_master = true;
                     // New times or another repetition: Google starts the occurrences over.
                     if p.shape_hash.as_deref() != Some(shape.as_str()) {
                         p.applied.clear();
@@ -527,7 +548,10 @@ impl Pass<'_> {
                 )
                 .await
             {
-                Ok(()) => p.applied.clear(),
+                Ok(()) => {
+                    p.applied.clear();
+                    p.wrote_master = true;
+                }
                 Err(e) if is_gone(&e) => self.recreate(row, mailbox, attendees, p).await?,
                 Err(e) => return Err(e),
             }
@@ -588,6 +612,7 @@ impl Pass<'_> {
         p.created = true;
         p.remade = true;
         p.applied.clear();
+        p.wrote_master = true;
         Ok(())
     }
 
@@ -698,6 +723,7 @@ impl Pass<'_> {
         p: &Progress,
         attempts: i32,
         error: Option<&anyhow::Error>,
+        seen: Option<&Seen>,
     ) -> anyhow::Result<()> {
         let (pushed, attempts, wait, message) = match error {
             None => (Some(version), 0, None, None),
@@ -724,6 +750,7 @@ impl Pass<'_> {
                                    ELSE now() + make_interval(mins => $9::int) END,
                 last_error = $10, creates = $11, created = $12,
                 answers_seen = CASE WHEN $13 THEN '{}'::jsonb ELSE answers_seen END,
+                seen = coalesce($14, seen),
                 -- The first read comes a while after the meeting is made.
                 answers_read_at = CASE WHEN answers_read_at IS NULL AND $12 THEN now()
                                        ELSE answers_read_at END,
@@ -743,24 +770,27 @@ impl Pass<'_> {
         .bind(p.creates)
         .bind(p.created)
         .bind(p.remade)
+        .bind(seen.map(sqlx::types::Json))
         .execute(self.db)
         .await?;
         Ok(())
     }
 
-    /// Reads the answers Google collected for `version` of the meeting and records those that
-    /// changed in Google since the last read. Returns how many were recorded.
-    async fn read_answers(
+    /// Reads `version` of the meeting in the calendar: takes what the organizer changed or
+    /// deleted there, and records the answers that changed in Google since the last read.
+    /// Returns how many answers were recorded, and whether a change was taken.
+    async fn read(
         &self,
         id: Uuid,
         mailbox: &str,
         creates: i32,
         version: DateTime<Utc>,
-    ) -> anyhow::Result<usize> {
+    ) -> anyhow::Result<(usize, bool)> {
         let gid = mapping::event_id(id, creates);
-        let read = match self.client.answers(self.account, mailbox, &gid).await {
+        let read = match self.client.read(self.account, mailbox, &gid).await {
             Ok(a) => Some(a),
-            // Gone from the calendar: nothing to read until the next change makes it again.
+            // Gone from the calendar for good: deleted there, like one Google keeps as
+            // cancelled.
             Err(e) if is_gone(&e) => None,
             Err(e) => {
                 // Tried: the meeting goes to the back of the queue, so a calendar that refuses
@@ -788,11 +818,80 @@ impl Pass<'_> {
         .fetch_optional(&mut *tx)
         .await?;
         if now != Some(version) {
-            return Ok(0);
+            return Ok((0, false));
         }
+        let row: EventRow = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+            "{EVENT_SELECT} WHERE e.id = $1 AND e.company_id = $2"
+        )))
+        .bind(id)
+        .bind(self.company_id)
+        .fetch_one(&mut *tx)
+        .await?;
+        let shown_before: Option<sqlx::types::Json<Seen>> = sqlx::query_scalar(
+            "SELECT seen FROM calendar.google_events
+             WHERE event_id = $1 AND company_id = $2 FOR UPDATE",
+        )
+        .bind(id)
+        .bind(self.company_id)
+        .fetch_one(&mut *tx)
+        .await?;
+        let shown_before = shown_before.map(|j| j.0);
+        let taken = match read.as_ref().filter(|r| !r.cancelled) {
+            None => {
+                let taken = readback::cancel(&mut tx, self.company_id, &row, "google").await?;
+                if let Some(v) = taken {
+                    // Deleted in Google, which told the attendees: nothing to write.
+                    sqlx::query(
+                        "UPDATE calendar.google_events SET cancelled = true, pushed_version = $3
+                         WHERE event_id = $1 AND company_id = $2",
+                    )
+                    .bind(id)
+                    .bind(self.company_id)
+                    .bind(v)
+                    .execute(&mut *tx)
+                    .await?;
+                }
+                taken.is_some()
+            }
+            Some(r) => {
+                let shown = Seen::read(&r.title, &r.body, &r.location, r.times);
+                // Seen for the first time (written before this was kept): from now on.
+                let taken = match &shown_before {
+                    None => None,
+                    Some(b) => {
+                        let c = Changes::between(&row, b, &shown);
+                        readback::apply(&mut tx, self.company_id, &row, &c, "google").await?
+                    }
+                };
+                if let Some(v) = taken {
+                    // TradoCraft holds what Google holds: nothing to write back, and the next
+                    // change here writes the meeting whole.
+                    sqlx::query(
+                        "UPDATE calendar.google_events SET pushed_version = $3, master_hash = NULL
+                         WHERE event_id = $1 AND company_id = $2",
+                    )
+                    .bind(id)
+                    .bind(self.company_id)
+                    .bind(v)
+                    .execute(&mut *tx)
+                    .await?;
+                }
+                sqlx::query(
+                    "UPDATE calendar.google_events SET seen = $3
+                     WHERE event_id = $1 AND company_id = $2",
+                )
+                .bind(id)
+                .bind(self.company_id)
+                .bind(sqlx::types::Json(&shown))
+                .execute(&mut *tx)
+                .await?;
+                taken.is_some()
+            }
+        };
+        // A new time taken starts the answers over: read again from nothing.
         let seen: sqlx::types::Json<BTreeMap<String, String>> = sqlx::query_scalar(
             "SELECT answers_seen FROM calendar.google_events
-             WHERE event_id = $1 AND company_id = $2 FOR UPDATE",
+             WHERE event_id = $1 AND company_id = $2",
         )
         .bind(id)
         .bind(self.company_id)
@@ -846,6 +945,6 @@ impl Pass<'_> {
         .execute(&mut *tx)
         .await?;
         tx.commit().await?;
-        Ok(recorded)
+        Ok((recorded, taken))
     }
 }
