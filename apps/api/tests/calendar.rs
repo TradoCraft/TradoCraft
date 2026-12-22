@@ -2004,9 +2004,12 @@ async fn a_meeting_kept_in_place_is_not_reminded_again_when_its_series_is_dragge
     assert_eq!(series, 2);
     let moved: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM calendar.exceptions x JOIN calendar.events e ON e.id = x.event_id
-         WHERE x.title = 'Moved' AND e.starts_at = $1",
+         WHERE x.title = 'Moved' AND e.starts_at = $1 AND x.recurrence_id = $1
+           AND x.starts_at = $2 AND x.ends_at = $3",
     )
     .bind(later)
+    .bind(today + chrono::Duration::minutes(2))
+    .bind(today + chrono::Duration::minutes(17))
     .fetch_one(&db)
     .await
     .unwrap();
