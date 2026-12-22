@@ -15069,6 +15069,63 @@ class AppLocalizationsNl extends AppLocalizations {
   String get accExportDownload => 'Downloaden';
 
   @override
+  String get accOpenItems => 'Openstaande posten';
+
+  @override
+  String get accOpenItemsHint =>
+      'Facturen, aankoopfacturen en betalingen die nog niet afgeletterd zijn. Kies posten van één relatie om ze af te letteren, of om te boeken wat ervoor ontvangen of betaald werd.';
+
+  @override
+  String get accOpenCustomers => 'Klanten';
+
+  @override
+  String get accOpenSuppliers => 'Leveranciers';
+
+  @override
+  String get accOpenNone => 'Er staat niets open.';
+
+  @override
+  String accOpenDue(String date) {
+    return 'vervalt $date';
+  }
+
+  @override
+  String accOpenResidual(String residual, String amount) {
+    return '$residual open van $amount';
+  }
+
+  @override
+  String accOpenSelected(int count, String total) {
+    return '$count gekozen, $total';
+  }
+
+  @override
+  String get accOnePartner => 'Kies posten van één relatie.';
+
+  @override
+  String get accReconcile => 'Afletteren';
+
+  @override
+  String get accReconciled => 'De aflettering is opgeslagen.';
+
+  @override
+  String get accUndo => 'Ongedaan maken';
+
+  @override
+  String get accRegisterPayment => 'Betaling boeken';
+
+  @override
+  String get accPaymentDiscount => 'Betalingskorting';
+
+  @override
+  String get accPaymentReference => 'Referentie';
+
+  @override
+  String accPaymentRegistered(String number) {
+    return '$number is geboekt.';
+  }
+
+  @override
   String get accAccountMappings => 'Rekeningtoewijzingen';
 
   @override

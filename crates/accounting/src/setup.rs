@@ -23,7 +23,7 @@ use crate::periods::{self, FiscalYearInput};
 type ErrorBody = tradocraft_core::error::ErrorBody;
 
 /// The generic, country-neutral chart: (code, name, kind, subkind, reconcilable).
-pub const GENERIC_CHART: [(&str, &str, &str, &str, bool); 30] = [
+pub const GENERIC_CHART: [(&str, &str, &str, &str, bool); 32] = [
     ("1000", "Bank", "asset", "bank", true),
     ("1010", "Cash", "asset", "cash", false),
     ("1100", "Trade receivables", "asset", "receivable", true),
@@ -51,6 +51,7 @@ pub const GENERIC_CHART: [(&str, &str, &str, &str, bool); 30] = [
     ("4100", "Sales of services", "income", "", false),
     ("4900", "Other income", "income", "", false),
     ("4950", "Exchange gains", "income", "", false),
+    ("4960", "Cash discounts received", "income", "", false),
     ("5000", "Cost of goods sold", "expense", "", false),
     ("5100", "Price differences", "expense", "", false),
     ("5200", "Stock adjustments", "expense", "", false),
@@ -58,6 +59,7 @@ pub const GENERIC_CHART: [(&str, &str, &str, &str, bool); 30] = [
     ("5400", "Service parts used", "expense", "", false),
     ("5500", "Production labour absorbed", "expense", "", false),
     ("6000", "Operating expenses", "expense", "", false),
+    ("6050", "Cash discounts granted", "expense", "", false),
     ("6100", "Depreciation", "expense", "", false),
     (
         "6900",

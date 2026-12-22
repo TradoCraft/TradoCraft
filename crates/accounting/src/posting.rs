@@ -1072,6 +1072,12 @@ pub async fn reverse_entry(
             ),
         ));
     }
+    if crate::reconcile::entry_is_reconciled(&mut *conn, user.company_id, id).await? {
+        return Err(AppError::Conflict(format!(
+            "{} is reconciled: undo its reconciliations first",
+            original.number.as_deref().unwrap_or_default()
+        )));
+    }
     let number = original.number.clone().unwrap_or_default();
     let lines: Vec<LineInput> = original
         .lines
@@ -1115,6 +1121,7 @@ pub async fn reverse_entry(
     )
     .await?;
     post_checked(&mut *conn, user, reversal, None, Checks::Reversal).await?;
+    crate::reconcile::reconcile_reversal(&mut *conn, user, id, reversal).await?;
     audit::record(
         &mut *conn,
         user,
