@@ -203,7 +203,28 @@ pub(crate) async fn post_customer_document(
     }
     let gross: Decimal = -legs.iter().map(|l| l.amount).sum::<Decimal>();
     let number = doc.number.clone().unwrap_or_default();
-    let receivable = accounting::account_for(&mut *conn, company_id, "receivable", None).await?;
+    // A credit note goes to the receivable its invoice was booked on, so the two can be matched
+    // even when the receivable mapping changed in between.
+    let invoice_receivable: Option<Uuid> = match doc.source_invoice_id {
+        Some(invoice) => {
+            sqlx::query_scalar(
+                "SELECT l.account_id FROM accounting.journal_lines l
+                   JOIN accounting.journal_entries e ON e.company_id = l.company_id AND e.id = l.entry_id
+                  WHERE e.company_id = $1 AND e.source_type = 'customer_invoice' AND e.source_id = $2
+                    AND e.status = 'posted' AND l.partner_id IS NOT NULL
+                  ORDER BY e.entry_date DESC, e.created_at DESC LIMIT 1",
+            )
+            .bind(company_id)
+            .bind(invoice)
+            .fetch_optional(&mut *conn)
+            .await?
+        }
+        None => None,
+    };
+    let receivable = match invoice_receivable {
+        Some(account) => account,
+        None => accounting::account_for(&mut *conn, company_id, "receivable", None).await?,
+    };
     legs.push(Leg {
         account_id: receivable,
         label: number.clone(),
@@ -248,19 +269,38 @@ pub(crate) async fn post_customer_document(
         },
     )
     .await?;
-    // A credit note settles the invoice it credits, as far as that is still open (ADR 0135).
-    if let Some(invoice) = doc.source_invoice_id {
-        let invoice_entries: Vec<Uuid> = sqlx::query_scalar(
-            "SELECT e.id FROM accounting.journal_entries e
-              WHERE e.company_id = $1 AND e.source_type = 'customer_invoice' AND e.source_id = $2
-                AND e.status = 'posted'",
-        )
-        .bind(company_id)
-        .bind(invoice)
-        .fetch_all(&mut *conn)
-        .await?;
+    // A credit note settles the invoice it credits, as far as that is still open (ADR 0135). An
+    // invoice that reaches the ledger after its credit notes (automatic posting switched on in
+    // between) is settled by them in the same way.
+    let related: Vec<Uuid> = match doc.source_invoice_id {
+        Some(invoice) => {
+            sqlx::query_scalar(
+                "SELECT e.id FROM accounting.journal_entries e
+                  WHERE e.company_id = $1 AND e.source_type = 'customer_invoice' AND e.source_id = $2
+                    AND e.status = 'posted'",
+            )
+            .bind(company_id)
+            .bind(invoice)
+            .fetch_all(&mut *conn)
+            .await?
+        }
+        None => {
+            sqlx::query_scalar(
+                "SELECT e.id FROM accounting.journal_entries e
+                   JOIN finance.customer_documents d
+                     ON d.company_id = e.company_id AND d.id = e.source_id
+                  WHERE e.company_id = $1 AND e.source_type = 'customer_credit_note'
+                    AND e.status = 'posted' AND d.source_invoice_id = $2",
+            )
+            .bind(company_id)
+            .bind(id)
+            .fetch_all(&mut *conn)
+            .await?
+        }
+    };
+    if !related.is_empty() {
         let mut entries = vec![entry.id];
-        entries.extend(invoice_entries);
+        entries.extend(related);
         match_partner_lines(conn, user, &entries).await?;
     }
     Ok(())
@@ -273,6 +313,16 @@ pub(crate) async fn match_partner_lines(
     user: &CurrentUser,
     entry_ids: &[Uuid],
 ) -> AppResult<()> {
+    // Lock the lines in the order reconciliation does, so a payment matched at the same time is
+    // waited for and what it took is read below.
+    sqlx::query(
+        "SELECT 1 FROM accounting.journal_lines
+          WHERE company_id = $1 AND entry_id = ANY($2) ORDER BY id FOR UPDATE",
+    )
+    .bind(user.company_id)
+    .bind(entry_ids)
+    .execute(&mut *conn)
+    .await?;
     let lines: Vec<(Uuid, Uuid, Uuid, bool)> = sqlx::query_as(
         "SELECT l.id, l.account_id, l.partner_id,
                 CASE WHEN r.residual <> 0 THEN r.residual > 0 ELSE r.residual_currency > 0 END

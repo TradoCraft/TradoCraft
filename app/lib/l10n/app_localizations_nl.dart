@@ -8007,7 +8007,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutInvoicesSummary =>
-      'Hoed: boekhouder. Registreer leveranciersfacturen, lees de driewegmatch, keur goed, betwist en betaal.';
+      'Hoed: boekhouder. Registreer leveranciersfacturen, lees de driewegmatch, keur goed en betwist.';
 
   @override
   String get tutInvoicesNeedsTitle => 'Eerst hoofdstuk 3';
@@ -8085,7 +8085,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutInvoicesDoneBody =>
-      'De driewegmatch vergelijkt order, ontvangst en factuur voordat er geld beweegt. Kloppende facturen worden goedgekeurd en betaald, twijfelachtige betwist. Volgende stap: de transportbanden zelf bouwen.';
+      'De driewegmatch vergelijkt order, ontvangst en factuur voordat er geld beweegt. Kloppende facturen worden goedgekeurd en zijn betaald zodra de betaling in Boekhouding is geregistreerd; twijfelachtige worden betwist. Volgende stap: de transportbanden zelf bouwen.';
 
   @override
   String get tutManufacturingTitle => 'Produceren';

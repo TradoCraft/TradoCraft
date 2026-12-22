@@ -73,11 +73,16 @@ receivables, payables, payments and bank statements.
    change**.
 
 10. **Matching what belongs together.** Posting a customer credit note reconciles it with the
-    invoice it credits, as far as the invoice is open. Withdrawing a supplier invoice approval (a
+    invoice it credits, as far as the invoice is open, and an invoice that reaches the ledger after
+    its credit notes (the backfill) is matched with them. A credit note is booked on the receivable
+    of its invoice, and a payment on the account of the items it settles, so a changed mapping does
+    not keep them apart. Withdrawing a supplier invoice approval (a
     dispute) reconciles the approval's partner lines with the withdrawal's, which mirror them; an
     approval with payments matched to it is not withdrawn (409) until they are undone. The
     migration matches the withdrawals and the credit notes in the company currency posted before;
-    foreign credit notes posted before are matched on the Open items screen.
+    foreign credit notes posted before are matched on the Open items screen. What is open is read
+    from the reconciliations, so a document keeps its state when its account stops being
+    reconcilable.
 
 11. **Screens.** Supplier invoices show their payment state and what is due, in the list and on
     the invoice; *Mark as paid* is gone, payments are registered on the Open items screen. The

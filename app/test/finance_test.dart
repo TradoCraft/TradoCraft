@@ -10,6 +10,7 @@ import 'package:tradocraft_app/features/finance/finance_page.dart';
 import 'package:tradocraft_app/features/finance/invoice_screen.dart';
 import 'package:tradocraft_app/features/purchasing/order_screen.dart';
 import 'package:tradocraft_app/l10n/app_localizations.dart';
+import 'package:tradocraft_app/shared/actions.dart';
 
 import 'fake_http.dart';
 
@@ -682,11 +683,19 @@ void main() {
         () => {
           ..._detail(status: 'approved'),
           'payment_state': 'partial',
-          'amount_due': '21.00',
+          'amount_due': '37.50',
         },
       );
       expect(find.byKey(const ValueKey('inv-payment-partial')), findsOneWidget);
-      expect(find.textContaining('21,00'), findsWidgets);
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is InfoItem &&
+              w.label == 'Amount due' &&
+              w.value.contains('37,50'),
+        ),
+        findsOneWidget,
+      );
       expect(find.byKey(const ValueKey('inv-mark-paid')), findsNothing);
     });
 

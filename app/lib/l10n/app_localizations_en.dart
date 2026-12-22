@@ -7974,7 +7974,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutInvoicesSummary =>
-      'Hat: accountant. Register supplier invoices, read the three-way match, approve, dispute and pay.';
+      'Hat: accountant. Register supplier invoices, read the three-way match, approve and dispute.';
 
   @override
   String get tutInvoicesNeedsTitle => 'Chapter 3 first';
@@ -8052,7 +8052,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutInvoicesDoneBody =>
-      'The three-way match compares order, receipt and invoice before money moves. Matching invoices are approved and paid, doubtful ones are disputed. Next: building the conveyors yourself.';
+      'The three-way match compares order, receipt and invoice before money moves. Matching invoices are approved, and paid once the payment is registered in Accounting; doubtful ones are disputed. Next: building the conveyors yourself.';
 
   @override
   String get tutManufacturingTitle => 'Manufacturing';

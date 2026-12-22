@@ -77,7 +77,11 @@ class _SupplierInvoicesListState extends ConsumerState<SupplierInvoicesList> {
         EntityColumn(l.purchSupplier, (i) => i.supplierName, flex: 3),
         EntityColumn(
           l.status,
-          (i) => invoiceStatusLabel(l, i.status),
+          // Narrow layouts show this text instead of the chips.
+          (i) => [
+            invoiceStatusLabel(l, i.status),
+            if (i.paymentState != null) paymentStateLabel(l, i.paymentState!),
+          ].join(' · '),
           cell: (_, i) => Align(
             alignment: Alignment.centerLeft,
             child: Wrap(
@@ -97,6 +101,13 @@ class _SupplierInvoicesListState extends ConsumerState<SupplierInvoicesList> {
         EntityColumn(
           l.total,
           (i) => money(i.grossTotal, currency: i.currency),
+          numeric: true,
+        ),
+        EntityColumn(
+          l.finAmountDue,
+          (i) => i.amountDue == null
+              ? ''
+              : money(i.amountDue!, currency: i.currency),
           numeric: true,
         ),
       ],

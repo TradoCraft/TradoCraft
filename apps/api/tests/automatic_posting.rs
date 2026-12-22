@@ -2728,3 +2728,123 @@ async fn a_supplier_invoice_is_paid_when_payments_settle_its_approval(db: PgPool
     assert_eq!(d["payment_state"], Value::Null);
     assert!(open_items_of(&e, "supplier", &inv).await.is_empty());
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn credit_notes_and_payments_settle_invoices_on_the_account_they_were_booked_on(db: PgPool) {
+    let e = Env::new(db).await;
+    let customer_doc = |doc: String| {
+        let app = e.app.clone();
+        async move {
+            let (s, d) = get(&app, ADMIN, &format!("/customer-invoices/{doc}")).await;
+            assert_eq!(s, StatusCode::OK, "{d}");
+            d["document"].clone()
+        }
+    };
+    let credit = |invoice: Value| {
+        let app = e.app.clone();
+        async move {
+            let (s, c) = post(
+                &app,
+                ADMIN,
+                "/customer-invoices/credits",
+                json!({
+                    "invoice_id": id(&invoice["document"]),
+                    "document_date": tradocraft_core::today(),
+                    "reason": "One returned",
+                    "lines": [{ "invoice_line_id": id(&invoice["lines"][0]), "quantity": "1" }]
+                }),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "{c}");
+            c
+        }
+    };
+
+    // An invoice posted while automatic posting was off, and its credit note posted after the
+    // switch: the backfill brings the invoice in and matches it with the credit note.
+    let note = e.shipped("2").await;
+    let draft = e.invoice_draft(&note, "2").await;
+    let (s, early) = e.post_document(&draft).await;
+    assert_eq!(s, StatusCode::OK, "{early}");
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, early_credit) = e.post_document(&credit(early.clone()).await).await;
+    assert_eq!(s, StatusCode::OK, "{early_credit}");
+    assert_eq!(early_credit["document"]["payment_state"], "not_paid");
+    let (s, r) = post(&e.app, ADMIN, "/accounting/backfill", json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    let early_doc = customer_doc(id(&early["document"])).await;
+    assert_eq!(early_doc["payment_state"], "partial", "{early_doc}");
+    let early_credit = customer_doc(id(&early_credit["document"])).await;
+    assert_eq!(early_credit["payment_state"], "paid", "{early_credit}");
+
+    // The receivable is remapped after an invoice was booked: its credit note and its payment
+    // still go to the account it was booked on, and settle it.
+    let note = e.shipped("3").await;
+    let draft = e.invoice_draft(&note, "3").await;
+    let (s, invoice) = e.post_document(&draft).await;
+    assert_eq!(s, StatusCode::OK, "{invoice}");
+    let doc = id(&invoice["document"]);
+    let (s, other) = post(
+        &e.app,
+        ADMIN,
+        "/accounting/accounts",
+        json!({ "code": "1101", "name": "Trade receivables, new", "kind": "asset",
+                "subkind": "receivable", "reconcilable": true }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{other}");
+    sqlx::query(
+        "UPDATE accounting.account_mappings SET account_id = $2::uuid
+          WHERE company_id = $1::uuid AND role = 'receivable'",
+    )
+    .bind(COMPANY)
+    .bind(id(&other))
+    .execute(&e.db)
+    .await
+    .unwrap();
+    let (s, c) = e.post_document(&credit(invoice.clone()).await).await;
+    assert_eq!(s, StatusCode::OK, "{c}");
+    let centry = e
+        .entry_of("customer_credit_note", &id(&c["document"]))
+        .await
+        .expect("the credit note's entry");
+    assert_eq!(
+        on(&centry, &e.account("1100").await),
+        (Decimal::ZERO, dec(&c["document"]["gross_total"]))
+    );
+    assert_eq!(c["document"]["payment_state"], "paid", "{c}");
+    let d = customer_doc(doc.clone()).await;
+    assert_eq!(d["payment_state"], "partial", "{d}");
+    let open = open_items_of(&e, "customer", &doc).await;
+    assert_eq!(open.len(), 1, "{open:?}");
+    let (s, p) = post(
+        &e.app,
+        ADMIN,
+        "/accounting/payments",
+        json!({
+            "partner_type": "customer", "partner_id": ALPHA,
+            "journal_id": e.journal("BNK").await, "date": tradocraft_core::today(),
+            "amount": d["amount_due"], "reference": "RECEIPT",
+            "line_ids": [open[0]["line_id"]]
+        }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{p}");
+    let d = customer_doc(doc.clone()).await;
+    assert_eq!(d["payment_state"], "paid", "{d}");
+
+    // An account that stops being reconcilable keeps what its documents show.
+    sqlx::query(
+        "UPDATE accounting.accounts SET reconcilable = false
+          WHERE company_id = $1::uuid AND code = '1100'",
+    )
+    .bind(COMPANY)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    let d = customer_doc(doc).await;
+    assert_eq!(d["payment_state"], "paid", "{d}");
+    let early_doc = customer_doc(id(&early["document"])).await;
+    assert_eq!(early_doc["payment_state"], "partial", "{early_doc}");
+}
