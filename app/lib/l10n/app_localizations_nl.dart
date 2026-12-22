@@ -14707,6 +14707,48 @@ class AppLocalizationsNl extends AppLocalizations {
       'Verkoopfacturen en creditnota\'s komen in het grootboek wanneer het document wordt geboekt, goederenontvangsten wanneer ze worden vastgelegd en inkoopfacturen wanneer ze worden goedgekeurd. Kan pas aan als elke boekingsrol een rekening heeft.';
 
   @override
+  String get accBackfill => 'Eerdere documenten boeken';
+
+  @override
+  String get accBackfillHint =>
+      'Boekt wat werd vastgelegd terwijl automatisch boeken uit stond, elk document op zijn eigen datum, met de rekeningen die nu gekoppeld zijn: controleer die eerst. U ziet eerst wat er geboekt zou worden.';
+
+  @override
+  String accBackfillPreview(int count) {
+    return 'Er zouden $count boekingen gemaakt worden. Hun datums hebben open periodes nodig.';
+  }
+
+  @override
+  String accBackfillDone(int count) {
+    return '$count boekingen gemaakt.';
+  }
+
+  @override
+  String get accBackfillNothing =>
+      'Er zijn geen eerdere documenten om te boeken.';
+
+  @override
+  String get accBackfillRun => 'Boeken';
+
+  @override
+  String accBackfillKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'customer_invoice': 'Verkoopfacturen',
+      'customer_credit_note': 'Creditnota\'s',
+      'goods_receipt': 'Goederenontvangsten',
+      'stock_opening_value': 'Beginwaarde voorraad',
+      'delivery_note': 'Leveringen',
+      'production_order': 'Productieorders',
+      'stock_count': 'Voorraadtellingen',
+      'stock_move': 'Voorraadbewegingen',
+      'supplier_invoice': 'Inkoopfacturen',
+      'replaced_invoice_lines': 'Herwaarderingen van vervangen factuurregels',
+      'other': '$kind',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get accAccountMappings => 'Rekeningtoewijzingen';
 
   @override

@@ -547,6 +547,7 @@ async fn post_count(
             .await?;
         posted += 1;
     }
+    crate::posting::post_stock_count(&mut tx, &user, id, tradocraft_core::today()).await?;
     sqlx::query("UPDATE inventory.counts SET status = 'posted', closed_by = $2, closed_at = now() WHERE id = $1")
         .bind(id)
         .bind(user.user_id)

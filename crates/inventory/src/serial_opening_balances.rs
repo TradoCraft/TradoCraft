@@ -290,7 +290,9 @@ impl Importable for SerialOpeningBalances {
                     .await?
             }
         };
-        post_move(conn, &movement).await?;
+        if let crate::ledger::Posted::Created(m) = post_move(conn, &movement).await? {
+            crate::posting::post_stock_move(conn, user, m.id, tradocraft_core::today()).await?;
+        }
         Ok(())
     }
 

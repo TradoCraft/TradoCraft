@@ -2,9 +2,9 @@
 
 **Status:** Accepted (implemented in part: phase L2 of the
 [accounting and warehouse plan](../superpowers/plans/2026-12-20-accounting-and-warehouse.md).
-The mappings with their screens, the switch, customer invoices and credit notes, goods receipts
-and supplier invoices are done; shipments, production, counts, cost adjustments, the backfill
-and the export follow in later pull requests of L2.) Builds on [ADR 0123](0123-accounting-ledger.md) and
+The mappings with their screens, the switch, customer invoices and credit notes, goods receipts,
+supplier invoices, the stock moves of shipments, production, counts and manual moves, and the
+backfill are done; the export follows in a later pull request of L2.) Builds on [ADR 0123](0123-accounting-ledger.md) and
 [ADR 0127](0127-general-ledger-core.md).
 
 **Context.** L1 gave TradoCraft a general ledger that only takes manual entries. ADR 0123 decided
@@ -21,14 +21,14 @@ documents; this ADR fixes the rules they all follow and is extended as each land
    role (below) has an account for the company, else 422 with the missing roles. A settings change
    keeps every field it leaves out: the mode, the lock date (`null` clears it) and the switch. Documents post only while the switch is on and the
    `accounting` module is enabled for the company. What was posted before the switch went on is
-   left to the backfill (a later L2 pull request).
+   posted by the backfill (decision 11).
 
 2. **Account mappings by posting role** (`accounting.account_mappings`). The roles are
    `receivable`, `payable`, `sales_goods`, `sales_services`, `stock`,
    `goods_received_not_invoiced`, `cost_of_goods_sold`, `price_difference`, `stock_adjustment`,
-   `scrap`, `work_in_progress`, `service_cost` and `purchase_expense`
-   (`GET /accounting/posting-roles`). A role has one account for the company, and every role
-   except `receivable` and `payable` can be overridden per product family or per product. The
+   `scrap`, `work_in_progress`, `service_cost`, `purchase_expense`, `production_labour` and
+   `opening_balance` (`GET /accounting/posting-roles`). A role has one account for the company, and every role
+   except `receivable`, `payable`, `production_labour` and `opening_balance` can be overridden per product family or per product. The
    most specific mapping wins: product, then family, then company. The ids of families and
    products are not checked against the products tables, because the ledger reads no other
    module's tables; the posting module passes them in. The role and scope of a mapping are fixed;
@@ -130,6 +130,89 @@ documents; this ADR fixes the rules they all follow and is extended as each land
    entry was reversed by hand. Each approval and
    withdrawal is its own entry (purposes `approval 1`, `withdrawal 1`, `approval 2` and so on).
    Marking an invoice paid posts nothing: payments come with L3.
+
+10. **Stock moves.** Shipping a delivery note, completing a production order, posting a stock count
+   and the manual moves of the stock screens (a receipt without a purchase order, an issue, a
+   correction, a reversal) write one entry in the stock journal, dated on the day of the move,
+   with the moves they made. The source is the document (`delivery_note`, `production_order`,
+   `stock_count`), or `stock_move` for a manual move. Each move changes the stock account of its
+   product by its value in the company currency; the other side goes by where the stock went or
+   came from:
+   * a customer (shipments and returns): `cost_of_goods_sold`;
+   * a production order (its components, their scrap and its output): the company's
+     `work_in_progress`;
+   * repair use: `service_cost`;
+   * scrap: `scrap`;
+   * counts, corrections, receipts without a purchase order and other consumption:
+     `stock_adjustment`.
+
+   Transfers between locations of the company post nothing. Each posted move keeps the accounts it was
+   posted to, with the supplier on goods received not invoiced (`inventory.move_postings`, also
+   written by goods receipts; the receipts posted before it get theirs from their entry when the
+   database is upgraded, unless the entry debited several stock accounts: it does not tell which
+   account a move went to, so the reversal of such a move is refused until automatic posting is
+   turned off for it and its entry is posted by hand). A reversal posts back to those accounts, so
+   it posts the exact opposite even when a mapping changed in between; it posts only when that
+   move was posted and its entry was not reversed by hand. It locks that entry, as a reversal by
+   hand does, and records that it took back part of it (`accounting.partial_reversals`): an entry
+   a stock reversal took back in part can no longer be reversed by hand, which would take that
+   part back twice; a correction is posted instead. A move worth nothing keeps its accounts too,
+   for the adjustment its reversal may post. The cost adjustments a move needed (a reversal restoring the
+   average, the value left over when the stock reaches zero) go to `price_difference`, and so
+   does the cent left after each account is rounded. A production order puts its output into
+   stock at its components plus the labour of its operations; that labour is credited to a new
+   role, `production_labour` (one account for the company, 5500 of the generic chart, added to
+   companies that ran the setup), so what the order put on work in progress is cleared when it
+   completes, also when stock and work in progress share an account, and the rounding of the
+   output's unit cost goes to `price_difference`. A stock opening balance (the import) goes to
+   `opening_balance`. A retry of a move or a document posts nothing new; a move made while the
+   switch was off is not posted then, and neither is its reversal: the backfill posts both. A
+   memo longer than the ledger takes (a long note on a move) is cut to its 2000 characters.
+
+11. **Backfill.** `POST /accounting/backfill` posts the documents that were booked while automatic
+   posting was off, so the ledger shows them as if it had been on. It needs `accounting.admin`
+   and the switch on, and runs in one transaction: everything is posted or nothing is, and an
+   error names the document that could not be posted (a missing mapping, a date in a closed
+   period, before the lock date or without a fiscal year). With `dry_run` it posts and rolls
+   back, so the administrator sees what would be posted and what blocks it. The answer counts the
+   documents and the entries per source; the run is audited. One backfill runs at a time per
+   company.
+
+   Each document is posted by the rule above that posts it when it is booked, dated as that rule
+   dates it (the document date; for stock, the day of its last move), and only when it has no
+   entry yet. It can therefore run again, and a document that posted when it was booked, or whose
+   entry an accountant reversed, is left alone. Legacy invoices are not posted (decision 6). The
+   documents go in this order:
+   1. customer invoices and credit notes, in the order they were posted;
+   2. goods receipts, oldest first. A receipt is left out while an invoice of its purchase order
+      has an approval entry that is outstanding: that approval took the receipt's units to stock,
+      because the receipt had no entry (decision 9), and posting the receipt now would count them
+      twice. It stays unposted, and its other units reach the ledger when they are invoiced;
+   3. the stock, in the order the last move of each document was made: the opening values of the
+      average cost (what the stock on hand was worth when it was first valued, source
+      `stock_opening_value`), shipped delivery notes, completed production orders, posted counts
+      and the moves made on their own (shipment issues that name a sales order line and opening
+      balances included). A reversal posts only when the move it reverses was posted, as when it
+      is made; the reversal of a receipt move whose accounts are not known is left out, as its
+      entry is posted by hand;
+   4. approved and paid supplier invoices without an outstanding approval entry, in the order they
+      were approved, so the receipts they clear are posted first. Their stock part is what their
+      approvals and disputes that never reached the ledger added to the stock value: every
+      revaluation of their lines, or those after their last posted withdrawal. A receipt is
+      posted under the lock of its purchase order, which an approval takes too, and only if no
+      approval took its units in the meantime;
+   5. the revaluations booked on supplier invoice lines that were replaced (a draft's lines are
+      replaced when it is edited) or deleted since, which no invoice entry takes any more: the
+      ones no entry was made with go into one entry of the company (source
+      `replaced_invoice_lines`), the stock against `price_difference`, as the approvals and
+      withdrawals of those lines would have posted together. Each revaluation it posted is recorded
+      (`accounting.posted_revaluations`), so one whose line is replaced after a later run is
+      still posted.
+
+   The opening values and the stock opening balances post against a new role, `opening_balance`
+   (account 3900 of the generic chart, mapped for the companies that ran the setup), which has
+   one account for the company. An opening balance import posts when it is imported once the
+   switch is on. Payments are not part of the backfill: they come with L3.
 
 ## Consequences
 

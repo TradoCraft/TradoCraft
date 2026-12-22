@@ -147,6 +147,19 @@ pub struct MoveParams {
     pub offset: Option<i64>,
 }
 
+/// Posts a move made on its own (a manual receipt, issue or correction, or a reversal) to the
+/// ledger. A retry posts nothing: the move was posted, or not, when it was made.
+async fn post_to_ledger(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    posted: &Posted,
+) -> AppResult<()> {
+    if let Posted::Created(m) = posted {
+        crate::posting::post_stock_move(conn, user, m.id, tradocraft_core::today()).await?;
+    }
+    Ok(())
+}
+
 fn reply(posted: Posted) -> (StatusCode, Json<StockMove>, bool) {
     match posted {
         Posted::Created(m) => (StatusCode::CREATED, Json(m), true),
@@ -332,7 +345,9 @@ async fn receive(
     m.note = input.note;
     m.unit_cost = input.unit_cost;
     m.currency = input.currency;
-    let (status, body, _) = reply(post_move(&mut tx, &m).await?);
+    let posted = post_move(&mut tx, &m).await?;
+    post_to_ledger(&mut tx, &user, &posted).await?;
+    let (status, body, _) = reply(posted);
     tx.commit().await?;
     Ok((status, Json(body.0.for_user(&user))))
 }
@@ -394,7 +409,9 @@ async fn issue(
     } else {
         SerialEffect::None
     };
-    let (status, body, _) = reply(post_move(&mut tx, &m).await?);
+    let posted = post_move(&mut tx, &m).await?;
+    post_to_ledger(&mut tx, &user, &posted).await?;
+    let (status, body, _) = reply(posted);
     tx.commit().await?;
     Ok((status, Json(body.0.for_user(&user))))
 }
@@ -567,6 +584,7 @@ async fn adjust(
         )
         .await?;
     }
+    post_to_ledger(&mut tx, &user, &posted).await?;
     let (status, body, _) = reply(posted);
     tx.commit().await?;
     Ok((status, Json(body.0.for_user(&user))))
@@ -658,6 +676,10 @@ async fn reverse(
             serde_json::json!({ "reversal_id": mv.id, "note": input.note.trim(), "forced": input.force }),
         )
         .await?;
+    }
+    // The reversal posts the opposite of what the move posted, if it posted anything.
+    if let Posted::Created(m) = &posted {
+        crate::posting::post_reversal(&mut tx, &user, m.id, id, tradocraft_core::today()).await?;
     }
     let (status, body, _) = reply(posted);
     tx.commit().await?;

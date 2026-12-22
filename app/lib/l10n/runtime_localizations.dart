@@ -13358,6 +13358,30 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get accAutomaticPostingHint => _m('accAutomaticPostingHint', const {}) ?? this.base.accAutomaticPostingHint;
 
   @override
+  String get accBackfill => _m('accBackfill', const {}) ?? this.base.accBackfill;
+
+  @override
+  String get accBackfillHint => _m('accBackfillHint', const {}) ?? this.base.accBackfillHint;
+
+  @override
+  String accBackfillPreview(int count) =>
+      _m('accBackfillPreview', {'count': count}) ?? this.base.accBackfillPreview(count);
+
+  @override
+  String accBackfillDone(int count) =>
+      _m('accBackfillDone', {'count': count}) ?? this.base.accBackfillDone(count);
+
+  @override
+  String get accBackfillNothing => _m('accBackfillNothing', const {}) ?? this.base.accBackfillNothing;
+
+  @override
+  String get accBackfillRun => _m('accBackfillRun', const {}) ?? this.base.accBackfillRun;
+
+  @override
+  String accBackfillKind(String kind) =>
+      _m('accBackfillKind', {'kind': kind}) ?? this.base.accBackfillKind(kind);
+
+  @override
   String get accAccountMappings => _m('accAccountMappings', const {}) ?? this.base.accAccountMappings;
 
   @override
@@ -17714,6 +17738,13 @@ const runtimeMessageKeys = <String>[
   'accPosting',
   'accAutomaticPosting',
   'accAutomaticPostingHint',
+  'accBackfill',
+  'accBackfillHint',
+  'accBackfillPreview',
+  'accBackfillDone',
+  'accBackfillNothing',
+  'accBackfillRun',
+  'accBackfillKind',
   'accAccountMappings',
   'accTaxMappings',
   'accAddOverride',

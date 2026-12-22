@@ -14745,6 +14745,47 @@ class AppLocalizationsDe extends AppLocalizations {
       'Ausgangsrechnungen und Gutschriften werden beim Buchen des Belegs ins Hauptbuch übernommen, Wareneingänge beim Erfassen und Eingangsrechnungen bei der Freigabe. Sie lässt sich erst einschalten, wenn jede Buchungsrolle ein Konto hat.';
 
   @override
+  String get accBackfill => 'Frühere Belege buchen';
+
+  @override
+  String get accBackfillHint =>
+      'Bucht, was erfasst wurde, während die automatische Buchung aus war, jeden Beleg an seinem eigenen Datum, mit den Konten, die jetzt zugeordnet sind: prüfen Sie diese zuerst. Sie sehen zuerst, was gebucht würde.';
+
+  @override
+  String accBackfillPreview(int count) {
+    return '$count Buchungen würden erstellt. Ihre Daten brauchen offene Perioden.';
+  }
+
+  @override
+  String accBackfillDone(int count) {
+    return '$count Buchungen erstellt.';
+  }
+
+  @override
+  String get accBackfillNothing => 'Es gibt keine früheren Belege zu buchen.';
+
+  @override
+  String get accBackfillRun => 'Buchen';
+
+  @override
+  String accBackfillKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'customer_invoice': 'Ausgangsrechnungen',
+      'customer_credit_note': 'Gutschriften',
+      'goods_receipt': 'Wareneingänge',
+      'stock_opening_value': 'Anfangswert des Bestands',
+      'delivery_note': 'Lieferungen',
+      'production_order': 'Fertigungsaufträge',
+      'stock_count': 'Inventuren',
+      'stock_move': 'Lagerbewegungen',
+      'supplier_invoice': 'Eingangsrechnungen',
+      'replaced_invoice_lines': 'Neubewertungen ersetzter Rechnungszeilen',
+      'other': '$kind',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get accAccountMappings => 'Kontenzuordnungen';
 
   @override

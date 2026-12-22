@@ -19,6 +19,8 @@ import '../models/analytic_dimension.dart';
 import '../models/analytic_dimension_input.dart';
 import '../models/analytic_requirement.dart';
 import '../models/analytic_requirement_input.dart';
+import '../models/backfill_input.dart';
+import '../models/backfill_report.dart';
 import '../models/entry_list.dart';
 import '../models/fiscal_period.dart';
 import '../models/fiscal_year.dart';
@@ -172,6 +174,15 @@ abstract class AccountingClient {
   @DELETE('/api/v1/accounting/analytic-requirements/{id}')
   Future<void> deleteRequirement({
     @Path('id') required String id,
+  });
+
+  /// Posts the documents booked while automatic posting was off (ADR 0129).
+  ///
+  /// Needs `accounting.admin` and automatic posting on.
+  /// All or nothing: a document that cannot be posted fails the whole run with an error naming it.
+  @POST('/api/v1/accounting/backfill')
+  Future<BackfillReport> backfill({
+    @Body() required BackfillInput body,
   });
 
   /// Entries, newest first.

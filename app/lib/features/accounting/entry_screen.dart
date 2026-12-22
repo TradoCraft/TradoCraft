@@ -23,6 +23,9 @@ String? sourceLocation(String? type, String? id) {
     'supplier_invoice' => '/supplier-invoices/$id',
     'purchase_order' => '/purchase-orders/$id',
     'goods_receipt' => '/goods-receipts/$id',
+    'delivery_note' => '/delivery/$id',
+    'production_order' => '/production/$id',
+    'stock_count' => '/stock/counts/$id',
     'customer' => '/customers/$id',
     _ => null,
   };

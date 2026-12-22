@@ -25728,6 +25728,48 @@ abstract class AppLocalizations {
   /// **'Customer invoices and credit notes post to the ledger when the document is posted, goods receipts when they are booked, and supplier invoices when they are approved. It can only be switched on when every posting role has an account.'**
   String get accAutomaticPostingHint;
 
+  /// No description provided for @accBackfill.
+  ///
+  /// In en, this message translates to:
+  /// **'Post earlier documents'**
+  String get accBackfill;
+
+  /// No description provided for @accBackfillHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts what was booked while automatic posting was off, each document on its own date, with the accounts mapped now: check them first. You see what would be posted before anything is.'**
+  String get accBackfillHint;
+
+  /// No description provided for @accBackfillPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} entries would be posted. Their dates need open periods.'**
+  String accBackfillPreview(int count);
+
+  /// No description provided for @accBackfillDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} entries posted.'**
+  String accBackfillDone(int count);
+
+  /// No description provided for @accBackfillNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no earlier documents to post.'**
+  String get accBackfillNothing;
+
+  /// No description provided for @accBackfillRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Post them'**
+  String get accBackfillRun;
+
+  /// No description provided for @accBackfillKind.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, customer_invoice{Customer invoices} customer_credit_note{Credit notes} goods_receipt{Goods receipts} stock_opening_value{Opening stock value} delivery_note{Shipments} production_order{Production orders} stock_count{Stock counts} stock_move{Stock moves} supplier_invoice{Supplier invoices} replaced_invoice_lines{Revaluations of replaced invoice lines} other{{kind}}}'**
+  String accBackfillKind(String kind);
+
   /// No description provided for @accAccountMappings.
   ///
   /// In en, this message translates to:
