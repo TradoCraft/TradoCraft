@@ -49,4 +49,5 @@ change, so what is missing has to be found before.
   valid, so this is not reported.
 - The customer's fields are shared by all companies, like the rest of that record.
 - The web UI keeps the new customer fields when it saves a customer, but does not show them yet.
-- Nothing is sent. The XML can be downloaded and uploaded somewhere else by hand.
+- Sending is [ADR 0133](0133-sending-electronic-invoices.md). Without a connection the XML can be downloaded and
+  uploaded somewhere else by hand.

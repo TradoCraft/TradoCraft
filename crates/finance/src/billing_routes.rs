@@ -23,6 +23,8 @@ struct BillingListQuery {
     kind: Option<String>,
     status: Option<String>,
     customer_id: Option<Uuid>,
+    /// `true`: only documents whose electronic invoice needs a person.
+    einvoice_attention: Option<bool>,
     limit: Option<i64>,
     offset: Option<i64>,
 }
@@ -33,6 +35,7 @@ impl From<BillingListQuery> for BillingFilter {
             kind: value.kind,
             status: value.status,
             customer_id: value.customer_id,
+            einvoice_attention: value.einvoice_attention,
             limit: value.limit,
             offset: value.offset,
         }

@@ -28,11 +28,13 @@ part 'customer_billing_client.g.dart';
 abstract class CustomerBillingClient {
   factory CustomerBillingClient(Dio dio, {String? baseUrl}) = _CustomerBillingClient;
 
+  /// [einvoiceAttention] - `true`: only documents whose electronic invoice needs a person.
   @GET('/api/v1/customer-invoices')
   Future<List<BillingSummary>> listCustomerDocuments({
     @Query('kind') String? kind,
     @Query('status') String? status,
     @Query('customer_id') String? customerId,
+    @Query('einvoice_attention') bool? einvoiceAttention,
     @Query('limit') int? limit,
     @Query('offset') int? offset,
   });

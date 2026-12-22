@@ -52,6 +52,13 @@ pub struct BillingSummary {
     #[schema(value_type = String)]
     pub gross_total: Decimal,
     pub posted_at: Option<DateTime<Utc>>,
+    /// Where its electronic invoice stands: the status of the transmission, `not_sent` when one is
+    /// needed, or `other_delivery`. Null when there is nothing to say. Only in the list.
+    #[sqlx(default)]
+    pub einvoice_status: Option<String>,
+    /// Somebody has to look at the electronic invoice. Only in the list.
+    #[sqlx(default)]
+    pub einvoice_attention: bool,
 }
 
 #[derive(Debug, Serialize, FromRow, ToSchema)]
@@ -167,6 +174,8 @@ pub struct BillingFilter {
     pub customer_id: Option<Uuid>,
     pub limit: Option<i64>,
     pub offset: Option<i64>,
+    /// Only documents whose electronic invoice needs a person.
+    pub einvoice_attention: Option<bool>,
 }
 
 #[derive(FromRow)]
@@ -229,7 +238,36 @@ struct LineDraft {
     source_invoice_line_id: Option<Uuid>,
 }
 
-const FROM_DOCUMENTS: &str = " FROM finance.customer_documents WHERE company_id = ";
+/// The list, with where the electronic invoice of each document stands (ADR 0133). An invoice between
+/// Belgian businesses is `not_sent` from the day the company has a connection.
+const LIST_STATUS: &str = " customer_documents
+    LEFT JOIN LATERAL (
+        SELECT CASE WHEN t.status NOT IN ('failed', 'rejected') THEN t.status
+                    WHEN o.method IS NOT NULL THEN 'other_delivery'
+                    WHEN t.status IS NOT NULL THEN t.status
+                    WHEN needed.yes THEN 'not_sent' END AS einvoice_status,
+               t.first_attempt_at, t.queued_at
+        FROM (SELECT customer_documents.status = 'posted' AND NOT customer_documents.is_legacy
+                     AND customer_documents.seller->>'country_code' = 'BE'
+                     AND customer_documents.customer->>'country_code' = 'BE'
+                     AND coalesce(nullif(customer_documents.customer->>'vat_number', ''), cu.vat_number, '') <> ''
+                     AND EXISTS (SELECT 1 FROM finance.einvoice_connections c
+                                 WHERE c.company_id = customer_documents.company_id AND c.active
+                                   AND customer_documents.posted_at >= c.active_since) AS yes
+              FROM crm.customers cu WHERE cu.id = customer_documents.customer_id) needed
+        LEFT JOIN LATERAL (SELECT x.status, x.first_attempt_at, x.created_at AS queued_at
+                           FROM finance.einvoice_transmissions x
+                           WHERE x.document_id = customer_documents.id
+                           ORDER BY x.created_at DESC, x.id DESC LIMIT 1) t ON true
+        LEFT JOIN finance.einvoice_other_deliveries o ON o.document_id = customer_documents.id
+    ) e ON true
+    CROSS JOIN LATERAL (
+        SELECT coalesce(e.einvoice_status IN ('failed', 'rejected', 'not_sent')
+                   OR e.einvoice_status = 'unknown' AND e.first_attempt_at < now() - interval '1 hour'
+                   OR e.einvoice_status = 'queued' AND e.queued_at < now() - interval '1 hour'
+                   OR e.einvoice_status = 'accepted' AND e.first_attempt_at < now() - interval '3 days',
+               false) AS einvoice_attention
+    ) a";
 const DOC_FIELDS: &str =
     "id, customer_id, customer_name, number, kind, status, currency::text AS currency,
     document_date, due_date, delivery_note_id, source_invoice_id, source_invoice_number,
@@ -306,7 +344,7 @@ pub async fn list(
     let mut query = QueryBuilder::new("SELECT ");
     query
         .push(DOC_FIELDS)
-        .push(FROM_DOCUMENTS)
+        .push(", einvoice_status, einvoice_attention FROM (SELECT * FROM finance.customer_documents WHERE company_id = ")
         .push_bind(user.company_id);
     if let Some(kind) = filter.kind {
         if !matches!(kind.as_str(), "invoice" | "credit_note") {
@@ -323,11 +361,28 @@ pub async fn list(
     if let Some(customer_id) = filter.customer_id {
         query.push(" AND customer_id = ").push_bind(customer_id);
     }
-    query
-        .push(" ORDER BY document_date DESC, id DESC LIMIT ")
-        .push_bind(filter.limit.unwrap_or(100).clamp(1, 250))
-        .push(" OFFSET ")
-        .push_bind(filter.offset.unwrap_or(0).max(0));
+    const ORDER: &str = " ORDER BY document_date DESC, id DESC";
+    let page = |query: &mut QueryBuilder<sqlx::Postgres>| {
+        query
+            .push(" LIMIT ")
+            .push_bind(filter.limit.unwrap_or(100).clamp(1, 250))
+            .push(" OFFSET ")
+            .push_bind(filter.offset.unwrap_or(0).max(0));
+    };
+    // The electronic invoice is looked up for one page only, unless the filter needs it.
+    let attention = filter.einvoice_attention == Some(true);
+    if !attention {
+        query.push(ORDER);
+        page(&mut query);
+    }
+    query.push(")").push(LIST_STATUS);
+    if attention {
+        query.push(" WHERE einvoice_attention");
+    }
+    query.push(ORDER);
+    if attention {
+        page(&mut query);
+    }
     Ok(query.build_query_as().fetch_all(pool).await?)
 }
 

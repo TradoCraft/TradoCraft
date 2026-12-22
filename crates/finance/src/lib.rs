@@ -3,14 +3,16 @@
 //! (ADR 0046). The general ledger is the accounting crate: documents post to it through
 //! [`ledger`] once automatic posting is on (ADR 0123).
 
+/// Customer documents as electronic invoices: checks, settings and the XML.
+pub mod access_point;
 /// Customer invoice and credit note lifecycle.
 pub mod billing;
 mod billing_routes;
 /// Annual customer turnover and rebates.
 pub mod customer_rebates;
-/// Customer documents as electronic invoices: checks, settings and the XML.
 pub mod einvoice;
 mod einvoice_routes;
+pub mod einvoice_sending;
 mod rebate_routes;
 
 /// Supplier invoices: registration, match, approval, dispute, payment.

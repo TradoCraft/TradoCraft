@@ -231,7 +231,8 @@ internal static class DemoLauncher
         var spec = Command(Path.Combine(Bundle, "backend", name + ".exe"));
         var env = spec.EnvironmentVariables;
         foreach (string key in new[] { "ALLOW_INSECURE_DEV_AUTH", "ALLOW_INSECURE_IDP_URLS",
-            "ALLOW_INBOUND_MAIL_IN_NON_LIVE", "CORS_ALLOWED_ORIGINS", "DEV_DEFAULT_USER",
+            "ALLOW_INBOUND_MAIL_IN_NON_LIVE", "ALLOW_EINVOICES_IN_NON_LIVE",
+            "CORS_ALLOWED_ORIGINS", "DEV_DEFAULT_USER",
             "EXTRA_SEED_DIR", "BOOTSTRAP_TOKEN", "VIES_URL", "HELPDESK_MAIL_DOMAIN" })
             env.Remove(key);
         env["APP_ENV_KIND"] = "tutorial";

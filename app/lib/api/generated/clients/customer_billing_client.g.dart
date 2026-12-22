@@ -25,6 +25,7 @@ class _CustomerBillingClient implements CustomerBillingClient {
     String? kind,
     String? status,
     String? customerId,
+    bool? einvoiceAttention,
     int? limit,
     int? offset,
   }) async {
@@ -33,6 +34,7 @@ class _CustomerBillingClient implements CustomerBillingClient {
       r'kind': kind,
       r'status': status,
       r'customer_id': customerId,
+      r'einvoice_attention': einvoiceAttention,
       r'limit': limit,
       r'offset': offset,
     };

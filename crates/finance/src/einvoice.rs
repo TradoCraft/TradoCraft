@@ -26,6 +26,9 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::billing::{self, BillingDocument, BillingParty};
+use crate::einvoice_sending::{
+    self as sending, EinvoiceEvent, EinvoiceOtherDelivery, EinvoiceTransmission,
+};
 
 /// How the company makes electronic invoices.
 #[derive(Debug, Clone, Default, Serialize, FromRow, ToSchema)]
@@ -118,6 +121,16 @@ pub struct EinvoiceState {
     pub problems: Vec<EinvoiceProblem>,
     /// When the stored XML was written; null when there is none yet.
     pub written_at: Option<DateTime<Utc>>,
+    /// Whether the company has an active connection to a Peppol access point.
+    pub connected: bool,
+    /// Whether `POST /customer-invoices/{id}/einvoice/send` would take it now.
+    pub can_send: bool,
+    /// The latest time it was sent.
+    pub transmission: Option<EinvoiceTransmission>,
+    /// Everything that happened while it was sent, oldest first.
+    pub history: Vec<EinvoiceEvent>,
+    /// How the customer got it without Peppol.
+    pub other_delivery: Option<EinvoiceOtherDelivery>,
 }
 
 /// A stored electronic invoice.
@@ -283,7 +296,18 @@ pub async fn state(pool: &PgPool, user: &CurrentUser, id: Uuid) -> AppResult<Ein
         built.scope,
         EinvoiceScope::Required | EinvoiceScope::Optional
     );
+    let trail = sending::trail(&mut *conn, user.company_id, id).await?;
+    // The first time the stored XML goes out as it is; after a refusal it is written again.
+    let ready = match &trail.transmission {
+        None => written_at.is_some() || built.problems.is_empty(),
+        Some(t) => sending::is_over(&t.status) && built.problems.is_empty(),
+    };
     Ok(EinvoiceState {
+        connected: trail.active,
+        can_send: trail.active && sendable && ready && detail.document.status == "posted",
+        transmission: trail.transmission,
+        history: trail.history,
+        other_delivery: trail.other_delivery,
         scope: built.scope,
         blocks_posting: detail.document.status == "draft" && blocks(&settings, &built),
         recipient_id: built.document.buyer.endpoint.map(|id| id.to_string()),
@@ -339,18 +363,56 @@ pub(crate) async fn on_post(
     id: Uuid,
 ) -> AppResult<()> {
     let settings = load_settings(&mut *conn, user.company_id).await?;
-    if !settings.required_to_post {
+    let send = sending::sends_on_posting(&mut *conn, user.company_id).await?;
+    if !settings.required_to_post && !send {
         return Ok(());
     }
     let detail = billing::load(&mut *conn, user.company_id, id).await?;
     let built = build(&mut *conn, user.company_id, &settings, &detail).await?;
     match built.scope {
-        EinvoiceScope::Required => {}
-        EinvoiceScope::Optional if built.problems.is_empty() => {}
+        EinvoiceScope::Required if settings.required_to_post => {}
+        // Without the switch the document is posted, and listed as not sent.
+        EinvoiceScope::Required | EinvoiceScope::Optional if built.problems.is_empty() => {}
         _ => return Ok(()),
     }
-    store(conn, user, id, write(built)?).await?;
+    let einvoice_id = store(&mut *conn, user, id, write(built)?).await?;
+    if send {
+        sending::enqueue(conn, user, id, einvoice_id).await?;
+    }
     Ok(())
+}
+
+/// The stored XML to send for a posted document, written now when there is none, or when `again`
+/// asks for the present data. Nothing is stored for a document that gets no electronic invoice.
+pub(crate) async fn ready(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    id: Uuid,
+    again: bool,
+) -> AppResult<Option<Uuid>> {
+    let detail = billing::load(&mut *conn, user.company_id, id).await?;
+    let settings = load_settings(&mut *conn, user.company_id).await?;
+    let built = build(&mut *conn, user.company_id, &settings, &detail).await?;
+    if !matches!(
+        built.scope,
+        EinvoiceScope::Required | EinvoiceScope::Optional
+    ) {
+        return Ok(None);
+    }
+    let stored = stored(&mut *conn, user.company_id, id).await?;
+    if let Some(stored) = &stored
+        && !again
+    {
+        return Ok(Some(stored.id));
+    }
+    let written = write(built)?;
+    if let Some(stored) = stored
+        && stored.xml == written.xml
+        && stored.recipient_id == written.recipient_id
+    {
+        return Ok(Some(stored.id));
+    }
+    Ok(Some(store(conn, user, id, written).await?))
 }
 
 pub(crate) struct Written {

@@ -10062,6 +10062,15 @@
             }
           },
           {
+            "name": "einvoice_attention",
+            "in": "query",
+            "description": "`true`: only documents whose electronic invoice needs a person.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -10351,6 +10360,294 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/customer-invoices/{id}/einvoice/record-delivery": {
+      "post": {
+        "tags": [
+          "einvoicing"
+        ],
+        "summary": "Records that the customer got the document in another way than over Peppol.",
+        "operationId": "record_einvoice_delivery",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EinvoiceOtherDeliveryInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EinvoiceState"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/customer-invoices/{id}/einvoice/resolve": {
+      "post": {
+        "tags": [
+          "einvoicing"
+        ],
+        "summary": "Settles an electronic invoice whose fate is unknown with what a person found out, or withdraws\none that was not sent yet.",
+        "operationId": "resolve_einvoice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EinvoiceResolveInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EinvoiceState"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/customer-invoices/{id}/einvoice/retry": {
+      "post": {
+        "tags": [
+          "einvoicing"
+        ],
+        "summary": "Has the worker try again, or ask again how far it is, without waiting until it is due.",
+        "operationId": "retry_einvoice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EinvoiceState"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/customer-invoices/{id}/einvoice/send": {
+      "post": {
+        "tags": [
+          "einvoicing"
+        ],
+        "summary": "Sends the electronic invoice of a posted document: the worker does it within a minute or so.\nAlso sends it again after it was refused or rejected.",
+        "operationId": "send_einvoice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EinvoiceState"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/json": {
                 "schema": {
@@ -16159,6 +16456,96 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/einvoice-settings/connection": {
+      "get": {
+        "tags": [
+          "einvoicing"
+        ],
+        "summary": "The company's account at the Peppol access point.",
+        "operationId": "get_einvoice_connection",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EinvoiceConnection"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "einvoicing"
+        ],
+        "summary": "Saves the account. The worker checks it on its next pass.",
+        "operationId": "update_einvoice_connection",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EinvoiceConnectionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EinvoiceConnection"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -47074,7 +47461,8 @@
           "is_legacy",
           "net_total",
           "vat_total",
-          "gross_total"
+          "gross_total",
+          "einvoice_attention"
         ],
         "properties": {
           "currency": {
@@ -47104,6 +47492,17 @@
               "null"
             ],
             "format": "date"
+          },
+          "einvoice_attention": {
+            "type": "boolean",
+            "description": "Somebody has to look at the electronic invoice. Only in the list."
+          },
+          "einvoice_status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where its electronic invoice stands: the status of the transmission, `not_sent` when one is\nneeded, or `other_delivery`. Null when there is nothing to say. Only in the list."
           },
           "evidence_reference": {
             "type": [
@@ -52860,6 +53259,121 @@
           }
         }
       },
+      "EinvoiceConnection": {
+        "type": "object",
+        "description": "The company's account at the access point.",
+        "required": [
+          "provider",
+          "provider_company_id",
+          "secret_ref",
+          "test_account",
+          "active",
+          "auto_send",
+          "needs_test_account"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "auto_send": {
+            "type": "boolean",
+            "description": "Sends an invoice as soon as it is posted."
+          },
+          "checked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the worker last looked at the account; null after a change."
+          },
+          "last_error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_ok_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "needs_test_account": {
+            "type": "boolean",
+            "description": "Whether this environment only takes a test account."
+          },
+          "provider": {
+            "type": "string",
+            "description": "`recommand`."
+          },
+          "provider_company_id": {
+            "type": "string",
+            "description": "The provider's own id of the company. Empty: there is no connection yet."
+          },
+          "secret_ref": {
+            "type": "string",
+            "description": "Names the worker variables `MAILBOX_SECRET_<ref>` (`<key>:<secret>`) and\n`MAILBOX_BIND_<ref>` (`<company id>:<server>`). The secret itself is not stored."
+          },
+          "test_account": {
+            "type": "boolean",
+            "description": "A test account of the provider: the only kind that is used outside a live environment."
+          }
+        }
+      },
+      "EinvoiceConnectionInput": {
+        "type": "object",
+        "required": [
+          "provider_company_id",
+          "secret_ref"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "auto_send": {
+            "type": "boolean"
+          },
+          "provider_company_id": {
+            "type": "string"
+          },
+          "secret_ref": {
+            "type": "string"
+          },
+          "test_account": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EinvoiceEvent": {
+        "type": "object",
+        "description": "One step in the history of an electronic invoice.",
+        "required": [
+          "status",
+          "message",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "user_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who did it; null for the worker."
+          }
+        }
+      },
       "EinvoiceFix": {
         "type": "string",
         "description": "Where a problem is solved.",
@@ -52870,6 +53384,61 @@
           "unit",
           "exchange_rate",
           "document"
+        ]
+      },
+      "EinvoiceOtherDelivery": {
+        "type": "object",
+        "description": "How an invoice reached the customer without Peppol.",
+        "required": [
+          "method",
+          "delivered_on",
+          "note",
+          "recorded_at"
+        ],
+        "properties": {
+          "delivered_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "method": {
+            "type": "string",
+            "description": "`email`, `post`, `portal` or `other`."
+          },
+          "note": {
+            "type": "string"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "EinvoiceOtherDeliveryInput": {
+        "type": "object",
+        "required": [
+          "method",
+          "delivered_on"
+        ],
+        "properties": {
+          "delivered_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "method": {
+            "type": "string",
+            "description": "`email`, `post`, `portal` or `other`."
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "EinvoiceOutcome": {
+        "type": "string",
+        "description": "What a person found out about an invoice nobody knows the fate of.",
+        "enum": [
+          "delivered",
+          "not_sent"
         ]
       },
       "EinvoiceProblem": {
@@ -52907,6 +53476,17 @@
               "null"
             ],
             "description": "The value it is about: the unit without a code, the number that is wrong."
+          }
+        }
+      },
+      "EinvoiceResolveInput": {
+        "type": "object",
+        "required": [
+          "outcome"
+        ],
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/EinvoiceOutcome"
           }
         }
       },
@@ -52971,12 +53551,41 @@
         "required": [
           "scope",
           "blocks_posting",
-          "problems"
+          "problems",
+          "connected",
+          "can_send",
+          "history"
         ],
         "properties": {
           "blocks_posting": {
             "type": "boolean",
             "description": "Posting is refused until the problems are gone."
+          },
+          "can_send": {
+            "type": "boolean",
+            "description": "Whether `POST /customer-invoices/{id}/einvoice/send` would take it now."
+          },
+          "connected": {
+            "type": "boolean",
+            "description": "Whether the company has an active connection to a Peppol access point."
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EinvoiceEvent"
+            },
+            "description": "Everything that happened while it was sent, oldest first."
+          },
+          "other_delivery": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EinvoiceOtherDelivery",
+                "description": "How the customer got it without Peppol."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "problems": {
             "type": "array",
@@ -52995,6 +53604,17 @@
           "scope": {
             "$ref": "#/components/schemas/EinvoiceScope"
           },
+          "transmission": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EinvoiceTransmission",
+                "description": "The latest time it was sent."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "written_at": {
             "type": [
               "string",
@@ -53002,6 +53622,67 @@
             ],
             "format": "date-time",
             "description": "When the stored XML was written; null when there is none yet."
+          }
+        }
+      },
+      "EinvoiceTransmission": {
+        "type": "object",
+        "description": "The latest time an invoice was handed over.",
+        "required": [
+          "id",
+          "status",
+          "attempts",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "attempts": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How often the worker took it up, also to ask how far it is."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "error_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why it failed: `recipient_not_found`, `document_not_supported`, `validation`, …"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "last_error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "next_try_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the worker takes it up again; null when it is finished or waits for a person."
+          },
+          "provider_document_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "`queued`, `sending`, `accepted` (the provider has it), `delivered` (the customer's access\npoint has it), `rejected` (it did not arrive), `failed` (it was not sent) or `unknown`."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

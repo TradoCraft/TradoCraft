@@ -1,4 +1,6 @@
 {
+  "mail.einvoice.body": "Diese elektronischen Rechnungen sind nicht beim Kunden angekommen, oder es ist nicht bekannt, ob sie angekommen sind:\n\n{list}\n\nÖffnen Sie in TradoCraft Finanzen > Kundenrechnungen und wählen Sie „Braucht Aufmerksamkeit“, um zu sehen, was zu tun ist. Sie erhalten diese Nachricht einmal pro Rechnung.\n",
+  "mail.einvoice.subject": "{count} elektronische Rechnungen brauchen Aufmerksamkeit",
   "mail.order_confirmation.body": "Guten Tag {customer},\n\nanbei erhalten Sie die Auftragsbestätigung {number}{rev}. Bitte prüfen und bestätigen Sie diese. Bei Anmerkungen melden Sie sich gerne bei uns.\n\nMit freundlichen Grüßen\n{company}\n",
   "mail.order_confirmation.subject": "Auftragsbestätigung {number}{rev}",
   "mail.outage.body": "Die Hintergrundverarbeitung von TradoCraft lief von {from} bis {until} nicht (etwa {min} Minuten). Sie läuft wieder.\n\nIn dieser Zeit wurden keine E-Mails gesendet oder abgerufen, keine SLA-Eskalationen ausgelöst und keine Wartungsbesuche geplant. Liegengebliebenes wird jetzt verarbeitet; prüfen Sie, ob Zeitkritisches dabei war.\n",

@@ -4870,14 +4870,17 @@ dependencies = [
 name = "tradocraft-finance"
 version = "0.8.0"
 dependencies = [
+ "anyhow",
  "axum",
  "chrono",
+ "reqwest",
  "rust_decimal",
  "rust_decimal_macros",
  "serde",
  "serde_json",
  "sha2 0.11.3",
  "sqlx",
+ "tracing",
  "tradocraft-accounting",
  "tradocraft-core",
  "tradocraft-documents",
@@ -5282,6 +5285,7 @@ dependencies = [
  "tradocraft-chatter",
  "tradocraft-core",
  "tradocraft-fieldservice",
+ "tradocraft-finance",
  "tradocraft-helpdesk",
  "tradocraft-imports",
  "tradocraft-reports",

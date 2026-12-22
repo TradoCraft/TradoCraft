@@ -9,6 +9,7 @@ publish.workspace = true
 [dependencies]
 tradocraft-helpdesk.workspace = true
 tradocraft-fieldservice.workspace = true
+tradocraft-finance.workspace = true
 tradocraft-sales.workspace = true
 tradocraft-todo.workspace = true
 tradocraft-chatter.workspace = true
