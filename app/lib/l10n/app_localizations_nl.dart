@@ -7340,7 +7340,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get finStatusApproved => 'goedgekeurd';
 
   @override
-  String get finStatusPaid => 'betaald';
+  String get finPaymentPaid => 'betaald';
 
   @override
   String get finMatchOk => 'in orde';
@@ -7436,13 +7436,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get finReopen => 'Heropenen';
 
   @override
-  String get finMarkPaid => 'Markeren als betaald';
+  String get finPaymentNotPaid => 'onbetaald';
 
   @override
-  String get finPaymentDate => 'Betaaldatum';
-
-  @override
-  String get finPaymentReference => 'Betalingskenmerk';
+  String get finPaymentPartial => 'deels betaald';
 
   @override
   String get finDeleteDraft => 'Concept verwijderen';
@@ -7465,7 +7462,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get finOverrideShown => 'Reden voor afwijking';
 
   @override
-  String get finPaidOn => 'Betaald op';
+  String get finAmountDue => 'Openstaand bedrag';
 
   @override
   String get finPurchaseOrder => 'Inkooporder';
@@ -8082,13 +8079,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get tutInvoicesTolerancesBody =>
       'Hoeveel een factuur mag afwijken is een instelling: open het segment Instellingen van Financiën om de hoeveelheids- en prijstolerantie in procenten te zien. Kijk en druk op Volgende; het wijzigen is aan jou.';
-
-  @override
-  String get tutInvoicesPayTitle => 'Betaal de goede factuur';
-
-  @override
-  String get tutInvoicesPayBody =>
-      'Open de eerste leveranciersfactuur die je registreerde (die gematcht en goedgekeurd werd) en druk op Markeren als betaald. Voer een betalingsreferentie in zoals TUT-PAY-001. De app legt de betaling vast; de overschrijving zelf gebeurt elders.';
 
   @override
   String get tutInvoicesDoneTitle => 'Wat je geleerd hebt';

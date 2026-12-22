@@ -10,7 +10,6 @@ import '../models/dispute_invoice_input.dart';
 import '../models/finance_settings.dart';
 import '../models/invoice_detail.dart';
 import '../models/invoice_page.dart';
-import '../models/mark_paid_input.dart';
 import '../models/new_invoice_input.dart';
 import '../models/update_finance_settings_input.dart';
 import '../models/update_invoice_input.dart';
@@ -33,11 +32,13 @@ abstract class FinanceClient {
 
   /// Lists supplier invoices with filters and paging.
   ///
-  /// [status] - draft | matched | disputed | approved | paid.
+  /// [status] - draft | matched | disputed | approved.
   ///
   /// [supplierId] - Only invoices of this supplier.
   ///
   /// [purchaseOrderId] - Only invoices against this purchase order.
+  ///
+  /// [paymentState] - Only invoices in this payment state: not_paid, partial or paid (ADR 0135).
   ///
   /// [q] - Searches the supplier's invoice number and the internal number.
   ///
@@ -49,6 +50,7 @@ abstract class FinanceClient {
     @Query('status') String? status,
     @Query('supplier_id') String? supplierId,
     @Query('purchase_order_id') String? purchaseOrderId,
+    @Query('payment_state') String? paymentState,
     @Query('q') String? q,
     @Query('limit') int? limit,
     @Query('offset') int? offset,
@@ -102,15 +104,6 @@ abstract class FinanceClient {
   Future<InvoiceDetail> disputeInvoice({
     @Path('id') required String id,
     @Body() required DisputeInvoiceInput body,
-  });
-
-  /// Records that an approved invoice was paid.
-  ///
-  /// [id] - Supplier invoice ID.
-  @POST('/api/v1/supplier-invoices/{id}/mark-paid')
-  Future<InvoiceDetail> markPaid({
-    @Path('id') required String id,
-    @Body() required MarkPaidInput body,
   });
 
   /// Takes a disputed or matched invoice back to draft.

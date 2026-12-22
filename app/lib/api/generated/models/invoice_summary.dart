@@ -24,21 +24,26 @@ class InvoiceSummary {
     required this.notes,
     required this.number,
     required this.overrideReason,
-    required this.paymentReference,
     required this.status,
     required this.supplierId,
     required this.supplierName,
     required this.updatedAt,
     required this.vatTotal,
+    this.amountDue,
     this.approvedAt,
     this.approvedByUserId,
-    this.paidAt,
+    this.paymentState,
     this.purchaseOrderId,
     this.purchaseOrderNumber,
   });
   
   factory InvoiceSummary.fromJson(Map<String, Object?> json) => _$InvoiceSummaryFromJson(json);
   
+  /// What is still to be paid, in the invoice currency, from the payments matched with its.
+  /// approval in the ledger. Null while the approval is not in the ledger.
+  @JsonKey(includeIfNull: false,name: 'amount_due')
+  final String? amountDue;
+
   /// When it was approved.
   @JsonKey(includeIfNull: false,name: 'approved_at')
   final DateTime? approvedAt;
@@ -99,13 +104,9 @@ class InvoiceSummary {
   @JsonKey(name: 'override_reason')
   final String overrideReason;
 
-  /// Payment date, once paid.
-  @JsonKey(includeIfNull: false,name: 'paid_at')
-  final DateTime? paidAt;
-
-  /// Bank or payment reference, once paid.
-  @JsonKey(name: 'payment_reference')
-  final String paymentReference;
+  /// not_paid | partial | paid, from the same matching; null while not in the ledger.
+  @JsonKey(includeIfNull: false,name: 'payment_state')
+  final String? paymentState;
 
   /// The purchase order the invoice is matched against, if any.
   @JsonKey(includeIfNull: false,name: 'purchase_order_id')
@@ -115,7 +116,7 @@ class InvoiceSummary {
   @JsonKey(includeIfNull: false,name: 'purchase_order_number')
   final String? purchaseOrderNumber;
 
-  /// draft | matched | disputed | approved | paid
+  /// draft | matched | disputed | approved
   final String status;
 
   /// Supplier (purchasing).

@@ -80,7 +80,15 @@ class _SupplierInvoicesListState extends ConsumerState<SupplierInvoicesList> {
           (i) => invoiceStatusLabel(l, i.status),
           cell: (_, i) => Align(
             alignment: Alignment.centerLeft,
-            child: InvoiceStatusChip(status: i.status),
+            child: Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              children: [
+                InvoiceStatusChip(status: i.status),
+                if (i.paymentState != null)
+                  PaymentStateChip(state: i.paymentState!),
+              ],
+            ),
           ),
           flex: 2,
         ),

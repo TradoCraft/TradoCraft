@@ -82,6 +82,7 @@ class _FinanceClient implements FinanceClient {
     String? status,
     String? supplierId,
     String? purchaseOrderId,
+    String? paymentState,
     String? q,
     int? limit,
     int? offset,
@@ -91,6 +92,7 @@ class _FinanceClient implements FinanceClient {
       r'status': status,
       r'supplier_id': supplierId,
       r'purchase_order_id': purchaseOrderId,
+      r'payment_state': paymentState,
       r'q': q,
       r'limit': limit,
       r'offset': offset,
@@ -270,37 +272,6 @@ class _FinanceClient implements FinanceClient {
           .compose(
             _dio.options,
             '/api/v1/supplier-invoices/${id}/dispute',
-            queryParameters: queryParameters,
-            data: _data,
-          )
-          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
-    );
-    final _result = await _dio.fetch<Map<String, Object?>>(_options);
-    late InvoiceDetail _value;
-    try {
-      _value = InvoiceDetail.fromJson(_result.data!);
-    } on Object catch (e, s) {
-      errorLogger?.logError(e, s, _options, response: _result);
-      rethrow;
-    }
-    return _value;
-  }
-
-  @override
-  Future<InvoiceDetail> markPaid({
-    required String id,
-    required MarkPaidInput body,
-  }) async {
-    final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{};
-    final _headers = <String, dynamic>{};
-    final _data = <String, dynamic>{};
-    _data.addAll(body.toJson());
-    final _options = _setStreamType<InvoiceDetail>(
-      Options(method: 'POST', headers: _headers, extra: _extra)
-          .compose(
-            _dio.options,
-            '/api/v1/supplier-invoices/${id}/mark-paid',
             queryParameters: queryParameters,
             data: _data,
           )

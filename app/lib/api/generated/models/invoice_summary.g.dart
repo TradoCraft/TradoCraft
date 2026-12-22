@@ -22,25 +22,24 @@ InvoiceSummary _$InvoiceSummaryFromJson(Map<String, dynamic> json) =>
       notes: json['notes'] as String,
       number: json['number'] as String,
       overrideReason: json['override_reason'] as String,
-      paymentReference: json['payment_reference'] as String,
       status: json['status'] as String,
       supplierId: json['supplier_id'] as String,
       supplierName: json['supplier_name'] as String,
       updatedAt: DateTime.parse(json['updated_at'] as String),
       vatTotal: json['vat_total'] as String,
+      amountDue: json['amount_due'] as String?,
       approvedAt: json['approved_at'] == null
           ? null
           : DateTime.parse(json['approved_at'] as String),
       approvedByUserId: json['approved_by_user_id'] as String?,
-      paidAt: json['paid_at'] == null
-          ? null
-          : DateTime.parse(json['paid_at'] as String),
+      paymentState: json['payment_state'] as String?,
       purchaseOrderId: json['purchase_order_id'] as String?,
       purchaseOrderNumber: json['purchase_order_number'] as String?,
     );
 
 Map<String, dynamic> _$InvoiceSummaryToJson(InvoiceSummary instance) =>
     <String, dynamic>{
+      'amount_due': ?instance.amountDue,
       'approved_at': ?instance.approvedAt?.toIso8601String(),
       'approved_by_user_id': ?instance.approvedByUserId,
       'company_id': instance.companyId,
@@ -57,8 +56,7 @@ Map<String, dynamic> _$InvoiceSummaryToJson(InvoiceSummary instance) =>
       'notes': instance.notes,
       'number': instance.number,
       'override_reason': instance.overrideReason,
-      'paid_at': ?instance.paidAt?.toIso8601String(),
-      'payment_reference': instance.paymentReference,
+      'payment_state': ?instance.paymentState,
       'purchase_order_id': ?instance.purchaseOrderId,
       'purchase_order_number': ?instance.purchaseOrderNumber,
       'status': instance.status,
