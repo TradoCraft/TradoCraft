@@ -41,9 +41,13 @@ error was only caught by the server. And a meeting could only be moved through i
    time or day of the shown week; it snaps to a quarter of an hour and keeps its length. For a
    series the usual question follows (this meeting, this and the following, all), and the change
    is the same `PATCH` the meeting form sends. A weekly series moved to other days takes its
-   weekdays along: when a `PATCH` moves the start of a series (or of its following part) by some
-   days and sends no rule, the server shifts the rule's `BYDAY` by as many days, so every Monday
-   dragged a day later becomes every Tuesday instead of a rule the new start breaks. Invitations,
+   weekdays along: when a `PATCH` that only moves the times (as a drag sends it) moves the start
+   of a series (or of its following part) by some days, the server shifts the rule's `BYDAY` by as
+   many days, counted in the series' own zone, so every Monday dragged a day later becomes every
+   Tuesday instead of a rule the new start breaks. A series that skips weeks (`INTERVAL` above 1)
+   also shifts `WKST`, Monday when unnamed, so its meetings stay grouped in the same weeks. A
+   `PATCH` from the meeting form carries its other fields too and keeps the rule's weekdays: the
+   form shows them, and the person may have kept them on purpose. Invitations,
    the chatter, reminders and the provider sync follow as for any other change. The agenda tells the screens which meetings the
    caller may move: `can_edit` on an agenda item is true for the organizer with `calendar.write`
    and never for a busy block. All-day meetings, other people's meetings, jobs, activities and

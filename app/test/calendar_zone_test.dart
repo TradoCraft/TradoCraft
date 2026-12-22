@@ -320,6 +320,38 @@ void main() {
     expect(body['starts_at'], '2027-03-02T05:00:00.000Z');
   });
 
+  testWidgets(
+    'the part after midnight moves the meeting; holding still moves nothing',
+    (t) async {
+      await _big(t);
+      final http = FakeHttp({
+        'GET /api/v1/me': (_) => meJson(['calendar.read', 'calendar.write']),
+        'GET /api/v1/calendar/settings': (_) =>
+            _settings(own: 'America/New_York'),
+        // Monday 23:05 to Tuesday 01:05 in New York.
+        'GET /api/v1/calendar/agenda': (_) => _agenda([
+          _item(start: '2027-03-02T04:05:00Z', end: '2027-03-02T06:05:00Z'),
+        ]),
+        'PATCH /api/v1/calendar/events/e1': (_) => _event(),
+      });
+      await t.pumpWidget(
+        _app(http, MeetingCalendarPage(initialDay: DateTime(2027, 3, 3))),
+      );
+      await t.pumpAndSettle();
+      // Held without moving: nothing is sent, not even a snap to 23:00.
+      final tuesday = find.byKey(const ValueKey('cal-entry-k1')).last;
+      await t.ensureVisible(tuesday);
+      await t.pumpAndSettle();
+      await _drag(t, tuesday, Offset.zero);
+      expect(http.bodies['PATCH /api/v1/calendar/events/e1'], isNull);
+      // The Tuesday part, an hour down: the meeting starts at 00:00 on Tuesday.
+      await _drag(t, tuesday, const Offset(0, kHourHeight));
+      final body = http.bodies['PATCH /api/v1/calendar/events/e1'] as Map;
+      expect(body['starts_at'], '2027-03-02T05:00:00.000Z');
+      expect(body['ends_at'], '2027-03-02T07:00:00.000Z');
+    },
+  );
+
   testWidgets('the preview shows the times a drop into a clock change saves', (
     t,
   ) async {

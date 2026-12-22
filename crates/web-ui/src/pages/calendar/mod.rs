@@ -35,13 +35,26 @@ const HOUR_PX: i64 = 40;
 /// A dropped meeting snaps to this many minutes.
 const MOVE_SNAP_MINUTES: i64 = 15;
 
-/// The new start of a meeting dropped on `day`, its top `top_px` below the column's top:
-/// snapped, and kept within the day.
-fn dropped_start(day: NaiveDate, top_px: f64) -> NaiveDateTime {
-    let minutes = (top_px * 60.0 / HOUR_PX as f64 / MOVE_SNAP_MINUTES as f64).round() as i64
-        * MOVE_SNAP_MINUTES;
-    day.and_hms_opt(0, 0, 0).unwrap_or_default()
-        + chrono::Duration::minutes(minutes.clamp(0, 24 * 60 - MOVE_SNAP_MINUTES))
+/// The new start of a meeting dropped on `day`, its own start `top_px` below the column's top
+/// (above it, for a meeting picked up by its part after midnight): snapped, and kept within
+/// the day, or for such a part no earlier than `before` minutes ahead of the day. `from` is
+/// the start it had; let go within half a step of it, it stays as it was.
+fn dropped_start(day: NaiveDate, top_px: f64, before: i64, from: NaiveDateTime) -> NaiveDateTime {
+    let midnight = day.and_hms_opt(0, 0, 0).unwrap_or_default();
+    let raw = top_px * 60.0 / HOUR_PX as f64;
+    let was = (from - midnight).num_minutes() as f64;
+    if (raw - was).abs() < MOVE_SNAP_MINUTES as f64 / 2.0 {
+        return from;
+    }
+    let minutes = (raw / MOVE_SNAP_MINUTES as f64).round() as i64 * MOVE_SNAP_MINUTES;
+    midnight + chrono::Duration::minutes(minutes.clamp(-before.max(0), 24 * 60 - MOVE_SNAP_MINUTES))
+}
+
+/// How many minutes a meeting began before the midnight of `day` (0 if it began on it).
+fn began_before(day: NaiveDate, start: NaiveDateTime) -> i64 {
+    (day.and_hms_opt(0, 0, 0).unwrap_or_default() - start)
+        .num_minutes()
+        .max(0)
 }
 
 /// A meeting the organizer dragged to a new time, waiting for the scope of a series.
@@ -249,8 +262,13 @@ pub fn CalendarPage() -> impl IntoView {
     let zone_ready = RwSignal::new(false);
     let zone_asked = StoredValue::new(false);
     let zone_guard = RequestGuard::new();
+    // A zone answer is awaited: a form opened now would take its clock fields in one zone and
+    // be saved in the other, so none opens until it is in.
+    let zone_loading = RwSignal::new(false);
     // The meeting being dragged, and how far below its top it was picked up (pixels).
-    let dragging = StoredValue::new(Option::<(Entry, f64)>::None);
+    // The dragged meeting, how far below its own start it was picked up (in pixels), and how
+    // many minutes before the picked day it began.
+    let dragging = StoredValue::new(Option::<(Entry, f64, i64)>::None);
     let pending_move = RwSignal::new(Option::<PendingMove>::None);
     let move_scope = RwSignal::new("this".to_string());
     let agenda = RwSignal::new(Option::<Agenda>::None);
@@ -310,6 +328,7 @@ pub fn CalendarPage() -> impl IntoView {
 
     let load_zone = move || {
         let seq = zone_guard.bump();
+        zone_loading.set(true);
         spawn_api(
             ctx,
             move |client| async move { client.calendar_settings().await },
@@ -320,6 +339,7 @@ pub fn CalendarPage() -> impl IntoView {
                 if !zone_guard.is_current(seq) {
                     return;
                 }
+                set_alive(zone_loading, false);
                 // Without the settings the browser's zone stands in.
                 let zone = zone::set_view_zone(res.ok().map(|s| s.effective_time_zone).as_deref());
                 if !zone_ready.get_untracked() {
@@ -448,6 +468,19 @@ pub fn CalendarPage() -> impl IntoView {
         }
     };
 
+    // Made here, not in the settings dialog: a save still under way when the dialog is closed
+    // ends after the dialog is gone, and must still refresh the zone.
+    let settings_saved = Callback::new(move |_: ()| {
+        settings_open.set(false);
+        load_directory();
+        // The zone of the screens may have changed.
+        load_zone();
+    });
+    let settings_failed = Callback::new(move |_: ()| {
+        // The company zone may be saved even when the rest was not.
+        load_zone();
+    });
+
     view! {
         <section class="tc-page" data-target="calendar-page">
             <div class="tc-page-header">
@@ -464,7 +497,7 @@ pub fn CalendarPage() -> impl IntoView {
                             class="tc-btn tc-btn-primary"
                             data-target="calendar-new"
                             // The new meeting starts on today of the zone, known once it is loaded.
-                            disabled=move || !zone_ready.get()
+                            disabled=move || !zone_ready.get() || zone_loading.get()
                             on:click=move |_| form_seed.set(Some(FormSeed::new_at(None)))
                         >
                             {move || tr("calendar.new_meeting", "New meeting")}
@@ -713,7 +746,11 @@ pub fn CalendarPage() -> impl IntoView {
                                             return;
                                         }
                                         start_drag(&ev, &picked.item.key);
-                                        dragging.set_value(Some((picked.clone(), grab_offset(&ev))));
+                                        // A block that began the day before is drawn from midnight:
+                                        // measure from the meeting's own start.
+                                        let before = began_before(d, picked.start);
+                                        let grab = grab_offset(&ev) + (before * HOUR_PX) as f64 / 60.0;
+                                        dragging.set_value(Some((picked.clone(), grab, before)));
                                     }
                                     on:dragend=move |_| dragging.set_value(None)
                                     on:click=move |_| open_for_grid(&e)>
@@ -731,12 +768,13 @@ pub fn CalendarPage() -> impl IntoView {
                                     }
                                 }
                                 on:drop=move |ev: DragEvent| {
-                                    let Some((e, grab)) = dragging.get_value() else {
+                                    let Some((e, grab, before)) = dragging.get_value() else {
                                         return;
                                     };
                                     ev.prevent_default();
                                     dragging.set_value(None);
-                                    move_to(e, dropped_start(d, drop_top(&ev) - grab));
+                                    let start = dropped_start(d, drop_top(&ev) - grab, before, e.start);
+                                    move_to(e, start);
                                 }>
                                 {blocks}
                             </div>
@@ -832,6 +870,9 @@ pub fn CalendarPage() -> impl IntoView {
                         changed=detail_changed
                         on_close=Callback::new(move |_| close_detail.run(()))
                         on_edit=Callback::new(move |(event, scope): (CalendarEvent, Option<RecurrenceScope>)| {
+                            if zone_loading.get_untracked() {
+                                return;
+                            }
                             opened.set(None);
                             form_seed.set(Some(FormSeed::edit(event, scope)));
                         })
@@ -904,18 +945,7 @@ pub fn CalendarPage() -> impl IntoView {
                 target="calendar-settings-modal"
             >
                 {move || settings_open.get().then(|| view! {
-                    <SettingsForm
-                        on_done=Callback::new(move |_| {
-                            settings_open.set(false);
-                            load_directory();
-                            // The zone of the screens may have changed.
-                            load_zone();
-                        })
-                        on_failed=Callback::new(move |_| {
-                            // The company zone may be saved even when the rest was not.
-                            load_zone();
-                        })
-                    />
+                    <SettingsForm on_done=settings_saved on_failed=settings_failed />
                 })}
             </Modal>
         </section>
@@ -1920,12 +1950,34 @@ mod tests {
     fn a_dropped_meeting_snaps_to_a_quarter_and_stays_in_its_day() {
         let day = NaiveDate::from_ymd_opt(2027, 3, 2).unwrap();
         let at = |h, m| day.and_hms_opt(h, m, 0).unwrap();
+        let from = at(14, 5);
         // 40 px an hour: 9 h 05 snaps to 9:00, 9 h 10 to 9:15.
-        assert_eq!(dropped_start(day, 9.0 * 40.0 + 3.3), at(9, 0));
-        assert_eq!(dropped_start(day, 9.0 * 40.0 + 6.7), at(9, 15));
+        assert_eq!(dropped_start(day, 9.0 * 40.0 + 3.3, 0, from), at(9, 0));
+        assert_eq!(dropped_start(day, 9.0 * 40.0 + 6.7, 0, from), at(9, 15));
         // Above the column or past its end it stays on the day.
-        assert_eq!(dropped_start(day, -30.0), at(0, 0));
-        assert_eq!(dropped_start(day, 24.0 * 40.0 + 50.0), at(23, 45));
+        assert_eq!(dropped_start(day, -30.0, 0, from), at(0, 0));
+        assert_eq!(dropped_start(day, 24.0 * 40.0 + 50.0, 0, from), at(23, 45));
+        // Let go where it was (or nearly), it keeps its odd minutes.
+        assert_eq!(dropped_start(day, 14.0 * 40.0 + 5.0, 0, from), from);
+    }
+
+    #[test]
+    fn the_part_after_midnight_moves_the_meeting_from_its_own_start() {
+        let monday = NaiveDate::from_ymd_opt(2027, 3, 1).unwrap();
+        let tuesday = monday.succ_opt().unwrap();
+        let from = monday.and_hms_opt(23, 0, 0).unwrap();
+        let before = began_before(tuesday, from);
+        assert_eq!(before, 60);
+        assert_eq!(began_before(monday, from), 0);
+        // Picked on Tuesday at the block's top and let go there: nothing moves.
+        assert_eq!(dropped_start(tuesday, -40.0, before, from), from);
+        // An hour lower: it starts at midnight on Tuesday.
+        assert_eq!(
+            dropped_start(tuesday, 0.0, before, from),
+            tuesday.and_hms_opt(0, 0, 0).unwrap()
+        );
+        // Far above: no earlier than where it began.
+        assert_eq!(dropped_start(tuesday, -400.0, before, from), from);
     }
 
     #[test]

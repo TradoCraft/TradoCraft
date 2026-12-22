@@ -64,8 +64,10 @@ of invited people shows everyone's answer.
 **Move a meeting by dragging.** In the day and week view the organizer can drag one of their own
 meetings to another time or day of the week shown: in the app, press and hold the meeting, then
 move it; in the web interface, drag it. It lands on the nearest quarter of an hour and keeps its
-length. A repeating meeting first asks which meetings move; a weekly series moved to another day
-repeats on the new weekdays (every Monday, moved a day later, becomes every Tuesday). Everyone invited hears of the change as
+length. A repeating meeting first asks which meetings move; a weekly series dragged to another day
+repeats on the new weekdays (every Monday, moved a day later, becomes every Tuesday). A series that
+repeats every few weeks stays in step with its own weeks. A new date picked in the meeting form keeps
+the weekdays the form shows. Everyone invited hears of the change as
 with any other change. All-day meetings and meetings of others cannot be dragged; open them instead.
 
 **Change or cancel.** Only the organizer can. For a repeating meeting you first choose what it is

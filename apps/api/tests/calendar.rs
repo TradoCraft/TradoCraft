@@ -687,6 +687,43 @@ async fn a_weekly_series_moved_to_another_day_takes_its_weekdays_along(db: PgPoo
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_series_edited_in_the_form_keeps_the_weekdays_it_names(db: PgPool) {
+    let app = setup(db).await;
+    let series = create(
+        &app,
+        ADMIN,
+        json!({"title": "Stand-up", "starts_at": "2027-03-22T08:00:00Z", "ends_at": "2027-03-22T08:30:00Z",
+               "time_zone": "Europe/Brussels", "rrule": "FREQ=WEEKLY;BYDAY=MO,TU;COUNT=6"}),
+    )
+    .await;
+    let uri = format!("/calendar/events/{}", id(&series));
+    // Saved from the form with a later start and the weekdays untouched: still Monday and
+    // Tuesday, now from Tuesday on.
+    let (s, all) = patch(
+        &app,
+        ADMIN,
+        &format!("{uri}?scope=all&occurrence=2027-03-22T08:00:00Z"),
+        json!({"title": "Stand-up", "starts_at": "2027-03-23T08:00:00Z", "ends_at": "2027-03-23T08:30:00Z"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{all}");
+    assert_eq!(all["rrule"], "FREQ=WEEKLY;BYDAY=MO,TU;COUNT=6");
+    // The same for this and later ones.
+    let (s, new) = patch(
+        &app,
+        ADMIN,
+        &format!("{uri}?scope=following&occurrence=2027-03-29T07:00:00Z"),
+        json!({"title": "Stand-up", "starts_at": "2027-03-30T07:00:00Z", "ends_at": "2027-03-30T07:30:00Z"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{new}");
+    assert!(
+        new["rrule"].as_str().unwrap().contains("BYDAY=MO,TU"),
+        "{new}"
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn a_series_can_be_shifted_from_one_occurrence_or_split(db: PgPool) {
     let app = setup(db).await;
     let series = create(

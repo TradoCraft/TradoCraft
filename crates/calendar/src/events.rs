@@ -121,6 +121,48 @@ pub struct EventPatch {
     pub team_ids: Vec<Uuid>,
 }
 
+impl EventPatch {
+    /// The change only moves the meeting in time, as a drag on the calendar does. Then the
+    /// weekdays of a weekly series move with it. A change made in the form keeps the weekdays
+    /// the form shows, even when its dates move.
+    fn moves_only(&self) -> bool {
+        let EventPatch {
+            title,
+            description,
+            location,
+            online_url,
+            all_day,
+            starts_at: _,
+            ends_at: _,
+            start_date: _,
+            end_date: _,
+            time_zone,
+            rrule,
+            clear_rrule,
+            visibility,
+            record_kind,
+            record_id,
+            clear_record,
+            attendees,
+            team_ids,
+        } = self;
+        title.is_none()
+            && description.is_none()
+            && location.is_none()
+            && online_url.is_none()
+            && all_day.is_none()
+            && time_zone.is_none()
+            && rrule.is_none()
+            && !clear_rrule
+            && visibility.is_none()
+            && record_kind.is_none()
+            && record_id.is_none()
+            && !clear_record
+            && attendees.is_none()
+            && team_ids.is_empty()
+    }
+}
+
 #[derive(Debug, Deserialize, IntoParams)]
 pub struct ScopeQuery {
     /// For a repeating meeting: `this` occurrence, `following` (this and the later ones) or `all`
@@ -1446,13 +1488,14 @@ pub(crate) async fn patch_event(
             } else {
                 match &p.rrule {
                     Some(r) => Some(recur::clean_rule(r).map_err(AppError::Validation)?),
-                    // A series moved to other days keeps its weekdays in step with its start.
-                    None => cur.rrule.as_deref().map(|r| {
+                    // A series dragged to other days keeps its weekdays in step with its start.
+                    None if p.moves_only() => cur.rrule.as_deref().map(|r| {
                         recur::shift_weekdays(
                             r,
                             moved_days(cur.tz(), cur.starts_at, zone, starts_at),
                         )
                     }),
+                    None => cur.rrule.clone(),
                 }
             };
             let rule_changed = rrule != cur.rrule;
@@ -1647,12 +1690,18 @@ pub(crate) async fn patch_event(
             } else {
                 match &p.rrule {
                     Some(r) => Some(recur::clean_rule(r).map_err(AppError::Validation)?),
-                    None => Some(recur::shift_weekdays(
-                        &recur::rest_after(&old_rule, done).ok_or_else(|| {
+                    None => {
+                        let rest = recur::rest_after(&old_rule, done).ok_or_else(|| {
                             AppError::Validation("no occurrence is left in the series".into())
-                        })?,
-                        moved_days(zone, o, zone, starts_at),
-                    )),
+                        })?;
+                        // The weekdays are those of the series' own zone: count the days moved
+                        // from there.
+                        Some(if p.moves_only() {
+                            recur::shift_weekdays(&rest, moved_days(cur.tz(), o, zone, starts_at))
+                        } else {
+                            rest
+                        })
+                    }
                 }
             };
             check_rule(&Timing {

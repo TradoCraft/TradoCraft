@@ -98,14 +98,27 @@ class _CalendarTimeGridState extends State<CalendarTimeGrid> {
     return (days, d.offset.dy / kHourHeight * 60);
   }
 
-  /// The new start: on the day it lands on, at a clock time snapped to [kMoveSnapMinutes]
-  /// and kept within that day.
-  DateTime _movedStart(CalendarEntry e, int days, double minutes) {
+  /// The new start: [days] later, at a clock time snapped to [kMoveSnapMinutes]. It stays
+  /// within the day it lands on, or, for the part of a meeting that runs past midnight picked
+  /// up on a later day, within that later day. Moved less than half a step it stays as it was.
+  DateTime _movedStart(_Drag d, int days, double minutes) {
+    final e = d.entry;
+    if (days == 0 && minutes.abs() < kMoveSnapMinutes / 2) return e.start;
+    final startDay = dayOnly(e.start);
+    final picked = widget.days[d.dayIndex];
+    final later = DateTime.utc(picked.year, picked.month, picked.day)
+        .difference(DateTime.utc(startDay.year, startDay.month, startDay.day))
+        .inDays;
     final raw = e.start.hour * 60 + e.start.minute + minutes;
     final snapped = (raw / kMoveSnapMinutes).round() * kMoveSnapMinutes;
     return atMinute(
-      addDays(dayOnly(e.start), days),
-      snapped.clamp(0, 24 * 60 - kMoveSnapMinutes).toInt(),
+      addDays(startDay, days),
+      snapped
+          .clamp(
+            0,
+            (later < 0 ? 0 : later) * 24 * 60 + 24 * 60 - kMoveSnapMinutes,
+          )
+          .toInt(),
     );
   }
 
@@ -114,7 +127,7 @@ class _CalendarTimeGridState extends State<CalendarTimeGrid> {
     setState(() => _drag = null);
     if (d == null) return;
     final (days, minutes) = _shift(d, columnWidth);
-    final start = _movedStart(d.entry, days, minutes);
+    final start = _movedStart(d, days, minutes);
     if (start == d.entry.start) return;
     widget.onEntryMove?.call(d.entry, start);
   }
@@ -125,7 +138,7 @@ class _CalendarTimeGridState extends State<CalendarTimeGrid> {
     if (d == null) return null;
     final (days, minutes) = _shift(d, columnWidth);
     final e = d.entry;
-    final dropped = _movedStart(e, days, minutes);
+    final dropped = _movedStart(d, days, minutes);
     final (:start, :end) =
         widget.movedSpan?.call(e, dropped) ??
         (start: dropped, end: dropped.add(e.end.difference(e.start)));
