@@ -342,9 +342,9 @@ pub fn shift_weekdays(rule: &str, days: i64) -> String {
         return rule.to_string();
     }
     let move_day = |d: &str| {
-        let d = d.trim().to_ascii_uppercase();
-        // Split by bytes only where that is a character boundary: a value with other letters is
-        // left as it is.
+        // Upper case as the expansion reads it (`ſU` is `SU` there). Split by bytes only where
+        // that is a character boundary: a value with other letters is left as it is.
+        let d = d.trim().to_uppercase();
         let cut = d.len().saturating_sub(2);
         match (d.get(..cut), d.get(cut..)) {
             (Some(prefix), Some(code)) => match DAYS.iter().position(|x| *x == code) {
@@ -402,8 +402,16 @@ pub fn moved_series(rule: &str, tz: Tz, from: DateTime<Utc>, to: DateTime<Utc>) 
                     NaiveDateTime::parse_from_str(utc, "%Y%m%dT%H%M%S")
                         .ok()
                         .map(|u| {
-                            let end = to_local(tz, u.and_utc()) + by;
-                            local_to_utc(tz, end).format("%Y%m%dT%H%M%SZ").to_string()
+                            let until = u.and_utc();
+                            let moved = |t| local_to_utc(tz, to_local(tz, t) + by);
+                            // An end in the hour that repeats when the clocks go back can be
+                            // later than a meeting whose clock time is after it; the moved last
+                            // meeting keeps its place before the end.
+                            let end = match last_until(rule, tz, from, until) {
+                                Some(last) => moved(until).max(moved(last)),
+                                None => moved(until),
+                            };
+                            end.format("%Y%m%dT%H%M%SZ").to_string()
                         })
                 } else {
                     NaiveDateTime::parse_from_str(v, "%Y%m%dT%H%M%S")
@@ -419,6 +427,32 @@ pub fn moved_series(rule: &str, tz: Tz, from: DateTime<Utc>, to: DateTime<Utc>) 
         })
         .collect::<Vec<_>>()
         .join(";")
+}
+
+/// The last meeting of the series `rule` starting at `start` that is not after `until`, when
+/// the expansion can say.
+fn last_until(
+    rule: &str,
+    tz: Tz,
+    start: DateTime<Utc>,
+    until: DateTime<Utc>,
+) -> Option<DateTime<Utc>> {
+    let timing = Timing {
+        starts_at: start,
+        ends_at: start,
+        tz,
+        rrule: None,
+    };
+    let set = set_for(&timing, rule).ok()?;
+    let found = set.all(u16::MAX);
+    if found.limited {
+        return None;
+    }
+    found
+        .dates
+        .into_iter()
+        .map(|t| t.with_timezone(&Utc))
+        .rfind(|t| *t <= until)
 }
 
 #[cfg(test)]
@@ -460,10 +494,43 @@ mod tests {
     }
 
     #[test]
-    fn a_weekday_with_other_letters_is_left_as_it_is() {
+    fn a_weekday_with_other_letters_moves_as_the_expansion_reads_it() {
+        // `ſU` upper-cases to `SU`, the day the expansion reads.
         assert_eq!(
             shift_weekdays("FREQ=WEEKLY;BYDAY=MO;WKST=\u{17f}U", 1),
-            "FREQ=WEEKLY;BYDAY=TU;WKST=\u{17f}U"
+            "FREQ=WEEKLY;BYDAY=TU;WKST=MO"
+        );
+        // A value that is still not a day code is left as it is, without a panic.
+        assert_eq!(
+            shift_weekdays("FREQ=WEEKLY;BYDAY=MO;WKST=\u{e9}U", 1),
+            "FREQ=WEEKLY;BYDAY=TU;WKST=\u{c9}U"
+        );
+    }
+
+    #[test]
+    fn a_series_ending_in_the_repeated_hour_keeps_its_last_meeting_when_moved() {
+        let tz = chrono_tz::Europe::Brussels;
+        // Sundays at 02:30 summer time; the end, 01:00Z on 31 October, is the second 02:00 of
+        // that night, after the first 02:30 (00:30Z) of the last meeting.
+        let rule = "FREQ=WEEKLY;BYDAY=SU;UNTIL=20271031T010000Z";
+        let from = utc("2027-10-17T00:30:00Z");
+        let to = utc("2027-10-16T23:30:00Z");
+        let moved = moved_series(rule, tz, from, to);
+        let t = Timing {
+            starts_at: to,
+            ends_at: to + Duration::minutes(30),
+            tz,
+            rrule: Some(moved),
+        };
+        let x = expand(&t, &[], to, to + Duration::days(30)).unwrap();
+        let starts: Vec<_> = x.occurrences.iter().map(|o| o.starts_at).collect();
+        assert_eq!(
+            starts,
+            [
+                utc("2027-10-16T23:30:00Z"),
+                utc("2027-10-23T23:30:00Z"),
+                utc("2027-10-30T23:30:00Z")
+            ]
         );
     }
 

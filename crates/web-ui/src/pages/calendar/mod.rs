@@ -450,11 +450,17 @@ pub fn CalendarPage() -> impl IntoView {
 
     // The colleagues with their zones; read again after the settings change, since the form
     // counts weekdays in the caller's own zone.
+    // Only the newest answer counts: an older one may still hold a zone from before a later save.
+    let directory_guard = RequestGuard::new();
     let load_directory = move || {
+        let seq = directory_guard.bump();
         spawn_api(
             ctx,
             move |client| async move { client.calendar_directory().await },
             move |res| {
+                if !directory_guard.is_current(seq) {
+                    return;
+                }
                 if let Ok(d) = res {
                     set_alive(directory, Some(d));
                 }
