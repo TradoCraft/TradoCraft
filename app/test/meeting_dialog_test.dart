@@ -992,6 +992,9 @@ void main() {
       await t.pumpAndSettle();
       await t.ensureVisible(find.byKey(const ValueKey('meeting-resource-r9')));
       await t.tap(find.byKey(const ValueKey('meeting-resource-r9')));
+      await t.pump();
+      // Untaken, the room no longer offered is still there to take back.
+      expect(find.byKey(const ValueKey('meeting-resource-r9')), findsOneWidget);
       await t.tap(find.byKey(const ValueKey('meeting-resource-r1')));
       await t.pumpAndSettle(const Duration(seconds: 1));
       await t.ensureVisible(find.byKey(const ValueKey('meeting-save')));

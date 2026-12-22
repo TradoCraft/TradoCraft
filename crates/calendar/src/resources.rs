@@ -322,7 +322,9 @@ pub(crate) async fn patch_resource(
 
 /// The resources asked for a meeting, checked: no more than [`MAX_PER_MEETING`], each one of the
 /// company and active, except those the meeting books already (an inactive resource stays
-/// booked by the meetings that had it).
+/// booked by the meetings that had it). Locks them (in id order, as [`check_free`] does), so
+/// that a resource switched off meanwhile is not booked anew: the switch waits for this
+/// booking, or the booking sees the resource switched off.
 pub(crate) async fn clean_ids(
     conn: &mut PgConnection,
     company_id: Uuid,
@@ -339,7 +341,8 @@ pub(crate) async fn clean_ids(
     }
     let usable: Vec<Uuid> = sqlx::query_scalar(
         "SELECT id FROM calendar.resources
-         WHERE company_id = $1 AND id = ANY($2) AND (active OR id = ANY($3))",
+         WHERE company_id = $1 AND id = ANY($2) AND (active OR id = ANY($3))
+         ORDER BY id FOR NO KEY UPDATE",
     )
     .bind(company_id)
     .bind(&ids)
@@ -596,8 +599,11 @@ pub(crate) async fn resolve(
 
 /// Refuses a meeting whose occurrences overlap another booking of one of its resources: the
 /// one-off meeting itself, or the occurrences of a series from its start (or yesterday, for a
-/// series that started earlier) up to a year ahead. Locks the resources first, so that two
-/// meetings booking the same resource at once are checked one after the other.
+/// series that started earlier) up to a year ahead, in parts of at most the expansion limit, so
+/// that a frequent series is checked over the whole year. Locks the resources first, so that
+/// two meetings booking the same resource at once are checked one after the other. The lock
+/// is `FOR NO KEY UPDATE`: the booking rows already written hold a key-share lock on their
+/// resource, which `FOR UPDATE` would wait on, so that two such meetings would deadlock.
 pub(crate) async fn check_free(
     conn: &mut PgConnection,
     company_id: Uuid,
@@ -609,7 +615,7 @@ pub(crate) async fn check_free(
     }
     let names: Vec<(Uuid, String)> = sqlx::query_as(
         "SELECT id, name FROM calendar.resources
-         WHERE company_id = $1 AND id = ANY($2) ORDER BY id FOR UPDATE",
+         WHERE company_id = $1 AND id = ANY($2) ORDER BY id FOR NO KEY UPDATE",
     )
     .bind(company_id)
     .bind(&ids)
@@ -635,26 +641,42 @@ pub(crate) async fn check_free(
         }
     };
     let excs = exceptions_of(conn, &[event_id]).await?;
-    let (own, _) = occurrences(&event, &excs, from, to);
-    let Some(first) = own.iter().map(|(s, _)| *s).min() else {
-        return Ok(());
-    };
-    let last = own.iter().map(|(_, e)| *e).max().unwrap_or(to);
-    let (others, _) = bookings(conn, company_id, &ids, first, last, Some(event_id)).await?;
     let zone = event.tz();
-    for (s, e) in &own {
-        if let Some(b) = others.iter().find(|b| b.starts_at < *e && *s < b.ends_at) {
-            let name = names
-                .iter()
-                .find(|(id, _)| *id == b.resource_id)
-                .map(|(_, n)| n.as_str())
-                .unwrap_or("A resource");
-            let when = tz::to_local(zone, b.starts_at.max(*s)).format("%Y-%m-%d %H:%M");
-            return Err(AppError::ConflictCode(
-                "resource_booked",
-                format!("{name} is already booked by another meeting on {when}"),
+    let mut cursor = from;
+    loop {
+        // The occurrences from the cursor on; when the expansion stops early, the next part
+        // starts after the last occurrence read (one that overlaps the cursor is read twice,
+        // which is harmless).
+        let (own, cut) = occurrences(&event, &excs, cursor, to);
+        let Some(first) = own.iter().map(|(s, _)| *s).min() else {
+            return Ok(());
+        };
+        let last = own.iter().map(|(_, e)| *e).max().unwrap_or(to);
+        let (others, incomplete) =
+            bookings(conn, company_id, &ids, first, last, Some(event_id)).await?;
+        if incomplete {
+            return Err(AppError::Validation(
+                "too much is booked on these resources to check this meeting completely: book fewer resources or a shorter series".into(),
             ));
         }
+        for (s, e) in &own {
+            if let Some(b) = others.iter().find(|b| b.starts_at < *e && *s < b.ends_at) {
+                let name = names
+                    .iter()
+                    .find(|(id, _)| *id == b.resource_id)
+                    .map(|(_, n)| n.as_str())
+                    .unwrap_or("A resource");
+                let when = tz::to_local(zone, b.starts_at.max(*s)).format("%Y-%m-%d %H:%M");
+                return Err(AppError::ConflictCode(
+                    "resource_booked",
+                    format!("{name} is already booked by another meeting on {when}"),
+                ));
+            }
+        }
+        let next = own.iter().map(|(s, _)| *s).max().unwrap_or(to) + Duration::seconds(1);
+        if !cut || next >= to || next <= cursor {
+            return Ok(());
+        }
+        cursor = next;
     }
-    Ok(())
 }

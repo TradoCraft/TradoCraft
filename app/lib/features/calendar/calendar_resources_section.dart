@@ -52,15 +52,25 @@ class _ResourcesState extends ConsumerState<CalendarResourcesSection> {
     }
   }
 
+  /// Runs a change and shows its result at once: the list is refreshed after it, but a refresh
+  /// that fails keeps the changed resource in view, so that the switch shows what was saved.
   Future<void> _run(
-    Future<void> Function(CalendarRepository repo) action,
+    Future<CalendarResource> Function(CalendarRepository repo) action,
   ) async {
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      await action(ref.read(calendarRepositoryProvider));
+      final done = await action(ref.read(calendarRepositoryProvider));
+      if (mounted) {
+        setState(() {
+          final i = _list.indexWhere((r) => r.id == done.id);
+          _list = i < 0
+              ? [..._list, done]
+              : [..._list.sublist(0, i), done, ..._list.sublist(i + 1)];
+        });
+      }
       await _reload();
     } catch (e) {
       if (mounted) setState(() => _error = errorMessage(e));
@@ -70,7 +80,7 @@ class _ResourcesState extends ConsumerState<CalendarResourcesSection> {
   }
 
   Future<void> _add() => _run((repo) async {
-    await repo.createResource(
+    final made = await repo.createResource(
       ResourceInput(
         name: _name.text.trim(),
         kind: _kind,
@@ -79,6 +89,7 @@ class _ResourcesState extends ConsumerState<CalendarResourcesSection> {
     );
     _name.clear();
     _capacity.clear();
+    return made;
   });
 
   Future<void> _setActive(CalendarResource r, bool active) =>

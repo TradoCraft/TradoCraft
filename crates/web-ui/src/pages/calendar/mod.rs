@@ -1502,11 +1502,15 @@ fn ResourcesSection() -> impl IntoView {
     let kind = RwSignal::new(ResourceKind::Room);
     let capacity = RwSignal::new(String::new());
     let busy = RwSignal::new(false);
+    // Only the latest list is shown: a slower, older answer does not overwrite a newer one.
+    let guard = RequestGuard::new();
     let reload = move || {
+        let seq = guard.bump();
         spawn_api(
             ctx,
             move |client| async move { client.calendar_resources(true).await },
             move |res| match res {
+                _ if !guard.is_current(seq) => {}
                 Ok(v) => {
                     set_alive(list, v);
                 }
@@ -1565,6 +1569,8 @@ fn ResourcesSection() -> impl IntoView {
                     Ok(_) => reload(),
                     Err(err) => {
                         fb.fail(err.user_message());
+                        // The checkbox was flipped by the click: show the resource as it is.
+                        reload();
                     }
                 }
             },

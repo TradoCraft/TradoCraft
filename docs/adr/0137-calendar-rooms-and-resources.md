@@ -31,9 +31,12 @@ same room at the same time, and nothing helps to find a time when the room is fr
    earlier) for a year. An overlap refuses the change with 409 `resource_booked`, naming the
    resource and when the overlap starts in the meeting's zone. Meetings that only touch (one ends
    when the other starts) do not overlap. Cancelled meetings and cancelled occurrences free their
-   resources. The resources are locked (in id order) before the comparison, so two meetings that
+   resources. The resources are locked (in id order, `FOR NO KEY UPDATE`, which does not wait on the
+   key-share locks of the booking rows) when the booking is validated, so two meetings that
    book the same room at the same moment are checked one after the other and the second is
-   refused.
+   refused, and a resource switched off meanwhile is not booked anew. A series is checked in
+   parts of at most a thousand occurrences, so a frequent one is checked over the whole year; a
+   check that cannot read all the bookings refuses the meeting rather than letting it through.
 4. **Bookings count as busy.** `GET /calendar/free-busy` takes `resources` (comma-separated ids)
    and returns `resources` next to `users`: each resource's name and its merged busy blocks
    (`exclude_event` leaves the meeting being edited out). `GET /calendar/suggestions` takes

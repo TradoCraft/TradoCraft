@@ -2648,3 +2648,32 @@ async fn a_series_books_its_room_every_time_and_rooms_count_in_free_busy_and_fre
         ])
     );
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_frequent_series_is_checked_over_its_whole_year(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let board = room(&app, "Board room").await;
+    create(
+        &app,
+        ADMIN,
+        meeting(
+            json!({"starts_at": "2027-06-05T08:00:00Z", "ends_at": "2027-06-05T09:00:00Z",
+                       "resource_ids": [board]}),
+        ),
+    )
+    .await;
+    // Hourly from April 6: the meeting of June 5 lies past the first thousand occurrences.
+    let (s, v) = post(
+        &app,
+        MANAGER,
+        "/calendar/events",
+        meeting(
+            json!({"starts_at": "2027-04-06T08:00:00Z", "ends_at": "2027-04-06T08:05:00Z",
+                       "rrule": "FREQ=HOURLY", "resource_ids": [board]}),
+        ),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CONFLICT, "{v}");
+    assert_eq!(v["code"], "resource_booked");
+    assert!(v["message"].as_str().unwrap().contains("2027-06-05"), "{v}");
+}

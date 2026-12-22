@@ -549,6 +549,7 @@ void main() {
     t.view.physicalSize = const Size(1000, 2400);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
+    var listFails = false;
     var list = <Map<String, Object?>>[
       {
         'id': 'r1',
@@ -565,7 +566,13 @@ void main() {
       'GET /api/v1/calendar/feed-token': (_) => {'active': false},
       'GET /api/v1/calendar/microsoft-connection': (_) => {'connection': null},
       'GET /api/v1/calendar/google-connection': (_) => {'connection': null},
-      'GET /api/v1/calendar/resources': (_) => list,
+      // After the switch, the list cannot be read again: the switch still shows what was saved.
+      'GET /api/v1/calendar/resources': (_) => listFails
+          ? const FakeStatus(503, {
+              'error': 'unavailable',
+              'message': 'Try again later.',
+            })
+          : list,
       'POST /api/v1/calendar/resources': (b) {
         final m = b! as Map;
         final r = <String, Object?>{
@@ -580,6 +587,7 @@ void main() {
         return r;
       },
       'PATCH /api/v1/calendar/resources/r1': (b) {
+        listFails = true;
         list = [
           {...list.first, 'active': (b! as Map)['active']},
           ...list.skip(1),
@@ -621,5 +629,6 @@ void main() {
       find.byKey(const ValueKey('settings-resource-r1')),
     );
     expect(tile.value, isFalse);
+    expect(find.text('Try again later.'), findsOneWidget);
   });
 }

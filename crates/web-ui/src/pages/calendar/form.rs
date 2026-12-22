@@ -291,6 +291,9 @@ pub fn MeetingForm(
             .unwrap_or_default(),
     );
     let booked0: Vec<Uuid> = booked.with_untracked(|b| b.iter().map(|(id, _)| *id).collect());
+    // Those booked when the form opened stay offered, also when no longer bookable, so that
+    // untaking one can be undone.
+    let booked_before = StoredValue::new(booked.get_untracked());
     let bookable = RwSignal::new(Vec::<CalendarResource>::new());
     spawn_api(
         ctx,
@@ -1132,7 +1135,7 @@ pub fn MeetingForm(
                             }
                         }).collect_view()}
                 </div>
-                <Show when=move || !bookable.with(Vec::is_empty) || !booked.with(Vec::is_empty)>
+                <Show when=move || !bookable.with(Vec::is_empty) || !booked_before.with_value(Vec::is_empty)>
                     <div class="tc-stack" data-target="calendar-form-resources">
                         <span class="tc-label">{tr("calendar.resources", "Rooms and resources")}</span>
                         <div class="tc-checkbox-grid">
@@ -1142,7 +1145,7 @@ pub fn MeetingForm(
                                     .into_iter()
                                     .map(|r| (r.id, r.name))
                                     .collect();
-                                for (id, name) in booked.get() {
+                                for (id, name) in booked_before.get_value() {
                                     if !shown.iter().any(|(s, _)| *s == id) {
                                         shown.push((id, name));
                                     }

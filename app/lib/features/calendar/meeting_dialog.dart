@@ -200,12 +200,14 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
   CalendarDirectory? _directory;
   List<Contact> _contacts = const [];
 
-  /// The rooms and other resources that can be booked (ADR 0137), and those the meeting books:
-  /// by id, with the name to show (a resource no longer bookable stays on the meeting).
+  /// The rooms and other resources that can be booked (ADR 0137), those the meeting booked
+  /// when opened (still offered when no longer bookable, so that untaking one can be undone),
+  /// and those it books now: by id, with the name to show.
   List<CalendarResource> _resources = const [];
+  late final List<EventResource> _bookedBefore =
+      widget.existing?.resources ?? const <EventResource>[];
   late final Map<String, String> _booked = {
-    for (final r in widget.existing?.resources ?? const <EventResource>[])
-      r.id: r.name,
+    for (final r in _bookedBefore) r.id: r.name,
   };
   String? _error;
   bool _saving = false;
@@ -1119,7 +1121,7 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
                     ],
                     const SizedBox(height: Space.lg),
                     _attendeesSection(context),
-                    if (_resources.isNotEmpty || _booked.isNotEmpty) ...[
+                    if (_resources.isNotEmpty || _bookedBefore.isNotEmpty) ...[
                       const SizedBox(height: Space.sm),
                       _resourcesSection(context),
                     ],
@@ -1440,17 +1442,14 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
   }
 
   /// The rooms and other resources to book with the meeting: those that can be booked, and
-  /// those it books already.
+  /// those it booked when the dialog opened.
   Widget _resourcesSection(BuildContext context) {
     final l = context.l10n;
     final theme = Theme.of(context);
     final shown = <String, (String, ResourceKind?)>{
       for (final r in _resources) r.id: (r.name, r.kind),
-      for (final e in _booked.entries)
-        e.key: (
-          e.value,
-          _resources.where((r) => r.id == e.key).firstOrNull?.kind,
-        ),
+      for (final r in _bookedBefore)
+        if (!_resources.any((x) => x.id == r.id)) r.id: (r.name, r.kind),
     };
     return Column(
       key: const ValueKey('meeting-resources'),
