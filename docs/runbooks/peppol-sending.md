@@ -56,8 +56,9 @@ used against the real service yet.
 ## 3. When something goes wrong
 
 **Finance > Customer invoices > Needs attention** lists every invoice that waits for a person. Administrators also get
-one mail about an invoice that failed, did not arrive, or is not known to be sent for a day. There is **no mail** about
-invoices that were never sent, wait in the queue, or are on their way for days, so look at the filter regularly.
+a mail when an invoice failed, did not arrive, or is not known to be sent for a day. That is one mail for each time it
+was sent: when someone sends it again and that fails too, another mail follows. There is **no mail** about invoices that
+were never sent, wait in the queue, or are on their way for days, so look at the filter regularly.
 
 | What it says | What to do |
 |---|---|
