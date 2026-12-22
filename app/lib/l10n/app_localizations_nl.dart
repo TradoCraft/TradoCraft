@@ -15096,6 +15096,143 @@ class AppLocalizationsNl extends AppLocalizations {
   String get accExportDownload => 'Downloaden';
 
   @override
+  String get accBank => 'Bank';
+
+  @override
+  String get accBankHint =>
+      'Importeer de afschriften van je bank en geef aan wat elke verrichting is. Er wordt niets geboekt voordat je het bevestigt.';
+
+  @override
+  String get accBankImport => 'Afschrift importeren';
+
+  @override
+  String accBankImported(int count) {
+    return 'Geïmporteerde afschriften: $count';
+  }
+
+  @override
+  String get accBankAccounts => 'Bankrekeningen';
+
+  @override
+  String get accBankNoAccounts =>
+      'Voeg eerst je bankrekening toe en importeer daarna de afschriften.';
+
+  @override
+  String get accBankNewAccount => 'Nieuwe bankrekening';
+
+  @override
+  String get accBankJournalNeeded => 'Bankdagboek';
+
+  @override
+  String get accBankNone => 'Nog geen afschriften.';
+
+  @override
+  String accBankToDo(int open, int lines) {
+    return '$open van $lines te doen';
+  }
+
+  @override
+  String get accBankDone => 'Klaar';
+
+  @override
+  String get accBankGap => 'Een afschrift vóór dit ontbreekt.';
+
+  @override
+  String accBankBalance(String opening, String closing) {
+    return 'Saldo $opening → $closing';
+  }
+
+  @override
+  String get accBankAll => 'Alle afschriften';
+
+  @override
+  String accBankConfirmCertain(int count) {
+    return '$count zekere bevestigen';
+  }
+
+  @override
+  String get accBankDelete => 'Afschrift verwijderen';
+
+  @override
+  String get accBankDeleteAsk =>
+      'Dit afschrift verwijderen? Je kunt het opnieuw importeren.';
+
+  @override
+  String get accBankCertain => 'Zeker';
+
+  @override
+  String get accBankLikely => 'Controleer dit';
+
+  @override
+  String get accBankWhyReference => 'betalingsreferentie';
+
+  @override
+  String get accBankWhyBatch => 'betalingsreferenties van de verzamelboeking';
+
+  @override
+  String accBankWhyRegistered(String number) {
+    return 'eerder geregistreerd als $number';
+  }
+
+  @override
+  String get accBankWhyNumber => 'factuurnummer in de mededeling';
+
+  @override
+  String get accBankWhyAccount => 'rekening eerder gebruikt';
+
+  @override
+  String get accBankConfirm => 'Bevestigen';
+
+  @override
+  String get accBankMatch => 'Toewijzen…';
+
+  @override
+  String accBankLinked(String number) {
+    return 'Gekoppeld aan $number';
+  }
+
+  @override
+  String accBankBooked(String number) {
+    return 'Geboekt als $number';
+  }
+
+  @override
+  String get accBankUndoAsk =>
+      'Dit ongedaan maken? De boeking wordt tegengeboekt en de posten staan weer open.';
+
+  @override
+  String accBankBatch(int count) {
+    return 'Verzamelboeking van $count';
+  }
+
+  @override
+  String get accBankPartner => 'Zoek een klant of leverancier';
+
+  @override
+  String get accBankForPartner => 'Bedrag voor deze posten';
+
+  @override
+  String accBankSettles(String currency) {
+    return 'Vereffent in $currency';
+  }
+
+  @override
+  String accBankRest(String amount) {
+    return '$amount gaat naar een rekening:';
+  }
+
+  @override
+  String get accBankRestLabel => 'Omschrijving';
+
+  @override
+  String accBankAdvance(String name) {
+    return 'Geen posten gekozen: het bedrag blijft open voor $name.';
+  }
+
+  @override
+  String get accBankBook => 'Boeken';
+
+  @override
   String get accOpenItems => 'Openstaande posten';
 
   @override

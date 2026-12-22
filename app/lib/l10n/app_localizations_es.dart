@@ -15103,6 +15103,143 @@ class AppLocalizationsEs extends AppLocalizations {
   String get accExportDownload => 'Descargar';
 
   @override
+  String get accBank => 'Banco';
+
+  @override
+  String get accBankHint =>
+      'Importe los extractos de su banco e indique qué es cada movimiento. No se contabiliza nada antes de que lo confirme.';
+
+  @override
+  String get accBankImport => 'Importar extracto';
+
+  @override
+  String accBankImported(int count) {
+    return 'Extractos importados: $count';
+  }
+
+  @override
+  String get accBankAccounts => 'Cuentas bancarias';
+
+  @override
+  String get accBankNoAccounts =>
+      'Añada primero su cuenta bancaria e importe después sus extractos.';
+
+  @override
+  String get accBankNewAccount => 'Nueva cuenta bancaria';
+
+  @override
+  String get accBankJournalNeeded => 'Diario de banco';
+
+  @override
+  String get accBankNone => 'Todavía no hay extractos.';
+
+  @override
+  String accBankToDo(int open, int lines) {
+    return '$open de $lines pendientes';
+  }
+
+  @override
+  String get accBankDone => 'Terminado';
+
+  @override
+  String get accBankGap => 'Falta un extracto anterior a este.';
+
+  @override
+  String accBankBalance(String opening, String closing) {
+    return 'Saldo $opening → $closing';
+  }
+
+  @override
+  String get accBankAll => 'Todos los extractos';
+
+  @override
+  String accBankConfirmCertain(int count) {
+    return 'Confirmar $count seguros';
+  }
+
+  @override
+  String get accBankDelete => 'Eliminar extracto';
+
+  @override
+  String get accBankDeleteAsk =>
+      '¿Eliminar este extracto? Podrá importarlo de nuevo.';
+
+  @override
+  String get accBankCertain => 'Seguro';
+
+  @override
+  String get accBankLikely => 'Compruébelo';
+
+  @override
+  String get accBankWhyReference => 'referencia de pago';
+
+  @override
+  String get accBankWhyBatch => 'referencias de pago del lote';
+
+  @override
+  String accBankWhyRegistered(String number) {
+    return 'registrado antes como $number';
+  }
+
+  @override
+  String get accBankWhyNumber => 'número de factura en el texto';
+
+  @override
+  String get accBankWhyAccount => 'cuenta usada antes';
+
+  @override
+  String get accBankConfirm => 'Confirmar';
+
+  @override
+  String get accBankMatch => 'Asignar…';
+
+  @override
+  String accBankLinked(String number) {
+    return 'Vinculado a $number';
+  }
+
+  @override
+  String accBankBooked(String number) {
+    return 'Contabilizado como $number';
+  }
+
+  @override
+  String get accBankUndoAsk =>
+      '¿Deshacer? El asiento se revierte y las partidas vuelven a estar abiertas.';
+
+  @override
+  String accBankBatch(int count) {
+    return 'Lote de $count';
+  }
+
+  @override
+  String get accBankPartner => 'Buscar un cliente o proveedor';
+
+  @override
+  String get accBankForPartner => 'Importe para estas partidas';
+
+  @override
+  String accBankSettles(String currency) {
+    return 'Liquida en $currency';
+  }
+
+  @override
+  String accBankRest(String amount) {
+    return '$amount va a una cuenta:';
+  }
+
+  @override
+  String get accBankRestLabel => 'Descripción';
+
+  @override
+  String accBankAdvance(String name) {
+    return 'Sin partidas elegidas: el importe queda abierto para $name.';
+  }
+
+  @override
+  String get accBankBook => 'Contabilizar';
+
+  @override
   String get accOpenItems => 'Partidas abiertas';
 
   @override

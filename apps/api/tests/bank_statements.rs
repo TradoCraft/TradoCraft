@@ -1,4 +1,4 @@
-//! Bank accounts, statement import, proposals and booking (ADR 0136, phase L3d).
+//! Bank accounts, statement import, proposals and booking (ADR 0138, phase L3d).
 
 mod common;
 
@@ -675,4 +675,121 @@ async fn a_bank_account_is_checked_and_belongs_to_its_company(db: PgPool) {
         let (s, r) = b.e.call(ADMIN, method, &uri, body).await;
         assert_eq!(s, StatusCode::NOT_FOUND, "{uri}: {r}");
     }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_batch_is_certain_when_every_detail_is(db: PgPool) {
+    let b = Bank::new(db).await;
+    b.e.ok(
+        Method::PUT,
+        "/accounting/settings",
+        json!({ "mode": "export", "automatic_posting": true }),
+    )
+    .await;
+    let mut details = String::new();
+    let mut total = Decimal::ZERO;
+    for _ in 0..2 {
+        let (s, posted) = b.e.post(&b.e.draft().await).await;
+        assert_eq!(s, StatusCode::OK, "{posted}");
+        let gross = text(&posted["document"]["gross_total"]);
+        total += q(&gross);
+        details += &format!(
+            "<TxDtls><AmtDtls><TxAmt><Amt Ccy=\"EUR\">{gross}</Amt></TxAmt></AmtDtls><RmtInf><Strd>\
+             <CdtrRefInf><Ref>{}</Ref></CdtrRefInf></Strd></RmtInf></TxDtls>",
+            text(&posted["payment_reference"])
+        );
+    }
+    let file = camt(
+        "EUR",
+        &b.today,
+        "0.00",
+        &[Entry(&total.to_string(), "", "")],
+    );
+    let (from, to) = (
+        file.find("<TxDtls>").unwrap(),
+        file.find("</NtryDtls>").unwrap(),
+    );
+    let file = format!("{}{details}{}", &file[..from], &file[to..]);
+    let (s, v) = b.upload(ADMIN, &file).await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let id = text(&v[0]["id"]);
+    let v = b.statement(&id).await;
+    let proposal = &v["lines"][0]["proposal"];
+    assert_eq!(proposal["reason"], "batch", "{v}");
+    assert_eq!(proposal["confidence"], "certain");
+    let confirm = format!("/accounting/bank-statements/{id}/confirm");
+    let v = b.e.ok(Method::POST, &confirm, json!({})).await;
+    assert_eq!(v["statement"]["open_lines"], 0, "{v}");
+    assert!(b.open_items().await.is_empty());
+    assert_eq!(b.balance("1000").await, total);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_movement_whose_entry_is_reversed_in_the_ledger_is_open_again(db: PgPool) {
+    let b = Bank::new(db).await;
+    let v = b.import("0.00", &[Entry("5.00", "", "")]).await;
+    let line = &v["lines"][0];
+    let parts = json!({ "parts": [{ "amount": "5.00", "account_id": b.accounts["4000"] }] });
+    let (s, r) = b.act(line, "book", parts.clone()).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    let entry = text(&r["lines"][0]["entry_id"]);
+    b.e.ok(
+        Method::POST,
+        &format!("/accounting/entries/{entry}/reverse"),
+        json!({ "date": b.today, "entry_date": b.today, "reason": "wrong" }),
+    )
+    .await;
+    let id = text(&v["statement"]["id"]);
+    let r = b.statement(&id).await;
+    assert_eq!(r["lines"][0]["status"], "open", "{r}");
+    assert_eq!(r["statement"]["open_lines"], 1);
+    let (s, r) = b.act(line, "book", parts).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    assert_eq!(r["lines"][0]["status"], "booked");
+    assert_eq!(b.balance("1000").await, q("5"));
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn two_people_at_once_import_and_book_only_once(db: PgPool) {
+    let b = Bank::new(db).await;
+    let file = camt("EUR", &b.today, "0.00", &[Entry("5.00", "", "")]);
+    let (one, two) = tokio::join!(b.upload(ADMIN, &file), b.upload(ADMIN, &file));
+    let mut statuses = [one.0, two.0];
+    statuses.sort();
+    assert_eq!(statuses, [StatusCode::CREATED, StatusCode::CONFLICT]);
+    let made = if one.0 == StatusCode::CREATED {
+        one.1
+    } else {
+        two.1
+    };
+    let v = b.statement(&text(&made[0]["id"])).await;
+    let line = &v["lines"][0];
+    let parts = json!({ "parts": [{ "amount": "5.00", "account_id": b.accounts["4000"] }] });
+    let (one, two) = tokio::join!(
+        b.act(line, "book", parts.clone()),
+        b.act(line, "book", parts.clone())
+    );
+    let mut statuses = [one.0, two.0];
+    statuses.sort();
+    assert_eq!(
+        statuses,
+        [StatusCode::OK, StatusCode::CONFLICT],
+        "{} {}",
+        one.1,
+        two.1
+    );
+    let (one, two) = tokio::join!(
+        b.act(line, "undo", json!({})),
+        b.act(line, "undo", json!({}))
+    );
+    let mut statuses = [one.0, two.0];
+    statuses.sort();
+    assert_eq!(
+        statuses,
+        [StatusCode::OK, StatusCode::CONFLICT],
+        "{} {}",
+        one.1,
+        two.1
+    );
+    assert_eq!(b.balance("1000").await, Decimal::ZERO);
 }

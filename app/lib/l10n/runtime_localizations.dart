@@ -13686,6 +13686,128 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get accExportDownload => _m('accExportDownload', const {}) ?? this.base.accExportDownload;
 
   @override
+  String get accBank => _m('accBank', const {}) ?? this.base.accBank;
+
+  @override
+  String get accBankHint => _m('accBankHint', const {}) ?? this.base.accBankHint;
+
+  @override
+  String get accBankImport => _m('accBankImport', const {}) ?? this.base.accBankImport;
+
+  @override
+  String accBankImported(int count) =>
+      _m('accBankImported', {'count': count}) ?? this.base.accBankImported(count);
+
+  @override
+  String get accBankAccounts => _m('accBankAccounts', const {}) ?? this.base.accBankAccounts;
+
+  @override
+  String get accBankNoAccounts => _m('accBankNoAccounts', const {}) ?? this.base.accBankNoAccounts;
+
+  @override
+  String get accBankNewAccount => _m('accBankNewAccount', const {}) ?? this.base.accBankNewAccount;
+
+  @override
+  String get accBankJournalNeeded => _m('accBankJournalNeeded', const {}) ?? this.base.accBankJournalNeeded;
+
+  @override
+  String get accBankNone => _m('accBankNone', const {}) ?? this.base.accBankNone;
+
+  @override
+  String accBankToDo(int open, int lines) =>
+      _m('accBankToDo', {'open': open, 'lines': lines}) ?? this.base.accBankToDo(open, lines);
+
+  @override
+  String get accBankDone => _m('accBankDone', const {}) ?? this.base.accBankDone;
+
+  @override
+  String get accBankGap => _m('accBankGap', const {}) ?? this.base.accBankGap;
+
+  @override
+  String accBankBalance(String opening, String closing) =>
+      _m('accBankBalance', {'opening': opening, 'closing': closing}) ?? this.base.accBankBalance(opening, closing);
+
+  @override
+  String get accBankAll => _m('accBankAll', const {}) ?? this.base.accBankAll;
+
+  @override
+  String accBankConfirmCertain(int count) =>
+      _m('accBankConfirmCertain', {'count': count}) ?? this.base.accBankConfirmCertain(count);
+
+  @override
+  String get accBankDelete => _m('accBankDelete', const {}) ?? this.base.accBankDelete;
+
+  @override
+  String get accBankDeleteAsk => _m('accBankDeleteAsk', const {}) ?? this.base.accBankDeleteAsk;
+
+  @override
+  String get accBankCertain => _m('accBankCertain', const {}) ?? this.base.accBankCertain;
+
+  @override
+  String get accBankLikely => _m('accBankLikely', const {}) ?? this.base.accBankLikely;
+
+  @override
+  String get accBankWhyReference => _m('accBankWhyReference', const {}) ?? this.base.accBankWhyReference;
+
+  @override
+  String get accBankWhyBatch => _m('accBankWhyBatch', const {}) ?? this.base.accBankWhyBatch;
+
+  @override
+  String accBankWhyRegistered(String number) =>
+      _m('accBankWhyRegistered', {'number': number}) ?? this.base.accBankWhyRegistered(number);
+
+  @override
+  String get accBankWhyNumber => _m('accBankWhyNumber', const {}) ?? this.base.accBankWhyNumber;
+
+  @override
+  String get accBankWhyAccount => _m('accBankWhyAccount', const {}) ?? this.base.accBankWhyAccount;
+
+  @override
+  String get accBankConfirm => _m('accBankConfirm', const {}) ?? this.base.accBankConfirm;
+
+  @override
+  String get accBankMatch => _m('accBankMatch', const {}) ?? this.base.accBankMatch;
+
+  @override
+  String accBankLinked(String number) =>
+      _m('accBankLinked', {'number': number}) ?? this.base.accBankLinked(number);
+
+  @override
+  String accBankBooked(String number) =>
+      _m('accBankBooked', {'number': number}) ?? this.base.accBankBooked(number);
+
+  @override
+  String get accBankUndoAsk => _m('accBankUndoAsk', const {}) ?? this.base.accBankUndoAsk;
+
+  @override
+  String accBankBatch(int count) =>
+      _m('accBankBatch', {'count': count}) ?? this.base.accBankBatch(count);
+
+  @override
+  String get accBankPartner => _m('accBankPartner', const {}) ?? this.base.accBankPartner;
+
+  @override
+  String get accBankForPartner => _m('accBankForPartner', const {}) ?? this.base.accBankForPartner;
+
+  @override
+  String accBankSettles(String currency) =>
+      _m('accBankSettles', {'currency': currency}) ?? this.base.accBankSettles(currency);
+
+  @override
+  String accBankRest(String amount) =>
+      _m('accBankRest', {'amount': amount}) ?? this.base.accBankRest(amount);
+
+  @override
+  String get accBankRestLabel => _m('accBankRestLabel', const {}) ?? this.base.accBankRestLabel;
+
+  @override
+  String accBankAdvance(String name) =>
+      _m('accBankAdvance', {'name': name}) ?? this.base.accBankAdvance(name);
+
+  @override
+  String get accBankBook => _m('accBankBook', const {}) ?? this.base.accBankBook;
+
+  @override
   String get accOpenItems => _m('accOpenItems', const {}) ?? this.base.accOpenItems;
 
   @override
@@ -18198,6 +18320,43 @@ const runtimeMessageKeys = <String>[
   'accExportLine',
   'accExportNone',
   'accExportDownload',
+  'accBank',
+  'accBankHint',
+  'accBankImport',
+  'accBankImported',
+  'accBankAccounts',
+  'accBankNoAccounts',
+  'accBankNewAccount',
+  'accBankJournalNeeded',
+  'accBankNone',
+  'accBankToDo',
+  'accBankDone',
+  'accBankGap',
+  'accBankBalance',
+  'accBankAll',
+  'accBankConfirmCertain',
+  'accBankDelete',
+  'accBankDeleteAsk',
+  'accBankCertain',
+  'accBankLikely',
+  'accBankWhyReference',
+  'accBankWhyBatch',
+  'accBankWhyRegistered',
+  'accBankWhyNumber',
+  'accBankWhyAccount',
+  'accBankConfirm',
+  'accBankMatch',
+  'accBankLinked',
+  'accBankBooked',
+  'accBankUndoAsk',
+  'accBankBatch',
+  'accBankPartner',
+  'accBankForPartner',
+  'accBankSettles',
+  'accBankRest',
+  'accBankRestLabel',
+  'accBankAdvance',
+  'accBankBook',
   'accOpenItems',
   'accOpenItemsHint',
   'accOpenCustomers',

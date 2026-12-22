@@ -1,4 +1,4 @@
--- Bank statements (ADR 0136, phase L3d of the accounting plan): the company's bank accounts, the
+-- Bank statements (ADR 0138, phase L3d of the accounting plan): the company's bank accounts, the
 -- statements imported for them, and what each movement became in the ledger.
 
 CREATE TABLE finance.bank_accounts (

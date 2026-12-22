@@ -3,7 +3,7 @@
 > **For implementers:** one phase per branch and pull request from `origin/main`. L3a writes the ADR (next free
 > number); the later phases extend it. Verify with the commands under *Verification* in the
 > [ROADMAP](../../ROADMAP.md). This details phase L3 of the
-> [accounting and warehouse plan](2026-12-20-accounting-and-warehouse.md). **Status:** L3b is built.
+> [accounting and warehouse plan](2026-12-20-accounting-and-warehouse.md). **Status:** L3b and L3d are built.
 >
 > Pull request 372 (merged) built a large part of L3a and of the payments of L3c in its own way (ADR 0135). Compare this
 > plan with it before starting the next phase.
@@ -163,7 +163,7 @@ payment discount, payment difference or bank costs.
 | **L3a** | ADR; `open_items` with migration, check and rebuild; matching, undo, exchange differences, new roles; automatic matches; the reversal guard | L | Open items add up to the receivable and payable accounts after any mix of postings, matches and undos |
 | **L3b** (done) | Payment reference and IBAN on the invoice PDF and in the Peppol XML | S | The official e-invoice rules still pass; the reference is on both |
 | **L3c** | Payments by hand with discount and difference; payment state on both invoice lists; `mark-paid` removed everywhere; the export switch per journal | L | A user can register a payment and see the invoice paid |
-| **L3d** | `bankfiles` with CAMT.053 and CODA; import, proposals, the *Bank* screen | L | A month of real statements is processed without a correcting entry |
+| **L3d** (built, [ADR 0138](../../adr/0138-bank-statements.md)) | `bankfiles` with CAMT.053 and CODA; import, proposals, the *Bank* screen | L | A month of real statements is processed without a correcting entry |
 | **L3e** | Supplier IBANs with confirmation, `pain.001`, payment runs | L | The bank accepts a test file, and its statement closes the run |
 | **L3f** | Supplier credit notes: register, match with the invoice, post, use in a run | M | A credit note lowers what is paid |
 | **L3g** | Aged receivables and payables as of any date, customer statements as PDF and by mail, revaluation of open items in foreign currency | M | The aged totals equal the trial balance on the same date |
@@ -190,7 +190,9 @@ sent cannot get a reference later. After L3c the phase is already useful without
 The standards at `febelfin.be` could not be opened from the development environment. Before L3b, L3d and L3e, check
 against the documents themselves:
 
-- **CODA:** the record layout. Version 2.7 is the newest one found (July 2025).
+- **CODA:** the record layout. Version 2.7 is the newest one found (July 2025). The reader of L3d follows
+  independent open readers and reads their sample files; it was not compared with the standard itself, because the
+  site refuses the download (403).
 - **CAMT.053 and `pain.001`:** which versions the company's bank supplies and accepts.
 - **Addresses:** sources disagree whether unstructured addresses end in November 2026 or 2027. The plan avoids the
   question by not writing one.

@@ -1,0 +1,37 @@
+# Bank statements
+
+Import the statements of your bank, and TradoCraft says which invoices were paid. Back to the [[User-Guide]].
+
+This works when your company keeps its ledger in TradoCraft. You need the permission `accounting.post` to import and book, and `accounting.admin` to add a bank account ([[Users-Roles-and-Modules]]).
+
+## How do I start?
+
+1. Open **Accounting > Bank** and click **Bank accounts**, then **New bank account**.
+2. Fill in the **IBAN** and the currency, and choose the **Bank journal**. Every bank account has a journal of its own, and the journal needs a default account: the bank account in your chart of accounts.
+3. Download the statement from your bank as **CODA** or **CAMT.053**.
+4. Click **Import statement** and choose the file.
+
+Import your statements in order. If one is missing you see "A statement before this one is missing."
+
+## What do I do with a statement?
+
+Every movement shows what it probably is. Nothing is booked before you confirm it.
+
+- **Certain**: the customer used the payment reference of your invoice and paid exactly what was open. **Confirm … certain** books all of these at once.
+- **Check this**: something points to an invoice, such as its number in the text. The reason is shown. Look at it, then press **Confirm** or **Match…**.
+- **Registered before**: you entered this payment by hand on **Open items**. **Confirm** links the two, so it is not booked twice.
+- No proposal: press **Match…**.
+
+## How do I match a movement myself?
+
+1. Press **Match…**.
+2. Choose customers or suppliers and select the invoices that were paid. Find a customer or supplier by name to see only theirs.
+3. Change the amount for these items if only a part of the movement is for them. If the customer took an early-payment discount, fill it in under discount.
+4. What is left goes to an account that you pick, such as bank costs.
+5. Press **Book**.
+
+If you find a customer but select no invoice, the amount stays open for that customer. You can match it later under **Open items**.
+
+## I made a mistake
+
+Press **Undo** on the movement. The entry is reversed, the invoices are open again and you can match the movement anew. **Delete statement** works while nothing of the statement is booked.

@@ -21,6 +21,11 @@ import '../models/analytic_requirement.dart';
 import '../models/analytic_requirement_input.dart';
 import '../models/backfill_input.dart';
 import '../models/backfill_report.dart';
+import '../models/bank_account.dart';
+import '../models/bank_account_input.dart';
+import '../models/bank_statement.dart';
+import '../models/bank_statement_detail.dart';
+import '../models/book_bank_line.dart';
 import '../models/entry_list.dart';
 import '../models/export_input.dart';
 import '../models/fiscal_period.dart';
@@ -33,6 +38,7 @@ import '../models/journal_input.dart';
 import '../models/ledger_export.dart';
 import '../models/ledger_integrity.dart';
 import '../models/ledger_rebuilt.dart';
+import '../models/link_bank_line.dart';
 import '../models/open_item.dart';
 import '../models/payment.dart';
 import '../models/payment_input.dart';
@@ -191,6 +197,77 @@ abstract class AccountingClient {
   @POST('/api/v1/accounting/backfill')
   Future<BackfillReport> backfill({
     @Body() required BackfillInput body,
+  });
+
+  /// The bank accounts of the company with their last balance.
+  @GET('/api/v1/accounting/bank-accounts')
+  Future<List<BankAccount>> listBankAccounts();
+
+  /// Adds a bank account (audited).
+  @POST('/api/v1/accounting/bank-accounts')
+  Future<BankAccount> createBankAccount({
+    @Body() required BankAccountInput body,
+  });
+
+  /// Changes a bank account (audited).
+  @PUT('/api/v1/accounting/bank-accounts/{id}')
+  Future<BankAccount> updateBankAccount({
+    @Path('id') required String id,
+    @Body() required BankAccountInput body,
+  });
+
+  /// Books a movement and matches it with the open items it settles.
+  @POST('/api/v1/accounting/bank-lines/{id}/book')
+  Future<BankStatementDetail> bookBankLine({
+    @Path('id') required String id,
+    @Body() required BookBankLine body,
+  });
+
+  /// Links a movement to a payment that is in the ledger already; nothing is booked.
+  @POST('/api/v1/accounting/bank-lines/{id}/link')
+  Future<BankStatementDetail> linkBankLine({
+    @Path('id') required String id,
+    @Body() required LinkBankLine body,
+  });
+
+  /// Opens a movement again: its entry is reversed after its matches are undone, and a linked payment.
+  /// is only let go.
+  @POST('/api/v1/accounting/bank-lines/{id}/undo')
+  Future<BankStatementDetail> undoBankLine({
+    @Path('id') required String id,
+  });
+
+  /// The last 500 statements, the newest first.
+  @GET('/api/v1/accounting/bank-statements')
+  Future<List<BankStatement>> listBankStatements({
+    @Query('bank_account_id') String? bankAccountId,
+  });
+
+  /// Imports a file with one or more statements, all or none. The request body is the file itself: CODA.
+  /// (version 2) or CAMT.053, at most 10 MB. A damaged file, a statement that does not add up, an.
+  /// unknown account and a statement that was imported before are refused.
+  @POST('/api/v1/accounting/bank-statements')
+  Future<List<BankStatement>> importBankStatements({
+    @Body() required String body,
+    @Query('filename') String? filename,
+  });
+
+  /// A statement with its movements and, for the open ones, what they probably are.
+  @GET('/api/v1/accounting/bank-statements/{id}')
+  Future<BankStatementDetail> getBankStatement({
+    @Path('id') required String id,
+  });
+
+  /// Deletes a statement none of whose movements is booked or linked (audited), to import it again.
+  @DELETE('/api/v1/accounting/bank-statements/{id}')
+  Future<void> deleteBankStatement({
+    @Path('id') required String id,
+  });
+
+  /// Books every certain proposal of a statement, all or none; the others stay open.
+  @POST('/api/v1/accounting/bank-statements/{id}/confirm')
+  Future<BankStatementDetail> confirmBankStatement({
+    @Path('id') required String id,
   });
 
   /// Entries, newest first.

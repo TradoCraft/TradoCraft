@@ -1,4 +1,4 @@
-//! Bank accounts and statements (ADR 0136, phase L3d). A CODA or CAMT.053 file is imported as it
+//! Bank accounts and statements (ADR 0138, phase L3d). A CODA or CAMT.053 file is imported as it
 //! is; its movements stay open until a person confirms what they are. A movement becomes an entry
 //! in the bank journal, matched with the open items it pays, or is linked to a payment that was
 //! registered before. Undoing it reverses the entry and opens the items again.
@@ -1561,6 +1561,10 @@ pub struct LinkBankLine {
     pub ledger_line_id: Uuid,
 }
 
+/// A line of the ledger: its account, amount, currency, amount in that currency, and whether its
+/// entry is a draft, a reversal or reversed.
+type LedgerLine = (Uuid, Decimal, Option<String>, Option<Decimal>, bool);
+
 /// Links a movement to a payment that is in the ledger already; nothing is booked.
 #[utoipa::path(post, path = "/accounting/bank-lines/{id}/link", tag = "accounting",
     params(("id" = Uuid, Path)), request_body = LinkBankLine,
@@ -1580,7 +1584,7 @@ async fn link_bank_line(
     let account = bank_ledger_account(&mut tx, user.company_id, t.journal_id).await?;
     let foreign = t.currency != exchange_rates::company_currency(&mut tx, user.company_id).await?;
     // The entry is locked, so it is not reversed at the same time.
-    let line: Option<(Uuid, Decimal, Option<String>, Option<Decimal>, bool)> = sqlx::query_as(
+    let line: Option<LedgerLine> = sqlx::query_as(
         "SELECT l.account_id, l.debit - l.credit, l.currency::text, l.amount_currency,
                 e.status <> 'posted' OR e.reversed_of IS NOT NULL
                 OR EXISTS (SELECT 1 FROM accounting.journal_entries v
