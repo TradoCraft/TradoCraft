@@ -80,8 +80,6 @@ fn mailer(transport: &str) -> anyhow::Result<Mailer> {
     }
 }
 
-/// The pause between passes (`POLL_SECONDS`, default 30). Zero is refused: the import task and
-/// the main loop would then run their database work back to back.
 /// The secret of an access point account, bound to company and server as for a mailbox but under
 /// names of its own.
 fn access_point_secret(company_id: Uuid, reference: &str, host: &str) -> Option<String> {
@@ -96,6 +94,8 @@ fn access_point_secret(company_id: Uuid, reference: &str, host: &str) -> Option<
     )
 }
 
+/// The pause between passes (`POLL_SECONDS`, default 30). Zero is refused: the import task and
+/// the main loop would then run their database work back to back.
 fn poll_interval(value: Option<&str>) -> anyhow::Result<Duration> {
     let seconds: u64 = value
         .map(str::parse)
@@ -488,6 +488,56 @@ async fn main() -> anyhow::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Runs itself again in a process that has the variables, as the real worker does.
+    #[test]
+    fn a_peppol_key_is_not_a_mailbox_secret() {
+        const COMPANY: Uuid = Uuid::from_u128(1);
+        const HOST: &str = "app.recommand.eu";
+        const INSIDE: &str = "TEST_PEPPOL_KEY_PROCESS";
+        if std::env::var_os(INSIDE).is_none() {
+            let run = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", "tests::a_peppol_key_is_not_a_mailbox_secret"])
+                .env(INSIDE, "1")
+                // Those that must be missing, whatever this process was started with.
+                .env_remove("MAILBOX_SECRET_PEPPOL")
+                .env_remove("MAILBOX_BIND_PEPPOL")
+                .env_remove("EINVOICE_SECRET_SUPPORT")
+                .env_remove("EINVOICE_BIND_SUPPORT")
+                .env_remove("EINVOICE_BIND_UNBOUND")
+                .env("EINVOICE_SECRET_PEPPOL", "key:hush")
+                .env("EINVOICE_BIND_PEPPOL", format!("{COMPANY}:{HOST}"))
+                .env("EINVOICE_SECRET_UNBOUND", "key:hush")
+                .env("MAILBOX_SECRET_SUPPORT", "password")
+                .env("MAILBOX_BIND_SUPPORT", format!("{COMPANY}:{HOST}"))
+                .output()
+                .unwrap();
+            let said = String::from_utf8_lossy(&run.stdout);
+            assert!(run.status.success() && said.contains("1 passed"), "{said}");
+            return;
+        }
+        // No server, as a calendar or a Graph mailbox asks.
+        let mailbox = |reference| {
+            mailboxes::env_secret(&mailboxes::SecretRequest {
+                reference,
+                company_id: COMPANY,
+                hosts: vec![],
+            })
+        };
+        let peppol = access_point_secret(COMPANY, "PEPPOL", HOST);
+        assert_eq!(peppol.as_deref(), Some("key:hush"));
+        assert_eq!(mailbox("PEPPOL"), None);
+        // Nor the other way round.
+        assert_eq!(mailbox("SUPPORT").as_deref(), Some("password"));
+        assert_eq!(access_point_secret(COMPANY, "SUPPORT", HOST), None);
+        // Bound to the company and the server.
+        assert_eq!(
+            access_point_secret(Uuid::from_u128(2), "PEPPOL", HOST),
+            None
+        );
+        assert_eq!(access_point_secret(COMPANY, "PEPPOL", "example.com"), None);
+        assert_eq!(access_point_secret(COMPANY, "UNBOUND", HOST), None);
+    }
 
     fn mailbox(company_id: Uuid) -> mailboxes::ActiveMailbox {
         mailboxes::ActiveMailbox {
