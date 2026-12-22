@@ -229,7 +229,7 @@ async fn main() -> anyhow::Result<()> {
     let graph = GraphClient::new();
     let calendar_graph = tradocraft_calendar::microsoft::CalendarClient::new();
     let calendar_google = tradocraft_calendar::google::GoogleClient::new();
-    // Electronic invoices (ADR 0133): real accounts in a live environment only, and elsewhere the
+    // Electronic invoices (ADR 0134): real accounts in a live environment only, and elsewhere the
     // provider's test accounts, when that is switched on.
     let access_point = tradocraft_finance::access_point::Recommand::default();
     let allow_test = tradocraft_core::environment::OutboundPolicy::parse_opt_in(

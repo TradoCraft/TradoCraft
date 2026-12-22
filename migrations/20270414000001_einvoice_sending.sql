@@ -1,4 +1,4 @@
--- Sending electronic invoices through a Peppol access point (ADR 0133). Nothing is sent before a
+-- Sending electronic invoices through a Peppol access point (ADR 0134). Nothing is sent before a
 -- company has an active connection.
 
 -- The company's account at the provider. No secret is stored here: `secret_ref` names the worker

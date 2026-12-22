@@ -1,6 +1,6 @@
-# 0131 — Electronic invoices as Peppol UBL
+# 0132 — Electronic invoices as Peppol UBL
 
-**Status:** Accepted (implemented; [ADR 0132](0132-electronic-invoices-from-billing-documents.md) connects it
+**Status:** Accepted (implemented; [ADR 0133](0133-electronic-invoices-from-billing-documents.md) connects it
 to the billing documents)
 
 **Context.** Invoices between Belgian businesses must be electronic and travel over Peppol. A

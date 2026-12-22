@@ -1,8 +1,8 @@
-# 0132 — Electronic invoices from billing documents
+# 0133 — Electronic invoices from billing documents
 
 **Status:** Accepted (implemented)
 
-**Context.** [ADR 0131](0131-electronic-invoices-ubl.md) writes a document as Peppol UBL when it is given
+**Context.** [ADR 0132](0132-electronic-invoices-ubl.md) writes a document as Peppol UBL when it is given
 everything the format needs. A TradoCraft invoice ([ADR 0097](0097-customer-billing-and-rebates.md)) had
 only part of it: no Peppol addresses, no customer reference or order number, no delivery, units without
 an official code, and no reason for a domestic line without VAT. A posted invoice has a number and cannot
@@ -49,5 +49,5 @@ change, so what is missing has to be found before.
   valid, so this is not reported.
 - The customer's fields are shared by all companies, like the rest of that record.
 - The web UI keeps the new customer fields when it saves a customer, but does not show them yet.
-- Sending is [ADR 0133](0133-sending-electronic-invoices.md). Without a connection the XML can be downloaded and
+- Sending is [ADR 0134](0134-sending-electronic-invoices.md). Without a connection the XML can be downloaded and
   uploaded somewhere else by hand.

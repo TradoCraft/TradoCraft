@@ -14246,7 +14246,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String calSettingsTimeZoneHint(String zone) {
-    return 'Leave empty to use the company zone ($zone)';
+    return 'Without a zone of your own, the company zone ($zone) is used';
   }
 
   @override
@@ -14298,6 +14298,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calTimeZone => 'Time zone';
+
+  @override
+  String calTimesIn(String zone) {
+    return 'Times in $zone';
+  }
+
+  @override
+  String get calZoneHint =>
+      'The calendar shows times in this zone. Change it in the calendar settings.';
+
+  @override
+  String calMovedTo(String when) {
+    return 'Meeting moved to $when';
+  }
+
+  @override
+  String get calMoveHint => 'Press and hold one of your meetings to move it.';
+
+  @override
+  String get calZonePick => 'Choose a time zone';
+
+  @override
+  String get calZoneSearch => 'Search for a city or region';
+
+  @override
+  String get calZoneNoMatch => 'No time zone matches.';
+
+  @override
+  String calZoneCompany(String zone) {
+    return 'The company zone ($zone)';
+  }
 
   @override
   String get calRepeat => 'Repeat';
@@ -14870,6 +14901,47 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get accAutomaticPostingHint =>
       'Customer invoices and credit notes post to the ledger when the document is posted, goods receipts when they are booked, and supplier invoices when they are approved. It can only be switched on when every posting role has an account.';
+
+  @override
+  String get accBackfill => 'Post earlier documents';
+
+  @override
+  String get accBackfillHint =>
+      'Posts what was booked while automatic posting was off, each document on its own date, with the accounts mapped now: check them first. You see what would be posted before anything is.';
+
+  @override
+  String accBackfillPreview(int count) {
+    return '$count entries would be posted. Their dates need open periods.';
+  }
+
+  @override
+  String accBackfillDone(int count) {
+    return '$count entries posted.';
+  }
+
+  @override
+  String get accBackfillNothing => 'There are no earlier documents to post.';
+
+  @override
+  String get accBackfillRun => 'Post them';
+
+  @override
+  String accBackfillKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'customer_invoice': 'Customer invoices',
+      'customer_credit_note': 'Credit notes',
+      'goods_receipt': 'Goods receipts',
+      'stock_opening_value': 'Opening stock value',
+      'delivery_note': 'Shipments',
+      'production_order': 'Production orders',
+      'stock_count': 'Stock counts',
+      'stock_move': 'Stock moves',
+      'supplier_invoice': 'Supplier invoices',
+      'replaced_invoice_lines': 'Revaluations of replaced invoice lines',
+      'other': '$kind',
+    });
+    return '$_temp0';
+  }
 
   @override
   String get accAccountMappings => 'Account mappings';

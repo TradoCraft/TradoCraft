@@ -1,4 +1,4 @@
-//! Sending electronic invoices (ADR 0133) through the real Recommand adapter to a server that
+//! Sending electronic invoices (ADR 0134) through the real Recommand adapter to a server that
 //! behaves like it. Whatever goes wrong on the way, the provider must end up with one invoice.
 
 mod common;

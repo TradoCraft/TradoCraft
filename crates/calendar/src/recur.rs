@@ -322,9 +322,218 @@ pub fn rest_after(rule: &str, done: usize) -> Option<String> {
     Some(parts.join(";"))
 }
 
+/// The rule of a weekly series moved by `days` days: its `BYDAY` weekdays move along, so the
+/// moved first meeting still falls on one of them ("every Monday", dragged a day later,
+/// becomes "every Tuesday"). A series that skips weeks, or picks days by position in a week
+/// (`BYSETPOS`), also moves the day its weeks begin (`WKST`, Monday when unnamed), so the
+/// moved meetings stay grouped in the same weeks.
+/// Other rules, and moves by whole weeks, keep the rule as it is.
+pub fn shift_weekdays(rule: &str, days: i64) -> String {
+    const DAYS: [&str; 7] = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
+    let shift = days.rem_euclid(7) as usize;
+    let value = |key: &str| {
+        rule.split(';').find_map(|p| {
+            p.split_once('=')
+                .filter(|(k, _)| k.trim().eq_ignore_ascii_case(key))
+                .map(|(_, v)| v.trim().to_ascii_uppercase())
+        })
+    };
+    if shift == 0 || value("FREQ").as_deref() != Some("WEEKLY") {
+        return rule.to_string();
+    }
+    let move_day = |d: &str| {
+        let d = d.trim().to_ascii_uppercase();
+        // Split by bytes only where that is a character boundary: a value with other letters is
+        // left as it is.
+        let cut = d.len().saturating_sub(2);
+        match (d.get(..cut), d.get(cut..)) {
+            (Some(prefix), Some(code)) => match DAYS.iter().position(|x| *x == code) {
+                Some(i) => format!("{prefix}{}", DAYS[(i + shift) % 7]),
+                None => d.clone(),
+            },
+            _ => d.clone(),
+        }
+    };
+    let skips_weeks = value("INTERVAL")
+        .and_then(|v| v.parse::<u32>().ok())
+        .unwrap_or(1)
+        > 1;
+    let mut parts: Vec<String> = rule
+        .split(';')
+        .map(|p| match p.split_once('=') {
+            Some((k, v)) if k.trim().eq_ignore_ascii_case("BYDAY") => {
+                let moved: Vec<String> = v.split(',').map(move_day).collect();
+                format!("{k}={}", moved.join(","))
+            }
+            Some((k, v)) if k.trim().eq_ignore_ascii_case("WKST") => {
+                format!("{k}={}", move_day(v))
+            }
+            _ => p.to_string(),
+        })
+        .collect();
+    // Weeks also matter when a position picks one of the days of each week.
+    if (skips_weeks || value("BYSETPOS").is_some()) && value("WKST").is_none() {
+        parts.push(format!("WKST={}", move_day("MO")));
+    }
+    parts.join(";")
+}
+
+/// The rule of a series moved from `from` to `to` (its first meeting, in its zone) by a change
+/// of its times alone: the weekdays move along ([`shift_weekdays`]), and so does an end given
+/// as `UNTIL`, by the same wall-clock span, so the last meeting is still in the series.
+pub fn moved_series(rule: &str, tz: Tz, from: DateTime<Utc>, to: DateTime<Utc>) -> String {
+    let (was, now) = (to_local(tz, from), to_local(tz, to));
+    let shifted = shift_weekdays(rule, (now.date() - was.date()).num_days());
+    let by = now - was;
+    if by.is_zero() {
+        return shifted;
+    }
+    shifted
+        .split(';')
+        .map(|p| match p.split_once('=') {
+            Some((k, v)) if k.trim().eq_ignore_ascii_case("UNTIL") => {
+                let v = v.trim();
+                let moved = if let Ok(d) = chrono::NaiveDate::parse_from_str(v, "%Y%m%d") {
+                    // A date: by whole days.
+                    let days = Duration::days((now.date() - was.date()).num_days());
+                    d.checked_add_signed(days)
+                        .map(|d| d.format("%Y%m%d").to_string())
+                } else if let Some(utc) = v.strip_suffix(['Z', 'z']) {
+                    NaiveDateTime::parse_from_str(utc, "%Y%m%dT%H%M%S")
+                        .ok()
+                        .map(|u| {
+                            let end = to_local(tz, u.and_utc()) + by;
+                            local_to_utc(tz, end).format("%Y%m%dT%H%M%SZ").to_string()
+                        })
+                } else {
+                    NaiveDateTime::parse_from_str(v, "%Y%m%dT%H%M%S")
+                        .ok()
+                        .map(|u| (u + by).format("%Y%m%dT%H%M%S").to_string())
+                };
+                match moved {
+                    Some(m) => format!("{k}={m}"),
+                    None => p.to_string(),
+                }
+            }
+            _ => p.to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join(";")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_weekly_rule_moves_its_weekdays_with_the_series() {
+        assert_eq!(
+            shift_weekdays("FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,WE;COUNT=5", 1),
+            "FREQ=WEEKLY;INTERVAL=1;BYDAY=TU,TH;COUNT=5"
+        );
+        assert_eq!(
+            shift_weekdays("FREQ=WEEKLY;BYDAY=MO", -1),
+            "FREQ=WEEKLY;BYDAY=SU"
+        );
+        assert_eq!(
+            shift_weekdays("FREQ=WEEKLY;BYDAY=SU", 8),
+            "FREQ=WEEKLY;BYDAY=MO"
+        );
+        assert_eq!(
+            shift_weekdays("FREQ=WEEKLY;BYDAY=MO", 7),
+            "FREQ=WEEKLY;BYDAY=MO"
+        );
+        assert_eq!(
+            shift_weekdays("FREQ=MONTHLY;BYDAY=1MO", 1),
+            "FREQ=MONTHLY;BYDAY=1MO"
+        );
+        assert_eq!(shift_weekdays("FREQ=DAILY", 3), "FREQ=DAILY");
+        // A series that skips weeks moves the start of its weeks too.
+        assert_eq!(
+            shift_weekdays("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,SU;COUNT=4", 1),
+            "FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,MO;COUNT=4;WKST=TU"
+        );
+        assert_eq!(
+            shift_weekdays("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO;WKST=SU", -1),
+            "FREQ=WEEKLY;INTERVAL=2;BYDAY=SU;WKST=SA"
+        );
+    }
+
+    #[test]
+    fn a_weekday_with_other_letters_is_left_as_it_is() {
+        assert_eq!(
+            shift_weekdays("FREQ=WEEKLY;BYDAY=MO;WKST=\u{17f}U", 1),
+            "FREQ=WEEKLY;BYDAY=TU;WKST=\u{17f}U"
+        );
+    }
+
+    #[test]
+    fn a_moved_series_keeps_its_last_meeting() {
+        let tz = chrono_tz::Europe::Brussels;
+        // Every Monday at 09:00 up to the one of 29 March, dragged a day and an hour later.
+        let rule = "FREQ=WEEKLY;BYDAY=MO;UNTIL=20270329T070000Z";
+        let from = utc("2027-03-22T08:00:00Z");
+        let to = utc("2027-03-23T09:00:00Z");
+        let moved = moved_series(rule, tz, from, to);
+        // 29 March is summer time (07:00Z is 09:00); its move is 30 March 10:00, 08:00Z.
+        assert_eq!(moved, "FREQ=WEEKLY;BYDAY=TU;UNTIL=20270330T080000Z");
+        let t = Timing {
+            starts_at: to,
+            ends_at: to + Duration::hours(1),
+            tz,
+            rrule: Some(moved),
+        };
+        let x = expand(&t, &[], to, to + Duration::days(30)).unwrap();
+        let starts: Vec<_> = x.occurrences.iter().map(|o| o.starts_at).collect();
+        assert_eq!(
+            starts,
+            [utc("2027-03-23T09:00:00Z"), utc("2027-03-30T08:00:00Z")]
+        );
+        // A date as the end moves by whole days; a move within the day keeps it.
+        assert_eq!(
+            moved_series("FREQ=DAILY;UNTIL=20270330", tz, from, to),
+            "FREQ=DAILY;UNTIL=20270331"
+        );
+        assert_eq!(
+            moved_series("FREQ=DAILY;COUNT=3", tz, from, from + Duration::hours(2)),
+            "FREQ=DAILY;COUNT=3"
+        );
+    }
+
+    #[test]
+    fn a_series_that_skips_weeks_keeps_its_weeks_when_moved() {
+        let starts = |start: &str, rule: &str| {
+            let at = utc(start);
+            let t = Timing {
+                starts_at: at,
+                ends_at: at + Duration::hours(1),
+                tz: chrono_tz::UTC,
+                rrule: Some(rule.into()),
+            };
+            expand(&t, &[], at, at + Duration::days(60))
+                .unwrap()
+                .occurrences
+                .iter()
+                .map(|o| o.starts_at)
+                .collect::<Vec<_>>()
+        };
+        // Monday 22 March, Sunday 28 March, Monday 5 April, Sunday 11 April; and the first day
+        // of each week, Monday.
+        for rule in [
+            "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,SU;COUNT=4",
+            "FREQ=WEEKLY;BYDAY=MO,SU;BYSETPOS=1;COUNT=4",
+        ] {
+            let before = starts("2027-03-22T08:00:00Z", rule);
+            for days in [1, -1, 3] {
+                let moved = starts(
+                    &(utc("2027-03-22T08:00:00Z") + Duration::days(days)).to_rfc3339(),
+                    &shift_weekdays(rule, days),
+                );
+                let expected: Vec<_> = before.iter().map(|s| *s + Duration::days(days)).collect();
+                assert_eq!(moved, expected, "{rule} moved by {days} days");
+            }
+        }
+    }
 
     fn utc(s: &str) -> DateTime<Utc> {
         DateTime::parse_from_rfc3339(s).unwrap().with_timezone(&Utc)

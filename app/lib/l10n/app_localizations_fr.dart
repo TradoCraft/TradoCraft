@@ -14353,7 +14353,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String calSettingsTimeZoneHint(String zone) {
-    return 'Laissez vide pour le fuseau de l\'entreprise ($zone)';
+    return 'Sans fuseau propre, celui de l\'entreprise ($zone) s\'applique';
   }
 
   @override
@@ -14406,6 +14406,38 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get calTimeZone => 'Fuseau horaire';
+
+  @override
+  String calTimesIn(String zone) {
+    return 'Heures en $zone';
+  }
+
+  @override
+  String get calZoneHint =>
+      'L\'agenda affiche les heures dans ce fuseau. Modifiez-le dans les paramètres de l\'agenda.';
+
+  @override
+  String calMovedTo(String when) {
+    return 'Réunion déplacée au $when';
+  }
+
+  @override
+  String get calMoveHint =>
+      'Maintenez appuyée l\'une de vos réunions pour la déplacer.';
+
+  @override
+  String get calZonePick => 'Choisir un fuseau horaire';
+
+  @override
+  String get calZoneSearch => 'Rechercher une ville ou une région';
+
+  @override
+  String get calZoneNoMatch => 'Aucun fuseau ne correspond.';
+
+  @override
+  String calZoneCompany(String zone) {
+    return 'Le fuseau de l\'entreprise ($zone)';
+  }
 
   @override
   String get calRepeat => 'Répéter';
@@ -14979,6 +15011,47 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get accAutomaticPostingHint =>
       'Les factures clients et les avoirs sont comptabilisés au grand livre lorsque le document est comptabilisé, les réceptions de marchandises lorsqu\'elles sont enregistrées et les factures fournisseurs lorsqu\'elles sont approuvées. Elle ne peut être activée que si chaque rôle comptable a un compte.';
+
+  @override
+  String get accBackfill => 'Comptabiliser les documents antérieurs';
+
+  @override
+  String get accBackfillHint =>
+      'Comptabilise ce qui a été enregistré pendant que la comptabilisation automatique était désactivée, chaque document à sa propre date, avec les comptes associés maintenant : vérifiez-les d\'abord. Vous voyez d\'abord ce qui serait comptabilisé.';
+
+  @override
+  String accBackfillPreview(int count) {
+    return '$count écritures seraient passées. Leurs dates doivent être dans des périodes ouvertes.';
+  }
+
+  @override
+  String accBackfillDone(int count) {
+    return '$count écritures passées.';
+  }
+
+  @override
+  String get accBackfillNothing => 'Aucun document antérieur à comptabiliser.';
+
+  @override
+  String get accBackfillRun => 'Comptabiliser';
+
+  @override
+  String accBackfillKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'customer_invoice': 'Factures clients',
+      'customer_credit_note': 'Avoirs',
+      'goods_receipt': 'Réceptions de marchandises',
+      'stock_opening_value': 'Valeur d\'ouverture du stock',
+      'delivery_note': 'Livraisons',
+      'production_order': 'Ordres de fabrication',
+      'stock_count': 'Inventaires',
+      'stock_move': 'Mouvements de stock',
+      'supplier_invoice': 'Factures fournisseurs',
+      'replaced_invoice_lines': 'Réévaluations de lignes de facture remplacées',
+      'other': '$kind',
+    });
+    return '$_temp0';
+  }
 
   @override
   String get accAccountMappings => 'Affectation des comptes';

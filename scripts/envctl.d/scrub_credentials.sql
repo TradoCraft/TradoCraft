@@ -28,7 +28,7 @@ UPDATE calendar.microsoft_connections SET active = false, last_ok_at = NULL, las
 -- The same for the Google calendar sync (ADR 0130).
 UPDATE calendar.google_connections SET active = false, last_ok_at = NULL, last_error = NULL;
 
--- The Peppol access point (ADR 0133): the clone forgets the account, and what was still under way in
+-- The Peppol access point (ADR 0134): the clone forgets the account, and what was still under way in
 -- live is closed, so that no real invoice can go out from here.
 DELETE FROM finance.einvoice_connections;
 WITH closed AS (

@@ -1,4 +1,4 @@
-//! Handing electronic invoices to the Peppol access point (ADR 0133).
+//! Handing electronic invoices to the Peppol access point (ADR 0134).
 //!
 //! The API only writes a row with status `queued`; posting never waits for the network. The worker
 //! takes rows up one at a time, and commits that it does before it calls the provider:

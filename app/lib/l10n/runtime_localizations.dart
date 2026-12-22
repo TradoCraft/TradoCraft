@@ -13035,6 +13035,33 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get calTimeZone => _m('calTimeZone', const {}) ?? this.base.calTimeZone;
 
   @override
+  String calTimesIn(String zone) =>
+      _m('calTimesIn', {'zone': zone}) ?? this.base.calTimesIn(zone);
+
+  @override
+  String get calZoneHint => _m('calZoneHint', const {}) ?? this.base.calZoneHint;
+
+  @override
+  String calMovedTo(String when) =>
+      _m('calMovedTo', {'when': when}) ?? this.base.calMovedTo(when);
+
+  @override
+  String get calMoveHint => _m('calMoveHint', const {}) ?? this.base.calMoveHint;
+
+  @override
+  String get calZonePick => _m('calZonePick', const {}) ?? this.base.calZonePick;
+
+  @override
+  String get calZoneSearch => _m('calZoneSearch', const {}) ?? this.base.calZoneSearch;
+
+  @override
+  String get calZoneNoMatch => _m('calZoneNoMatch', const {}) ?? this.base.calZoneNoMatch;
+
+  @override
+  String calZoneCompany(String zone) =>
+      _m('calZoneCompany', {'zone': zone}) ?? this.base.calZoneCompany(zone);
+
+  @override
   String get calRepeat => _m('calRepeat', const {}) ?? this.base.calRepeat;
 
   @override
@@ -13574,6 +13601,30 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get accAutomaticPostingHint => _m('accAutomaticPostingHint', const {}) ?? this.base.accAutomaticPostingHint;
+
+  @override
+  String get accBackfill => _m('accBackfill', const {}) ?? this.base.accBackfill;
+
+  @override
+  String get accBackfillHint => _m('accBackfillHint', const {}) ?? this.base.accBackfillHint;
+
+  @override
+  String accBackfillPreview(int count) =>
+      _m('accBackfillPreview', {'count': count}) ?? this.base.accBackfillPreview(count);
+
+  @override
+  String accBackfillDone(int count) =>
+      _m('accBackfillDone', {'count': count}) ?? this.base.accBackfillDone(count);
+
+  @override
+  String get accBackfillNothing => _m('accBackfillNothing', const {}) ?? this.base.accBackfillNothing;
+
+  @override
+  String get accBackfillRun => _m('accBackfillRun', const {}) ?? this.base.accBackfillRun;
+
+  @override
+  String accBackfillKind(String kind) =>
+      _m('accBackfillKind', {'kind': kind}) ?? this.base.accBackfillKind(kind);
 
   @override
   String get accAccountMappings => _m('accAccountMappings', const {}) ?? this.base.accAccountMappings;
@@ -17827,6 +17878,14 @@ const runtimeMessageKeys = <String>[
   'calUntilTime',
   'calDate',
   'calTimeZone',
+  'calTimesIn',
+  'calZoneHint',
+  'calMovedTo',
+  'calMoveHint',
+  'calZonePick',
+  'calZoneSearch',
+  'calZoneNoMatch',
+  'calZoneCompany',
   'calRepeat',
   'calRepeatNone',
   'calRepeatDaily',
@@ -18003,6 +18062,13 @@ const runtimeMessageKeys = <String>[
   'accPosting',
   'accAutomaticPosting',
   'accAutomaticPostingHint',
+  'accBackfill',
+  'accBackfillHint',
+  'accBackfillPreview',
+  'accBackfillDone',
+  'accBackfillNothing',
+  'accBackfillRun',
+  'accBackfillKind',
   'accAccountMappings',
   'accTaxMappings',
   'accAddOverride',

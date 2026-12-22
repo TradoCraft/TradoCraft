@@ -24999,7 +24999,7 @@ abstract class AppLocalizations {
   /// No description provided for @calSettingsTimeZoneHint.
   ///
   /// In en, this message translates to:
-  /// **'Leave empty to use the company zone ({zone})'**
+  /// **'Without a zone of your own, the company zone ({zone}) is used'**
   String calSettingsTimeZoneHint(String zone);
 
   /// No description provided for @calSettingsReminder.
@@ -25097,6 +25097,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Time zone'**
   String get calTimeZone;
+
+  /// No description provided for @calTimesIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Times in {zone}'**
+  String calTimesIn(String zone);
+
+  /// No description provided for @calZoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The calendar shows times in this zone. Change it in the calendar settings.'**
+  String get calZoneHint;
+
+  /// No description provided for @calMovedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting moved to {when}'**
+  String calMovedTo(String when);
+
+  /// No description provided for @calMoveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Press and hold one of your meetings to move it.'**
+  String get calMoveHint;
+
+  /// No description provided for @calZonePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a time zone'**
+  String get calZonePick;
+
+  /// No description provided for @calZoneSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for a city or region'**
+  String get calZoneSearch;
+
+  /// No description provided for @calZoneNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No time zone matches.'**
+  String get calZoneNoMatch;
+
+  /// No description provided for @calZoneCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'The company zone ({zone})'**
+  String calZoneCompany(String zone);
 
   /// No description provided for @calRepeat.
   ///
@@ -26153,6 +26201,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Customer invoices and credit notes post to the ledger when the document is posted, goods receipts when they are booked, and supplier invoices when they are approved. It can only be switched on when every posting role has an account.'**
   String get accAutomaticPostingHint;
+
+  /// No description provided for @accBackfill.
+  ///
+  /// In en, this message translates to:
+  /// **'Post earlier documents'**
+  String get accBackfill;
+
+  /// No description provided for @accBackfillHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts what was booked while automatic posting was off, each document on its own date, with the accounts mapped now: check them first. You see what would be posted before anything is.'**
+  String get accBackfillHint;
+
+  /// No description provided for @accBackfillPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} entries would be posted. Their dates need open periods.'**
+  String accBackfillPreview(int count);
+
+  /// No description provided for @accBackfillDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} entries posted.'**
+  String accBackfillDone(int count);
+
+  /// No description provided for @accBackfillNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no earlier documents to post.'**
+  String get accBackfillNothing;
+
+  /// No description provided for @accBackfillRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Post them'**
+  String get accBackfillRun;
+
+  /// No description provided for @accBackfillKind.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, customer_invoice{Customer invoices} customer_credit_note{Credit notes} goods_receipt{Goods receipts} stock_opening_value{Opening stock value} delivery_note{Shipments} production_order{Production orders} stock_count{Stock counts} stock_move{Stock moves} supplier_invoice{Supplier invoices} replaced_invoice_lines{Revaluations of replaced invoice lines} other{{kind}}}'**
+  String accBackfillKind(String kind);
 
   /// No description provided for @accAccountMappings.
   ///

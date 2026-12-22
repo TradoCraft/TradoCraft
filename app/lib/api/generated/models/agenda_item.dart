@@ -20,6 +20,7 @@ class AgendaItem {
     required this.startsAt,
     required this.title,
     required this.userId,
+    this.canEdit,
     this.endDate,
     this.eventId,
     this.linkId,
@@ -36,6 +37,11 @@ class AgendaItem {
   
   @JsonKey(name: 'all_day')
   final bool allDay;
+
+  /// Meeting: the caller may change it (they organize it and may write meetings), so the.
+  /// screens let them move it.
+  @JsonKey(includeIfNull: false,name: 'can_edit')
+  final bool? canEdit;
   @JsonKey(includeIfNull: false,name: 'end_date')
   final DateTime? endDate;
 

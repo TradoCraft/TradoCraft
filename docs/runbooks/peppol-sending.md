@@ -1,6 +1,6 @@
 # Runbook: sending invoices over Peppol
 
-See [ADR 0133](../adr/0133-sending-electronic-invoices.md). TradoCraft hands posted invoices and credit notes
+See [ADR 0134](../adr/0134-sending-electronic-invoices.md). TradoCraft hands posted invoices and credit notes
 to an access point (Recommand), which puts them on the Peppol network. The background worker does this, so it
 must be running.
 

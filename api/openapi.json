@@ -1200,6 +1200,68 @@
         }
       }
     },
+    "/api/v1/accounting/backfill": {
+      "post": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Posts the documents booked while automatic posting was off (ADR 0129).",
+        "description": "Needs `accounting.admin` and automatic posting on.\nAll or nothing: a document that cannot be posted fails the whole run with an error naming it.",
+        "operationId": "backfill",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackfillInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackfillReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/accounting/entries": {
       "get": {
         "tags": [
@@ -45927,6 +45989,10 @@
           "all_day": {
             "type": "boolean"
           },
+          "can_edit": {
+            "type": "boolean",
+            "description": "Meeting: the caller may change it (they organize it and may write meetings), so the\nscreens let them move it."
+          },
           "end_date": {
             "type": [
               "string",
@@ -46941,6 +47007,67 @@
             ],
             "format": "int64",
             "description": "Pass as `before_id` for the next (older) page; absent on the last page."
+          }
+        }
+      },
+      "BackfillInput": {
+        "type": "object",
+        "description": "What to backfill.",
+        "properties": {
+          "dry_run": {
+            "type": "boolean",
+            "description": "Post everything and roll it back, to see what would be posted and whether anything blocks."
+          }
+        }
+      },
+      "BackfillKind": {
+        "type": "object",
+        "description": "The documents of one kind the backfill looked at.",
+        "required": [
+          "source_type",
+          "documents",
+          "entries"
+        ],
+        "properties": {
+          "documents": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Documents that had no entry."
+          },
+          "entries": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Entries written for them (a document worth nothing writes none)."
+          },
+          "source_type": {
+            "type": "string",
+            "description": "The source of their entries, such as `customer_invoice` or `stock_move`."
+          }
+        }
+      },
+      "BackfillReport": {
+        "type": "object",
+        "description": "What the backfill posted, or would post in a dry run.",
+        "required": [
+          "dry_run",
+          "kinds",
+          "entries"
+        ],
+        "properties": {
+          "dry_run": {
+            "type": "boolean"
+          },
+          "entries": {
+            "type": "integer",
+            "format": "int64",
+            "description": "All entries written."
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BackfillKind"
+            },
+            "description": "Per kind of document, in the order they were posted; kinds without documents are left out."
           }
         }
       },

@@ -257,7 +257,7 @@ pub enum Permission {
     CustomerBillingWrite,
     /// Post customer invoices and credit notes.
     CustomerBillingPost,
-    /// Set up electronic invoicing: the Peppol address, VAT treatment and unit codes (ADR 0132).
+    /// Set up electronic invoicing: the Peppol address, VAT treatment and unit codes (ADR 0133).
     EinvoicingAdmin,
     /// Manage annual customer rebate schedules, settings, imports and approvals.
     CustomerRebateAdmin,

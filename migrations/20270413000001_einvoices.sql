@@ -1,4 +1,4 @@
--- Electronic invoices from customer documents (ADR 0132). Nothing is sent by this migration.
+-- Electronic invoices from customer documents (ADR 0133). Nothing is sent by this migration.
 
 -- The Peppol address (`scheme:value`) and the reference a customer wants on every invoice. Empty is
 -- unknown: the address of a Belgian business then follows from its VAT number.

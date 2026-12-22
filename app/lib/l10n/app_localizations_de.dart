@@ -14357,7 +14357,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String calSettingsTimeZoneHint(String zone) {
-    return 'Leer lassen für die Zeitzone der Firma ($zone)';
+    return 'Ohne eigene Zeitzone gilt die der Firma ($zone)';
   }
 
   @override
@@ -14410,6 +14410,38 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get calTimeZone => 'Zeitzone';
+
+  @override
+  String calTimesIn(String zone) {
+    return 'Zeiten in $zone';
+  }
+
+  @override
+  String get calZoneHint =>
+      'Der Kalender zeigt Zeiten in dieser Zeitzone. Ändern Sie sie in den Kalendereinstellungen.';
+
+  @override
+  String calMovedTo(String when) {
+    return 'Besprechung verschoben auf $when';
+  }
+
+  @override
+  String get calMoveHint =>
+      'Halten Sie eine Ihrer Besprechungen gedrückt, um sie zu verschieben.';
+
+  @override
+  String get calZonePick => 'Zeitzone wählen';
+
+  @override
+  String get calZoneSearch => 'Nach Stadt oder Region suchen';
+
+  @override
+  String get calZoneNoMatch => 'Keine passende Zeitzone.';
+
+  @override
+  String calZoneCompany(String zone) {
+    return 'Zeitzone der Firma ($zone)';
+  }
 
   @override
   String get calRepeat => 'Wiederholen';
@@ -14985,6 +15017,47 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get accAutomaticPostingHint =>
       'Ausgangsrechnungen und Gutschriften werden beim Buchen des Belegs ins Hauptbuch übernommen, Wareneingänge beim Erfassen und Eingangsrechnungen bei der Freigabe. Sie lässt sich erst einschalten, wenn jede Buchungsrolle ein Konto hat.';
+
+  @override
+  String get accBackfill => 'Frühere Belege buchen';
+
+  @override
+  String get accBackfillHint =>
+      'Bucht, was erfasst wurde, während die automatische Buchung aus war, jeden Beleg an seinem eigenen Datum, mit den Konten, die jetzt zugeordnet sind: prüfen Sie diese zuerst. Sie sehen zuerst, was gebucht würde.';
+
+  @override
+  String accBackfillPreview(int count) {
+    return '$count Buchungen würden erstellt. Ihre Daten brauchen offene Perioden.';
+  }
+
+  @override
+  String accBackfillDone(int count) {
+    return '$count Buchungen erstellt.';
+  }
+
+  @override
+  String get accBackfillNothing => 'Es gibt keine früheren Belege zu buchen.';
+
+  @override
+  String get accBackfillRun => 'Buchen';
+
+  @override
+  String accBackfillKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'customer_invoice': 'Ausgangsrechnungen',
+      'customer_credit_note': 'Gutschriften',
+      'goods_receipt': 'Wareneingänge',
+      'stock_opening_value': 'Anfangswert des Bestands',
+      'delivery_note': 'Lieferungen',
+      'production_order': 'Fertigungsaufträge',
+      'stock_count': 'Inventuren',
+      'stock_move': 'Lagerbewegungen',
+      'supplier_invoice': 'Eingangsrechnungen',
+      'replaced_invoice_lines': 'Neubewertungen ersetzter Rechnungszeilen',
+      'other': '$kind',
+    });
+    return '$_temp0';
+  }
 
   @override
   String get accAccountMappings => 'Kontenzuordnungen';

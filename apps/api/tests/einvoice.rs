@@ -1,4 +1,4 @@
-//! Customer documents as electronic invoices (ADR 0132): what is reported on a draft, what blocks
+//! Customer documents as electronic invoices (ADR 0133): what is reported on a draft, what blocks
 //! posting, what is stored, and who may see and change what.
 //!
 //! With `EINVOICE_OUT=<folder>` the XML these tests make is written there, for

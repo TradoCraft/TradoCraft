@@ -1,8 +1,8 @@
-# 0133 — Sending electronic invoices through an access point
+# 0134 — Sending electronic invoices through an access point
 
 **Status:** Accepted (implemented; not yet tried against the real provider, see the end)
 
-**Context.** Documents can be written as Peppol UBL ([ADR 0132](0132-electronic-invoices-from-billing-documents.md)).
+**Context.** Documents can be written as Peppol UBL ([ADR 0133](0133-electronic-invoices-from-billing-documents.md)).
 Only a certified access point can put them on the Peppol network. A sent invoice cannot be called back,
 and a customer that gets one twice may pay it twice or book it twice. So the hard part is not sending but
 knowing, after a lost answer, whether it was sent.

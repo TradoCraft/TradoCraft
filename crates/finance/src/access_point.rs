@@ -1,4 +1,4 @@
-//! The Peppol access point that hands our electronic invoices to the network (ADR 0133).
+//! The Peppol access point that hands our electronic invoices to the network (ADR 0134).
 //!
 //! What matters about an answer is not whether it is an error but what it says about the invoice:
 //! it was taken, it was refused, it certainly did not go out, or nobody knows. Only the last one is

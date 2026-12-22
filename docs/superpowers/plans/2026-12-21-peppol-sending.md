@@ -1,10 +1,10 @@
 # Sending invoices over Peppol through an access point: implementation plan
 
 > **For implementers:** one phase per branch and pull request from `origin/main`. P0 writes the ADR
-> (P1 took [0131](../../adr/0131-electronic-invoices-ubl.md) for the format; the provider gets its own). Verify with the commands under *Verification* in
+> (P1 took [0132](../../adr/0132-electronic-invoices-ubl.md) for the format; the provider gets its own). Verify with the commands under *Verification* in
 > the [ROADMAP](../../ROADMAP.md). **Status:** P1 to P4 are built
-> ([ADR 0132](../../adr/0132-electronic-invoices-from-billing-documents.md) and
-> [ADR 0133](../../adr/0133-sending-electronic-invoices.md) say where they differ from this plan). P0, the trial with a
+> ([ADR 0133](../../adr/0133-electronic-invoices-from-billing-documents.md) and
+> [ADR 0134](../../adr/0134-sending-electronic-invoices.md) say where they differ from this plan). P0, the trial with a
 > real test account, and P5, the pilot, are still to do.
 
 **Goal:** a customer invoice or credit note posted in TradoCraft reaches the customer over Peppol once,

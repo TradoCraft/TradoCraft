@@ -14323,7 +14323,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String calSettingsTimeZoneHint(String zone) {
-    return 'Leeg laten voor de tijdzone van het bedrijf ($zone)';
+    return 'Zonder eigen tijdzone geldt die van het bedrijf ($zone)';
   }
 
   @override
@@ -14376,6 +14376,38 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get calTimeZone => 'Tijdzone';
+
+  @override
+  String calTimesIn(String zone) {
+    return 'Tijden in $zone';
+  }
+
+  @override
+  String get calZoneHint =>
+      'De agenda toont tijden in deze tijdzone. Wijzig die in de agenda-instellingen.';
+
+  @override
+  String calMovedTo(String when) {
+    return 'Vergadering verplaatst naar $when';
+  }
+
+  @override
+  String get calMoveHint =>
+      'Houd een van je vergaderingen ingedrukt om ze te verplaatsen.';
+
+  @override
+  String get calZonePick => 'Kies een tijdzone';
+
+  @override
+  String get calZoneSearch => 'Zoek een stad of regio';
+
+  @override
+  String get calZoneNoMatch => 'Geen tijdzone gevonden.';
+
+  @override
+  String calZoneCompany(String zone) {
+    return 'De tijdzone van het bedrijf ($zone)';
+  }
 
   @override
   String get calRepeat => 'Herhalen';
@@ -14950,6 +14982,48 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get accAutomaticPostingHint =>
       'Verkoopfacturen en creditnota\'s komen in het grootboek wanneer het document wordt geboekt, goederenontvangsten wanneer ze worden vastgelegd en inkoopfacturen wanneer ze worden goedgekeurd. Kan pas aan als elke boekingsrol een rekening heeft.';
+
+  @override
+  String get accBackfill => 'Eerdere documenten boeken';
+
+  @override
+  String get accBackfillHint =>
+      'Boekt wat werd vastgelegd terwijl automatisch boeken uit stond, elk document op zijn eigen datum, met de rekeningen die nu gekoppeld zijn: controleer die eerst. U ziet eerst wat er geboekt zou worden.';
+
+  @override
+  String accBackfillPreview(int count) {
+    return 'Er zouden $count boekingen gemaakt worden. Hun datums hebben open periodes nodig.';
+  }
+
+  @override
+  String accBackfillDone(int count) {
+    return '$count boekingen gemaakt.';
+  }
+
+  @override
+  String get accBackfillNothing =>
+      'Er zijn geen eerdere documenten om te boeken.';
+
+  @override
+  String get accBackfillRun => 'Boeken';
+
+  @override
+  String accBackfillKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'customer_invoice': 'Verkoopfacturen',
+      'customer_credit_note': 'Creditnota\'s',
+      'goods_receipt': 'Goederenontvangsten',
+      'stock_opening_value': 'Beginwaarde voorraad',
+      'delivery_note': 'Leveringen',
+      'production_order': 'Productieorders',
+      'stock_count': 'Voorraadtellingen',
+      'stock_move': 'Voorraadbewegingen',
+      'supplier_invoice': 'Inkoopfacturen',
+      'replaced_invoice_lines': 'Herwaarderingen van vervangen factuurregels',
+      'other': '$kind',
+    });
+    return '$_temp0';
+  }
 
   @override
   String get accAccountMappings => 'Rekeningtoewijzingen';

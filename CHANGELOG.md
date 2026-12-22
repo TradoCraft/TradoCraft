@@ -65,9 +65,23 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   that did not post go to stock. A dispute posts the opposite of the approval entry, also with the
   switch off, and nothing after a manual reversal. A settings change keeps the fields it leaves
   out.
+  Stock moves post too, one entry per document in the stock journal: a shipment to cost of goods
+  sold, a production order through work in progress (its labour credited to the new
+  `production_labour` role, account 5500), a count or correction to stock adjustments, scrap to
+  scrap, repair use to service cost; a reversal posts the opposite to the accounts the move was posted to (with its supplier) when the
+  move was posted, and
+  cost adjustments and rounding go to price differences.
+  A **backfill** (`POST /accounting/backfill`, `accounting.admin`, with a dry run) posts what was
+  booked while the switch was off, each document on its own date, in one transaction that names the
+  document that blocks it; the opening values of the stock and the stock opening balances post
+  against the new `opening_balance` role (account 3900), and an opening balance import posts once
+  the switch is on. Revaluations booked on invoice lines that were replaced since post in one
+  entry. An entry a stock reversal took back in part can no longer be reversed by hand.
 - Accounting screens: a **Posting** segment with the automatic posting switch, the account of each
   posting role and its overrides per product family or product, and the tax mappings. Entries of
-  goods receipts, customer invoices and credit notes open their document. In all five languages.
+  goods receipts, delivery notes, production orders, stock counts, customer invoices and credit
+  notes open their document. A button posts earlier documents after showing what would be
+  posted. In all five languages.
 - Inventory: stock valuation at a date (`GET /inventory/valuation`), and the integrity check and
   rebuild also cover the cost projection.
 - Import: opening balances (stock, lot and serial) take an optional `unit_cost` column; the default
@@ -89,7 +103,7 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
 - Flutter app: scanning with the camera of a phone or tablet, with USB and Bluetooth scanners and Android
   handhelds in keyboard mode, and with Zebra and Honeywell handhelds that send scans as broadcast intents.
   The product form edits the barcodes; receipts, transfers and counts take scans.
-- Electronic invoices (ADR 0131, ADR 0132): a customer invoice or credit note can be downloaded as Peppol
+- Electronic invoices (ADR 0132, ADR 0133): a customer invoice or credit note can be downloaded as Peppol
   BIS Billing 3.0 UBL (`GET /customer-invoices/{id}/einvoice/xml`). A draft lists everything that is still
   missing, with buttons to the customer and the settings; `POST /customer-invoices/{id}/refresh-parties`
   takes over corrected details. New: **Finance > E-invoicing** (permission `einvoicing.admin`) with the
@@ -97,7 +111,7 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   off by default, that refuses to post an invoice between Belgian businesses while something is missing.
   Customers get a Peppol address and a reference for electronic invoices, also in the import and export.
   In all five languages.
-- Sending over Peppol (ADR 0133, [runbook](docs/runbooks/peppol-sending.md)): with a connection to the access point
+- Sending over Peppol (ADR 0134, [runbook](docs/runbooks/peppol-sending.md)): with a connection to the access point
   Recommand, a posted invoice or credit note is sent by the background worker, by hand or as soon as it is posted
   (`POST /customer-invoices/{id}/einvoice/send`, `/retry`, `/resolve`, `/record-delivery`,
   `/finance/einvoice-settings/connection`). The invoice shows how far it is and what happened, the list shows its

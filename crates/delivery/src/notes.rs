@@ -1131,6 +1131,8 @@ async fn ship_note(
             }
         }
     }
+    // The cost of what was shipped goes to the ledger with the shipment.
+    post_shipment(&mut tx, &user, id, tradocraft_core::today()).await?;
     // A shipped note keeps the product as it was shipped.
     sqlx::query(
         "UPDATE delivery.delivery_note_lines l
@@ -1538,4 +1540,47 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(ship_note))
         .routes(routes!(cancel_note))
         .routes(routes!(record_shipment_conversion))
+}
+
+/// Posts the cost of what a shipped delivery note took out of stock to the ledger (ADR 0129),
+/// dated `entry_date`: when it ships, and in the backfill for a note shipped before automatic
+/// posting was on.
+pub async fn post_shipment(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    id: Uuid,
+    entry_date: NaiveDate,
+) -> AppResult<()> {
+    let (number, customer_name): (String, String) = sqlx::query_as(
+        "SELECT n.number, c.name FROM delivery.delivery_notes n
+           JOIN crm.customers c ON c.id = n.customer_id
+          WHERE n.company_id = $1 AND n.id = $2",
+    )
+    .bind(user.company_id)
+    .bind(id)
+    .fetch_one(&mut *conn)
+    .await?;
+    let moves: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM inventory.stock_moves
+          WHERE company_id = $1 AND reference_type = 'delivery_note' AND reference_id = $2
+          ORDER BY seq",
+    )
+    .bind(user.company_id)
+    .bind(id)
+    .fetch_all(&mut *conn)
+    .await?;
+    tradocraft_inventory::posting::post_moves(
+        conn,
+        user,
+        tradocraft_inventory::posting::MovesEntry {
+            source_kind: "delivery_note",
+            source_id: id,
+            reference: number,
+            memo: customer_name,
+            labour: None,
+            entry_date,
+        },
+        &moves,
+    )
+    .await
 }

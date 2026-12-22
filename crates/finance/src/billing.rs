@@ -238,7 +238,7 @@ struct LineDraft {
     source_invoice_line_id: Option<Uuid>,
 }
 
-/// The list, with where the electronic invoice of each document stands (ADR 0133). An invoice between
+/// The list, with where the electronic invoice of each document stands (ADR 0134). An invoice between
 /// Belgian businesses is `not_sent` from the day the company has a connection.
 const LIST_STATUS: &str = " customer_documents
     LEFT JOIN LATERAL (

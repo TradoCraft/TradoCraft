@@ -12,6 +12,7 @@ pub mod labels;
 pub mod ledger;
 pub mod moves;
 pub mod opening_balances;
+pub mod posting;
 pub mod reservations;
 pub mod scan;
 pub mod serial_opening_balances;

@@ -1,5 +1,5 @@
-//! Customer invoices and credit notes as Peppol UBL (ADR 0132). The format itself is the crate
-//! `tradocraft-einvoice` (ADR 0131); this module fills it from a document, names what has to be
+//! Customer invoices and credit notes as Peppol UBL (ADR 0133). The format itself is the crate
+//! `tradocraft-einvoice` (ADR 0132); this module fills it from a document, names what has to be
 //! fixed, and keeps the XML that was written.
 //!
 //! The parties, the amounts, the order and the delivery come from the document and cannot change.

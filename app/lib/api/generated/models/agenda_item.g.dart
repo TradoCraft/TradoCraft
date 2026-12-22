@@ -14,6 +14,7 @@ AgendaItem _$AgendaItemFromJson(Map<String, dynamic> json) => AgendaItem(
   startsAt: DateTime.parse(json['starts_at'] as String),
   title: json['title'] as String,
   userId: json['user_id'] as String,
+  canEdit: json['can_edit'] as bool?,
   endDate: json['end_date'] == null
       ? null
       : DateTime.parse(json['end_date'] as String),
@@ -37,6 +38,7 @@ AgendaItem _$AgendaItemFromJson(Map<String, dynamic> json) => AgendaItem(
 Map<String, dynamic> _$AgendaItemToJson(AgendaItem instance) =>
     <String, dynamic>{
       'all_day': instance.allDay,
+      'can_edit': ?instance.canEdit,
       'end_date': ?instance.endDate?.toIso8601String(),
       'ends_at': instance.endsAt.toIso8601String(),
       'event_id': ?instance.eventId,

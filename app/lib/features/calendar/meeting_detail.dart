@@ -10,6 +10,7 @@ import '../../core/theme/tokens.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
 import 'calendar_repository.dart';
+import 'calendar_zone.dart';
 import 'meeting_dialog.dart';
 import 'scope_dialog.dart';
 
@@ -196,20 +197,38 @@ class _MeetingDetailState extends ConsumerState<MeetingDetailDialog> {
     }
   }
 
+  /// When the meeting is, in the zone of the calendar screens; a timed meeting planned in
+  /// another zone also shows its times there.
   String _when(BuildContext context, CalendarEvent e) {
+    final zone = ref.watch(calendarZoneProvider).value ?? CalendarZone.device;
+    final shown = _span(context, e, zone);
+    if (e.allDay || e.timeZone == zone.name) return shown;
+    final own = CalendarZone.named(e.timeZone);
+    // Also against the device's zone (no name): only when its clock reads differently.
+    if (own.name == null ||
+        (own.wall(e.startsAt) == zone.wall(e.startsAt) &&
+            own.wall(e.endsAt) == zone.wall(e.endsAt))) {
+      return shown;
+    }
+    final time = DateFormat.Hm(Localizations.localeOf(context).toString());
+    return '$shown\n${e.timeZone}: ${time.format(own.wall(e.startsAt))} – '
+        '${time.format(own.wall(e.endsAt))}';
+  }
+
+  String _span(BuildContext context, CalendarEvent e, CalendarZone zone) {
     final locale = Localizations.localeOf(context).toString();
     final day = DateFormat.yMMMEd(locale);
     final time = DateFormat.Hm(locale);
     if (e.allDay) {
-      final s = e.startDate ?? e.startsAt.toLocal();
+      final s = e.startDate ?? zone.wall(e.startsAt);
       final en = e.endDate ?? s;
       final first = day.format(s);
       return s == en
           ? '$first · ${context.l10n.calAllDay}'
           : '$first – ${day.format(en)}';
     }
-    final s = e.startsAt.toLocal();
-    final en = e.endsAt.toLocal();
+    final s = zone.wall(e.startsAt);
+    final en = zone.wall(e.endsAt);
     final sameDay = s.year == en.year && s.month == en.month && s.day == en.day;
     return sameDay
         ? '${day.format(s)} · ${time.format(s)} – ${time.format(en)}'

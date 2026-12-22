@@ -6,6 +6,7 @@
 /// Customer documents as electronic invoices: checks, settings and the XML.
 pub mod access_point;
 /// Customer invoice and credit note lifecycle.
+pub mod backfill;
 pub mod billing;
 mod billing_routes;
 /// Annual customer turnover and rebates.
@@ -35,4 +36,5 @@ pub fn router() -> OpenApiRouter<AppState> {
         .merge(billing_routes::router())
         .merge(einvoice_routes::router())
         .merge(rebate_routes::router())
+        .merge(backfill::router())
 }

@@ -505,7 +505,7 @@ order and the rules every phase follows are in the
 | L0 | Decision: ledger in TradoCraft, modes `export` and `book_of_record`, crate `accounting`, localisation packs | Done, [ADR 0123](adr/0123-accounting-ledger.md) |
 | L1b | Weighted average cost per company and product in the inventory crate, stock valuation report | Done, [ADR 0019](adr/0019-inventory-stock-ledger.md) |
 | L1 | General ledger core: chart of accounts, fiscal years and periods, journals, entries, analytic dimensions, balances, exchange rates | Done, [ADR 0127](adr/0127-general-ledger-core.md); screens for the chart, journals, entries and the account ledger |
-| L2 | Automatic posting from invoices, receipts, supplier invoices, shipments, production and counts; export of entries in mode `export` | In progress, [ADR 0129](adr/0129-automatic-posting.md): mappings and their screens, the company switch, customer invoices and credit notes, goods receipts, supplier invoices; shipments, production, counts, cost adjustments, the backfill and the export follow |
+| L2 | Automatic posting from invoices, receipts, supplier invoices, shipments, production and counts; export of entries in mode `export` | In progress, [ADR 0129](adr/0129-automatic-posting.md): mappings and their screens, the company switch, customer invoices and credit notes, goods receipts, supplier invoices, and the stock moves of shipments, production, counts and manual moves with their cost adjustments, and the backfill of earlier documents; the export follows |
 | L3 | Receivables and payables, payments, reconciliation, bank statements (CAMT.053, CODA), SEPA payment runs, aged balances; supplier invoice `paid` replaced by reconciliation (breaking) | Planned |
 | L6 | Financial reports: trial balance, general ledger, profit and loss, balance sheet, VAT by tax grid | Planned |
 | L4 | Fixed assets and depreciation | Planned |
@@ -568,6 +568,6 @@ cd app && flutter analyze && flutter test
 
 Payroll, consolidation and intercompany flows, e-commerce, marketing automation, and operating Peppol
 (it goes through a certified access point). Sending through that access point is built
-([ADR 0133](adr/0133-sending-electronic-invoices.md)); the trial with a real account and the pilot in the
+([ADR 0134](adr/0134-sending-electronic-invoices.md)); the trial with a real account and the pilot in the
 [Peppol sending plan](superpowers/plans/2026-12-21-peppol-sending.md) are still to do. Statutory accounting, VAT returns and bank reconciliation
 are planned in track L ([ADR 0123](adr/0123-accounting-ledger.md)).

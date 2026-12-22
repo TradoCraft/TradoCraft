@@ -1992,6 +1992,15 @@ div.tc-error {
   border: 1px solid var(--surface);
 }
 
+/* The organizer's own meetings can be dragged to another time or day. */
+.tc-cal-movable {
+  cursor: grab;
+}
+
+.tc-cal-movable:active {
+  cursor: grabbing;
+}
+
 .tc-cal-block-title {
   font-weight: 600;
 }
