@@ -222,6 +222,29 @@ async fn an_invoice_posted_without_an_account_does_not_get_one_later(db: PgPool)
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_account_saved_during_the_posting_does_not_stop_it(db: PgPool) {
+    let e = Env::new(db).await;
+    e.settings(json!({ "iban": "", "required_to_post": true }))
+        .await;
+    let id = e.draft().await;
+    // Stands for an administrator who saves the first account right after the invoice looked for it.
+    e.sql(
+        "CREATE FUNCTION public.save_account() RETURNS trigger LANGUAGE plpgsql AS $$
+         BEGIN
+             UPDATE core.companies SET iban = 'BE68539007547034' WHERE id = NEW.company_id;
+             RETURN NEW;
+         END $$;
+         CREATE TRIGGER save_account AFTER UPDATE ON finance.customer_documents
+             FOR EACH ROW WHEN (NEW.status = 'posted') EXECUTE FUNCTION public.save_account()",
+    )
+    .await;
+    let (status, posted) = e.post(&id).await;
+    assert_eq!(status, StatusCode::OK, "{posted}");
+    assert!(posted["payment_iban"].is_null(), "{posted}");
+    assert!(!e.state(&id).await["written_at"].is_null());
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
 async fn a_vat_number_added_after_the_order_is_noticed_and_taken_over(db: PgPool) {
     let e = Env::new(db).await;
     e.settings(json!({ "required_to_post": true })).await;

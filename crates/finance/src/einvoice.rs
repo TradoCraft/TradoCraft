@@ -407,12 +407,13 @@ pub(crate) async fn on_post(
     let detail = billing::load(&mut *conn, user.company_id, id).await?;
     let mut built = build(&mut *conn, user.company_id, &settings, &detail).await?;
     // The invoice did not take over an account that is not valid, so `build` does not see it.
+    // A valid one was saved only after the invoice looked for it, which is no problem.
     if detail.payment_reference.is_some()
         && detail.payment_iban.is_none()
         && let Some(iban) = settings
             .iban
             .as_ref()
-            .filter(|iban| !iban.trim().is_empty())
+            .filter(|iban| !iban.trim().is_empty() && !ubl::is_iban(iban))
     {
         built
             .problems
