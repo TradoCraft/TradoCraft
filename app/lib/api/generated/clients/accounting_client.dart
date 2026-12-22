@@ -22,6 +22,7 @@ import '../models/analytic_requirement_input.dart';
 import '../models/backfill_input.dart';
 import '../models/backfill_report.dart';
 import '../models/entry_list.dart';
+import '../models/export_input.dart';
 import '../models/fiscal_period.dart';
 import '../models/fiscal_year.dart';
 import '../models/fiscal_year_input.dart';
@@ -29,8 +30,10 @@ import '../models/journal.dart';
 import '../models/journal_entry.dart';
 import '../models/journal_entry_input.dart';
 import '../models/journal_input.dart';
+import '../models/ledger_export.dart';
 import '../models/ledger_integrity.dart';
 import '../models/ledger_rebuilt.dart';
+import '../models/pending_export.dart';
 import '../models/post_input.dart';
 import '../models/posting_role.dart';
 import '../models/reverse_entry_input.dart';
@@ -246,6 +249,34 @@ abstract class AccountingClient {
   Future<JournalEntry> reverseEntry({
     @Path('id') required String id,
     @Body() required ReverseEntryInput body,
+  });
+
+  /// The exports made, newest first.
+  @GET('/api/v1/accounting/exports')
+  Future<List<LedgerExport>> listExports();
+
+  /// Exports the posted entries not exported yet, as CSV or XML (ADR 0129).
+  ///
+  /// Needs `accounting.post`. Refused with 422 when no entry is left to export.
+  @POST('/api/v1/accounting/exports')
+  Future<LedgerExport> createExport({
+    @Body() required ExportInput body,
+  });
+
+  /// What an export with these filters would take: the posted entries not exported yet.
+  ///
+  /// [journalId] - One or more journal ids, comma separated (none: every journal).
+  @GET('/api/v1/accounting/exports/pending')
+  Future<PendingExport> pending({
+    @Query('from') DateTime? from,
+    @Query('to') DateTime? to,
+    @Query('journal_id') String? journalId,
+  });
+
+  /// The file of an export, as it was made.
+  @GET('/api/v1/accounting/exports/{id}/file')
+  Future<void> exportFile({
+    @Path('id') required String id,
   });
 
   /// The fiscal years with their periods, newest first.

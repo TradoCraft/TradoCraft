@@ -13382,6 +13382,43 @@ class RuntimeAppLocalizations extends AppLocalizations {
       _m('accBackfillKind', {'kind': kind}) ?? this.base.accBackfillKind(kind);
 
   @override
+  String get accExports => _m('accExports', const {}) ?? this.base.accExports;
+
+  @override
+  String get accExportHint => _m('accExportHint', const {}) ?? this.base.accExportHint;
+
+  @override
+  String accExportPending(int count, String total) =>
+      _m('accExportPending', {'count': count, 'total': total}) ?? this.base.accExportPending(count, total);
+
+  @override
+  String get accExportNothing => _m('accExportNothing', const {}) ?? this.base.accExportNothing;
+
+  @override
+  String get accExportRun => _m('accExportRun', const {}) ?? this.base.accExportRun;
+
+  @override
+  String get accExportAllJournals => _m('accExportAllJournals', const {}) ?? this.base.accExportAllJournals;
+
+  @override
+  String accExportDone(int number, int count) =>
+      _m('accExportDone', {'number': number, 'count': count}) ?? this.base.accExportDone(number, count);
+
+  @override
+  String accExportNumber(int number) =>
+      _m('accExportNumber', {'number': number}) ?? this.base.accExportNumber(number);
+
+  @override
+  String accExportLine(int count, String total, String name, String date) =>
+      _m('accExportLine', {'count': count, 'total': total, 'name': name, 'date': date}) ?? this.base.accExportLine(count, total, name, date);
+
+  @override
+  String get accExportNone => _m('accExportNone', const {}) ?? this.base.accExportNone;
+
+  @override
+  String get accExportDownload => _m('accExportDownload', const {}) ?? this.base.accExportDownload;
+
+  @override
   String get accAccountMappings => _m('accAccountMappings', const {}) ?? this.base.accAccountMappings;
 
   @override
@@ -17745,6 +17782,17 @@ const runtimeMessageKeys = <String>[
   'accBackfillNothing',
   'accBackfillRun',
   'accBackfillKind',
+  'accExports',
+  'accExportHint',
+  'accExportPending',
+  'accExportNothing',
+  'accExportRun',
+  'accExportAllJournals',
+  'accExportDone',
+  'accExportNumber',
+  'accExportLine',
+  'accExportNone',
+  'accExportDownload',
   'accAccountMappings',
   'accTaxMappings',
   'accAddOverride',
