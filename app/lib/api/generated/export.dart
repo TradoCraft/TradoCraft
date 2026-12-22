@@ -263,6 +263,7 @@ export 'models/einvoice_outcome.dart';
 export 'models/einvoice_problem.dart';
 export 'models/einvoice_resolve_input.dart';
 export 'models/einvoice_scope.dart';
+export 'models/einvoice_send_input.dart';
 export 'models/einvoice_settings.dart';
 export 'models/einvoice_state.dart';
 export 'models/einvoice_transmission.dart';

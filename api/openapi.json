@@ -10667,6 +10667,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EinvoiceSendInput"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -53441,7 +53451,7 @@
           },
           "secret_ref": {
             "type": "string",
-            "description": "Names the worker variables `MAILBOX_SECRET_<ref>` (`<key>:<secret>`) and\n`MAILBOX_BIND_<ref>` (`<company id>:<server>`). The secret itself is not stored."
+            "description": "Names the worker variables `EINVOICE_SECRET_<ref>` (`<key>:<secret>`) and\n`EINVOICE_BIND_<ref>` (`<company id>:<server>`). The secret itself is not stored."
           },
           "test_account": {
             "type": "boolean",
@@ -53632,6 +53642,18 @@
           "not_applicable",
           "historical"
         ]
+      },
+      "EinvoiceSendInput": {
+        "type": "object",
+        "required": [
+          "recipient_id"
+        ],
+        "properties": {
+          "recipient_id": {
+            "type": "string",
+            "description": "The Peppol address the person saw. The invoice is not sent to another one."
+          }
+        }
       },
       "EinvoiceSettings": {
         "type": "object",

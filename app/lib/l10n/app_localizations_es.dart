@@ -7731,7 +7731,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String eiSecretHelp(String ref) {
-    return 'El worker necesita MAILBOX_SECRET_$ref y MAILBOX_BIND_$ref.';
+    return 'El worker necesita EINVOICE_SECRET_$ref y EINVOICE_BIND_$ref.';
   }
 
   @override

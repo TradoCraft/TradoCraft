@@ -13,11 +13,14 @@ knowing, after a lost answer, whether it was sent.
    account, send, ask the progress, look a document up). The first one is Recommand: it takes our XML as it
    is, knows an idempotency key, and can be used for sending only. Receiving stays where it is.
 2. **One connection per company** (`finance.einvoice_connections`): the provider's id of the company, `active`,
-   `auto_send`, and the name of the secret. The secret itself is a worker variable `MAILBOX_SECRET_<ref>`,
-   bound to the company and to the provider's server by `MAILBOX_BIND_<ref>`, as for mailboxes
-   ([ADR 0054](0054-helpdesk-mailboxes.md)). Before the first use, after a change or a restart, and once a day the worker
+   `auto_send`, and the name of the secret. The secret itself is a worker variable `EINVOICE_SECRET_<ref>`,
+   bound to the company and to the provider's server by `EINVOICE_BIND_<ref>`. That works as for mailboxes
+   ([ADR 0054](0054-helpdesk-mailboxes.md)), under other names so that a mailbox or calendar cannot be given this
+   secret. Before the first use, after a change or a restart, and once a day the worker
    checks that the account works and belongs to our company number.
-3. **The API only queues** (`finance.einvoice_transmissions`); posting never waits for the network. With
+   An invoice whose own sender address is another one is only sent when that belongs to the account too.
+3. **The API only queues** (`finance.einvoice_transmissions`); posting never waits for the network. A person sends
+   to the address they saw: when it changed meanwhile, the API refuses (409). With
    `auto_send`, posting queues in its own transaction. A partial unique index allows one transmission per
    document that is not `failed` or `rejected`.
 4. **The worker commits `sending` before it calls.** The row id is the idempotency key, and each attempt

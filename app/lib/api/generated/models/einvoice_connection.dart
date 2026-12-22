@@ -49,8 +49,8 @@ class EinvoiceConnection {
   @JsonKey(name: 'provider_company_id')
   final String providerCompanyId;
 
-  /// Names the worker variables `MAILBOX_SECRET_<ref>` (`<key>:<secret>`) and.
-  /// `MAILBOX_BIND_<ref>` (`<company id>:<server>`). The secret itself is not stored.
+  /// Names the worker variables `EINVOICE_SECRET_<ref>` (`<key>:<secret>`) and.
+  /// `EINVOICE_BIND_<ref>` (`<company id>:<server>`). The secret itself is not stored.
   @JsonKey(name: 'secret_ref')
   final String secretRef;
 

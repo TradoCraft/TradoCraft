@@ -2601,7 +2601,7 @@
   "eiConnectionHelp": "Facturen gaan via Recommand. De sleutel vult u hier niet in: een beheerder van de server geeft die aan de worker.",
   "eiProviderCompany": "Bedrijfs-id bij Recommand",
   "eiSecretRef": "Naam van de sleutel in de worker",
-  "eiSecretHelp": "De worker heeft MAILBOX_SECRET_{ref} en MAILBOX_BIND_{ref} nodig.",
+  "eiSecretHelp": "De worker heeft EINVOICE_SECRET_{ref} en EINVOICE_BIND_{ref} nodig.",
   "eiConnectionActive": "Verbinding staat aan",
   "eiTestAccount": "Dit is een testaccount",
   "eiTestOnly": "Deze omgeving verzendt alleen naar een testaccount van de provider.",

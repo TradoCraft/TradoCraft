@@ -104,6 +104,12 @@ pub trait AccessPoint: Sync {
         seller_id: &str,
         test_account: bool,
     ) -> impl Future<Output = anyhow::Result<()>> + Send;
+    /// Whether the account's company has this Peppol address.
+    fn has_address(
+        &self,
+        account: &Account,
+        address: &str,
+    ) -> impl Future<Output = anyhow::Result<bool>> + Send;
     fn send(
         &self,
         account: &Account,
@@ -203,6 +209,48 @@ impl Recommand {
         }
     }
 
+    async fn company(&self, account: &Account) -> anyhow::Result<Value> {
+        let path = format!("companies/{}", account.company_id);
+        let mut body = self
+            .get(
+                self.request(account, reqwest::Method::GET, &path),
+                "reading the company at Recommand",
+            )
+            .await?;
+        let company = body["company"].take();
+        anyhow::ensure!(
+            company["id"].as_str() == Some(account.company_id.as_str()),
+            "Recommand does not know a company {}",
+            account.company_id
+        );
+        Ok(company)
+    }
+
+    /// Any address other than a Belgian enterprise or VAT number has to be registered there.
+    async fn registered(
+        &self,
+        account: &Account,
+        company: &Value,
+        address: &str,
+    ) -> anyhow::Result<bool> {
+        if is_belgian_number_of(company, address) {
+            return Ok(true);
+        }
+        let path = format!("companies/{}/identifiers", account.company_id);
+        let body = self
+            .get(
+                self.request(account, reqwest::Method::GET, &path),
+                "reading the Peppol addresses of the company at Recommand",
+            )
+            .await?;
+        Ok(body["identifiers"].as_array().is_some_and(|all| {
+            all.iter().any(|i| {
+                let part = |field: &str| i[field].as_str().unwrap_or_default().to_owned();
+                format!("{}:{}", part("scheme"), part("identifier")).eq_ignore_ascii_case(address)
+            })
+        }))
+    }
+
     async fn get(&self, request: reqwest::RequestBuilder, what: &str) -> anyhow::Result<Value> {
         let response = request
             .send()
@@ -236,43 +284,11 @@ impl AccessPoint for Recommand {
         seller_id: &str,
         test_account: bool,
     ) -> anyhow::Result<()> {
-        let path = format!("companies/{}", account.company_id);
-        let body = self
-            .get(
-                self.request(account, reqwest::Method::GET, &path),
-                "reading the company at Recommand",
-            )
-            .await?;
-        let company = &body["company"];
+        // Another company's account would send our invoices in its name.
+        let company = self.company(account).await?;
+        let ours = self.registered(account, &company, seller_id).await?;
         anyhow::ensure!(
-            company["id"].as_str() == Some(account.company_id.as_str()),
-            "Recommand does not know a company {}",
-            account.company_id
-        );
-        // Another company's account would send our invoices in its name. Any Peppol address other than
-        // a Belgian enterprise or VAT number has to be registered for the company there.
-        let ours_by_number = is_belgian_number_of(company, seller_id);
-        let ours_by_address = ours_by_number || {
-            let body = self
-                .get(
-                    self.request(
-                        account,
-                        reqwest::Method::GET,
-                        &format!("{path}/identifiers"),
-                    ),
-                    "reading the Peppol addresses of the company at Recommand",
-                )
-                .await?;
-            body["identifiers"].as_array().is_some_and(|all| {
-                all.iter().any(|i| {
-                    let address = |field: &str| i[field].as_str().unwrap_or_default().to_owned();
-                    format!("{}:{}", address("scheme"), address("identifier"))
-                        .eq_ignore_ascii_case(seller_id)
-                })
-            })
-        };
-        anyhow::ensure!(
-            ours_by_address,
+            ours,
             "the company at Recommand is {}, not the one with Peppol address {seller_id}",
             company["name"].as_str().unwrap_or("another one")
         );
@@ -286,6 +302,11 @@ impl AccessPoint for Recommand {
             }
         );
         Ok(())
+    }
+
+    async fn has_address(&self, account: &Account, address: &str) -> anyhow::Result<bool> {
+        let company = self.company(account).await?;
+        self.registered(account, &company, address).await
     }
 
     async fn send(&self, account: &Account, parcel: Parcel<'_>) -> SendOutcome {

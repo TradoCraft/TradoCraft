@@ -14,7 +14,7 @@ use uuid::Uuid;
 use crate::einvoice::{self, EinvoiceSettings, EinvoiceState, UpdateEinvoiceSettingsInput};
 use crate::einvoice_sending::{
     self as sending, EinvoiceConnection, EinvoiceConnectionInput, EinvoiceOtherDeliveryInput,
-    EinvoiceResolveInput,
+    EinvoiceResolveInput, EinvoiceSendInput,
 };
 
 /// Whether a customer document gets an electronic invoice, and everything that is wrong with it.
@@ -138,6 +138,7 @@ async fn set_einvoice_unit(
 #[utoipa::path(
     post, path = "/customer-invoices/{id}/einvoice/send", tag = "einvoicing",
     params(("id" = Uuid, Path)),
+    request_body = EinvoiceSendInput,
     responses((status = 200, body = EinvoiceState), (status = 403, body = ErrorBody), (status = 404, body = ErrorBody),
               (status = 409, body = ErrorBody), (status = 422, body = ErrorBody))
 )]
@@ -145,9 +146,10 @@ async fn send_einvoice(
     State(state): State<AppState>,
     user: CurrentUser,
     Path(id): Path<Uuid>,
+    Json(input): Json<EinvoiceSendInput>,
 ) -> AppResult<Json<EinvoiceState>> {
     user.require(Permission::CustomerBillingPost)?;
-    sending::send(&state.db, &user, id).await?;
+    sending::send(&state.db, &user, id, input).await?;
     Ok(Json(einvoice::state(&state.db, &user, id).await?))
 }
 

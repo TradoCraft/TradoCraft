@@ -82,13 +82,18 @@ fn mailer(transport: &str) -> anyhow::Result<Mailer> {
 
 /// The pause between passes (`POLL_SECONDS`, default 30). Zero is refused: the import task and
 /// the main loop would then run their database work back to back.
-/// The secret of an access point account, from the same worker variables as a mailbox.
+/// The secret of an access point account, bound to company and server as for a mailbox but under
+/// names of its own.
 fn access_point_secret(company_id: Uuid, reference: &str, host: &str) -> Option<String> {
-    mailboxes::env_secret(&mailboxes::SecretRequest {
-        reference,
-        company_id,
-        hosts: vec![host],
-    })
+    mailboxes::env_secret_from(
+        einvoice_sending::SECRET_ENV_PREFIX,
+        einvoice_sending::BIND_ENV_PREFIX,
+        &mailboxes::SecretRequest {
+            reference,
+            company_id,
+            hosts: vec![host],
+        },
+    )
 }
 
 fn poll_interval(value: Option<&str>) -> anyhow::Result<Duration> {

@@ -4326,7 +4326,7 @@
   "eiConnectionHelp": "Invoices go through Recommand. The key is not entered here: an administrator of the server gives it to the worker.",
   "eiProviderCompany": "Company id at Recommand",
   "eiSecretRef": "Name of the key in the worker",
-  "eiSecretHelp": "The worker needs MAILBOX_SECRET_{ref} and MAILBOX_BIND_{ref}.",
+  "eiSecretHelp": "The worker needs EINVOICE_SECRET_{ref} and EINVOICE_BIND_{ref}.",
   "@eiSecretHelp": {
     "placeholders": {
       "ref": {

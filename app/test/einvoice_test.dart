@@ -358,6 +358,7 @@ void main() {
     expect(find.text('Not sent'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('einvoice-send')));
     await t.pumpAndSettle();
+    expect(http.bodies['POST $path/send'], {'recipient_id': '0208:0403170701'});
     expect(find.text('Waiting to be sent'), findsOneWidget);
     expect(find.byKey(const ValueKey('einvoice-send')), findsNothing);
     expect(find.byKey(const ValueKey('einvoice-record-other')), findsNothing);
@@ -373,6 +374,31 @@ void main() {
     await t.tap(find.text('History'));
     await t.pumpAndSettle();
     expect(find.textContaining('Ann'), findsOneWidget);
+  });
+
+  testWidgets('a changed address is shown before it is sent there', (t) async {
+    const path = '/api/v1/customer-invoices/d1/einvoice';
+    var address = '0208:0403170701';
+    final http = await _pump(t, _opener, {
+      'GET /api/v1/customer-invoices/d1': (_) => _document(status: 'posted'),
+      'GET $path': (_) => {
+        ..._state(connected: true, canSend: true),
+        'recipient_id': address,
+      },
+      'POST $path/send': (_) => FakeStatus(409, {
+        'error': 'conflict',
+        'message': 'the Peppol address of the customer is now $address',
+      }),
+    });
+    await t.tap(find.text('OPEN'));
+    await t.pumpAndSettle();
+    address = '0088:5412345000013';
+    await t.tap(find.byKey(const ValueKey('einvoice-send')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('is now 0088:5412345000013'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('einvoice-send')));
+    await t.pumpAndSettle();
+    expect(http.bodies['POST $path/send'], {'recipient_id': address});
   });
 
   testWidgets('a customer without Peppol gets it in another way', (t) async {
@@ -495,7 +521,7 @@ void main() {
       'PEPPOL_TEST',
     );
     await t.pumpAndSettle();
-    expect(find.textContaining('MAILBOX_BIND_PEPPOL_TEST'), findsOneWidget);
+    expect(find.textContaining('EINVOICE_BIND_PEPPOL_TEST'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('einvoice-active')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const ValueKey('einvoice-connection-save')));

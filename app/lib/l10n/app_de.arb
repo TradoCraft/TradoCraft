@@ -2601,7 +2601,7 @@
   "eiConnectionHelp": "Rechnungen gehen über Recommand. Der Schlüssel wird nicht hier eingegeben: ein Administrator des Servers gibt ihn dem Worker.",
   "eiProviderCompany": "Unternehmens-ID bei Recommand",
   "eiSecretRef": "Name des Schlüssels im Worker",
-  "eiSecretHelp": "Der Worker braucht MAILBOX_SECRET_{ref} und MAILBOX_BIND_{ref}.",
+  "eiSecretHelp": "Der Worker braucht EINVOICE_SECRET_{ref} und EINVOICE_BIND_{ref}.",
   "eiConnectionActive": "Verbindung ist eingeschaltet",
   "eiTestAccount": "Dies ist ein Testkonto",
   "eiTestOnly": "Diese Umgebung sendet nur an ein Testkonto des Anbieters.",

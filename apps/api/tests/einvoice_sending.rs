@@ -263,6 +263,13 @@ impl Sending {
         self.act(id, "resolve", body).await
     }
 
+    /// Sends it to the address the invoice shows now.
+    async fn send(&self, id: &str) -> (StatusCode, Value) {
+        let shown = self.e.state(id).await["recipient_id"].clone();
+        let body = json!({ "recipient_id": shown.as_str().unwrap_or_default() });
+        self.act(id, "send", body).await
+    }
+
     async fn act(&self, id: &str, action: &str, body: Value) -> (StatusCode, Value) {
         let uri = format!("/customer-invoices/{id}/einvoice/{action}");
         self.e.call(ADMIN, Method::POST, &uri, body).await
@@ -279,7 +286,7 @@ impl Sending {
     /// A posted invoice in the queue.
     async fn queued(&self) -> String {
         let id = self.posted().await;
-        let (status, state) = self.act(&id, "send", json!({})).await;
+        let (status, state) = self.send(&id).await;
         assert_eq!(status, StatusCode::OK, "{state}");
         assert_eq!(state["transmission"]["status"], "queued");
         id
@@ -359,18 +366,24 @@ async fn an_invoice_is_sent_once_and_followed_until_it_arrives(db: PgPool) {
 
     for user in [SALES, VIEWER] {
         let uri = format!("/customer-invoices/{id}/einvoice/send");
-        let (status, _) = s.e.call(user, Method::POST, &uri, json!({})).await;
+        let body = json!({ "recipient_id": "0208:0000000097" });
+        let (status, _) = s.e.call(user, Method::POST, &uri, body).await;
         assert_eq!(status, StatusCode::FORBIDDEN);
     }
     // A double click.
-    let (a, b) = tokio::join!(s.act(&id, "send", json!({})), s.act(&id, "send", json!({})));
+    let (a, b) = tokio::join!(s.send(&id), s.send(&id));
     let mut statuses = [a.0, b.0];
     statuses.sort();
     assert_eq!(statuses, [StatusCode::OK, StatusCode::CONFLICT]);
     assert!(s.listed("?einvoice_attention=true").await.is_empty());
 
     // Two workers at once.
-    let (a, b) = tokio::join!(s.pass(), s.pass());
+    let (mut one, mut two) = (Verified::default(), Verified::default());
+    let (a, b) = tokio::join!(
+        run_due(&s.e.db, &s.access, &secret, Accounts::Test, &mut one),
+        run_due(&s.e.db, &s.access, &secret, Accounts::Test, &mut two),
+    );
+    let (a, b) = (a.unwrap(), b.unwrap());
     assert_eq!(a.accepted + b.accepted, 1, "{a:?} {b:?}");
     let state = s.e.state(&id).await;
     assert_eq!(state["transmission"]["status"], "accepted", "{state}");
@@ -403,7 +416,7 @@ async fn an_invoice_is_sent_once_and_followed_until_it_arrives(db: PgPool) {
     let calls = s.fake.with(|p| p.calls);
     s.pass().await;
     assert_eq!(s.fake.with(|p| p.calls), calls);
-    assert_eq!(s.act(&id, "send", json!({})).await.0, StatusCode::CONFLICT);
+    assert_eq!(s.send(&id).await.0, StatusCode::CONFLICT);
     let other = json!({ "method": "email", "delivered_on": "2026-01-01" });
     assert_eq!(
         s.act(&id, "record-delivery", other).await.0,
@@ -539,11 +552,11 @@ async fn once_the_key_has_expired_a_person_decides(db: PgPool) {
     assert!(mail.contains("-000001"), "{mail}");
 
     // It cannot be sent before somebody says that it did not go out.
-    assert_eq!(s.act(&id, "send", json!({})).await.0, StatusCode::CONFLICT);
+    assert_eq!(s.send(&id).await.0, StatusCode::CONFLICT);
     let (status, state) = s.resolve(&id, "not_sent").await;
     assert_eq!(status, StatusCode::OK, "{state}");
     assert_eq!(state["transmission"]["status"], "failed");
-    assert_eq!(s.act(&id, "send", json!({})).await.0, StatusCode::OK);
+    assert_eq!(s.send(&id).await.0, StatusCode::OK);
     // Somebody who still looks at the first attempt does not settle the second.
     let stale = json!({ "outcome": "not_sent", "transmission_id": state["transmission"]["id"] });
     assert_eq!(s.act(&id, "resolve", stale).await.0, StatusCode::CONFLICT);
@@ -607,7 +620,7 @@ async fn a_busy_provider_is_tried_later_and_a_refusal_waits_for_a_person(db: PgP
         "UPDATE crm.customers SET peppol_id = '0208:0403170701' WHERE id = '{ALPHA}'"
     ))
     .await;
-    assert_eq!(s.act(&id, "send", json!({})).await.0, StatusCode::OK);
+    assert_eq!(s.send(&id).await.0, StatusCode::OK);
     s.fake.with(|p| {
         p.delivery = Some(
             json!({ "status": "failed", "failure": { "category": "transport", "message": "gone" } }),
@@ -620,7 +633,7 @@ async fn a_busy_provider_is_tried_later_and_a_refusal_waits_for_a_person(db: PgP
 
     // Sent again after the rejection, and the answer is lost: the rejected one is not taken for it.
     s.fake.with(|p| p.delivery = None);
-    assert_eq!(s.act(&id, "send", json!({})).await.0, StatusCode::OK);
+    assert_eq!(s.send(&id).await.0, StatusCode::OK);
     s.fake.next(Answer::Status(502, Value::Null));
     s.pass().await;
     s.due().await;
@@ -651,10 +664,7 @@ async fn posting_queues_when_the_company_wants_that(db: PgPool) {
     assert!(attention
         .iter()
         .any(|d| d["id"] == json!(id) && d["einvoice_status"] == "not_sent"));
-    assert_eq!(
-        s.act(&id, "send", json!({})).await.0,
-        StatusCode::UNPROCESSABLE_ENTITY
-    );
+    assert_eq!(s.send(&id).await.0, StatusCode::UNPROCESSABLE_ENTITY);
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
@@ -669,7 +679,7 @@ async fn an_account_that_does_not_work_holds_everything_back(db: PgPool) {
         );
     }
     for (change, problem) in [
-        (json!({ "secret_ref": "OTHER" }), "MAILBOX_SECRET_OTHER"),
+        (json!({ "secret_ref": "OTHER" }), "EINVOICE_SECRET_OTHER"),
         (json!({ "provider_company_id": "c_theirs" }), "Somebody"),
     ] {
         assert!(s.connect(change).await["checked_at"].is_null());
@@ -776,7 +786,40 @@ async fn another_kind_of_address_has_to_be_registered_at_the_provider(db: PgPool
     s.e.settings(json!({ "peppol_id": "0088:5412345000013" }))
         .await;
     s.connect(json!({})).await;
+    // The account is right now, but this invoice still has the old address of the sender.
+    assert_eq!(s.pass().await.failed, 1);
+    assert_eq!(s.fake.with(|p| p.sends), 0);
+    let state = s.e.state(&id).await;
+    assert_eq!(state["transmission"]["error_code"], "sender_not_registered");
+    assert_eq!(s.send(&id).await.0, StatusCode::OK);
     assert_eq!(s.pass().await.accepted, 1);
+    s.fake
+        .with(|p| assert!(p.documents[0].3.contains("5412345000013")));
+
+    // An older address that is the company's too is fine.
+    s.queued().await;
+    s.e.settings(json!({ "peppol_id": "0208:0123456749" }))
+        .await;
+    s.restart().await;
+    assert_eq!(s.pass().await.accepted, 1);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_invoice_goes_only_to_the_address_that_was_seen(db: PgPool) {
+    let s = Sending::new(db).await;
+    // Nothing is stored yet, so it is written when it is sent.
+    let id = s.posted().await;
+    let seen = json!({ "recipient_id": s.e.state(&id).await["recipient_id"] });
+    s.e.sql(&format!(
+        "UPDATE crm.customers SET peppol_id = '0088:5412345000013' WHERE id = '{ALPHA}'"
+    ))
+    .await;
+    let (status, answer) = s.act(&id, "send", seen).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{answer}");
+    let state = s.e.state(&id).await;
+    assert!(state["transmission"].is_null() && state["written_at"].is_null());
+    assert_eq!(state["recipient_id"], "0088:5412345000013");
+    assert_eq!(s.send(&id).await.0, StatusCode::OK);
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
@@ -791,13 +834,13 @@ async fn the_address_shown_is_the_one_it_goes_to(db: PgPool) {
     .await;
     assert_eq!(s.e.state(&id).await["recipient_id"], shown);
     s.fake.next(Answer::Status(400, Value::Null));
-    assert_eq!(s.act(&id, "send", json!({})).await.0, StatusCode::OK);
+    assert_eq!(s.send(&id).await.0, StatusCode::OK);
     assert_eq!(s.pass().await.failed, 1);
 
     // After the refusal it is written again, for the new address.
     let state = s.e.state(&id).await;
     assert_eq!(state["recipient_id"], "0088:5412345000013");
-    assert_eq!(s.act(&id, "send", json!({})).await.0, StatusCode::OK);
+    assert_eq!(s.send(&id).await.0, StatusCode::OK);
     assert_eq!(s.pass().await.accepted, 1);
     assert_eq!(
         s.fake.with(|p| p.documents[0].2.clone()),

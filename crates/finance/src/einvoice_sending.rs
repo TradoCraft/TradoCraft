@@ -14,7 +14,7 @@
 //! An `unknown` invoice is looked up at the provider first. Only when it is not there, and while the
 //! provider still knows the key of the first attempt, are the same bytes sent under the same key.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
 use chrono::{DateTime, NaiveDate, Utc};
@@ -53,8 +53,8 @@ pub struct EinvoiceConnection {
     pub provider: String,
     /// The provider's own id of the company. Empty: there is no connection yet.
     pub provider_company_id: String,
-    /// Names the worker variables `MAILBOX_SECRET_<ref>` (`<key>:<secret>`) and
-    /// `MAILBOX_BIND_<ref>` (`<company id>:<server>`). The secret itself is not stored.
+    /// Names the worker variables `EINVOICE_SECRET_<ref>` (`<key>:<secret>`) and
+    /// `EINVOICE_BIND_<ref>` (`<company id>:<server>`). The secret itself is not stored.
     pub secret_ref: String,
     /// A test account of the provider: the only kind that is used outside a live environment.
     pub test_account: bool,
@@ -266,6 +266,12 @@ pub struct EinvoiceOtherDeliveryInput {
     pub note: String,
 }
 
+#[derive(Debug, Clone, Deserialize, ToSchema)]
+pub struct EinvoiceSendInput {
+    /// The Peppol address the person saw. The invoice is not sent to another one.
+    pub recipient_id: String,
+}
+
 /// What a person found out about an invoice nobody knows the fate of.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
@@ -385,7 +391,12 @@ async fn lock_posted(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> App
 }
 
 /// Puts a document in the queue. The worker sends it.
-pub async fn send(pool: &PgPool, user: &CurrentUser, id: Uuid) -> AppResult<()> {
+pub async fn send(
+    pool: &PgPool,
+    user: &CurrentUser,
+    id: Uuid,
+    input: EinvoiceSendInput,
+) -> AppResult<()> {
     user.require(Permission::CustomerBillingPost)?;
     let mut tx = pool.begin().await?;
     lock_posted(&mut tx, user.company_id, id).await?;
@@ -407,6 +418,16 @@ pub async fn send(pool: &PgPool, user: &CurrentUser, id: Uuid) -> AppResult<()> 
                 .into(),
         ));
     };
+    // The address may have been changed since it was shown.
+    let recipient_id = einvoice::stored(&mut tx, user.company_id, id)
+        .await?
+        .map(|e| e.recipient_id)
+        .unwrap_or_default();
+    if recipient_id != input.recipient_id {
+        return Err(AppError::Conflict(format!(
+            "the Peppol address of the customer is now {recipient_id}: check it and send again"
+        )));
+    }
     enqueue(&mut tx, user, id, einvoice_id).await?;
     tx.commit().await?;
     Ok(())
@@ -643,6 +664,11 @@ async fn event(
 /// Lets a worker outside a live environment send to the provider's test account (`1` or `true`).
 pub const ALLOW_TEST_VAR: &str = "ALLOW_EINVOICES_IN_NON_LIVE";
 
+/// The worker variables with the secret of an account and who may use it where. Apart from those of
+/// the mailboxes and calendars, so that nobody can choose this secret for one of them.
+pub const SECRET_ENV_PREFIX: &str = "EINVOICE_SECRET_";
+pub const BIND_ENV_PREFIX: &str = "EINVOICE_BIND_";
+
 /// Which accounts this worker may use: the real ones in a live environment, and elsewhere test
 /// accounts, only when that is switched on. Never both, so that a copy of live data cannot send.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -666,7 +692,13 @@ pub type SecretLookup<'a> = &'a (dyn Fn(Uuid, &str, &str) -> Option<String> + Se
 /// The accounts this worker has checked itself, with the secret it has now. The database only knows
 /// that some worker checked the connection, perhaps with another key under the same name.
 #[derive(Default)]
-pub struct Verified(HashMap<Uuid, Account>);
+pub struct Verified(HashMap<Uuid, Checked>);
+
+struct Checked {
+    account: Account,
+    /// The Peppol addresses that belong to the account's company.
+    sellers: HashSet<String>,
+}
 
 /// What a pass did.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -704,6 +736,7 @@ struct Row {
     created_at: DateTime<Utc>,
     first_attempt_at: DateTime<Utc>,
     number: String,
+    seller_id: String,
     recipient_id: String,
     xml: String,
 }
@@ -755,7 +788,7 @@ pub async fn run_due(
             let Some(row) = take_up(db, &c).await? else {
                 break;
             };
-            let (step, account_problem) = handle(db, access, &account, &c, &row).await?;
+            let (step, account_problem) = handle(db, access, &account, verified, &c, &row).await?;
             finish(db, &c, &row, &step).await?;
             match step.status {
                 "accepted" if row.was != "accepted" => report.accepted += 1,
@@ -805,7 +838,7 @@ async fn usable(
 ) -> Result<Result<Account, String>, sqlx::Error> {
     let Some(secret) = secrets(c.company_id, &c.secret_ref, access.host()) else {
         let problem = format!(
-            "the worker has no MAILBOX_SECRET_{r} variable, or MAILBOX_BIND_{r} does not allow this company and {}",
+            "the worker has no {SECRET_ENV_PREFIX}{r} variable, or {BIND_ENV_PREFIX}{r} does not allow this company and {}",
             access.host(),
             r = c.secret_ref
         );
@@ -821,7 +854,8 @@ async fn usable(
         (_, None) => true,
         (Some(_), Some(age)) => age > chrono::Duration::minutes(5),
         (None, Some(age)) => {
-            age > chrono::Duration::days(1) || verified.0.get(&c.company_id) != Some(&account)
+            age > chrono::Duration::days(1)
+                || verified.0.get(&c.company_id).map(|v| &v.account) != Some(&account)
         }
     };
     if !due {
@@ -837,16 +871,20 @@ async fn usable(
         .ok()
         .and_then(|s| s.effective_peppol_id);
     drop(conn);
-    let result = match seller {
+    let result = match &seller {
         None => Err("the company has no Peppol address".to_string()),
         Some(seller) => access
-            .check(&account, &seller, accounts == Accounts::Test)
+            .check(&account, seller, accounts == Accounts::Test)
             .await
             .map_err(|e| format!("{e:#}")),
     };
     checked(db, c, result.as_ref().copied().map_err(String::as_str)).await?;
     if result.is_ok() {
-        verified.0.insert(c.company_id, account.clone());
+        let checked = Checked {
+            account: account.clone(),
+            sellers: seller.into_iter().collect(),
+        };
+        verified.0.insert(c.company_id, checked);
     }
     Ok(result.map(|()| account))
 }
@@ -901,7 +939,7 @@ async fn take_up(db: &PgPool, c: &Connection) -> Result<Option<Row>, sqlx::Error
          RETURNING t.id, t.document_id,
                    due.status AS was,
                    t.attempts, t.created_at, t.first_attempt_at, coalesce(d.number, '') AS number,
-                   e.recipient_id, e.xml"
+                   e.seller_id, e.recipient_id, e.xml"
     )))
     .bind(c.company_id)
     .bind(c.updated_at)
@@ -919,6 +957,7 @@ async fn handle(
     db: &PgPool,
     access: &impl AccessPoint,
     account: &Account,
+    verified: &mut Verified,
     c: &Connection,
     row: &Row,
 ) -> Result<(Step, Option<String>), sqlx::Error> {
@@ -960,6 +999,40 @@ async fn handle(
             ),
             None,
         ));
+    }
+    // The XML keeps the address of the company from when it was written, whatever the settings say now.
+    let seen = verified.0.get_mut(&c.company_id).map(|v| &mut v.sellers);
+    if !seen.as_ref().is_some_and(|s| s.contains(&row.seller_id)) {
+        let problem = match access.has_address(account, &row.seller_id).await {
+            Ok(true) => None,
+            Ok(false) => Some((
+                true,
+                format!(
+                    "the invoice has {} as address of the sender, which does not belong to the company at the access point",
+                    row.seller_id
+                ),
+            )),
+            Err(e) => Some((false, format!("{e:#}"))),
+        };
+        let step = match problem {
+            None => None,
+            Some((_, message)) if lost => Some(still_unknown(row, message)),
+            Some((false, message)) => Some(not_sent(row, message, None)),
+            // Sending it again writes it with the present address.
+            Some((true, message)) => Some(Step {
+                status: "failed",
+                provider_document_id: None,
+                code: Some("sender_not_registered".into()),
+                message: Some(message),
+                again_in: None,
+            }),
+        };
+        if let Some(step) = step {
+            return Ok((step, None));
+        }
+        if let Some(seen) = seen {
+            seen.insert(row.seller_id.clone());
+        }
     }
     let parcel = Parcel {
         key: row.id,

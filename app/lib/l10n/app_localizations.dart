@@ -13833,7 +13833,7 @@ abstract class AppLocalizations {
   /// No description provided for @eiSecretHelp.
   ///
   /// In en, this message translates to:
-  /// **'The worker needs MAILBOX_SECRET_{ref} and MAILBOX_BIND_{ref}.'**
+  /// **'The worker needs EINVOICE_SECRET_{ref} and EINVOICE_BIND_{ref}.'**
   String eiSecretHelp(String ref);
 
   /// No description provided for @eiConnectionActive.

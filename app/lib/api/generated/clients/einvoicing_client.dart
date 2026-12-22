@@ -11,6 +11,7 @@ import '../models/einvoice_connection.dart';
 import '../models/einvoice_connection_input.dart';
 import '../models/einvoice_other_delivery_input.dart';
 import '../models/einvoice_resolve_input.dart';
+import '../models/einvoice_send_input.dart';
 import '../models/einvoice_settings.dart';
 import '../models/einvoice_state.dart';
 import '../models/einvoice_unit_input.dart';
@@ -56,6 +57,7 @@ abstract class EinvoicingClient {
   @POST('/api/v1/customer-invoices/{id}/einvoice/send')
   Future<EinvoiceState> sendEinvoice({
     @Path('id') required String id,
+    @Body() required EinvoiceSendInput body,
   });
 
   /// The electronic invoice of a posted document (Peppol BIS Billing 3.0, UBL). A 422 names every.

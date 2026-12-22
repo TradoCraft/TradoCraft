@@ -23,8 +23,8 @@ used against the real service yet.
    of your company in the app or in `core.companies`.
 
    ```bash
-   export MAILBOX_SECRET_PEPPOL='<key>:<secret>'
-   export MAILBOX_BIND_PEPPOL='<company id>:app.recommand.eu'
+   export EINVOICE_SECRET_PEPPOL='<key>:<secret>'
+   export EINVOICE_BIND_PEPPOL='<company id>:app.recommand.eu'
    export ALLOW_EINVOICES_IN_NON_LIVE=1
    scripts/envctl start <name> --worker
    ```
@@ -48,7 +48,7 @@ used against the real service yet.
 2. Check **Finance > E-invoicing**: switch on **Refuse to post an invoice that cannot become an electronic invoice**.
 3. The company must be allowed to post in live: `CUSTOMER_BILLING_LIVE_COMPANIES` of the API. Add it only once the
    handoff of its invoices to accounting works too ([ADR 0097](../adr/0097-customer-billing-and-rebates.md)).
-4. Set `MAILBOX_SECRET_…` and `MAILBOX_BIND_…` for the live worker with a key of the **real** account, restart it, and
+4. Set `EINVOICE_SECRET_…` and `EINVOICE_BIND_…` for the live worker with a key of the **real** account, restart it, and
    save the connection with **This is a test account** off.
 5. Send a few invoices by hand to customers you know, and ask them what they received.
 6. Only then switch on **Send an invoice as soon as it is posted**.
@@ -87,12 +87,16 @@ The settings page shows the reason. Nothing is lost: invoices wait in the queue.
 
 | Message | Cause |
 |---|---|
-| the worker has no `MAILBOX_SECRET_…` variable, or `MAILBOX_BIND_…` does not allow … | The variable is missing, the company id is wrong, or the server after the colon is not `app.recommand.eu` |
+| the worker has no `EINVOICE_SECRET_…` variable, or `EINVOICE_BIND_…` does not allow … | The variable is missing, the company id is wrong, or the server after the colon is not `app.recommand.eu` |
 | … (status 401) or (status 403) | The key is wrong, withdrawn, or may not do this |
 | the company at Recommand is … | The company id at Recommand belongs to another company. A Peppol address that is not your enterprise or VAT number, such as a GLN or a foreign VAT number, must be registered for the company there |
 | this is a real account … / this is a test account … | The key is of the wrong kind: test environments use a playground, live uses a real account |
 
 The worker checks again every five minutes, and right after the connection is saved.
+
+An invoice keeps the Peppol address of your company from when it was made. If you changed that address since, and the
+old one is not registered at Recommand, the invoice fails with a message about the address of the sender. **Send
+again** makes it anew with the present address.
 
 ### Stop sending at once
 

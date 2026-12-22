@@ -2601,7 +2601,7 @@
   "eiConnectionHelp": "Les factures passent par Recommand. La clé ne se saisit pas ici : un administrateur du serveur la donne au worker.",
   "eiProviderCompany": "Id de la société chez Recommand",
   "eiSecretRef": "Nom de la clé dans le worker",
-  "eiSecretHelp": "Le worker a besoin de MAILBOX_SECRET_{ref} et MAILBOX_BIND_{ref}.",
+  "eiSecretHelp": "Le worker a besoin de EINVOICE_SECRET_{ref} et EINVOICE_BIND_{ref}.",
   "eiConnectionActive": "La connexion est active",
   "eiTestAccount": "C'est un compte de test",
   "eiTestOnly": "Cet environnement n'envoie que vers un compte de test du fournisseur.",

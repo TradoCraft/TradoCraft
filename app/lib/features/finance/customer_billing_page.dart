@@ -352,8 +352,15 @@ class _BillingDetailState extends ConsumerState<_BillingDetail> {
                       busy: _busy,
                       onRefreshParties: _refreshParties,
                       onChanged: _load,
-                      onAct: (action) =>
-                          _run(() async => _einvoice = await action()),
+                      onAct: (action) => _run(() async {
+                        try {
+                          _einvoice = await action();
+                        } catch (_) {
+                          // What was shown is out of date, such as the address.
+                          await _loadEinvoice();
+                          rethrow;
+                        }
+                      }),
                     ),
                 ],
               ],

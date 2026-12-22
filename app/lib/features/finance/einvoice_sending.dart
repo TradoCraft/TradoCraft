@@ -98,7 +98,10 @@ class EinvoiceSendingSection extends ConsumerWidget {
         button(
           'send',
           sent == null ? l.eiSend : l.eiSendAgain,
-          () => client.sendEinvoice(id: documentId),
+          () => client.sendEinvoice(
+            id: documentId,
+            body: EinvoiceSendInput(recipientId: state.recipientId ?? ''),
+          ),
           main: true,
         ),
       if (status == 'queued' || status == 'accepted' || status == 'unknown')
