@@ -6820,6 +6820,31 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get finMatchNoPoLine => _m('finMatchNoPoLine', const {}) ?? this.base.finMatchNoPoLine;
 
   @override
+  String get finMatchOverCredited => _m('finMatchOverCredited', const {}) ?? this.base.finMatchOverCredited;
+
+  @override
+  String get finCreditNote => _m('finCreditNote', const {}) ?? this.base.finCreditNote;
+
+  @override
+  String get finCreateCreditNote => _m('finCreateCreditNote', const {}) ?? this.base.finCreateCreditNote;
+
+  @override
+  String finCreditsInvoice(String number) =>
+      _m('finCreditsInvoice', {'number': number}) ?? this.base.finCreditsInvoice(number);
+
+  @override
+  String get finCreditNoteHelp => _m('finCreditNoteHelp', const {}) ?? this.base.finCreditNoteHelp;
+
+  @override
+  String get finCreditNoteNoLines => _m('finCreditNoteNoLines', const {}) ?? this.base.finCreditNoteNoLines;
+
+  @override
+  String get finCreditNoteNumber => _m('finCreditNoteNumber', const {}) ?? this.base.finCreditNoteNumber;
+
+  @override
+  String get finCreditNotes => _m('finCreditNotes', const {}) ?? this.base.finCreditNotes;
+
+  @override
   String get finOrderOptional => _m('finOrderOptional', const {}) ?? this.base.finOrderOptional;
 
   @override
@@ -16031,6 +16056,14 @@ const runtimeMessageKeys = <String>[
   'finMatchOverInvoiced',
   'finMatchPriceVariance',
   'finMatchNoPoLine',
+  'finMatchOverCredited',
+  'finCreditNote',
+  'finCreateCreditNote',
+  'finCreditsInvoice',
+  'finCreditNoteHelp',
+  'finCreditNoteNoLines',
+  'finCreditNoteNumber',
+  'finCreditNotes',
   'finOrderOptional',
   'finNoOrder',
   'finOrderPrefillHint',

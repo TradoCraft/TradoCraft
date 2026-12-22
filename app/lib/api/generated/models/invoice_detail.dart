@@ -23,6 +23,7 @@ class InvoiceDetail {
     required this.id,
     required this.invoiceDate,
     required this.invoiceNumber,
+    required this.kind,
     required this.netTotal,
     required this.notes,
     required this.number,
@@ -37,6 +38,8 @@ class InvoiceDetail {
     this.amountDue,
     this.approvedAt,
     this.approvedByUserId,
+    this.creditedInvoiceId,
+    this.creditedInvoiceNumber,
     this.paymentState,
     this.purchaseOrderId,
     this.purchaseOrderNumber,
@@ -69,6 +72,14 @@ class InvoiceDetail {
   @JsonKey(name: 'created_by_user_id')
   final String createdByUserId;
 
+  /// The invoice a credit note credits.
+  @JsonKey(includeIfNull: false,name: 'credited_invoice_id')
+  final String? creditedInvoiceId;
+
+  /// Internal number of that invoice.
+  @JsonKey(includeIfNull: false,name: 'credited_invoice_number')
+  final String? creditedInvoiceNumber;
+
   /// Currency; equals the purchase order's currency when there is one.
   final String currency;
 
@@ -94,6 +105,9 @@ class InvoiceDetail {
   /// The supplier's own invoice number; unique per supplier.
   @JsonKey(name: 'invoice_number')
   final String invoiceNumber;
+
+  /// invoice | credit_note
+  final String kind;
 
   /// Sum of the line net amounts.
   @JsonKey(name: 'net_total')

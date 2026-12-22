@@ -10,6 +10,7 @@ import '../models/dispute_invoice_input.dart';
 import '../models/finance_settings.dart';
 import '../models/invoice_detail.dart';
 import '../models/invoice_page.dart';
+import '../models/new_credit_note_input.dart';
 import '../models/new_invoice_input.dart';
 import '../models/update_finance_settings_input.dart';
 import '../models/update_invoice_input.dart';
@@ -34,6 +35,10 @@ abstract class FinanceClient {
   ///
   /// [status] - draft | matched | disputed | approved.
   ///
+  /// [kind] - invoice | credit_note.
+  ///
+  /// [creditedInvoiceId] - Only the credit notes of this invoice.
+  ///
   /// [supplierId] - Only invoices of this supplier.
   ///
   /// [purchaseOrderId] - Only invoices against this purchase order.
@@ -48,6 +53,8 @@ abstract class FinanceClient {
   @GET('/api/v1/supplier-invoices')
   Future<InvoicePage> listInvoices({
     @Query('status') String? status,
+    @Query('kind') String? kind,
+    @Query('credited_invoice_id') String? creditedInvoiceId,
     @Query('supplier_id') String? supplierId,
     @Query('purchase_order_id') String? purchaseOrderId,
     @Query('payment_state') String? paymentState,
@@ -95,6 +102,15 @@ abstract class FinanceClient {
   Future<InvoiceDetail> approveInvoice({
     @Path('id') required String id,
     @Body() required ApproveInvoiceInput body,
+  });
+
+  /// Registers a draft credit note for an approved supplier invoice (ADR 0135).
+  ///
+  /// [id] - Supplier invoice ID.
+  @POST('/api/v1/supplier-invoices/{id}/credit-notes')
+  Future<InvoiceDetail> createCreditNote({
+    @Path('id') required String id,
+    @Body() required NewCreditNoteInput body,
   });
 
   /// Disputes an invoice with a reason.

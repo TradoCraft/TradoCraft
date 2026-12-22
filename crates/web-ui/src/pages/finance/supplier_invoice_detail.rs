@@ -41,7 +41,9 @@ struct EditLineDraft {
 fn line_status_badge_class(status: LineStatus) -> &'static str {
     match status {
         LineStatus::Ok => "tc-badge tc-badge-success",
-        LineStatus::NotReceived | LineStatus::OverInvoiced => "tc-badge tc-badge-error",
+        LineStatus::NotReceived | LineStatus::OverInvoiced | LineStatus::OverCredited => {
+            "tc-badge tc-badge-error"
+        }
         LineStatus::PriceVariance | LineStatus::NoPoLine => "tc-badge tc-badge-warning",
     }
 }
@@ -489,7 +491,9 @@ pub fn SupplierInvoiceDetailPage() -> impl IntoView {
                         <div class="tc-page-header">
                             <div>
                                 <div class="tc-header-actions" style="margin-bottom: 4px;">
-                                    <span class="tc-badge">"Supplier Invoice"</span>
+                                    <span class="tc-badge" data-target="inv-detail-kind">
+                                        {move || if inv.get().is_some_and(|d| d.kind == "credit_note") { "Supplier Credit Note" } else { "Supplier Invoice" }}
+                                    </span>
                                     {move || inv.get().map(|d| view! {
                                         <span class=invoice_status_badge_class(&d.status) data-target="inv-detail-status">
                                             {invoice_status_label(&d.status).to_string()}
@@ -556,11 +560,13 @@ pub fn SupplierInvoiceDetailPage() -> impl IntoView {
                             {move || inv.get().map(|d| {
                                 let status = d.status.as_str();
                                 let is_open = status == "draft" || status == "matched";
-                                let is_draft = status == "draft";
+                                // A credit note's lines follow its invoice: it is not edited here.
+                                let is_draft = status == "draft" && d.kind != "credit_note";
                                 let is_approved = status == "approved";
                                 let can_reopen = status == "disputed" || status == "matched";
                                 let can_dispute = is_open || is_approved;
                                 let po_link = d.purchase_order_id.map(|po_id| (po_id, d.purchase_order_number.clone().unwrap_or_else(|| "Purchase Order".to_string())));
+                                let credited_link = d.credited_invoice_id.map(|id| (id, d.credited_invoice_number.clone().unwrap_or_default()));
 
                                 view! {
                                     <div class="tc-card tc-mb-md">
@@ -637,6 +643,14 @@ pub fn SupplierInvoiceDetailPage() -> impl IntoView {
                                         </div>
 
                                         <div style="margin-top: var(--space-sm); display: flex; gap: 16px; flex-wrap: wrap; align-items: center;">
+                                            {credited_link.map(|(id, num)| view! {
+                                                <span>
+                                                    "Credits invoice: "
+                                                    <A href=app_href(&format!("/supplier-invoices/{id}")) attr:class="tc-link" attr:data-target="inv-detail-credited">
+                                                        <strong>{num}</strong>
+                                                    </A>
+                                                </span>
+                                            }.into_any())}
                                             {po_link.map(|(po_id, po_num)| view! {
                                                 <span>
                                                     "Purchase order: "

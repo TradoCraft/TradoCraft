@@ -7358,6 +7358,34 @@ class AppLocalizationsNl extends AppLocalizations {
   String get finMatchNoPoLine => 'geen orderregel';
 
   @override
+  String get finMatchOverCredited => 'crediteert meer dan gefactureerd';
+
+  @override
+  String get finCreditNote => 'Creditnota';
+
+  @override
+  String get finCreateCreditNote => 'Creditnota registreren';
+
+  @override
+  String finCreditsInvoice(String number) {
+    return 'Crediteert factuur $number';
+  }
+
+  @override
+  String get finCreditNoteHelp =>
+      'Vul per factuurregel in wat de leverancier crediteert. Een lege regel wordt niet gecrediteerd.';
+
+  @override
+  String get finCreditNoteNoLines =>
+      'Vul op minstens één regel een hoeveelheid in.';
+
+  @override
+  String get finCreditNoteNumber => 'Nummer van de creditnota';
+
+  @override
+  String get finCreditNotes => 'Creditnota\'s';
+
+  @override
   String get finOrderOptional => 'Inkooporder (optioneel)';
 
   @override
@@ -15076,6 +15104,7 @@ class AppLocalizationsNl extends AppLocalizations {
       'stock_count': 'Voorraadtellingen',
       'stock_move': 'Voorraadbewegingen',
       'supplier_invoice': 'Inkoopfacturen',
+      'supplier_credit_note': 'Inkoopcreditnota\'s',
       'replaced_invoice_lines': 'Herwaarderingen van vervangen factuurregels',
       'other': '$kind',
     });

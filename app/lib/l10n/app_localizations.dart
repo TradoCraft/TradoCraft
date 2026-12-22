@@ -13176,6 +13176,54 @@ abstract class AppLocalizations {
   /// **'no order line'**
   String get finMatchNoPoLine;
 
+  /// No description provided for @finMatchOverCredited.
+  ///
+  /// In en, this message translates to:
+  /// **'credits more than billed'**
+  String get finMatchOverCredited;
+
+  /// No description provided for @finCreditNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit note'**
+  String get finCreditNote;
+
+  /// No description provided for @finCreateCreditNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Create credit note'**
+  String get finCreateCreditNote;
+
+  /// No description provided for @finCreditsInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Credits invoice {number}'**
+  String finCreditsInvoice(String number);
+
+  /// No description provided for @finCreditNoteHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter what the supplier credits of each invoice line. A line left empty is not credited.'**
+  String get finCreditNoteHelp;
+
+  /// No description provided for @finCreditNoteNoLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a quantity on at least one line.'**
+  String get finCreditNoteNoLines;
+
+  /// No description provided for @finCreditNoteNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit note number'**
+  String get finCreditNoteNumber;
+
+  /// No description provided for @finCreditNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit notes'**
+  String get finCreditNotes;
+
   /// No description provided for @finOrderOptional.
   ///
   /// In en, this message translates to:
@@ -26337,7 +26385,7 @@ abstract class AppLocalizations {
   /// No description provided for @accBackfillKind.
   ///
   /// In en, this message translates to:
-  /// **'{kind, select, customer_invoice{Customer invoices} customer_credit_note{Credit notes} goods_receipt{Goods receipts} stock_opening_value{Opening stock value} delivery_note{Shipments} production_order{Production orders} stock_count{Stock counts} stock_move{Stock moves} supplier_invoice{Supplier invoices} replaced_invoice_lines{Revaluations of replaced invoice lines} other{{kind}}}'**
+  /// **'{kind, select, customer_invoice{Customer invoices} customer_credit_note{Credit notes} goods_receipt{Goods receipts} stock_opening_value{Opening stock value} delivery_note{Shipments} production_order{Production orders} stock_count{Stock counts} stock_move{Stock moves} supplier_invoice{Supplier invoices} supplier_credit_note{Supplier credit notes} replaced_invoice_lines{Revaluations of replaced invoice lines} other{{kind}}}'**
   String accBackfillKind(String kind);
 
   /// No description provided for @accExports.

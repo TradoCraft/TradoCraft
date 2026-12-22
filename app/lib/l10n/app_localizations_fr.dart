@@ -7372,6 +7372,34 @@ class AppLocalizationsFr extends AppLocalizations {
   String get finMatchNoPoLine => 'pas de ligne de commande';
 
   @override
+  String get finMatchOverCredited => 'crédite plus que facturé';
+
+  @override
+  String get finCreditNote => 'Avoir';
+
+  @override
+  String get finCreateCreditNote => 'Saisir un avoir';
+
+  @override
+  String finCreditsInvoice(String number) {
+    return 'Crédite la facture $number';
+  }
+
+  @override
+  String get finCreditNoteHelp =>
+      'Saisissez ce que le fournisseur crédite sur chaque ligne de la facture. Une ligne laissée vide n\'est pas créditée.';
+
+  @override
+  String get finCreditNoteNoLines =>
+      'Saisissez une quantité sur au moins une ligne.';
+
+  @override
+  String get finCreditNoteNumber => 'Numéro de l\'avoir';
+
+  @override
+  String get finCreditNotes => 'Avoirs';
+
+  @override
   String get finOrderOptional => 'Commande d\'achat (facultatif)';
 
   @override
@@ -15104,6 +15132,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'stock_count': 'Inventaires',
       'stock_move': 'Mouvements de stock',
       'supplier_invoice': 'Factures fournisseurs',
+      'supplier_credit_note': 'Avoirs fournisseurs',
       'replaced_invoice_lines': 'Réévaluations de lignes de facture remplacées',
       'other': '$kind',
     });

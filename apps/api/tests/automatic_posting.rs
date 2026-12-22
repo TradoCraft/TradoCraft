@@ -3007,3 +3007,238 @@ async fn a_retired_receivable_a_foreign_account_and_an_unmatched_pair_are_handle
     assert_eq!(c["document"]["payment_state"], "not_paid", "{c}");
     assert_eq!(state(id(&invoice["document"])).await, "not_paid");
 }
+
+/// Registers a credit note of the invoice for (invoice line index, quantity, unit price).
+async fn credit_note(
+    e: &Env,
+    inv: &str,
+    number: &str,
+    lines: &[(usize, &str, Option<&str>)],
+) -> (StatusCode, Value) {
+    let (s, d) = get(&e.app, ADMIN, &format!("/supplier-invoices/{inv}")).await;
+    assert_eq!(s, StatusCode::OK, "{d}");
+    let lines: Vec<Value> = lines
+        .iter()
+        .map(|(i, q, p)| {
+            json!({ "credited_line_id": d["lines"][*i]["id"], "quantity": q, "unit_price": p })
+        })
+        .collect();
+    post(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices/{inv}/credit-notes"),
+        json!({ "invoice_number": number, "invoice_date": tradocraft_core::today(),
+                "lines": lines }),
+    )
+    .await
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_supplier_credit_note_credits_its_invoice_and_settles_it(db: PgPool) {
+    let e = Env::new(db).await;
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    let po = approved_order(&e, "CN1", "EUR", &[("4", "25")]).await;
+    receive(&e, &po, &[(0, "4")]).await;
+    let inv = approved_invoice(&e, &po, "CN-INV", &[(0, "4", "25")]).await;
+
+    // Only an approved invoice is credited, and only its own lines.
+    let (s, refused) = post(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices/{inv}/credit-notes"),
+        json!({ "invoice_number": "X", "invoice_date": tradocraft_core::today(),
+                "lines": [{ "credited_line_id": uid(), "quantity": "1" }] }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{refused}");
+
+    // A credit note of one frame at the invoice price: 25.00 net, 5.25 VAT.
+    let (s, note) = credit_note(&e, &inv, "CN-1", &[(0, "1", None)]).await;
+    assert_eq!(s, StatusCode::CREATED, "{note}");
+    assert_eq!(note["kind"], "credit_note");
+    assert_eq!(note["credited_invoice_id"], inv.as_str());
+    let (_, invoice) = get(&e.app, ADMIN, &format!("/supplier-invoices/{inv}")).await;
+    assert_eq!(note["credited_invoice_number"], invoice["number"]);
+    assert_eq!(note["purchase_order_id"], Value::Null);
+    assert_eq!(note["gross_total"], "30.25");
+    assert_eq!(note["match_report"]["matched"], true);
+    let note_id = id(&note);
+    // The lines of a credit note are not replaced; those of its invoice are kept too.
+    let (s, refused) = put(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices/{note_id}"),
+        json!({ "lines": [] }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{refused}");
+
+    // A second draft that, with the first, would credit more than the line billed.
+    let (s, too_much) = credit_note(&e, &inv, "CN-2", &[(0, "4", None)]).await;
+    assert_eq!(s, StatusCode::CREATED, "{too_much}");
+
+    let (s, approved) = post(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices/{note_id}/approve"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{approved}");
+    assert_eq!(approved["status"], "approved");
+    let (s, refused) = post(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices/{}/approve", id(&too_much)),
+        json!({ "override_reason": "agreed" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CONFLICT, "{refused}");
+    let (s, report) = post(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices/{}/submit-match", id(&too_much)),
+        json!({}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{report}");
+    assert_eq!(
+        report["match_report"]["lines"][0]["status"],
+        "over_credited"
+    );
+
+    // The credit note debits the payable and credits VAT and the price difference.
+    let entries = entries_of(&e, "supplier_credit_note", &note_id).await;
+    assert_eq!(entries.len(), 1);
+    let entry = &entries[0];
+    assert_eq!(entry["journal_code"], "PUR");
+    let d = |v: i64| Decimal::new(v, 2);
+    assert_eq!(
+        on(entry, &e.account("2000").await),
+        (d(3025), Decimal::ZERO)
+    );
+    assert_eq!(on(entry, &e.account("1300").await), (Decimal::ZERO, d(525)));
+    assert_eq!(
+        on(entry, &e.account("5100").await),
+        (Decimal::ZERO, d(2500))
+    );
+
+    // It settles that much of the invoice; nothing of it stays open.
+    let (s, invoice) = get(&e.app, ADMIN, &format!("/supplier-invoices/{inv}")).await;
+    assert_eq!(s, StatusCode::OK, "{invoice}");
+    assert_eq!(invoice["payment_state"], "partial");
+    assert_eq!(invoice["amount_due"], "90.75");
+    assert_eq!(approved["payment_state"], "paid");
+    assert!(open_items_of(&e, "supplier", &note_id).await.is_empty());
+    let (s, page) = get(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices?kind=credit_note&credited_invoice_id={inv}"),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{page}");
+    assert_eq!(page["total"], 2);
+
+    // The invoice is not disputed, edited or deleted while it has credit notes.
+    let (s, refused) = post(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices/{inv}/dispute"),
+        json!({ "reason": "wrong" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CONFLICT, "{refused}");
+    assert!(refused.to_string().contains("credit notes"), "{refused}");
+
+    // Disputing the credit note withdraws it and undoes its matching with the invoice.
+    let (s, disputed) = post(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices/{note_id}/dispute"),
+        json!({ "reason": "sent by mistake" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{disputed}");
+    assert_eq!(disputed["payment_state"], Value::Null);
+    let entries = entries_of(&e, "supplier_credit_note", &note_id).await;
+    assert_eq!(entries.len(), 2);
+    assert_eq!(
+        on(&entries[1], &e.account("2000").await),
+        (Decimal::ZERO, d(3025))
+    );
+    let (s, invoice) = get(&e.app, ADMIN, &format!("/supplier-invoices/{inv}")).await;
+    assert_eq!(s, StatusCode::OK, "{invoice}");
+    assert_eq!(invoice["payment_state"], "not_paid");
+    assert_eq!(invoice["amount_due"], "121.00");
+    assert!(open_items_of(&e, "supplier", &note_id).await.is_empty());
+
+    // With no approved credit note left, the invoice can be disputed; its drafts then keep it
+    // from being deleted.
+    let (s, d2) = post(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices/{inv}/dispute"),
+        json!({ "reason": "wrong" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{d2}");
+    let (s, reopened) = post(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices/{inv}/reopen"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{reopened}");
+    let (s, refused) = delete(&e.app, ADMIN, &format!("/supplier-invoices/{inv}")).await;
+    assert_eq!(s, StatusCode::CONFLICT, "{refused}");
+    // A credit note of a disputed note's invoice cannot be approved while it is not approved.
+    let (s, refused) = post(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices/{note_id}/reopen"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{refused}");
+    let (s, refused) = post(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices/{note_id}/approve"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CONFLICT, "{refused}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_backfill_posts_a_supplier_credit_note_after_its_invoice(db: PgPool) {
+    let e = Env::new(db).await;
+    let po = approved_order(&e, "CN2", "EUR", &[("2", "50")]).await;
+    receive(&e, &po, &[(0, "2")]).await;
+    let inv = approved_invoice(&e, &po, "CN2-INV", &[(0, "2", "50")]).await;
+    let (s, note) = credit_note(&e, &inv, "CN2-1", &[(0, "1", Some("10"))]).await;
+    assert_eq!(s, StatusCode::CREATED, "{note}");
+    let (s, approved) = post(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices/{}/approve", id(&note)),
+        json!({}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{approved}");
+    assert_eq!(approved["payment_state"], Value::Null);
+
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, report) = post(&e.app, ADMIN, "/accounting/backfill", json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{report}");
+    assert_eq!(backfilled(&report, "supplier_credit_note").0, 1, "{report}");
+    let (s, invoice) = get(&e.app, ADMIN, &format!("/supplier-invoices/{inv}")).await;
+    assert_eq!(s, StatusCode::OK, "{invoice}");
+    assert_eq!(invoice["amount_due"], "108.90");
+    let (s, note) = get(&e.app, ADMIN, &format!("/supplier-invoices/{}", id(&note))).await;
+    assert_eq!(s, StatusCode::OK, "{note}");
+    assert_eq!(note["payment_state"], "paid");
+}

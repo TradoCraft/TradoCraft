@@ -40777,6 +40777,31 @@
             }
           },
           {
+            "name": "kind",
+            "in": "query",
+            "description": "invoice | credit_note",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "credited_invoice_id",
+            "in": "query",
+            "description": "Only the credit notes of this invoice.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
             "name": "supplier_id",
             "in": "query",
             "description": "Only invoices of this supplier.",
@@ -41266,6 +41291,99 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/supplier-invoices/{id}/credit-notes": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Registers a draft credit note for an approved supplier invoice (ADR 0135).",
+        "operationId": "create_credit_note",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Supplier invoice ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewCreditNoteInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/json": {
                 "schema": {
@@ -52514,6 +52632,32 @@
           }
         }
       },
+      "CreditNoteLineInput": {
+        "type": "object",
+        "description": "A line of a credit note: what it credits of a line of the invoice.",
+        "required": [
+          "credited_line_id",
+          "quantity"
+        ],
+        "properties": {
+          "credited_line_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The invoice line credited."
+          },
+          "quantity": {
+            "type": "string",
+            "description": "Quantity credited (greater than zero, at most 4 decimals)."
+          },
+          "unit_price": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Unit price credited, excluding VAT; defaults to the invoice line's."
+          }
+        }
+      },
       "CsatInfo": {
         "type": "object",
         "required": [
@@ -58465,6 +58609,14 @@
           "line_gross"
         ],
         "properties": {
+          "credited_line_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The invoice line a credit note line credits."
+          },
           "description": {
             "type": "string",
             "description": "Description."
@@ -58603,6 +58755,7 @@
           "id",
           "company_id",
           "number",
+          "kind",
           "supplier_id",
           "supplier_name",
           "invoice_number",
@@ -58659,6 +58812,21 @@
             "format": "uuid",
             "description": "Who registered the invoice."
           },
+          "credited_invoice_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The invoice a credit note credits."
+          },
+          "credited_invoice_number": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Internal number of that invoice."
+          },
           "currency": {
             "type": "string",
             "description": "Currency; equals the purchase order's currency when there is one."
@@ -58689,6 +58857,10 @@
           "invoice_number": {
             "type": "string",
             "description": "The supplier's own invoice number; unique per supplier."
+          },
+          "kind": {
+            "type": "string",
+            "description": "invoice | credit_note"
           },
           "net_total": {
             "type": "string",
@@ -60703,7 +60875,8 @@
           "not_received",
           "over_invoiced",
           "price_variance",
-          "no_po_line"
+          "no_po_line",
+          "over_credited"
         ]
       },
       "LinkInput": {
@@ -62772,6 +62945,48 @@
           },
           "notes": {
             "type": "string"
+          }
+        }
+      },
+      "NewCreditNoteInput": {
+        "type": "object",
+        "description": "Payload to register a draft credit note for an approved invoice.",
+        "required": [
+          "invoice_number",
+          "invoice_date",
+          "lines"
+        ],
+        "properties": {
+          "due_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Due date; defaults to the credit note date."
+          },
+          "invoice_date": {
+            "type": "string",
+            "format": "date",
+            "description": "Date on the credit note."
+          },
+          "invoice_number": {
+            "type": "string",
+            "description": "The supplier's credit note number."
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreditNoteLineInput"
+            },
+            "description": "What it credits; at least one line."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Free notes."
           }
         }
       },

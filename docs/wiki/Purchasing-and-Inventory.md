@@ -122,12 +122,22 @@ At the top you read either "The invoice matches the order and the receipts." or 
 |---|---|
 | draft | Edit, **Check match**, **Approve**, **Dispute**, **Delete draft** |
 | matched | **Approve**, **Dispute**, **Reopen** |
-| approved | **Dispute** |
+| approved | **Dispute**, **Create credit note** |
 | disputed | **Reopen** (back to draft, to edit) |
 
 - **Approve**: allowed when the match is clean. If it is not, you see "Approve despite mismatch": "The invoice does not match. Give the reason for approving it anyway; it is stored with the approval." Fill in the **Override reason**.
 - **Dispute**: give a **Dispute reason**. A disputed invoice does not count as invoiced on the order.
 - **Paid?** When the company keeps its ledger in TradoCraft, an approved invoice shows **not paid**, **partly paid** or **paid** and the **Amount due**. Register the payment under **Accounting > Open items**: pick the invoice and press **Register payment**. An invoice with payments matched to it cannot be disputed until those are undone.
+
+### How do I register a supplier credit note?
+
+1. Open the approved invoice the supplier credits and press **Create credit note**.
+2. Enter the supplier's **Credit note number** and, per invoice line, the **Quantity** credited. The **Unit price** is the invoice's; change it for a price correction. Lines left empty are not credited.
+3. The credit note opens as a draft, marked **Credit note**, with a link to its invoice. Press **Approve**.
+
+A line cannot be credited for more than it billed, counting the credit notes approved before; the match then shows **credits more than billed** and approval is refused. Once approved, the credit note lowers what is due on the invoice. If the invoice was already paid, the supplier owes you a refund: register it under **Accounting > Open items**. A credit note does not take goods out of stock.
+
+To undo a credit note, **Dispute** it. An invoice cannot be disputed while it has approved credit notes, and an invoice with credit notes cannot be deleted or have its lines replaced.
 
 ## Stock
 

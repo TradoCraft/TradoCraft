@@ -7379,6 +7379,34 @@ class AppLocalizationsDe extends AppLocalizations {
   String get finMatchNoPoLine => 'keine Bestellposition';
 
   @override
+  String get finMatchOverCredited => 'schreibt mehr gut als berechnet';
+
+  @override
+  String get finCreditNote => 'Gutschrift';
+
+  @override
+  String get finCreateCreditNote => 'Gutschrift erfassen';
+
+  @override
+  String finCreditsInvoice(String number) {
+    return 'Schreibt Rechnung $number gut';
+  }
+
+  @override
+  String get finCreditNoteHelp =>
+      'Erfassen Sie, was der Lieferant je Rechnungsposition gutschreibt. Leere Positionen werden nicht gutgeschrieben.';
+
+  @override
+  String get finCreditNoteNoLines =>
+      'Geben Sie bei mindestens einer Position eine Menge ein.';
+
+  @override
+  String get finCreditNoteNumber => 'Gutschriftsnummer';
+
+  @override
+  String get finCreditNotes => 'Gutschriften';
+
+  @override
   String get finOrderOptional => 'Bestellung (optional)';
 
   @override
@@ -15110,6 +15138,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'stock_count': 'Inventuren',
       'stock_move': 'Lagerbewegungen',
       'supplier_invoice': 'Eingangsrechnungen',
+      'supplier_credit_note': 'Lieferantengutschriften',
       'replaced_invoice_lines': 'Neubewertungen ersetzter Rechnungszeilen',
       'other': '$kind',
     });

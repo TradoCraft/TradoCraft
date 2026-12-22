@@ -7329,6 +7329,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get finMatchNoPoLine => 'no order line';
 
   @override
+  String get finMatchOverCredited => 'credits more than billed';
+
+  @override
+  String get finCreditNote => 'Credit note';
+
+  @override
+  String get finCreateCreditNote => 'Create credit note';
+
+  @override
+  String finCreditsInvoice(String number) {
+    return 'Credits invoice $number';
+  }
+
+  @override
+  String get finCreditNoteHelp =>
+      'Enter what the supplier credits of each invoice line. A line left empty is not credited.';
+
+  @override
+  String get finCreditNoteNoLines => 'Enter a quantity on at least one line.';
+
+  @override
+  String get finCreditNoteNumber => 'Credit note number';
+
+  @override
+  String get finCreditNotes => 'Credit notes';
+
+  @override
   String get finOrderOptional => 'Purchase order (optional)';
 
   @override
@@ -14994,6 +15021,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'stock_count': 'Stock counts',
       'stock_move': 'Stock moves',
       'supplier_invoice': 'Supplier invoices',
+      'supplier_credit_note': 'Supplier credit notes',
       'replaced_invoice_lines': 'Revaluations of replaced invoice lines',
       'other': '$kind',
     });

@@ -19,6 +19,9 @@ pub enum LineStatus {
     PriceVariance,
     /// A free-text line without a purchase order line; it cannot be matched.
     NoPoLine,
+    /// A credit note line credits more of its invoice line than the line billed, counting the
+    /// other approved credit notes.
+    OverCredited,
 }
 
 /// Match tolerances in percent.

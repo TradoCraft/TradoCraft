@@ -172,7 +172,8 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
   Future<void> _approve() async {
     final l = context.l10n;
     String? override;
-    if (!_inv!.matchReport.matched) {
+    // A credit note that credits too much is refused whatever the reason; the server says why.
+    if (!_inv!.matchReport.matched && _inv!.kind != 'credit_note') {
       override = await _askReason(
         title: l.finOverrideTitle,
         label: l.finOverrideReason,
@@ -186,6 +187,29 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
         body: ApproveInvoiceInput(overrideReason: override),
       ),
     );
+  }
+
+  /// Registers a credit note of this approved invoice and opens it.
+  Future<void> _createCreditNote() async {
+    final input = await showDialog<NewCreditNoteInput>(
+      context: context,
+      builder: (_) => CreditNoteDialog(invoice: _inv!),
+    );
+    if (input == null || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final note = await _api.createCreditNote(id: widget.id, body: input);
+      if (!mounted) return;
+      await _load();
+      if (mounted) context.push('/supplier-invoices/${note.id}');
+    } catch (e) {
+      if (mounted) setState(() => _error = errorMessage(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _dispute() async {
@@ -248,8 +272,10 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
     final canApprove = can(ref, 'finance.approve');
     final st = s.status;
     final open = st == 'draft' || st == 'matched';
+    final note = s.kind == 'credit_note';
     return [
-      if (st == 'draft' && canWrite)
+      // A credit note's lines follow its invoice: a wrong one is deleted and registered again.
+      if (st == 'draft' && canWrite && !note)
         OutlinedButton.icon(
           key: const ValueKey('inv-edit'),
           onPressed: _busy ? null : _startEdit,
@@ -276,6 +302,13 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
           onPressed: _busy ? null : _dispute,
           child: Text(l.finDispute),
         )),
+      if (st == 'approved' && !note && canWrite)
+        OutlinedButton.icon(
+          key: const ValueKey('inv-credit-note'),
+          onPressed: _busy ? null : _createCreditNote,
+          icon: const Icon(Icons.undo),
+          label: Text(l.finCreateCreditNote),
+        ),
       if ((st == 'disputed' || st == 'matched') && canWrite)
         TextButton(
           key: const ValueKey('inv-reopen'),
@@ -323,6 +356,7 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
               s.invoiceNumber,
               style: Theme.of(context).textTheme.headlineSmall,
             ),
+            if (s.kind == 'credit_note') const CreditNoteChip(),
             InvoiceStatusChip(status: s.status),
             if (s.paymentState != null)
               PaymentStateChip(state: s.paymentState!),
@@ -366,6 +400,16 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
               InfoItem(l.finAmountDue, money(s.amountDue!, currency: s.currency)),
           ],
         ),
+        if (s.creditedInvoiceId != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              key: const ValueKey('inv-open-credited'),
+              onPressed: () =>
+                  context.push('/supplier-invoices/${s.creditedInvoiceId}'),
+              child: Text(l.finCreditsInvoice(s.creditedInvoiceNumber ?? '')),
+            ),
+          ),
         if (s.purchaseOrderId != null)
           Align(
             alignment: Alignment.centerLeft,

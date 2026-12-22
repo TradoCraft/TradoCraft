@@ -4158,6 +4158,21 @@
   "finMatchOverInvoiced": "over invoiced",
   "finMatchPriceVariance": "price variance",
   "finMatchNoPoLine": "no order line",
+  "finMatchOverCredited": "credits more than billed",
+  "finCreditNote": "Credit note",
+  "finCreateCreditNote": "Create credit note",
+  "finCreditsInvoice": "Credits invoice {number}",
+  "@finCreditsInvoice": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "finCreditNoteHelp": "Enter what the supplier credits of each invoice line. A line left empty is not credited.",
+  "finCreditNoteNoLines": "Enter a quantity on at least one line.",
+  "finCreditNoteNumber": "Credit note number",
+  "finCreditNotes": "Credit notes",
   "finOrderOptional": "Purchase order (optional)",
   "finNoOrder": "No purchase order",
   "finOrderPrefillHint": "The lines are filled from the goods received and not yet invoiced.",
@@ -7941,7 +7956,7 @@
   "@accBackfillDone": {"placeholders": {"count": {"type": "int"}}},
   "accBackfillNothing": "There are no earlier documents to post.",
   "accBackfillRun": "Post them",
-  "accBackfillKind": "{kind, select, customer_invoice{Customer invoices} customer_credit_note{Credit notes} goods_receipt{Goods receipts} stock_opening_value{Opening stock value} delivery_note{Shipments} production_order{Production orders} stock_count{Stock counts} stock_move{Stock moves} supplier_invoice{Supplier invoices} replaced_invoice_lines{Revaluations of replaced invoice lines} other{{kind}}}",
+  "accBackfillKind": "{kind, select, customer_invoice{Customer invoices} customer_credit_note{Credit notes} goods_receipt{Goods receipts} stock_opening_value{Opening stock value} delivery_note{Shipments} production_order{Production orders} stock_count{Stock counts} stock_move{Stock moves} supplier_invoice{Supplier invoices} supplier_credit_note{Supplier credit notes} replaced_invoice_lines{Revaluations of replaced invoice lines} other{{kind}}}",
   "@accBackfillKind": {"placeholders": {"kind": {"type": "String"}}},
   "accExports": "Exports",
   "accExportHint": "Exports the posted entries not exported yet, for your accounting package, as CSV or as XML. Each entry goes into one export; an earlier file can be downloaded again.",

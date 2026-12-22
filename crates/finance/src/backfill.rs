@@ -352,13 +352,17 @@ pub async fn run(
     }
 
     let invoices: Vec<Document> = sqlx::query_as(
-        "SELECT 'supplier_invoice' AS kind, i.id, i.number AS label, NULL::date AS day
+        "SELECT CASE i.kind WHEN 'credit_note' THEN 'supplier_credit_note'
+                            ELSE 'supplier_invoice' END AS kind,
+                i.id, i.number AS label, NULL::date AS day
            FROM finance.supplier_invoices i
           WHERE i.company_id = $1 AND i.status = 'approved'
             AND (SELECT count(*) FILTER (WHERE e.purpose LIKE 'approval %')
                       - count(*) FILTER (WHERE e.purpose LIKE 'withdrawal %')
                    FROM accounting.journal_entries e
-                  WHERE e.company_id = i.company_id AND e.source_type = 'supplier_invoice'
+                  WHERE e.company_id = i.company_id
+                    AND e.source_type = CASE i.kind WHEN 'credit_note' THEN 'supplier_credit_note'
+                                                    ELSE 'supplier_invoice' END
                     AND e.source_id = i.id) = 0
           ORDER BY i.approved_at, i.id",
     )
@@ -368,7 +372,7 @@ pub async fn run(
     for d in invoices {
         if crate::invoices::post_unposted_approval(&mut *conn, user, d.id)
             .await
-            .map_err(|e| in_document(e, &format!("supplier invoice {}", d.label)))?
+            .map_err(|e| in_document(e, &format!("{} {}", d.kind.replace('_', " "), d.label)))?
         {
             seen(&d.kind);
         }

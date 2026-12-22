@@ -23,6 +23,7 @@ Map<String, Object?> _summary({
   'id': id,
   'company_id': 'co',
   'number': 'SI2027-00001',
+  'kind': 'invoice',
   'supplier_id': 's1',
   'supplier_name': supplier,
   'purchase_order_id': 'po1',
@@ -724,6 +725,49 @@ void main() {
         findsOneWidget,
       );
       expect(find.byKey(const ValueKey('inv-mark-paid')), findsNothing);
+    });
+
+    testWidgets('an approved invoice is credited line by line', (tester) async {
+      Map<String, Object?> note() => {
+        ..._detail(),
+        'id': 'c1',
+        'number': 'SI2027-00002',
+        'invoice_number': 'CN-1',
+        'kind': 'credit_note',
+        'credited_invoice_id': 'i1',
+        'credited_invoice_number': 'SI2027-00001',
+        'purchase_order_id': null,
+        'purchase_order_number': null,
+      };
+      final http = await open(
+        tester,
+        _all,
+        () => _detail(status: 'approved'),
+        extra: {
+          'POST /api/v1/supplier-invoices/i1/credit-notes': (_) => note(),
+          'GET /api/v1/supplier-invoices/c1': (_) => note(),
+        },
+      );
+      await _tapKey(tester, 'inv-credit-note');
+      await tester.enterText(find.byKey(const ValueKey('cn-number')), 'CN-1');
+      await _tapKey(tester, 'cn-create');
+      expect(find.byKey(const ValueKey('cn-problem')), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('cn-qty-0')), '2');
+      await _tapKey(tester, 'cn-create');
+      final body =
+          http.bodies['POST /api/v1/supplier-invoices/i1/credit-notes'] as Map?;
+      expect(body?['invoice_number'], 'CN-1');
+      expect(body?['lines'], [
+        {'credited_line_id': 'il1', 'quantity': '2', 'unit_price': '10'},
+      ]);
+      expect(
+        find.byKey(const ValueKey('inv-kind-credit-note')),
+        findsOneWidget,
+      );
+      expect(find.text('Credits invoice SI2027-00001'), findsOneWidget);
+      // A credit note is not edited and not credited in turn.
+      expect(find.byKey(const ValueKey('inv-edit')), findsNothing);
+      expect(find.byKey(const ValueKey('inv-credit-note')), findsNothing);
     });
 
     testWidgets('lifecycle conflicts show in the banner', (tester) async {

@@ -79,6 +79,7 @@ class _SupplierInvoicesListState extends ConsumerState<SupplierInvoicesList> {
           l.status,
           // Narrow layouts show this text instead of the chips.
           (i) => [
+            if (i.kind == 'credit_note') l.finCreditNote,
             invoiceStatusLabel(l, i.status),
             if (i.paymentState != null) paymentStateLabel(l, i.paymentState!),
           ].join(' · '),
@@ -88,6 +89,7 @@ class _SupplierInvoicesListState extends ConsumerState<SupplierInvoicesList> {
               spacing: 4,
               runSpacing: 4,
               children: [
+                if (i.kind == 'credit_note') const CreditNoteChip(),
                 InvoiceStatusChip(status: i.status),
                 if (i.paymentState != null)
                   PaymentStateChip(state: i.paymentState!),

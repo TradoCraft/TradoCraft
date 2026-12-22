@@ -80,6 +80,8 @@ class _FinanceClient implements FinanceClient {
   @override
   Future<InvoicePage> listInvoices({
     String? status,
+    String? kind,
+    String? creditedInvoiceId,
     String? supplierId,
     String? purchaseOrderId,
     String? paymentState,
@@ -90,6 +92,8 @@ class _FinanceClient implements FinanceClient {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
       r'status': status,
+      r'kind': kind,
+      r'credited_invoice_id': creditedInvoiceId,
       r'supplier_id': supplierId,
       r'purchase_order_id': purchaseOrderId,
       r'payment_state': paymentState,
@@ -241,6 +245,37 @@ class _FinanceClient implements FinanceClient {
           .compose(
             _dio.options,
             '/api/v1/supplier-invoices/${id}/approve',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late InvoiceDetail _value;
+    try {
+      _value = InvoiceDetail.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<InvoiceDetail> createCreditNote({
+    required String id,
+    required NewCreditNoteInput body,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    final _data = <String, dynamic>{};
+    _data.addAll(body.toJson());
+    final _options = _setStreamType<InvoiceDetail>(
+      Options(method: 'POST', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/api/v1/supplier-invoices/${id}/credit-notes',
             queryParameters: queryParameters,
             data: _data,
           )

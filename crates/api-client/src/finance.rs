@@ -33,6 +33,14 @@ pub struct InvoiceSummary {
     pub id: Uuid,
     pub company_id: Uuid,
     pub number: String,
+    /// `invoice | credit_note`
+    #[serde(default = "invoice_kind")]
+    pub kind: String,
+    /// The invoice a credit note credits.
+    #[serde(default)]
+    pub credited_invoice_id: Option<Uuid>,
+    #[serde(default)]
+    pub credited_invoice_number: Option<String>,
     pub supplier_id: Uuid,
     pub supplier_name: String,
     #[serde(default)]
@@ -66,6 +74,10 @@ pub struct InvoiceSummary {
     pub updated_at: DateTime<Utc>,
 }
 
+fn invoice_kind() -> String {
+    "invoice".into()
+}
+
 /// Paginated response from `GET /api/v1/supplier-invoices` (OpenAPI schema `InvoicePage`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct InvoicePage {
@@ -81,6 +93,9 @@ pub struct InvoiceLine {
     pub line_number: i32,
     #[serde(default)]
     pub purchase_order_line_id: Option<Uuid>,
+    /// The invoice line a credit note line credits.
+    #[serde(default)]
+    pub credited_line_id: Option<Uuid>,
     #[serde(default)]
     pub product_id: Option<Uuid>,
     pub description: String,
@@ -101,6 +116,7 @@ pub enum LineStatus {
     OverInvoiced,
     PriceVariance,
     NoPoLine,
+    OverCredited,
 }
 
 impl LineStatus {
@@ -112,6 +128,7 @@ impl LineStatus {
             Self::OverInvoiced => "over_invoiced",
             Self::PriceVariance => "price_variance",
             Self::NoPoLine => "no_po_line",
+            Self::OverCredited => "over_credited",
         }
     }
 
@@ -123,6 +140,7 @@ impl LineStatus {
             Self::OverInvoiced => "Over-invoiced",
             Self::PriceVariance => "Price variance",
             Self::NoPoLine => "No PO line",
+            Self::OverCredited => "Over-credited",
         }
     }
 }
@@ -162,6 +180,14 @@ pub struct InvoiceDetail {
     pub id: Uuid,
     pub company_id: Uuid,
     pub number: String,
+    /// `invoice | credit_note`
+    #[serde(default = "invoice_kind")]
+    pub kind: String,
+    /// The invoice a credit note credits.
+    #[serde(default)]
+    pub credited_invoice_id: Option<Uuid>,
+    #[serde(default)]
+    pub credited_invoice_number: Option<String>,
     pub supplier_id: Uuid,
     pub supplier_name: String,
     #[serde(default)]

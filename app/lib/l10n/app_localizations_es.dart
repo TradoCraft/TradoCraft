@@ -7358,6 +7358,34 @@ class AppLocalizationsEs extends AppLocalizations {
   String get finMatchNoPoLine => 'sin línea de pedido';
 
   @override
+  String get finMatchOverCredited => 'abona más de lo facturado';
+
+  @override
+  String get finCreditNote => 'Nota de crédito';
+
+  @override
+  String get finCreateCreditNote => 'Registrar nota de crédito';
+
+  @override
+  String finCreditsInvoice(String number) {
+    return 'Abona la factura $number';
+  }
+
+  @override
+  String get finCreditNoteHelp =>
+      'Indique lo que el proveedor abona de cada línea de la factura. Una línea vacía no se abona.';
+
+  @override
+  String get finCreditNoteNoLines =>
+      'Indique una cantidad en al menos una línea.';
+
+  @override
+  String get finCreditNoteNumber => 'Número de la nota de crédito';
+
+  @override
+  String get finCreditNotes => 'Notas de crédito';
+
+  @override
   String get finOrderOptional => 'Pedido de compra (opcional)';
 
   @override
@@ -15082,6 +15110,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'stock_count': 'Recuentos de stock',
       'stock_move': 'Movimientos de stock',
       'supplier_invoice': 'Facturas de proveedor',
+      'supplier_credit_note': 'Notas de crédito de proveedor',
       'replaced_invoice_lines':
           'Revalorizaciones de líneas de factura sustituidas',
       'other': '$kind',

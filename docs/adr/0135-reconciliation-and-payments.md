@@ -92,6 +92,28 @@ receivables, payables, payments and bank statements.
     the invoice; *Mark as paid* is gone, payments are registered on the Open items screen. The
     customer documents show their payment state. The purchasing tutorial ends after the dispute.
 
+12. **Supplier credit notes.** A supplier credit note is a supplier document of kind
+    `credit_note` (`finance.supplier_invoices.kind`, default `invoice`) that credits an approved
+    invoice of the same supplier: `POST /supplier-invoices/{id}/credit-notes` registers a draft
+    whose lines each name the invoice line they credit (`credited_line_id`), with a quantity and a
+    unit price (by default the line's); the VAT rate, product and description are the line's, the
+    supplier and currency the invoice's. A credit note has no purchase order and its lines no order
+    lines, so the three-way match, the billed quantities, the goods received not invoiced and the
+    stock revaluation leave it out. Its match checks instead that no invoice line is credited for
+    more than it billed, counting the approved credit notes (`over_credited`); it is approved only
+    when that holds, without override, while its invoice is approved, under the invoice's lock.
+    Its approval posts in the purchase journal (source `supplier_credit_note`): the payable of the
+    invoice's approval is debited with the gross, VAT receivable credited per rate, and the net
+    credited to the price difference account for a line that credits an order line, or to purchase
+    expense for a free line; the stock is not revalued, since goods are not returned through it.
+    It is matched with the invoice as far as the invoice is open; what is left is a refund due
+    from the supplier, registered on the Open items screen. Disputing a credit note undoes that
+    matching and withdraws its approval (a credit note with a refund matched to it is not, 409); an
+    invoice with approved credit notes is not disputed, and one with any credit notes keeps its
+    lines and is not deleted (409). The backfill posts credit notes after their invoices. Lists
+    filter on `kind` and `credited_invoice_id`. The app registers credit notes from an approved
+    invoice; the web client shows them.
+
 ## Consequences
 
 * Customer and supplier balances can be read per item, which aged balances and customer
@@ -101,3 +123,5 @@ receivables, payables, payments and bank statements.
 * Invoices paid before the upgrade show as not paid until their payments are registered and
   matched on the Open items screen.
 * The VAT on an early-payment discount is left for the countries that require its correction.
+* A supplier credit note does not take goods back out of stock or change their cost: a return of
+  goods to the supplier is left for a later phase.
