@@ -360,6 +360,15 @@ async fn a_supplier_payment_takes_an_early_payment_discount(db: PgPool) {
     no_items["line_ids"] = json!([]);
     let (s, body) = l.pay(no_items).await;
     assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    // The discount cannot settle more than the bill leaves open after the payment.
+    let mut too_much = payment.clone();
+    too_much["discount"] = json!("5");
+    let (s, body) = l.pay(too_much).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert!(
+        body["message"].as_str().unwrap().contains("at most 4"),
+        "{body}"
+    );
     let mut bad = payment.clone();
     bad["amount"] = json!("0");
     assert_eq!(l.pay(bad).await.0, StatusCode::UNPROCESSABLE_ENTITY);

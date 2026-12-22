@@ -74,10 +74,21 @@ SELECT l.id AS line_id, l.company_id,
          ON r.company_id = l.company_id AND r.line_id = l.id;
 
 -- An entry and its reversal cancel out: their lines on reconcilable accounts are matched, as
--- reversing an entry does from now on.
+-- reversing an entry does from now on. A reversal can itself have been reversed (A, B reversing
+-- A, C reversing B): the chain is matched in pairs from its start (A with B), so no entry is
+-- matched twice and the last one of an odd chain (C, which books A again) stays open.
 CREATE TEMPORARY TABLE reversal_pairs ON COMMIT DROP AS
+WITH RECURSIVE chain (id, depth) AS (
+    SELECT e.id, 0 FROM accounting.journal_entries e
+     WHERE e.reversed_of IS NULL AND e.status = 'posted'
+    UNION ALL
+    SELECT r.id, c.depth + 1 FROM accounting.journal_entries r
+      JOIN chain c ON r.reversed_of = c.id
+     WHERE r.status = 'posted'
+)
 SELECT gen_random_uuid() AS reconciliation_id, r.company_id, r.id AS reversal_id, r.created_by
   FROM accounting.journal_entries r
+  JOIN chain c ON c.id = r.id AND c.depth % 2 = 1
  WHERE r.reversed_of IS NOT NULL AND r.status = 'posted'
    AND EXISTS (SELECT 1 FROM accounting.journal_lines l
                  JOIN accounting.accounts a ON a.company_id = l.company_id AND a.id = l.account_id

@@ -436,12 +436,22 @@ pub(crate) async fn reconcile_reversal(
     insert_takes(conn, user.company_id, id, &takes).await
 }
 
-/// Whether a line of the entry was taken by a reconciliation.
+/// Whether a line of the entry was taken by a reconciliation. The entry's lines are locked
+/// first, in the order a reconciliation locks them, and stay locked until the commit: a
+/// reconciliation of them waits for the reversal, then finds them matched with it.
 pub(crate) async fn entry_is_reconciled(
     conn: &mut PgConnection,
     company_id: Uuid,
     entry_id: Uuid,
 ) -> AppResult<bool> {
+    sqlx::query(
+        "SELECT 1 FROM accounting.journal_lines
+          WHERE company_id = $1 AND entry_id = $2 ORDER BY id FOR UPDATE",
+    )
+    .bind(company_id)
+    .bind(entry_id)
+    .execute(&mut *conn)
+    .await?;
     Ok(sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM accounting.reconciliation_lines r
                           JOIN accounting.journal_lines l ON l.company_id = r.company_id AND l.id = r.line_id

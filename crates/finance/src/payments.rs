@@ -189,6 +189,55 @@ async fn partner_name(
     name.ok_or(AppError::NotFound("partner"))
 }
 
+/// What the given lines leave open, signed (positive for a debit), in the payment's currency:
+/// their residuals in the company currency, or in their own currency for a foreign payment. The
+/// lines are locked as a reconciliation locks them.
+async fn selected_open(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    line_ids: &[Uuid],
+    currency: &str,
+    company_currency: &str,
+) -> AppResult<Decimal> {
+    let mut ids = line_ids.to_vec();
+    ids.sort();
+    ids.dedup();
+    sqlx::query(
+        "SELECT 1 FROM accounting.journal_lines
+          WHERE company_id = $1 AND id = ANY($2) ORDER BY id FOR UPDATE",
+    )
+    .bind(user.company_id)
+    .bind(&ids)
+    .execute(&mut *conn)
+    .await?;
+    let rows: Vec<(Option<String>, Decimal, Option<Decimal>)> = sqlx::query_as(
+        "SELECT l.currency::text, r.residual, r.residual_currency
+           FROM accounting.line_residuals r
+           JOIN accounting.journal_lines l ON l.company_id = r.company_id AND l.id = r.line_id
+          WHERE r.company_id = $1 AND r.line_id = ANY($2)",
+    )
+    .bind(user.company_id)
+    .bind(&ids)
+    .fetch_all(&mut *conn)
+    .await?;
+    if rows.len() != ids.len() {
+        return Err(AppError::NotFound("open item"));
+    }
+    let mut open = Decimal::ZERO;
+    for (line_currency, residual, residual_currency) in rows {
+        open += if currency == company_currency {
+            residual
+        } else if line_currency.as_deref() == Some(currency) {
+            residual_currency.unwrap_or_default()
+        } else {
+            return Err(AppError::Validation(
+                "a discount on a payment in another currency needs items in that currency".into(),
+            ));
+        };
+    }
+    Ok(open)
+}
+
 /// Registers a customer receipt or a supplier payment and reconciles it with the open items it
 /// settles, in one transaction.
 pub async fn register(
@@ -242,6 +291,24 @@ pub async fn register(
         .unwrap_or_else(|| company_currency.clone());
     let rate = exchange_rates::rate_on(&mut *conn, user.company_id, &currency, input.date).await?;
     let customer = input.partner_type == "customer";
+    if !discount.is_zero() {
+        let open = selected_open(
+            &mut *conn,
+            user,
+            &input.line_ids,
+            &currency,
+            &company_currency,
+        )
+        .await?;
+        // What the customer owes is a debit; what is owed to a supplier is a credit.
+        let open = if customer { open } else { -open };
+        if input.amount + discount > open {
+            return Err(AppError::Validation(format!(
+                "the discount is more than the items leave open after the payment: at most {}",
+                (open - input.amount).max(Decimal::ZERO)
+            )));
+        }
+    }
     let (partner_role, discount_role) = if customer {
         ("receivable", "discount_granted")
     } else {
