@@ -12,7 +12,7 @@ used against the real service yet.
 1. Make an account at Recommand with a **playground** (its test account), add your company, and create an API
    key that may read companies and send and read documents.
 2. Give the worker of the test environment the key, and only the worker. A process gets the variables of the shell it
-   is started from, so start the API first. With `envctl`:
+   is started from, so start the API first, in a new shell that does not have these variables. With `envctl`:
 
    ```bash
    scripts/envctl stop <name>

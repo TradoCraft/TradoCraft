@@ -246,7 +246,7 @@ impl Sending {
             .await
     }
 
-    async fn account(&self) -> Value {
+    async fn connection(&self) -> Value {
         self.e
             .ok(
                 Method::GET,
@@ -674,8 +674,8 @@ async fn an_account_that_does_not_work_holds_everything_back(db: PgPool) {
     ] {
         assert!(s.connect(change).await["checked_at"].is_null());
         assert_eq!(s.pass().await.accounts_failed, 1);
-        let account = s.account().await;
-        assert!(text(&account["last_error"]).contains(problem), "{account}");
+        let shown = text(&s.connection().await["last_error"]);
+        assert!(shown.contains(problem), "{shown}");
         assert_eq!(s.status(&id).await, "queued");
     }
     assert_eq!(s.fake.with(|p| p.sends), 0);
@@ -684,11 +684,8 @@ async fn an_account_that_does_not_work_holds_everything_back(db: PgPool) {
     s.fake.with(|p| p.real = true);
     s.connect(json!({})).await;
     assert_eq!(s.pass().await.accounts_failed, 1);
-    let account = s.account().await;
-    assert!(
-        text(&account["last_error"]).contains("real account"),
-        "{account}"
-    );
+    let shown = text(&s.connection().await["last_error"]);
+    assert!(shown.contains("real account"), "{shown}");
     assert_eq!(s.fake.with(|p| p.sends), 0);
     // And a test account that is saved as a real one, in a live environment.
     s.fake.with(|p| p.real = false);
@@ -704,11 +701,11 @@ async fn an_account_that_does_not_work_holds_everything_back(db: PgPool) {
     let report = s.pass().await;
     assert_eq!((report.accounts_failed, report.failed), (1, 0));
     assert_eq!(s.status(&id).await, "queued");
-    assert!(s.account().await["last_error"].is_string());
+    assert!(s.connection().await["last_error"].is_string());
     s.connect(json!({})).await;
     s.due().await;
     assert_eq!(s.pass().await.accepted, 1);
-    assert!(s.account().await["last_ok_at"].is_string());
+    assert!(s.connection().await["last_ok_at"].is_string());
 
     // What is under way belongs to this account.
     let other = json!({ "provider_company_id": "c_new", "secret_ref": "PEPPOL", "test_account": true, "active": true });
@@ -740,7 +737,7 @@ async fn a_copy_of_the_database_sends_nothing(db: PgPool) {
         "../../../scripts/envctl.d/scrub_credentials.sql"
     ))
     .await;
-    assert_eq!(s.account().await["provider_company_id"], "");
+    assert_eq!(s.connection().await["provider_company_id"], "");
     let state = s.e.state(&id).await;
     assert_eq!(state["connected"], false);
     assert_eq!(state["transmission"]["status"], "failed");
@@ -822,11 +819,8 @@ async fn a_worker_trusts_only_its_own_check_of_the_key_it_has(db: PgPool) {
     s.fake.with(|p| p.real = true);
     s.restart().await;
     assert_eq!(s.pass().await.accounts_failed, 1);
-    let account = s.account().await;
-    assert!(
-        text(&account["last_error"]).contains("real account"),
-        "{account}"
-    );
+    let shown = text(&s.connection().await["last_error"]);
+    assert!(shown.contains("real account"), "{shown}");
     assert_eq!(s.status(&id).await, "queued");
     assert_eq!(s.fake.with(|p| p.sends), 1);
 
