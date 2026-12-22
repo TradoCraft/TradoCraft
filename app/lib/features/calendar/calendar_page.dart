@@ -200,15 +200,19 @@ class _MeetingCalendarPageState extends ConsumerState<MeetingCalendarPage> {
         (i.canEdit ?? false);
   }
 
-  /// Where a meeting dragged to [start] (a wall time) ends: its real length later, so the
-  /// preview matches what [_move] saves across a clock change.
-  DateTime _movedEnd(CalendarEntry e, DateTime start) {
+  /// Where a meeting dragged to [start] (a wall time) really starts and ends, as [_move] saves
+  /// it: a start in a clock-change gap lands later, and the end is its real length after that.
+  ({DateTime start, DateTime end}) _movedSpan(CalendarEntry e, DateTime start) {
     final zone = _zone;
     final i = e.payload;
     if (zone == null || i is! AgendaItem) {
-      return start.add(e.end.difference(e.start));
+      return (start: start, end: start.add(e.end.difference(e.start)));
     }
-    return zone.wall(zone.instant(start).add(i.endsAt.difference(i.startsAt)));
+    final startsAt = zone.instant(start);
+    return (
+      start: zone.wall(startsAt),
+      end: zone.wall(startsAt.add(i.endsAt.difference(i.startsAt))),
+    );
   }
 
   /// A meeting dragged to [start] (a wall time): it keeps its length.
@@ -459,7 +463,7 @@ class _MeetingCalendarPageState extends ConsumerState<MeetingCalendarPage> {
       onDayTap: (d) => _go(CalendarMode.day, d),
       canMove: _canMove,
       onEntryMove: _move,
-      movedEnd: _movedEnd,
+      movedSpan: _movedSpan,
       now: _shownZone.now,
     );
   }

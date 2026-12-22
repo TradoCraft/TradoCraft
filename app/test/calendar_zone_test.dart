@@ -320,6 +320,35 @@ void main() {
     expect(body['starts_at'], '2027-03-02T05:00:00.000Z');
   });
 
+  testWidgets('the preview shows the times a drop into a clock change saves', (
+    t,
+  ) async {
+    await _big(t);
+    final http = FakeHttp({
+      'GET /api/v1/me': (_) => meJson(['calendar.read', 'calendar.write']),
+      'GET /api/v1/calendar/settings': (_) => _settings(own: 'Europe/Brussels'),
+      // 01:00 to 02:00 in Brussels, the night the clocks go forward.
+      'GET /api/v1/calendar/agenda': (_) => _agenda([
+        _item(start: '2027-03-28T00:00:00Z', end: '2027-03-28T01:00:00Z'),
+      ]),
+    });
+    await t.pumpWidget(
+      _app(http, MeetingCalendarPage(initialDay: DateTime(2027, 3, 28))),
+    );
+    await t.pumpAndSettle();
+    final entry = find.byKey(const ValueKey('cal-entry-k1'));
+    await t.ensureVisible(entry);
+    await t.pumpAndSettle();
+    final g = await t.startGesture(t.getCenter(entry));
+    await t.pump(const Duration(milliseconds: 700));
+    // Held at 02:30, a time that does not exist that night: it saves as 03:30.
+    await g.moveBy(const Offset(0, kHourHeight * 1.5));
+    await t.pump();
+    expect(find.text('03:30 – 04:30'), findsOneWidget);
+    await g.cancel();
+    await t.pumpAndSettle();
+  });
+
   testWidgets(
     'an occurrence asks which meetings move; a meeting of someone else stays',
     (t) async {

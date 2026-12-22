@@ -31,7 +31,7 @@ class CalendarTimeGrid extends StatefulWidget {
     this.onDayTap,
     this.canMove,
     this.onEntryMove,
-    this.movedEnd,
+    this.movedSpan,
     this.now,
     this.firstHour = 7,
   });
@@ -52,9 +52,14 @@ class CalendarTimeGrid extends StatefulWidget {
   /// A dragged entry was dropped: its new start (same kind of `DateTime` as the entries).
   final void Function(CalendarEntry entry, DateTime start)? onEntryMove;
 
-  /// Where a dragged entry would end when it starts at `start`; the same length by the clock
-  /// when null. A calendar that keeps the real length across a clock change passes its own.
-  final DateTime Function(CalendarEntry entry, DateTime start)? movedEnd;
+  /// Where a dragged entry dropped at `start` would really start and end; at `start` with the
+  /// same length by the clock when null. A calendar whose times follow a zone's clock changes
+  /// passes its own, so the preview shows what the move saves.
+  final ({DateTime start, DateTime end}) Function(
+    CalendarEntry entry,
+    DateTime start,
+  )?
+  movedSpan;
 
   /// The clock; tests pass a fixed time.
   final DateTime Function()? now;
@@ -120,9 +125,10 @@ class _CalendarTimeGridState extends State<CalendarTimeGrid> {
     if (d == null) return null;
     final (days, minutes) = _shift(d, columnWidth);
     final e = d.entry;
-    final start = _movedStart(e, days, minutes);
-    final end =
-        widget.movedEnd?.call(e, start) ?? start.add(e.end.difference(e.start));
+    final dropped = _movedStart(e, days, minutes);
+    final (:start, :end) =
+        widget.movedSpan?.call(e, dropped) ??
+        (start: dropped, end: dropped.add(e.end.difference(e.start)));
     final moved = CalendarEntry(
       id: e.id,
       title: e.title,
