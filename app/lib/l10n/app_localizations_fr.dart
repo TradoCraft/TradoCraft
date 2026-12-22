@@ -15134,7 +15134,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get accReconcile => 'Lettrer';
 
   @override
-  String get accReconciled => 'Les pièces sont lettrées.';
+  String get accReconciled => 'Le lettrage est enregistré.';
 
   @override
   String get accUndo => 'Annuler';

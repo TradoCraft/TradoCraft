@@ -26373,7 +26373,7 @@ abstract class AppLocalizations {
   /// No description provided for @accReconciled.
   ///
   /// In en, this message translates to:
-  /// **'The items are reconciled.'**
+  /// **'The reconciliation is saved.'**
   String get accReconciled;
 
   /// No description provided for @accUndo.

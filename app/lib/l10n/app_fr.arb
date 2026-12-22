@@ -4964,7 +4964,7 @@
   "accOpenSelected": "{count} sélectionnées, {total}",
   "accOnePartner": "Sélectionnez des pièces d'un même tiers.",
   "accReconcile": "Lettrer",
-  "accReconciled": "Les pièces sont lettrées.",
+  "accReconciled": "Le lettrage est enregistré.",
   "accUndo": "Annuler",
   "accRegisterPayment": "Enregistrer un paiement",
   "accPaymentDiscount": "Escompte",

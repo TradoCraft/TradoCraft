@@ -4964,7 +4964,7 @@
   "accOpenSelected": "{count} seleccionadas, {total}",
   "accOnePartner": "Seleccione partidas de un mismo tercero.",
   "accReconcile": "Conciliar",
-  "accReconciled": "Las partidas están conciliadas.",
+  "accReconciled": "La conciliación está guardada.",
   "accUndo": "Deshacer",
   "accRegisterPayment": "Registrar pago",
   "accPaymentDiscount": "Descuento por pronto pago",

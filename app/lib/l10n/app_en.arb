@@ -7943,7 +7943,7 @@
   "@accOpenSelected": {"placeholders": {"count": {"type": "int"}, "total": {"type": "String"}}},
   "accOnePartner": "Select items of one partner.",
   "accReconcile": "Reconcile",
-  "accReconciled": "The items are reconciled.",
+  "accReconciled": "The reconciliation is saved.",
   "accUndo": "Undo",
   "accRegisterPayment": "Register payment",
   "accPaymentDiscount": "Early-payment discount",

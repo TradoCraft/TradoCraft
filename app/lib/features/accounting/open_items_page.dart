@@ -81,8 +81,12 @@ class _OpenItemsPageState extends ConsumerState<OpenItemsPage> {
         action: SnackBarAction(
           label: l.accUndo,
           onPressed: () async {
-            await api.deleteReconciliation(id: m.id);
-            if (mounted) setState(_refresh);
+            if (!mounted) return;
+            final undone = await runAction(
+              context,
+              () => api.deleteReconciliation(id: m.id),
+            );
+            if (undone && mounted) setState(_refresh);
           },
         ),
       ),
@@ -92,8 +96,11 @@ class _OpenItemsPageState extends ConsumerState<OpenItemsPage> {
   Future<void> _pay(List<OpenItem> chosen) async {
     final l = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
-    final journals = await ref.read(_paymentJournalsProvider.future);
-    if (!mounted) return;
+    var journals = const <Journal>[];
+    final loaded = await runAction(context, () async {
+      journals = await ref.read(_paymentJournalsProvider.future);
+    });
+    if (!loaded || !mounted) return;
     final made = await showDialog<Payment>(
       context: context,
       builder: (_) => _PaymentDialog(items: chosen, journals: journals),

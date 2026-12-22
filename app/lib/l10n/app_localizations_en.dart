@@ -15023,7 +15023,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accReconcile => 'Reconcile';
 
   @override
-  String get accReconciled => 'The items are reconciled.';
+  String get accReconciled => 'The reconciliation is saved.';
 
   @override
   String get accUndo => 'Undo';

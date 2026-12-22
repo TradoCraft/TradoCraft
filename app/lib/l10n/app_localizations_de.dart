@@ -15140,7 +15140,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get accReconcile => 'Ausgleichen';
 
   @override
-  String get accReconciled => 'Die Posten sind ausgeglichen.';
+  String get accReconciled => 'Der Ausgleich ist gespeichert.';
 
   @override
   String get accUndo => 'Rückgängig';

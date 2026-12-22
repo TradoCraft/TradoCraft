@@ -15106,7 +15106,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get accReconcile => 'Afletteren';
 
   @override
-  String get accReconciled => 'De posten zijn afgeletterd.';
+  String get accReconciled => 'De aflettering is opgeslagen.';
 
   @override
   String get accUndo => 'Ongedaan maken';

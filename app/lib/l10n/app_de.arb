@@ -4964,7 +4964,7 @@
   "accOpenSelected": "{count} ausgewählt, {total}",
   "accOnePartner": "Wählen Sie Posten eines Partners.",
   "accReconcile": "Ausgleichen",
-  "accReconciled": "Die Posten sind ausgeglichen.",
+  "accReconciled": "Der Ausgleich ist gespeichert.",
   "accUndo": "Rückgängig",
   "accRegisterPayment": "Zahlung erfassen",
   "accPaymentDiscount": "Skonto",

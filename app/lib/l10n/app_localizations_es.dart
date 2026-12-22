@@ -15113,7 +15113,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get accReconcile => 'Conciliar';
 
   @override
-  String get accReconciled => 'Las partidas están conciliadas.';
+  String get accReconciled => 'La conciliación está guardada.';
 
   @override
   String get accUndo => 'Deshacer';
