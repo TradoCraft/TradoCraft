@@ -196,6 +196,10 @@ pub const SOURCE: &[(&str, &str)] = &[
     ("calendar.resource_capacity", "Seats"),
     ("calendar.resource_seats", "seats"),
     ("calendar.resource_add", "Add"),
+    (
+        "calendar.err_seats",
+        "Enter the number of seats as a whole number of 1 or more.",
+    ),
     ("calendar.free_times", "Free times"),
     (
         "calendar.find_length",

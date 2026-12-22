@@ -1521,12 +1521,35 @@ fn ResourcesSection() -> impl IntoView {
         );
     };
     reload();
+    // A saved resource is shown at once; the refresh after it replaces the list only when it
+    // succeeds, so a failed refresh does not hide what was saved.
+    let keep = move |saved: CalendarResource| {
+        list.update(|v| match v.iter_mut().find(|r| r.id == saved.id) {
+            Some(r) => *r = saved,
+            None => v.push(saved),
+        });
+    };
 
     let add = move |_| {
+        let seats = capacity.get_untracked().trim().to_string();
+        let capacity_value = if seats.is_empty() {
+            None
+        } else {
+            match seats.parse::<i32>() {
+                Ok(n) if n >= 1 => Some(n),
+                _ => {
+                    fb.fail(tr(
+                        "calendar.err_seats",
+                        "Enter the number of seats as a whole number of 1 or more.",
+                    ));
+                    return;
+                }
+            }
+        };
         let input = ResourceInput {
             name: name.get_untracked().trim().to_string(),
             kind: Some(kind.get_untracked()),
-            capacity: capacity.get_untracked().trim().parse().ok(),
+            capacity: capacity_value,
             description: String::new(),
         };
         if input.name.is_empty() {
@@ -1540,9 +1563,10 @@ fn ResourcesSection() -> impl IntoView {
             move |res| {
                 set_alive(busy, false);
                 match res {
-                    Ok(_) => {
+                    Ok(saved) => {
                         set_alive(name, String::new());
                         set_alive(capacity, String::new());
+                        keep(saved);
                         reload();
                     }
                     Err(err) => {
@@ -1566,7 +1590,10 @@ fn ResourcesSection() -> impl IntoView {
             move |res| {
                 set_alive(busy, false);
                 match res {
-                    Ok(_) => reload(),
+                    Ok(saved) => {
+                        keep(saved);
+                        reload();
+                    }
                     Err(err) => {
                         fb.fail(err.user_message());
                         // The checkbox was flipped by the click: show the resource as it is.
