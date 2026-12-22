@@ -1824,6 +1824,217 @@
         }
       }
     },
+    "/api/v1/accounting/exports": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "The exports made, newest first.",
+        "operationId": "list_exports",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LedgerExport"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Exports the posted entries not exported yet, as CSV or XML (ADR 0129).",
+        "description": "Needs `accounting.post`. Refused with 422 when no entry is left to export.",
+        "operationId": "create_export",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerExport"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/exports/pending": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "What an export with these filters would take: the posted entries not exported yet.",
+        "operationId": "pending",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            }
+          },
+          {
+            "name": "journal_id",
+            "in": "query",
+            "description": "One or more journal ids, comma separated (none: every journal).",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingExport"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/exports/{id}/file": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "The file of an export, as it was made.",
+        "operationId": "export_file",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The exported file (CSV or XML)",
+            "content": {
+              "application/octet-stream": {}
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/accounting/fiscal-years": {
       "get": {
         "tags": [
@@ -53642,6 +53853,56 @@
           }
         }
       },
+      "ExportFilter": {
+        "type": "object",
+        "description": "Which entries to export.",
+        "properties": {
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Only entries dated on or after this day."
+          },
+          "journal_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Only entries of these journals (none: every journal)."
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Only entries dated on or before this day."
+          }
+        }
+      },
+      "ExportInput": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ExportFilter"
+          },
+          {
+            "type": "object",
+            "required": [
+              "format"
+            ],
+            "properties": {
+              "format": {
+                "type": "string",
+                "description": "csv | xml"
+              }
+            }
+          }
+        ],
+        "description": "A new export."
+      },
       "ExportPlanEntry": {
         "type": "object",
         "description": "One file to produce.",
@@ -57824,6 +58085,78 @@
           "period_id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "LedgerExport": {
+        "type": "object",
+        "description": "An export that was made.",
+        "required": [
+          "id",
+          "number",
+          "format",
+          "journal_ids",
+          "entries",
+          "lines",
+          "total",
+          "created_by_name",
+          "created_at",
+          "filename"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by_name": {
+            "type": "string"
+          },
+          "date_from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "date_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "entries": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "filename": {
+            "type": "string",
+            "description": "The name the file is downloaded under."
+          },
+          "format": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "journal_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "lines": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "string"
           }
         }
       },
@@ -62765,6 +63098,43 @@
           "revision": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "PendingExport": {
+        "type": "object",
+        "description": "What an export with these filters would take.",
+        "required": [
+          "entries",
+          "lines",
+          "total"
+        ],
+        "properties": {
+          "entries": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "first_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "last_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "lines": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "string",
+            "description": "The sum of the debits, in the company currency."
           }
         }
       },

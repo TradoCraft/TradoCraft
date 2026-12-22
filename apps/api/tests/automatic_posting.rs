@@ -5,7 +5,7 @@
 mod common;
 
 use axum::http::{Method, StatusCode};
-use common::{call, dec, setup_test_environment};
+use common::{call, dec, raw, setup_test_environment, Who};
 use rust_decimal::Decimal;
 use serde_json::{json, Value};
 use sqlx::PgPool;
@@ -104,6 +104,18 @@ impl Env {
             json!({ "mode": "export", "automatic_posting": on }),
         )
         .await
+    }
+
+    async fn journal(&self, code: &str) -> String {
+        sqlx::query_scalar::<_, Uuid>(
+            "SELECT id FROM accounting.journals WHERE company_id = $1::uuid AND code = $2",
+        )
+        .bind(COMPANY)
+        .bind(code)
+        .fetch_one(&self.db)
+        .await
+        .unwrap()
+        .to_string()
     }
 
     async fn account(&self, code: &str) -> String {
@@ -2366,4 +2378,210 @@ async fn a_revaluation_older_than_the_last_backfilled_one_is_posted_when_its_lin
     let (s, again) = post(&e.app, ADMIN, "/accounting/backfill", json!({})).await;
     assert_eq!(s, StatusCode::OK, "{again}");
     assert_eq!(again["entries"], 0, "{again}");
+}
+
+async fn export_file(e: &Env, export: &Value) -> (axum::http::HeaderMap, String) {
+    let (s, headers, body) = raw(
+        &e.app,
+        Who::Staff(ADMIN),
+        Method::GET,
+        &format!("/api/v1/accounting/exports/{}/file", id(export)),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    (headers, String::from_utf8(body).unwrap())
+}
+
+/// Each posted entry is exported once, with its partner; the file stays downloadable.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn posted_entries_are_exported_once(db: PgPool) {
+    let e = Env::new(db).await;
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    stock_in(&e, PROFILE, "4", "3.00").await;
+    let note = e.shipped("3").await;
+    let draft = e.invoice_draft(&note, "1").await;
+    let (s, invoice) = e.post_document(&draft).await;
+    assert_eq!(s, StatusCode::OK, "{invoice}");
+    // A draft is not exported.
+    let (s, draft_entry) = post(
+        &e.app,
+        ADMIN,
+        "/accounting/entries",
+        json!({ "journal_id": e.journal("GEN").await, "entry_date": "2027-01-10",
+                "lines": [
+                    { "account_id": e.account("1100").await, "debit": "5", "credit": "0" },
+                    { "account_id": e.account("4000").await, "debit": "0", "credit": "5" },
+                ] }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{draft_entry}");
+
+    let posted: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM accounting.journal_entries
+          WHERE company_id = $1::uuid AND status = 'posted'",
+    )
+    .bind(COMPANY)
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    assert_eq!(posted, 2, "the stock receipt and the invoice");
+    let (s, pending) = get(&e.app, ADMIN, "/accounting/exports/pending").await;
+    assert_eq!(s, StatusCode::OK, "{pending}");
+    assert_eq!(pending["entries"], posted, "{pending}");
+
+    let (s, export) = post(
+        &e.app,
+        ADMIN,
+        "/accounting/exports",
+        json!({ "format": "csv" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{export}");
+    assert_eq!(export["number"], 1);
+    assert_eq!(export["entries"], posted);
+    assert_eq!(export["filename"], "ledger-export-1.csv");
+    let (headers, csv) = export_file(&e, &export).await;
+    assert!(headers[header_name()]
+        .to_str()
+        .unwrap()
+        .starts_with("text/csv"));
+    let doc = &invoice["document"];
+    let customer_code: String =
+        sqlx::query_scalar("SELECT code FROM crm.customers WHERE id = $1::uuid")
+            .bind(ALPHA)
+            .fetch_one(&e.db)
+            .await
+            .unwrap();
+    let receivable = csv
+        .lines()
+        .find(|l| l.contains(doc["number"].as_str().unwrap()) && l.contains(",1100,"))
+        .unwrap_or_else(|| panic!("the receivable line: {csv}"));
+    assert!(
+        receivable.contains(&format!(",customer,{customer_code},")),
+        "{receivable}"
+    );
+    assert_eq!(
+        csv.lines().count() as i64 - 1,
+        export["lines"].as_i64().unwrap()
+    );
+
+    // Nothing is left: a second export is refused, and the first can be downloaded again.
+    let (s, body) = post(
+        &e.app,
+        ADMIN,
+        "/accounting/exports",
+        json!({ "format": "xml" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    let (_, again) = export_file(&e, &export).await;
+    assert_eq!(again, csv);
+
+    // What is posted since goes into the next one.
+    stock_in(&e, FRAME, "2", "10.00").await;
+    let (s, export2) = post(
+        &e.app,
+        ADMIN,
+        "/accounting/exports",
+        json!({ "format": "xml" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{export2}");
+    assert_eq!(export2["number"], 2);
+    assert_eq!(export2["entries"], 1);
+    let (headers, xml) = export_file(&e, &export2).await;
+    assert!(headers[header_name()]
+        .to_str()
+        .unwrap()
+        .starts_with("application/xml"));
+    assert!(xml.contains("<LedgerExport "), "{xml}");
+    assert_eq!(xml.matches("<Entry ").count(), 1, "{xml}");
+
+    let (s, list) = get(&e.app, ADMIN, "/accounting/exports").await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(list[0]["number"], 2);
+    assert_eq!(list[1]["number"], 1);
+    // Exports are a record of what was sent.
+    assert!(sqlx::query("DELETE FROM accounting.exported_entries")
+        .execute(&e.db)
+        .await
+        .is_err());
+}
+
+fn header_name() -> axum::http::header::HeaderName {
+    axum::http::header::CONTENT_TYPE
+}
+
+/// The filters choose the journals and the dates; the rest waits for a later export.
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_export_takes_only_the_journals_and_dates_asked(db: PgPool) {
+    let e = Env::new(db).await;
+    let (s, _) = e.automatic_posting(true).await;
+    assert_eq!(s, StatusCode::OK);
+    stock_in(&e, PROFILE, "4", "3.00").await;
+    let note = e.shipped("2").await;
+    let draft = e.invoice_draft(&note, "1").await;
+    let (s, invoice) = e.post_document(&draft).await;
+    assert_eq!(s, StatusCode::OK, "{invoice}");
+    let sales = e.journal("SAL").await;
+
+    let (s, pending) = get(
+        &e.app,
+        ADMIN,
+        &format!("/accounting/exports/pending?journal_id={sales}"),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{pending}");
+    assert_eq!(pending["entries"], 1, "{pending}");
+    let date = invoice["document"]["document_date"].as_str().unwrap();
+    let (s, none) = get(
+        &e.app,
+        ADMIN,
+        &format!("/accounting/exports/pending?journal_id={sales}&to=2000-01-01"),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(none["entries"], 0);
+
+    let (s, export) = post(
+        &e.app,
+        ADMIN,
+        "/accounting/exports",
+        json!({ "format": "csv", "journal_ids": [sales], "from": date, "to": date }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{export}");
+    assert_eq!(export["entries"], 1);
+    assert_eq!(export["journal_ids"][0], sales);
+    // The stock entry is still to be exported.
+    let (_, rest) = get(&e.app, ADMIN, "/accounting/exports/pending").await;
+    assert_eq!(rest["entries"], 1, "{rest}");
+
+    let (s, body) = post(
+        &e.app,
+        ADMIN,
+        "/accounting/exports",
+        json!({ "format": "csv", "from": "2027-02-01", "to": "2027-01-01" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    let (s, body) = post(
+        &e.app,
+        ADMIN,
+        "/accounting/exports",
+        json!({ "format": "pdf" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    // Exporting marks entries as sent: it needs the right to post.
+    let (s, body) = post(
+        &e.app,
+        STORES,
+        "/accounting/exports",
+        json!({ "format": "csv" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "{body}");
 }
