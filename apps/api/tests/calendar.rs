@@ -2057,7 +2057,34 @@ async fn a_series_waits_for_a_running_reminder_pass_before_it_is_dragged(db: PgP
     )
     .await;
     assert_eq!(s, StatusCode::OK, "{v}");
+    // The pass read the meetings before the drag: it sends today's two reminders under the
+    // series as it was, then is done.
+    let series = uuid::Uuid::parse_str(uri.trim_start_matches("/calendar/events/")).unwrap();
+    for (place, start) in [
+        (today, today),
+        (tomorrow, today + chrono::Duration::minutes(2)),
+    ] {
+        sqlx::query(
+            "INSERT INTO calendar.sent_reminders
+                 (event_id, user_id, recurrence_id, occurrence_start)
+             VALUES ($1, $2, $3, $4)",
+        )
+        .bind(series)
+        .bind(uuid::Uuid::parse_str(ADMIN_ID).unwrap())
+        .bind(place)
+        .bind(start)
+        .execute(&mut *pass)
+        .await
+        .unwrap();
+    }
     pass.commit().await.unwrap();
     let (s, v) = drag.await.unwrap();
     assert_eq!(s, StatusCode::OK, "{v}");
+    // The meeting kept at its time went to the new series with its reminder: the next pass sends
+    // nothing again.
+    clear_outbox(&db).await;
+    assert_eq!(
+        tradocraft_calendar::send_due_reminders(&db).await.unwrap(),
+        0
+    );
 }
