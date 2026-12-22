@@ -499,6 +499,12 @@ mod tests {
             let run = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "tests::a_peppol_key_is_not_a_mailbox_secret"])
                 .env(INSIDE, "1")
+                // Those that must be missing, whatever this process was started with.
+                .env_remove("MAILBOX_SECRET_PEPPOL")
+                .env_remove("MAILBOX_BIND_PEPPOL")
+                .env_remove("EINVOICE_SECRET_SUPPORT")
+                .env_remove("EINVOICE_BIND_SUPPORT")
+                .env_remove("EINVOICE_BIND_UNBOUND")
                 .env("EINVOICE_SECRET_PEPPOL", "key:hush")
                 .env("EINVOICE_BIND_PEPPOL", format!("{COMPANY}:{HOST}"))
                 .env("EINVOICE_SECRET_UNBOUND", "key:hush")
