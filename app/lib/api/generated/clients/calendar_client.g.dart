@@ -666,6 +666,52 @@ class _CalendarClient implements CalendarClient {
     return _value;
   }
 
+  @override
+  Future<Suggestions> calendarSuggestions({
+    required DateTime from,
+    required DateTime to,
+    required int durationMinutes,
+    String? users,
+    String? teams,
+    String? excludeEvent,
+    int? limit,
+    bool? anyTime,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{
+      r'from': from.toIso8601String(),
+      r'to': to.toIso8601String(),
+      r'duration_minutes': durationMinutes,
+      r'users': users,
+      r'teams': teams,
+      r'exclude_event': excludeEvent,
+      r'limit': limit,
+      r'any_time': anyTime,
+    };
+    queryParameters.removeWhere((k, v) => v == null);
+    final _headers = <String, dynamic>{};
+    const Map<String, dynamic>? _data = null;
+    final _options = _setStreamType<Suggestions>(
+      Options(method: 'GET', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/api/v1/calendar/suggestions',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late Suggestions _value;
+    try {
+      _value = Suggestions.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
   RequestOptions _setStreamType<T>(RequestOptions requestOptions) {
     if (T != dynamic &&
         !(requestOptions.responseType == ResponseType.bytes ||

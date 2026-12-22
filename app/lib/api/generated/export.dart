@@ -805,6 +805,7 @@ export 'models/suggested_answer.dart';
 export 'models/suggestion.dart';
 export 'models/suggestion_out.dart';
 export 'models/suggestion_reason.dart';
+export 'models/suggestions.dart';
 export 'models/supplier.dart';
 export 'models/supplier_closure.dart';
 export 'models/supplier_markup.dart';

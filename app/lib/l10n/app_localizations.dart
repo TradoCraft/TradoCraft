@@ -25356,6 +25356,30 @@ abstract class AppLocalizations {
   /// **'The invited colleagues are free at this time.'**
   String get calNoConflict;
 
+  /// No description provided for @calOutsideHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside working hours: {names}'**
+  String calOutsideHours(String names);
+
+  /// No description provided for @calFindTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a time'**
+  String get calFindTime;
+
+  /// No description provided for @calFindLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Free times are found for meetings of 5 minutes to a day.'**
+  String get calFindLength;
+
+  /// No description provided for @calNoFreeTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is free together for this long in the next two weeks within working hours.'**
+  String get calNoFreeTime;
+
   /// No description provided for @calErrTitle.
   ///
   /// In en, this message translates to:

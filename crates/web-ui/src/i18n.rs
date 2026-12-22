@@ -182,6 +182,17 @@ pub const SOURCE: &[(&str, &str)] = &[
     ("calendar.err_end", "The end must be after the start."),
     ("calendar.all_free", "Everybody is free at this time."),
     ("calendar.busy_then", "Busy at this time"),
+    ("calendar.outside_hours", "Outside working hours"),
+    ("calendar.find_time", "Find a time"),
+    ("calendar.free_times", "Free times"),
+    (
+        "calendar.find_length",
+        "Free times are found for meetings of 5 minutes to a day.",
+    ),
+    (
+        "calendar.no_free_time",
+        "Nobody is free together for this long in the next two weeks within working hours.",
+    ),
     ("calendar.err_title", "Enter a title."),
     ("calendar.err_url", "The link must start with http:// or https://."),
     ("calendar.err_email", "Not a valid e-mail address"),

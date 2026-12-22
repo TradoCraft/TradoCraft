@@ -74,6 +74,7 @@ Future<FakeHttp> _open(
         {
           'user_id': 'u2',
           'display_name': 'Anna',
+          'outside_hours': <Object?>[],
           'busy': [
             {
               'starts_at': '2000-01-01T00:00:00Z',
@@ -689,4 +690,79 @@ void main() {
       },
     );
   });
+
+  testWidgets(
+    'a found free time fills the times, and working hours are named',
+    (t) async {
+      final http = await _open(
+        t,
+        extra: {
+          'GET /api/v1/calendar/free-busy': (_) => {
+            'from': '2027-03-01T00:00:00Z',
+            'to': '2027-03-02T00:00:00Z',
+            'users': [
+              {
+                'user_id': 'u2',
+                'display_name': 'Anna',
+                'busy': <Object?>[],
+                'outside_hours': [
+                  {
+                    'starts_at': '2000-01-01T00:00:00Z',
+                    'ends_at': '2100-01-01T00:00:00Z',
+                  },
+                ],
+              },
+            ],
+          },
+          'GET /api/v1/calendar/suggestions': (_) => {
+            'slots': [
+              {
+                'starts_at': '2027-03-02T13:00:00Z',
+                'ends_at': '2027-03-02T14:00:00Z',
+              },
+            ],
+          },
+        },
+      );
+      await t.enterText(find.byKey(const ValueKey('meeting-title')), 'Plan');
+      await t.ensureVisible(
+        find.byKey(const ValueKey('meeting-add-colleague')),
+      );
+      await t.tap(find.byKey(const ValueKey('meeting-add-colleague')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('pick-u2')));
+      await t.tap(find.byKey(const ValueKey('pick-done')));
+      await t.pumpAndSettle(const Duration(seconds: 1));
+      expect(find.byKey(const ValueKey('meeting-outside')), findsOneWidget);
+      expect(find.byKey(const ValueKey('meeting-free')), findsNothing);
+      await t.ensureVisible(find.byKey(const ValueKey('meeting-find')));
+      await t.tap(find.byKey(const ValueKey('meeting-find')));
+      await t.pumpAndSettle();
+      final q = http.queries.lastWhere(
+        (q) => q.containsKey('duration_minutes'),
+      );
+      expect(q['duration_minutes'], 60);
+      expect(q['users'], contains('u2'));
+      await t.ensureVisible(find.byKey(const ValueKey('meeting-found')));
+      await t.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('meeting-found')),
+          matching: find.byType(ActionChip),
+        ),
+      );
+      await t.pumpAndSettle(const Duration(seconds: 1));
+      expect(find.byKey(const ValueKey('meeting-found')), findsNothing);
+      await t.tap(find.byKey(const ValueKey('meeting-save')));
+      await t.pumpAndSettle();
+      final body = http.bodies['POST /api/v1/calendar/events']! as Map;
+      expect(
+        DateTime.parse(body['starts_at'] as String),
+        DateTime.utc(2027, 3, 2, 13),
+      );
+      expect(
+        DateTime.parse(body['ends_at'] as String),
+        DateTime.utc(2027, 3, 2, 14),
+      );
+    },
+  );
 }

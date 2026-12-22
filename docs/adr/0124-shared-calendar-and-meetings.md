@@ -150,9 +150,10 @@ outside addresses (and to colleagues who ask for them), and the feed of a user's
 [ADR 0126](0126-calendar-invitations-replies-and-feed.md). The sync with Microsoft 365 calendars:
 [ADR 0128](0128-calendar-sync-with-microsoft-365.md); with Google calendars:
 [ADR 0130](0130-calendar-sync-with-google.md). The screens in the person's zone, a zone picker and
-dragging a meeting to a new time: [ADR 0131](0131-calendar-screens-in-the-own-zone.md).
+dragging a meeting to a new time: [ADR 0131](0131-calendar-screens-in-the-own-zone.md). Working
+hours in the free/busy answer and suggesting a free time:
+[ADR 0135](0135-calendar-working-hours-and-free-times.md).
 
 **Not yet.**
-- Answers per occurrence of a series, rooms and resources, working hours in the free/busy answer,
-  suggesting a free time, attachments on a meeting, reminders for all-day meetings, changing the
+- Answers per occurrence of a series, rooms and resources, attachments on a meeting, reminders for all-day meetings, changing the
   organizer, and archiving ended series.

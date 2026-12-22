@@ -14518,6 +14518,22 @@ class AppLocalizationsNl extends AppLocalizations {
       'De uitgenodigde collega\'s zijn op dit moment vrij.';
 
   @override
+  String calOutsideHours(String names) {
+    return 'Buiten de werkuren: $names';
+  }
+
+  @override
+  String get calFindTime => 'Zoek een moment';
+
+  @override
+  String get calFindLength =>
+      'Vrije momenten worden gezocht voor afspraken van 5 minuten tot een dag.';
+
+  @override
+  String get calNoFreeTime =>
+      'Niemand is de komende twee weken samen zo lang vrij binnen de werkuren.';
+
+  @override
   String get calErrTitle => 'Vul een titel in';
 
   @override

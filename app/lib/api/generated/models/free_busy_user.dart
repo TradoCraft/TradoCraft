@@ -13,6 +13,7 @@ class FreeBusyUser {
   const FreeBusyUser({
     required this.busy,
     required this.displayName,
+    required this.outsideHours,
     required this.userId,
   });
   
@@ -22,6 +23,11 @@ class FreeBusyUser {
   final List<BusyBlock> busy;
   @JsonKey(name: 'display_name')
   final String displayName;
+
+  /// The times of the window outside the person's working hours (the working hours of the.
+  /// planning: their own, else the company's). Empty when no working hours are set.
+  @JsonKey(name: 'outside_hours')
+  final List<BusyBlock> outsideHours;
   @JsonKey(name: 'user_id')
   final String userId;
 

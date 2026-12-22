@@ -13168,6 +13168,19 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get calNoConflict => _m('calNoConflict', const {}) ?? this.base.calNoConflict;
 
   @override
+  String calOutsideHours(String names) =>
+      _m('calOutsideHours', {'names': names}) ?? this.base.calOutsideHours(names);
+
+  @override
+  String get calFindTime => _m('calFindTime', const {}) ?? this.base.calFindTime;
+
+  @override
+  String get calFindLength => _m('calFindLength', const {}) ?? this.base.calFindLength;
+
+  @override
+  String get calNoFreeTime => _m('calNoFreeTime', const {}) ?? this.base.calNoFreeTime;
+
+  @override
   String get calErrTitle => _m('calErrTitle', const {}) ?? this.base.calErrTitle;
 
   @override
@@ -17958,6 +17971,10 @@ const runtimeMessageKeys = <String>[
   'calRemove',
   'calConflict',
   'calNoConflict',
+  'calOutsideHours',
+  'calFindTime',
+  'calFindLength',
+  'calNoFreeTime',
   'calErrTitle',
   'calErrEnd',
   'calErrUrl',

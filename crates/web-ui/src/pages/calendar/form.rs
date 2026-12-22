@@ -7,13 +7,13 @@ use chrono::{
 use leptos::prelude::*;
 use tradocraft_api_client::{
     AttendeeInput, AttendeeRole, CalendarDirectory, CalendarEvent, EventInput, EventPatch,
-    FreeBusyParams, MeetingVisibility, RecurrenceScope, ScopeParams,
+    FreeBusyParams, MeetingVisibility, RecurrenceScope, ScopeParams, SuggestionParams,
 };
 use uuid::Uuid;
 
 use super::layout::{build_rrule, parse_rrule, shift_weekdays, Freq, RepeatEnd, Until};
 use super::zone::{view_today, view_zone, zone_ok, ZoneInput};
-use super::{local_to_utc, utc_to_local, zone_date};
+use super::{day_label, local_to_utc, time_label, utc_to_local, zone_date};
 use crate::components::async_ops::{set_alive, spawn_api, RequestGuard};
 use crate::components::feedback::{Feedback, FeedbackView};
 use crate::i18n::tr;
@@ -303,6 +303,9 @@ pub fn MeetingForm(
     );
     let busy_note = RwSignal::new(Option::<String>::None);
     let busy_guard = RequestGuard::new();
+    // Free times found for the meeting's length, from its day on.
+    let found = RwSignal::new(Option::<Vec<(DateTime<Utc>, DateTime<Utc>)>>::None);
+    let found_guard = RequestGuard::new();
     let saving = RwSignal::new(false);
     // One id for this form, so that saving again after a lost answer finds the meeting the
     // server already made instead of making a second one.
@@ -424,20 +427,42 @@ pub fn MeetingForm(
             move |res| match res {
                 _ if !busy_guard.is_current(seq) => {}
                 Ok(fbusy) => {
-                    let names: Vec<String> = fbusy
-                        .users
-                        .into_iter()
-                        .filter(|u| u.busy.iter().any(|b| b.starts_at < to && b.ends_at > from))
-                        .map(|u| u.display_name)
-                        .collect();
-                    let text = if names.is_empty() {
-                        tr("calendar.all_free", "Everybody is free at this time.")
-                    } else {
-                        format!(
+                    let touches =
+                        |b: &tradocraft_api_client::BusyBlock| b.starts_at < to && b.ends_at > from;
+                    let names = |outside: bool| -> Vec<String> {
+                        fbusy
+                            .users
+                            .iter()
+                            .filter(|u| {
+                                if outside {
+                                    u.outside_hours.iter().any(touches)
+                                } else {
+                                    u.busy.iter().any(touches)
+                                }
+                            })
+                            .map(|u| u.display_name.clone())
+                            .collect()
+                    };
+                    let (busy, outside) = (names(false), names(true));
+                    let mut parts = Vec::new();
+                    if !busy.is_empty() {
+                        parts.push(format!(
                             "{}: {}",
                             tr("calendar.busy_then", "Busy at this time"),
-                            names.join(", ")
-                        )
+                            busy.join(", ")
+                        ));
+                    }
+                    if !outside.is_empty() {
+                        parts.push(format!(
+                            "{}: {}",
+                            tr("calendar.outside_hours", "Outside working hours"),
+                            outside.join(", ")
+                        ));
+                    }
+                    let text = if parts.is_empty() {
+                        tr("calendar.all_free", "Everybody is free at this time.")
+                    } else {
+                        parts.join(". ")
                     };
                     set_alive(busy_note, Some(text));
                 }
@@ -446,6 +471,83 @@ pub fn MeetingForm(
                 }
             },
         );
+    };
+
+    // Free times for everybody, for the length of the meeting, from the start of its day on and
+    // for two weeks.
+    let find_time = move |_| {
+        found.set(None);
+        let seq = found_guard.bump();
+        let (from, to) = match window() {
+            Ok(w) => w,
+            Err(msg) => {
+                fb.fail(msg);
+                return;
+            }
+        };
+        let minutes = (to - from).num_minutes();
+        if !(5..=1440).contains(&minutes) {
+            fb.fail(tr(
+                "calendar.find_length",
+                "Free times are found for meetings of 5 minutes to a day.",
+            ));
+            return;
+        }
+        let day = local_to_utc(
+            utc_to_local(from)
+                .date()
+                .and_hms_opt(0, 0, 0)
+                .unwrap_or_default(),
+        );
+        let mut ids = users.get_untracked();
+        if let Some(me) = me {
+            ids.push(me);
+        }
+        let exclude = existing_sv.with_value(|e| e.as_ref().map(|e| e.id));
+        spawn_api(
+            ctx,
+            move |client| async move {
+                client
+                    .calendar_suggestions(&SuggestionParams {
+                        from: day,
+                        to: day + chrono::Duration::days(14),
+                        duration_minutes: minutes,
+                        users: Some(
+                            ids.iter()
+                                .map(Uuid::to_string)
+                                .collect::<Vec<_>>()
+                                .join(","),
+                        ),
+                        teams: None,
+                        exclude_event: exclude,
+                        limit: Some(6),
+                        any_time: false,
+                    })
+                    .await
+            },
+            move |res| match res {
+                _ if !found_guard.is_current(seq) => {}
+                Ok(s) => {
+                    set_alive(
+                        found,
+                        Some(
+                            s.slots
+                                .into_iter()
+                                .map(|b| (b.starts_at, b.ends_at))
+                                .collect(),
+                        ),
+                    );
+                }
+                Err(err) => {
+                    fb.fail(err.user_message());
+                }
+            },
+        );
+    };
+    let take_time = move |(s, e): (DateTime<Utc>, DateTime<Utc>)| {
+        start.set(local_input(utc_to_local(s)));
+        end.set(local_input(utc_to_local(e)));
+        found.set(None);
     };
 
     let save = move |ev: leptos::ev::SubmitEvent| {
@@ -955,7 +1057,34 @@ pub fn MeetingForm(
                     {tr("calendar.check_busy", "Check who is free")}
                 </button>
                 <span role="status" data-target="calendar-form-busy">{move || busy_note.get().unwrap_or_default()}</span>
+                <Show when=move || !all_day.get()>
+                    <button type="button" class="tc-btn tc-btn-secondary" on:click=find_time
+                        data-target="calendar-form-find">
+                        {tr("calendar.find_time", "Find a time")}
+                    </button>
+                </Show>
             </div>
+            {move || found.get().map(|slots| if slots.is_empty() {
+                view! {
+                    <p role="status" data-target="calendar-form-found">
+                        {tr("calendar.no_free_time", "Nobody is free together for this long in the next two weeks within working hours.")}
+                    </p>
+                }.into_any()
+            } else {
+                view! {
+                    <div class="tc-inline-actions" role="group" data-target="calendar-form-found"
+                        aria-label=tr("calendar.free_times", "Free times")>
+                        {slots.into_iter().map(|(s, e)| {
+                            let local = utc_to_local(s);
+                            let label = format!("{} {}–{}", day_label(local.date()), time_label(local), time_label(utc_to_local(e)));
+                            view! {
+                                <button type="button" class="tc-btn tc-btn-secondary"
+                                    on:click=move |_| take_time((s, e))>{label}</button>
+                            }
+                        }).collect_view()}
+                    </div>
+                }.into_any()
+            })}
 
             <div class="tc-inline-actions">
                 <button type="submit" class="tc-btn tc-btn-primary" disabled=move || saving.get()

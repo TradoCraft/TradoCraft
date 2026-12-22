@@ -42,6 +42,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(events::respond))
         .routes(routes!(agenda::agenda))
         .routes(routes!(agenda::free_busy))
+        .routes(routes!(agenda::suggestions))
         .routes(routes!(settings::get_settings, settings::put_settings))
         .routes(routes!(settings::put_company_zone))
         .routes(routes!(settings::directory))
