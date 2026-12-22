@@ -286,6 +286,49 @@ pub fn count_before(timing: &Timing, before: DateTime<Utc>) -> Result<usize, Str
     Ok(found.dates.len())
 }
 
+/// The starts in the series `now` of the meetings that start at `starts` in the series `was`,
+/// when `now` is `was` moved to other times (the same meetings in the same order): the n-th
+/// meeting of one is the n-th of the other. `None` for a start that is not a meeting of `was`
+/// (or past the end of `now`). An error when the series has more meetings up to the last of
+/// `starts` than are counted, rather than an answer that would lose the later ones.
+pub fn same_meetings(
+    was: &Timing,
+    now: &Timing,
+    starts: &[DateTime<Utc>],
+) -> Result<Vec<Option<DateTime<Utc>>>, String> {
+    let (Some(last), Some(was_rule), Some(now_rule)) = (
+        starts.iter().max(),
+        was.rrule.as_deref(),
+        now.rrule.as_deref(),
+    ) else {
+        return Ok(vec![None; starts.len()]);
+    };
+    let tz = rrule::Tz::from(was.tz);
+    let found = set_for(was, was_rule)?
+        .before(last.with_timezone(&tz))
+        .all(u16::MAX);
+    if found.limited {
+        return Err("the series has too many meetings before its last changed one to move".into());
+    }
+    let old: Vec<DateTime<Utc>> = found.dates.iter().map(|d| d.with_timezone(&Utc)).collect();
+    if old.is_empty() {
+        return Ok(vec![None; starts.len()]);
+    }
+    // Fewer than `u16::MAX`, since the count above was not cut.
+    let new = set_for(now, now_rule)?
+        .all(u16::try_from(old.len()).unwrap_or(u16::MAX))
+        .dates;
+    Ok(starts
+        .iter()
+        .map(|s| {
+            old.binary_search(s)
+                .ok()
+                .and_then(|i| new.get(i))
+                .map(|d| d.with_timezone(&Utc))
+        })
+        .collect())
+}
+
 /// The rule with its end replaced: `UNTIL` set to the instant, `COUNT` removed. Used to end the
 /// earlier part of a split series just before the split.
 pub fn ended_before(rule: &str, split: DateTime<Utc>) -> String {
@@ -342,9 +385,9 @@ pub fn shift_weekdays(rule: &str, days: i64) -> String {
         return rule.to_string();
     }
     let move_day = |d: &str| {
-        let d = d.trim().to_ascii_uppercase();
-        // Split by bytes only where that is a character boundary: a value with other letters is
-        // left as it is.
+        // Upper case as the expansion reads it (`ſU` is `SU` there). Split by bytes only where
+        // that is a character boundary: a value with other letters is left as it is.
+        let d = d.trim().to_uppercase();
         let cut = d.len().saturating_sub(2);
         match (d.get(..cut), d.get(cut..)) {
             (Some(prefix), Some(code)) => match DAYS.iter().position(|x| *x == code) {
@@ -380,15 +423,21 @@ pub fn shift_weekdays(rule: &str, days: i64) -> String {
 
 /// The rule of a series moved from `from` to `to` (its first meeting, in its zone) by a change
 /// of its times alone: the weekdays move along ([`shift_weekdays`]), and so does an end given
-/// as `UNTIL`, by the same wall-clock span, so the last meeting is still in the series.
-pub fn moved_series(rule: &str, tz: Tz, from: DateTime<Utc>, to: DateTime<Utc>) -> String {
+/// as `UNTIL`, by the same wall-clock span, so the last meeting is still in the series. An
+/// error when the meetings up to that end are too many to find the last one.
+pub fn moved_series(
+    rule: &str,
+    tz: Tz,
+    from: DateTime<Utc>,
+    to: DateTime<Utc>,
+) -> Result<String, String> {
     let (was, now) = (to_local(tz, from), to_local(tz, to));
     let shifted = shift_weekdays(rule, (now.date() - was.date()).num_days());
     let by = now - was;
     if by.is_zero() {
-        return shifted;
+        return Ok(shifted);
     }
-    shifted
+    let parts = shifted
         .split(';')
         .map(|p| match p.split_once('=') {
             Some((k, v)) if k.trim().eq_ignore_ascii_case("UNTIL") => {
@@ -399,26 +448,66 @@ pub fn moved_series(rule: &str, tz: Tz, from: DateTime<Utc>, to: DateTime<Utc>) 
                     d.checked_add_signed(days)
                         .map(|d| d.format("%Y%m%d").to_string())
                 } else if let Some(utc) = v.strip_suffix(['Z', 'z']) {
-                    NaiveDateTime::parse_from_str(utc, "%Y%m%dT%H%M%S")
-                        .ok()
-                        .map(|u| {
-                            let end = to_local(tz, u.and_utc()) + by;
-                            local_to_utc(tz, end).format("%Y%m%dT%H%M%SZ").to_string()
-                        })
+                    match NaiveDateTime::parse_from_str(utc, "%Y%m%dT%H%M%S") {
+                        Ok(u) => {
+                            let until = u.and_utc();
+                            let moved = |t| local_to_utc(tz, to_local(tz, t) + by);
+                            // An end in the hour that repeats when the clocks go back can be
+                            // later than a meeting whose clock time is after it; the moved last
+                            // meeting keeps its place before the end.
+                            let end = match last_until(rule, tz, from, until)? {
+                                Some(last) => moved(until).max(moved(last)),
+                                None => moved(until),
+                            };
+                            Some(end.format("%Y%m%dT%H%M%SZ").to_string())
+                        }
+                        Err(_) => None,
+                    }
                 } else {
                     NaiveDateTime::parse_from_str(v, "%Y%m%dT%H%M%S")
                         .ok()
                         .map(|u| (u + by).format("%Y%m%dT%H%M%S").to_string())
                 };
-                match moved {
+                Ok(match moved {
                     Some(m) => format!("{k}={m}"),
                     None => p.to_string(),
-                }
+                })
             }
-            _ => p.to_string(),
+            _ => Ok(p.to_string()),
         })
-        .collect::<Vec<_>>()
-        .join(";")
+        .collect::<Result<Vec<_>, String>>()?;
+    Ok(parts.join(";"))
+}
+
+/// The last meeting of the series `rule` starting at `start` that is not after `until`; an
+/// error when they are too many to count.
+fn last_until(
+    rule: &str,
+    tz: Tz,
+    start: DateTime<Utc>,
+    until: DateTime<Utc>,
+) -> Result<Option<DateTime<Utc>>, String> {
+    let timing = Timing {
+        starts_at: start,
+        ends_at: start,
+        tz,
+        rrule: None,
+    };
+    let Ok(set) = set_for(&timing, rule) else {
+        return Ok(None);
+    };
+    let found = set.all(u16::MAX);
+    if found.limited {
+        return Err(
+            "the series has too many meetings to move them all; change its times in the form"
+                .into(),
+        );
+    }
+    Ok(found
+        .dates
+        .into_iter()
+        .map(|t| t.with_timezone(&Utc))
+        .rfind(|t| *t <= until))
 }
 
 #[cfg(test)]
@@ -460,11 +549,78 @@ mod tests {
     }
 
     #[test]
-    fn a_weekday_with_other_letters_is_left_as_it_is() {
+    fn a_weekday_with_other_letters_moves_as_the_expansion_reads_it() {
+        // `ſU` upper-cases to `SU`, the day the expansion reads.
         assert_eq!(
             shift_weekdays("FREQ=WEEKLY;BYDAY=MO;WKST=\u{17f}U", 1),
-            "FREQ=WEEKLY;BYDAY=TU;WKST=\u{17f}U"
+            "FREQ=WEEKLY;BYDAY=TU;WKST=MO"
         );
+        // A value that is still not a day code is left as it is, without a panic.
+        assert_eq!(
+            shift_weekdays("FREQ=WEEKLY;BYDAY=MO;WKST=\u{e9}U", 1),
+            "FREQ=WEEKLY;BYDAY=TU;WKST=\u{c9}U"
+        );
+    }
+
+    #[test]
+    fn a_series_ending_in_the_repeated_hour_keeps_its_last_meeting_when_moved() {
+        let tz = chrono_tz::Europe::Brussels;
+        // Sundays at 02:30 summer time; the end, 01:00Z on 31 October, is the second 02:00 of
+        // that night, after the first 02:30 (00:30Z) of the last meeting.
+        let rule = "FREQ=WEEKLY;BYDAY=SU;UNTIL=20271031T010000Z";
+        let from = utc("2027-10-17T00:30:00Z");
+        let to = utc("2027-10-16T23:30:00Z");
+        let moved = moved_series(rule, tz, from, to).unwrap();
+        let t = Timing {
+            starts_at: to,
+            ends_at: to + Duration::minutes(30),
+            tz,
+            rrule: Some(moved),
+        };
+        let x = expand(&t, &[], to, to + Duration::days(30)).unwrap();
+        let starts: Vec<_> = x.occurrences.iter().map(|o| o.starts_at).collect();
+        assert_eq!(
+            starts,
+            [
+                utc("2027-10-16T23:30:00Z"),
+                utc("2027-10-23T23:30:00Z"),
+                utc("2027-10-30T23:30:00Z")
+            ]
+        );
+    }
+
+    #[test]
+    fn the_same_meetings_are_found_by_their_place_in_the_moved_series() {
+        let tz = chrono_tz::UTC;
+        let series = |start: &str, rule: &str| Timing {
+            starts_at: utc(start),
+            ends_at: utc(start) + Duration::hours(1),
+            tz,
+            rrule: Some(rule.to_string()),
+        };
+        let was = series("2027-01-04T08:00:00Z", "FREQ=WEEKLY;BYDAY=MO;COUNT=3");
+        let now = series("2027-01-05T09:00:00Z", "FREQ=WEEKLY;BYDAY=TU;COUNT=3");
+        assert_eq!(
+            same_meetings(
+                &was,
+                &now,
+                &[
+                    utc("2027-01-18T08:00:00Z"),
+                    utc("2027-01-11T08:00:00Z"),
+                    // Not a meeting of the series.
+                    utc("2027-01-12T08:00:00Z"),
+                ]
+            )
+            .unwrap(),
+            [
+                Some(utc("2027-01-19T09:00:00Z")),
+                Some(utc("2027-01-12T09:00:00Z")),
+                None
+            ]
+        );
+        // More meetings before the last one than are counted: refused, not cut short.
+        let daily = series("2027-01-01T08:00:00Z", "FREQ=DAILY");
+        assert!(same_meetings(&daily, &daily, &[utc("2227-01-01T08:00:00Z")]).is_err());
     }
 
     #[test]
@@ -474,7 +630,7 @@ mod tests {
         let rule = "FREQ=WEEKLY;BYDAY=MO;UNTIL=20270329T070000Z";
         let from = utc("2027-03-22T08:00:00Z");
         let to = utc("2027-03-23T09:00:00Z");
-        let moved = moved_series(rule, tz, from, to);
+        let moved = moved_series(rule, tz, from, to).unwrap();
         // 29 March is summer time (07:00Z is 09:00); its move is 30 March 10:00, 08:00Z.
         assert_eq!(moved, "FREQ=WEEKLY;BYDAY=TU;UNTIL=20270330T080000Z");
         let t = Timing {
@@ -491,13 +647,21 @@ mod tests {
         );
         // A date as the end moves by whole days; a move within the day keeps it.
         assert_eq!(
-            moved_series("FREQ=DAILY;UNTIL=20270330", tz, from, to),
+            moved_series("FREQ=DAILY;UNTIL=20270330", tz, from, to).unwrap(),
             "FREQ=DAILY;UNTIL=20270331"
         );
         assert_eq!(
-            moved_series("FREQ=DAILY;COUNT=3", tz, from, from + Duration::hours(2)),
+            moved_series("FREQ=DAILY;COUNT=3", tz, from, from + Duration::hours(2)).unwrap(),
             "FREQ=DAILY;COUNT=3"
         );
+        // Too many meetings up to the end to find the last one: refused, not cut short.
+        assert!(moved_series(
+            "FREQ=HOURLY;UNTIL=20350101T000000Z",
+            tz,
+            from,
+            from + Duration::hours(1)
+        )
+        .is_err());
     }
 
     #[test]

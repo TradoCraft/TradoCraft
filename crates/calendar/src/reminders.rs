@@ -140,6 +140,8 @@ async fn meeting_reminders(conn: &mut PgConnection, now: DateTime<Utc>) -> AppRe
         });
         for (start, end, exc) in occs.iter() {
             let (start, end) = (*start, *end);
+            // The occurrence's place in the series: two at the same start are two meetings.
+            let place = exc.as_ref().map_or(start, |x| x.recurrence_id);
             // Lead time 0: at the start, within the grace; otherwise before the start.
             let due = if lead.is_zero() {
                 start <= now && start > now - AT_START_GRACE
@@ -150,11 +152,13 @@ async fn meeting_reminders(conn: &mut PgConnection, now: DateTime<Utc>) -> AppRe
                 continue;
             }
             let claimed = sqlx::query(
-                "INSERT INTO calendar.sent_reminders (event_id, user_id, occurrence_start)
-                 VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
+                "INSERT INTO calendar.sent_reminders
+                     (event_id, user_id, recurrence_id, occurrence_start)
+                 VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING",
             )
             .bind(c.event.id)
             .bind(c.user_id)
+            .bind(place)
             .bind(start)
             .execute(&mut *conn)
             .await?

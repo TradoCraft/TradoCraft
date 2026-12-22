@@ -149,7 +149,8 @@ async fn sync_company(
                 return Ok(());
             };
             match pass.write(id).await {
-                Ok(()) => report.written += 1,
+                Ok(true) => report.written += 1,
+                Ok(false) => {}
                 Err(e) => {
                     report.failed += 1;
                     tracing::warn!(event = %id, error = %e, "writing a meeting to Microsoft 365 failed");
@@ -348,8 +349,9 @@ impl Pass<'_> {
         .await?)
     }
 
-    /// Writes one meeting, and records how far it got.
-    async fn write(&self, id: Uuid) -> anyhow::Result<()> {
+    /// Writes one meeting, and records how far it got. False when it was left for the next pass
+    /// (changed while it was read), so nothing was written.
+    async fn write(&self, id: Uuid) -> anyhow::Result<bool> {
         let mut conn = self.db.acquire().await?;
         let row: EventRow = sqlx::query_as(sqlx::AssertSqlSafe(format!(
             "{EVENT_SELECT} WHERE e.id = $1 AND e.company_id = $2"
@@ -397,6 +399,19 @@ impl Pass<'_> {
                 })
                 .collect();
         let exceptions = exceptions_of(&mut conn, &[id]).await?;
+        // The meeting and its occurrences are read one after the other: a change saved in
+        // between (a dragged series carries its occurrences to their new places) would pair the
+        // old series with the new occurrences. Left to the next pass, which reads them anew.
+        let current: Option<DateTime<Utc>> = sqlx::query_scalar(
+            "SELECT updated_at FROM calendar.events WHERE id = $1 AND company_id = $2",
+        )
+        .bind(id)
+        .bind(self.company_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+        if current != Some(row.updated_at) {
+            return Ok(false);
+        }
         drop(conn);
         let mut p = Progress {
             graph_id: map.graph_id.clone(),
@@ -420,7 +435,7 @@ impl Pass<'_> {
         };
         self.save(id, row.updated_at, &p, map.attempts, outcome.as_ref().err())
             .await?;
-        outcome
+        outcome.map(|()| true)
     }
 
     async fn push(
@@ -564,7 +579,13 @@ impl Pass<'_> {
     ) -> anyhow::Result<bool> {
         let gid = p.graph_id.clone().unwrap_or_default();
         let timing = row.timing();
-        for x in exceptions {
+        // Cancellations first: Exchange does not move an occurrence past the day of its
+        // neighbour, so a neighbour that is gone has to be gone before a move that needs that.
+        let ordered = exceptions
+            .iter()
+            .filter(|x| x.cancelled)
+            .chain(exceptions.iter().filter(|x| !x.cancelled));
+        for x in ordered {
             let key = x.recurrence_id.to_rfc3339();
             let fp = occurrence_fingerprint(x);
             let before = p.applied.get(&key).cloned();

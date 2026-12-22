@@ -565,6 +565,105 @@ async fn insert_attendee(
 
 type AttendeeKeyRow = (Uuid, Option<Uuid>, Option<Uuid>, Option<String>, String);
 
+/// An exception as stored, to be put back under another start.
+type CarriedRow = (
+    Uuid,
+    DateTime<Utc>,
+    bool,
+    Option<DateTime<Utc>>,
+    Option<DateTime<Utc>>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    DateTime<Utc>,
+);
+
+/// Moves the exceptions of the series `from` (all of them, or those from `since` on) onto the
+/// same meetings of `to`, the series as it is after a change of its times alone: a cancelled or
+/// edited meeting stays cancelled or edited where it went, and one moved on its own keeps its
+/// time. An exception whose meeting is past the end of the moved series is dropped. Refused when
+/// the meetings cannot be counted, or when a synced calendar cannot hold a meeting moved on its
+/// own where it now is among the moved ones.
+async fn carry_exceptions(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    (from, was): (Uuid, &Timing),
+    (to, now): (Uuid, &Timing),
+    since: Option<DateTime<Utc>>,
+) -> AppResult<()> {
+    let found: Vec<CarriedRow> = sqlx::query_as(
+        "SELECT id, recurrence_id, cancelled, starts_at, ends_at, title, description, location,
+                online_url, created_at
+         FROM calendar.exceptions
+         WHERE event_id = $1 AND ($2::timestamptz IS NULL OR recurrence_id >= $2)",
+    )
+    .bind(from)
+    .bind(since)
+    .fetch_all(&mut *conn)
+    .await?;
+    if found.is_empty() {
+        return Ok(());
+    }
+    let starts: Vec<DateTime<Utc>> = found.iter().map(|x| x.1).collect();
+    let mapped = recur::same_meetings(was, now, &starts).map_err(AppError::Validation)?;
+    // Taken out first and put back after, in two statements: a new start may be another's old
+    // one, and the key on (event, start) is checked row by row.
+    let ids: Vec<Uuid> = found.iter().map(|x| x.0).collect();
+    sqlx::query("DELETE FROM calendar.exceptions WHERE id = ANY($1)")
+        .bind(&ids)
+        .execute(&mut *conn)
+        .await?;
+    let mut moved_alone = Vec::new();
+    for (x, start) in found.into_iter().zip(mapped) {
+        let Some(start) = start else { continue };
+        let (id, was_at, cancelled, s, e, title, description, location, online_url, created) = x;
+        sqlx::query(
+            "INSERT INTO calendar.exceptions
+                 (id, event_id, recurrence_id, cancelled, starts_at, ends_at, title, description,
+                  location, online_url, created_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
+        )
+        .bind(id)
+        .bind(to)
+        .bind(start)
+        .bind(cancelled)
+        .bind(s)
+        .bind(e)
+        .bind(title)
+        .bind(description)
+        .bind(location)
+        .bind(online_url)
+        .bind(created)
+        .execute(&mut *conn)
+        .await?;
+        if let (Some(s), false) = (s, cancelled) {
+            // Still at its own time: the reminders already sent for it stay sent.
+            sqlx::query(
+                "INSERT INTO calendar.sent_reminders
+                     (event_id, user_id, recurrence_id, occurrence_start, sent_at)
+                 SELECT $2, user_id, $4, occurrence_start, sent_at
+                 FROM calendar.sent_reminders
+                 WHERE event_id = $1 AND recurrence_id = $3 AND occurrence_start = $5
+                 ON CONFLICT DO NOTHING",
+            )
+            .bind(from)
+            .bind(to)
+            .bind(was_at)
+            .bind(start)
+            .bind(s)
+            .execute(&mut *conn)
+            .await?;
+            moved_alone.push((start, s));
+        }
+    }
+    // Checked once all are in place: the neighbours are where they are now.
+    for (start, at) in moved_alone {
+        crate::microsoft::check_move(conn, company_id, to, start, at).await?;
+    }
+    Ok(())
+}
+
 /// Makes the attendees of the event the wanted ones (the organizer stays). Returns the colleagues
 /// added and removed.
 async fn sync_attendees(
@@ -1259,6 +1358,14 @@ pub(crate) async fn patch_event(
 ) -> AppResult<Json<CalendarEvent>> {
     user.require(Permission::CalendarWrite)?;
     let mut tx = state.db.begin().await?;
+    // A change of a series (all of it or from an occurrence on) can take the reminders already
+    // sent along to the meetings' new places: not while a reminder pass, which read the meetings
+    // before, is still sending. Taken before the meeting's row, which that pass may wait for.
+    if q.scope != Some(RecurrenceScope::This) {
+        sqlx::query("SELECT pg_advisory_xact_lock(hashtext('calendar.reminders'))")
+            .execute(&mut *tx)
+            .await?;
+    }
     let cur = lock_own(&mut tx, &user, id).await?;
     let timing = cur.timing();
     let recurring = cur.rrule.is_some();
@@ -1488,7 +1595,9 @@ pub(crate) async fn patch_event(
                     None if p.moves_only() => cur
                         .rrule
                         .as_deref()
-                        .map(|r| recur::moved_series(r, zone, cur.starts_at, starts_at)),
+                        .map(|r| recur::moved_series(r, zone, cur.starts_at, starts_at))
+                        .transpose()
+                        .map_err(AppError::Validation)?,
                     None => cur.rrule.clone(),
                 }
             };
@@ -1538,7 +1647,16 @@ pub(crate) async fn patch_event(
             .bind(i32::from(bump))
             .execute(&mut *tx)
             .await?;
-            if time_changed || rule_changed {
+            if (time_changed || rule_changed) && p.moves_only() && rrule.is_some() {
+                // A dragged series keeps its cancelled and edited meetings: they go with it.
+                let now = Timing {
+                    starts_at,
+                    ends_at,
+                    tz: zone,
+                    rrule: rrule.clone(),
+                };
+                carry_exceptions(&mut tx, user.company_id, (id, &timing), (id, &now), None).await?;
+            } else if time_changed || rule_changed {
                 // Exceptions are keyed on original starts, which just changed.
                 sqlx::query("DELETE FROM calendar.exceptions WHERE event_id = $1")
                     .bind(id)
@@ -1691,6 +1809,7 @@ pub(crate) async fn patch_event(
                         // A change of times alone keeps the zone.
                         Some(if p.moves_only() {
                             recur::moved_series(&rest, zone, o, starts_at)
+                                .map_err(AppError::Validation)?
                         } else {
                             rest
                         })
@@ -1771,11 +1890,48 @@ pub(crate) async fn patch_event(
                 Some(w) => sync_attendees(&mut tx, new_id_, cur.organizer_id, w).await?,
                 None => (Vec::new(), Vec::new()),
             };
-            // Exceptions from the occurrence on belong to the new series, unless it moved.
-            if starts_at == o && ends_at == recur::end_of_occurrence(&timing, o) {
+            // Exceptions from the occurrence on belong to the new series: as they are when it did
+            // not move, onto the same meetings when it was dragged, else they are dropped.
+            let moved = starts_at != o || ends_at != o_end;
+            if moved && p.moves_only() && rule.is_some() {
+                // Counted from the occurrence on, in the old series and the new one.
+                let was = Timing {
+                    starts_at: o,
+                    ends_at: o_end,
+                    tz: timing.tz,
+                    rrule: recur::rest_after(&old_rule, done),
+                };
+                let now = Timing {
+                    starts_at,
+                    ends_at,
+                    tz: zone,
+                    rrule: rule.clone(),
+                };
+                carry_exceptions(
+                    &mut tx,
+                    user.company_id,
+                    (id, &was),
+                    (new_id_, &now),
+                    Some(o),
+                )
+                .await?;
+            } else if starts_at == o && ends_at == recur::end_of_occurrence(&timing, o) {
                 sqlx::query(
                     "UPDATE calendar.exceptions SET event_id = $2
                      WHERE event_id = $1 AND recurrence_id >= $3",
+                )
+                .bind(id)
+                .bind(new_id_)
+                .bind(o)
+                .execute(&mut *tx)
+                .await?;
+                // The meetings are where they were: the reminders already sent stay sent.
+                sqlx::query(
+                    "INSERT INTO calendar.sent_reminders
+                         (event_id, user_id, recurrence_id, occurrence_start, sent_at)
+                     SELECT $2, user_id, recurrence_id, occurrence_start, sent_at
+                     FROM calendar.sent_reminders WHERE event_id = $1 AND recurrence_id >= $3
+                     ON CONFLICT DO NOTHING",
                 )
                 .bind(id)
                 .bind(new_id_)

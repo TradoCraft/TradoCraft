@@ -7,6 +7,7 @@ pub mod zone;
 
 use chrono::{DateTime, Datelike, Days, NaiveDate, NaiveDateTime, Timelike, Utc};
 use leptos::ev::DragEvent;
+use leptos::leptos_dom::helpers::set_timeout;
 use leptos::prelude::*;
 use leptos_router::hooks::use_navigate;
 use leptos_router::NavigateOptions;
@@ -34,6 +35,8 @@ const HOUR_PX: i64 = 40;
 
 /// A dropped meeting snaps to this many minutes.
 const MOVE_SNAP_MINUTES: i64 = 15;
+/// How many times a failed directory request is made again.
+const DIRECTORY_RETRIES: u32 = 3;
 
 /// The new start of a meeting dropped on `day`, its own start `top_px` below the column's top
 /// (above it, for a meeting picked up by its part after midnight): snapped, and kept within
@@ -450,17 +453,55 @@ pub fn CalendarPage() -> impl IntoView {
 
     // The colleagues with their zones; read again after the settings change, since the form
     // counts weekdays in the caller's own zone.
+    // Only the newest answer counts: an older one may still hold a zone from before a later save.
+    let directory_guard = RequestGuard::new();
+    // The newest request failing leaves no directory (the answers before it were set aside), so
+    // it is asked again a few times, a little later each time.
+    let directory_retry = RwSignal::new(0u32);
+    let directory_failures = StoredValue::new(0u32);
     let load_directory = move || {
+        let seq = directory_guard.bump();
         spawn_api(
             ctx,
             move |client| async move { client.calendar_directory().await },
             move |res| {
-                if let Ok(d) = res {
-                    set_alive(directory, Some(d));
+                if !directory_guard.is_current(seq) {
+                    return;
+                }
+                match res {
+                    Ok(d) => {
+                        directory_failures.try_set_value(0);
+                        set_alive(directory, Some(d));
+                    }
+                    Err(_) => {
+                        let failed = directory_failures
+                            .try_update_value(|n| {
+                                *n += 1;
+                                *n
+                            })
+                            .unwrap_or(u32::MAX);
+                        if failed <= DIRECTORY_RETRIES {
+                            set_timeout(
+                                // Not when a newer request was started meanwhile: asking again
+                                // would set that one's answer aside.
+                                move || {
+                                    if directory_guard.is_current(seq) {
+                                        directory_retry.try_update(|n| *n += 1);
+                                    }
+                                },
+                                std::time::Duration::from_secs(2 * u64::from(failed)),
+                            );
+                        }
+                    }
                 }
             },
         );
     };
+    Effect::new(move |_| {
+        if directory_retry.get() > 0 {
+            load_directory();
+        }
+    });
     Effect::new(move |_| {
         if ctx.session.get().is_some() && can_read() && directory.get_untracked().is_none() {
             load_directory();

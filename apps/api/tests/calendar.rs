@@ -607,12 +607,13 @@ async fn one_occurrence_can_be_moved_edited_or_cancelled(db: PgPool) {
         .0,
         StatusCode::NOT_FOUND
     );
-    // Changing the whole series (here: its time) drops what was special about single occurrences.
+    // Changing the whole series in the form (here: its time) drops what was special about single
+    // occurrences. A drag, which sends the times alone, keeps them (tested below).
     let (s, all) = patch(
         &app,
         ADMIN,
         &uri,
-        json!({"starts_at": "2027-03-22T09:00:00Z", "ends_at": "2027-03-22T09:30:00Z"}),
+        json!({"title": "Stand-up", "starts_at": "2027-03-22T09:00:00Z", "ends_at": "2027-03-22T09:30:00Z"}),
     )
     .await;
     assert_eq!(s, StatusCode::OK, "{all}");
@@ -718,6 +719,151 @@ async fn a_dragged_series_with_an_end_keeps_its_last_meeting(db: PgPool) {
     assert_eq!(
         starts(&a, "meeting"),
         ["2027-03-23T08:00:00Z", "2027-03-30T07:00:00Z"]
+    );
+}
+
+/// The meetings of the agenda as (title, start).
+fn meetings(a: &Value) -> Vec<(String, String)> {
+    items(a, "meeting")
+        .iter()
+        .map(|i| {
+            (
+                i["title"].as_str().unwrap().to_string(),
+                i["starts_at"].as_str().unwrap().replace(".000", ""),
+            )
+        })
+        .collect()
+}
+
+/// Four Mondays at 09:00 in Brussels from 4 January 2027, the second renamed, the third cancelled
+/// and the fourth moved to the Wednesday. Returns the series' URI.
+async fn series_with_exceptions(app: &axum::Router) -> String {
+    let series = create(
+        app,
+        ADMIN,
+        json!({"title": "Stand-up", "starts_at": "2027-01-04T08:00:00Z", "ends_at": "2027-01-04T08:30:00Z",
+               "time_zone": "Europe/Brussels", "rrule": "FREQ=WEEKLY;BYDAY=MO;COUNT=4"}),
+    )
+    .await;
+    let uri = format!("/calendar/events/{}", id(&series));
+    let (s, v) = patch(
+        app,
+        ADMIN,
+        &format!("{uri}?scope=this&occurrence=2027-01-11T08:00:00Z"),
+        json!({"title": "Renamed"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let s = delete(
+        app,
+        ADMIN,
+        &format!("{uri}?scope=this&occurrence=2027-01-18T08:00:00Z"),
+    )
+    .await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    let (s, v) = patch(
+        app,
+        ADMIN,
+        &format!("{uri}?scope=this&occurrence=2027-01-25T08:00:00Z"),
+        json!({"title": "Moved", "starts_at": "2027-01-27T13:00:00Z", "ends_at": "2027-01-27T13:30:00Z"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    uri
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_dragged_series_keeps_its_cancelled_and_edited_meetings(db: PgPool) {
+    let app = setup(db).await;
+    let uri = series_with_exceptions(&app).await;
+    let (s, v) = patch(
+        &app,
+        ADMIN,
+        &format!("{uri}?scope=all&occurrence=2027-01-04T08:00:00Z"),
+        json!({"starts_at": "2027-01-05T08:00:00Z", "ends_at": "2027-01-05T08:30:00Z"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let a = agenda(
+        &app,
+        ADMIN,
+        "2027-01-01T00:00:00Z",
+        "2027-02-01T00:00:00Z",
+        ADMIN_ID,
+    )
+    .await;
+    // The renamed meeting moved with the series, the cancelled one stays cancelled, and the one
+    // moved on its own stays where it was put.
+    assert_eq!(
+        meetings(&a),
+        [
+            ("Stand-up".to_string(), "2027-01-05T08:00:00Z".to_string()),
+            ("Renamed".to_string(), "2027-01-12T08:00:00Z".to_string()),
+            ("Moved".to_string(), "2027-01-27T13:00:00Z".to_string()),
+        ]
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_series_dragged_a_week_on_moves_its_exceptions_onto_each_others_places(db: PgPool) {
+    let app = setup(db).await;
+    let uri = series_with_exceptions(&app).await;
+    // The renamed second meeting takes the place the cancelled third one had, and so on.
+    let (s, v) = patch(
+        &app,
+        ADMIN,
+        &format!("{uri}?scope=all&occurrence=2027-01-04T08:00:00Z"),
+        json!({"starts_at": "2027-01-11T08:00:00Z", "ends_at": "2027-01-11T08:30:00Z"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let a = agenda(
+        &app,
+        ADMIN,
+        "2027-01-01T00:00:00Z",
+        "2027-02-08T00:00:00Z",
+        ADMIN_ID,
+    )
+    .await;
+    assert_eq!(
+        meetings(&a),
+        [
+            ("Stand-up".to_string(), "2027-01-11T08:00:00Z".to_string()),
+            ("Renamed".to_string(), "2027-01-18T08:00:00Z".to_string()),
+            ("Moved".to_string(), "2027-01-27T13:00:00Z".to_string()),
+        ]
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_series_dragged_from_a_meeting_on_keeps_its_later_exceptions(db: PgPool) {
+    let app = setup(db).await;
+    let uri = series_with_exceptions(&app).await;
+    let (s, v) = patch(
+        &app,
+        ADMIN,
+        &format!("{uri}?scope=following&occurrence=2027-01-18T08:00:00Z"),
+        json!({"starts_at": "2027-01-19T08:00:00Z", "ends_at": "2027-01-19T08:30:00Z"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let a = agenda(
+        &app,
+        ADMIN,
+        "2027-01-01T00:00:00Z",
+        "2027-02-01T00:00:00Z",
+        ADMIN_ID,
+    )
+    .await;
+    // Before the split nothing changes; after it the cancelled meeting stays cancelled on its
+    // new day and the one moved on its own stays where it was put.
+    assert_eq!(
+        meetings(&a),
+        [
+            ("Stand-up".to_string(), "2027-01-04T08:00:00Z".to_string()),
+            ("Renamed".to_string(), "2027-01-11T08:00:00Z".to_string()),
+            ("Moved".to_string(), "2027-01-27T13:00:00Z".to_string()),
+        ]
     );
 }
 
@@ -1720,4 +1866,225 @@ async fn a_moved_start_brings_its_end_along_on_the_night_the_clocks_go_back(db: 
     )
     .await;
     assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+/// A daily series whose meeting of today starts in ten minutes; tomorrow's is moved on its own
+/// to `moved_to` after today's. Returns the series' address and today's start.
+async fn series_with_a_meeting_moved_to_today(
+    app: &axum::Router,
+    moved_to: chrono::Duration,
+) -> (String, chrono::DateTime<chrono::Utc>) {
+    let iso =
+        |t: chrono::DateTime<chrono::Utc>| t.to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    let now = chrono::Utc::now() + chrono::Duration::minutes(10);
+    let today = now - chrono::Duration::nanoseconds(now.timestamp_subsec_nanos().into());
+    let first = today - chrono::Duration::days(3);
+    let ev = create(
+        app,
+        ADMIN,
+        json!({"title": "Daily", "starts_at": iso(first), "ends_at": iso(first + chrono::Duration::minutes(15)),
+               "time_zone": "UTC", "rrule": "FREQ=DAILY"}),
+    )
+    .await;
+    let uri = format!("/calendar/events/{}", id(&ev));
+    let tomorrow = today + chrono::Duration::days(1);
+    let at = today + moved_to;
+    let (s, v) = patch(
+        app,
+        ADMIN,
+        &format!("{uri}?scope=this&occurrence={}", iso(tomorrow)),
+        json!({"title": "Moved", "starts_at": iso(at), "ends_at": iso(at + chrono::Duration::minutes(15))}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    (uri, today)
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn two_meetings_of_a_series_at_the_same_time_are_each_reminded(db: PgPool) {
+    let app = setup(db.clone()).await;
+    english(&db).await;
+    series_with_a_meeting_moved_to_today(&app, chrono::Duration::zero()).await;
+    clear_outbox(&db).await;
+    assert_eq!(
+        tradocraft_calendar::send_due_reminders(&db).await.unwrap(),
+        2
+    );
+    let mut subjects: Vec<String> = outbox(&db).await.into_iter().map(|m| m.1).collect();
+    subjects.sort();
+    assert_eq!(subjects, ["Reminder: Daily", "Reminder: Moved"]);
+    assert_eq!(
+        tradocraft_calendar::send_due_reminders(&db).await.unwrap(),
+        0
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_meeting_kept_in_place_is_not_reminded_again_when_its_series_changes(db: PgPool) {
+    let app = setup(db.clone()).await;
+    english(&db).await;
+    let iso =
+        |t: chrono::DateTime<chrono::Utc>| t.to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    // Today's meeting and tomorrow's, moved to two minutes after it, are both reminded.
+    let (uri, today) =
+        series_with_a_meeting_moved_to_today(&app, chrono::Duration::minutes(2)).await;
+    clear_outbox(&db).await;
+    assert_eq!(
+        tradocraft_calendar::send_due_reminders(&db).await.unwrap(),
+        2
+    );
+    let tomorrow = today + chrono::Duration::days(1);
+    // The series from tomorrow on is renamed (a new series, the meetings where they were),
+    let (s, v) = patch(
+        &app,
+        ADMIN,
+        &format!("{uri}?scope=following&occurrence={}", iso(tomorrow)),
+        json!({"title": "Renamed"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(
+        tradocraft_calendar::send_due_reminders(&db).await.unwrap(),
+        0
+    );
+    // then dragged an hour later (the moved meeting stays where it was put).
+    let split: String =
+        sqlx::query_scalar("SELECT id::text FROM calendar.events WHERE title = 'Renamed'")
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    let split = format!("/calendar/events/{split}");
+    let later = tomorrow + chrono::Duration::hours(1);
+    let (s, v) = patch(
+        &app,
+        ADMIN,
+        &format!("{split}?scope=all&occurrence={}", iso(tomorrow)),
+        json!({"starts_at": iso(later), "ends_at": iso(later + chrono::Duration::minutes(15))}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(
+        tradocraft_calendar::send_due_reminders(&db).await.unwrap(),
+        0
+    );
+    assert_eq!(outbox(&db).await.len(), 2);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_meeting_kept_in_place_is_not_reminded_again_when_its_series_is_dragged_from_a_meeting_on(
+    db: PgPool,
+) {
+    let app = setup(db.clone()).await;
+    english(&db).await;
+    let iso =
+        |t: chrono::DateTime<chrono::Utc>| t.to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    let (uri, today) =
+        series_with_a_meeting_moved_to_today(&app, chrono::Duration::minutes(2)).await;
+    clear_outbox(&db).await;
+    assert_eq!(
+        tradocraft_calendar::send_due_reminders(&db).await.unwrap(),
+        2
+    );
+    // Dragged an hour later from tomorrow's meeting on (not the series' first, so the series is
+    // split): the meeting moved to today goes to the new series and stays where it was put.
+    let tomorrow = today + chrono::Duration::days(1);
+    let later = tomorrow + chrono::Duration::hours(1);
+    let (s, v) = patch(
+        &app,
+        ADMIN,
+        &format!("{uri}?scope=following&occurrence={}", iso(tomorrow)),
+        json!({"starts_at": iso(later), "ends_at": iso(later + chrono::Duration::minutes(15))}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let series: i64 = sqlx::query_scalar("SELECT count(*) FROM calendar.events")
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert_eq!(series, 2);
+    let moved: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM calendar.exceptions x JOIN calendar.events e ON e.id = x.event_id
+         WHERE x.title = 'Moved' AND e.starts_at = $1 AND x.recurrence_id = $1
+           AND x.starts_at = $2 AND x.ends_at = $3",
+    )
+    .bind(later)
+    .bind(today + chrono::Duration::minutes(2))
+    .bind(today + chrono::Duration::minutes(17))
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!(moved, 1);
+    assert_eq!(
+        tradocraft_calendar::send_due_reminders(&db).await.unwrap(),
+        0
+    );
+    assert_eq!(outbox(&db).await.len(), 2);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_series_waits_for_a_running_reminder_pass_before_it_is_dragged(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let iso =
+        |t: chrono::DateTime<chrono::Utc>| t.to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    let (uri, today) =
+        series_with_a_meeting_moved_to_today(&app, chrono::Duration::minutes(2)).await;
+    // A reminder pass is under way (it holds the pass's lock until it is done).
+    let mut pass = db.begin().await.unwrap();
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtext('calendar.reminders'))")
+        .execute(&mut *pass)
+        .await
+        .unwrap();
+    let tomorrow = today + chrono::Duration::days(1);
+    let later = tomorrow + chrono::Duration::hours(1);
+    let drag = tokio::spawn({
+        let app = app.clone();
+        let uri = format!("{uri}?scope=following&occurrence={}", iso(tomorrow));
+        let body =
+            json!({"starts_at": iso(later), "ends_at": iso(later + chrono::Duration::minutes(15))});
+        async move { patch(&app, ADMIN, &uri, body).await }
+    });
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    assert!(
+        !drag.is_finished(),
+        "the drag did not wait for the reminder pass"
+    );
+    // An occurrence changed on its own does not wait.
+    let (s, v) = patch(
+        &app,
+        ADMIN,
+        &format!("{uri}?scope=this&occurrence={}", iso(today)),
+        json!({"title": "Today"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    // The pass read the meetings before the drag: it sends today's two reminders under the
+    // series as it was, then is done.
+    let series = uuid::Uuid::parse_str(uri.trim_start_matches("/calendar/events/")).unwrap();
+    for (place, start) in [
+        (today, today),
+        (tomorrow, today + chrono::Duration::minutes(2)),
+    ] {
+        sqlx::query(
+            "INSERT INTO calendar.sent_reminders
+                 (event_id, user_id, recurrence_id, occurrence_start)
+             VALUES ($1, $2, $3, $4)",
+        )
+        .bind(series)
+        .bind(uuid::Uuid::parse_str(ADMIN_ID).unwrap())
+        .bind(place)
+        .bind(start)
+        .execute(&mut *pass)
+        .await
+        .unwrap();
+    }
+    pass.commit().await.unwrap();
+    let (s, v) = drag.await.unwrap();
+    assert_eq!(s, StatusCode::OK, "{v}");
+    // The meeting kept at its time went to the new series with its reminder: the next pass sends
+    // nothing again.
+    clear_outbox(&db).await;
+    assert_eq!(
+        tradocraft_calendar::send_due_reminders(&db).await.unwrap(),
+        0
+    );
 }
