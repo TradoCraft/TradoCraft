@@ -54,11 +54,11 @@ whom the time falls outside working hours for (in the web interface press **Chec
 It is a hint: you can still plan the meeting.
 
 **Find a time.** For a meeting with times (not all day), **Find a time** looks for up to six
-moments in the next two weeks, from the chosen day on, when you and every invited colleague are
+moments in the two weeks from the chosen day when you and every invited colleague are
 free for the meeting's length and within working hours. Click one to take its start and end. The
 working hours are those of the planning: each person's own, else the company's (**Planning
 settings > Working hours**). Without any, Monday to Friday 08:00-17:00 is assumed for finding a
-time. "Nobody is free together for this long in the next two weeks within working hours." means
+time. "No free time for everybody within working hours in the two weeks from the chosen day." means
 there is no such moment: try a shorter meeting, another week, or fewer people.
 
 **Plan a meeting about a record.** On a customer, opportunity, quotation or order, **Plan meeting**

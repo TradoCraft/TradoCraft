@@ -6931,7 +6931,9 @@
             "required": true,
             "schema": {
               "type": "integer",
-              "format": "int64"
+              "format": "int64",
+              "maximum": 1440,
+              "minimum": 5
             }
           },
           {
@@ -6980,7 +6982,8 @@
                 "integer",
                 "null"
               ],
-              "minimum": 0
+              "maximum": 20,
+              "minimum": 1
             }
           },
           {
@@ -56163,8 +56166,7 @@
         "required": [
           "user_id",
           "display_name",
-          "busy",
-          "outside_hours"
+          "busy"
         ],
         "properties": {
           "busy": {
@@ -56182,7 +56184,7 @@
             "items": {
               "$ref": "#/components/schemas/BusyBlock"
             },
-            "description": "The times of the window outside the person's working hours (the working hours of the\nplanning: their own, else the company's). Empty when no working hours are set."
+            "description": "The times of the window outside the person's working hours (the working hours of the\nplanning: their own, else the company's). Empty when no working hours are set.\nNot required, so that a client also reads the answer of a server from before working\nhours, which leaves it out."
           },
           "user_id": {
             "type": "string",

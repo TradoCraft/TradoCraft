@@ -306,6 +306,9 @@ pub fn MeetingForm(
     // Free times found for the meeting's length, from its day on.
     let found = RwSignal::new(Option::<Vec<(DateTime<Utc>, DateTime<Utc>)>>::None);
     let found_guard = RequestGuard::new();
+    // The instants of the free time taken, with the clock times it filled in: while those are
+    // unchanged the meeting keeps them, also when a clock time comes twice (clocks going back).
+    let picked = StoredValue::new(Option::<(String, String, DateTime<Utc>, DateTime<Utc>)>::None);
     let saving = RwSignal::new(false);
     // One id for this form, so that saving again after a lost answer finds the meeting the
     // server already made instead of making a second one.
@@ -360,6 +363,9 @@ pub fn MeetingForm(
         );
         busy_guard.bump();
         busy_note.set(None);
+        // Free times found for other times or people are stale, also one still on its way.
+        found_guard.bump();
+        found.set(None);
     });
     let contacts_sv = StoredValue::new(contacts);
     let existing_sv = StoredValue::new(existing.clone());
@@ -387,7 +393,14 @@ pub fn MeetingForm(
             if e <= s {
                 return Err(tr("calendar.err_end", "The end must be after the start."));
             }
-            Ok((local_to_utc(s), local_to_utc(e)))
+            let taken = picked.with_value(|p| {
+                p.as_ref()
+                    .filter(|(ps, pe, _, _)| {
+                        *ps == start.get_untracked() && *pe == end.get_untracked()
+                    })
+                    .map(|(_, _, from, to)| (*from, *to))
+            });
+            Ok(taken.unwrap_or((local_to_utc(s), local_to_utc(e))))
         }
     };
 
@@ -477,6 +490,7 @@ pub fn MeetingForm(
     // for two weeks.
     let find_time = move |_| {
         found.set(None);
+        fb.clear();
         let seq = found_guard.bump();
         let (from, to) = match window() {
             Ok(w) => w,
@@ -545,8 +559,10 @@ pub fn MeetingForm(
         );
     };
     let take_time = move |(s, e): (DateTime<Utc>, DateTime<Utc>)| {
-        start.set(local_input(utc_to_local(s)));
-        end.set(local_input(utc_to_local(e)));
+        let (s_text, e_text) = (local_input(utc_to_local(s)), local_input(utc_to_local(e)));
+        picked.set_value(Some((s_text.clone(), e_text.clone(), s, e)));
+        start.set(s_text);
+        end.set(e_text);
         found.set(None);
     };
 
@@ -1067,7 +1083,7 @@ pub fn MeetingForm(
             {move || found.get().map(|slots| if slots.is_empty() {
                 view! {
                     <p role="status" data-target="calendar-form-found">
-                        {tr("calendar.no_free_time", "Nobody is free together for this long in the next two weeks within working hours.")}
+                        {tr("calendar.no_free_time", "No free time for everybody within working hours in the two weeks from the chosen day.")}
                     </p>
                 }.into_any()
             } else {

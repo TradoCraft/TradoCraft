@@ -13,8 +13,8 @@ class FreeBusyUser {
   const FreeBusyUser({
     required this.busy,
     required this.displayName,
-    required this.outsideHours,
     required this.userId,
+    this.outsideHours,
   });
   
   factory FreeBusyUser.fromJson(Map<String, Object?> json) => _$FreeBusyUserFromJson(json);
@@ -26,8 +26,10 @@ class FreeBusyUser {
 
   /// The times of the window outside the person's working hours (the working hours of the.
   /// planning: their own, else the company's). Empty when no working hours are set.
-  @JsonKey(name: 'outside_hours')
-  final List<BusyBlock> outsideHours;
+  /// Not required, so that a client also reads the answer of a server from before working.
+  /// hours, which leaves it out.
+  @JsonKey(includeIfNull: false,name: 'outside_hours')
+  final List<BusyBlock>? outsideHours;
   @JsonKey(name: 'user_id')
   final String userId;
 

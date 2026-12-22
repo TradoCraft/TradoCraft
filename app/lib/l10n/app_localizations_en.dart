@@ -14451,7 +14451,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calNoFreeTime =>
-      'Nobody is free together for this long in the next two weeks within working hours.';
+      'No free time for everybody within working hours in the two weeks from the chosen day.';
 
   @override
   String get calErrTitle => 'Enter a title';

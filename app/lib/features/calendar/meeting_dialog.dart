@@ -210,6 +210,14 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
   /// Free times found for the meeting's length; `null` until asked.
   List<(DateTime, DateTime)>? _found;
   bool _finding = false;
+
+  /// Counts the edits of times and people, to drop free times asked for before one. Apart from
+  /// [_token], which every busy check also moves on.
+  int _formGen = 0;
+
+  /// The free time taken: the wall times it filled in and its instants. While the form still
+  /// shows those wall times the meeting keeps the instants, also when a clock time comes twice.
+  (DateTime, DateTime, DateTime, DateTime)? _picked;
   Timer? _debounce;
   int _token = 0;
 
@@ -377,6 +385,8 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
   /// The real start of a timed meeting: the stored one while the form still shows it (a time
   /// the clock passes twice keeps its own occurrence), else the shown clock in the view's zone.
   DateTime get _startsAt {
+    final p = _picked;
+    if (p != null && !_allDay && _from == p.$1 && _to == p.$2) return p.$3;
     final e = _ev;
     if (e != null && !_allDay && !_allDayLoaded && _from == _fromLoaded) {
       return e.startsAt;
@@ -385,6 +395,8 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
   }
 
   DateTime get _endsAt {
+    final p = _picked;
+    if (p != null && !_allDay && _from == p.$1 && _to == p.$2) return p.$4;
     final e = _ev;
     if (e != null && !_allDay && !_allDayLoaded && _to == _toLoaded) {
       return e.endsAt;
@@ -412,6 +424,7 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
     // The shown answer was for the previous times and people: drop it, and make a reply to an
     // earlier request that is still under way count for nothing.
     _token++;
+    _formGen++;
     _conflict = null;
     _conflictClear = false;
     _outside = null;
@@ -446,7 +459,8 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
       ];
       final outside = [
         for (final u in fb.users)
-          if (u.outsideHours.any(touches)) u.displayName,
+          // A server from before working hours leaves them out.
+          if ((u.outsideHours ?? const []).any(touches)) u.displayName,
       ];
       setState(() {
         _conflict = busy.isEmpty ? null : busy.join(', ');
@@ -485,7 +499,7 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
       setState(() => _error = l.calFindLength);
       return;
     }
-    final token = _token;
+    final gen = _formGen;
     final day = widget.zone.instant(wallDay(_startDay));
     setState(() {
       _finding = true;
@@ -502,12 +516,12 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
             excludeEvent: _ev?.id,
             limit: 6,
           );
-      if (!mounted || token != _token) return;
+      if (!mounted || gen != _formGen) return;
       setState(
         () => _found = [for (final b in s.slots) (b.startsAt, b.endsAt)],
       );
     } catch (e) {
-      if (mounted && token == _token) setState(() => _error = '$e');
+      if (mounted && gen == _formGen) setState(() => _error = '$e');
     } finally {
       if (mounted) setState(() => _finding = false);
     }
@@ -521,6 +535,7 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
       _startTime = TimeOfDay(hour: s.hour, minute: s.minute);
       _endDay = _dayOf(e);
       _endTime = TimeOfDay(hour: e.hour, minute: e.minute);
+      _picked = (_from, _to, start, end);
       _found = null;
     });
     _changed();
@@ -784,8 +799,8 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
             location: _location.text.trim(),
             onlineUrl: _url.text.trim(),
             allDay: _allDay,
-            startsAt: _allDay ? null : widget.zone.instant(_from),
-            endsAt: _allDay ? null : widget.zone.instant(_to),
+            startsAt: _allDay ? null : _startsAt,
+            endsAt: _allDay ? null : _endsAt,
             startDate: _allDay ? _startDay : null,
             endDate: _allDay ? _endDay : null,
             timeZone: zone.isEmpty ? null : zone,

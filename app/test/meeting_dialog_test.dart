@@ -74,7 +74,6 @@ Future<FakeHttp> _open(
         {
           'user_id': 'u2',
           'display_name': 'Anna',
-          'outside_hours': <Object?>[],
           'busy': [
             {
               'starts_at': '2000-01-01T00:00:00Z',
@@ -762,6 +761,49 @@ void main() {
       expect(
         DateTime.parse(body['ends_at'] as String),
         DateTime.utc(2027, 3, 2, 14),
+      );
+    },
+  );
+
+  testWidgets(
+    'a free time in the hour that comes twice keeps its own instants',
+    (t) async {
+      // 31 October 2027 in Brussels: 02:15-02:45 comes twice; the second is 01:15-01:45 UTC.
+      final http = await _open(
+        t,
+        extra: {
+          'GET /api/v1/calendar/suggestions': (_) => {
+            'slots': [
+              {
+                'starts_at': '2027-10-31T01:15:00Z',
+                'ends_at': '2027-10-31T01:45:00Z',
+              },
+            ],
+          },
+        },
+      );
+      await t.enterText(find.byKey(const ValueKey('meeting-title')), 'Night');
+      await t.ensureVisible(find.byKey(const ValueKey('meeting-find')));
+      await t.tap(find.byKey(const ValueKey('meeting-find')));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.byKey(const ValueKey('meeting-found')));
+      await t.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('meeting-found')),
+          matching: find.byType(ActionChip),
+        ),
+      );
+      await t.pumpAndSettle(const Duration(seconds: 1));
+      await t.tap(find.byKey(const ValueKey('meeting-save')));
+      await t.pumpAndSettle();
+      final body = http.bodies['POST /api/v1/calendar/events']! as Map;
+      expect(
+        DateTime.parse(body['starts_at'] as String),
+        DateTime.utc(2027, 10, 31, 1, 15),
+      );
+      expect(
+        DateTime.parse(body['ends_at'] as String),
+        DateTime.utc(2027, 10, 31, 1, 45),
       );
     },
   );

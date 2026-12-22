@@ -22,6 +22,11 @@ calendar would have to be kept in step with it.
    default) it is empty, as the planning's own conflict check then raises no "outside working
    hours" warning. Being outside working hours is not being busy: the two lists stay apart, and
    the form names both ("Busy at this time: …", "Outside working hours: …"). It stays a hint.
+   An instant counts as within the hours when its clock time in the planning's zone is: when the
+   clocks go back, the repeated hour is within them only where its clock time is, and when they
+   go forward the skipped clock times count for nothing (the blocks are built per stretch of
+   constant offset, not by converting their two ends). `outside_hours` is not required in the
+   schema, so a client still reads the answer of a server from before it.
 3. **`GET /calendar/suggestions` proposes free times.** For the people and teams asked (as in the
    free/busy answer, default the caller), a meeting length of 5 to 1440 minutes and a window of
    at most 100 days, it returns up to `limit` (1 to 20, default 5) times, earliest first, at which
@@ -32,12 +37,15 @@ calendar would have to be kept in step with it.
    assume Monday to Friday 08:00-17:00 in the planning's zone, as the planning does when it
    suggests a time for a technician without hours, so a company that never set hours is not
    offered a meeting at 03:00. Permission `calendar.read`; it says nothing about why someone is
-   busy.
+   busy. Every colleague named in `users` must be an active colleague, also next to `teams` (a
+   422 otherwise), so that times are never found for fewer people than were named; inactive
+   members of a team are left out.
 4. **The forms offer them.** The meeting form in the app and in the web interface has **Find a
    time** for a timed meeting: it asks for six free times for the invited colleagues and the user,
    for the meeting's length, from the start of the chosen day and for two weeks, and shows them as
-   buttons; one click puts its start and end in the form. Any later change of times or people
-   drops the list.
+   buttons; one click puts its start and end in the form, and the meeting keeps the instants of
+   that time while the form shows it (a clock time that comes twice is not read again as the
+   first). Any later change of times or people drops the list and any answer still on its way.
 
 **Consequences.**
 - Working hours are set once, in the planning settings, and count for field jobs and meetings.

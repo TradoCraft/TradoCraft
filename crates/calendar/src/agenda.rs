@@ -9,7 +9,7 @@ use std::collections::HashMap;
 
 use axum::extract::{Query, State};
 use axum::Json;
-use chrono::{DateTime, Datelike, Duration, NaiveDate, NaiveTime, Utc};
+use chrono::{DateTime, Datelike, Duration, NaiveDate, NaiveTime, Offset, TimeZone, Utc};
 use chrono_tz::Tz;
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgConnection};
@@ -130,6 +130,9 @@ pub struct FreeBusyUser {
     pub busy: Vec<BusyBlock>,
     /// The times of the window outside the person's working hours (the working hours of the
     /// planning: their own, else the company's). Empty when no working hours are set.
+    /// Not required, so that a client also reads the answer of a server from before working
+    /// hours, which leaves it out.
+    #[schema(required = false)]
     pub outside_hours: Vec<BusyBlock>,
 }
 
@@ -158,6 +161,7 @@ pub struct SuggestionQuery {
     /// End of the search: a suggested meeting ends by then. At most 100 days after `from`.
     pub to: DateTime<Utc>,
     /// Length of the meeting, 5 to 1440 minutes.
+    #[param(minimum = 5, maximum = 1440)]
     pub duration_minutes: i64,
     /// Comma-separated user ids. Default: the caller.
     pub users: Option<String>,
@@ -165,6 +169,7 @@ pub struct SuggestionQuery {
     /// Leave this meeting out, when its own times are being looked for.
     pub exclude_event: Option<Uuid>,
     /// How many times to suggest, 1 to 20; 5 by default.
+    #[param(minimum = 1, maximum = 20)]
     pub limit: Option<usize>,
     /// Also outside working hours. Without this, the planning's working hours count (own, else
     /// the company's, else Monday to Friday 08:00-17:00 in the planning's zone).
@@ -213,7 +218,7 @@ async fn resolve_people(
     teams: Option<&str>,
 ) -> AppResult<Vec<Person>> {
     let mut ids = parse_ids("users", users)?;
-    let named = ids.len();
+    let named = ids.clone();
     let team_ids = parse_ids("teams", teams)?;
     if !team_ids.is_empty() {
         ids.extend(
@@ -231,7 +236,11 @@ async fn resolve_people(
         )));
     }
     let found = people::load(conn, user.company_id, &ids).await?;
-    if named > 0 && team_ids.is_empty() && found.len() != ids.len() {
+    // Every colleague named is there; a team's inactive members are left out.
+    if named
+        .iter()
+        .any(|id| !found.iter().any(|p| p.user_id == *id))
+    {
         return Err(AppError::Validation(
             "a user is not an active colleague".into(),
         ));
@@ -839,23 +848,64 @@ async fn outside_hours(
     Ok(out)
 }
 
-/// The working hours that touch `from..to`, merged, as instants.
+/// The offset from UTC of `zone` at `t`, in seconds.
+fn offset_at(zone: Tz, t: DateTime<Utc>) -> i32 {
+    zone.offset_from_utc_datetime(&t.naive_utc())
+        .fix()
+        .local_minus_utc()
+}
+
+/// `from..to` cut where the zone changes its offset: `(start, end, offset in seconds)`.
+fn offset_spans(zone: Tz, from: DateTime<Utc>, to: DateTime<Utc>) -> Vec<(Block, i32)> {
+    let mut spans = Vec::new();
+    let (mut start, mut off) = (from, offset_at(zone, from));
+    let mut at = from;
+    while at < to {
+        // No zone changes its offset twice within an hour; the change itself is found to the
+        // second.
+        let next = (at + Duration::hours(1)).min(to);
+        if offset_at(zone, next) != off {
+            let (mut lo, mut hi) = (at, next);
+            while hi - lo > Duration::seconds(1) {
+                let mid = lo + (hi - lo) / 2;
+                if offset_at(zone, mid) == off {
+                    lo = mid;
+                } else {
+                    hi = mid;
+                }
+            }
+            spans.push(((start, hi), off));
+            (start, off) = (hi, offset_at(zone, hi));
+        }
+        at = next;
+    }
+    spans.push(((start, to), off));
+    spans
+}
+
+/// The working hours within `from..to`, merged, as instants. Each block lies within one stretch
+/// of constant offset, so every instant in it reads as a working-hours clock time: when the
+/// clocks go back, the repeated hour counts only where its clock time is within the hours, and
+/// when they go forward the skipped clock times count for nothing.
 fn working_blocks(
     zone: Tz,
     slots: &[HoursSlot],
     from: DateTime<Utc>,
     to: DateTime<Utc>,
 ) -> Vec<Block> {
-    let first = tz::to_local(zone, from).date() - Duration::days(1);
-    let last = tz::to_local(zone, to).date() + Duration::days(1);
     let mut blocks = Vec::new();
-    for day in first.iter_days().take_while(|d| *d <= last) {
-        let weekday = day.weekday().number_from_monday();
-        for (_, s, e) in slots.iter().filter(|(w, _, _)| *w == weekday) {
-            blocks.push((
-                tz::local_to_utc(zone, day.and_time(*s)),
-                tz::local_to_utc(zone, day.and_time(*e)),
-            ));
+    for ((a, b), off) in offset_spans(zone, from, to) {
+        let off = Duration::seconds(i64::from(off));
+        let (first, last) = ((a + off).date_naive(), (b + off).date_naive());
+        for day in first.iter_days().take_while(|d| *d <= last) {
+            let weekday = day.weekday().number_from_monday();
+            for (_, s, e) in slots.iter().filter(|(w, _, _)| *w == weekday) {
+                let start = (day.and_time(*s) - off).and_utc().max(a);
+                let end = (day.and_time(*e) - off).and_utc().min(b);
+                if start < end {
+                    blocks.push((start, end));
+                }
+            }
         }
     }
     merge_blocks(blocks)
@@ -955,6 +1005,33 @@ mod tests {
             ]
         );
         assert_eq!(outside(&[], from, to), [(from, to)]);
+    }
+
+    #[test]
+    fn a_repeated_hour_counts_only_where_its_clock_time_is_within_the_hours() {
+        // Sunday 31 October 2027, Brussels: at 01:00 UTC the clocks go back from 03:00 to 02:00.
+        // Hours 02:30-03:30 are 00:30-01:00 UTC (summer time) and 01:30-02:30 UTC (winter
+        // time); 01:00-01:30 UTC reads 02:00-02:30, before the hours.
+        let slots: Vec<HoursSlot> = vec![(
+            7,
+            NaiveTime::from_hms_opt(2, 30, 0).unwrap(),
+            NaiveTime::from_hms_opt(3, 30, 0).unwrap(),
+        )];
+        let (from, to) = (t("2027-10-30T22:00:00Z"), t("2027-10-31T23:00:00Z"));
+        assert_eq!(
+            working_blocks(chrono_tz::Europe::Brussels, &slots, from, to),
+            [
+                (t("2027-10-31T00:30:00Z"), t("2027-10-31T01:00:00Z")),
+                (t("2027-10-31T01:30:00Z"), t("2027-10-31T02:30:00Z")),
+            ]
+        );
+        // On the night the clocks go forward (28 March 2027, 02:00 becomes 03:00), the skipped
+        // half hour is not worked: only 03:00-03:30 summer time, 01:00-01:30 UTC.
+        let (from, to) = (t("2027-03-27T22:00:00Z"), t("2027-03-28T22:00:00Z"));
+        assert_eq!(
+            working_blocks(chrono_tz::Europe::Brussels, &slots, from, to),
+            [(t("2027-03-28T01:00:00Z"), t("2027-03-28T01:30:00Z"))]
+        );
     }
 
     #[test]

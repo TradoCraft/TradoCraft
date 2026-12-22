@@ -4798,7 +4798,7 @@
   "calOutsideHours": "Buiten de werkuren: {names}",
   "calFindTime": "Zoek een moment",
   "calFindLength": "Vrije momenten worden gezocht voor afspraken van 5 minuten tot een dag.",
-  "calNoFreeTime": "Niemand is de komende twee weken samen zo lang vrij binnen de werkuren.",
+  "calNoFreeTime": "Geen vrij moment voor iedereen binnen de werkuren in de twee weken vanaf de gekozen dag.",
   "calErrTitle": "Vul een titel in",
   "calErrEnd": "Het einde moet na het begin liggen",
   "calErrUrl": "De link moet beginnen met http:// of https://",

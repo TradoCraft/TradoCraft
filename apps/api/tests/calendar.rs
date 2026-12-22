@@ -1336,6 +1336,28 @@ async fn teams_expand_to_their_members_and_the_directory_lists_them(db: PgPool) 
     .await;
     assert_eq!(a["users"].as_array().unwrap().len(), 2);
     assert_eq!(items(&a, "meeting").len(), 2);
+    // A colleague named next to a team must be active too, or the free times would leave them
+    // out without saying so; a team's inactive member is simply left out.
+    sqlx::query("UPDATE core.users SET active = false WHERE id = $1::uuid")
+        .bind(MANAGER_ID)
+        .execute(&db)
+        .await
+        .unwrap();
+    let window = "from=2027-04-06T00:00:00Z&to=2027-04-07T00:00:00Z&duration_minutes=30";
+    let (s, v) = get(
+        &app,
+        ADMIN,
+        &format!("/calendar/suggestions?{window}&users={MANAGER_ID}&teams={team}"),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
+    let (s, v) = get(
+        &app,
+        ADMIN,
+        &format!("/calendar/suggestions?{window}&teams={team}"),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
