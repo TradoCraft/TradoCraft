@@ -26244,6 +26244,72 @@ abstract class AppLocalizations {
   /// **'{kind, select, customer_invoice{Customer invoices} customer_credit_note{Credit notes} goods_receipt{Goods receipts} stock_opening_value{Opening stock value} delivery_note{Shipments} production_order{Production orders} stock_count{Stock counts} stock_move{Stock moves} supplier_invoice{Supplier invoices} replaced_invoice_lines{Revaluations of replaced invoice lines} other{{kind}}}'**
   String accBackfillKind(String kind);
 
+  /// No description provided for @accExports.
+  ///
+  /// In en, this message translates to:
+  /// **'Exports'**
+  String get accExports;
+
+  /// No description provided for @accExportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Exports the posted entries not exported yet, for your accounting package, as CSV or as XML. Each entry goes into one export; an earlier file can be downloaded again.'**
+  String get accExportHint;
+
+  /// No description provided for @accExportPending.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} entries to export, {total} in debits.'**
+  String accExportPending(int count, String total);
+
+  /// No description provided for @accExportNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no posted entries left to export.'**
+  String get accExportNothing;
+
+  /// No description provided for @accExportRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get accExportRun;
+
+  /// No description provided for @accExportAllJournals.
+  ///
+  /// In en, this message translates to:
+  /// **'All journals'**
+  String get accExportAllJournals;
+
+  /// No description provided for @accExportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Export {number} has {count} entries.'**
+  String accExportDone(int number, int count);
+
+  /// No description provided for @accExportNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Export {number}'**
+  String accExportNumber(int number);
+
+  /// No description provided for @accExportLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} entries, {total}, by {name} on {date}'**
+  String accExportLine(int count, String total, String name, String date);
+
+  /// No description provided for @accExportNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No exports yet.'**
+  String get accExportNone;
+
+  /// No description provided for @accExportDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get accExportDownload;
+
   /// No description provided for @accAccountMappings.
   ///
   /// In en, this message translates to:

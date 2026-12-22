@@ -1,10 +1,10 @@
 # 0129 — Automatic posting from documents
 
-**Status:** Accepted (implemented in part: phase L2 of the
+**Status:** Accepted (implemented: phase L2 of the
 [accounting and warehouse plan](../superpowers/plans/2026-12-20-accounting-and-warehouse.md).
 The mappings with their screens, the switch, customer invoices and credit notes, goods receipts,
-supplier invoices, the stock moves of shipments, production, counts and manual moves, and the
-backfill are done; the export follows in a later pull request of L2.) Builds on [ADR 0123](0123-accounting-ledger.md) and
+supplier invoices, the stock moves of shipments, production, counts and manual moves, the
+backfill and the export are done.) Builds on [ADR 0123](0123-accounting-ledger.md) and
 [ADR 0127](0127-general-ledger-core.md).
 
 **Context.** L1 gave TradoCraft a general ledger that only takes manual entries. ADR 0123 decided
@@ -214,6 +214,31 @@ documents; this ADR fixes the rules they all follow and is extended as each land
    one account for the company. An opening balance import posts when it is imported once the
    switch is on. Payments are not part of the backfill: they come with L3.
 
+12. **Export.** `POST /accounting/exports` exports the posted entries not exported yet to the
+   accounting package, as CSV or as a generic accounting XML (decision 1 of ADR 0123, mode
+   `export`; it is offered in both modes). It needs `accounting.post`, because it marks the entries
+   as sent; `GET /accounting/exports/pending` shows what it would take and needs
+   `accounting.read`. The entries can be limited to some journals and to a range of entry dates;
+   what is left out waits for a later export. Drafts are never exported.
+
+   Each entry goes into one export (`accounting.exported_entries`), so the next export takes only
+   what was posted since, and an export with nothing to take is refused. One export runs at a time
+   per company. An export keeps its file, numbered per company
+   (`ledger-export-<n>.csv` or `.xml`), and can be downloaded again
+   (`GET /accounting/exports/{id}/file`), which is the way to send a file again that the
+   package did not take. Exports and the record of their entries do not change, and making one
+   is audited.
+
+   The CSV has a row per line, with the entry (number, date, journal, reference, memo, source and
+   the entry it reverses), the account (code, name, kind), the amounts in the company currency
+   and in the document currency with its rate, the partner (type, code, name, VAT number), the tax
+   code and tags, the due date and the analytic accounts per dimension. Text that starts like a
+   formula gets an apostrophe; amounts are plain numbers with a point. The XML
+   (`urn:tradocraft:ledger-export:1`) lists the accounts and journals used, then the entries with
+   their lines and the same fields. A connector for the API of a particular package can follow
+   when one is needed. The export is part of the finance crate, which can read the customers and
+   suppliers; the accounting crate reads no other module's tables.
+
 ## Consequences
 
 * Turning automatic posting on means an invoice cannot be posted while its revenue or VAT has no
@@ -222,5 +247,7 @@ documents; this ADR fixes the rules they all follow and is extended as each land
 * The ledger gets the product family and product ids as opaque values. A mapping for a product
   that is later removed stays until an administrator removes it.
 * The receivable lines are the base for receivables and payments in L3.
+* In mode `export` the package keeps its own numbering: the export gives the TradoCraft entry
+  number and id, so an entry can be traced both ways.
 * The remaining documents of the plan follow the same pattern: a resolver per role, the entry in
   the source transaction, an idempotent source link, and an integration test per rule.

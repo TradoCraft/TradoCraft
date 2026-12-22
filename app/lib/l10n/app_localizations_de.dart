@@ -15060,6 +15060,49 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get accExports => 'Exporte';
+
+  @override
+  String get accExportHint =>
+      'Exportiert die gebuchten, noch nicht exportierten Buchungssätze für Ihr Buchhaltungsprogramm, als CSV oder XML. Jeder Buchungssatz kommt in genau einen Export; eine frühere Datei kann erneut heruntergeladen werden.';
+
+  @override
+  String accExportPending(int count, String total) {
+    return '$count Buchungssätze zu exportieren, $total im Soll.';
+  }
+
+  @override
+  String get accExportNothing =>
+      'Es sind keine gebuchten Buchungssätze mehr zu exportieren.';
+
+  @override
+  String get accExportRun => 'Exportieren';
+
+  @override
+  String get accExportAllJournals => 'Alle Journale';
+
+  @override
+  String accExportDone(int number, int count) {
+    return 'Export $number enthält $count Buchungssätze.';
+  }
+
+  @override
+  String accExportNumber(int number) {
+    return 'Export $number';
+  }
+
+  @override
+  String accExportLine(int count, String total, String name, String date) {
+    return '$count Buchungssätze, $total, von $name am $date';
+  }
+
+  @override
+  String get accExportNone => 'Noch keine Exporte.';
+
+  @override
+  String get accExportDownload => 'Herunterladen';
+
+  @override
   String get accAccountMappings => 'Kontenzuordnungen';
 
   @override

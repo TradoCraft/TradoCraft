@@ -15033,6 +15033,49 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get accExports => 'Exportaciones';
+
+  @override
+  String get accExportHint =>
+      'Exporta los asientos contabilizados que aún no se han exportado, para su programa de contabilidad, en CSV o en XML. Cada asiento va en una sola exportación; un archivo anterior se puede volver a descargar.';
+
+  @override
+  String accExportPending(int count, String total) {
+    return '$count asientos por exportar, $total en el debe.';
+  }
+
+  @override
+  String get accExportNothing =>
+      'No quedan asientos contabilizados por exportar.';
+
+  @override
+  String get accExportRun => 'Exportar';
+
+  @override
+  String get accExportAllJournals => 'Todos los diarios';
+
+  @override
+  String accExportDone(int number, int count) {
+    return 'La exportación $number tiene $count asientos.';
+  }
+
+  @override
+  String accExportNumber(int number) {
+    return 'Exportación $number';
+  }
+
+  @override
+  String accExportLine(int count, String total, String name, String date) {
+    return '$count asientos, $total, por $name el $date';
+  }
+
+  @override
+  String get accExportNone => 'Aún no hay exportaciones.';
+
+  @override
+  String get accExportDownload => 'Descargar';
+
+  @override
   String get accAccountMappings => 'Asignación de cuentas';
 
   @override

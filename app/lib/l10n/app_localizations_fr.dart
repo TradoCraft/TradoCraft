@@ -15054,6 +15054,49 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get accExports => 'Exports';
+
+  @override
+  String get accExportHint =>
+      'Exporte les écritures comptabilisées pas encore exportées, pour votre logiciel comptable, en CSV ou en XML. Chaque écriture va dans un seul export ; un fichier antérieur peut être téléchargé à nouveau.';
+
+  @override
+  String accExportPending(int count, String total) {
+    return '$count écritures à exporter, $total au débit.';
+  }
+
+  @override
+  String get accExportNothing =>
+      'Il ne reste aucune écriture comptabilisée à exporter.';
+
+  @override
+  String get accExportRun => 'Exporter';
+
+  @override
+  String get accExportAllJournals => 'Tous les journaux';
+
+  @override
+  String accExportDone(int number, int count) {
+    return 'L\'export $number contient $count écritures.';
+  }
+
+  @override
+  String accExportNumber(int number) {
+    return 'Export $number';
+  }
+
+  @override
+  String accExportLine(int count, String total, String name, String date) {
+    return '$count écritures, $total, par $name le $date';
+  }
+
+  @override
+  String get accExportNone => 'Aucun export pour l\'instant.';
+
+  @override
+  String get accExportDownload => 'Télécharger';
+
+  @override
   String get accAccountMappings => 'Affectation des comptes';
 
   @override

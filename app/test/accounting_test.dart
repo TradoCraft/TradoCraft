@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tradocraft_app/app/api.dart';
@@ -10,6 +11,7 @@ import 'package:tradocraft_app/features/accounting/account_ledger_page.dart';
 import 'package:tradocraft_app/features/accounting/accounting_page.dart';
 import 'package:tradocraft_app/features/accounting/entry_screen.dart';
 import 'package:tradocraft_app/l10n/app_localizations.dart';
+import 'package:tradocraft_app/shared/file_export.dart';
 
 import 'fake_http.dart';
 
@@ -121,6 +123,7 @@ Future<void> _app(
   WidgetTester tester,
   FakeHttp http, {
   required String initial,
+  List<Override> overrides = const [],
 }) async {
   tester.view.physicalSize = const Size(1400, 1600);
   tester.view.devicePixelRatio = 1;
@@ -149,7 +152,7 @@ Future<void> _app(
   );
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [dioProvider.overrideWithValue(fakeDio(http))],
+      overrides: [dioProvider.overrideWithValue(fakeDio(http)), ...overrides],
       child: MaterialApp.router(
         routerConfig: router,
         locale: const Locale('en'),
@@ -190,6 +193,7 @@ Map<String, Object? Function(Object?)> _routes(List<String> perms) => {
 
 void main() {
   postingTests();
+  exportTests();
 
   testWidgets('the section lists entries and switches to the chart', (
     tester,
@@ -890,3 +894,120 @@ final _product = {
   'vat_rate': '21',
   'active': true,
 };
+
+Map<String, Object?> _ledgerExport(int number) => {
+  'id': 'x$number',
+  'number': number,
+  'format': 'csv',
+  'date_from': null,
+  'date_to': null,
+  'journal_ids': ['j1'],
+  'entries': 4,
+  'lines': 9,
+  'total': '120.00',
+  'created_by_name': 'Ann',
+  'created_at': '2027-04-03T10:00:00Z',
+  'filename': 'ledger-export-$number.csv',
+};
+
+void exportTests() {
+  testWidgets('an export takes the journals picked and is saved', (
+    tester,
+  ) async {
+    final exports = <Map<String, Object?>>[];
+    final written = <String>[];
+    final http = FakeHttp({
+      ..._routes(_all),
+      'GET /api/v1/accounting/exports/pending': (_) => exports.isEmpty
+          ? {
+              'entries': 4,
+              'lines': 9,
+              'total': '120.00',
+              'first_date': '2027-04-01',
+              'last_date': '2027-04-02',
+            }
+          : {
+              'entries': 0,
+              'lines': 0,
+              'total': '0',
+              'first_date': null,
+              'last_date': null,
+            },
+      'GET /api/v1/accounting/exports': (_) => exports,
+      'POST /api/v1/accounting/exports': (_) {
+        exports.insert(0, _ledgerExport(1));
+        return exports.first;
+      },
+      'GET /api/v1/accounting/exports/x1/file': (_) =>
+          Uint8List.fromList('entry_number\r\n'.codeUnits),
+    });
+    await _app(
+      tester,
+      http,
+      initial: '/accounting',
+      overrides: [
+        fileExportProvider.overrideWithValue(
+          FileExport(
+            downloads: () async => '/dl',
+            fallback: (_, _) async => true,
+            writer: (base, rel, bytes) async {
+              written.add(rel);
+              return '$base/$rel';
+            },
+          ),
+        ),
+      ],
+    );
+    await tester.tap(find.text('Exports').first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('4 entries to export'), findsOneWidget);
+    expect(find.text('No exports yet.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('acc-export-journal-GEN')));
+    await tester.pumpAndSettle();
+    expect(http.queries.last['journal_id'], 'j1');
+
+    await tester.tap(find.byKey(const ValueKey('acc-export-run')));
+    await tester.pumpAndSettle();
+    final sent = http.bodies['POST /api/v1/accounting/exports']! as Map;
+    expect(sent['format'], 'csv');
+    expect(sent['journal_ids'], ['j1']);
+    expect(written, ['ledger-export-1.csv']);
+    expect(find.byKey(const ValueKey('acc-export-1')), findsOneWidget);
+    expect(
+      find.text('There are no posted entries left to export.'),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const ValueKey('acc-export-run')))
+          .onPressed,
+      isNull,
+    );
+  });
+
+  testWidgets('without accounting.post an earlier export can still be '
+      'downloaded', (tester) async {
+    final http = FakeHttp({
+      ..._routes(['accounting.read']),
+      'GET /api/v1/accounting/exports/pending': (_) => {
+        'entries': 2,
+        'lines': 4,
+        'total': '10',
+        'first_date': null,
+        'last_date': null,
+      },
+      'GET /api/v1/accounting/exports': (_) => [_ledgerExport(1)],
+    });
+    await _app(tester, http, initial: '/accounting');
+    await tester.tap(find.text('Exports').first);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const ValueKey('acc-export-run')))
+          .onPressed,
+      isNull,
+    );
+    expect(find.byKey(const ValueKey('acc-export-download-1')), findsOneWidget);
+  });
+}

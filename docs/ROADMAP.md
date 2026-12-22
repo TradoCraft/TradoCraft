@@ -505,7 +505,7 @@ order and the rules every phase follows are in the
 | L0 | Decision: ledger in TradoCraft, modes `export` and `book_of_record`, crate `accounting`, localisation packs | Done, [ADR 0123](adr/0123-accounting-ledger.md) |
 | L1b | Weighted average cost per company and product in the inventory crate, stock valuation report | Done, [ADR 0019](adr/0019-inventory-stock-ledger.md) |
 | L1 | General ledger core: chart of accounts, fiscal years and periods, journals, entries, analytic dimensions, balances, exchange rates | Done, [ADR 0127](adr/0127-general-ledger-core.md); screens for the chart, journals, entries and the account ledger |
-| L2 | Automatic posting from invoices, receipts, supplier invoices, shipments, production and counts; export of entries in mode `export` | In progress, [ADR 0129](adr/0129-automatic-posting.md): mappings and their screens, the company switch, customer invoices and credit notes, goods receipts, supplier invoices, and the stock moves of shipments, production, counts and manual moves with their cost adjustments, and the backfill of earlier documents; the export follows |
+| L2 | Automatic posting from invoices, receipts, supplier invoices, shipments, production and counts; export of entries in mode `export` | Done, [ADR 0129](adr/0129-automatic-posting.md): mappings and their screens, the company switch, customer invoices and credit notes, goods receipts, supplier invoices, the stock moves of shipments, production, counts and manual moves with their cost adjustments, the backfill of earlier documents, and the export of entries as CSV and XML |
 | L3 | Receivables and payables, payments, reconciliation, bank statements (CAMT.053, CODA), SEPA payment runs, aged balances; supplier invoice `paid` replaced by reconciliation (breaking) | Planned |
 | L6 | Financial reports: trial balance, general ledger, profit and loss, balance sheet, VAT by tax grid | Planned |
 | L4 | Fixed assets and depreciation | Planned |
@@ -521,7 +521,7 @@ Builds on the stock ledger ([ADR 0019](adr/0019-inventory-stock-ledger.md)) and 
 
 | Phase | Content | Status |
 |---|---|---|
-| WH1 | Barcodes and scanning: several barcodes per product, location, lot and serial labels, GS1 parsing, one scan resolve endpoint, camera and dedicated scanners through one scan stream | Planned (first) |
+| WH1 | Barcodes and scanning: several barcodes per product, location, lot and serial labels, GS1 parsing, one scan resolve endpoint, camera and dedicated scanners through one scan stream | Done, [ADR 0125](adr/0125-barcodes-and-scanning.md) |
 | WH3 | Pick, pack and ship: batch and wave pick lists, scan to confirm, packages and labels | Planned |
 | WH2 | Location types, put-away rules, two-step transfers through transit, pick-face replenishment | Planned |
 | WH4 | Planned cycle counts: ABC classes, count planning, blind counts, serial verification counts | Planned |

@@ -9,6 +9,7 @@ import '../../shared/entity_list.dart';
 import '../../shared/format.dart' as fmt;
 import 'accounting_repository.dart';
 import 'accounts_page.dart';
+import 'exports_page.dart';
 import 'journals_page.dart';
 import 'posting_page.dart';
 
@@ -39,6 +40,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
       ('accounts', l.accChart, (_) => const AccountsList()),
       ('journals', l.accJournals, (_) => const JournalsList()),
       ('posting', l.accPosting, (_) => const PostingPage()),
+      ('exports', l.accExports, (_) => const ExportsPage()),
     ];
     final current = segments.firstWhere((s) => s.$1 == _selected);
     return Column(

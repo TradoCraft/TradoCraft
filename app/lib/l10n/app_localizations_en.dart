@@ -14944,6 +14944,48 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get accExports => 'Exports';
+
+  @override
+  String get accExportHint =>
+      'Exports the posted entries not exported yet, for your accounting package, as CSV or as XML. Each entry goes into one export; an earlier file can be downloaded again.';
+
+  @override
+  String accExportPending(int count, String total) {
+    return '$count entries to export, $total in debits.';
+  }
+
+  @override
+  String get accExportNothing => 'There are no posted entries left to export.';
+
+  @override
+  String get accExportRun => 'Export';
+
+  @override
+  String get accExportAllJournals => 'All journals';
+
+  @override
+  String accExportDone(int number, int count) {
+    return 'Export $number has $count entries.';
+  }
+
+  @override
+  String accExportNumber(int number) {
+    return 'Export $number';
+  }
+
+  @override
+  String accExportLine(int count, String total, String name, String date) {
+    return '$count entries, $total, by $name on $date';
+  }
+
+  @override
+  String get accExportNone => 'No exports yet.';
+
+  @override
+  String get accExportDownload => 'Download';
+
+  @override
   String get accAccountMappings => 'Account mappings';
 
   @override

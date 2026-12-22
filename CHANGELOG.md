@@ -77,11 +77,16 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   against the new `opening_balance` role (account 3900), and an opening balance import posts once
   the switch is on. Revaluations booked on invoice lines that were replaced since post in one
   entry. An entry a stock reversal took back in part can no longer be reversed by hand.
+  An **export** (`POST /accounting/exports`, `accounting.post`) writes the posted entries not
+  exported yet as CSV (a row per line) or as a generic accounting XML, optionally for some journals
+  and a range of dates, with the partner's code, name and VAT number; each entry is exported once,
+  and every export keeps its file to download again.
 - Accounting screens: a **Posting** segment with the automatic posting switch, the account of each
   posting role and its overrides per product family or product, and the tax mappings. Entries of
   goods receipts, delivery notes, production orders, stock counts, customer invoices and credit
   notes open their document. A button posts earlier documents after showing what would be
-  posted. In all five languages.
+  posted. An **Exports** segment shows what the next export takes, makes it as CSV or XML and
+  lists the earlier exports to download again. In all five languages.
 - Inventory: stock valuation at a date (`GET /inventory/valuation`), and the integrity check and
   rebuild also cover the cost projection.
 - Import: opening balances (stock, lot and serial) take an optional `unit_cost` column; the default

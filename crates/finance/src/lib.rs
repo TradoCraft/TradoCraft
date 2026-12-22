@@ -20,6 +20,7 @@ mod rebate_routes;
 pub mod invoices;
 /// Posting documents to the general ledger.
 mod ledger;
+mod ledger_export;
 /// The three-way match as a pure function.
 pub mod matching;
 /// HTTP routes and OpenAPI declarations.
@@ -37,4 +38,5 @@ pub fn router() -> OpenApiRouter<AppState> {
         .merge(einvoice_routes::router())
         .merge(rebate_routes::router())
         .merge(backfill::router())
+        .merge(ledger_export::router())
 }

@@ -15026,6 +15026,49 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get accExports => 'Exports';
+
+  @override
+  String get accExportHint =>
+      'Exporteert de geboekte boekingen die nog niet geëxporteerd zijn, voor uw boekhoudpakket, als CSV of als XML. Elke boeking komt in één export; een eerder bestand kan opnieuw gedownload worden.';
+
+  @override
+  String accExportPending(int count, String total) {
+    return '$count boekingen te exporteren, $total in debet.';
+  }
+
+  @override
+  String get accExportNothing =>
+      'Er zijn geen geboekte boekingen meer te exporteren.';
+
+  @override
+  String get accExportRun => 'Exporteren';
+
+  @override
+  String get accExportAllJournals => 'Alle dagboeken';
+
+  @override
+  String accExportDone(int number, int count) {
+    return 'Export $number bevat $count boekingen.';
+  }
+
+  @override
+  String accExportNumber(int number) {
+    return 'Export $number';
+  }
+
+  @override
+  String accExportLine(int count, String total, String name, String date) {
+    return '$count boekingen, $total, door $name op $date';
+  }
+
+  @override
+  String get accExportNone => 'Nog geen exports.';
+
+  @override
+  String get accExportDownload => 'Downloaden';
+
+  @override
   String get accAccountMappings => 'Rekeningtoewijzingen';
 
   @override
