@@ -66,7 +66,9 @@ meetings to another time or day of the week shown: in the app, press and hold th
 move it; in the web interface, drag it. It lands on the nearest quarter of an hour and keeps its
 length. A repeating meeting first asks which meetings move; a weekly series dragged to another day
 repeats on the new weekdays (every Monday, moved a day later, becomes every Tuesday). A series that
-repeats every few weeks stays in step with its own weeks. A new date picked in the meeting form keeps
+repeats every few weeks stays in step with its own weeks. Meetings of the series that were
+cancelled or changed on their own go along: a cancelled one stays cancelled, a renamed one keeps
+its name, and one moved on its own stays where it was put. A new date picked in the meeting form keeps
 the weekdays the form shows. Everyone invited hears of the change as
 with any other change. All-day meetings and meetings of others cannot be dragged; open them instead.
 
@@ -117,7 +119,8 @@ cancel a repeating meeting you choose what it is for:
 - **This and the following**: the series is cut at this occurrence and the later part becomes a new
   series with the change.
 - **All meetings**: the whole series changes. A change of time or of the repeat rule starts the
-  invitees' answers over and drops changes made to single occurrences.
+  invitees' answers over. A change of time made in the form drops changes made to single
+  occurrences; a series dragged to another time keeps them.
 
 ## The agenda
 

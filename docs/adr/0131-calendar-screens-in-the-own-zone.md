@@ -47,8 +47,13 @@ error was only caught by the server. And a meeting could only be moved through i
    Tuesday instead of a rule the new start breaks. A series that skips weeks (`INTERVAL` above 1)
    also shifts `WKST`, Monday when unnamed, so its meetings stay grouped in the same weeks, and
    an end given as `UNTIL` moves by the same span of wall-clock time, so the last meeting stays
-   in the series. A
-   `PATCH` from the meeting form carries its other fields too and keeps the rule's weekdays: the
+   in the series (never before the moved last meeting, which matters for an end in the hour
+   that repeats when the clocks go back). The meetings that were cancelled or changed on their
+   own go along: each exception moves to the meeting with the same place in the moved series
+   (the n-th meeting stays the n-th), so a cancelled meeting stays cancelled and a renamed one
+   keeps its name, and one moved on its own keeps the time it was given. Dropping them, as a
+   change of the series' times in the form does, would lose them without the question saying
+   so. A `PATCH` from the meeting form carries its other fields too and keeps the rule's weekdays: the
    form shows them, and the person may have kept them on purpose. Invitations,
    the chatter, reminders and the provider sync follow as for any other change. The agenda tells the screens which meetings the
    caller may move: `can_edit` on an agenda item is true for the organizer with `calendar.write`

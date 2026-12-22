@@ -607,12 +607,13 @@ async fn one_occurrence_can_be_moved_edited_or_cancelled(db: PgPool) {
         .0,
         StatusCode::NOT_FOUND
     );
-    // Changing the whole series (here: its time) drops what was special about single occurrences.
+    // Changing the whole series in the form (here: its time) drops what was special about single
+    // occurrences. A drag, which sends the times alone, keeps them (tested below).
     let (s, all) = patch(
         &app,
         ADMIN,
         &uri,
-        json!({"starts_at": "2027-03-22T09:00:00Z", "ends_at": "2027-03-22T09:30:00Z"}),
+        json!({"title": "Stand-up", "starts_at": "2027-03-22T09:00:00Z", "ends_at": "2027-03-22T09:30:00Z"}),
     )
     .await;
     assert_eq!(s, StatusCode::OK, "{all}");
@@ -718,6 +719,120 @@ async fn a_dragged_series_with_an_end_keeps_its_last_meeting(db: PgPool) {
     assert_eq!(
         starts(&a, "meeting"),
         ["2027-03-23T08:00:00Z", "2027-03-30T07:00:00Z"]
+    );
+}
+
+/// The meetings of the agenda as (title, start).
+fn meetings(a: &Value) -> Vec<(String, String)> {
+    items(a, "meeting")
+        .iter()
+        .map(|i| {
+            (
+                i["title"].as_str().unwrap().to_string(),
+                i["starts_at"].as_str().unwrap().replace(".000", ""),
+            )
+        })
+        .collect()
+}
+
+/// Four Mondays at 09:00 in Brussels from 4 January 2027, the second renamed, the third cancelled
+/// and the fourth moved to the Wednesday. Returns the series' URI.
+async fn series_with_exceptions(app: &axum::Router) -> String {
+    let series = create(
+        app,
+        ADMIN,
+        json!({"title": "Stand-up", "starts_at": "2027-01-04T08:00:00Z", "ends_at": "2027-01-04T08:30:00Z",
+               "time_zone": "Europe/Brussels", "rrule": "FREQ=WEEKLY;BYDAY=MO;COUNT=4"}),
+    )
+    .await;
+    let uri = format!("/calendar/events/{}", id(&series));
+    let (s, v) = patch(
+        app,
+        ADMIN,
+        &format!("{uri}?scope=this&occurrence=2027-01-11T08:00:00Z"),
+        json!({"title": "Renamed"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let s = delete(
+        app,
+        ADMIN,
+        &format!("{uri}?scope=this&occurrence=2027-01-18T08:00:00Z"),
+    )
+    .await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    let (s, v) = patch(
+        app,
+        ADMIN,
+        &format!("{uri}?scope=this&occurrence=2027-01-25T08:00:00Z"),
+        json!({"title": "Moved", "starts_at": "2027-01-27T13:00:00Z", "ends_at": "2027-01-27T13:30:00Z"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    uri
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_dragged_series_keeps_its_cancelled_and_edited_meetings(db: PgPool) {
+    let app = setup(db).await;
+    let uri = series_with_exceptions(&app).await;
+    let (s, v) = patch(
+        &app,
+        ADMIN,
+        &format!("{uri}?scope=all&occurrence=2027-01-04T08:00:00Z"),
+        json!({"starts_at": "2027-01-05T08:00:00Z", "ends_at": "2027-01-05T08:30:00Z"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let a = agenda(
+        &app,
+        ADMIN,
+        "2027-01-01T00:00:00Z",
+        "2027-02-01T00:00:00Z",
+        ADMIN_ID,
+    )
+    .await;
+    // The renamed meeting moved with the series, the cancelled one stays cancelled, and the one
+    // moved on its own stays where it was put.
+    assert_eq!(
+        meetings(&a),
+        [
+            ("Stand-up".to_string(), "2027-01-05T08:00:00Z".to_string()),
+            ("Renamed".to_string(), "2027-01-12T08:00:00Z".to_string()),
+            ("Moved".to_string(), "2027-01-27T13:00:00Z".to_string()),
+        ]
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_series_dragged_from_a_meeting_on_keeps_its_later_exceptions(db: PgPool) {
+    let app = setup(db).await;
+    let uri = series_with_exceptions(&app).await;
+    let (s, v) = patch(
+        &app,
+        ADMIN,
+        &format!("{uri}?scope=following&occurrence=2027-01-18T08:00:00Z"),
+        json!({"starts_at": "2027-01-19T08:00:00Z", "ends_at": "2027-01-19T08:30:00Z"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let a = agenda(
+        &app,
+        ADMIN,
+        "2027-01-01T00:00:00Z",
+        "2027-02-01T00:00:00Z",
+        ADMIN_ID,
+    )
+    .await;
+    // Before the split nothing changes; after it the cancelled meeting stays cancelled on its
+    // new day and the one moved on its own stays where it was put.
+    assert_eq!(
+        meetings(&a),
+        [
+            ("Stand-up".to_string(), "2027-01-04T08:00:00Z".to_string()),
+            ("Renamed".to_string(), "2027-01-11T08:00:00Z".to_string()),
+            ("Moved".to_string(), "2027-01-27T13:00:00Z".to_string()),
+        ]
     );
 }
 

@@ -286,6 +286,20 @@ pub fn count_before(timing: &Timing, before: DateTime<Utc>) -> Result<usize, Str
     Ok(found.dates.len())
 }
 
+/// The start in the series `now` of the meeting that starts at `start` in the series `was`, when
+/// `now` is `was` moved to other times (the same meetings in the same order): the n-th meeting of
+/// one is the n-th of the other. `None` when `start` is not a meeting of `was`, or is beyond what
+/// the expansion counts.
+pub fn same_meeting(was: &Timing, now: &Timing, start: DateTime<Utc>) -> Option<DateTime<Utc>> {
+    if !is_occurrence(was, start) {
+        return None;
+    }
+    let n = count_before(was, start).ok()?;
+    let set = set_for(now, now.rrule.as_deref()?).ok()?;
+    let found = set.all(u16::try_from(n + 1).ok()?);
+    found.dates.get(n).map(|d| d.with_timezone(&Utc))
+}
+
 /// The rule with its end replaced: `UNTIL` set to the instant, `COUNT` removed. Used to end the
 /// earlier part of a split series just before the split.
 pub fn ended_before(rule: &str, split: DateTime<Utc>) -> String {
