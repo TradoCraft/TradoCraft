@@ -7219,6 +7219,140 @@
         }
       }
     },
+    "/api/v1/calendar/suggestions": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "summary": "Times when all the people are free for a meeting of the given length.",
+        "operationId": "calendar_suggestions",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of the search: no time before it (nor before now) is suggested.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of the search: a suggested meeting ends by then. At most 100 days after `from`.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "duration_minutes",
+            "in": "query",
+            "description": "Length of the meeting, 5 to 1440 minutes.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "maximum": 1440,
+              "minimum": 5
+            }
+          },
+          {
+            "name": "users",
+            "in": "query",
+            "description": "Comma-separated user ids. Default: the caller.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "teams",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "exclude_event",
+            "in": "query",
+            "description": "Leave this meeting out, when its own times are being looked for.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many times to suggest, 1 to 20; 5 by default.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "maximum": 20,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "any_time",
+            "in": "query",
+            "description": "Also outside working hours. Without this, the planning's working hours count (own, else\nthe company's, else Monday to Friday 08:00-17:00 in the planning's zone).",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Suggestions"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/chatter/activities/{id}": {
       "delete": {
         "tags": [
@@ -56368,6 +56502,13 @@
           "display_name": {
             "type": "string"
           },
+          "outside_hours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusyBlock"
+            },
+            "description": "The times of the window outside the person's working hours (the working hours of the\nplanning: their own, else the company's). Empty when no working hours are set.\nNot required, so that a client also reads the answer of a server from before working\nhours, which leaves it out."
+          },
           "user_id": {
             "type": "string",
             "format": "uuid"
@@ -76118,6 +76259,21 @@
           "rule",
           "often_bought_together"
         ]
+      },
+      "Suggestions": {
+        "type": "object",
+        "required": [
+          "slots"
+        ],
+        "properties": {
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusyBlock"
+            },
+            "description": "Times when everybody asked for is free (and, unless `any_time`, within their working\nhours), earliest first, starting on a quarter of an hour."
+          }
+        }
       },
       "Supplier": {
         "type": "object",

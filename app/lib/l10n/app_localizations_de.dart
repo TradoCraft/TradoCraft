@@ -14552,6 +14552,22 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die eingeladenen Kolleginnen und Kollegen sind zu dieser Zeit frei.';
 
   @override
+  String calOutsideHours(String names) {
+    return 'Außerhalb der Arbeitszeit: $names';
+  }
+
+  @override
+  String get calFindTime => 'Termin finden';
+
+  @override
+  String get calFindLength =>
+      'Freie Zeiten werden für Termine von 5 Minuten bis zu einem Tag gesucht.';
+
+  @override
+  String get calNoFreeTime =>
+      'Keine Termine innerhalb der Arbeitszeit in den zwei Wochen ab dem gewählten Tag gefunden.';
+
+  @override
   String get calErrTitle => 'Geben Sie einen Titel ein';
 
   @override

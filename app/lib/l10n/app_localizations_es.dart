@@ -14523,6 +14523,22 @@ class AppLocalizationsEs extends AppLocalizations {
       'Los compañeros invitados están libres a esta hora.';
 
   @override
+  String calOutsideHours(String names) {
+    return 'Fuera del horario laboral: $names';
+  }
+
+  @override
+  String get calFindTime => 'Buscar un hueco';
+
+  @override
+  String get calFindLength =>
+      'Los huecos libres se buscan para reuniones de 5 minutos a un día.';
+
+  @override
+  String get calNoFreeTime =>
+      'No se encontraron horas dentro del horario laboral en las dos semanas a partir del día elegido.';
+
+  @override
   String get calErrTitle => 'Introduzca un título';
 
   @override

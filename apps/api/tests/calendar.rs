@@ -1336,6 +1336,28 @@ async fn teams_expand_to_their_members_and_the_directory_lists_them(db: PgPool) 
     .await;
     assert_eq!(a["users"].as_array().unwrap().len(), 2);
     assert_eq!(items(&a, "meeting").len(), 2);
+    // A colleague named next to a team must be active too, or the free times would leave them
+    // out without saying so; a team's inactive member is simply left out.
+    sqlx::query("UPDATE core.users SET active = false WHERE id = $1::uuid")
+        .bind(MANAGER_ID)
+        .execute(&db)
+        .await
+        .unwrap();
+    let window = "from=2027-04-06T00:00:00Z&to=2027-04-07T00:00:00Z&duration_minutes=30";
+    let (s, v) = get(
+        &app,
+        ADMIN,
+        &format!("/calendar/suggestions?{window}&users={MANAGER_ID}&teams={team}"),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
+    let (s, v) = get(
+        &app,
+        ADMIN,
+        &format!("/calendar/suggestions?{window}&teams={team}"),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
@@ -2134,4 +2156,168 @@ async fn a_reminder_pass_waits_for_a_series_being_dragged_rather_than_skipping(d
     assert!(!pass.is_finished(), "the pass did not wait for the change");
     drag.commit().await.unwrap();
     assert_eq!(pass.await.unwrap(), 2);
+}
+
+/// Working hours of the planning, Monday to Friday: `(user or company default, start, end)`.
+async fn working_hours(db: &PgPool, rows: &[(Option<&str>, &str, &str)]) {
+    for (user, start, end) in rows {
+        for weekday in 1..=5i16 {
+            sqlx::query(
+                "INSERT INTO planning.working_hours (id, company_id, user_id, weekday, start_time, end_time)
+                 VALUES ($1, '00000000-0000-7000-8000-000000000001', $2::uuid, $3, $4::time, $5::time)",
+            )
+            .bind(uuid::Uuid::now_v7())
+            .bind(*user)
+            .bind(weekday)
+            .bind(*start)
+            .bind(*end)
+            .execute(db)
+            .await
+            .unwrap();
+        }
+    }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn free_busy_tells_the_times_outside_working_hours(db: PgPool) {
+    let app = setup(db.clone()).await;
+    let q = format!(
+        "/calendar/free-busy?users={ADMIN_ID},{SALES_ID}&from=2027-04-06T00:00:00Z&to=2027-04-07T00:00:00Z"
+    );
+    // No working hours: nobody is outside them.
+    let (s, fb) = get(&app, TECH, &q).await;
+    assert_eq!(s, StatusCode::OK, "{fb}");
+    assert_eq!(fb["users"][0]["outside_hours"], json!([]));
+    // The company works 09:00-17:00 in the planning's zone (Brussels, UTC+2 in April); one
+    // colleague only the afternoon.
+    working_hours(
+        &db,
+        &[(None, "09:00", "17:00"), (Some(SALES_ID), "13:00", "17:00")],
+    )
+    .await;
+    let (_, fb) = get(&app, TECH, &q).await;
+    let outside = |who: &str| {
+        let u = fb["users"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|u| u["user_id"] == who)
+            .unwrap();
+        u["outside_hours"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|b| {
+                (
+                    b["starts_at"].as_str().unwrap().to_string(),
+                    b["ends_at"].as_str().unwrap().to_string(),
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
+    assert_eq!(
+        outside(ADMIN_ID),
+        [
+            pair("2027-04-06T00:00:00Z", "2027-04-06T07:00:00Z"),
+            pair("2027-04-06T15:00:00Z", "2027-04-07T00:00:00Z"),
+        ]
+    );
+    assert_eq!(
+        outside(SALES_ID),
+        [
+            pair("2027-04-06T00:00:00Z", "2027-04-06T11:00:00Z"),
+            pair("2027-04-06T15:00:00Z", "2027-04-07T00:00:00Z"),
+        ]
+    );
+    // A Saturday is outside them all day.
+    let (_, fb) = get(
+        &app,
+        TECH,
+        &format!("/calendar/free-busy?users={ADMIN_ID}&from=2027-04-10T00:00:00Z&to=2027-04-11T00:00:00Z"),
+    )
+    .await;
+    assert_eq!(
+        fb["users"][0]["outside_hours"],
+        json!([{"starts_at": "2027-04-10T00:00:00Z", "ends_at": "2027-04-11T00:00:00Z"}])
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn free_times_are_suggested_within_everybodys_working_hours(db: PgPool) {
+    let app = setup(db.clone()).await;
+    // Without any working hours, Monday to Friday 08:00-17:00 in Brussels is assumed, as the
+    // planning does; Saturday 10 April is skipped.
+    let (s, v) = get(
+        &app,
+        SALES,
+        &format!("/calendar/suggestions?users={ADMIN_ID}&from=2027-04-09T00:00:00Z&to=2027-04-13T00:00:00Z&duration_minutes=540"),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(
+        v["slots"],
+        json!([
+            {"starts_at": "2027-04-09T06:00:00Z", "ends_at": "2027-04-09T15:00:00Z"},
+            {"starts_at": "2027-04-12T06:00:00Z", "ends_at": "2027-04-12T15:00:00Z"},
+        ])
+    );
+    working_hours(
+        &db,
+        &[(None, "09:00", "17:00"), (Some(SALES_ID), "13:00", "17:00")],
+    )
+    .await;
+    // The colleague has a meeting 14:00-15:00 in Brussels.
+    let busy = create(
+        &app,
+        ADMIN,
+        meeting(json!({"title": "Busy", "starts_at": "2027-04-06T12:00:00Z",
+                       "ends_at": "2027-04-06T13:00:00Z", "attendees": [{"user_id": SALES_ID}]})),
+    )
+    .await;
+    let base = format!(
+        "/calendar/suggestions?users={ADMIN_ID},{SALES_ID}&from=2027-04-06T00:00:00Z&to=2027-04-07T00:00:00Z"
+    );
+    let starts = |v: &Value| {
+        v["slots"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| s["starts_at"].as_str().unwrap().to_string())
+            .collect::<Vec<_>>()
+    };
+    let (s, v) = get(&app, SALES, &format!("{base}&duration_minutes=60")).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    // 13:00-14:00 and 15:00-17:00 in Brussels are left.
+    assert_eq!(
+        starts(&v),
+        [
+            "2027-04-06T11:00:00Z",
+            "2027-04-06T13:00:00Z",
+            "2027-04-06T14:00:00Z"
+        ]
+    );
+    assert_eq!(v["slots"][0]["ends_at"], "2027-04-06T12:00:00Z");
+    // A meeting being moved does not stand in its own way; any time of day, and fewer.
+    let (_, v) = get(
+        &app,
+        SALES,
+        &format!("{base}&duration_minutes=90&exclude_event={}", id(&busy)),
+    )
+    .await;
+    assert_eq!(starts(&v), ["2027-04-06T11:00:00Z", "2027-04-06T12:30:00Z"]);
+    let (_, v) = get(
+        &app,
+        SALES,
+        &format!("{base}&duration_minutes=45&any_time=true&limit=2"),
+    )
+    .await;
+    assert_eq!(starts(&v), ["2027-04-06T00:00:00Z", "2027-04-06T00:45:00Z"]);
+    // Nothing fits.
+    let (_, v) = get(&app, SALES, &format!("{base}&duration_minutes=300")).await;
+    assert_eq!(v["slots"], json!([]));
+    for bad in ["duration_minutes=0", "duration_minutes=60&limit=21"] {
+        let (s, _) = get(&app, SALES, &format!("{base}&{bad}")).await;
+        assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{bad}");
+    }
 }

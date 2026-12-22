@@ -68,7 +68,7 @@ pub use calendar::{
     EventPatch, EventStatus, FeedTokenCreated, FeedTokenStatus, FreeBusy, FreeBusyParams,
     FreeBusyUser, GoogleConnection, GoogleConnectionInput, GoogleConnectionView, MeetingRecordKind,
     MeetingVisibility, MicrosoftConnection, MicrosoftConnectionInput, MicrosoftConnectionView,
-    RecurrenceScope, RespondInput, ScopeParams,
+    RecurrenceScope, RespondInput, ScopeParams, SuggestionParams, Suggestions,
 };
 pub use chatter::{
     Activity, ActivityDoneInput, ActivityInput, ActivityKind, ActivityPatch, ChatterNoteEdit,
