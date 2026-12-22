@@ -11,18 +11,27 @@ used against the real service yet.
 
 1. Make an account at Recommand with a **playground** (its test account), add your company, and create an API
    key that may read companies and send and read documents.
-2. Give the worker of the test environment the key. The name (`PEPPOL`) is free; the company id is in the address
+2. Give the worker of the test environment the key, and only the worker. A process gets the variables of the shell it
+   is started from, so start the API first. With `envctl`:
+
+   ```bash
+   scripts/envctl stop <name>
+   scripts/envctl start <name>
+   ```
+
+   Then set the variables and start the worker. The name (`PEPPOL`) is free; the company id is in the address
    of your company in the app or in `core.companies`.
 
    ```bash
    export MAILBOX_SECRET_PEPPOL='<key>:<secret>'
    export MAILBOX_BIND_PEPPOL='<company id>:app.recommand.eu'
    export ALLOW_EINVOICES_IN_NON_LIVE=1
+   scripts/envctl start <name> --worker
    ```
 
-   Then start the worker from the same shell, or restart it if it was running: it reads them only when it starts.
-   `envctl` does not take them from its configuration file. With Docker Compose, add them to the `environment` of
-   the `worker` service; in `.env` alone they do not reach it. The API does not need them.
+   Close that shell afterwards. A worker reads the variables only when it starts, and `envctl` does not take them from
+   its configuration file. With Docker Compose, add them to the `environment` of the `worker` service only; in `.env`
+   alone they do not reach it.
 
 3. In the app: **Finance > E-invoicing > Connection to Peppol**. Fill in the company id at Recommand and the name
    `PEPPOL`, switch on **This is a test account** and **Connection is on**, and save.
@@ -80,7 +89,7 @@ The settings page shows the reason. Nothing is lost: invoices wait in the queue.
 |---|---|
 | the worker has no `MAILBOX_SECRET_…` variable, or `MAILBOX_BIND_…` does not allow … | The variable is missing, the company id is wrong, or the server after the colon is not `app.recommand.eu` |
 | … (status 401) or (status 403) | The key is wrong, withdrawn, or may not do this |
-| the company at Recommand is … | The company id at Recommand belongs to another company. A Peppol address that is not your enterprise or VAT number, such as a GLN, must be registered for the company there |
+| the company at Recommand is … | The company id at Recommand belongs to another company. A Peppol address that is not your enterprise or VAT number, such as a GLN or a foreign VAT number, must be registered for the company there |
 | this is a real account … / this is a test account … | The key is of the wrong kind: test environments use a playground, live uses a real account |
 
 The worker checks again every five minutes, and right after the connection is saved.

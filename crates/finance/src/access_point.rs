@@ -249,14 +249,9 @@ impl AccessPoint for Recommand {
             "Recommand does not know a company {}",
             account.company_id
         );
-        // Another company's account would send our invoices in its name. A Peppol address that is not
-        // the enterprise or VAT number, such as a GLN, has to be registered for the company there.
-        let ours = digits(seller_id.split_once(':').map_or(seller_id, |(_, v)| v));
-        let ours_by_number = !ours.is_empty()
-            && ["enterpriseNumber", "vatNumber"]
-                .iter()
-                .filter_map(|field| company[field].as_str())
-                .any(|theirs| digits(theirs) == ours);
+        // Another company's account would send our invoices in its name. Any Peppol address other than
+        // a Belgian enterprise or VAT number has to be registered for the company there.
+        let ours_by_number = is_belgian_number_of(company, seller_id);
         let ours_by_address = ours_by_number || {
             let body = self
                 .get(
@@ -503,6 +498,29 @@ fn short(text: &str) -> String {
     text.chars().take(500).collect()
 }
 
+/// Whether a Peppol address is the Belgian enterprise number (`0208`) or VAT number (`9925`) of the
+/// company. The same digits under another scheme or of another country are another company.
+fn is_belgian_number_of(company: &Value, address: &str) -> bool {
+    let Some(("0208" | "9925", ours)) = address.split_once(':') else {
+        return false;
+    };
+    let enterprise = company["enterpriseNumber"].as_str().filter(|_| {
+        matches!(
+            company["enterpriseNumberScheme"].as_str(),
+            None | Some("0208")
+        )
+    });
+    let vat = company["vatNumber"]
+        .as_str()
+        .filter(|v| v.trim().to_ascii_uppercase().starts_with("BE"));
+    let ours = digits(ours);
+    !ours.is_empty()
+        && [enterprise, vat]
+            .into_iter()
+            .flatten()
+            .any(|theirs| digits(theirs) == ours)
+}
+
 fn digits(text: &str) -> String {
     text.chars().filter(char::is_ascii_digit).collect()
 }
@@ -609,5 +627,24 @@ mod tests {
             secret: "key:hush".into(),
         };
         assert!(!format!("{account:?}").contains("hush"));
+    }
+
+    #[test]
+    fn the_same_digits_under_another_scheme_are_another_company() {
+        let ours = json!({ "enterpriseNumber": "0403170701", "vatNumber": "BE0403170701" });
+        for address in ["0208:0403170701", "9925:BE0403170701"] {
+            assert!(is_belgian_number_of(&ours, address), "{address}");
+        }
+        for address in [
+            "9944:NL0403170701",
+            "0088:0403170701",
+            "0208:0123456749",
+            "0208:",
+        ] {
+            assert!(!is_belgian_number_of(&ours, address), "{address}");
+        }
+        let dutch = json!({ "enterpriseNumberScheme": "0106", "enterpriseNumber": "0403170701",
+                            "vatNumber": "NL0403170701" });
+        assert!(!is_belgian_number_of(&dutch, "0208:0403170701"));
     }
 }
