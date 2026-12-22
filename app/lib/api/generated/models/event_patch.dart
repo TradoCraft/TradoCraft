@@ -26,6 +26,7 @@ class EventPatch {
     this.onlineUrl,
     this.recordId,
     this.recordKind,
+    this.resourceIds,
     this.rrule,
     this.startDate,
     this.startsAt,
@@ -63,6 +64,10 @@ class EventPatch {
   final String? recordId;
   @JsonKey(includeIfNull: false,name: 'record_kind')
   final MeetingRecordKind? recordKind;
+
+  /// Replaces the booked resources.
+  @JsonKey(includeIfNull: false,name: 'resource_ids')
+  final List<String>? resourceIds;
   @JsonKey(includeIfNull: false)
   final String? rrule;
   @JsonKey(includeIfNull: false,name: 'start_date')

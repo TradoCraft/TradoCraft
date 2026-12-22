@@ -7712,6 +7712,22 @@
   "calFindTime": "Find a time",
   "calFindLength": "Free times are found for meetings of 5 minutes to a day.",
   "calNoFreeTime": "No times found within working hours in the two weeks from the chosen day.",
+  "calResources": "Rooms and resources",
+  "calResourcesHint": "Rooms, vehicles and equipment that can be booked with a meeting. Each is booked by one meeting at a time; switch one off to stop new bookings.",
+  "calResourceRoom": "Room",
+  "calResourceVehicle": "Vehicle",
+  "calResourceEquipment": "Equipment",
+  "calResourceName": "Name",
+  "calResourceCapacity": "Seats",
+  "calResourceAdd": "Add",
+  "calResourceSeats": "{count} seats",
+  "@calResourceSeats": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "calErrTitle": "Enter a title",
   "calErrEnd": "The end must be after the start",
   "calErrUrl": "The link must start with http:// or https://",

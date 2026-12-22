@@ -24,6 +24,7 @@ use crate::model::{
 };
 use crate::people::{self, Person};
 use crate::recur::{self, Exception, Occurrence};
+use crate::resources;
 use crate::tz;
 
 type ErrorBody = tradocraft_core::error::ErrorBody;
@@ -136,11 +137,24 @@ pub struct FreeBusyUser {
     pub outside_hours: Vec<BusyBlock>,
 }
 
+/// When a room or another resource is booked (ADR 0137).
+#[derive(Debug, Serialize, ToSchema)]
+pub struct FreeBusyResource {
+    pub resource_id: Uuid,
+    pub name: String,
+    /// Merged: blocks that touch or overlap are one.
+    pub busy: Vec<BusyBlock>,
+}
+
 #[derive(Debug, Serialize, ToSchema)]
 pub struct FreeBusy {
     pub from: DateTime<Utc>,
     pub to: DateTime<Utc>,
     pub users: Vec<FreeBusyUser>,
+    /// The resources asked for, in the order of their names. Not required, so that a client
+    /// also reads the answer of a server from before resources, which leaves it out.
+    #[schema(required = false)]
+    pub resources: Vec<FreeBusyResource>,
 }
 
 #[derive(Debug, Deserialize, IntoParams)]
@@ -150,6 +164,8 @@ pub struct FreeBusyQuery {
     /// Comma-separated user ids. Default: the caller.
     pub users: Option<String>,
     pub teams: Option<String>,
+    /// Comma-separated ids of rooms and other resources (ADR 0137).
+    pub resources: Option<String>,
     /// Leave this meeting out, when its own times are being edited.
     pub exclude_event: Option<Uuid>,
 }
@@ -166,6 +182,8 @@ pub struct SuggestionQuery {
     /// Comma-separated user ids. Default: the caller.
     pub users: Option<String>,
     pub teams: Option<String>,
+    /// Comma-separated ids of rooms and other resources that must be free too (ADR 0137).
+    pub resources: Option<String>,
     /// Leave this meeting out, when its own times are being looked for.
     pub exclude_event: Option<Uuid>,
     /// How many times to suggest, 1 to 20; 5 by default.
@@ -179,8 +197,8 @@ pub struct SuggestionQuery {
 
 #[derive(Debug, Serialize, ToSchema)]
 pub struct Suggestions {
-    /// Times when everybody asked for is free (and, unless `any_time`, within their working
-    /// hours), earliest first, starting on a quarter of an hour.
+    /// Times when everybody and every resource asked for is free (and, unless `any_time`,
+    /// within the people's working hours), earliest first, starting on a quarter of an hour.
     pub slots: Vec<BusyBlock>,
 }
 
@@ -643,6 +661,22 @@ pub(crate) async fn free_busy(
     let who = resolve_people(&mut conn, &user, q.users.as_deref(), q.teams.as_deref()).await?;
     let mut blocks = busy_of(&mut conn, &user, &who, q.from, q.to, q.exclude_event).await?;
     let mut outside = outside_hours(&mut conn, user.company_id, &who, q.from, q.to, false).await?;
+    let asked = resources::resolve(
+        &mut conn,
+        user.company_id,
+        &parse_ids("resources", q.resources.as_deref())?,
+    )
+    .await?;
+    let ids: Vec<Uuid> = asked.iter().map(|r| r.id).collect();
+    let mut booked = resources::busy(
+        &mut conn,
+        user.company_id,
+        &ids,
+        q.from,
+        q.to,
+        q.exclude_event,
+    )
+    .await?;
     let shown = |b: Vec<Block>| {
         b.into_iter()
             .filter(|(s, e)| *s < q.to && *e > q.from)
@@ -661,10 +695,19 @@ pub(crate) async fn free_busy(
             outside_hours: shown(outside.remove(&p.user_id).unwrap_or_default()),
         })
         .collect();
+    let resources = asked
+        .into_iter()
+        .map(|r| FreeBusyResource {
+            busy: shown(merge_blocks(booked.remove(&r.id).unwrap_or_default())),
+            resource_id: r.id,
+            name: r.name,
+        })
+        .collect();
     Ok(Json(FreeBusy {
         from: q.from,
         to: q.to,
         users,
+        resources,
     }))
 }
 
@@ -696,6 +739,21 @@ pub(crate) async fn suggestions(
         .into_values()
         .flatten()
         .collect();
+    let asked = parse_ids("resources", q.resources.as_deref())?;
+    resources::resolve(&mut conn, user.company_id, &asked).await?;
+    all.extend(
+        resources::busy(
+            &mut conn,
+            user.company_id,
+            &asked,
+            q.from,
+            q.to,
+            q.exclude_event,
+        )
+        .await?
+        .into_values()
+        .flatten(),
+    );
     if !q.any_time {
         all.extend(
             outside_hours(&mut conn, user.company_id, &who, q.from, q.to, true)

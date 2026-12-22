@@ -13,9 +13,10 @@ use leptos_router::hooks::use_navigate;
 use leptos_router::NavigateOptions;
 use tradocraft_api_client::{
     Agenda, AgendaItem, AgendaKind, AgendaParams, AttendeeResponse, CalendarDirectory,
-    CalendarEvent, CalendarSettingsInput, CompanyTimeZoneInput, EventStatus, FeedTokenStatus,
-    GoogleConnection, GoogleConnectionInput, MicrosoftConnection, MicrosoftConnectionInput,
-    RecurrenceScope, ScopeParams,
+    CalendarEvent, CalendarResource, CalendarSettingsInput, CompanyTimeZoneInput, EventStatus,
+    FeedTokenStatus, GoogleConnection, GoogleConnectionInput, MicrosoftConnection,
+    MicrosoftConnectionInput, RecurrenceScope, ResourceInput, ResourceKind, ResourcePatch,
+    ScopeParams,
 };
 use uuid::Uuid;
 
@@ -1131,6 +1132,15 @@ fn MeetingDetail(
                     {own_zone.map(|t| view! { <p class="tc-muted" data-target="calendar-detail-own-zone">{t}</p> })}
                     {repeating.then(|| view! { <p class="tc-muted">{tr("calendar.repeating", "Repeating meeting")}</p> })}
                     {(!e.location.is_empty()).then(|| view! { <p>{e.location.clone()}</p> })}
+                    {(!e.resources.is_empty()).then(|| view! {
+                        <p data-target="calendar-detail-resources">
+                            {format!(
+                                "{}: {}",
+                                tr("calendar.resources", "Rooms and resources"),
+                                e.resources.iter().map(|r| r.name.as_str()).collect::<Vec<_>>().join(", "),
+                            )}
+                        </p>
+                    })}
                     {(!e.online_url.is_empty()).then(|| view! {
                         <p><a href=e.online_url.clone() target="_blank" rel="noopener noreferrer">{tr("calendar.join", "Join online")}</a></p>
                     })}
@@ -1464,11 +1474,159 @@ fn SettingsForm(
                 </div>
                 <FeedSection />
                 <Show when=is_admin>
+                    <ResourcesSection />
                     <MicrosoftSection on_changed=refresh />
                     <GoogleSection on_changed=refresh />
                 </Show>
             </Show>
         </div>
+    }
+}
+
+fn resource_kind_label(k: ResourceKind) -> String {
+    match k {
+        ResourceKind::Room => tr("calendar.resource_room", "Room"),
+        ResourceKind::Vehicle => tr("calendar.resource_vehicle", "Vehicle"),
+        ResourceKind::Equipment => tr("calendar.resource_equipment", "Equipment"),
+    }
+}
+
+/// The rooms and other resources meetings can book (ADR 0137), for an administrator: add one,
+/// and take one out of use (it keeps its bookings) or back.
+#[component]
+fn ResourcesSection() -> impl IntoView {
+    let ctx = expect_context::<AppContext>();
+    let fb = Feedback::new();
+    let list = RwSignal::new(Vec::<CalendarResource>::new());
+    let name = RwSignal::new(String::new());
+    let kind = RwSignal::new(ResourceKind::Room);
+    let capacity = RwSignal::new(String::new());
+    let busy = RwSignal::new(false);
+    let reload = move || {
+        spawn_api(
+            ctx,
+            move |client| async move { client.calendar_resources(true).await },
+            move |res| match res {
+                Ok(v) => {
+                    set_alive(list, v);
+                }
+                Err(err) => {
+                    fb.fail(err.user_message());
+                }
+            },
+        );
+    };
+    reload();
+
+    let add = move |_| {
+        let input = ResourceInput {
+            name: name.get_untracked().trim().to_string(),
+            kind: Some(kind.get_untracked()),
+            capacity: capacity.get_untracked().trim().parse().ok(),
+            description: String::new(),
+        };
+        if input.name.is_empty() {
+            return;
+        }
+        fb.clear();
+        busy.set(true);
+        spawn_api(
+            ctx,
+            move |client| async move { client.create_calendar_resource(&input).await },
+            move |res| {
+                set_alive(busy, false);
+                match res {
+                    Ok(_) => {
+                        set_alive(name, String::new());
+                        set_alive(capacity, String::new());
+                        reload();
+                    }
+                    Err(err) => {
+                        fb.fail(err.user_message());
+                    }
+                }
+            },
+        );
+    };
+
+    let set_active = move |id: Uuid, active: bool| {
+        fb.clear();
+        busy.set(true);
+        let patch = ResourcePatch {
+            active: Some(active),
+            ..Default::default()
+        };
+        spawn_api(
+            ctx,
+            move |client| async move { client.update_calendar_resource(id, &patch).await },
+            move |res| {
+                set_alive(busy, false);
+                match res {
+                    Ok(_) => reload(),
+                    Err(err) => {
+                        fb.fail(err.user_message());
+                    }
+                }
+            },
+        );
+    };
+
+    view! {
+        <section class="tc-stack" data-target="calendar-resources">
+            <h3 class="tc-fs-16">{tr("calendar.resources", "Rooms and resources")}</h3>
+            <p class="tc-label">{tr(
+                "calendar.resources_hint",
+                "Rooms, vehicles and equipment that can be booked with a meeting. Each is booked by one meeting at a time; switch one off to stop new bookings.",
+            )}</p>
+            <FeedbackView fb prefix="calendar-resources" dismissible=true />
+            <div class="tc-checkbox-grid">
+                {move || list.get().into_iter().map(|r| {
+                    let id = r.id;
+                    let active = r.active;
+                    let detail = match r.capacity {
+                        Some(c) => format!("{} · {c} {}", resource_kind_label(r.kind), tr("calendar.resource_seats", "seats")),
+                        None => resource_kind_label(r.kind),
+                    };
+                    view! {
+                        <label class="tc-checkbox">
+                            <input type="checkbox" prop:checked=active
+                                prop:disabled=move || busy.get()
+                                on:change=move |ev| set_active(id, event_target_checked(&ev))
+                                data-target=format!("calendar-resource-{id}") />
+                            <span>{format!("{} ({detail})", r.name)}</span>
+                        </label>
+                    }
+                }).collect_view()}
+            </div>
+            <div class="tc-inline-actions">
+                <input class="tc-input" type="text"
+                    placeholder=tr("calendar.resource_name", "Name")
+                    prop:value=move || name.get()
+                    prop:disabled=move || busy.get()
+                    on:input=move |ev| name.set(event_target_value(&ev))
+                    data-target="calendar-resource-name" />
+                <select class="tc-select" data-target="calendar-resource-kind"
+                    prop:disabled=move || busy.get()
+                    on:change=move |ev| kind.set(match event_target_value(&ev).as_str() {
+                        "vehicle" => ResourceKind::Vehicle,
+                        "equipment" => ResourceKind::Equipment,
+                        _ => ResourceKind::Room,
+                    })>
+                    <option value="room" selected=move || kind.get() == ResourceKind::Room>{resource_kind_label(ResourceKind::Room)}</option>
+                    <option value="vehicle" selected=move || kind.get() == ResourceKind::Vehicle>{resource_kind_label(ResourceKind::Vehicle)}</option>
+                    <option value="equipment" selected=move || kind.get() == ResourceKind::Equipment>{resource_kind_label(ResourceKind::Equipment)}</option>
+                </select>
+                <input class="tc-input" type="number" min="1"
+                    placeholder=tr("calendar.resource_capacity", "Seats")
+                    prop:value=move || capacity.get()
+                    prop:disabled=move || busy.get()
+                    on:input=move |ev| capacity.set(event_target_value(&ev))
+                    data-target="calendar-resource-capacity" />
+                <button type="button" class="tc-btn" data-target="calendar-resource-add"
+                    prop:disabled=move || busy.get() || name.with(|n| n.trim().is_empty())
+                    on:click=add>{tr("calendar.resource_add", "Add")}</button>
+            </div>
+        </section>
     }
 }
 

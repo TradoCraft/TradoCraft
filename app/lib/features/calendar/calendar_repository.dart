@@ -64,11 +64,13 @@ class CalendarRepository {
     DateTime from,
     DateTime to, {
     Iterable<String> users = const [],
+    Iterable<String> resources = const [],
     String? excludeEvent,
   }) => _c.calendarFreeBusy(
     from: from.toUtc(),
     to: to.toUtc(),
     users: _csv(users),
+    resources: resources.isEmpty ? null : resources.join(','),
     excludeEvent: excludeEvent,
   );
 
@@ -77,6 +79,7 @@ class CalendarRepository {
     DateTime to,
     int minutes, {
     Iterable<String> users = const [],
+    Iterable<String> resources = const [],
     String? excludeEvent,
     int? limit,
   }) => _c.calendarSuggestions(
@@ -84,9 +87,20 @@ class CalendarRepository {
     to: to.toUtc(),
     durationMinutes: minutes,
     users: _csv(users),
+    resources: resources.isEmpty ? null : resources.join(','),
     excludeEvent: excludeEvent,
     limit: limit,
   );
+
+  /// The rooms and other resources (ADR 0137).
+  Future<List<CalendarResource>> resources({bool includeInactive = false}) =>
+      _c.calendarResourcesList(includeInactive: includeInactive ? true : null);
+
+  Future<CalendarResource> createResource(ResourceInput input) =>
+      _c.calendarResourceCreate(body: input);
+
+  Future<CalendarResource> updateResource(String id, ResourcePatch patch) =>
+      _c.calendarResourcePatch(id: id, body: patch);
 
   Future<CalendarSettings> settings() => _c.calendarSettingsGet();
 

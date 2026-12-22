@@ -423,6 +423,7 @@ class _CalendarClient implements CalendarClient {
     required DateTime to,
     String? users,
     String? teams,
+    String? resources,
     String? excludeEvent,
   }) async {
     final _extra = <String, dynamic>{};
@@ -431,6 +432,7 @@ class _CalendarClient implements CalendarClient {
       r'to': to.toIso8601String(),
       r'users': users,
       r'teams': teams,
+      r'resources': resources,
       r'exclude_event': excludeEvent,
     };
     queryParameters.removeWhere((k, v) => v == null);
@@ -610,6 +612,103 @@ class _CalendarClient implements CalendarClient {
   }
 
   @override
+  Future<List<CalendarResource>> calendarResourcesList({
+    bool? includeInactive,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{
+      r'include_inactive': includeInactive,
+    };
+    queryParameters.removeWhere((k, v) => v == null);
+    final _headers = <String, dynamic>{};
+    const Map<String, dynamic>? _data = null;
+    final _options = _setStreamType<List<CalendarResource>>(
+      Options(method: 'GET', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/api/v1/calendar/resources',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<List<dynamic>>(_options);
+    late List<CalendarResource> _value;
+    try {
+      _value = _result.data!
+          .map(
+            (dynamic i) => CalendarResource.fromJson(i as Map<String, dynamic>),
+          )
+          .toList();
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<CalendarResource> calendarResourceCreate({
+    required ResourceInput body,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    final _data = <String, dynamic>{};
+    _data.addAll(body.toJson());
+    final _options = _setStreamType<CalendarResource>(
+      Options(method: 'POST', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/api/v1/calendar/resources',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late CalendarResource _value;
+    try {
+      _value = CalendarResource.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<CalendarResource> calendarResourcePatch({
+    required String id,
+    required ResourcePatch body,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    final _data = <String, dynamic>{};
+    _data.addAll(body.toJson());
+    final _options = _setStreamType<CalendarResource>(
+      Options(method: 'PATCH', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/api/v1/calendar/resources/${id}',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late CalendarResource _value;
+    try {
+      _value = CalendarResource.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
   Future<CalendarSettings> calendarSettingsGet() async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
@@ -673,6 +772,7 @@ class _CalendarClient implements CalendarClient {
     required int durationMinutes,
     String? users,
     String? teams,
+    String? resources,
     String? excludeEvent,
     int? limit,
     bool? anyTime,
@@ -684,6 +784,7 @@ class _CalendarClient implements CalendarClient {
       r'duration_minutes': durationMinutes,
       r'users': users,
       r'teams': teams,
+      r'resources': resources,
       r'exclude_event': excludeEvent,
       r'limit': limit,
       r'any_time': anyTime,

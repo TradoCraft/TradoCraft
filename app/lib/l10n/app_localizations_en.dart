@@ -14454,6 +14454,36 @@ class AppLocalizationsEn extends AppLocalizations {
       'No times found within working hours in the two weeks from the chosen day.';
 
   @override
+  String get calResources => 'Rooms and resources';
+
+  @override
+  String get calResourcesHint =>
+      'Rooms, vehicles and equipment that can be booked with a meeting. Each is booked by one meeting at a time; switch one off to stop new bookings.';
+
+  @override
+  String get calResourceRoom => 'Room';
+
+  @override
+  String get calResourceVehicle => 'Vehicle';
+
+  @override
+  String get calResourceEquipment => 'Equipment';
+
+  @override
+  String get calResourceName => 'Name';
+
+  @override
+  String get calResourceCapacity => 'Seats';
+
+  @override
+  String get calResourceAdd => 'Add';
+
+  @override
+  String calResourceSeats(int count) {
+    return '$count seats';
+  }
+
+  @override
   String get calErrTitle => 'Enter a title';
 
   @override

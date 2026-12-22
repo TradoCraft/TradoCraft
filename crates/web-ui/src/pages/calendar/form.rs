@@ -6,8 +6,8 @@ use chrono::{
 };
 use leptos::prelude::*;
 use tradocraft_api_client::{
-    AttendeeInput, AttendeeRole, CalendarDirectory, CalendarEvent, EventInput, EventPatch,
-    FreeBusyParams, MeetingVisibility, RecurrenceScope, ScopeParams, SuggestionParams,
+    AttendeeInput, AttendeeRole, CalendarDirectory, CalendarEvent, CalendarResource, EventInput,
+    EventPatch, FreeBusyParams, MeetingVisibility, RecurrenceScope, ScopeParams, SuggestionParams,
 };
 use uuid::Uuid;
 
@@ -277,6 +277,40 @@ pub fn MeetingForm(
             .filter_map(|(u, _, _, _)| *u)
             .collect::<Vec<Uuid>>(),
     );
+    // The rooms and other resources the meeting books (ADR 0137), with their names: a resource
+    // no longer bookable stays shown while the meeting has it. And those that can be booked.
+    let booked = RwSignal::new(
+        existing
+            .as_ref()
+            .map(|e| {
+                e.resources
+                    .iter()
+                    .map(|r| (r.id, r.name.clone()))
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default(),
+    );
+    let booked0: Vec<Uuid> = booked.with_untracked(|b| b.iter().map(|(id, _)| *id).collect());
+    let bookable = RwSignal::new(Vec::<CalendarResource>::new());
+    spawn_api(
+        ctx,
+        move |client| async move { client.calendar_resources(false).await },
+        move |res| {
+            // Without the list, nothing new can be booked; what the meeting has stays.
+            if let Ok(list) = res {
+                set_alive(bookable, list);
+            }
+        },
+    );
+    let resource_csv = move || {
+        let ids = booked.with_untracked(|b| {
+            b.iter()
+                .map(|(id, _)| id.to_string())
+                .collect::<Vec<_>>()
+                .join(",")
+        });
+        (!ids.is_empty()).then_some(ids)
+    };
     let optional = RwSignal::new(
         before
             .iter()
@@ -364,7 +398,7 @@ pub fn MeetingForm(
     // and an answer still on its way is ignored.
     Effect::new(move |_| {
         let (whole_days, s, e) = (all_day.get(), start.get(), end.get());
-        let _ = (start_day.get(), end_day.get(), users.get());
+        let _ = (start_day.get(), end_day.get(), users.get(), booked.get());
         // An end of a free time taken stops counting once the time shown is no longer its own,
         // even if it is typed back.
         if whole_days || kept(picked_start, &s).is_none() {
@@ -429,6 +463,7 @@ pub fn MeetingForm(
             ids.push(me);
         }
         let exclude = existing_sv.with_value(|e| e.as_ref().map(|e| e.id));
+        let resources = resource_csv();
         spawn_api(
             ctx,
             move |client| async move {
@@ -443,6 +478,7 @@ pub fn MeetingForm(
                                 .join(","),
                         ),
                         teams: None,
+                        resources,
                         exclude_event: exclude,
                     })
                     .await
@@ -466,7 +502,15 @@ pub fn MeetingForm(
                             .map(|u| u.display_name.clone())
                             .collect()
                     };
-                    let (busy, outside) = (names(false), names(true));
+                    let (mut busy, outside) = (names(false), names(true));
+                    // Rooms and other resources booked by another meeting then.
+                    busy.extend(
+                        fbusy
+                            .resources
+                            .iter()
+                            .filter(|r| r.busy.iter().any(touches))
+                            .map(|r| r.name.clone()),
+                    );
                     let mut parts = Vec::new();
                     if !busy.is_empty() {
                         parts.push(format!(
@@ -528,6 +572,7 @@ pub fn MeetingForm(
             ids.push(me);
         }
         let exclude = existing_sv.with_value(|e| e.as_ref().map(|e| e.id));
+        let resources = resource_csv();
         spawn_api(
             ctx,
             move |client| async move {
@@ -543,6 +588,7 @@ pub fn MeetingForm(
                                 .join(","),
                         ),
                         teams: None,
+                        resources,
                         exclude_event: exclude,
                         limit: Some(6),
                         any_time: false,
@@ -736,6 +782,7 @@ pub fn MeetingForm(
                     rrule: rule,
                     visibility: Some(visibility),
                     attendees,
+                    resource_ids: booked.with_untracked(|b| b.iter().map(|(id, _)| *id).collect()),
                     ..Default::default()
                 };
                 spawn_api(
@@ -793,6 +840,15 @@ pub fn MeetingForm(
                     != ev.attendees.iter().filter(|a| !a.is_organizer).count()
                     || mails_changed(&ev, &attendees);
                 let rule_changed = rule != ev.rrule;
+                let resources_now: Vec<Uuid> =
+                    booked.with_untracked(|b| b.iter().map(|(id, _)| *id).collect());
+                let resources_changed = {
+                    let mut a = resources_now.clone();
+                    let mut b = booked0.clone();
+                    a.sort();
+                    b.sort();
+                    a != b
+                };
                 let patch = EventPatch {
                     title: Some(title_text),
                     description: Some(description_text),
@@ -813,6 +869,7 @@ pub fn MeetingForm(
                     clear_rrule: series && rule_changed && rule.is_none(),
                     visibility: (series && visibility != ev.visibility).then_some(visibility),
                     attendees: (series && people_changed).then_some(attendees),
+                    resource_ids: (series && resources_changed).then_some(resources_now),
                     ..Default::default()
                 };
                 let params = ScopeParams {
@@ -1075,6 +1132,43 @@ pub fn MeetingForm(
                             }
                         }).collect_view()}
                 </div>
+                <Show when=move || !bookable.with(Vec::is_empty) || !booked.with(Vec::is_empty)>
+                    <div class="tc-stack" data-target="calendar-form-resources">
+                        <span class="tc-label">{tr("calendar.resources", "Rooms and resources")}</span>
+                        <div class="tc-checkbox-grid">
+                            {move || {
+                                let mut shown: Vec<(Uuid, String)> = bookable
+                                    .get()
+                                    .into_iter()
+                                    .map(|r| (r.id, r.name))
+                                    .collect();
+                                for (id, name) in booked.get() {
+                                    if !shown.iter().any(|(s, _)| *s == id) {
+                                        shown.push((id, name));
+                                    }
+                                }
+                                shown.into_iter().map(|(id, name)| {
+                                    let label = name.clone();
+                                    view! {
+                                        <label class="tc-checkbox">
+                                            <input type="checkbox"
+                                                prop:checked=move || booked.with(|b| b.iter().any(|(x, _)| *x == id))
+                                                on:change=move |ev| {
+                                                    let on = event_target_checked(&ev);
+                                                    let name = name.clone();
+                                                    booked.update(|v| {
+                                                        v.retain(|(x, _)| *x != id);
+                                                        if on { v.push((id, name)); }
+                                                    });
+                                                } />
+                                            <span>{label}</span>
+                                        </label>
+                                    }
+                                }).collect_view()
+                            }}
+                        </div>
+                    </div>
+                </Show>
                 <label class="tc-field">
                     <span>{tr("calendar.outside_emails", "E-mail addresses of outside people (separated by commas)")}</span>
                     <input class="tc-input" type="text"

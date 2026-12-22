@@ -184,6 +184,18 @@ pub const SOURCE: &[(&str, &str)] = &[
     ("calendar.busy_then", "Busy at this time"),
     ("calendar.outside_hours", "Outside working hours"),
     ("calendar.find_time", "Find a time"),
+    ("calendar.resources", "Rooms and resources"),
+    (
+        "calendar.resources_hint",
+        "Rooms, vehicles and equipment that can be booked with a meeting. Each is booked by one meeting at a time; switch one off to stop new bookings.",
+    ),
+    ("calendar.resource_room", "Room"),
+    ("calendar.resource_vehicle", "Vehicle"),
+    ("calendar.resource_equipment", "Equipment"),
+    ("calendar.resource_name", "Name"),
+    ("calendar.resource_capacity", "Seats"),
+    ("calendar.resource_seats", "seats"),
+    ("calendar.resource_add", "Add"),
     ("calendar.free_times", "Free times"),
     (
         "calendar.find_length",

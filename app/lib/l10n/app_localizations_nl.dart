@@ -14534,6 +14534,36 @@ class AppLocalizationsNl extends AppLocalizations {
       'Geen momenten gevonden binnen de werkuren in de twee weken vanaf de gekozen dag.';
 
   @override
+  String get calResources => 'Zalen en middelen';
+
+  @override
+  String get calResourcesHint =>
+      'Zalen, voertuigen en materiaal die met een vergadering geboekt kunnen worden. Elk is per keer door één vergadering geboekt; zet er een uit om nieuwe boekingen te stoppen.';
+
+  @override
+  String get calResourceRoom => 'Zaal';
+
+  @override
+  String get calResourceVehicle => 'Voertuig';
+
+  @override
+  String get calResourceEquipment => 'Materiaal';
+
+  @override
+  String get calResourceName => 'Naam';
+
+  @override
+  String get calResourceCapacity => 'Plaatsen';
+
+  @override
+  String get calResourceAdd => 'Toevoegen';
+
+  @override
+  String calResourceSeats(int count) {
+    return '$count plaatsen';
+  }
+
+  @override
   String get calErrTitle => 'Vul een titel in';
 
   @override
