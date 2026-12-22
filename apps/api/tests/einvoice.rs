@@ -50,14 +50,18 @@ async fn a_draft_names_every_problem_and_posting_waits_for_them(db: PgPool) {
         json!({ "code": "pcs", "unece_code": "h87" }),
     )
     .await;
-    e.sql(&format!(
-        "UPDATE core.companies SET iban = 'BE68 5390 0754 7034' WHERE id = '{COMPANY}'"
-    ))
-    .await;
+    e.settings(json!({ "iban": "be68 5390 0754 7034" })).await;
     let (status, posted) = e.post(&id).await;
     assert_eq!(status, StatusCode::OK, "{posted}");
     let number = text(&posted["document"]["number"]);
     assert!(number.ends_with("-000001"), "{number}");
+    let reference = text(&posted["payment_reference"]);
+    let year = &number[4..8];
+    assert!(
+        reference.starts_with(&format!("+++{}/{}000/001", &year[..3], &year[3..])),
+        "{reference}"
+    );
+    assert_eq!(posted["payment_iban"], "BE68539007547034");
 
     // What was stored is what is downloaded, whatever changes later.
     let xml = e.xml("invoice", &id).await;
@@ -66,7 +70,8 @@ async fn a_draft_names_every_problem_and_posting_waits_for_them(db: PgPool) {
         "<cbc:EndpointID schemeID=\"0208\">0000000097</cbc:EndpointID>".into(),
         "<cbc:BuyerReference>PO-778</cbc:BuyerReference>".into(),
         "unitCode=\"H87\"".into(),
-        "BE68539007547034".into(),
+        "<cbc:ID>BE68539007547034</cbc:ID>".into(),
+        format!("<cbc:PaymentID>{reference}</cbc:PaymentID>"),
     ] {
         assert!(xml.contains(&part), "{part} in {xml}");
     }
@@ -95,6 +100,7 @@ async fn a_draft_names_every_problem_and_posting_waits_for_them(db: PgPool) {
     let credit = text(&credit["document"]["id"]);
     let (status, posted) = e.post(&credit).await;
     assert_eq!(status, StatusCode::OK, "{posted}");
+    assert!(posted["payment_reference"].is_null() && posted["payment_iban"].is_null());
     let xml = e.xml("credit", &credit).await;
     assert!(
         xml.contains("<CreditNote ") && xml.contains(&number),
@@ -123,6 +129,73 @@ async fn without_the_switch_nothing_is_refused_or_stored(db: PgPool) {
         .await;
     e.xml("later", &id).await;
     assert!(e.state(&id).await["written_at"].is_null());
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_posted_invoice_keeps_the_account_and_reference_it_had(db: PgPool) {
+    let e = Env::new(db).await;
+    let get = |id: String| {
+        let e = &e;
+        async move {
+            e.ok(Method::GET, &format!("/customer-invoices/{id}"), json!({}))
+                .await
+        }
+    };
+    e.settings(json!({ "iban": "" })).await;
+    let id = e.draft().await;
+    assert!(get(id.clone()).await["payment_iban"].is_null());
+
+    let uri = "/finance/einvoice-settings";
+    let wrong = json!({ "iban": "BE68 5390 0754 7035" });
+    let (status, _) = e.call(ADMIN, Method::PUT, uri, wrong).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    let saved = e
+        .settings(json!({ "iban": "BE68 5390 0754 7034", "zero_vat_category": "Z" }))
+        .await;
+    assert_eq!(saved["iban"], "BE68539007547034");
+    // A draft shows what it would get. It has no number, so no reference either.
+    let draft = get(id.clone()).await;
+    assert_eq!(draft["payment_iban"], "BE68539007547034");
+    assert!(draft["payment_reference"].is_null());
+
+    // A customer abroad gets the international reference.
+    e.sql("UPDATE finance.customer_documents SET customer = jsonb_set(customer, '{country_code}', '\"NL\"')")
+        .await;
+    let (status, posted) = e.post(&id).await;
+    assert_eq!(status, StatusCode::OK, "{posted}");
+    let number = text(&posted["document"]["number"]).replace('-', "");
+    let reference = text(&posted["payment_reference"]);
+    assert!(
+        reference.starts_with("RF") && reference.ends_with(&number),
+        "{reference}"
+    );
+
+    let uri = format!("/api/v1/customer-invoices/{id}/pdf");
+    let who = common::Who::Staff(ADMIN);
+    let (status, headers, bytes) = common::raw(&e.app, who, Method::GET, &uri, None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(headers["content-type"], "application/pdf");
+    if let Ok(folder) = std::env::var("EINVOICE_OUT") {
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(format!("{folder}/invoice.pdf"), &bytes).unwrap();
+    }
+
+    // Another setting leaves the account alone; another account leaves the invoice alone.
+    let saved = e.settings(json!({ "zero_vat_category": "" })).await;
+    assert_eq!(saved["iban"], "BE68539007547034");
+    e.settings(json!({ "iban": "GB82 WEST 1234 5698 7654 32" }))
+        .await;
+    let after = get(id.clone()).await;
+    assert_eq!(after["payment_iban"], "BE68539007547034");
+    assert_eq!(after["payment_reference"], posted["payment_reference"]);
+    let changes: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM audit.events
+         WHERE entity = 'einvoice_settings' AND data::text LIKE '%GB82WEST12345698765432%'",
+    )
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    assert_eq!(changes, 1);
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]

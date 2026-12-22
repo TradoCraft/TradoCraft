@@ -3,7 +3,10 @@
 > **For implementers:** one phase per branch and pull request from `origin/main`. L3a writes the ADR (next free
 > number); the later phases extend it. Verify with the commands under *Verification* in the
 > [ROADMAP](../../ROADMAP.md). This details phase L3 of the
-> [accounting and warehouse plan](2026-12-20-accounting-and-warehouse.md). **Status:** proposed, nothing built.
+> [accounting and warehouse plan](2026-12-20-accounting-and-warehouse.md). **Status:** L3b is built.
+>
+> Pull request 372 builds a large part of L3a and of the payments of L3c in its own way (ADR 0135). Compare this
+> plan with it before starting the next phase.
 
 **Goal:** TradoCraft knows which invoices are open, partly paid or paid, because it knows the payments. Staff
 import a bank statement, confirm the proposed matches, and pay suppliers with a file for the bank.
@@ -102,9 +105,9 @@ the same for what is already posted.
 
 ### Payment reference on our invoices
 
-Given at posting. A Belgian company gets the structured communication `+++123/4567/89012+++`: ten digits and a
-check number (remainder modulo 97, with 97 for 0). Others get the ISO 11649 reference (`RF..`) made from the
-invoice number. It goes on the PDF with the IBAN, and as payment reference in the Peppol XML, so the customer's
+Given at posting. A Belgian customer of a Belgian company gets the structured communication
+`+++123/4567/89012+++`: year and sequence number, and a check number (remainder modulo 97, with 97 for 0). Everybody
+else gets the ISO 11649 reference (`RF..`) made from the invoice number, as banks abroad do not know the Belgian form. It goes on the PDF with the IBAN, and as payment reference in the Peppol XML, so the customer's
 program copies it. Invoices posted before keep their number as reference.
 
 ### Bank statements
@@ -158,7 +161,7 @@ payment discount, payment difference or bank costs.
 | Phase | Content | Size | Done when |
 |---|---|---|---|
 | **L3a** | ADR; `open_items` with migration, check and rebuild; matching, undo, exchange differences, new roles; automatic matches; the reversal guard | L | Open items add up to the receivable and payable accounts after any mix of postings, matches and undos |
-| **L3b** | Payment reference and IBAN on the invoice PDF and in the Peppol XML | S | The official e-invoice rules still pass; the reference is on both |
+| **L3b** (done) | Payment reference and IBAN on the invoice PDF and in the Peppol XML | S | The official e-invoice rules still pass; the reference is on both |
 | **L3c** | Payments by hand with discount and difference; payment state on both invoice lists; `mark-paid` removed everywhere; the export switch per journal | L | A user can register a payment and see the invoice paid |
 | **L3d** | `bankfiles` with CAMT.053 and CODA; import, proposals, the *Bank* screen | L | A month of real statements is processed without a correcting entry |
 | **L3e** | Supplier IBANs with confirmation, `pain.001`, payment runs | L | The bank accepts a test file, and its statement closes the run |

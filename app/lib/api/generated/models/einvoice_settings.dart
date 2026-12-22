@@ -14,6 +14,7 @@ class EinvoiceSettings {
     required this.requiredToPost,
     required this.zeroVatReason,
     this.effectivePeppolId,
+    this.iban,
     this.updatedAt,
     this.zeroVatCategory,
   });
@@ -23,6 +24,10 @@ class EinvoiceSettings {
   /// The address in use: the one above, or the one that follows from the VAT number.
   @JsonKey(includeIfNull: false,name: 'effective_peppol_id')
   final String? effectivePeppolId;
+
+  /// The bank account customers pay to, printed on invoices and written in electronic ones.
+  @JsonKey(includeIfNull: false)
+  final String? iban;
 
   /// The company's own Peppol address (`0208:0403170701`). Empty: it follows from a Belgian VAT.
   /// number.

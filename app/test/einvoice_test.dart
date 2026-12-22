@@ -286,6 +286,24 @@ void main() {
     await t.tap(find.text('OPEN'));
     await t.pumpAndSettle();
     expect(find.byKey(const ValueKey('einvoice-xml')), findsOneWidget);
+    // No account is set: the invoice does not say where to pay.
+    expect(find.byKey(const ValueKey('billing-no-iban')), findsOneWidget);
+  });
+
+  testWidgets('a posted invoice shows how to pay it', (t) async {
+    await _pump(t, _opener, {
+      'GET /api/v1/customer-invoices/d1': (_) => {
+        ..._document(status: 'posted'),
+        'payment_reference': '+++202/7000/00122+++',
+        'payment_iban': 'BE68539007547034',
+      },
+      'GET /api/v1/customer-invoices/d1/einvoice': (_) => _state(),
+    });
+    await t.tap(find.text('OPEN'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('+++202/7000/00122+++'), findsOneWidget);
+    expect(find.textContaining('BE68539007547034'), findsOneWidget);
+    expect(find.byKey(const ValueKey('billing-no-iban')), findsNothing);
   });
 
   testWidgets('settings and unit codes are saved', (t) async {
@@ -317,10 +335,15 @@ void main() {
       find.byKey(const ValueKey('einvoice-zero-reason')),
       'Article 44',
     );
+    await t.enterText(
+      find.byKey(const ValueKey('einvoice-iban')),
+      'BE68 5390 0754 7034',
+    );
     await t.tap(find.byKey(const ValueKey('einvoice-save')));
     await t.pumpAndSettle();
     expect(http.bodies['PUT /api/v1/finance/einvoice-settings'], {
       'required_to_post': true,
+      'iban': 'BE68 5390 0754 7034',
       'peppol_id': '',
       'zero_vat_category': 'E',
       'zero_vat_reason': 'Article 44',

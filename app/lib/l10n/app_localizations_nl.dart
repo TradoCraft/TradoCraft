@@ -7540,6 +7540,23 @@ class AppLocalizationsNl extends AppLocalizations {
       'Voor facturen en creditnota\'s tussen twee Belgische ondernemingen.';
 
   @override
+  String get eiIban => 'Rekening waarop klanten betalen (IBAN)';
+
+  @override
+  String get eiIbanHelp =>
+      'Staat op facturen en in elektronische facturen. Geboekte facturen houden de rekening die ze hadden.';
+
+  @override
+  String get cbPaymentReference => 'Mededeling bij betaling';
+
+  @override
+  String get cbPayTo => 'Betalen op IBAN';
+
+  @override
+  String get cbNoIban =>
+      'Er is geen geldige IBAN van het bedrijf ingesteld: de factuur zegt niet waar te betalen.';
+
+  @override
   String get eiOwnAddress => 'Peppol-adres van het bedrijf';
 
   @override

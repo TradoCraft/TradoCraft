@@ -23,6 +23,8 @@ mod ledger;
 mod ledger_export;
 /// The three-way match as a pure function.
 pub mod matching;
+/// What a customer mentions when paying an invoice.
+mod payment_reference;
 /// HTTP routes and OpenAPI declarations.
 pub mod routes;
 /// Per-company match tolerances.

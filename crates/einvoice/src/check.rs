@@ -414,7 +414,7 @@ fn is_gln(value: &str) -> bool {
 }
 
 /// ISO 13616: moved four places and with letters as numbers, the remainder by 97 is 1.
-fn is_iban(iban: &str) -> bool {
+pub fn is_iban(iban: &str) -> bool {
     let iban = crate::ubl::compact(iban);
     if !(15..=34).contains(&iban.len()) || !iban.bytes().all(|b| b.is_ascii_alphanumeric()) {
         return false;

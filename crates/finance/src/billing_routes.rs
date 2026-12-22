@@ -16,6 +16,7 @@ use crate::billing::{
     self, BillingDocument, BillingFilter, BillingSummary, CreditDraftInput, InvoiceDraftInput,
     LegacyInvoiceInput,
 };
+use crate::payment_reference::printed;
 
 #[derive(Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
@@ -247,6 +248,8 @@ async fn download_customer_document(
         "vat_total": format_amount(document.vat_total),
         "gross_total": format_amount(document.gross_total),
         "rebate": progress,
+        "payment_iban": detail.payment_iban.as_deref().map(printed),
+        "payment_reference": detail.payment_reference.as_deref().map(printed),
     });
     let labels = tradocraft_core::translations::document_labels(
         &state.db,

@@ -46,6 +46,9 @@ pub struct EinvoiceSettings {
     pub zero_vat_category: Option<String>,
     /// Why the lines are exempt, as the customer reads it. Needed for `E`.
     pub zero_vat_reason: String,
+    /// The bank account customers pay to, printed on invoices and written in electronic ones.
+    #[sqlx(skip)]
+    pub iban: Option<String>,
     /// When the settings were last saved; null while the defaults apply.
     pub updated_at: Option<DateTime<Utc>>,
 }
@@ -60,6 +63,8 @@ pub struct UpdateEinvoiceSettingsInput {
     /// `Z`, `E`, or an empty string for not decided.
     pub zero_vat_category: Option<String>,
     pub zero_vat_reason: Option<String>,
+    /// The company's bank account. An empty string clears it. Posted invoices keep theirs.
+    pub iban: Option<String>,
 }
 
 /// Whether a document gets an electronic invoice.
@@ -185,11 +190,13 @@ pub async fn load_settings(
     .fetch_optional(&mut *conn)
     .await?
     .unwrap_or_default();
-    let (vat, country): (Option<String>, String) =
-        sqlx::query_as("SELECT vat_number, country_code::text FROM core.companies WHERE id = $1")
-            .bind(company_id)
-            .fetch_one(conn)
-            .await?;
+    let (vat, country, iban): (Option<String>, String, Option<String>) = sqlx::query_as(
+        "SELECT vat_number, country_code::text, iban FROM core.companies WHERE id = $1",
+    )
+    .bind(company_id)
+    .fetch_one(conn)
+    .await?;
+    settings.iban = iban;
     settings.effective_peppol_id = endpoint(
         &settings.peppol_id,
         full_vat(vat.as_deref(), &country).as_deref(),
@@ -227,6 +234,15 @@ pub async fn update_settings(
     let reason = input
         .zero_vat_reason
         .map_or(before.zero_vat_reason.clone(), |r| r.trim().to_string());
+    let iban = match &input.iban {
+        Some(iban) => Some(ubl::compact(iban).to_uppercase()).filter(|iban| !iban.is_empty()),
+        None => before.iban.clone(),
+    };
+    if input.iban.is_some() && iban.as_deref().is_some_and(|iban| !ubl::is_iban(iban)) {
+        return Err(AppError::Validation(
+            "iban is not a valid bank account number: check it for a typing mistake".into(),
+        ));
+    }
     if !peppol_id.is_empty() && Identifier::parse(&peppol_id).is_none() {
         return Err(AppError::Validation(
             "peppol_id must be a scheme of four digits, a colon and a valid number, such as 0208:0403170701".into(),
@@ -261,7 +277,15 @@ pub async fn update_settings(
     .bind(user.user_id)
     .execute(&mut *conn)
     .await?;
+    if iban != before.iban {
+        sqlx::query("UPDATE core.companies SET iban = $2 WHERE id = $1")
+            .bind(user.company_id)
+            .bind(&iban)
+            .execute(&mut *conn)
+            .await?;
+    }
     let changes = audit::Changes::new()
+        .field("iban", &before.iban, &iban)
         .field("required_to_post", &before.required_to_post, &required)
         .field("peppol_id", before.peppol_id.as_str(), peppol_id.as_str())
         .field("zero_vat_category", &before.zero_vat_category, &category)
@@ -512,7 +536,7 @@ async fn build(
                 (SELECT s.document_date FROM finance.customer_documents s
                  WHERE s.id = d.source_invoice_id) AS source_date,
                 c.peppol_id, c.invoice_reference,
-                c.vat_number AS current_vat_number, o.iban
+                c.vat_number AS current_vat_number, coalesce(d.payment_iban, o.iban) AS iban
          FROM finance.customer_documents d
          JOIN crm.customers c ON c.id = d.customer_id
          JOIN core.companies o ON o.id = d.company_id
@@ -625,7 +649,10 @@ async fn build(
             .filter(|_| !credit)
             .map(|iban| CreditTransfer {
                 iban,
-                reference: d.number.clone(),
+                reference: detail
+                    .payment_reference
+                    .clone()
+                    .or_else(|| d.number.clone()),
             }),
         exemption: (zero_rated && settings.zero_vat_category.as_deref() == Some("E")).then(|| {
             Exemption {

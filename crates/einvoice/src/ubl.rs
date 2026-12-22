@@ -85,7 +85,7 @@ pub(crate) fn clean(text: &str) -> String {
 }
 
 /// A number without the spaces, dots and dashes people write in it, in capitals.
-pub(crate) fn compact(number: &str) -> String {
+pub fn compact(number: &str) -> String {
     number
         .chars()
         .filter(|c| !c.is_whitespace() && !matches!(c, '.' | '-' | '/' | ',' | '_'))

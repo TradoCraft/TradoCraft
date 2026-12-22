@@ -6985,6 +6985,21 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get eiRequiredHelp => _m('eiRequiredHelp', const {}) ?? this.base.eiRequiredHelp;
 
   @override
+  String get eiIban => _m('eiIban', const {}) ?? this.base.eiIban;
+
+  @override
+  String get eiIbanHelp => _m('eiIbanHelp', const {}) ?? this.base.eiIbanHelp;
+
+  @override
+  String get cbPaymentReference => _m('cbPaymentReference', const {}) ?? this.base.cbPaymentReference;
+
+  @override
+  String get cbPayTo => _m('cbPayTo', const {}) ?? this.base.cbPayTo;
+
+  @override
+  String get cbNoIban => _m('cbNoIban', const {}) ?? this.base.cbNoIban;
+
+  @override
   String get eiOwnAddress => _m('eiOwnAddress', const {}) ?? this.base.eiOwnAddress;
 
   @override
@@ -15983,6 +15998,11 @@ const runtimeMessageKeys = <String>[
   'eiOpenSettings',
   'eiRequiredToPost',
   'eiRequiredHelp',
+  'eiIban',
+  'eiIbanHelp',
+  'cbPaymentReference',
+  'cbPayTo',
+  'cbNoIban',
   'eiOwnAddress',
   'eiAddressInUse',
   'eiAddressNone',

@@ -13500,6 +13500,36 @@ abstract class AppLocalizations {
   /// **'For invoices and credit notes between two Belgian businesses.'**
   String get eiRequiredHelp;
 
+  /// No description provided for @eiIban.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank account customers pay to (IBAN)'**
+  String get eiIban;
+
+  /// No description provided for @eiIbanHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Printed on invoices and written in electronic ones. Posted invoices keep the account they had.'**
+  String get eiIbanHelp;
+
+  /// No description provided for @cbPaymentReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment reference'**
+  String get cbPaymentReference;
+
+  /// No description provided for @cbPayTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay to IBAN'**
+  String get cbPayTo;
+
+  /// No description provided for @cbNoIban.
+  ///
+  /// In en, this message translates to:
+  /// **'No valid IBAN is set for the company: the invoice does not say where to pay.'**
+  String get cbNoIban;
+
   /// No description provided for @eiOwnAddress.
   ///
   /// In en, this message translates to:

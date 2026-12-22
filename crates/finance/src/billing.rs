@@ -17,6 +17,7 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::customer_rebates::{self, RebateProgress};
+use crate::payment_reference;
 
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow, ToSchema)]
 pub struct BillingParty {
@@ -98,6 +99,11 @@ pub struct BillingDocument {
     pub vat_regime: String,
     pub seller: BillingParty,
     pub customer: BillingParty,
+    /// What the customer mentions when paying. Given when an invoice is posted.
+    pub payment_reference: Option<String>,
+    /// The account to pay an invoice to: the company's when it was posted or, on a draft, the one
+    /// it would get now. Null when the company has no valid IBAN.
+    pub payment_iban: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
@@ -187,6 +193,8 @@ struct Header {
     seller: Json<BillingParty>,
     customer: Json<BillingParty>,
     rebate_progress: Option<Json<RebateProgress>>,
+    payment_reference: Option<String>,
+    payment_iban: Option<String>,
 }
 
 #[derive(FromRow)]
@@ -401,13 +409,15 @@ async fn header(
         "SELECT id, customer_id, customer_name, number, kind, status, currency::text AS currency,
                 document_date, due_date, delivery_note_id, source_invoice_id, source_invoice_number,
                 reason, is_legacy, evidence_reference, net_total, vat_total, gross_total, posted_at,
-                language, vat_regime, seller, customer, rebate_progress
+                language, vat_regime, seller, customer, rebate_progress,
+                payment_reference, payment_iban
          FROM finance.customer_documents WHERE company_id = $1 AND id = $2 FOR UPDATE"
     } else {
         "SELECT id, customer_id, customer_name, number, kind, status, currency::text AS currency,
                 document_date, due_date, delivery_note_id, source_invoice_id, source_invoice_number,
                 reason, is_legacy, evidence_reference, net_total, vat_total, gross_total, posted_at,
-                language, vat_regime, seller, customer, rebate_progress
+                language, vat_regime, seller, customer, rebate_progress,
+                payment_reference, payment_iban
          FROM finance.customer_documents WHERE company_id = $1 AND id = $2"
     };
     sqlx::query_as(query)
@@ -424,6 +434,11 @@ pub(crate) async fn load(
     id: Uuid,
 ) -> AppResult<BillingDocument> {
     let row = header(conn, company_id, id, false).await?;
+    let payment_iban = if row.document.status == "draft" && row.document.kind == "invoice" {
+        company_iban(conn, company_id).await?
+    } else {
+        row.payment_iban
+    };
     let lines = sqlx::query_as(
         "SELECT l.id, l.position, l.product_code, l.description, l.unit, l.quantity, l.net_unit_price,
                 l.net_total, l.vat_rate, l.vat_total, l.gross_total, l.included_in_turnover,
@@ -451,7 +466,20 @@ pub(crate) async fn load(
         vat_regime: row.vat_regime,
         seller: row.seller.0,
         customer: row.customer.0,
+        payment_reference: row.payment_reference,
+        payment_iban,
     })
+}
+
+/// The company's IBAN without spaces, if it has a valid one.
+async fn company_iban(conn: &mut PgConnection, company_id: Uuid) -> AppResult<Option<String>> {
+    let iban: Option<String> = sqlx::query_scalar("SELECT iban FROM core.companies WHERE id = $1")
+        .bind(company_id)
+        .fetch_one(conn)
+        .await?;
+    Ok(iban
+        .filter(|iban| tradocraft_einvoice::is_iban(iban))
+        .map(|iban| tradocraft_einvoice::compact(&iban)))
 }
 
 async fn seller(conn: &mut PgConnection, company_id: Uuid) -> AppResult<BillingParty> {
@@ -1217,7 +1245,7 @@ pub async fn post(pool: &PgPool, user: &CurrentUser, id: Uuid) -> AppResult<Bill
     customer_rebates::lock_customer(&mut tx, user.company_id, draft.document.customer_id).await?;
     check_turnover_period(&mut tx, user.company_id, &draft.document).await?;
     let year = draft.document.document_date.year();
-    let number = loop {
+    let (number, seq) = loop {
         let seq = numbering::next_number(&mut tx, user.company_id, sequence_code, year).await?;
         let candidate = format!("{sequence_code}-{year}-{seq:06}");
         let used: bool = sqlx::query_scalar(
@@ -1228,16 +1256,35 @@ pub async fn post(pool: &PgPool, user: &CurrentUser, id: Uuid) -> AppResult<Bill
         .fetch_one(&mut *tx)
         .await?;
         if !used {
-            break candidate;
+            break (candidate, seq);
         }
     };
+    let (payment_reference, payment_iban) = if sequence_code == "INV" {
+        let reference = payment_reference::for_invoice(
+            &draft.seller.country_code,
+            &draft.customer.country_code,
+            &number,
+            year,
+            seq,
+        );
+        (
+            Some(reference),
+            company_iban(&mut tx, user.company_id).await?,
+        )
+    } else {
+        (None, None)
+    };
     sqlx::query(
-        "UPDATE finance.customer_documents SET status = 'posted', number = $2, posted_at = now(), posted_by = $3
-         WHERE id = $1",
+        "UPDATE finance.customer_documents SET status = 'posted', number = $2, posted_at = now(), posted_by = $3,
+                payment_reference = $4, payment_iban = $5
+         WHERE id = $1 AND company_id = $6",
     )
     .bind(id)
     .bind(&number)
     .bind(user.user_id)
+    .bind(payment_reference)
+    .bind(payment_iban)
+    .bind(user.company_id)
     .execute(&mut *tx)
     .await?;
     if sequence_code == "INV" {
