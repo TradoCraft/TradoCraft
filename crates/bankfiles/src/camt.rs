@@ -262,9 +262,36 @@ fn line(entry: &Node, currency: &str, statement_date: NaiveDate) -> Result<Line,
         value_date: date(entry, "ValDt")?,
         amount,
         bank_reference: tidy(entry.first(&["AcctSvcrRef", "NtryRef"])),
+        batch: batch(entry),
         info: information,
         details,
     })
+}
+
+/// The id of the batch an entry books: each block of details names its batch in its batch block,
+/// or else in the references of its transactions; the entry has a batch only when all name the
+/// same one.
+fn batch(entry: &Node) -> String {
+    let mut named: Option<String> = None;
+    for block in entry.all("NtryDtls") {
+        let own = tidy(block.first(&["Btch/PmtInfId", "Btch/MsgId"]));
+        let ids: Vec<String> = if own.is_empty() {
+            block
+                .all("TxDtls")
+                .map(|t| tidy(t.first(&["Refs/PmtInfId", "Refs/MsgId"])))
+                .collect()
+        } else {
+            vec![own]
+        };
+        for id in ids {
+            match &named {
+                None => named = Some(id),
+                Some(first) if *first != id => return String::new(),
+                Some(_) => {}
+            }
+        }
+    }
+    named.unwrap_or_default()
 }
 
 /// The amount of one transaction of a batch in the currency of the account, when it has one.
@@ -444,6 +471,73 @@ mod tests {
         assert_eq!(paid.amount, dec!(-50.5));
         assert_eq!(paid.info.name, "Beta");
         assert_eq!(paid.info.communication, "Invoice F\u{e9}55 April");
+    }
+
+    #[test]
+    fn the_id_of_a_batch_we_sent_is_kept() {
+        let tx = |id: &str| {
+            format!("<TxDtls><Refs><PmtInfId>{id}</PmtInfId><EndToEndId>{id}-1</EndToEndId></Refs></TxDtls>")
+        };
+        let entries = [
+            entry(
+                "100.00",
+                "DBIT",
+                NEW,
+                "<Btch><PmtInfId>PAY2027-00001</PmtInfId></Btch>",
+            ),
+            entry(
+                "100.00",
+                "DBIT",
+                NEW,
+                &[tx("PAY2027-00002"), tx("PAY2027-00002")].concat(),
+            ),
+            entry(
+                "100.00",
+                "DBIT",
+                NEW,
+                &[tx("PAY2027-00003"), tx("OTHER")].concat(),
+            ),
+            entry(
+                "100.00",
+                "DBIT",
+                NEW,
+                "<Btch><PmtInfId>PAY2027-00004</PmtInfId></Btch></NtryDtls>\
+                 <NtryDtls><Btch><PmtInfId>PAY2027-00005</PmtInfId></Btch>",
+            ),
+            entry(
+                "100.00",
+                "DBIT",
+                NEW,
+                "</NtryDtls><NtryDtls><Btch><MsgId>PAY2027-00006</MsgId></Btch>",
+            ),
+            // A block naming its batch only in its transactions disagrees with a later batch block.
+            entry(
+                "100.00",
+                "DBIT",
+                NEW,
+                &[
+                    tx("PAY2027-00007"),
+                    "</NtryDtls><NtryDtls><Btch><PmtInfId>PAY2027-00008</PmtInfId></Btch>".into(),
+                ]
+                .concat(),
+            ),
+        ]
+        .concat();
+        let s = crate::read(file(&entries, "400.00").as_bytes())
+            .unwrap()
+            .remove(0);
+        let batches: Vec<&str> = s.lines.iter().map(|l| l.batch.as_str()).collect();
+        assert_eq!(
+            batches,
+            [
+                "PAY2027-00001",
+                "PAY2027-00002",
+                "",
+                "",
+                "PAY2027-00006",
+                ""
+            ]
+        );
     }
 
     #[test]

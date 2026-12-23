@@ -18,6 +18,9 @@ pub struct FinanceSettings {
     /// Price difference (percent of the order price) that is still a match.
     #[schema(value_type = String)]
     pub price_tolerance_pct: Decimal,
+    /// One person may prepare and approve payments and confirm supplier bank accounts alone
+    /// (a company with one user); otherwise a second person must (ADR 0135).
+    pub payments_one_person: bool,
     /// When the settings were last saved; `None` while the defaults apply.
     pub updated_at: Option<DateTime<Utc>>,
 }
@@ -31,12 +34,14 @@ pub struct UpdateFinanceSettingsInput {
     /// New price tolerance in percent (0 to 100).
     #[schema(value_type = Option<String>)]
     pub price_tolerance_pct: Option<Decimal>,
+    /// Let one person prepare and approve payments alone; needs `payments.approve`.
+    pub payments_one_person: Option<bool>,
 }
 
 /// Loads the settings; a company that never saved any gets the defaults (0 % and 2 %).
 pub async fn load(conn: &mut PgConnection, company_id: Uuid) -> AppResult<FinanceSettings> {
     let row = sqlx::query_as::<_, FinanceSettings>(
-        "SELECT quantity_tolerance_pct, price_tolerance_pct, updated_at
+        "SELECT quantity_tolerance_pct, price_tolerance_pct, payments_one_person, updated_at
          FROM finance.settings WHERE company_id = $1",
     )
     .bind(company_id)
@@ -45,6 +50,7 @@ pub async fn load(conn: &mut PgConnection, company_id: Uuid) -> AppResult<Financ
     Ok(row.unwrap_or(FinanceSettings {
         quantity_tolerance_pct: Decimal::ZERO,
         price_tolerance_pct: Decimal::from(2),
+        payments_one_person: false,
         updated_at: None,
     }))
 }
@@ -76,21 +82,26 @@ pub async fn update(
             )));
         }
     }
+    if input.payments_one_person.is_some() {
+        user.require(tradocraft_core::Permission::PaymentsApprove)?;
+    }
     // Each column is applied against the row as it is now: an absent input keeps the stored
     // value (the defaults on a first write), whatever a concurrent update did meanwhile.
     sqlx::query(
         "INSERT INTO finance.settings (company_id, quantity_tolerance_pct, price_tolerance_pct,
-                                       updated_by_user_id, updated_at)
-         VALUES ($1, COALESCE($2, 0), COALESCE($3, 2), $4, now())
+                                       payments_one_person, updated_by_user_id, updated_at)
+         VALUES ($1, COALESCE($2, 0), COALESCE($3, 2), COALESCE($5, false), $4, now())
          ON CONFLICT (company_id) DO UPDATE
          SET quantity_tolerance_pct = COALESCE($2, finance.settings.quantity_tolerance_pct),
              price_tolerance_pct = COALESCE($3, finance.settings.price_tolerance_pct),
+             payments_one_person = COALESCE($5, finance.settings.payments_one_person),
              updated_by_user_id = $4, updated_at = now()",
     )
     .bind(user.company_id)
     .bind(input.quantity_tolerance_pct)
     .bind(input.price_tolerance_pct)
     .bind(user.user_id)
+    .bind(input.payments_one_person)
     .execute(&mut *conn)
     .await?;
     let saved = load(conn, user.company_id).await?;
@@ -103,6 +114,7 @@ pub async fn update(
         serde_json::json!({
             "quantity_tolerance_pct": saved.quantity_tolerance_pct.to_string(),
             "price_tolerance_pct": saved.price_tolerance_pct.to_string(),
+            "payments_one_person": saved.payments_one_person,
         }),
     )
     .await?;

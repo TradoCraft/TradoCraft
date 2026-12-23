@@ -20,12 +20,17 @@ class InvoiceLine {
     required this.quantity,
     required this.unitPrice,
     required this.vatRate,
+    this.creditedLineId,
     this.productId,
     this.purchaseOrderLineId,
   });
   
   factory InvoiceLine.fromJson(Map<String, Object?> json) => _$InvoiceLineFromJson(json);
   
+  /// The invoice line a credit note line credits.
+  @JsonKey(includeIfNull: false,name: 'credited_line_id')
+  final String? creditedLineId;
+
   /// Description.
   final String description;
 

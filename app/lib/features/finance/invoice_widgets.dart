@@ -6,6 +6,7 @@ import '../../framework/form/one2many_line_editor.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/decimal_field.dart';
+import 'invoice_form.dart' show InvoiceDateField;
 
 /// Supplier invoice statuses in lifecycle order, used by the filter chips.
 const invoiceStatuses = ['draft', 'matched', 'disputed', 'approved'];
@@ -28,6 +29,7 @@ String lineStatusLabel(AppLocalizations l, LineStatus status) =>
       LineStatus.overInvoiced => l.finMatchOverInvoiced,
       LineStatus.priceVariance => l.finMatchPriceVariance,
       LineStatus.noPoLine => l.finMatchNoPoLine,
+      LineStatus.overCredited => l.finMatchOverCredited,
       LineStatus.$unknown => '?',
     };
 
@@ -74,12 +76,13 @@ String paymentStateLabel(AppLocalizations l, String state) => switch (state) {
   'not_paid' => l.finPaymentNotPaid,
   'partial' => l.finPaymentPartial,
   'paid' => l.finPaymentPaid,
+  'in_payment' => l.finPaymentInPayment,
   _ => state,
 };
 
 /// Whether an invoice is paid, from the payments matched with it in the ledger.
 class PaymentStateChip extends StatelessWidget {
-  /// Shows [state] (`not_paid`, `partial` or `paid`).
+  /// Shows [state] (`not_paid`, `partial`, `in_payment` or `paid`).
   const PaymentStateChip({super.key, required this.state});
 
   /// The backend payment state.
@@ -90,6 +93,7 @@ class PaymentStateChip extends StatelessWidget {
     final (color, icon) = switch (state) {
       'paid' => (Colors.green, Icons.paid_outlined),
       'partial' => (Colors.amber, Icons.timelapse),
+      'in_payment' => (Colors.blue, Icons.outbox_outlined),
       _ => (Colors.orange, Icons.schedule),
     };
     return _chip(
@@ -120,6 +124,7 @@ class LineStatusChip extends StatelessWidget {
       LineStatus.overInvoiced => (Colors.red, Icons.trending_up),
       LineStatus.priceVariance => (Colors.orange, Icons.price_change_outlined),
       LineStatus.noPoLine => (Colors.orange, Icons.link_off),
+      LineStatus.overCredited => (Colors.red, Icons.trending_up),
       LineStatus.$unknown => (Colors.grey, Icons.help_outline),
     };
     return _chip(
@@ -384,6 +389,184 @@ class InvoiceLinesEditor extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Marks a supplier credit note, so it is never taken for an invoice.
+class CreditNoteChip extends StatelessWidget {
+  /// Shows the credit note mark.
+  const CreditNoteChip({super.key});
+
+  @override
+  Widget build(BuildContext context) => _chip(
+    const ValueKey('inv-kind-credit-note'),
+    Colors.purple,
+    Icons.undo,
+    context.l10n.finCreditNote,
+  );
+}
+
+/// Asks what a credit note credits of an approved [invoice]: its number and date, and per
+/// invoice line a quantity and unit price. Pops with the input, or null when cancelled.
+class CreditNoteDialog extends StatefulWidget {
+  /// Credits lines of [invoice].
+  const CreditNoteDialog({super.key, required this.invoice});
+
+  /// The approved invoice to credit.
+  final InvoiceDetail invoice;
+
+  @override
+  State<CreditNoteDialog> createState() => _CreditNoteDialogState();
+}
+
+class _CreditNoteDialogState extends State<CreditNoteDialog> {
+  final _number = TextEditingController();
+  late final List<(InvoiceLine, DecimalInputController, DecimalInputController)>
+  _rows = [
+    for (final l in widget.invoice.lines)
+      (
+        l,
+        DecimalInputController(),
+        DecimalInputController(text: _trim(l.unitPrice)),
+      ),
+  ];
+
+  /// The date on the credit note, which may be earlier than the day it is registered.
+  DateTime _date = DateTime.now();
+  String? _problem;
+
+  @override
+  void dispose() {
+    _number.dispose();
+    for (final (_, q, p) in _rows) {
+      q.dispose();
+      p.dispose();
+    }
+    super.dispose();
+  }
+
+  void _submit() {
+    final l = context.l10n;
+    final number = _number.text.trim();
+    if (number.isEmpty || number.length > 64) {
+      setState(() => _problem = l.finNumberRequired);
+      return;
+    }
+    final lines = <CreditNoteLineInput>[];
+    for (final (line, q, p) in _rows) {
+      if (q.text.trim().isEmpty) continue;
+      final quantity = q.decimal;
+      final price = p.decimal;
+      if (quantity == null || price == null) {
+        setState(() => _problem = l.finCreditNoteNoLines);
+        return;
+      }
+      lines.add(
+        CreditNoteLineInput(
+          creditedLineId: line.id,
+          quantity: quantity,
+          unitPrice: price,
+        ),
+      );
+    }
+    if (lines.isEmpty) {
+      setState(() => _problem = l.finCreditNoteNoLines);
+      return;
+    }
+    Navigator.pop(
+      context,
+      NewCreditNoteInput(
+        invoiceNumber: number,
+        invoiceDate: _date,
+        lines: lines,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return AlertDialog(
+      title: Text(l.finCreateCreditNote),
+      content: SizedBox(
+        width: 560,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l.finCreditNoteHelp),
+              const SizedBox(height: 12),
+              TextField(
+                key: const ValueKey('cn-number'),
+                controller: _number,
+                autofocus: true,
+                decoration: InputDecoration(labelText: l.finCreditNoteNumber),
+              ),
+              const SizedBox(height: 12),
+              KeyedSubtree(
+                key: const ValueKey('cn-date'),
+                child: InvoiceDateField(
+                  label: l.finInvoiceDate,
+                  value: _date,
+                  lastDate: DateTime.now(),
+                  onChanged: (d) => setState(() => _date = d ?? _date),
+                ),
+              ),
+              const SizedBox(height: 12),
+              for (final (i, (line, q, p)) in _rows.indexed)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: Text(
+                          '${line.lineNumber}. ${line.description} '
+                          '(${_trim(line.quantity)})',
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: DecimalField(
+                          controller: q,
+                          fieldKey: ValueKey('cn-qty-$i'),
+                          decoration: InputDecoration(labelText: l.quantity),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: DecimalField(
+                          controller: p,
+                          fieldKey: ValueKey('cn-price-$i'),
+                          decoration: InputDecoration(labelText: l.unitPrice),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              if (_problem != null)
+                Text(
+                  _problem!,
+                  key: const ValueKey('cn-problem'),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
+        ),
+        FilledButton(
+          key: const ValueKey('cn-create'),
+          onPressed: _submit,
+          child: Text(l.finCreateCreditNote),
+        ),
+      ],
     );
   }
 }

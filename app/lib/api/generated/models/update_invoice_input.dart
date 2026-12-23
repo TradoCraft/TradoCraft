@@ -17,6 +17,7 @@ class UpdateInvoiceInput {
     this.invoiceNumber,
     this.lines,
     this.notes,
+    this.remittanceReference,
   });
   
   factory UpdateInvoiceInput.fromJson(Map<String, Object?> json) => _$UpdateInvoiceInputFromJson(json);
@@ -40,6 +41,10 @@ class UpdateInvoiceInput {
   /// New notes.
   @JsonKey(includeIfNull: false)
   final String? notes;
+
+  /// New payment reference.
+  @JsonKey(includeIfNull: false,name: 'remittance_reference')
+  final String? remittanceReference;
 
   Map<String, Object?> toJson() => _$UpdateInvoiceInputToJson(this);
 }

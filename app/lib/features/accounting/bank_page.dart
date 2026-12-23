@@ -233,8 +233,14 @@ class _StatementViewState extends ConsumerState<_StatementView> {
     final proposal = line.proposal!;
     final api = ref.read(apiProvider).accounting;
     final linked = proposal.ledgerLineId;
+    final run = proposal.paymentRun;
     await _run(
-      () => linked != null
+      () => run != null
+          ? api.bookBankLine(
+              id: line.id,
+              body: BookBankLine(parts: const [], paymentRunId: run.id),
+            )
+          : linked != null
           ? api.linkBankLine(
               id: line.id,
               body: LinkBankLine(ledgerLineId: linked),
@@ -344,6 +350,8 @@ class _StatementViewState extends ConsumerState<_StatementView> {
                                           for (final p in x.proposal!.parts)
                                             ...p.lineIds,
                                         ],
+                                        paymentRunId:
+                                            x.proposal!.paymentRun?.id,
                                       ),
                                 ],
                               ),
@@ -578,6 +586,10 @@ String _why(AppLocalizations l, BankLineProposal p) => switch (p.reason) {
   'registered' => l.accBankWhyRegistered(p.entryNumber ?? ''),
   'invoice_number' => l.accBankWhyNumber,
   'known_account' => l.accBankWhyAccount,
+  'payment_run' => l.accBankWhyRun(
+    p.paymentRun?.number ?? '',
+    p.paymentRun?.paymentCount ?? 0,
+  ),
   _ => p.reason,
 };
 

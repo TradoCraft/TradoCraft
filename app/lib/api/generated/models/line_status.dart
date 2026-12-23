@@ -17,6 +17,8 @@ enum LineStatus {
   priceVariance('price_variance'),
   @JsonValue('no_po_line')
   noPoLine('no_po_line'),
+  @JsonValue('over_credited')
+  overCredited('over_credited'),
   /// Default value for all unparsed values, allows backward compatibility when adding new values on the backend.
   $unknown(null);
 

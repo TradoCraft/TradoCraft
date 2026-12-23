@@ -15438,4 +15438,249 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get signInMemoryOnly =>
       'De aanmelding kon niet veilig op dit apparaat worden opgeslagen en geldt daarom alleen tot de app sluit.';
+
+  @override
+  String get finMatchOverCredited => 'crediteert meer dan gefactureerd';
+
+  @override
+  String get finCreditNote => 'Creditnota';
+
+  @override
+  String get finCreateCreditNote => 'Creditnota registreren';
+
+  @override
+  String finCreditsInvoice(String number) {
+    return 'Crediteert factuur $number';
+  }
+
+  @override
+  String get finCreditNoteHelp =>
+      'Vul per factuurregel in wat de leverancier crediteert. Een lege regel wordt niet gecrediteerd.';
+
+  @override
+  String get finCreditNoteNoLines =>
+      'Vul op minstens één regel een hoeveelheid in.';
+
+  @override
+  String get finCreditNoteNumber => 'Nummer van de creditnota';
+
+  @override
+  String get finCreditNotes => 'Creditnota\'s';
+
+  @override
+  String get payRuns => 'Betaalrondes';
+
+  @override
+  String get payHint =>
+      'Een betaalronde betaalt de goedgekeurde leveranciersfacturen die vervallen tegen een datum, min hun creditnota\'s, in één SEPA-overschrijvingsbestand. Een tweede persoon keurt de ronde goed voor het bestand gemaakt wordt, tenzij de financiële instellingen één persoon alleen laten betalen; daarna boekt de betaling van de batch op het rekeninguittreksel ze.';
+
+  @override
+  String get payNew => 'Nieuwe betaalronde';
+
+  @override
+  String get payNone => 'Nog geen betaalrondes.';
+
+  @override
+  String get payNoBankAccount =>
+      'Leg eerst een bankrekening in euro met een actief bankdagboek vast onder Boekhouding › Rekeninguittreksels.';
+
+  @override
+  String paySkipped(String reasons) {
+    return 'Niet in deze ronde: $reasons';
+  }
+
+  @override
+  String get payStatusDraft => 'Ontwerp';
+
+  @override
+  String get payStatusApproved => 'Goedgekeurd';
+
+  @override
+  String get payStatusExported => 'Bestand gemaakt';
+
+  @override
+  String get payStatusExecuted => 'Uitgevoerd';
+
+  @override
+  String get payStatusCancelled => 'Geannuleerd';
+
+  @override
+  String payExecutionOn(String date) {
+    return 'Betaald op $date';
+  }
+
+  @override
+  String payPlannedOn(String date) {
+    return 'Te betalen op $date';
+  }
+
+  @override
+  String payDueByOn(String date) {
+    return 'Vervallen tegen $date';
+  }
+
+  @override
+  String payTransfers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count overschrijvingen',
+      one: '1 overschrijving',
+      zero: 'geen overschrijvingen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get payBankAccount => 'Betalen van';
+
+  @override
+  String get payDueBy => 'Facturen vervallen tegen';
+
+  @override
+  String get payExecutionDate => 'Dag waarop de bank betaalt';
+
+  @override
+  String get payPrepare => 'Voorbereiden';
+
+  @override
+  String get payApprove => 'Goedkeuren';
+
+  @override
+  String get payExport => 'Bestand maken';
+
+  @override
+  String get payDownload => 'Bestand downloaden';
+
+  @override
+  String get payExecute => 'Als betaald boeken';
+
+  @override
+  String get payCancelRun => 'Ronde annuleren';
+
+  @override
+  String payCancelTitle(String number) {
+    return '$number annuleren?';
+  }
+
+  @override
+  String get payCancelBody =>
+      'De facturen worden weer open en kunnen in een andere ronde betaald worden.';
+
+  @override
+  String get payNotUploaded => 'Het bestand werd niet naar de bank opgeladen';
+
+  @override
+  String get payRemove => 'Uit de ronde halen';
+
+  @override
+  String get payRemoved => 'eruit gehaald';
+
+  @override
+  String get payCreditNote => 'creditnota';
+
+  @override
+  String payDue(String date) {
+    return 'Vervalt $date';
+  }
+
+  @override
+  String payEntry(String number) {
+    return 'Boeking $number';
+  }
+
+  @override
+  String get sbaTitle => 'Bankrekeningen van leveranciers';
+
+  @override
+  String get sbaHint =>
+      'Betaalrondes betalen leveranciers op deze rekeningen. Een nieuwe of gewijzigde rekening wordt pas betaald als een tweede persoon ze bevestigde, bij voorkeur door de leverancier te bellen op een nummer dat u al had. Laten de financiële instellingen één persoon alleen betalen, dan bevestigt die ze zelf.';
+
+  @override
+  String get sbaAdd => 'Bankrekening toevoegen';
+
+  @override
+  String get sbaNone => 'Geen bankrekeningen van leveranciers.';
+
+  @override
+  String get sbaUnconfirmedOnly => 'Wacht op bevestiging';
+
+  @override
+  String get sbaUnconfirmed => 'Wacht op bevestiging';
+
+  @override
+  String get sbaConfirmed => 'Bevestigd';
+
+  @override
+  String sbaChangedOn(String date) {
+    return 'gewijzigd op $date';
+  }
+
+  @override
+  String sbaConfirmedOn(String date) {
+    return 'bevestigd op $date';
+  }
+
+  @override
+  String get sbaConfirm => 'Bevestigen';
+
+  @override
+  String sbaConfirmTitle(String supplier) {
+    return 'De rekening van $supplier bevestigen?';
+  }
+
+  @override
+  String sbaConfirmBody(String iban) {
+    return 'Bevestig pas als u $iban zelf bij de leverancier nagegaan hebt.';
+  }
+
+  @override
+  String sbaDeleteConfirm(String supplier) {
+    return 'De bankrekening van $supplier verwijderen?';
+  }
+
+  @override
+  String get sbaIban => 'IBAN';
+
+  @override
+  String get sbaBic => 'BIC (optioneel)';
+
+  @override
+  String get sbaHolder => 'Rekeninghouder (optioneel)';
+
+  @override
+  String get sbaHolderHelp =>
+      'Als die verschilt van de naam van de leverancier';
+
+  @override
+  String get sbaNeedsConfirmation =>
+      'Een tweede persoon bevestigt de rekening voor ze betaald wordt, tenzij één persoon alleen mag betalen.';
+
+  @override
+  String get finPaymentInPayment => 'In betaling';
+
+  @override
+  String get finPaymentsOnePerson => 'Eén persoon mag alleen betalen';
+
+  @override
+  String get finPaymentsOnePersonHelp =>
+      'Laat wie een betaalronde voorbereidde ze goedkeuren, en wie een bankrekening van een leverancier invoerde ze bevestigen. Alleen voor bedrijven met één persoon in financiën.';
+
+  @override
+  String get finRemittanceReference => 'Betalingsreferentie';
+
+  @override
+  String get finRemittanceReferenceHelp =>
+      'De referentie waarmee de leverancier betaald wil worden: +++090/9337/55493+++, RF… of een tekst; een betaalronde stuurt ze als de overschrijving alleen deze factuur betaalt';
+
+  @override
+  String accBankWhyRun(String number, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count overschrijvingen',
+      one: '1 overschrijving',
+    );
+    return 'betaalronde $number, $_temp0';
+  }
 }

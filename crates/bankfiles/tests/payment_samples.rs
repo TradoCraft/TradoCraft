@@ -25,6 +25,9 @@ fn payment(n: u32, amount: Decimal, creditor: Party, reference: &str) -> Payment
         amount,
         creditor,
         reference: reference.into(),
+        structured: tradocraft_bankfiles::reference::is_valid(
+            &tradocraft_bankfiles::reference::normalize(reference),
+        ),
     }
 }
 
@@ -36,6 +39,7 @@ fn order(bic: &str) -> Order {
             .and_hms_opt(14, 5, 9)
             .unwrap(),
         execution_date: NaiveDate::from_ymd_opt(2027, 4, 23).unwrap(),
+        category: Some("SUPP".into()),
         debtor: party("Voorbeeld & Zonen BV", "BE68539007547034", bic),
         payments: vec![
             // A Belgian structured communication, as it is printed.

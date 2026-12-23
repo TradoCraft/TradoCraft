@@ -43,6 +43,8 @@ format) or CAMT.053 (ISO 20022 XML).
    |---|---|
    | Our payment reference, and exactly the amount that is open | certain |
    | A batch in which every detail is so | certain |
+   | A payment of an exported payment run of the account, with its total, whose number the bank gives back | certain |
+   | The only exported payment run of the account with the total of a payment | likely |
    | A payment registered by hand with the same amount, near the date | likely, to be linked |
    | Our reference with another amount | likely |
    | An invoice number in the text | likely |
@@ -70,16 +72,21 @@ format) or CAMT.053 (ISO 20022 XML).
    none of its movements is booked or linked.
 
 9. **Permissions.** Reading needs `accounting.read`, importing and booking `accounting.post`, bank accounts
-   `accounting.admin`. The plan's separate `payments.write` waits for the payment runs (L3e), where preparing and
-   approving are the work of different people.
+   `accounting.admin`. The plan's separate `payments.write` and `payments.approve` guard the payment runs (L3e), where
+   preparing and approving are the work of different people; booking a run from a statement is booking.
 
 10. **Screen.** A **Bank** segment in Accounting lists the statements with what is left to do. A statement shows its
     movements with their proposals, to confirm, match or undo.
+
+11. **Payment runs** (ADR 0135, decision 14). The CAMT reader keeps the id of a batch the company sent (the payment
+    information id, or else the message id) as the movement's `batch_reference`; CODA has none. A payment run is
+    proposed before the items, as its batch settles many of them; booking it executes the run, whose own entry
+    (source kind `payment_run`) the movement is then linked to, and undoing the movement takes the run back to
+    exported.
 
 ## Consequences
 
 * The file itself is not kept: the statement and its movements are, with the counterparty and the communication.
 * An upload carries the raw bytes, up to 10 MB. The generated Dart client wants a file on disk, which a browser does not give, so the app calls the
   endpoint itself, as it does for attachments.
-* Movements that match a payment run come with L3e.
 * Rules that always book a kind of movement (bank costs) are not built; the account is picked each time.

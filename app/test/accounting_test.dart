@@ -1791,4 +1791,56 @@ void bankTests() {
     expect(key('acc-bank-match-m0'), findsOneWidget);
     expect(key('acc-bank-delete'), findsOneWidget);
   });
+
+  testWidgets('a payment of a payment run is booked with the run', (
+    tester,
+  ) async {
+    Map<String, Object?> run(String confidence) => {
+      'confidence': confidence,
+      'reason': 'payment_run',
+      'ledger_line_id': null,
+      'entry_number': null,
+      'parts': <Object>[],
+      'payment_run': {
+        'id': 'run1',
+        'number': 'PAY2027-00012',
+        'execution_date': '2027-04-02',
+        'payment_count': 2,
+      },
+    };
+    final bank = _FakeBank([
+      _bankLine('m0', '-181.50', proposal: run('certain')),
+      _bankLine('m1', '-60.00', proposal: run('likely')),
+    ])..imported = true;
+    await open(tester, bank);
+    await tester.tap(key('acc-bank-statement-s1'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Certain (payment run PAY2027-00012, 2 transfers)'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Check this (payment run PAY2027-00012, 2 transfers)'),
+      findsOneWidget,
+    );
+
+    // A certain run is confirmed with the statement, without items.
+    await tester.tap(key('acc-bank-confirm-all'));
+    await tester.pumpAndSettle();
+    expect(
+      bank.http.bodies['POST /api/v1/accounting/bank-statements/s1/confirm'],
+      {
+        'lines': [
+          {'id': 'm0', 'line_ids': <Object>[], 'payment_run_id': 'run1'},
+        ],
+      },
+    );
+    // Another is booked with the run when a person confirms it.
+    await tester.tap(key('acc-bank-confirm-m1'));
+    await tester.pumpAndSettle();
+    final sent =
+        bank.http.bodies['POST /api/v1/accounting/bank-lines/m1/book']! as Map;
+    expect(sent['payment_run_id'], 'run1');
+    expect(sent['parts'], isEmpty);
+  });
 }

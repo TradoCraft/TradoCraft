@@ -91,7 +91,7 @@ If you see "Enter a quantity for at least one line." or "Choose a destination lo
 
 ## Supplier invoices and matching
 
-TradoCraft keeps a register of supplier invoices and checks them. It does not pay anything and it is not your accounting program.
+TradoCraft keeps a register of supplier invoices and checks them. When the company keeps its ledger in TradoCraft, it also pays them with payment runs: a file you upload to your bank.
 
 ### How do I register a supplier invoice?
 
@@ -122,12 +122,42 @@ At the top you read either "The invoice matches the order and the receipts." or 
 |---|---|
 | draft | Edit, **Check match**, **Approve**, **Dispute**, **Delete draft** |
 | matched | **Approve**, **Dispute**, **Reopen** |
-| approved | **Dispute** |
+| approved | **Dispute**, **Create credit note** |
 | disputed | **Reopen** (back to draft, to edit) |
 
 - **Approve**: allowed when the match is clean. If it is not, you see "Approve despite mismatch": "The invoice does not match. Give the reason for approving it anyway; it is stored with the approval." Fill in the **Override reason**.
 - **Dispute**: give a **Dispute reason**. A disputed invoice does not count as invoiced on the order.
-- **Paid?** When the company keeps its ledger in TradoCraft, an approved invoice shows **not paid**, **partly paid** or **paid** and the **Amount due**. Register the payment under **Accounting > Open items**: pick the invoice and press **Register payment**, or import the statement of your bank ([[Bank-Statements]]). An invoice with payments matched to it cannot be disputed until those are undone.
+- **Paid?** When the company keeps its ledger in TradoCraft, an approved invoice shows **not paid**, **partly paid**, **in payment** (in a payment run) or **paid** and the **Amount due**. Register the payment under **Accounting > Open items**: pick the invoice and press **Register payment**. An invoice with payments matched to it cannot be disputed until those are undone.
+
+### How do I register a supplier credit note?
+
+1. Open the approved invoice the supplier credits and press **Create credit note**.
+2. Enter the supplier's **Credit note number** and, per invoice line, the **Quantity** credited. The **Unit price** is the invoice's; change it for a price correction. Lines left empty are not credited.
+3. The credit note opens as a draft, marked **Credit note**, with a link to its invoice. Press **Approve**.
+
+A line cannot be credited for more than it billed, counting the credit notes approved before; the match then shows **credits more than billed** and approval is refused. Once approved, the credit note lowers what is due on the invoice. If the invoice was already paid, the supplier owes you a refund: register it under **Accounting > Open items**. A credit note does not take goods out of stock.
+
+To undo a credit note, **Dispute** it. An invoice cannot be disputed while it has approved credit notes, and an invoice with credit notes cannot be deleted or have its lines replaced.
+
+### How do I enter a supplier's bank account?
+
+1. Open **Back office > Finance > Supplier bank accounts** and press **Add a bank account**. Pick the supplier and enter the **IBAN**, and the **BIC** and **Account holder** if you have them. Press **Save**.
+2. The account shows **Waiting for confirmation**. Someone else, with the right to approve payments, checks the IBAN with the supplier (preferably by calling a number you already had, not one from the mail that announced the change) and presses **Confirm**.
+
+Until it is confirmed, payment runs leave the supplier out. Changing the IBAN, BIC or holder makes it wait for confirmation again: a mail saying "our bank account has changed" is the most common payment fraud. In a company where one person does the finance alone, an administrator can switch on **One person may pay alone** under **Settings** in the Finance area.
+
+### How do I pay suppliers with a payment run?
+
+1. Open **Back office > Finance > Payment runs** and press **New payment run**. Choose the bank account to **Pay from**, the date the invoices are **due by** and the **Day the bank pays**, then press **Prepare**. The run takes every approved invoice due by that date, less the supplier's open credit notes, one transfer per supplier. Suppliers left out are named, for example when their bank account waits for confirmation.
+2. Open a transfer to see the invoices and credit notes it pays. A transfer you do not want to pay yet can be taken out of the draft.
+3. Someone else presses **Approve**.
+4. Press **Make the file** and upload the downloaded file in your bank's online banking. **Download the file** gives the same file again: the bank recognises it when it is uploaded twice.
+5. When the bank has paid, import its statement under **Accounting > Bank** (see [[Bank-Statements]]). The payment of the batch shows **payment run** with the run's number: **Certain** when the bank names the run, booked with the other certain movements by **Confirm … certain**, otherwise press **Confirm** on it. Without statements, press **Book as paid** and give the day the bank paid.
+
+While an invoice is in a run its payment state is **In payment** and it cannot be disputed. If the bank rejected a transfer, take it out of the run before booking: its invoices are open again. A run that was not paid can be cancelled; once its file was made, only after you confirm that it was not uploaded to the bank. Payment files are made only in the live environment.
+
+So that the supplier recognises the payment, enter the **Payment reference** the supplier asks for (a structured communication such as +++090/9337/55493+++, an RF reference or a text) on the supplier invoice.
+
 
 ## Stock
 

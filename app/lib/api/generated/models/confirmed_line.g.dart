@@ -12,7 +12,12 @@ ConfirmedLine _$ConfirmedLineFromJson(Map<String, dynamic> json) =>
       lineIds: (json['line_ids'] as List<dynamic>)
           .map((e) => e as String)
           .toList(),
+      paymentRunId: json['payment_run_id'] as String?,
     );
 
 Map<String, dynamic> _$ConfirmedLineToJson(ConfirmedLine instance) =>
-    <String, dynamic>{'id': instance.id, 'line_ids': instance.lineIds};
+    <String, dynamic>{
+      'id': instance.id,
+      'line_ids': instance.lineIds,
+      'payment_run_id': ?instance.paymentRunId,
+    };

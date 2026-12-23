@@ -5,7 +5,8 @@ import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/format.dart';
 
-/// The Finance settings segment: the quantity and price tolerances of the three-way match.
+/// The Finance settings segment: the quantity and price tolerances of the three-way match, and
+/// whether one person may pay alone (payment runs and supplier bank accounts, ADR 0135).
 class FinanceSettingsPage extends ConsumerStatefulWidget {
   /// Creates the page.
   const FinanceSettingsPage({super.key});
@@ -22,6 +23,8 @@ class _FinanceSettingsPageState extends ConsumerState<FinanceSettingsPage> {
   bool _busy = false;
   String? _error;
   String? _loadError;
+  bool _onePerson = false;
+  bool _savedOnePerson = false;
 
   @override
   void initState() {
@@ -36,9 +39,15 @@ class _FinanceSettingsPageState extends ConsumerState<FinanceSettingsPage> {
     super.dispose();
   }
 
+  bool get _canApprovePayments =>
+      (ref.read(meProvider).value?.permissions ?? const []).contains(
+        'payments.approve',
+      );
+
   void _apply(FinanceSettings s) {
     _qty.text = number(s.quantityTolerancePct);
     _price.text = number(s.priceTolerancePct);
+    _onePerson = _savedOnePerson = s.paymentsOnePerson;
   }
 
   Future<void> _load() async {
@@ -84,6 +93,10 @@ class _FinanceSettingsPageState extends ConsumerState<FinanceSettingsPage> {
             body: UpdateFinanceSettingsInput(
               quantityTolerancePct: q,
               priceTolerancePct: p,
+              // Only an approver may change it, so it is sent only when it changed.
+              paymentsOnePerson: _onePerson == _savedOnePerson
+                  ? null
+                  : _onePerson,
             ),
           );
       if (!mounted) return;
@@ -100,6 +113,8 @@ class _FinanceSettingsPageState extends ConsumerState<FinanceSettingsPage> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    // The buttons follow the permissions, which may arrive after the first frame.
+    ref.watch(meProvider);
     if (_loadError != null) {
       return Center(
         child: Column(
@@ -146,6 +161,20 @@ class _FinanceSettingsPageState extends ConsumerState<FinanceSettingsPage> {
                 ),
               ],
             ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          width: 520,
+          child: SwitchListTile(
+            key: const ValueKey('fin-payments-one-person'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(l.finPaymentsOnePerson),
+            subtitle: Text(l.finPaymentsOnePersonHelp),
+            value: _onePerson,
+            onChanged: _canApprovePayments
+                ? (v) => setState(() => _onePerson = v)
+                : null,
           ),
         ),
         if (_error != null)

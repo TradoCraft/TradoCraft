@@ -20,6 +20,9 @@
         <SvcLvl>
           <Cd>SEPA</Cd>
         </SvcLvl>
+        <CtgyPurp>
+          <Cd>SUPP</Cd>
+        </CtgyPurp>
       </PmtTpInf>
       <ReqdExctnDt>2027-04-23</ReqdExctnDt>
       <Dbtr>

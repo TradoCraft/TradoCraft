@@ -11,12 +11,19 @@ part 'book_bank_line.g.dart';
 @JsonSerializable()
 class BookBankLine {
   const BookBankLine({
-    required this.parts,
+    this.parts,
+    this.paymentRunId,
   });
   
   factory BookBankLine.fromJson(Map<String, Object?> json) => _$BookBankLineFromJson(json);
   
-  final List<BankLinePart> parts;
+  /// Empty with `payment_run_id`.
+  @JsonKey(includeIfNull: false)
+  final List<BankLinePart>? parts;
+
+  /// The payment run the payment executes, instead of parts: the run books its transfers.
+  @JsonKey(includeIfNull: false,name: 'payment_run_id')
+  final String? paymentRunId;
 
   Map<String, Object?> toJson() => _$BookBankLineToJson(this);
 }
