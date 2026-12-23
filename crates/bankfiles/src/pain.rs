@@ -63,6 +63,8 @@ pub struct Payment {
     pub creditor: Party,
     /// A structured reference (see [`reference::is_valid`]), or a text of at most 140 characters.
     pub reference: String,
+    /// Whether the reference is a structured one the payee gave; otherwise it goes as text.
+    pub structured: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
@@ -81,6 +83,8 @@ pub enum Error {
     NotSepa(String),
     #[error("{0:?} is not a category purpose: 1 to 4 capital letters")]
     Category(String),
+    #[error("{0:?} is not a BIC: 8 or 11 capital letters and digits")]
+    Bic(String),
 }
 
 /// The countries of the SEPA schemes, by the code their IBANs start with.
@@ -128,6 +132,27 @@ pub fn latin(text: &str, most: usize) -> String {
     let tidy = crate::tidy(&out);
     let cut: String = tidy.chars().take(most).collect();
     cut.trim_end().to_owned()
+}
+
+/// Whether a BIC has the form both versions of the file take: a bank code of 4 letters, a
+/// country of 2, a location of 2 (not 0 or 1 first, not O second) and maybe a branch of 3.
+pub fn valid_bic(bic: &str) -> bool {
+    let b = bic.as_bytes();
+    (b.len() == 8 || b.len() == 11)
+        && b[..6].iter().all(u8::is_ascii_uppercase)
+        && matches!(b[6], b'A'..=b'Z' | b'2'..=b'9')
+        && matches!(b[7], b'A'..=b'N' | b'P'..=b'Z' | b'0'..=b'9')
+        && b[8..]
+            .iter()
+            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
+}
+
+fn check_bic(bic: &str) -> Result<(), Error> {
+    if bic.is_empty() || valid_bic(bic) {
+        Ok(())
+    } else {
+        Err(Error::Bic(bic.to_owned()))
+    }
 }
 
 fn check_id(id: &str) -> Result<(), Error> {
@@ -213,6 +238,7 @@ pub fn write(order: &Order, version: Version) -> Result<String, Error> {
     {
         return Err(Error::Category(c.clone()));
     }
+    check_bic(&order.debtor.bic)?;
     let mut ids = std::collections::HashSet::new();
     for p in &order.payments {
         check_id(&p.end_to_end_id)?;
@@ -226,6 +252,7 @@ pub fn write(order: &Order, version: Version) -> Result<String, Error> {
         if !in_sepa(&p.creditor.iban) {
             return Err(Error::NotSepa(p.creditor.iban.clone()));
         }
+        check_bic(&p.creditor.bic)?;
     }
     let count = order.payments.len().to_string();
     let total = money(order.payments.iter().map(|p| p.amount).sum());
@@ -297,7 +324,7 @@ pub fn write(order: &Order, version: Version) -> Result<String, Error> {
         }
         x.nested(&["Cdtr"], "Nm", &name(&p.creditor.name)?);
         x.nested(&["CdtrAcct", "Id"], "IBAN", &p.creditor.iban);
-        remittance(&mut x, &p.reference);
+        remittance(&mut x, &p.reference, p.structured);
         x.end();
     }
     x.end();
@@ -306,10 +333,11 @@ pub fn write(order: &Order, version: Version) -> Result<String, Error> {
     Ok(x.text)
 }
 
-/// The reference for the payee: a structured one in its own place, with who made the rules for it.
-fn remittance(x: &mut Xml, text: &str) {
+/// The reference for the payee: a structured one in its own place, with who made the rules for it;
+/// any other text as it is.
+fn remittance(x: &mut Xml, text: &str, is_structured: bool) {
     let structured = reference::normalize(text);
-    if reference::is_valid(&structured) {
+    if is_structured && reference::is_valid(&structured) {
         x.start("RmtInf");
         x.start("Strd");
         x.start("CdtrRefInf");
@@ -360,6 +388,7 @@ mod tests {
                     bic: String::new(),
                 },
                 reference: "INV <7>".into(),
+                structured: false,
             }],
         }
     }
@@ -417,5 +446,38 @@ mod tests {
             write(&odd, Version::V03),
             Err(Error::Category("supp".into()))
         );
+    }
+
+    #[test]
+    fn a_bic_must_have_its_form() {
+        assert!(valid_bic("GKCCBEBB") && valid_bic("GEBABEBB36A") && valid_bic("DEUTDEFF500"));
+        for wrong in [
+            "12345678",
+            "GKCCBEB",
+            "gkccbebb",
+            "GKCCBE1B",
+            "GKCCBEBO",
+            "GKCCBEBB3",
+        ] {
+            assert!(!valid_bic(wrong), "{wrong}");
+        }
+        let bad = |p: &mut Payment| p.creditor.bic = "12345678".into();
+        assert_eq!(with(bad), Err(Error::Bic("12345678".into())));
+        let mut o = order();
+        o.debtor.bic = "BANK".into();
+        assert_eq!(write(&o, Version::V03), Err(Error::Bic("BANK".into())));
+    }
+
+    #[test]
+    fn only_a_reference_the_payee_gave_is_structured() {
+        let text = with(|p| p.reference = "090933755493".into()).unwrap();
+        assert!(text.contains("<Ustrd>090933755493</Ustrd>"), "{text}");
+        let given = with(|p| {
+            p.reference = "+++090/9337/55493+++".into();
+            p.structured = true;
+        })
+        .unwrap();
+        assert!(given.contains("<Ref>090933755493</Ref>"), "{given}");
+        assert!(given.contains("<Issr>BBA</Issr>"), "{given}");
     }
 }

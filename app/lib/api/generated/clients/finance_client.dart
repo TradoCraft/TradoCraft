@@ -85,6 +85,8 @@ abstract class FinanceClient {
   });
 
   /// The run's file (`pain.001.001.03`), the same bytes at every download.
+  ///
+  /// Like making it, only in a live environment: a copy of live data keeps the files it copied.
   @GET('/api/v1/finance/payment-runs/{id}/file')
   Future<String> paymentRunFile({
     @Path('id') required String id,

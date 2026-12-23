@@ -5077,6 +5077,7 @@
   "payStatusExecuted": "Ejecutada",
   "payStatusCancelled": "Cancelada",
   "payExecutionOn": "Pagada el {date}",
+  "payPlannedOn": "A pagar el {date}",
   "payDueByOn": "Vencidas hasta el {date}",
   "payTransfers": "{count, plural, =0{ninguna transferencia} =1{1 transferencia} other{{count} transferencias}}",
   "payBankAccount": "Pagar desde",

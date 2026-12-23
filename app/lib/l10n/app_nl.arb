@@ -5077,6 +5077,7 @@
   "payStatusExecuted": "Uitgevoerd",
   "payStatusCancelled": "Geannuleerd",
   "payExecutionOn": "Betaald op {date}",
+  "payPlannedOn": "Te betalen op {date}",
   "payDueByOn": "Vervallen tegen {date}",
   "payTransfers": "{count, plural, =0{geen overschrijvingen} =1{1 overschrijving} other{{count} overschrijvingen}}",
   "payBankAccount": "Betalen van",

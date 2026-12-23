@@ -139,9 +139,10 @@ pub async fn set(
         )));
     }
     let bic = compact(&input.bic);
-    if !(bic.is_empty() || bic.len() == 8 || bic.len() == 11) {
+    if !(bic.is_empty() || tradocraft_bankfiles::pain::valid_bic(&bic)) {
         return Err(AppError::Validation(
-            "a BIC has 8 or 11 letters and digits".into(),
+            "a BIC has 8 or 11 letters and digits: a bank code, a country, a place and maybe a branch"
+                .into(),
         ));
     }
     let holder = input.holder.trim().to_string();

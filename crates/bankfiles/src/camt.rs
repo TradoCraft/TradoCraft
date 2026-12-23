@@ -271,9 +271,18 @@ fn line(entry: &Node, currency: &str, statement_date: NaiveDate) -> Result<Line,
 /// The id of the batch an entry books, from the batch block or else the references of its
 /// transactions when they all name the same one.
 fn batch(entry: &Node) -> String {
-    let block = entry.first(&["NtryDtls/Btch/PmtInfId", "NtryDtls/Btch/MsgId"]);
-    if !block.is_empty() {
-        return tidy(block);
+    // Each block of details may name its batch; they count only when they all name the same one.
+    let blocks: Vec<String> = entry
+        .all("NtryDtls")
+        .map(|d| tidy(d.first(&["Btch/PmtInfId", "Btch/MsgId"])))
+        .filter(|id| !id.is_empty())
+        .collect();
+    if let Some(first) = blocks.first() {
+        return if blocks.iter().all(|id| id == first) {
+            first.clone()
+        } else {
+            String::new()
+        };
     }
     let mut ids = entry
         .all("NtryDtls")
@@ -490,13 +499,29 @@ mod tests {
                 NEW,
                 &[tx("PAY2027-00003"), tx("OTHER")].concat(),
             ),
+            entry(
+                "100.00",
+                "DBIT",
+                NEW,
+                "<Btch><PmtInfId>PAY2027-00004</PmtInfId></Btch></NtryDtls>\
+                 <NtryDtls><Btch><PmtInfId>PAY2027-00005</PmtInfId></Btch>",
+            ),
+            entry(
+                "100.00",
+                "DBIT",
+                NEW,
+                "</NtryDtls><NtryDtls><Btch><MsgId>PAY2027-00006</MsgId></Btch>",
+            ),
         ]
         .concat();
-        let s = crate::read(file(&entries, "700.00").as_bytes())
+        let s = crate::read(file(&entries, "500.00").as_bytes())
             .unwrap()
             .remove(0);
         let batches: Vec<&str> = s.lines.iter().map(|l| l.batch.as_str()).collect();
-        assert_eq!(batches, ["PAY2027-00001", "PAY2027-00002", ""]);
+        assert_eq!(
+            batches,
+            ["PAY2027-00001", "PAY2027-00002", "", "", "PAY2027-00006"]
+        );
     }
 
     #[test]

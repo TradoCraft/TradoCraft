@@ -153,7 +153,9 @@ class _PaymentRunsPageState extends ConsumerState<PaymentRunsPage> {
                         ),
                         subtitle: Text(
                           [
-                            l.payExecutionOn(fmt.date(r.executionDate)),
+                            r.executedAt != null
+                                ? l.payExecutionOn(fmt.date(r.executedAt!))
+                                : l.payPlannedOn(fmt.date(r.executionDate)),
                             l.payTransfers(r.paymentCount),
                             fmt.money(r.total, currency: 'EUR'),
                             r.bankIban,
@@ -549,7 +551,9 @@ class _PaymentRunViewState extends ConsumerState<PaymentRunView> {
                 [
                   '${r.journalCode} · ${r.bankIban}',
                   l.payDueByOn(fmt.date(r.dueBy)),
-                  l.payExecutionOn(fmt.date(r.executionDate)),
+                  r.executedAt != null
+                      ? l.payExecutionOn(fmt.date(r.executedAt!))
+                      : l.payPlannedOn(fmt.date(r.executionDate)),
                   fmt.money(r.total, currency: 'EUR'),
                   if (r.entryNumber != null) l.payEntry(r.entryNumber!),
                 ].join(' · '),

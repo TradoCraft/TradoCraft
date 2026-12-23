@@ -18918,6 +18918,7 @@
           "finance"
         ],
         "summary": "The run's file (`pain.001.001.03`), the same bytes at every download.",
+        "description": "Like making it, only in a live environment: a copy of live data keeps the files it copied.",
         "operationId": "payment_run_file",
         "parameters": [
           {
@@ -53744,6 +53745,14 @@
               "format": "uuid"
             },
             "description": "The open items of its proposal, of every part."
+          },
+          "payment_run_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The payment run of its proposal, when it proposes one."
           }
         },
         "additionalProperties": false

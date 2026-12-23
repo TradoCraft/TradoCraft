@@ -559,11 +559,20 @@ async fn a_run_pays_invoices_less_credit_notes_and_its_statement_line_executes_i
     assert_eq!(proposal["confidence"], "certain", "{detail}");
     assert_eq!(proposal["payment_run"]["id"], run_id.as_str(), "{detail}");
     assert_eq!(proposal["payment_run"]["payment_count"], 2, "{detail}");
+    // The confirmation names the run that was looked at.
     let (s, confirmed) = post(
         &e.app,
         ADMIN,
         &format!("{statement_uri}/confirm"),
         json!({ "lines": [{ "id": line_id, "line_ids": [] }] }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CONFLICT, "{confirmed}");
+    let (s, confirmed) = post(
+        &e.app,
+        ADMIN,
+        &format!("{statement_uri}/confirm"),
+        json!({ "lines": [{ "id": line_id, "line_ids": [], "payment_run_id": run_id }] }),
     )
     .await;
     assert_eq!(s, StatusCode::OK, "{confirmed}");
@@ -776,6 +785,20 @@ async fn a_run_outside_a_live_environment_makes_no_file(db: PgPool) {
             .contains("ALLOW_PAYMENT_FILES_IN_NON_LIVE"),
         "{refused}"
     );
+    // Nor is a file copied with live data given out.
+    let run_id: uuid::Uuid = id(run).parse().unwrap();
+    sqlx::query("UPDATE finance.payment_runs SET status = 'exported', file = '<Document/>'::bytea WHERE id = $1")
+        .bind(run_id)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    let (s, refused) = get(&e.app, ADMIN, &format!("{run_uri}/file")).await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "{refused}");
+    sqlx::query("UPDATE finance.payment_runs SET status = 'approved', file = NULL WHERE id = $1")
+        .bind(run_id)
+        .execute(&e.db)
+        .await
+        .unwrap();
 
     // Cancelling frees the invoice for the next run.
     let (s, cancelled) = post(&e.app, ADMIN, &format!("{run_uri}/cancel"), json!({})).await;

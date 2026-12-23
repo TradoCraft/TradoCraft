@@ -1831,7 +1831,7 @@ void bankTests() {
       bank.http.bodies['POST /api/v1/accounting/bank-statements/s1/confirm'],
       {
         'lines': [
-          {'id': 'm0', 'line_ids': <Object>[]},
+          {'id': 'm0', 'line_ids': <Object>[], 'payment_run_id': 'run1'},
         ],
       },
     );

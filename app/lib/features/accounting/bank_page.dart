@@ -350,6 +350,8 @@ class _StatementViewState extends ConsumerState<_StatementView> {
                                           for (final p in x.proposal!.parts)
                                             ...p.lineIds,
                                         ],
+                                        paymentRunId:
+                                            x.proposal!.paymentRun?.id,
                                       ),
                                 ],
                               ),

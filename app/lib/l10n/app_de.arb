@@ -5077,6 +5077,7 @@
   "payStatusExecuted": "Ausgeführt",
   "payStatusCancelled": "Storniert",
   "payExecutionOn": "Bezahlt am {date}",
+  "payPlannedOn": "Zu zahlen am {date}",
   "payDueByOn": "Fällig bis {date}",
   "payTransfers": "{count, plural, =0{keine Überweisungen} =1{1 Überweisung} other{{count} Überweisungen}}",
   "payBankAccount": "Zahlen von",

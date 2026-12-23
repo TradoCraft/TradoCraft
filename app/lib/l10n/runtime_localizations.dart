@@ -14057,6 +14057,10 @@ class RuntimeAppLocalizations extends AppLocalizations {
       _m('payExecutionOn', {'date': date}) ?? this.base.payExecutionOn(date);
 
   @override
+  String payPlannedOn(String date) =>
+      _m('payPlannedOn', {'date': date}) ?? this.base.payPlannedOn(date);
+
+  @override
   String payDueByOn(String date) =>
       _m('payDueByOn', {'date': date}) ?? this.base.payDueByOn(date);
 
@@ -18688,6 +18692,7 @@ const runtimeMessageKeys = <String>[
   'payStatusExecuted',
   'payStatusCancelled',
   'payExecutionOn',
+  'payPlannedOn',
   'payDueByOn',
   'payTransfers',
   'payBankAccount',

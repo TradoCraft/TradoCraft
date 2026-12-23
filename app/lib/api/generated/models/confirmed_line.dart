@@ -11,6 +11,7 @@ class ConfirmedLine {
   const ConfirmedLine({
     required this.id,
     required this.lineIds,
+    this.paymentRunId,
   });
   
   factory ConfirmedLine.fromJson(Map<String, Object?> json) => _$ConfirmedLineFromJson(json);
@@ -20,6 +21,10 @@ class ConfirmedLine {
   /// The open items of its proposal, of every part.
   @JsonKey(name: 'line_ids')
   final List<String> lineIds;
+
+  /// The payment run of its proposal, when it proposes one.
+  @JsonKey(includeIfNull: false,name: 'payment_run_id')
+  final String? paymentRunId;
 
   Map<String, Object?> toJson() => _$ConfirmedLineToJson(this);
 }

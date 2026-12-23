@@ -15544,6 +15544,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String payPlannedOn(String date) {
+    return 'Zu zahlen am $date';
+  }
+
+  @override
   String payDueByOn(String date) {
     return 'Fällig bis $date';
   }

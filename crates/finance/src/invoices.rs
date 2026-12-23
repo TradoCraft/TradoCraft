@@ -639,7 +639,9 @@ async fn credit_report(
                 so_far.0 += l.line_net;
                 so_far.1 += l.line_vat;
                 let (net, vat) = billed.get(&c).copied().unwrap_or_default();
-                if so_far.0 > net || so_far.1 > vat {
+                // What credits the rest of a line takes the rest of its VAT: a draft whose VAT was
+                // worked out before other credits were approved is registered again.
+                if so_far.0 > net || so_far.1 > vat || (so_far.0 == net && so_far.1 != vat) {
                     status = matching::LineStatus::OverCredited;
                 }
             }

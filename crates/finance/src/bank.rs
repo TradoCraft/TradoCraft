@@ -2088,9 +2088,12 @@ async fn undo_bank_line(
             "somebody booked or linked the movement anew: look at it again".into(),
         ));
     }
-    if t.resolution.as_deref() == Some("booked") && !t.reversed {
-        reverse_booking(&mut tx, &user, entry_id).await?;
-        // A payment run that the movement executed is in payment again.
+    if t.resolution.as_deref() == Some("booked") {
+        if !t.reversed {
+            reverse_booking(&mut tx, &user, entry_id).await?;
+        }
+        // A payment run that the movement executed is in payment again, also when its entry was
+        // reversed in the ledger meanwhile.
         payment_runs::unexecute(&mut tx, &user, entry_id).await?;
     }
     sqlx::query(
@@ -2170,6 +2173,9 @@ pub struct ConfirmedLine {
     pub id: Uuid,
     /// The open items of its proposal, of every part.
     pub line_ids: Vec<Uuid>,
+    /// The payment run of its proposal, when it proposes one.
+    #[serde(default)]
+    pub payment_run_id: Option<Uuid>,
 }
 
 /// Books the certain proposals that a person looked at, all or none; other movements stay as they
@@ -2211,7 +2217,9 @@ async fn confirm_bank_statement(
         let proposal = certain(&now)
             .find(|(id, p)| {
                 let items = p.parts.iter().flat_map(|p| p.line_ids.iter().copied());
-                *id == line.id && items.collect::<HashSet<_>>() == wanted
+                *id == line.id
+                    && items.collect::<HashSet<_>>() == wanted
+                    && p.payment_run.as_ref().map(|r| r.id) == line.payment_run_id
             })
             .filter(|_| seen.insert(line.id))
             .map(|(_, p)| p)

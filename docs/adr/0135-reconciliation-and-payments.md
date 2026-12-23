@@ -102,7 +102,8 @@ receivables, payables, payments and bank statements.
     stock revaluation leave it out. Its match checks instead that no invoice line is credited for
     more than it billed, net or VAT, counting the approved credit notes (`over_credited`): the VAT
     of a credit is cut to what is left of the line's, and a credit of the rest of a line takes the
-    rest of its VAT, so crediting in parts does not round to more. It is approved only
+    rest of its VAT, so crediting in parts does not round to more; a draft whose VAT no longer
+    fits after other credit notes were approved is registered again. It is approved only
     when that holds, without override, while its invoice is approved, under the invoice's lock.
     Its approval posts in the purchase journal (source `supplier_credit_note`): the payable of the
     invoice's approval is debited with the gross, VAT receivable credited per rate, and the net
@@ -125,7 +126,8 @@ receivables, payables, payments and bank statements.
 
     **Supplier bank accounts** (`/finance/suppliers/{id}/bank-account`,
     `finance.supplier_bank_accounts`): one per supplier, an IBAN (checked, stored without spaces),
-    an optional BIC and an optional holder when it differs from the supplier's name. A new account,
+    an optional BIC (of the form both versions of the file take) and an optional holder when it
+    differs from the supplier's name. An IBAN outside the euro payment area is refused. A new account,
     or a change of its IBAN, BIC or holder, waits for a **second person's confirmation**
     (`.../confirm`, with the IBAN, BIC and holder the confirming person saw, so a change made
     meanwhile is not confirmed unseen) before a run can pay it, since a false "our account has changed" mail is the
@@ -142,8 +144,9 @@ receivables, payables, payments and bank statements.
     the invoice's **payment reference** (`remittance_reference`: a Belgian structured
     communication or an RF creditor reference, whose check digits must be right, or free text of
     at most 140 characters) when the transfer pays one invoice, else a text naming the invoices
-    and credit notes. Suppliers without a confirmed account, or whose invoices net to nothing or
-    less, are left out and named. The day the bank pays is today or later, at most a year ahead.
+    and credit notes; only a structured reference that was entered is written as one. Suppliers
+    without a confirmed account, with an approved credit note not in the ledger yet, or whose
+    invoices net to nothing or less, are left out and named. The day the bank pays is today or later, at most a year ahead.
     A run goes `draft → approved → exported → executed`, or is `cancelled`:
 
     * a **draft** run is approved by a second person (unless one person may pay alone), once every
@@ -156,7 +159,7 @@ receivables, payables, payments and bank statements.
       end-to-end id is the run's number and its sequence. The bank accounts have no BIC yet, so
       the debtor's bank is left out, as SEPA allows. `scripts/validate-payment-files` checks the
       sample files against the ISO 20022 schemas in CI, and a test checks that they are what the
-      code writes. Outside a live environment no file is made unless
+      code writes. Outside a live environment no file is made or downloaded unless
       `ALLOW_PAYMENT_FILES_IN_NON_LIVE` is set, since a copy of live data would otherwise yield a
       file the bank accepts;
     * an **exported** run is executed by the statement movement of the batch (ADR 0139): the CAMT
@@ -164,10 +167,11 @@ receivables, payables, payments and bank statements.
       bank account is proposed with the run (reason `payment_run`), certain when the bank gives
       the run's number back as the batch or in the text, likely when it is the only run of that
       amount. Confirming the statement, or booking the movement with `payment_run_id`, executes
-      the run on the movement's date; a company that imports no statements books it on a date
-      entered by hand. One entry in the bank's journal credits the bank with the total and
-      settles each supplier's invoices less its credit notes; undoing the movement reverses it
-      and takes the run back to exported. A run executed by hand is linked to its movement as a
+      the run on the movement's date (confirming names the run that was seen); a company that
+      imports no statements books it on a date entered by hand. One entry in the bank's journal
+      credits the bank with the total and settles each supplier's invoices less its credit notes;
+      undoing the movement reverses it and takes the run back to exported, also when its entry
+      was reversed in the ledger meanwhile. A run executed by hand is linked to its movement as a
       payment registered before;
     * a transfer is taken out of a draft run, or of an exported run when the bank rejected it; a
       run that was not executed is cancelled, once its file was made only with the confirmation
@@ -176,8 +180,8 @@ receivables, payables, payments and bank statements.
     An invoice in a live run has the payment state `in_payment` and cannot be disputed or credited
     (its file pays it in full); the bank account of a run that is not executed or cancelled keeps
     its IBAN, currency, journal and state. Making the file checks again that every item is still
-    open, as approving does. Every
-    step is audited. The app's Finance section has *Payment runs* (prepare, approve, make and
+    open, as approving does. Matching credit notes with their invoices leaves the items of a live
+    run alone, and matches each supplier credit note on its own. Every step is audited. The app's Finance section has *Payment runs* (prepare, approve, make and
     download the file, book as paid, take out a transfer, cancel) and *Supplier bank accounts*
     (enter, change, confirm, remove; a filter for those waiting) for `payments.write`; the finance
     settings have the one-person switch; a supplier invoice takes its payment reference; and the

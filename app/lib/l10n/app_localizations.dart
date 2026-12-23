@@ -27048,6 +27048,12 @@ abstract class AppLocalizations {
   /// **'Paid on {date}'**
   String payExecutionOn(String date);
 
+  /// No description provided for @payPlannedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'To be paid on {date}'**
+  String payPlannedOn(String date);
+
   /// No description provided for @payDueByOn.
   ///
   /// In en, this message translates to:

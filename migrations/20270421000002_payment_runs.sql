@@ -9,7 +9,7 @@ CREATE TABLE finance.supplier_bank_accounts (
     company_id    uuid NOT NULL REFERENCES core.companies(id) ON DELETE CASCADE,
     supplier_id   uuid NOT NULL REFERENCES purchasing.suppliers(id) ON DELETE CASCADE,
     iban          text NOT NULL CHECK (iban ~ '^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$'),
-    bic           text NOT NULL DEFAULT '' CHECK (bic = '' OR bic ~ '^[A-Z0-9]{8}([A-Z0-9]{3})?$'),
+    bic           text NOT NULL DEFAULT '' CHECK (bic = '' OR bic ~ '^[A-Z]{6}[A-Z2-9][A-NP-Z0-9]([A-Z0-9]{3})?$'),
     -- The account holder as the bank knows it; the supplier's name when empty.
     holder        text NOT NULL DEFAULT '',
     changed_by    uuid NOT NULL REFERENCES core.users(id),

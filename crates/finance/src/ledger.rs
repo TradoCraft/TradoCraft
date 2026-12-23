@@ -333,8 +333,8 @@ pub(crate) async fn match_open_credit_notes(
     conn: &mut PgConnection,
     user: &CurrentUser,
 ) -> AppResult<()> {
-    let pairs: Vec<(Uuid, Uuid)> = sqlx::query_as(
-        "SELECT e.id, c.id FROM (
+    let pairs: Vec<(Uuid, Uuid, bool)> = sqlx::query_as(
+        "SELECT e.id, c.id, d.note_source = 'supplier_credit_note' FROM (
                 SELECT d.company_id, 'customer_credit_note' AS note_source, d.id AS note_id,
                        'customer_invoice' AS invoice_source, d.source_invoice_id AS invoice_id
                   FROM finance.customer_documents d WHERE d.company_id = $1
@@ -366,8 +366,35 @@ pub(crate) async fn match_open_credit_notes(
     .fetch_all(&mut *conn)
     .await?;
     let mut by_invoice: BTreeMap<Uuid, Vec<Uuid>> = BTreeMap::new();
-    for (invoice, credit) in pairs {
-        by_invoice.entry(invoice).or_default().push(credit);
+    for (invoice, credit, supplier) in pairs {
+        if !supplier {
+            by_invoice.entry(invoice).or_default().push(credit);
+            continue;
+        }
+        // Each supplier credit note is matched on its own, as its withdrawal undoes only its own
+        // match, and not while a payment run holds one of the two: the run pays what it took.
+        let entries = [invoice, credit];
+        sqlx::query(
+            "SELECT 1 FROM accounting.journal_lines
+              WHERE company_id = $1 AND entry_id = ANY($2) ORDER BY id FOR UPDATE",
+        )
+        .bind(user.company_id)
+        .bind(&entries[..])
+        .execute(&mut *conn)
+        .await?;
+        let in_run: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM finance.payment_run_items i
+                              JOIN accounting.journal_lines l
+                                ON l.company_id = i.company_id AND l.id = i.line_id
+                             WHERE i.company_id = $1 AND i.live AND l.entry_id = ANY($2))",
+        )
+        .bind(user.company_id)
+        .bind(&entries[..])
+        .fetch_one(&mut *conn)
+        .await?;
+        if !in_run {
+            match_partner_lines(conn, user, &entries).await?;
+        }
     }
     for (invoice, credits) in by_invoice {
         let mut entries = vec![invoice];

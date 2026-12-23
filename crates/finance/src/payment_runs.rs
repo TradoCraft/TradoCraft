@@ -401,11 +401,36 @@ pub async fn create(
         structured: &'static str,
         items: Vec<Candidate>,
     }
+    // An approved credit note that is not in the ledger yet (automatic posting was off) would be
+    // left out of what is paid: its supplier waits until it is posted.
+    let unposted: HashMap<Uuid, String> = sqlx::query_as::<_, (Uuid, String)>(
+        "SELECT DISTINCT ON (v.supplier_id) v.supplier_id, v.invoice_number
+           FROM finance.supplier_invoices v
+          WHERE v.company_id = $1 AND v.supplier_id = ANY($2) AND v.kind = 'credit_note'
+            AND v.status = 'approved'
+            AND NOT EXISTS (SELECT 1 FROM accounting.journal_entries e
+                             WHERE e.company_id = v.company_id
+                               AND e.source_type = 'supplier_credit_note'
+                               AND e.source_id = v.id AND e.status = 'posted')
+          ORDER BY v.supplier_id, v.invoice_number",
+    )
+    .bind(user.company_id)
+    .bind(by_supplier.keys().copied().collect::<Vec<_>>())
+    .fetch_all(&mut *conn)
+    .await?
+    .into_iter()
+    .collect();
     let mut planned = Vec::new();
     let mut skipped = Vec::new();
     for (name, supplier_id) in order {
         let items = by_supplier.remove(&supplier_id).unwrap_or_default();
         if !items.iter().any(|i| i.kind == "invoice") {
+            continue;
+        }
+        if let Some(number) = unposted.get(&supplier_id) {
+            skipped.push(format!(
+                "{name}: credit note {number} is not in the ledger yet: post it first"
+            ));
             continue;
         }
         let amount: Decimal = items.iter().map(|i| i.amount).sum();
@@ -737,6 +762,13 @@ fn files_allowed(environment: &EnvironmentConfig) -> bool {
             .unwrap_or(false)
 }
 
+fn not_live() -> AppError {
+    AppError::Forbidden(format!(
+        "payment files are made and given out only in a live environment (or with \
+         {ALLOW_FILES_VAR}=1), so that a copy of live data cannot yield a file the bank accepts"
+    ))
+}
+
 /// Makes the file of an approved run, once. Exporting again changes nothing.
 pub async fn export(
     conn: &mut PgConnection,
@@ -752,10 +784,7 @@ pub async fn export(
         return Err(wrong_status(&run, "exported"));
     }
     if !files_allowed(environment) {
-        return Err(AppError::Forbidden(format!(
-            "payment files are made only in a live environment (or with {ALLOW_FILES_VAR}=1), \
-             so that a copy of live data cannot yield a file the bank accepts"
-        )));
+        return Err(not_live());
     }
     if run.execution_date < today() {
         return Err(AppError::Conflict(format!(
@@ -800,6 +829,7 @@ pub async fn export(
                     bic: p.bic.clone(),
                 },
                 reference: p.remittance.clone(),
+                structured: !p.structured.is_empty(),
             })
             .collect(),
     };
@@ -1336,6 +1366,8 @@ async fn export_payment_run(
 }
 
 /// The run's file (`pain.001.001.03`), the same bytes at every download.
+///
+/// Like making it, only in a live environment: a copy of live data keeps the files it copied.
 #[utoipa::path(get, path = "/finance/payment-runs/{id}/file", tag = "finance",
     params(("id" = Uuid, Path)),
     responses((status = 200, content_type = "application/xml", body = String),
@@ -1343,9 +1375,13 @@ async fn export_payment_run(
 async fn payment_run_file(
     State(state): State<AppState>,
     user: CurrentUser,
+    Extension(environment): Extension<EnvironmentConfig>,
     Path(id): Path<Uuid>,
 ) -> AppResult<Response> {
     user.require(Permission::PaymentsWrite)?;
+    if !files_allowed(&environment) {
+        return Err(not_live());
+    }
     let mut conn = state.db.acquire().await?;
     let row: Option<(String, Option<Vec<u8>>)> = sqlx::query_as(
         "SELECT number, file FROM finance.payment_runs WHERE company_id = $1 AND id = $2",

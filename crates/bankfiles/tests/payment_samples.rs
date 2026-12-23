@@ -25,6 +25,9 @@ fn payment(n: u32, amount: Decimal, creditor: Party, reference: &str) -> Payment
         amount,
         creditor,
         reference: reference.into(),
+        structured: tradocraft_bankfiles::reference::is_valid(
+            &tradocraft_bankfiles::reference::normalize(reference),
+        ),
     }
 }
 
