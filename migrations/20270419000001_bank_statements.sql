@@ -37,7 +37,8 @@ CREATE TABLE finance.bank_statements (
     -- the other format.
     fingerprint      text NOT NULL,
     imported_by      uuid NOT NULL REFERENCES core.users(id),
-    imported_at      timestamptz NOT NULL DEFAULT now(),
+    -- Not now(): of two imports at once, the one that waited for the account is the later one.
+    imported_at      timestamptz NOT NULL DEFAULT clock_timestamp(),
     UNIQUE (company_id, id),
     UNIQUE (company_id, bank_account_id, fingerprint),
     FOREIGN KEY (company_id, bank_account_id) REFERENCES finance.bank_accounts (company_id, id)
@@ -62,6 +63,9 @@ CREATE TABLE finance.bank_statement_lines (
     communication         text NOT NULL DEFAULT '',
     -- The movements of a batch: amount, name, account, reference, communication.
     details               jsonb NOT NULL DEFAULT '[]',
+    -- The same movement on a statement imported before, which overlaps this one. Nothing is left
+    -- to do for it.
+    duplicate_of          uuid,
     -- What it became: an entry made for it, or a payment that was registered before. The line is
     -- the one on the account of the bank. A reversed entry leaves the movement open again.
     resolution            text CHECK (resolution IN ('booked', 'linked')),
@@ -75,8 +79,13 @@ CREATE TABLE finance.bank_statement_lines (
     CHECK ((resolution IS NULL) = (ledger_line_id IS NULL)),
     FOREIGN KEY (company_id, statement_id)
         REFERENCES finance.bank_statements (company_id, id) ON DELETE CASCADE,
+    CHECK (duplicate_of IS NULL OR ledger_line_id IS NULL),
+    FOREIGN KEY (company_id, duplicate_of)
+        REFERENCES finance.bank_statement_lines (company_id, id) ON DELETE SET NULL (duplicate_of),
     FOREIGN KEY (company_id, ledger_line_id) REFERENCES accounting.journal_lines (company_id, id)
 );
+CREATE INDEX bank_statement_lines_duplicate_idx
+    ON finance.bank_statement_lines (company_id, duplicate_of) WHERE duplicate_of IS NOT NULL;
 -- Which partner an account belongs to is learned from the movements that were booked.
 CREATE INDEX bank_statement_lines_account_idx
     ON finance.bank_statement_lines (company_id, counterparty_account)

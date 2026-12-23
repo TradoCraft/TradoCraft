@@ -245,7 +245,8 @@ abstract class AccountingClient {
 
   /// Imports a file with one or more statements, all or none. The request body is the file itself: CODA.
   /// (version 2) or CAMT.053, at most 10 MB. A damaged file, a statement that does not add up, an.
-  /// unknown account and a statement that was imported before are refused.
+  /// unknown account and a statement that was imported before are refused. Movements that are on.
+  /// another statement of the account too are kept as duplicates, with nothing left to do.
   @POST('/api/v1/accounting/bank-statements')
   Future<List<BankStatement>> importBankStatements({
     @Body() required String body,

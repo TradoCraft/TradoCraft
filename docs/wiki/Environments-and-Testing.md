@@ -52,8 +52,8 @@ A clone is made with `pg_dump | pg_restore` in a read-only session, so live can 
 What a clone changes:
 
 - Always: portal login links, portal sessions and satisfaction survey links are deleted; identity-provider bindings are cleared (the first sign-in binds by e-mail again); queued mail is cancelled; the worker heartbeat tables are emptied. Mail is written to `ENVCTL_DIR/envs/<name>/outbox/*.eml`. The API and worker of a clone never get the shell's `SMTP_*` and `IMAP_*` variables.
-- With `--anonymize`: e-mail addresses and phone numbers of customers, suppliers, the company, contacts, tickets and queued mail are replaced; raw e-mails and mail attachments are dropped; users who are not an admin are replaced. Admins keep their address so sign-in works.
-- **Not scrubbed, even with `--anonymize`:** names, postal addresses, VAT numbers, IBANs, free text, ticket subjects and bodies, audit data and product and price data. Do not give an anonymized clone to people who may not see that data.
+- With `--anonymize`: e-mail addresses and phone numbers of customers, suppliers, the company, contacts, tickets and queued mail are replaced; raw e-mails and mail attachments are dropped; users who are not an admin are replaced. Admins keep their address so sign-in works. Bank statements, and the journal entries booked for them, lose the name, account number and message of whoever paid or was paid.
+- **Not scrubbed, even with `--anonymize`:** names, postal addresses, VAT numbers, the company's own IBANs, free text, ticket subjects and bodies, audit data and product and price data. Do not give an anonymized clone to people who may not see that data.
 
 ## Sign in to a clone
 

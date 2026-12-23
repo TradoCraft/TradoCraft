@@ -24,6 +24,9 @@ format) or CAMT.053 (ISO 20022 XML).
 4. **A statement is imported once.** Its fingerprint is made of the account, the closing date, both balances and the
    amounts, so that the same statement as CODA and as CAMT.053, or under another number, is recognised. A statement
    that does not start with the closing balance of the one before is imported with a warning (`gap`).
+   A statement that overlaps another one of the account (a month after its days) is imported too: a movement of
+   the same day and amount as one that is here already is marked a `duplicate` of it, one for one, and leaves
+   nothing to do. A person can still book it.
 
 5. **Nothing is booked without a person.** Each open movement gets at most one proposal:
 
@@ -38,9 +41,13 @@ format) or CAMT.053 (ISO 20022 XML).
 
    One action confirms all certain proposals of a statement. A payment of the same amount that was registered by hand
    for the partner takes away the certainty, because it would be booked twice.
+   A payment in euros of items in another currency settles all of them when it is within 5% of their worth at the
+   rate of the day, and otherwise what the payment is worth. A batch that needs more lines than an entry can have
+   is not certain.
 
 6. **Booking.** A movement is split into parts that add up to it: a partner with the items it settles (with a
-   discount, or with an amount in the currency of the items), or an account. It makes one posted entry with source
+   discount, or with an amount in the currency of the items), or an account, with the analytic
+   accounts it needs. It makes one posted entry with source
    kind `bank_statement_line`, and the partner lines are reconciled at once, with exchange differences as in
    ADR 0135. A part without items stays open for the partner.
 

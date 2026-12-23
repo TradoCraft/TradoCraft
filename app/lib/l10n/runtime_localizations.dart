@@ -13752,6 +13752,14 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get accBankGap => _m('accBankGap', const {}) ?? this.base.accBankGap;
 
   @override
+  String accBankDuplicate(String date) =>
+      _m('accBankDuplicate', {'date': date}) ?? this.base.accBankDuplicate(date);
+
+  @override
+  String accBankDuplicates(int count) =>
+      _m('accBankDuplicates', {'count': count}) ?? this.base.accBankDuplicates(count);
+
+  @override
   String accBankBalance(String opening, String closing) =>
       _m('accBankBalance', {'opening': opening, 'closing': closing}) ?? this.base.accBankBalance(opening, closing);
 
@@ -18369,6 +18377,8 @@ const runtimeMessageKeys = <String>[
   'accBankToDo',
   'accBankDone',
   'accBankGap',
+  'accBankDuplicate',
+  'accBankDuplicates',
   'accBankBalance',
   'accBankAll',
   'accBankConfirmCertain',

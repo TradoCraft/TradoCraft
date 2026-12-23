@@ -4982,6 +4982,8 @@
   "accBankToDo": "{open} de {lines} pendientes",
   "accBankDone": "Terminado",
   "accBankGap": "Falta un extracto anterior a este.",
+  "accBankDuplicate": "También está en el extracto del {date}. Nada que hacer.",
+  "accBankDuplicates": "{count} también en otro extracto",
   "accBankBalance": "Saldo {opening} → {closing}",
   "accBankAll": "Todos los extractos",
   "accBankConfirmCertain": "Confirmar {count} seguros",

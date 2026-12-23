@@ -4982,6 +4982,8 @@
   "accBankToDo": "{open} sur {lines} à traiter",
   "accBankDone": "Terminé",
   "accBankGap": "Un extrait précédant celui-ci manque.",
+  "accBankDuplicate": "Figure aussi sur l’extrait du {date}. Rien à faire.",
+  "accBankDuplicates": "{count} aussi sur un autre extrait",
   "accBankBalance": "Solde {opening} → {closing}",
   "accBankAll": "Tous les extraits",
   "accBankConfirmCertain": "Confirmer {count} certains",

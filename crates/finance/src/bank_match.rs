@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use chrono::NaiveDate;
-use rust_decimal::Decimal;
+use rust_decimal::{Decimal, RoundingStrategy};
 use tradocraft_bankfiles::reference;
 use uuid::Uuid;
 
@@ -14,6 +14,11 @@ pub(crate) type Partner = (String, Uuid);
 
 /// How many days a payment that was registered by hand can be from the movement.
 const DAYS_APART: i64 = 7;
+/// The most parts one movement is split in: a journal entry has at most 1000 lines, and one is of
+/// the bank.
+pub(crate) const MAX_PARTS: usize = 999;
+/// How far the rate of a bank can be from ours, in percent, for a payment of everything.
+const RATE_MARGIN: Decimal = Decimal::from_parts(5, 0, 0, false, 0);
 /// Shorter invoice numbers are found in too many texts.
 const SHORTEST_NUMBER: usize = 4;
 
@@ -127,6 +132,8 @@ pub(crate) struct Matcher<'a> {
     pub registered: &'a [Registered],
     /// The partners that used an account in movements booked before.
     pub accounts: &'a HashMap<String, Vec<Partner>>,
+    /// What one unit of a currency is worth in the company currency.
+    pub rates: &'a HashMap<String, Decimal>,
 }
 
 impl Matcher<'_> {
@@ -167,6 +174,10 @@ impl Matcher<'_> {
             }
         };
         let parts = self.parts(&items);
+        // What cannot be booked as it is would keep all other certain movements from being booked.
+        if parts.len() > MAX_PARTS || parts.iter().any(|p| p.amount.is_zero()) {
+            return None;
+        }
         // The payment may be in the books already, without a match to the invoice.
         let registered = self
             .registered(m, taken)
@@ -281,8 +292,11 @@ impl Matcher<'_> {
                     _ => None,
                 });
                 let total: Decimal = own.sum::<Option<_>>()?;
-                ((total > Decimal::ZERO) == (amount > Decimal::ZERO) && !total.is_zero())
-                    .then(|| Some((currency.clone(), total)))?
+                if total.is_zero() || (total > Decimal::ZERO) != (amount > Decimal::ZERO) {
+                    return None;
+                }
+                let value = self.settled(currency, amount, total, residual)?;
+                Some((currency.clone(), value))
             }
             _ => {
                 self.total(items)?;
@@ -295,6 +309,29 @@ impl Matcher<'_> {
             foreign,
             line_ids: items.iter().map(|i| i.line_id).collect(),
         })
+    }
+
+    /// What `amount` settles of `total` in another currency, which is `residual` in the books:
+    /// everything when that is about its worth, else what the amount is worth. Without a rate of
+    /// the day the one in the books tells the two apart.
+    fn settled(
+        &self,
+        currency: &str,
+        amount: Decimal,
+        total: Decimal,
+        residual: Decimal,
+    ) -> Option<Decimal> {
+        let rate = match self.rates.get(currency) {
+            Some(rate) => *rate,
+            None => residual / total,
+        };
+        let worth = total * rate;
+        if (amount - worth).abs() * Decimal::ONE_HUNDRED <= worth.abs() * RATE_MARGIN {
+            return Some(total);
+        }
+        let value = (amount.checked_div(rate)?)
+            .round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero);
+        (!value.is_zero()).then_some(value)
     }
 
     /// The item of the partner who used the account before that has the amount, or everything the
@@ -409,6 +446,7 @@ mod tests {
             items,
             registered,
             accounts,
+            rates: &HashMap::new(),
         }
         .propose(movements)
     }
@@ -491,6 +529,38 @@ mod tests {
     }
 
     #[test]
+    fn a_batch_that_cannot_be_booked_as_it_is_is_not_certain() {
+        let batch = |items: &[Item]| {
+            let mut m = movement(items.iter().map(|i| i.residual).sum(), "", "");
+            m.details = items
+                .iter()
+                .map(|i| {
+                    let text = Text {
+                        reference: i.reference.clone().unwrap(),
+                        ..Text::default()
+                    };
+                    (i.residual, text)
+                })
+                .collect();
+            m
+        };
+        let customers = |n: usize| -> Vec<Item> {
+            (1..=n as u128)
+                .map(|i| item(i, customer(i), dec!(1), Some(&format!("R{i}"))))
+                .collect()
+        };
+        for (n, certain) in [(600, true), (MAX_PARTS, true), (MAX_PARTS + 1, false)] {
+            let items = customers(n);
+            let p = one(&items, batch(&items));
+            assert_eq!(p.is_some_and(|p| p.certain), certain, "{n}");
+        }
+        // An invoice and a credit note of the same amount leave a part of nothing.
+        let mut items = customers(2);
+        items.push(item(3, customer(2), dec!(-1), Some("R3")));
+        assert_eq!(one(&items, batch(&items)), None);
+    }
+
+    #[test]
     fn a_payment_registered_by_hand_is_not_booked_again() {
         let items = [item(1, customer(1), dec!(121), Some(FIRST))];
         let registered = |date, partner| {
@@ -560,6 +630,27 @@ mod tests {
         let p = one(&[dollars.clone()], movement(dec!(92.5), FIRST, "")).unwrap();
         assert!(!p.certain);
         assert_eq!(p.parts[0].foreign, Some(("USD".into(), dec!(100))));
+        // A part payment settles what it is worth, at the rate of the day or that of the books.
+        let part = |rates: &HashMap<String, Decimal>, amount| {
+            Matcher {
+                currency: Currency::Company,
+                items: &[dollars.clone()],
+                registered: &[],
+                accounts: &HashMap::new(),
+                rates,
+            }
+            .propose(&[movement(amount, FIRST, "")])
+            .remove(0)
+            .unwrap()
+            .parts
+            .remove(0)
+        };
+        let books = HashMap::new();
+        let today = HashMap::from([("USD".to_string(), dec!(0.80))]);
+        let usd = |value| Some(("USD".to_string(), value));
+        assert_eq!(part(&books, dec!(45)).foreign, usd(dec!(50)));
+        assert_eq!(part(&today, dec!(40)).foreign, usd(dec!(50)));
+        assert_eq!(part(&today, dec!(78)).foreign, usd(dec!(100)));
         // On an account in dollars the amounts are compared in dollars.
         let accounts = HashMap::new();
         let matcher = Matcher {
@@ -567,6 +658,7 @@ mod tests {
             items: &[dollars],
             registered: &[],
             accounts: &accounts,
+            rates: &HashMap::new(),
         };
         let p = matcher.propose(&[movement(dec!(100), FIRST, "")]).remove(0);
         assert!(p.unwrap().certain);

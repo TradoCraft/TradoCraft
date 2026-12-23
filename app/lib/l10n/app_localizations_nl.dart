@@ -15168,6 +15168,16 @@ class AppLocalizationsNl extends AppLocalizations {
   String get accBankGap => 'Een afschrift vóór dit ontbreekt.';
 
   @override
+  String accBankDuplicate(String date) {
+    return 'Staat ook op het afschrift van $date. Niets te doen.';
+  }
+
+  @override
+  String accBankDuplicates(int count) {
+    return '$count ook op een ander afschrift';
+  }
+
+  @override
   String accBankBalance(String opening, String closing) {
     return 'Saldo $opening → $closing';
   }

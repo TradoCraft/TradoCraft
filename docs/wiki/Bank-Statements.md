@@ -13,6 +13,8 @@ This works when your company keeps its ledger in TradoCraft. You need the permis
 
 Import your statements in order. If one is missing you see "A statement before this one is missing."
 
+If you import a month after the statements of its days, the movements you already have show "Also on the statement of ... Nothing to do." They are not booked twice. If it is a different payment after all, press **Match…**.
+
 ## What do I do with a statement?
 
 Every movement shows what it probably is. Nothing is booked before you confirm it.
@@ -27,7 +29,7 @@ Every movement shows what it probably is. Nothing is booked before you confirm i
 1. Press **Match…**.
 2. Choose customers or suppliers and select the invoices that were paid. Find a customer or supplier by name to see only theirs.
 3. Change the amount for these items if only a part of the movement is for them. If the customer took an early-payment discount, fill it in under discount.
-4. What is left goes to an account that you pick, such as bank costs.
+4. What is left goes to an account that you pick, such as bank costs. If the account needs a cost centre or another dimension, pick that too.
 5. Press **Book**.
 
 If you find a customer but select no invoice, the amount stays open for that customer. You can match it later under **Open items**.

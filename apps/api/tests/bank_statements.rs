@@ -793,3 +793,179 @@ async fn two_people_at_once_import_and_book_only_once(db: PgPool) {
     );
     assert_eq!(b.balance("1000").await, Decimal::ZERO);
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn movements_on_two_statements_are_booked_once(db: PgPool) {
+    let b = Bank::new(db).await;
+    let import = |file: String| {
+        let b = &b;
+        async move {
+            let (s, v) = b.upload(ADMIN, &file).await;
+            assert_eq!(s, StatusCode::CREATED, "{v}");
+            v[0].clone()
+        }
+    };
+    // The bank gives other references in the statement of the month than in that of a day.
+    let month = |entries: &[(&str, &str)]| {
+        let all: Vec<Entry> = entries.iter().map(|(_, a)| Entry(a, "", "")).collect();
+        let mut file = camt("EUR", "2026-04-30", "0.00", &all).replacen(
+            "2026-04-30</Dt></Dt></Bal>",
+            "2026-04-01</Dt></Dt></Bal>",
+            1,
+        );
+        for (i, (date, _)) in entries.iter().enumerate() {
+            file = file
+                .replacen(
+                    "<BookgDt><Dt>2026-04-30",
+                    &format!("<BookgDt><Dt>{date}"),
+                    1,
+                )
+                .replace(&format!("BANK-{i}<"), &format!("MONTH-{i}<"));
+        }
+        file
+    };
+    let second = import(camt(
+        "EUR",
+        "2026-04-02",
+        "0.00",
+        &[Entry("5.00", "", ""), Entry("5.00", "", "")],
+    ))
+    .await;
+    let third = import(camt(
+        "EUR",
+        "2026-04-03",
+        "10.00",
+        &[Entry("-3.50", "", "")],
+    ))
+    .await;
+    let line = b.statement(&text(&third["id"])).await["lines"][0].clone();
+    let costs = json!({ "parts": [{ "amount": "-3.50", "account_id": b.accounts["6900"] }] });
+    let (s, v) = b.act(&line, "book", costs.clone()).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+
+    // Three payments of 5.00 on a day of which two are known, and one of a later day.
+    let entries = [
+        ("2026-04-02", "5.00"),
+        ("2026-04-02", "5.00"),
+        ("2026-04-02", "5.00"),
+        ("2026-04-03", "-3.50"),
+        ("2026-04-20", "5.00"),
+    ];
+    let whole = import(month(&entries)).await;
+    assert_eq!(whole["duplicate_lines"], 3, "{whole}");
+    assert_eq!(whole["open_lines"], 2);
+    assert_eq!(whole["gap"], false);
+    let id = text(&whole["id"]);
+    let statuses = |v: &Value| -> Vec<String> {
+        let lines = v["lines"].as_array().unwrap();
+        lines.iter().map(|l| text(&l["status"])).collect()
+    };
+    let v = b.statement(&id).await;
+    assert_eq!(
+        statuses(&v),
+        ["duplicate", "duplicate", "open", "duplicate", "open"]
+    );
+    assert_eq!(v["lines"][3]["duplicate_date"], "2026-04-03");
+
+    // A person who knows better books it, and undoing that leaves it open.
+    let (s, r) = b.act(&v["lines"][3], "book", costs).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    assert_eq!(r["lines"][3]["status"], "booked");
+    let (s, r) = b.act(&v["lines"][3], "undo", json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    assert_eq!(r["lines"][3]["status"], "open");
+
+    // Without the statement of the day its movements are open here, but on one statement only.
+    // The costs are still on the third.
+    let quarter = month(&entries).replace("2026-04-30", "2026-06-30");
+    let quarter = import(quarter).await;
+    assert_eq!(quarter["duplicate_lines"], 5, "{quarter}");
+    let uri = format!("/accounting/bank-statements/{}", text(&second["id"]));
+    b.e.ok(Method::DELETE, &uri, json!({})).await;
+    let v = b.statement(&id).await;
+    assert_eq!(statuses(&v), ["open", "open", "open", "duplicate", "open"]);
+    let v = b.statement(&text(&quarter["id"])).await;
+    assert_eq!(statuses(&v), ["duplicate"; 5]);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_part_payment_in_euros_leaves_the_rest_of_a_dollar_invoice_open(db: PgPool) {
+    let b = Bank::new(db).await;
+    b.book(
+        "SAL",
+        json!([
+            { "account_id": b.accounts["1100"], "currency": "USD", "amount_currency": "1000",
+              "rate": "0.90", "partner_type": "customer", "partner_id": ALPHA },
+            { "account_id": b.accounts["4000"], "credit": "900" },
+        ]),
+    )
+    .await;
+    b.e.ok(
+        Method::POST,
+        "/exchange-rates",
+        json!({ "currency": "USD", "rate_date": b.today, "rate": "0.90" }),
+    )
+    .await;
+    let v = b
+        .import("0.00", &[Entry("450.00", "", "inv 2027/000077")])
+        .await;
+    let part = v["lines"][0]["proposal"]["parts"][0].clone();
+    assert_eq!(dec(&part["amount_currency"]), q("500"), "{v}");
+    // As the app confirms it.
+    let (s, r) = b
+        .act(&v["lines"][0], "book", json!({ "parts": [part] }))
+        .await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    assert_eq!(b.open_items().await, [q("450")]);
+    assert_eq!(b.balance("4950").await, Decimal::ZERO);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_required_cost_centre_is_given_with_the_account(db: PgPool) {
+    let b = Bank::new(db).await;
+    let dimension =
+        b.e.ok(
+            Method::POST,
+            "/accounting/analytic-dimensions",
+            json!({ "code": "centre", "name": "Cost centre" }),
+        )
+        .await;
+    let centre =
+        b.e.ok(
+            Method::POST,
+            "/accounting/analytic-accounts",
+            json!({ "dimension_id": dimension["id"], "code": "ADM", "name": "Administration" }),
+        )
+        .await;
+    b.e.ok(
+        Method::POST,
+        "/accounting/analytic-requirements",
+        json!({ "dimension_id": dimension["id"], "account_id": b.accounts["6900"] }),
+    )
+    .await;
+    let v = b.import("0.00", &[Entry("-3.50", "", "Costs")]).await;
+    let line = &v["lines"][0];
+    let mut part = json!({ "amount": "-3.50", "account_id": b.accounts["6900"] });
+    let (s, r) = b.act(line, "book", json!({ "parts": [part] })).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
+    part["analytics"] = json!([centre["id"]]);
+    let (s, r) = b.act(line, "book", json!({ "parts": [part] })).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    let entry =
+        b.e.ok(
+            Method::GET,
+            &format!("/accounting/entries/{}", text(&r["lines"][0]["entry_id"])),
+            json!({}),
+        )
+        .await;
+    assert_eq!(
+        entry["lines"][1]["analytics"][0]["analytic_account_id"], centre["id"],
+        "{entry}"
+    );
+    // The account of a partner takes none.
+    let mut partner = from_alpha("-3.50", &[]);
+    partner["analytics"] = json!([centre["id"]]);
+    b.act(line, "undo", json!({})).await;
+    let (s, r) = b.act(line, "book", json!({ "parts": [partner] })).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
+}

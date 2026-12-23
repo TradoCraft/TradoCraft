@@ -20,6 +20,9 @@ BankLine _$BankLineFromJson(Map<String, dynamic> json) => BankLine(
   position: (json['position'] as num).toInt(),
   reference: json['reference'] as String,
   status: json['status'] as String,
+  duplicateDate: json['duplicate_date'] == null
+      ? null
+      : DateTime.parse(json['duplicate_date'] as String),
   entryId: json['entry_id'] as String?,
   entryNumber: json['entry_number'] as String?,
   proposal: json['proposal'] == null
@@ -38,6 +41,7 @@ Map<String, dynamic> _$BankLineToJson(BankLine instance) => <String, dynamic>{
   'counterparty_account': instance.counterpartyAccount,
   'counterparty_name': instance.counterpartyName,
   'details': instance.details,
+  'duplicate_date': ?instance.duplicateDate?.toIso8601String(),
   'entry_id': ?instance.entryId,
   'entry_number': ?instance.entryNumber,
   'id': instance.id,

@@ -15085,6 +15085,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accBankGap => 'A statement before this one is missing.';
 
   @override
+  String accBankDuplicate(String date) {
+    return 'Also on the statement of $date. Nothing to do.';
+  }
+
+  @override
+  String accBankDuplicates(int count) {
+    return '$count also on another statement';
+  }
+
+  @override
   String accBankBalance(String opening, String closing) {
     return 'Balance $opening → $closing';
   }

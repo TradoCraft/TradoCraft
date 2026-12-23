@@ -23,6 +23,7 @@ class BankLine {
     required this.position,
     required this.reference,
     required this.status,
+    this.duplicateDate,
     this.entryId,
     this.entryNumber,
     this.proposal,
@@ -43,6 +44,10 @@ class BankLine {
   @JsonKey(name: 'counterparty_name')
   final String counterpartyName;
   final List<BankLineDetail> details;
+
+  /// The date of that other statement.
+  @JsonKey(includeIfNull: false,name: 'duplicate_date')
+  final DateTime? duplicateDate;
   @JsonKey(includeIfNull: false,name: 'entry_id')
   final String? entryId;
   @JsonKey(includeIfNull: false,name: 'entry_number')
@@ -53,7 +58,8 @@ class BankLine {
   final BankLineProposal? proposal;
   final String reference;
 
-  /// open | booked | linked | none (a movement of nothing)
+  /// open | booked | linked | duplicate (it is on another statement too) | none (a movement of.
+  /// nothing).
   final String status;
   @JsonKey(includeIfNull: false,name: 'value_date')
   final DateTime? valueDate;

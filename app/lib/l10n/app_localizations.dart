@@ -26478,6 +26478,18 @@ abstract class AppLocalizations {
   /// **'A statement before this one is missing.'**
   String get accBankGap;
 
+  /// No description provided for @accBankDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Also on the statement of {date}. Nothing to do.'**
+  String accBankDuplicate(String date);
+
+  /// No description provided for @accBankDuplicates.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} also on another statement'**
+  String accBankDuplicates(int count);
+
   /// No description provided for @accBankBalance.
   ///
   /// In en, this message translates to:

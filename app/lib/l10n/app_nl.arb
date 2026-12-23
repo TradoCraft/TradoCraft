@@ -4982,6 +4982,8 @@
   "accBankToDo": "{open} van {lines} te doen",
   "accBankDone": "Klaar",
   "accBankGap": "Een afschrift vóór dit ontbreekt.",
+  "accBankDuplicate": "Staat ook op het afschrift van {date}. Niets te doen.",
+  "accBankDuplicates": "{count} ook op een ander afschrift",
   "accBankBalance": "Saldo {opening} → {closing}",
   "accBankAll": "Alle afschriften",
   "accBankConfirmCertain": "{count} zekere bevestigen",

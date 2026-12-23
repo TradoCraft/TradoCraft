@@ -106,6 +106,47 @@ printf 'clone payload' >"$ENVCTL_DIR/envs/smoke_src/files/01/23/01234567-89ab-70
 q smoke_src "INSERT INTO core.files (id, company_id, filename, content_type, size_bytes, storage_key)
   SELECT gen_random_uuid(), id, 'fixture.jpg', 'image/jpeg', 13, '01234567-89ab-7000-8000-000000000001'
   FROM core.companies LIMIT 1"
+# A bank movement that was booked: the statement and the posted entry both name who paid.
+q smoke_src "
+DO \$\$
+DECLARE
+  c uuid := (SELECT id FROM core.companies LIMIT 1);
+  u uuid := (SELECT id FROM core.users WHERE email = 'admin@example.com');
+  acc uuid := gen_random_uuid(); jnl uuid := gen_random_uuid(); yr uuid := gen_random_uuid();
+  per uuid := gen_random_uuid(); ent uuid := gen_random_uuid(); lin uuid := gen_random_uuid();
+  ban uuid := gen_random_uuid(); sta uuid := gen_random_uuid(); mov uuid := gen_random_uuid();
+BEGIN
+  INSERT INTO accounting.accounts (id, company_id, code, name, kind) VALUES (acc, c, 'SMOKE', 'Bank', 'asset');
+  INSERT INTO accounting.journals (id, company_id, code, name, kind, default_account_id)
+    VALUES (jnl, c, 'SMOKE', 'Bank', 'bank', acc);
+  INSERT INTO accounting.fiscal_years (id, company_id, name, start_date, end_date)
+    VALUES (yr, c, 'SMOKE', '1999-01-01', '1999-12-31');
+  INSERT INTO accounting.fiscal_periods (id, company_id, fiscal_year_id, number, start_date, end_date)
+    VALUES (per, c, yr, 1, '1999-01-01', '1999-12-31');
+  INSERT INTO accounting.journal_entries (id, company_id, journal_id, entry_date, memo, source_type, source_id, created_by)
+    VALUES (ent, c, jnl, '1999-01-02', 'Real Payer - for the operation', 'bank_statement_line', mov, u);
+  INSERT INTO accounting.journal_lines (id, company_id, entry_id, line_no, account_id, label, debit, credit)
+    VALUES (lin, c, ent, 1, acc, 'Real Payer - for the operation', 5, 0),
+           (gen_random_uuid(), c, ent, 2, acc, 'Real Payer - for the operation', 0, 5);
+  UPDATE accounting.journal_entries SET status = 'posted', number = 'SMOKE/1', period_id = per, posted_at = now()
+   WHERE id = ent;
+  INSERT INTO finance.bank_accounts (id, company_id, iban, currency, journal_id)
+    VALUES (ban, c, 'BE68539007547034', 'EUR', jnl);
+  INSERT INTO finance.bank_statements (id, company_id, bank_account_id, format, opening_date, opening_balance,
+      statement_date, closing_balance, file_name, fingerprint, imported_by)
+    VALUES (sta, c, ban, 'coda', '1999-01-01', 0, '1999-01-02', 5, 'Real Payer.cod', 'x', u);
+  INSERT INTO finance.bank_statement_lines (id, company_id, statement_id, position, booking_date, amount,
+      counterparty_name, counterparty_account, reference, communication, details, resolution, ledger_line_id)
+    VALUES (mov, c, sta, 1, '1999-01-02', 5, 'Real Payer', 'NL91ABNA0417164300', '090933755493',
+      'Real Payer - for the operation', jsonb_build_array(jsonb_build_object('amount', '5', 'name', 'Real Payer',
+        'account', 'NL91ABNA0417164300', 'reference', '', 'communication', 'for the operation')), 'booked', lin);
+END \$\$"
+bank_text() { # what a database keeps of who paid
+  q "$1" "SELECT count(*) FROM (
+    SELECT l::text AS t FROM finance.bank_statement_lines l UNION ALL SELECT s::text FROM finance.bank_statements s
+    UNION ALL SELECT e::text FROM accounting.journal_entries e UNION ALL SELECT j::text FROM accounting.journal_lines j) x
+    WHERE t ~ 'Real Payer|NL91ABNA0417164300|090933755493|operation'"
+}
 SRC_CUSTOMERS="$(q smoke_src "SELECT count(*) FROM crm.customers")"
 
 echo "== clone (the source API keeps running and stays connected) =="
@@ -190,6 +231,11 @@ check "anonymized clone excludes unreferenced payload" test ! -e "$ENVCTL_DIR/en
 [[ "$(q smoke_anon "SELECT count(*) FROM crm.contact_phones WHERE normalized = '32475112233' OR number NOT LIKE '+32 470 %' OR normalized <> regexp_replace(number, '[^0-9]', '', 'g')")" == 0 ]] && pass "contact phones anonymized" || fail "anon phones"
 [[ "$(q smoke_anon "SELECT count(*) FROM core.users WHERE email = 'admin@example.com'")" == 1 ]] && pass "admin user kept for sign-in" || fail "admin kept"
 [[ "$(q smoke_src "SELECT count(*) FROM crm.customers WHERE email = 'real.person@customer.com'")" == 1 ]] && pass "source not anonymized" || fail "source anon"
+[[ "$(bank_text smoke_src)" == 5 ]] && pass "source bank statement untouched" || fail "source bank statement"
+[[ "$(bank_text smoke_anon)" == 0 ]] && pass "payers removed from bank statements and their entries" || fail "anon bank statement"
+[[ "$(q smoke_anon "SELECT count(*) FROM finance.bank_statement_lines l JOIN accounting.journal_lines g ON g.id = l.ledger_line_id
+  WHERE l.amount = 5 AND g.debit = 5 AND l.details->0->>'amount' = '5'")" == 1 ]] && pass "bank amounts and links kept" || fail "anon bank amounts"
+check "posted entries of the clone are immutable again" bash -c "! psql -X -q -v ON_ERROR_STOP=1 -d smoke_anon -c \"UPDATE accounting.journal_lines SET label = 'x'\""
 
 echo "== server identity =="
 cp "$ENVCTL_DIR/registry/smoke_anon.env" "$WORK/anon.env.bak"

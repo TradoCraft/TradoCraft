@@ -90,7 +90,9 @@ server the same way, so the dump and the copied files come from one installation
   written as files, for items that were not yet reminded when the clone was taken.
 - `--anonymize` additionally: e-mail addresses and phone numbers of customers, suppliers, company,
   contacts, tickets and queued mail; raw e-mails and mail attachments; non-admin users.
-- Not scrubbed, even with `--anonymize`: names, postal addresses, VAT numbers, IBANs, free text,
+  Bank statements lose the name, account number and message of whoever paid or was paid, also in
+  the journal entries booked for them.
+- Not scrubbed, even with `--anonymize`: names, postal addresses, VAT numbers, the company's own IBANs, free text,
   ticket subjects and bodies, audit data. Do not hand an anonymized clone to people who may not
   see that data.
 

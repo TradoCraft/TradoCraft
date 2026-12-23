@@ -1138,6 +1138,7 @@ Map<String, Object?> _bankLine(
   String status = 'open',
   Map<String, Object?>? proposal,
   String? entry,
+  String? duplicateDate,
 }) => {
   'id': id,
   'position': 1,
@@ -1153,6 +1154,7 @@ Map<String, Object?> _bankLine(
   'status': status,
   'entry_id': entry == null ? null : 'e-$id',
   'entry_number': entry,
+  'duplicate_date': duplicateDate,
   'proposal': proposal,
 };
 
@@ -1187,6 +1189,9 @@ class _FakeBank {
   int accounts;
   bool imported = false;
 
+  /// Purchase accounts need a cost centre.
+  bool costCentres = false;
+
   Map<String, Object?> get statement => {
     'id': 's1',
     'bank_account_id': 'b1',
@@ -1203,6 +1208,7 @@ class _FakeBank {
     'imported_at': '2027-04-03T08:00:00Z',
     'lines': lines.length,
     'open_lines': lines.where((l) => l['status'] == 'open').length,
+    'duplicate_lines': lines.where((l) => l['status'] == 'duplicate').length,
   };
 
   Map<String, Object?> get detail => {'statement': statement, 'lines': lines};
@@ -1265,6 +1271,32 @@ class _FakeBank {
       lines[0] = _bankLine('m0', '100.00');
       return detail;
     },
+    'GET /api/v1/accounting/analytic-dimensions': (_) => [
+      if (costCentres)
+        {'id': 'd1', 'code': 'CC', 'name': 'Cost centre', 'active': true},
+    ],
+    'GET /api/v1/accounting/analytic-accounts': (_) => [
+      if (costCentres)
+        {
+          'id': 'cc1',
+          'dimension_id': 'd1',
+          'dimension_code': 'CC',
+          'code': 'ADM',
+          'name': 'Administration',
+          'active': true,
+        },
+    ],
+    'GET /api/v1/accounting/analytic-requirements': (_) => [
+      if (costCentres)
+        {
+          'id': 'r1',
+          'dimension_id': 'd1',
+          'dimension_code': 'CC',
+          'account_id': 'a2',
+          'account_kind': null,
+          'account_code': '600000',
+        },
+    ],
     'GET /api/v1/accounting/open-items': (_) => [
       _openItem('1', '40.00'),
       _openItem('2', '5.00', partner: 'c2'),
@@ -1447,5 +1479,113 @@ void bankTests() {
     expect(only['label'], 'Costs');
     expect(find.text('1 of 3 to do'), findsNothing);
     expect(find.text('Booked as BNK/2027/00002'), findsOneWidget);
+  });
+
+  testWidgets('a discount is sent as it is seen, or not at all', (
+    tester,
+  ) async {
+    final bank = _FakeBank([
+      _bankLine('m0', '100.00'),
+      _bankLine('m1', '38.00'),
+    ])..imported = true;
+    await open(tester, bank);
+    await tester.tap(key('acc-bank-statement-s1'));
+    await tester.pumpAndSettle();
+    await tester.tap(key('acc-bank-match-m1'));
+    await tester.pumpAndSettle();
+    await tester.tap(key('acc-bank-item-1'));
+    await tester.pumpAndSettle();
+    // Text that is no amount is said, and keeps the movement from being booked without it.
+    for (final wrong in ['1.234,34', 'x', '-2', '0,005']) {
+      await tester.enterText(key('acc-bank-discount'), wrong);
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a valid amount.'), findsOneWidget, reason: wrong);
+      expect(enabled(tester, key('acc-bank-book')), isFalse, reason: wrong);
+    }
+    await tester.enterText(key('acc-bank-discount'), '2,00');
+    await tester.pumpAndSettle();
+    expect(enabled(tester, key('acc-bank-book')), isTrue);
+    // It goes with the item it was typed for.
+    String discount() =>
+        tester.widget<TextField>(key('acc-bank-discount')).controller!.text;
+    await tester.tap(key('acc-bank-item-2'));
+    await tester.pumpAndSettle();
+    expect(discount(), '');
+    await tester.enterText(key('acc-bank-discount'), '1');
+    await tester.tap(key('acc-bank-item-2'));
+    await tester.pumpAndSettle();
+    expect(key('acc-bank-discount'), findsNothing);
+    await tester.tap(key('acc-bank-item-1'));
+    await tester.pumpAndSettle();
+    expect(discount(), '');
+    await tester.enterText(key('acc-bank-discount'), '2,00');
+    await tester.pumpAndSettle();
+    await tester.tap(key('acc-bank-book'));
+    await tester.pumpAndSettle();
+    final sent =
+        bank.http.bodies['POST /api/v1/accounting/bank-lines/m1/book']! as Map;
+    expect(((sent['parts'] as List).single as Map)['discount'], '2');
+  });
+
+  testWidgets('an account that needs a cost centre gets one', (tester) async {
+    final bank =
+        _FakeBank([
+            _bankLine('m0', '100.00'),
+            _bankLine('m1', '38.00'),
+            _bankLine('m2', '-3.50'),
+          ])
+          ..imported = true
+          ..costCentres = true;
+    await open(tester, bank);
+    await tester.tap(key('acc-bank-statement-s1'));
+    await tester.pumpAndSettle();
+    await tester.tap(key('acc-bank-match-m2'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: key('acc-bank-account'),
+        matching: find.byType(TextField),
+      ),
+      '600',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('600000  Purchases').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Cost centre *'), findsOneWidget);
+    expect(enabled(tester, key('acc-bank-book')), isFalse);
+    await tester.tap(key('acc-bank-analytic-CC'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ADM  Administration').last);
+    await tester.pumpAndSettle();
+    await tester.tap(key('acc-bank-book'));
+    await tester.pumpAndSettle();
+    final sent =
+        bank.http.bodies['POST /api/v1/accounting/bank-lines/m2/book']! as Map;
+    expect(((sent['parts'] as List).single as Map)['analytics'], ['cc1']);
+  });
+
+  testWidgets('a movement of another statement is nothing to do', (
+    tester,
+  ) async {
+    final bank = _FakeBank([
+      _bankLine(
+        'm0',
+        '100.00',
+        status: 'duplicate',
+        duplicateDate: '2027-04-01',
+      ),
+    ])..imported = true;
+    await open(tester, bank);
+    expect(find.textContaining('1 also on another statement'), findsOneWidget);
+    expect(find.text('Done'), findsOneWidget);
+    await tester.tap(key('acc-bank-statement-s1'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Also on the statement of 01/04/2027. Nothing to do.'),
+      findsOneWidget,
+    );
+    // Somebody who knows better can still book it, and the statement can go.
+    expect(key('acc-bank-match-m0'), findsOneWidget);
+    expect(key('acc-bank-delete'), findsOneWidget);
   });
 }

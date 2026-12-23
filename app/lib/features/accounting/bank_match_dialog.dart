@@ -6,6 +6,7 @@ import '../../app/api.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/actions.dart';
 import '../../shared/format.dart' as fmt;
+import '../../shared/format.dart' show parseDecimalInput;
 import '../../shared/search_picker.dart';
 import 'account_field.dart';
 import 'accounting_repository.dart';
@@ -14,6 +15,30 @@ import 'bank_page.dart' show bankAmount;
 final _accountsProvider = FutureProvider.autoDispose<List<Account>>(
   (ref) => ref.watch(accountRepositoryProvider).all(active: true),
 );
+
+typedef _Analytics = ({
+  List<AnalyticDimension> dimensions,
+  List<AnalyticAccount> accounts,
+  List<AnalyticRequirement> requirements,
+});
+
+/// The dimensions in use, such as cost centres, with their values and the accounts that need one.
+final _analyticsProvider = FutureProvider.autoDispose<_Analytics>((ref) async {
+  final api = ref.watch(apiProvider).accounting;
+  final (dimensions, accounts, requirements) = await (
+    api.listDimensions(),
+    api.listAnalyticAccounts(active: true),
+    api.listRequirements(),
+  ).wait;
+  return (
+    dimensions: [
+      for (final d in dimensions)
+        if (d.active && accounts.any((a) => a.dimensionId == d.id)) d,
+    ],
+    accounts: accounts,
+    requirements: requirements,
+  );
+});
 
 typedef _Filter = ({String type, String? partner});
 
@@ -55,6 +80,9 @@ class _BankMatchDialogState extends ConsumerState<BankMatchDialog> {
   final _label = TextEditingController();
   final _accountFocus = FocusNode();
   Account? _account;
+
+  /// The picked analytic account per dimension.
+  final Map<String, String> _analytic = {};
   bool _busy = false;
 
   @override
@@ -93,7 +121,36 @@ class _BankMatchDialogState extends ConsumerState<BankMatchDialog> {
     return c == null || c == widget.currency ? null : c;
   }
 
+  /// The discount: null for text that is no amount, zero for an empty field.
+  Decimal? get _discountValue {
+    if (_discount.text.trim().isEmpty) return Decimal.zero;
+    final value = Decimal.tryParse(parseDecimalInput(_discount.text) ?? '');
+    return value == null || value < Decimal.zero || value.scale > 2
+        ? null
+        : value;
+  }
+
+  /// A discount is for the picked items, and only in the currency of the bank account.
+  bool get _hasDiscount => _selected.isNotEmpty && _otherCurrency == null;
+
+  /// Whether the picked account needs a value for a dimension.
+  bool _needs(_Analytics? analytics, String dimension) {
+    final account = _account;
+    return account != null &&
+        (analytics?.requirements ?? const <AnalyticRequirement>[]).any(
+          (r) =>
+              r.dimensionId == dimension &&
+              (r.accountId == account.id || r.accountKind == account.kind),
+        );
+  }
+
+  void _clearItems() {
+    _selected.clear();
+    _discount.clear();
+  }
+
   void _toggle(OpenItem item, bool on) => setState(() {
+    final before = _partnerId;
     if (on) {
       // Items of one partner, account and currency can be paid together.
       _selected.removeWhere(
@@ -106,6 +163,7 @@ class _BankMatchDialogState extends ConsumerState<BankMatchDialog> {
     } else {
       _selected.remove(item.lineId);
     }
+    if (_selected.isEmpty || _partnerId != before) _discount.clear();
     if (_otherCurrency != null) {
       _foreign.text = _selected.values
           .fold(Decimal.zero, (s, i) => s + bankAmount(i.residualCurrency))
@@ -116,6 +174,7 @@ class _BankMatchDialogState extends ConsumerState<BankMatchDialog> {
 
   Future<void> _save() async {
     final other = _otherCurrency;
+    final discount = _hasDiscount ? _discountValue : Decimal.zero;
     final parts = [
       if (_forPartner != Decimal.zero)
         BankLinePart(
@@ -123,9 +182,9 @@ class _BankMatchDialogState extends ConsumerState<BankMatchDialog> {
           partnerType: _type,
           partnerId: _partnerId,
           lineIds: _selected.keys.toList(),
-          discount: other != null || bankAmount(_discount.text) == Decimal.zero
+          discount: discount == null || discount == Decimal.zero
               ? null
-              : bankAmount(_discount.text).toString(),
+              : discount.toString(),
           currency: other,
           amountCurrency: other == null ? null : _signed(_foreign).toString(),
         ),
@@ -133,6 +192,7 @@ class _BankMatchDialogState extends ConsumerState<BankMatchDialog> {
         BankLinePart(
           amount: _rest.toString(),
           accountId: _account!.id,
+          analytics: _analytic.values.toList(),
           label: _label.text.trim(),
         ),
     ];
@@ -178,11 +238,17 @@ class _BankMatchDialogState extends ConsumerState<BankMatchDialog> {
       _itemsProvider((type: _type, partner: _partner?.id)),
     );
     final accounts = ref.watch(_accountsProvider).value;
+    final analytics = ref.watch(_analyticsProvider).value;
     final other = _otherCurrency;
     final partner = _partnerId;
     final partnerName = _selected.isEmpty ? _partner?.name : null;
     final ready =
-        (_rest == Decimal.zero || _account != null) &&
+        (_rest == Decimal.zero ||
+            _account != null &&
+                !(analytics?.dimensions ?? const <AnalyticDimension>[]).any(
+                  (d) => _needs(analytics, d.id) && _analytic[d.id] == null,
+                )) &&
+        (!_hasDiscount || _discountValue != null) &&
         (partner == null || bankAmount(_amount.text) > Decimal.zero) &&
         (other == null || bankAmount(_foreign.text) > Decimal.zero);
     return AlertDialog(
@@ -218,7 +284,7 @@ class _BankMatchDialogState extends ConsumerState<BankMatchDialog> {
               onSelectionChanged: (v) => setState(() {
                 _type = v.first;
                 _partner = null;
-                _selected.clear();
+                _clearItems();
               }),
             ),
             SearchPicker<({String id, String name})>(
@@ -228,13 +294,13 @@ class _BankMatchDialogState extends ConsumerState<BankMatchDialog> {
               search: _partners,
               onSelected: (p) => setState(() {
                 _partner = p;
-                _selected.clear();
+                _clearItems();
               }),
               onTextChanged: (_) {
                 if (_partner == null) return;
                 setState(() {
                   _partner = null;
-                  _selected.clear();
+                  _clearItems();
                 });
               },
             ),
@@ -304,7 +370,7 @@ class _BankMatchDialogState extends ConsumerState<BankMatchDialog> {
                     suffixText: other,
                   ),
                 )
-              else if (_selected.isNotEmpty)
+              else if (_hasDiscount)
                 TextField(
                   key: const ValueKey('acc-bank-discount'),
                   controller: _discount,
@@ -314,6 +380,7 @@ class _BankMatchDialogState extends ConsumerState<BankMatchDialog> {
                   decoration: InputDecoration(
                     labelText: l.accPaymentDiscount,
                     suffixText: widget.currency,
+                    errorText: _discountValue == null ? l.amountRequired : null,
                   ),
                 ),
             ],
@@ -334,6 +401,32 @@ class _BankMatchDialogState extends ConsumerState<BankMatchDialog> {
                   label: l.accAccount,
                   onSelected: (a) => setState(() => _account = a),
                 ),
+              if (analytics != null && _account != null)
+                for (final d in analytics.dimensions)
+                  DropdownButtonFormField<String?>(
+                    key: ValueKey('acc-bank-analytic-${d.code}'),
+                    initialValue: _analytic[d.id],
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: _needs(analytics, d.id)
+                          ? '${d.name} *'
+                          : d.name,
+                    ),
+                    items: [
+                      const DropdownMenuItem(child: Text('')),
+                      for (final a in analytics.accounts)
+                        if (a.dimensionId == d.id)
+                          DropdownMenuItem(
+                            value: a.id,
+                            child: Text('${a.code}  ${a.name}'),
+                          ),
+                    ],
+                    onChanged: (v) => setState(
+                      () => v == null
+                          ? _analytic.remove(d.id)
+                          : _analytic[d.id] = v,
+                    ),
+                  ),
               TextField(
                 key: const ValueKey('acc-bank-label'),
                 controller: _label,

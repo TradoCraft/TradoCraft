@@ -4982,6 +4982,8 @@
   "accBankToDo": "{open} von {lines} offen",
   "accBankDone": "Fertig",
   "accBankGap": "Ein Auszug vor diesem fehlt.",
+  "accBankDuplicate": "Steht auch auf dem Auszug vom {date}. Nichts zu tun.",
+  "accBankDuplicates": "{count} auch auf einem anderen Auszug",
   "accBankBalance": "Saldo {opening} → {closing}",
   "accBankAll": "Alle Auszüge",
   "accBankConfirmCertain": "{count} sichere bestätigen",

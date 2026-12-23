@@ -13,6 +13,7 @@ class BankStatement {
     required this.bankAccountId,
     required this.closingBalance,
     required this.currency,
+    required this.duplicateLines,
     required this.fileName,
     required this.format,
     required this.gap,
@@ -35,6 +36,10 @@ class BankStatement {
   @JsonKey(name: 'closing_balance')
   final String closingBalance;
   final String currency;
+
+  /// The movements that are on a statement imported before too.
+  @JsonKey(name: 'duplicate_lines')
+  final int duplicateLines;
   @JsonKey(name: 'file_name')
   final String fileName;
 

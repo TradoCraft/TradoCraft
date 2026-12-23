@@ -1724,7 +1724,7 @@
         "tags": [
           "accounting"
         ],
-        "summary": "Imports a file with one or more statements, all or none. The request body is the file itself: CODA\n(version 2) or CAMT.053, at most 10 MB. A damaged file, a statement that does not add up, an\nunknown account and a statement that was imported before are refused.",
+        "summary": "Imports a file with one or more statements, all or none. The request body is the file itself: CODA\n(version 2) or CAMT.053, at most 10 MB. A damaged file, a statement that does not add up, an\nunknown account and a statement that was imported before are refused. Movements that are on\nanother statement of the account too are kept as duplicates, with nothing left to do.",
         "operationId": "import_bank_statements",
         "parameters": [
           {
@@ -48776,6 +48776,14 @@
               "$ref": "#/components/schemas/BankLineDetail"
             }
           },
+          "duplicate_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The date of that other statement."
+          },
           "entry_id": {
             "type": [
               "string",
@@ -48812,7 +48820,7 @@
           },
           "status": {
             "type": "string",
-            "description": "open | booked | linked | none (a movement of nothing)"
+            "description": "open | booked | linked | duplicate (it is on another statement too) | none (a movement of\nnothing)"
           },
           "value_date": {
             "type": [
@@ -48877,6 +48885,14 @@
               "null"
             ],
             "example": "130.00"
+          },
+          "analytics": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Analytic accounts of that account, at most one per dimension."
           },
           "currency": {
             "type": [
@@ -48976,6 +48992,7 @@
           "imported_at",
           "lines",
           "open_lines",
+          "duplicate_lines",
           "gap"
         ],
         "properties": {
@@ -48991,6 +49008,11 @@
           },
           "currency": {
             "type": "string"
+          },
+          "duplicate_lines": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The movements that are on a statement imported before too."
           },
           "file_name": {
             "type": "string"

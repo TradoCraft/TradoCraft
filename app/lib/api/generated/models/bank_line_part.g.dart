@@ -10,6 +10,9 @@ BankLinePart _$BankLinePartFromJson(Map<String, dynamic> json) => BankLinePart(
   amount: json['amount'] as String,
   accountId: json['account_id'] as String?,
   amountCurrency: json['amount_currency'] as String?,
+  analytics: (json['analytics'] as List<dynamic>?)
+      ?.map((e) => e as String)
+      .toList(),
   currency: json['currency'] as String?,
   discount: json['discount'] as String?,
   label: json['label'] as String?,
@@ -25,6 +28,7 @@ Map<String, dynamic> _$BankLinePartToJson(BankLinePart instance) =>
       'account_id': ?instance.accountId,
       'amount': instance.amount,
       'amount_currency': ?instance.amountCurrency,
+      'analytics': ?instance.analytics,
       'currency': ?instance.currency,
       'discount': ?instance.discount,
       'label': ?instance.label,

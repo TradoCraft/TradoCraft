@@ -15196,6 +15196,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get accBankGap => 'Un extrait précédant celui-ci manque.';
 
   @override
+  String accBankDuplicate(String date) {
+    return 'Figure aussi sur l’extrait du $date. Rien à faire.';
+  }
+
+  @override
+  String accBankDuplicates(int count) {
+    return '$count aussi sur un autre extrait';
+  }
+
+  @override
   String accBankBalance(String opening, String closing) {
     return 'Solde $opening → $closing';
   }

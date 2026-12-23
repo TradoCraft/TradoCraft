@@ -14,6 +14,7 @@ class BankLinePart {
     required this.amount,
     this.accountId,
     this.amountCurrency,
+    this.analytics,
     this.currency,
     this.discount,
     this.label,
@@ -33,6 +34,10 @@ class BankLinePart {
   final String amount;
   @JsonKey(includeIfNull: false,name: 'amount_currency')
   final String? amountCurrency;
+
+  /// Analytic accounts of that account, at most one per dimension.
+  @JsonKey(includeIfNull: false)
+  final List<String>? analytics;
 
   /// The currency of the items, when it is not that of an account in the company currency,.
   /// and what the part settles in it, signed as `amount`. The rate the bank used follows.

@@ -147,6 +147,8 @@ class _BankPageState extends ConsumerState<BankPage> {
                     [
                       _statementBalance(l, s),
                       if (s.gap) l.accBankGap,
+                      if (s.duplicateLines > 0)
+                        l.accBankDuplicates(s.duplicateLines),
                     ].join(' · '),
                   ),
                   trailing: Text(
@@ -295,7 +297,7 @@ class _StatementViewState extends ConsumerState<_StatementView> {
         .where((x) => x.proposal?.confidence == 'certain')
         .length;
     final untouched = lines.every(
-      (x) => x.status == 'open' || x.status == 'none',
+      (x) => const {'open', 'none', 'duplicate'}.contains(x.status),
     );
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -355,7 +357,10 @@ class _StatementViewState extends ConsumerState<_StatementView> {
               onConfirm: canPost && !_busy && line.proposal != null
                   ? () => _confirm(line)
                   : null,
-              onMatch: canPost && !_busy && line.status == 'open'
+              onMatch:
+                  canPost &&
+                      !_busy &&
+                      (line.status == 'open' || line.status == 'duplicate')
                   ? () => _match(d.statement, line)
                   : null,
               onUndo:
@@ -423,6 +428,11 @@ class _LineCard extends StatelessWidget {
               ],
             ),
             if (communication.isNotEmpty) Text(communication),
+            if (line.status == 'duplicate')
+              Text(
+                l.accBankDuplicate(fmt.date(line.duplicateDate)),
+                style: theme.textTheme.labelLarge,
+              ),
             if (line.details.isNotEmpty)
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,

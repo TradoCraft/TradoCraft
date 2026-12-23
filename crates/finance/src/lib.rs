@@ -10,6 +10,7 @@ pub mod backfill;
 /// Bank accounts and imported bank statements.
 pub mod bank;
 /// Which open items a bank movement pays, as a pure function.
+mod bank_duplicates;
 mod bank_match;
 pub mod billing;
 mod billing_routes;
