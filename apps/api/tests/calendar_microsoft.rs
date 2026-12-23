@@ -316,7 +316,7 @@ async fn handle(
                     "subject": e.body["subject"], "body": e.body["body"],
                     "location": e.body["location"], "start": e.body["start"],
                     "end": e.body["end"], "isAllDay": e.body["isAllDay"],
-                    "sensitivity": e.body["sensitivity"],
+                    "sensitivity": e.body["sensitivity"], "isCancelled": e.body["isCancelled"],
                 }),
             )
         }
@@ -2063,4 +2063,16 @@ async fn what_is_written_in_a_meeting_made_private_in_outlook_stays_there(db: Pg
     w.answers_due().await;
     assert_eq!(w.pass().await.taken, 1);
     assert_eq!(w.get(&id).await["title"], "Talk about Jan's salary");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_meeting_cancelled_in_outlook_and_still_there_is_cancelled(db: PgPool) {
+    let w = world(db).await;
+    let id = w.create(json!({})).await;
+    w.pass().await;
+    w.edit_in_outlook("ev-1", json!({"isCancelled": true}));
+    w.answers_due().await;
+    let r = w.pass().await;
+    assert_eq!((r.taken, r.failed), (1, 0), "{r:?}");
+    assert_eq!(w.get(&id).await["status"], "cancelled");
 }

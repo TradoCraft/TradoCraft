@@ -809,6 +809,8 @@ impl Pass<'_> {
         version: DateTime<Utc>,
     ) -> anyhow::Result<(usize, bool)> {
         let found = match self.client.read(self.app, mailbox, graph_id).await {
+            // Cancelled there, and still returned: cancelled as one deleted.
+            Ok(r) if r.cancelled => Found::Deleted,
             Ok(r) => Found::Meeting(Box::new(r)),
             // Deleted in Outlook: the organizer cancelled it there.
             Err(e) if status_of(&e) == Some(404) && code_of(&e) == Some(NOT_FOUND) => {

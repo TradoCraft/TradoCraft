@@ -52,7 +52,7 @@ invitation.
    are about the refused time and are not recorded. A time whose rooms cannot be checked
    completely (too much booked on them) is neither taken nor refused: it is read again later.
 6. **Deleted there means cancelled.** A meeting Graph does not find (`ErrorItemNotFound`; another
-   404, such as a mailbox that is not there, cancels nothing) or that Google has as cancelled or
+   404, such as a mailbox that is not there, cancels nothing) or still returns with `isCancelled` or that Google has as cancelled or
    gone (410; a 404 can also mean that the calendar cannot be reached, and cancels nothing) is
    cancelled in TradoCraft, with the audit entry, the notices and the line on the record. Nothing
    is sent: the provider told the attendees. A meeting
