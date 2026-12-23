@@ -665,17 +665,23 @@ pub async fn approve(
         )));
     }
     for p in &live {
-        // A change of the account waits until the approval is in.
-        sqlx::query(
+        // A change of the account waits until the approval is in; without an account to lock there
+        // is nothing to pay.
+        let locked: Option<i32> = sqlx::query_scalar(
             "SELECT 1 FROM finance.supplier_bank_accounts
               WHERE company_id = $1 AND supplier_id = $2 FOR SHARE",
         )
         .bind(user.company_id)
         .bind(p.supplier_id)
-        .execute(&mut *conn)
+        .fetch_optional(&mut *conn)
         .await?;
-        let account =
-            supplier_bank_accounts::of_supplier(&mut *conn, user.company_id, p.supplier_id).await?;
+        let account = match locked {
+            Some(_) => {
+                supplier_bank_accounts::of_supplier(&mut *conn, user.company_id, p.supplier_id)
+                    .await?
+            }
+            None => None,
+        };
         let same = account.as_ref().is_some_and(|a| {
             let holder = if a.holder.is_empty() {
                 &a.supplier_name
