@@ -15716,4 +15716,96 @@ class AppLocalizationsDe extends AppLocalizations {
     );
     return 'Zahllauf $number, $_temp0';
   }
+
+  @override
+  String get tplDocCustomerStatement => 'Übersicht offener Posten für Kunden';
+
+  @override
+  String get accAged => 'Altersstruktur';
+
+  @override
+  String get accAgedHint =>
+      'Was am Ende eines Tages offen ist, nach Dauer der Überfälligkeit, in der Unternehmenswährung. Zahlungen und Gutschriften, die noch keine Rechnung ausgleichen, werden abgezogen. Wählen Sie eine Zeile für ihre Posten.';
+
+  @override
+  String accAgedOn(String date) {
+    return 'Am $date';
+  }
+
+  @override
+  String get accAgedPartner => 'Name';
+
+  @override
+  String get accAgedNotDue => 'Nicht fällig';
+
+  @override
+  String accAgedDays(String range) {
+    return '$range Tage';
+  }
+
+  @override
+  String get accAgedNoPartner => 'Ohne Kunde oder Lieferant';
+
+  @override
+  String accAgedAgrees(String accounts) {
+    return 'Die Summe ist der Saldo von $accounts an diesem Tag.';
+  }
+
+  @override
+  String accAgedDiffers(String account, String open, String balance) {
+    return '$account: Die Posten ergeben $open, der Saldo ist aber $balance.';
+  }
+
+  @override
+  String get accStatementPdf => 'Übersicht als PDF';
+
+  @override
+  String get accStatementMail => 'Übersicht mailen';
+
+  @override
+  String get accStatementTo => 'Senden an';
+
+  @override
+  String accStatementSent(String to) {
+    return 'Die Übersicht ist unterwegs an $to.';
+  }
+
+  @override
+  String get accRevalue => 'Fremdwährung neu bewerten';
+
+  @override
+  String get accRevalueHint =>
+      'Bucht, was offene Rechnungen in Fremdwährung zu den Kursen eines Tages mehr oder weniger wert sind, und nimmt es am Tag danach zurück.';
+
+  @override
+  String accRevalueLine(String booked, String value, String rate, String date) {
+    return 'gebucht mit $booked, wert $value zu $rate (Kurs vom $date)';
+  }
+
+  @override
+  String accRevalueTotals(String gain, String loss) {
+    return 'Gewinn $gain, Verlust $loss';
+  }
+
+  @override
+  String get accRevalueNothing =>
+      'An diesem Tag gibt es nichts neu zu bewerten.';
+
+  @override
+  String get accRevalueBooked =>
+      'Dieser Tag ist schon neu bewertet. Machen Sie das zuerst rückgängig, um es erneut zu tun.';
+
+  @override
+  String get accRevalueBook => 'Buchen';
+
+  @override
+  String get accRevalueEarlier => 'Frühere Neubewertungen';
+
+  @override
+  String get accRevalueUndone => 'Rückgängig gemacht';
+
+  @override
+  String accRevalueUndoAsk(String date) {
+    return 'Die Neubewertung vom $date rückgängig machen? Die Gegenbuchungen erfolgen an denselben Tagen.';
+  }
 }

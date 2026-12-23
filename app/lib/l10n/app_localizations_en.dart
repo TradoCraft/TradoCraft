@@ -15597,4 +15597,95 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return 'payment run $number, $_temp0';
   }
+
+  @override
+  String get tplDocCustomerStatement => 'Customer statement';
+
+  @override
+  String get accAged => 'Aged balances';
+
+  @override
+  String get accAgedHint =>
+      'What is open at the end of a day, by how long it is overdue, in the company currency. Payments and credits that settle no invoice yet are subtracted. Select a row for its items.';
+
+  @override
+  String accAgedOn(String date) {
+    return 'On $date';
+  }
+
+  @override
+  String get accAgedPartner => 'Name';
+
+  @override
+  String get accAgedNotDue => 'Not due';
+
+  @override
+  String accAgedDays(String range) {
+    return '$range days';
+  }
+
+  @override
+  String get accAgedNoPartner => 'Without customer or supplier';
+
+  @override
+  String accAgedAgrees(String accounts) {
+    return 'The total is the balance of $accounts on that day.';
+  }
+
+  @override
+  String accAgedDiffers(String account, String open, String balance) {
+    return '$account: the items add up to $open, but the balance is $balance.';
+  }
+
+  @override
+  String get accStatementPdf => 'Statement as PDF';
+
+  @override
+  String get accStatementMail => 'Mail the statement';
+
+  @override
+  String get accStatementTo => 'Send to';
+
+  @override
+  String accStatementSent(String to) {
+    return 'The statement is on its way to $to.';
+  }
+
+  @override
+  String get accRevalue => 'Revalue foreign currency';
+
+  @override
+  String get accRevalueHint =>
+      'Books what open invoices and bills in a foreign currency are worth more or less at the rates of a day, and takes it back the day after.';
+
+  @override
+  String accRevalueLine(String booked, String value, String rate, String date) {
+    return 'booked at $booked, worth $value at $rate (rate of $date)';
+  }
+
+  @override
+  String accRevalueTotals(String gain, String loss) {
+    return 'Gain $gain, loss $loss';
+  }
+
+  @override
+  String get accRevalueNothing => 'There is nothing to revalue on this day.';
+
+  @override
+  String get accRevalueBooked =>
+      'This day is revalued already. Undo that first to do it again.';
+
+  @override
+  String get accRevalueBook => 'Book';
+
+  @override
+  String get accRevalueEarlier => 'Earlier revaluations';
+
+  @override
+  String get accRevalueUndone => 'Undone';
+
+  @override
+  String accRevalueUndoAsk(String date) {
+    return 'Undo the revaluation of $date? The opposite entries are posted on the same days.';
+  }
 }

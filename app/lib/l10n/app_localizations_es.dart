@@ -15689,4 +15689,95 @@ class AppLocalizationsEs extends AppLocalizations {
     );
     return 'remesa de pago $number, $_temp0';
   }
+
+  @override
+  String get tplDocCustomerStatement => 'Estado de cuenta del cliente';
+
+  @override
+  String get accAged => 'Saldos por antigüedad';
+
+  @override
+  String get accAgedHint =>
+      'Lo que está pendiente al final de un día, según el tiempo de retraso, en la moneda de la empresa. Se restan los pagos y abonos que aún no liquidan ninguna factura. Seleccione una fila para ver sus partidas.';
+
+  @override
+  String accAgedOn(String date) {
+    return 'A $date';
+  }
+
+  @override
+  String get accAgedPartner => 'Nombre';
+
+  @override
+  String get accAgedNotDue => 'No vencido';
+
+  @override
+  String accAgedDays(String range) {
+    return '$range días';
+  }
+
+  @override
+  String get accAgedNoPartner => 'Sin cliente ni proveedor';
+
+  @override
+  String accAgedAgrees(String accounts) {
+    return 'El total es el saldo de $accounts en ese día.';
+  }
+
+  @override
+  String accAgedDiffers(String account, String open, String balance) {
+    return '$account: las partidas suman $open, pero el saldo es $balance.';
+  }
+
+  @override
+  String get accStatementPdf => 'Estado de cuenta en PDF';
+
+  @override
+  String get accStatementMail => 'Enviar el estado de cuenta';
+
+  @override
+  String get accStatementTo => 'Enviar a';
+
+  @override
+  String accStatementSent(String to) {
+    return 'El estado de cuenta va camino de $to.';
+  }
+
+  @override
+  String get accRevalue => 'Revaluar moneda extranjera';
+
+  @override
+  String get accRevalueHint =>
+      'Registra lo que las facturas pendientes en moneda extranjera valen de más o de menos a los tipos de un día, y lo revierte al día siguiente.';
+
+  @override
+  String accRevalueLine(String booked, String value, String rate, String date) {
+    return 'registrado en $booked, vale $value a $rate (tipo del $date)';
+  }
+
+  @override
+  String accRevalueTotals(String gain, String loss) {
+    return 'Ganancia $gain, pérdida $loss';
+  }
+
+  @override
+  String get accRevalueNothing => 'No hay nada que revaluar en este día.';
+
+  @override
+  String get accRevalueBooked =>
+      'Este día ya está revaluado. Deshágalo primero para repetirlo.';
+
+  @override
+  String get accRevalueBook => 'Registrar';
+
+  @override
+  String get accRevalueEarlier => 'Revaluaciones anteriores';
+
+  @override
+  String get accRevalueUndone => 'Deshecha';
+
+  @override
+  String accRevalueUndoAsk(String date) {
+    return '¿Deshacer la revaluación del $date? Los asientos contrarios se registran en los mismos días.';
+  }
 }

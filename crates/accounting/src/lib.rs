@@ -15,6 +15,7 @@ pub mod mappings;
 pub mod periods;
 pub mod posting;
 pub mod reconcile;
+pub mod revaluation;
 pub mod setup;
 
 use tradocraft_core::AppState;
@@ -81,4 +82,10 @@ pub fn router() -> OpenApiRouter<AppState> {
             reconcile::create_reconciliation
         ))
         .routes(routes!(reconcile::delete_reconciliation))
+        .routes(routes!(
+            revaluation::list_revaluations,
+            revaluation::create_revaluation
+        ))
+        .routes(routes!(revaluation::preview_revaluation))
+        .routes(routes!(revaluation::undo_revaluation))
 }

@@ -3,7 +3,8 @@
 > **For implementers:** one phase per branch and pull request from `origin/main`. L3a writes the ADR (next free
 > number); the later phases extend it. Verify with the commands under *Verification* in the
 > [ROADMAP](../../ROADMAP.md). This details phase L3 of the
-> [accounting and warehouse plan](2026-12-20-accounting-and-warehouse.md). **Status:** L3b and L3d are built.
+> [accounting and warehouse plan](2026-12-20-accounting-and-warehouse.md). **Status:** L3a to L3g are built; the bank files are not yet
+> tried with a real bank.
 >
 > Pull request 372 (merged) built a large part of L3a and of the payments of L3c in its own way (ADR 0135). Compare this
 > plan with it before starting the next phase.
@@ -165,8 +166,8 @@ payment discount, payment difference or bank costs.
 | **L3c** | Payments by hand with discount and difference; payment state on both invoice lists; `mark-paid` removed everywhere; the export switch per journal | L | A user can register a payment and see the invoice paid |
 | **L3d** (built, [ADR 0139](../../adr/0139-bank-statements.md)) | `bankfiles` with CAMT.053 and CODA; import, proposals, the *Bank* screen | L | A month of real statements is processed without a correcting entry |
 | **L3e** (built; the file is not yet tried with a bank) | Supplier IBANs with confirmation, `pain.001`, payment runs | L | The bank accepts a test file, and its statement closes the run |
-| **L3f** | Supplier credit notes: register, match with the invoice, post, use in a run | M | A credit note lowers what is paid |
-| **L3g** | Aged receivables and payables as of any date, customer statements as PDF and by mail, revaluation of open items in foreign currency | M | The aged totals equal the trial balance on the same date |
+| **L3f** (built) | Supplier credit notes: register, match with the invoice, post, use in a run | M | A credit note lowers what is paid |
+| **L3g** (built, [ADR 0140](../../adr/0140-aged-balances-statements-and-revaluation.md)) | Aged receivables and payables as of any date, customer statements as PDF and by mail, revaluation of open items in foreign currency | M | The aged totals equal the trial balance on the same date |
 
 **Order:** L3a, L3c, L3d, L3e, L3f, L3g. **L3b depends on nothing and should go first**: an invoice that has been
 sent cannot get a reference later. After L3c the phase is already useful without any bank file.

@@ -197,6 +197,7 @@ void main() {
   postingTests();
   exportTests();
   openItemTests();
+  agedTests();
 
   testWidgets('the section lists entries and switches to the chart', (
     tester,
@@ -1842,5 +1843,212 @@ void bankTests() {
         bank.http.bodies['POST /api/v1/accounting/bank-lines/m1/book']! as Map;
     expect(sent['payment_run_id'], 'run1');
     expect(sent['parts'], isEmpty);
+  });
+}
+
+void agedTests() {
+  Map<String, Object?> aged(String day, {String balance = '167.00'}) => {
+    'day': day,
+    'currency': 'EUR',
+    'days': [30, 60, 90],
+    'partners': [
+      {
+        'partner_type': 'customer',
+        'partner_id': 'c1',
+        'partner_name': 'Alpha',
+        'not_due': '90.00',
+        'overdue': ['-20.00', '30.00', '0', '0'],
+        'total': '100.00',
+      },
+      {
+        'partner_type': null,
+        'partner_id': null,
+        'partner_name': null,
+        'not_due': '0',
+        'overdue': ['0', '0', '67.00', '0'],
+        'total': '67.00',
+      },
+    ],
+    'not_due': '90.00',
+    'overdue': ['-20.00', '30.00', '67.00', '0'],
+    'total': '167.00',
+    'accounts': [
+      {
+        'account_id': 'a1100',
+        'code': '1100',
+        'name': 'Trade receivables',
+        'open': '167.00',
+        'balance': balance,
+      },
+    ],
+  };
+  final item = {
+    'line_id': 'l1',
+    'entry_id': 'e1',
+    'entry_number': 'SAL/2027/1',
+    'entry_date': '2027-01-10',
+    'reference': 'INV-1',
+    'label': '',
+    'account_id': 'a1100',
+    'partner_type': 'customer',
+    'partner_id': 'c1',
+    'revaluation': false,
+    'due_date': '2027-02-09',
+    'amount': '100.00',
+    'open': '30.00',
+  };
+  Map<String, Object? Function(Object?)> routes(List<String> perms) => {
+    ..._routes(perms),
+    'GET /api/v1/accounting/aged-balances': (_) => aged('2027-03-31'),
+    'GET /api/v1/accounting/aged-balances/items': (_) => [item],
+  };
+
+  Future<void> open(WidgetTester tester, FakeHttp http) async {
+    await _app(tester, http, initial: '/accounting');
+    await tester.tap(find.text('Aged balances'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('the aged balances show the columns and mail a statement', (
+    tester,
+  ) async {
+    final http = FakeHttp({
+      ...routes(_all),
+      'GET /api/v1/accounting/customer-statements/c1': (_) => {
+        'customer_id': 'c1',
+        'customer_name': 'Alpha',
+        'email': 'books@alpha.example',
+        'language': 'en',
+        'day': '2027-03-31',
+        'currencies': <Object>[],
+      },
+      'POST /api/v1/accounting/customer-statements/c1/send': (_) => {
+        'to': 'ann@alpha.example',
+      },
+    });
+    await open(tester, http);
+    for (final text in [
+      'Not due',
+      '1-30 days',
+      '31-60 days',
+      '61-90 days',
+      '> 90 days',
+      'Total (EUR)',
+      'Alpha',
+      'Without customer or supplier',
+      'The total is the balance of 1100 Trade receivables on that day.',
+    ]) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+    await tester.tap(find.text('Alpha'));
+    await tester.pumpAndSettle();
+    expect(find.text('SAL/2027/1 · INV-1'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('acc-statement-mail')));
+    await tester.pumpAndSettle();
+    expect(find.text('books@alpha.example'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('acc-statement-to')),
+      'ann@alpha.example',
+    );
+    await tester.tap(find.byKey(const ValueKey('acc-statement-send')));
+    await tester.pumpAndSettle();
+    final sent =
+        http.bodies['POST /api/v1/accounting/customer-statements/c1/send']!
+            as Map;
+    expect(sent['to'], 'ann@alpha.example');
+    expect(
+      find.text('The statement is on its way to ann@alpha.example.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a balance that differs is said, and a reader cannot mail', (
+    tester,
+  ) async {
+    final http = FakeHttp({
+      ...routes(['accounting.read']),
+      'GET /api/v1/accounting/aged-balances': (_) =>
+          aged('2027-03-31', balance: '170.00'),
+    });
+    await open(tester, http);
+    expect(find.textContaining('but the balance is'), findsOneWidget);
+    await tester.tap(find.text('Alpha'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('acc-statement-pdf')), findsOneWidget);
+    expect(find.byKey(const ValueKey('acc-statement-mail')), findsNothing);
+  });
+
+  testWidgets('a revaluation is booked as shown and can be undone', (
+    tester,
+  ) async {
+    Map<String, Object?>? booked;
+    final http = FakeHttp({
+      ...routes(_all),
+      'GET /api/v1/accounting/revaluations/preview': (_) => {
+        'day': '2027-03-31',
+        'currency': 'EUR',
+        'balances': [
+          {
+            'account_id': 'a1100',
+            'account_code': '1100',
+            'account_name': 'Trade receivables',
+            'currency': 'USD',
+            'open': '200',
+            'booked': '189.00',
+            'rate': '0.95',
+            'rate_date': '2027-03-30',
+            'value': '190.00',
+            'gain': '5.00',
+            'loss': '4.00',
+          },
+        ],
+        'gain': '5.00',
+        'loss': '4.00',
+        'booked_id': booked?['id'],
+      },
+      'GET /api/v1/accounting/revaluations': (_) => [?booked],
+      'POST /api/v1/accounting/revaluations': (_) => booked = {
+        'id': 'r1',
+        'day': '2027-03-31',
+        'entry_id': 'e5',
+        'entry_number': 'GEN/2027/5',
+        'reversal_id': 'e6',
+        'gain': '5.00',
+        'loss': '4.00',
+        'rates': {'USD': '0.95'},
+        'created_at': '2027-04-02T08:00:00Z',
+        'undone_at': null,
+      },
+      'DELETE /api/v1/accounting/revaluations/r1': (_) {
+        booked = null;
+        return null;
+      },
+    });
+    await open(tester, http);
+    await tester.tap(find.byKey(const ValueKey('acc-revalue')));
+    await tester.pumpAndSettle();
+    expect(find.text('Gain 5 EUR, loss 4 EUR'), findsOneWidget);
+    final book = find.byKey(const ValueKey('acc-revalue-book'));
+    await tester.tap(book);
+    await tester.pump();
+    // It cannot be closed before the answer is there.
+    final close = find.byKey(const ValueKey('acc-revalue-close'));
+    expect(tester.widget<TextButton>(close).onPressed, isNull);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextButton>(close).onPressed, isNotNull);
+    final sent = http.bodies['POST /api/v1/accounting/revaluations']! as Map;
+    expect(sent['gain'], '5.00');
+    expect(sent['loss'], '4.00');
+    // Booked: not twice.
+    expect(
+      find.textContaining('This day is revalued already.'),
+      findsOneWidget,
+    );
+    expect(tester.widget<FilledButton>(book).onPressed, isNull);
+    await tester.tap(find.byKey(const ValueKey('acc-revalue-undo-r1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('acc-revalue-undo-yes')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(book).onPressed, isNotNull);
   });
 }

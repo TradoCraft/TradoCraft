@@ -9,6 +9,7 @@ import '../../shared/entity_list.dart';
 import '../../shared/format.dart' as fmt;
 import 'accounting_repository.dart';
 import 'accounts_page.dart';
+import 'aged_page.dart';
 import 'bank_page.dart';
 import 'exports_page.dart';
 import 'open_items_page.dart';
@@ -44,6 +45,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
       ('posting', l.accPosting, (_) => const PostingPage()),
       ('bank', l.accBank, (_) => const BankPage()),
       ('open', l.accOpenItems, (_) => const OpenItemsPage()),
+      ('aged', l.accAged, (_) => const AgedPage()),
       ('exports', l.accExports, (_) => const ExportsPage()),
     ];
     final current = segments.firstWhere((s) => s.$1 == _selected);

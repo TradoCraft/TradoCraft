@@ -1,4 +1,6 @@
 {
+  "mail.customer_statement.body": "Bonjour {customer},\n\nVous trouverez en annexe un relevé de ce qui est ouvert au {date}. Si vous avez déjà payé, vous pouvez ignorer ce message. Si quelque chose n'est pas correct, faites-le-nous savoir.\n\nCordialement\n{company}\n",
+  "mail.customer_statement.subject": "Relevé de compte au {date}",
   "mail.einvoice.body": "Ces factures électroniques ne sont pas arrivées chez le client, ou on ne sait pas si elles le sont :\n\n{list}\n\nOuvrez Finance > Factures clients dans TradoCraft et choisissez « Demande attention » pour voir ce qu'il faut faire. Vous recevez ce message une seule fois par facture.\n",
   "mail.einvoice.subject": "{count} factures électroniques demandent votre attention",
   "mail.order_confirmation.body": "Bonjour {customer},\n\nVeuillez trouver ci-joint la confirmation de commande {number}{rev}. Merci de la vérifier et de nous la confirmer. Pour toute remarque, n'hésitez pas à nous contacter.\n\nCordialement\n{company}\n",

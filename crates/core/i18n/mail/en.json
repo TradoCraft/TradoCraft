@@ -1,4 +1,6 @@
 {
+  "mail.customer_statement.body": "Dear {customer},\n\nPlease find attached an overview of what is open on your account on {date}. If you have already paid, you can ignore this message. If something is not right, let us know.\n\nKind regards\n{company}\n",
+  "mail.customer_statement.subject": "Statement of account on {date}",
   "mail.einvoice.body": "These electronic invoices did not reach the customer, or nobody knows whether they did:\n\n{list}\n\nOpen Finance > Customer invoices in TradoCraft and choose \"Needs attention\" to see what to do. You get this message once per invoice.\n",
   "mail.einvoice.subject": "{count} electronic invoices need attention",
   "mail.order_confirmation.body": "Dear {customer},\n\nPlease find attached order confirmation {number}{rev}. Kindly review and confirm it. If you have any remarks, let us know.\n\nKind regards\n{company}\n",

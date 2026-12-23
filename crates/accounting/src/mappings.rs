@@ -20,7 +20,7 @@ type ErrorBody = tradocraft_core::error::ErrorBody;
 
 /// A posting role: (code, what it is for, can be overridden per product, account of the generic
 /// chart).
-pub const ROLES: [(&str, &str, bool, &str); 19] = [
+pub const ROLES: [(&str, &str, bool, &str); 21] = [
     ("receivable", "Amounts customers owe", false, "1100"),
     ("payable", "Amounts owed to suppliers", false, "2000"),
     ("sales_goods", "Revenue from goods", true, "4000"),
@@ -94,6 +94,18 @@ pub const ROLES: [(&str, &str, bool, &str); 19] = [
         "Early-payment discounts taken from suppliers",
         false,
         "4960",
+    ),
+    (
+        "unrealised_exchange_gain",
+        "Exchange gains on foreign items that are still open, booked by a revaluation",
+        false,
+        "4950",
+    ),
+    (
+        "unrealised_exchange_loss",
+        "Exchange losses on foreign items that are still open, booked by a revaluation",
+        false,
+        "6900",
     ),
 ];
 

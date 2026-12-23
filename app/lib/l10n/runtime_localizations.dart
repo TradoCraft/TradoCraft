@@ -14199,6 +14199,86 @@ class RuntimeAppLocalizations extends AppLocalizations {
   @override
   String accBankWhyRun(String number, int count) =>
       _m('accBankWhyRun', {'number': number, 'count': count}) ?? this.base.accBankWhyRun(number, count);
+
+  @override
+  String get tplDocCustomerStatement => _m('tplDocCustomerStatement', const {}) ?? this.base.tplDocCustomerStatement;
+
+  @override
+  String get accAged => _m('accAged', const {}) ?? this.base.accAged;
+
+  @override
+  String get accAgedHint => _m('accAgedHint', const {}) ?? this.base.accAgedHint;
+
+  @override
+  String accAgedOn(String date) =>
+      _m('accAgedOn', {'date': date}) ?? this.base.accAgedOn(date);
+
+  @override
+  String get accAgedPartner => _m('accAgedPartner', const {}) ?? this.base.accAgedPartner;
+
+  @override
+  String get accAgedNotDue => _m('accAgedNotDue', const {}) ?? this.base.accAgedNotDue;
+
+  @override
+  String accAgedDays(String range) =>
+      _m('accAgedDays', {'range': range}) ?? this.base.accAgedDays(range);
+
+  @override
+  String get accAgedNoPartner => _m('accAgedNoPartner', const {}) ?? this.base.accAgedNoPartner;
+
+  @override
+  String accAgedAgrees(String accounts) =>
+      _m('accAgedAgrees', {'accounts': accounts}) ?? this.base.accAgedAgrees(accounts);
+
+  @override
+  String accAgedDiffers(String account, String open, String balance) =>
+      _m('accAgedDiffers', {'account': account, 'open': open, 'balance': balance}) ?? this.base.accAgedDiffers(account, open, balance);
+
+  @override
+  String get accStatementPdf => _m('accStatementPdf', const {}) ?? this.base.accStatementPdf;
+
+  @override
+  String get accStatementMail => _m('accStatementMail', const {}) ?? this.base.accStatementMail;
+
+  @override
+  String get accStatementTo => _m('accStatementTo', const {}) ?? this.base.accStatementTo;
+
+  @override
+  String accStatementSent(String to) =>
+      _m('accStatementSent', {'to': to}) ?? this.base.accStatementSent(to);
+
+  @override
+  String get accRevalue => _m('accRevalue', const {}) ?? this.base.accRevalue;
+
+  @override
+  String get accRevalueHint => _m('accRevalueHint', const {}) ?? this.base.accRevalueHint;
+
+  @override
+  String accRevalueLine(String booked, String value, String rate, String date) =>
+      _m('accRevalueLine', {'booked': booked, 'value': value, 'rate': rate, 'date': date}) ?? this.base.accRevalueLine(booked, value, rate, date);
+
+  @override
+  String accRevalueTotals(String gain, String loss) =>
+      _m('accRevalueTotals', {'gain': gain, 'loss': loss}) ?? this.base.accRevalueTotals(gain, loss);
+
+  @override
+  String get accRevalueNothing => _m('accRevalueNothing', const {}) ?? this.base.accRevalueNothing;
+
+  @override
+  String get accRevalueBooked => _m('accRevalueBooked', const {}) ?? this.base.accRevalueBooked;
+
+  @override
+  String get accRevalueBook => _m('accRevalueBook', const {}) ?? this.base.accRevalueBook;
+
+  @override
+  String get accRevalueEarlier => _m('accRevalueEarlier', const {}) ?? this.base.accRevalueEarlier;
+
+  @override
+  String get accRevalueUndone => _m('accRevalueUndone', const {}) ?? this.base.accRevalueUndone;
+
+  @override
+  String accRevalueUndoAsk(String date) =>
+      _m('accRevalueUndoAsk', {'date': date}) ?? this.base.accRevalueUndoAsk(date);
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -18736,4 +18816,28 @@ const runtimeMessageKeys = <String>[
   'finRemittanceReference',
   'finRemittanceReferenceHelp',
   'accBankWhyRun',
+  'tplDocCustomerStatement',
+  'accAged',
+  'accAgedHint',
+  'accAgedOn',
+  'accAgedPartner',
+  'accAgedNotDue',
+  'accAgedDays',
+  'accAgedNoPartner',
+  'accAgedAgrees',
+  'accAgedDiffers',
+  'accStatementPdf',
+  'accStatementMail',
+  'accStatementTo',
+  'accStatementSent',
+  'accRevalue',
+  'accRevalueHint',
+  'accRevalueLine',
+  'accRevalueTotals',
+  'accRevalueNothing',
+  'accRevalueBooked',
+  'accRevalueBook',
+  'accRevalueEarlier',
+  'accRevalueUndone',
+  'accRevalueUndoAsk',
 ];

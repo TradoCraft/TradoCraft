@@ -30,8 +30,19 @@ pub async fn rate_on(
     if currency == company_currency(&mut *conn, company_id).await? {
         return Ok(Decimal::ONE);
     }
-    let rate: Option<Decimal> = sqlx::query_scalar(
-        "SELECT rate FROM core.exchange_rates
+    Ok(dated_rate_on(conn, company_id, currency, date).await?.0)
+}
+
+/// The rate of a foreign `currency` on `date` as [`rate_on`] gives it, with the day it was
+/// entered for, which can be long before.
+pub async fn dated_rate_on(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    currency: &str,
+    date: NaiveDate,
+) -> AppResult<(Decimal, NaiveDate)> {
+    let rate: Option<(Decimal, NaiveDate)> = sqlx::query_as(
+        "SELECT rate, rate_date FROM core.exchange_rates
          WHERE company_id = $1 AND currency = $2 AND rate_date <= $3
          ORDER BY rate_date DESC LIMIT 1",
     )

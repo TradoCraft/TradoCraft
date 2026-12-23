@@ -1,4 +1,6 @@
 {
+  "mail.customer_statement.body": "Guten Tag {customer},\n\nim Anhang finden Sie eine Übersicht der am {date} offenen Posten. Falls Sie bereits bezahlt haben, können Sie diese Nachricht ignorieren. Falls etwas nicht stimmt, geben Sie uns bitte Bescheid.\n\nMit freundlichen Grüßen\n{company}\n",
+  "mail.customer_statement.subject": "Übersicht offener Posten zum {date}",
   "mail.einvoice.body": "Diese elektronischen Rechnungen sind nicht beim Kunden angekommen, oder es ist nicht bekannt, ob sie angekommen sind:\n\n{list}\n\nÖffnen Sie in TradoCraft Finanzen > Kundenrechnungen und wählen Sie „Braucht Aufmerksamkeit“, um zu sehen, was zu tun ist. Sie erhalten diese Nachricht einmal pro Rechnung.\n",
   "mail.einvoice.subject": "{count} elektronische Rechnungen brauchen Aufmerksamkeit",
   "mail.order_confirmation.body": "Guten Tag {customer},\n\nanbei erhalten Sie die Auftragsbestätigung {number}{rev}. Bitte prüfen und bestätigen Sie diese. Bei Anmerkungen melden Sie sich gerne bei uns.\n\nMit freundlichen Grüßen\n{company}\n",
