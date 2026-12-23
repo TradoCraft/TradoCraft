@@ -8047,7 +8047,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutInvoicesSummary =>
-      'Hut: Buchhalter. Erfassen Sie Lieferantenrechnungen, lesen Sie den Drei-Wege-Abgleich, genehmigen, beanstanden und bezahlen Sie.';
+      'Hut: Buchhalter. Erfassen Sie Lieferantenrechnungen, lesen Sie den Drei-Wege-Abgleich, genehmigen und beanstanden Sie.';
 
   @override
   String get tutInvoicesNeedsTitle => 'Zuerst Kapitel 3';
@@ -8125,7 +8125,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutInvoicesDoneBody =>
-      'Der Drei-Wege-Abgleich vergleicht Bestellung, Wareneingang und Rechnung, bevor Geld fließt. Stimmige Rechnungen werden genehmigt und bezahlt, zweifelhafte beanstandet. Als Nächstes: die Förderbänder selbst bauen.';
+      'Der Drei-Wege-Abgleich vergleicht Bestellung, Wareneingang und Rechnung, bevor Geld fließt. Stimmige Rechnungen werden genehmigt und sind bezahlt, sobald in der Buchhaltung zugeordnete Zahlungen sie vollständig decken; zweifelhafte werden beanstandet. Als Nächstes: die Förderbänder selbst bauen.';
 
   @override
   String get tutManufacturingTitle => 'Fertigung';

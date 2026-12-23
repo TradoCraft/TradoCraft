@@ -678,6 +678,7 @@ fn SupplierInvoicesSection(initial_po_id: Memo<Option<Uuid>>) -> impl IntoView {
                                         <th>"Invoice date"</th>
                                         <th>"Due date"</th>
                                         <th class="tc-text-right">"Gross total"</th>
+                                        <th class="tc-text-right">"Amount due"</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -689,6 +690,8 @@ fn SupplierInvoicesSection(initial_po_id: Memo<Option<Uuid>>) -> impl IntoView {
                                             let badge_cls = invoice_status_badge_class(&i.status);
                                             let st_label = invoice_status_label(&i.status).to_string();
                                             let cur = i.currency.clone();
+                                            let payment = i.payment_state.as_deref().map(|s| payment_state_label(s).to_string());
+                                            let due = i.amount_due.map(|d| format!("{d} {}", i.currency));
                                             view! {
                                                 <tr data-target=format!("supplier-invoice-row-{id}")>
                                                     <td>
@@ -706,10 +709,14 @@ fn SupplierInvoicesSection(initial_po_id: Memo<Option<Uuid>>) -> impl IntoView {
                                                             _ => view! { <span class="tc-muted">"-"</span> }.into_any(),
                                                         }}
                                                     </td>
-                                                    <td><span class=badge_cls>{st_label}</span></td>
+                                                    <td>
+                                                        <span class=badge_cls>{st_label}</span>
+                                                        {payment.map(|p| view! { " " <span class="tc-badge" data-target=format!("supplier-invoice-payment-{id}")>{p}</span> })}
+                                                    </td>
                                                     <td>{i.invoice_date.to_string()}</td>
                                                     <td>{i.due_date.to_string()}</td>
                                                     <td class="tc-text-right"><strong>{format!("{} {cur}", i.gross_total)}</strong></td>
+                                                    <td class="tc-text-right">{due.unwrap_or_default()}</td>
                                                 </tr>
                                             }
                                         }

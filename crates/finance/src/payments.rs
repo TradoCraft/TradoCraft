@@ -314,8 +314,30 @@ pub async fn register(
     } else {
         ("payable", "discount_received")
     };
-    let partner_account =
-        accounting::account_for(&mut *conn, user.company_id, partner_role, None).await?;
+    // The payment goes to the account of the items it settles, so they can be matched even when
+    // the mapping of the role changed since they were booked; only when every item is the
+    // partner line of an invoice or credit note of that side, so that a selection cannot steer
+    // the payment to another kind of account.
+    let documents: &[&str] = if customer {
+        &["customer_invoice", "customer_credit_note"]
+    } else {
+        &["supplier_invoice", "supplier_credit_note"]
+    };
+    let item_accounts: Vec<Option<Uuid>> = sqlx::query_scalar(
+        "SELECT DISTINCT CASE WHEN e.source_type = ANY($3) THEN l.account_id END
+           FROM accounting.journal_lines l
+           JOIN accounting.journal_entries e ON e.company_id = l.company_id AND e.id = l.entry_id
+          WHERE l.company_id = $1 AND l.id = ANY($2)",
+    )
+    .bind(user.company_id)
+    .bind(&input.line_ids)
+    .bind(documents)
+    .fetch_all(&mut *conn)
+    .await?;
+    let partner_account = match item_accounts.as_slice() {
+        [Some(account)] => *account,
+        _ => accounting::account_for(&mut *conn, user.company_id, partner_role, None).await?,
+    };
     // A receipt debits the bank and credits the receivable; a payment does the opposite.
     let sign = if customer {
         Decimal::ONE

@@ -14337,7 +14337,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutInvoicesSummary.
   ///
   /// In en, this message translates to:
-  /// **'Hat: accountant. Register supplier invoices, read the three-way match, approve, dispute and pay.'**
+  /// **'Hat: accountant. Register supplier invoices, read the three-way match, approve and dispute.'**
   String get tutInvoicesSummary;
 
   /// No description provided for @tutInvoicesNeedsTitle.
@@ -14469,7 +14469,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutInvoicesDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'The three-way match compares order, receipt and invoice before money moves. Matching invoices are approved and paid, doubtful ones are disputed. Next: building the conveyors yourself.'**
+  /// **'The three-way match compares order, receipt and invoice before money moves. Matching invoices are approved, and paid once payments matched with them in Accounting cover them in full; doubtful ones are disputed. Next: building the conveyors yourself.'**
   String get tutInvoicesDoneBody;
 
   /// No description provided for @tutManufacturingTitle.

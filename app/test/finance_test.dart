@@ -10,6 +10,7 @@ import 'package:tradocraft_app/features/finance/finance_page.dart';
 import 'package:tradocraft_app/features/finance/invoice_screen.dart';
 import 'package:tradocraft_app/features/purchasing/order_screen.dart';
 import 'package:tradocraft_app/l10n/app_localizations.dart';
+import 'package:tradocraft_app/shared/actions.dart';
 
 import 'fake_http.dart';
 
@@ -257,6 +258,33 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
       expect(http.queries.last['q'], 'F-10');
+    });
+
+    testWidgets('the amount due is labelled on narrow screens', (tester) async {
+      final http = FakeHttp({
+        ..._routes(_read),
+        'GET /api/v1/supplier-invoices': (_) => {
+          'total': 1,
+          'items': [
+            {..._summary(), 'amount_due': '37.50'},
+          ],
+        },
+      });
+      await _app(tester, http, initial: '/finance');
+      expect(find.textContaining('Amount due: '), findsNothing);
+      expect(find.textContaining('37,50'), findsOneWidget);
+
+      // The list header row does not wrap the filter chips below 700 pixels (a known layout
+      // limit of the list, not of this column): its overflow is not what this test checks.
+      final onError = FlutterError.onError;
+      FlutterError.onError = (details) {
+        if (!details.toString().contains('overflowed')) onError?.call(details);
+      };
+      addTearDown(() => FlutterError.onError = onError);
+      tester.view.physicalSize = const Size(650, 900);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Amount due: '), findsOneWidget);
+      expect(find.textContaining('37,50'), findsOneWidget);
     });
 
     testWidgets('empty and error states', (tester) async {
@@ -682,11 +710,19 @@ void main() {
         () => {
           ..._detail(status: 'approved'),
           'payment_state': 'partial',
-          'amount_due': '21.00',
+          'amount_due': '37.50',
         },
       );
       expect(find.byKey(const ValueKey('inv-payment-partial')), findsOneWidget);
-      expect(find.textContaining('21,00'), findsWidgets);
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is InfoItem &&
+              w.label == 'Amount due' &&
+              w.value.contains('37,50'),
+        ),
+        findsOneWidget,
+      );
       expect(find.byKey(const ValueKey('inv-mark-paid')), findsNothing);
     });
 

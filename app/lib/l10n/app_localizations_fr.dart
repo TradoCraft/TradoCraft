@@ -8041,7 +8041,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutInvoicesSummary =>
-      'Casquette : comptable. Enregistrez des factures fournisseur, lisez le rapprochement à trois, approuvez, contestez et payez.';
+      'Casquette : comptable. Enregistrez des factures fournisseur, lisez le rapprochement à trois, approuvez et contestez.';
 
   @override
   String get tutInvoicesNeedsTitle => 'D\'abord le chapitre 3';
@@ -8119,7 +8119,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tutInvoicesDoneBody =>
-      'Le rapprochement à trois compare commande, réception et facture avant tout paiement. Les factures conformes sont approuvées et payées, les douteuses contestées. Ensuite : fabriquer les convoyeurs.';
+      'Le rapprochement à trois compare commande, réception et facture avant tout paiement. Les factures conformes sont approuvées, puis payées une fois entièrement couvertes par des paiements lettrés en Comptabilité ; les douteuses sont contestées. Ensuite : fabriquer les convoyeurs.';
 
   @override
   String get tutManufacturingTitle => 'Fabrication';

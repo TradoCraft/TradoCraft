@@ -400,6 +400,8 @@ pub async fn run(
             source_type: kind,
         })
         .collect();
+    // Credit notes and invoices that both reached the ledger without being matched.
+    crate::ledger::match_open_credit_notes(conn, user).await?;
     let entries = kinds.iter().map(|k| k.entries).sum();
     Ok(BackfillReport {
         dry_run,
