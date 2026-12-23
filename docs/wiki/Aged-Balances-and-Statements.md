@@ -9,7 +9,7 @@ This works when your company keeps its ledger in TradoCraft. You need the permis
 1. Open **Accounting > Aged balances** and choose **Customers** or **Suppliers**.
 2. Pick the day. You see what was open at the end of that day, also when it was paid since.
 
-Every row is a customer or supplier. **Not due** is what they still have time for; the other columns are what is overdue, by the number of days. A negative amount is a payment or credit that settles no invoice yet: match it under **Open items**.
+Every row is a customer or supplier. **Not due** is what they still have time for; the other columns are what is overdue, by the number of days. A negative amount is a payment or credit that had not settled an invoice completely on that day. If it is still under **Open items** now, match it there. If it is not, it was matched later and there is nothing to do.
 
 Amounts are in the currency of your company. Below the table you see that the total is the balance of the account on that day. If a message says that the items and the balance differ, tell your administrator.
 

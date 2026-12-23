@@ -16,6 +16,7 @@ AgedItem _$AgedItemFromJson(Map<String, dynamic> json) => AgedItem(
   lineId: json['line_id'] as String,
   open: json['open'] as String,
   reference: json['reference'] as String,
+  revaluation: json['revaluation'] as bool,
   amountCurrency: json['amount_currency'] as String?,
   currency: json['currency'] as String?,
   entryNumber: json['entry_number'] as String?,
@@ -42,6 +43,7 @@ Map<String, dynamic> _$AgedItemToJson(AgedItem instance) => <String, dynamic>{
   'partner_id': ?instance.partnerId,
   'partner_type': ?instance.partnerType,
   'reference': instance.reference,
+  'revaluation': instance.revaluation,
   'source_id': ?instance.sourceId,
   'source_type': ?instance.sourceType,
 };

@@ -2,8 +2,10 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, unused_import, invalid_annotation_target, unnecessary_import
 
+import 'dart:convert';
 import 'dart:io';
 
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
@@ -341,7 +343,8 @@ abstract class AccountingClient {
   ///
   /// [day] - The day at whose end is counted; today when left out.
   @GET('/api/v1/accounting/customer-statements/{customer_id}/pdf')
-  Future<List<int>> statementPdf({
+  @DioResponseType(ResponseType.stream)
+  Stream<String> statementPdf({
     @Path('customer_id') required String customerId,
     @Query('day') DateTime? day,
   });

@@ -769,6 +769,30 @@ async fn a_customer_gets_a_statement_as_pdf_and_by_mail(db: PgPool) {
         (&json!("payment"), &json!("Transfer 17"))
     );
     assert_eq!(dec(&sections[1]["total"]), q("200"));
+    // Neither is its reversal, also when somebody undid the match of the two.
+    let matches: Vec<String> = sqlx::query_scalar(
+        "SELECT DISTINCT x.reconciliation_id::text FROM accounting.reconciliation_lines x
+           JOIN accounting.journal_lines l ON l.id = x.line_id
+          WHERE l.entry_id = $1::uuid",
+    )
+    .bind(body["entry_id"].as_str().unwrap())
+    .fetch_all(&l.db)
+    .await
+    .unwrap();
+    assert_eq!(matches.len(), 1);
+    let (s, undone) = l
+        .req(
+            ADMIN,
+            Method::DELETE,
+            &format!("/accounting/reconciliations/{}", matches[0]),
+            None,
+        )
+        .await;
+    assert_eq!(s, StatusCode::NO_CONTENT, "{undone}");
+    let next = l
+        .get(&format!("{uri}?{}", on("04-01")), StatusCode::OK)
+        .await;
+    assert_eq!(dec(&next["currencies"][0]["total"]), q("130"), "{next}");
 
     let (s, _) = l.req(SALES, Method::GET, &uri, None).await;
     assert_eq!(s, StatusCode::FORBIDDEN);

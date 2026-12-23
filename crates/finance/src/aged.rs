@@ -10,6 +10,7 @@ use chrono::NaiveDate;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgConnection};
+use tradocraft_accounting::revaluation::REVALUATION_SOURCE;
 use tradocraft_core::{
     exchange_rates, today, AppError, AppResult, AppState, CurrentUser, Permission,
 };
@@ -65,6 +66,8 @@ pub struct AgedItem {
     /// The kind of document, such as `customer_invoice` or `payment`.
     pub source_type: Option<String>,
     pub source_id: Option<Uuid>,
+    /// A revaluation, its undo, or the reversal of one: not something the partner owes.
+    pub revaluation: bool,
     pub account_id: Uuid,
     pub partner_type: Option<String>,
     pub partner_id: Option<Uuid>,
@@ -193,7 +196,9 @@ pub(crate) async fn open_items_on(
     };
     Ok(sqlx::query_as(
         "SELECT l.id AS line_id, e.id AS entry_id, e.number AS entry_number, e.entry_date,
-                e.reference, l.label, e.source_type, e.source_id, l.account_id,
+                e.reference, l.label, e.source_type, e.source_id,
+                COALESCE($7 IN (e.source_type, r.source_type), false) AS revaluation,
+                l.account_id,
                 l.partner_type, l.partner_id, COALESCE(l.due_date, e.entry_date) AS due_date,
                 $4 * (l.debit - l.credit) AS amount, $4 * o.residual AS open,
                 l.currency::text AS currency, $4 * l.amount_currency AS amount_currency,
@@ -201,6 +206,8 @@ pub(crate) async fn open_items_on(
            FROM accounting.open_on($1, $2, $3) o
            JOIN accounting.journal_lines l ON l.company_id = $1 AND l.id = o.line_id
            JOIN accounting.journal_entries e ON e.company_id = l.company_id AND e.id = l.entry_id
+           LEFT JOIN accounting.journal_entries r
+             ON r.company_id = e.company_id AND r.id = e.reversed_of
           WHERE $5 OR l.partner_id IS NOT DISTINCT FROM $6
           ORDER BY COALESCE(l.due_date, e.entry_date), e.entry_date, e.number, l.line_no",
     )
@@ -210,6 +217,7 @@ pub(crate) async fn open_items_on(
     .bind(sign)
     .bind(all)
     .bind(partner)
+    .bind(REVALUATION_SOURCE)
     .fetch_all(conn)
     .await?)
 }
@@ -373,6 +381,7 @@ pub(crate) mod tests {
             label: String::new(),
             source_type: Some("customer_invoice".into()),
             source_id: None,
+            revaluation: false,
             account_id: Uuid::nil(),
             partner_type: partner.map(|_| "customer".into()),
             partner_id: partner.map(Uuid::from_u128),

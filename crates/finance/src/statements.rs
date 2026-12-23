@@ -10,7 +10,6 @@ use chrono::NaiveDate;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
-use tradocraft_accounting::revaluation::REVALUATION_SOURCE;
 use tradocraft_core::mail::{self, Attachment};
 use tradocraft_core::translations::{document_labels, mail_texts};
 use tradocraft_core::{
@@ -114,7 +113,7 @@ fn by_currency(
 ) -> Vec<StatementCurrency> {
     let mut out: Vec<StatementCurrency> = Vec::new();
     for i in items {
-        if i.source_type.as_deref() == Some(REVALUATION_SOURCE) {
+        if i.revaluation {
             continue;
         }
         let (currency, amount, open) = match (&i.currency, i.amount_currency, i.open_currency) {
@@ -326,7 +325,7 @@ async fn get_statement(
 /// The statement as PDF, in the customer's language.
 #[utoipa::path(get, path = "/accounting/customer-statements/{customer_id}/pdf", tag = "accounting",
     params(("customer_id" = Uuid, Path), StatementParams),
-    responses((status = 200, content_type = "application/pdf", body = Vec<u8>),
+    responses((status = 200, content_type = "application/pdf", body = inline(tradocraft_core::import::BinaryFile)),
               (status = 403, body = ErrorBody), (status = 404, body = ErrorBody),
               (status = 422, body = ErrorBody, description = "The customer has nothing open")))]
 async fn statement_pdf(
@@ -438,7 +437,7 @@ mod tests {
         payment.source_type = Some("payment".into());
         payment.reference = String::new();
         let mut revaluation = item(Some(1), "2027-03-01", dec!(5));
-        revaluation.source_type = Some(REVALUATION_SOURCE.into());
+        revaluation.revaluation = true;
         let s = by_currency(
             &[
                 dollars,

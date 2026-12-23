@@ -81,121 +81,131 @@ class _RevaluationDialogState extends ConsumerState<RevaluationDialog> {
         preview == null ||
         (Decimal.parse(preview.gain) == Decimal.zero &&
             Decimal.parse(preview.loss) == Decimal.zero);
-    return AlertDialog(
-      scrollable: true,
-      title: Text(l.accRevalue),
-      content: SizedBox(
-        width: 640,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l.accRevalueHint),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              key: const ValueKey('acc-revalue-day'),
-              icon: const Icon(Icons.event, size: 18),
-              label: Text(l.accAgedOn(fmt.date(_day))),
-              onPressed: _busy
-                  ? null
-                  : () async {
-                      final picked = await showDatePicker(
-                        context: context,
-                        initialDate: _day,
-                        firstDate: DateTime(2000),
-                        lastDate: fmt.businessToday(),
-                      );
-                      if (picked != null && mounted) {
-                        setState(() => _day = picked);
-                      }
-                    },
-            ),
-            const SizedBox(height: 8),
-            loaded.when(
-              skipLoadingOnRefresh: false,
-              data: (p) => Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final b in p.balances)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        '${b.accountCode} ${b.accountName} · '
-                        '${b.currency} ${fmt.number(b.open)}',
-                      ),
-                      subtitle: Text(
-                        l.accRevalueLine(
-                          fmt.number(b.booked),
-                          fmt.number(b.value),
-                          fmt.number(b.rate),
-                          fmt.date(b.rateDate),
+    // It stays open while it books or undoes, so that the balances are read again after that.
+    return PopScope(
+      canPop: !_busy,
+      child: AlertDialog(
+        scrollable: true,
+        title: Text(l.accRevalue),
+        content: SizedBox(
+          width: 640,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l.accRevalueHint),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                key: const ValueKey('acc-revalue-day'),
+                icon: const Icon(Icons.event, size: 18),
+                label: Text(l.accAgedOn(fmt.date(_day))),
+                onPressed: _busy
+                    ? null
+                    : () async {
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: _day,
+                          firstDate: DateTime(2000),
+                          lastDate: fmt.businessToday(),
+                        );
+                        if (picked != null && mounted) {
+                          setState(() => _day = picked);
+                        }
+                      },
+              ),
+              const SizedBox(height: 8),
+              loaded.when(
+                skipLoadingOnRefresh: false,
+                data: (p) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final b in p.balances)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          '${b.accountCode} ${b.accountName} · '
+                          '${b.currency} ${fmt.number(b.open)}',
                         ),
+                        subtitle: Text(
+                          l.accRevalueLine(
+                            fmt.number(b.booked),
+                            fmt.number(b.value),
+                            fmt.number(b.rate),
+                            fmt.date(b.rateDate),
+                          ),
+                        ),
+                      ),
+                    Text(
+                      p.bookedId != null
+                          ? l.accRevalueBooked
+                          : nothing
+                          ? l.accRevalueNothing
+                          : l.accRevalueTotals(
+                              '${fmt.number(p.gain)} ${p.currency}',
+                              '${fmt.number(p.loss)} ${p.currency}',
+                            ),
+                      key: const ValueKey('acc-revalue-result'),
+                    ),
+                  ],
+                ),
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (e, _) => Text(errorMessage(e)),
+              ),
+              if (earlier.isNotEmpty) ...[
+                const Divider(height: 24),
+                Text(
+                  l.accRevalueEarlier,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                for (final r in earlier)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text('${fmt.date(r.day)} · ${r.entryNumber ?? ''}'),
+                    subtitle: Text(
+                      l.accRevalueTotals(
+                        fmt.number(r.gain),
+                        fmt.number(r.loss),
                       ),
                     ),
-                  Text(
-                    p.bookedId != null
-                        ? l.accRevalueBooked
-                        : nothing
-                        ? l.accRevalueNothing
-                        : l.accRevalueTotals(
-                            '${fmt.number(p.gain)} ${p.currency}',
-                            '${fmt.number(p.loss)} ${p.currency}',
+                    trailing: r.undoneAt != null
+                        ? Text(l.accRevalueUndone)
+                        : TextButton(
+                            key: ValueKey('acc-revalue-undo-${r.id}'),
+                            onPressed: _busy || !canPost
+                                ? null
+                                : () => _undo(r),
+                            child: Text(l.accUndo),
                           ),
-                    key: const ValueKey('acc-revalue-result'),
                   ),
-                ],
-              ),
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Text(errorMessage(e)),
-            ),
-            if (earlier.isNotEmpty) ...[
-              const Divider(height: 24),
-              Text(
-                l.accRevalueEarlier,
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              for (final r in earlier)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text('${fmt.date(r.day)} · ${r.entryNumber ?? ''}'),
-                  subtitle: Text(
-                    l.accRevalueTotals(fmt.number(r.gain), fmt.number(r.loss)),
-                  ),
-                  trailing: r.undoneAt != null
-                      ? Text(l.accRevalueUndone)
-                      : TextButton(
-                          key: ValueKey('acc-revalue-undo-${r.id}'),
-                          onPressed: _busy || !canPost ? null : () => _undo(r),
-                          child: Text(l.accUndo),
-                        ),
-                ),
+              ],
             ],
-          ],
+          ),
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l.close),
-        ),
-        FilledButton(
-          key: const ValueKey('acc-revalue-book'),
-          onPressed: _busy || !canPost || nothing || preview.bookedId != null
-              ? null
-              : () => _run(
-                  () => ref
-                      .read(apiProvider)
-                      .accounting
-                      .createRevaluation(
-                        body: RevaluationInput(
-                          day: _day,
-                          gain: preview.gain,
-                          loss: preview.loss,
+        actions: [
+          TextButton(
+            key: const ValueKey('acc-revalue-close'),
+            onPressed: _busy ? null : () => Navigator.of(context).pop(),
+            child: Text(l.close),
+          ),
+          FilledButton(
+            key: const ValueKey('acc-revalue-book'),
+            onPressed: _busy || !canPost || nothing || preview.bookedId != null
+                ? null
+                : () => _run(
+                    () => ref
+                        .read(apiProvider)
+                        .accounting
+                        .createRevaluation(
+                          body: RevaluationInput(
+                            day: _day,
+                            gain: preview.gain,
+                            loss: preview.loss,
+                          ),
                         ),
-                      ),
-                ),
-          child: Text(l.accRevalueBook),
-        ),
-      ],
+                  ),
+            child: Text(l.accRevalueBook),
+          ),
+        ],
+      ),
     );
   }
 }

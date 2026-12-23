@@ -19,6 +19,7 @@ class AgedItem {
     required this.lineId,
     required this.open,
     required this.reference,
+    required this.revaluation,
     this.amountCurrency,
     this.currency,
     this.entryNumber,
@@ -66,6 +67,9 @@ class AgedItem {
 
   /// The number of the document, or what was written with a payment.
   final String reference;
+
+  /// A revaluation, its undo, or the reversal of one: not something the partner owes.
+  final bool revaluation;
   @JsonKey(includeIfNull: false,name: 'source_id')
   final String? sourceId;
 

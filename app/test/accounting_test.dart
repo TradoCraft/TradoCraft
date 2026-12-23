@@ -1892,6 +1892,7 @@ void agedTests() {
     'account_id': 'a1100',
     'partner_type': 'customer',
     'partner_id': 'c1',
+    'revaluation': false,
     'due_date': '2027-02-09',
     'amount': '100.00',
     'open': '30.00',
@@ -2029,7 +2030,12 @@ void agedTests() {
     expect(find.text('Gain 5 EUR, loss 4 EUR'), findsOneWidget);
     final book = find.byKey(const ValueKey('acc-revalue-book'));
     await tester.tap(book);
+    await tester.pump();
+    // It cannot be closed before the answer is there.
+    final close = find.byKey(const ValueKey('acc-revalue-close'));
+    expect(tester.widget<TextButton>(close).onPressed, isNull);
     await tester.pumpAndSettle();
+    expect(tester.widget<TextButton>(close).onPressed, isNotNull);
     final sent = http.bodies['POST /api/v1/accounting/revaluations']! as Map;
     expect(sent['gain'], '5.00');
     expect(sent['loss'], '4.00');
