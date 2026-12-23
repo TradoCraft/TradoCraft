@@ -15,7 +15,7 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
 
-use crate::bank_accounts::compact;
+use tradocraft_einvoice::compact;
 
 type ErrorBody = tradocraft_core::error::ErrorBody;
 

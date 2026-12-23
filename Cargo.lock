@@ -4662,6 +4662,7 @@ dependencies = [
  "rust_decimal",
  "rust_decimal_macros",
  "thiserror 2.0.21",
+ "unicode-normalization",
 ]
 
 [[package]]
@@ -4883,9 +4884,7 @@ version = "0.8.0"
 dependencies = [
  "anyhow",
  "axum",
- "base64 0.23.1",
  "chrono",
- "quick-xml",
  "reqwest",
  "rust_decimal",
  "rust_decimal_macros",
@@ -4903,7 +4902,6 @@ dependencies = [
  "tradocraft-inventory",
  "tradocraft-production",
  "tradocraft-purchasing",
- "unicode-normalization",
  "utoipa",
  "utoipa-axum",
  "uuid",

@@ -34,8 +34,8 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
 
-use crate::bank::pain::{CreditTransfer, Transfer};
 use crate::supplier_bank_accounts;
+use tradocraft_bankfiles::pain;
 
 type ErrorBody = tradocraft_core::error::ErrorBody;
 
@@ -190,7 +190,7 @@ const SUMMARY: &str = "SELECT r.id, r.number, r.bank_account_id, b.iban AS bank_
         r.created_by, r.created_at, r.approved_by, r.approved_at, r.exported_at, r.executed_at,
         r.entry_id, e.number AS entry_number
    FROM finance.payment_runs r
-   JOIN accounting.bank_accounts b ON b.company_id = r.company_id AND b.id = r.bank_account_id
+   JOIN finance.bank_accounts b ON b.company_id = r.company_id AND b.id = r.bank_account_id
    JOIN accounting.journals j ON j.company_id = b.company_id AND j.id = b.journal_id
    LEFT JOIN accounting.journal_entries e ON e.company_id = r.company_id AND e.id = r.entry_id";
 
@@ -237,7 +237,7 @@ pub(crate) async fn load(
         by_payment.entry(i.payment_id).or_default().push(i);
     }
     for p in &mut payments {
-        p.end_to_end_id = format!("{}/{}", summary.number, p.seq);
+        p.end_to_end_id = format!("{}-{}", summary.number, p.seq);
         p.items = by_payment.remove(&p.id).unwrap_or_default();
     }
     Ok(PaymentRun { summary, payments })
@@ -285,8 +285,9 @@ async fn bank_account(
     id: Uuid,
 ) -> AppResult<(String, String, Uuid, Uuid)> {
     let row: Option<(String, String, String, Uuid, bool, Option<Uuid>)> = sqlx::query_as(
-        "SELECT b.iban, b.bic, b.currency::text, b.journal_id, j.active, j.default_account_id
-           FROM accounting.bank_accounts b
+        "SELECT b.iban, ''::text AS bic, b.currency::text, b.journal_id, j.active AND b.active,
+                j.default_account_id
+           FROM finance.bank_accounts b
            JOIN accounting.journals j ON j.company_id = b.company_id AND j.id = b.journal_id
           WHERE b.company_id = $1 AND b.id = $2",
     )
@@ -303,7 +304,7 @@ async fn bank_account(
     }
     let account = account.filter(|_| active).ok_or_else(|| {
         AppError::Validation(format!(
-            "the journal of {iban} is not active or has no default account"
+            "bank account {iban} or its journal is not active, or the journal has no default account"
         ))
     })?;
     Ok((iban, bic, journal, account))
@@ -740,37 +741,40 @@ pub async fn export(
             .fetch_one(&mut *conn)
             .await?;
     let detail = load(&mut *conn, user.company_id, id).await?;
-    let file = CreditTransfer {
+    let debtor = if legal_name.trim().is_empty() {
+        name
+    } else {
+        legal_name
+    };
+    let order = pain::Order {
         message_id: run.number.clone(),
         created: Utc::now().naive_utc(),
         execution_date: run.execution_date,
-        debtor_name: if legal_name.trim().is_empty() {
-            name
-        } else {
-            legal_name
+        debtor: pain::Party {
+            name: debtor,
+            iban,
+            bic,
         },
-        debtor_iban: iban,
-        debtor_bic: bic,
-        transfers: detail
+        category: Some("SUPP".into()),
+        payments: detail
             .payments
             .iter()
             .filter(|p| !p.removed)
-            .map(|p| Transfer {
+            .map(|p| pain::Payment {
                 end_to_end_id: p.end_to_end_id.clone(),
                 amount: p.amount,
-                iban: p.iban.clone(),
-                bic: p.bic.clone(),
-                name: p.holder.clone(),
-                remittance: p.remittance.clone(),
-                scheme: match p.structured.as_str() {
-                    "BBA" => "BBA",
-                    "ISO" => "ISO",
-                    _ => "",
+                creditor: pain::Party {
+                    name: p.holder.clone(),
+                    iban: p.iban.clone(),
+                    bic: p.bic.clone(),
                 },
+                reference: p.remittance.clone(),
             })
             .collect(),
     };
-    let xml = file.write().map_err(AppError::Validation)?;
+    let total: Decimal = order.payments.iter().map(|p| p.amount).sum();
+    let xml =
+        pain::write(&order, pain::Version::V03).map_err(|e| AppError::Validation(e.to_string()))?;
     sqlx::query(
         "UPDATE finance.payment_runs
             SET status = 'exported', file = $3, exported_by = $4, exported_at = now()
@@ -788,7 +792,7 @@ pub async fn export(
         "payment_run",
         id,
         "exported",
-        serde_json::json!({ "number": run.number, "total": file.total().to_string() }),
+        serde_json::json!({ "number": run.number, "total": total.to_string() }),
     )
     .await?;
     load(&mut *conn, user.company_id, id).await
@@ -1145,9 +1149,9 @@ async fn list_run_bank_accounts(
     let mut conn = state.db.acquire().await?;
     let accounts = sqlx::query_as(
         "SELECT b.id, b.iban, j.code AS journal_code, j.name AS journal_name
-           FROM accounting.bank_accounts b
+           FROM finance.bank_accounts b
            JOIN accounting.journals j ON j.company_id = b.company_id AND j.id = b.journal_id
-          WHERE b.company_id = $1 AND b.currency = 'EUR' AND j.active
+          WHERE b.company_id = $1 AND b.currency = 'EUR' AND b.active AND j.active
             AND j.default_account_id IS NOT NULL
           ORDER BY j.code, b.iban",
     )
