@@ -120,8 +120,9 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   (`/finance/suppliers/{id}/bank-account`) are paid only once a second person confirmed them. A
   payment run (`/finance/payment-runs`) pays the approved supplier invoices due by a date, less
   their open credit notes, with one transfer per supplier; a second person approves it, its SEPA
-  credit transfer file (`pain.001.001.03`) is made once and only in a live environment, and the
-  bank statement line of the batch, or a date entered by hand, books it. A transfer the bank
+  credit transfer file (`pain.001.001.03`, checked against the ISO 20022 schemas in CI) is made
+  once and only in a live environment, and the statement movement of the batch (proposed with the
+  run on the *Bank* screen), or a date entered by hand, books it. A transfer the bank
   rejected is taken out and its invoices are open again. Supplier invoices take a payment
   reference (`remittance_reference`) and have the payment state `in_payment` while in a run; a
   finance setting lets one person pay alone. New permissions `payments.write` and

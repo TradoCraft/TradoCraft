@@ -152,11 +152,11 @@ Until it is confirmed, payment runs leave the supplier out. Changing the IBAN, B
 2. Open a transfer to see the invoices and credit notes it pays. A transfer you do not want to pay yet can be taken out of the draft.
 3. Someone else presses **Approve**.
 4. Press **Make the file** and upload the downloaded file in your bank's online banking. **Download the file** gives the same file again: the bank recognises it when it is uploaded twice.
-5. When the bank has paid, import the statement: the movement of the batch is proposed with the run (**Book the run**), or booked at once by **Confirm proposals** when the bank names the run. Without statements, press **Book as paid** and give the day the bank paid.
+5. When the bank has paid, import its statement under **Accounting > Bank** (see [[Bank-Statements]]). The payment of the batch shows **payment run** with the run's number: **Certain** when the bank names the run, booked with the other certain movements by **Confirm … certain**, otherwise press **Confirm** on it. Without statements, press **Book as paid** and give the day the bank paid.
 
 While an invoice is in a run its payment state is **In payment** and it cannot be disputed. If the bank rejected a transfer, take it out of the run before booking: its invoices are open again. A run that was not paid can be cancelled; once its file was made, only after you confirm that it was not uploaded to the bank. Payment files are made only in the live environment.
 
-So that the supplier recognises the payment, enter the **Payment reference** the supplier asks for (a structured communication such as +++123/4567/89012+++, an RF reference or a text) on the supplier invoice.
+So that the supplier recognises the payment, enter the **Payment reference** the supplier asks for (a structured communication such as +++090/9337/55493+++, an RF reference or a text) on the supplier invoice.
 
 
 ## Stock

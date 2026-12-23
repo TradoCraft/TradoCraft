@@ -114,46 +114,8 @@ receivables, payables, payments and bank statements.
     filter on `kind` and `credited_invoice_id`. The app registers credit notes from an approved
     invoice; the web client shows them.
 
-13. **Bank statements.** The company records its **bank accounts**
-    (`/accounting/bank-accounts`, `accounting.admin` to change): an IBAN (checked, stored without
-    spaces), a BIC and a currency (the company's by default), each with its own bank journal with
-    a default account (`accounting.bank_accounts`, one per IBAN and one per journal). While an
-    account has statements, only its BIC changes and it is not deleted (409); changes are audited.
-    `POST /accounting/bank-statements` (`accounting.post`) imports a CAMT.053 (XML) or CODA
-    (version 2) file, base64-encoded: each statement goes into the journal of the bank account its
-    IBAN names (the twelve digits of a Belgian account number in older CODA files become the
-    Belgian IBAN). An IBAN the company has not recorded, or a statement in another currency than
-    its account, is refused, naming it (422). Each
-    statement must close at its opening balance plus its movements, else the file is refused
-    (422); a statement the journal already has (same reference) is skipped and named; one that
-    does not open at the previous closing balance is imported with a warning, since files can
-    arrive out of order. CAMT.053 takes the booked entries, with the counterparty, the
-    unstructured and structured remittance information and the bank's reference of an entry with
-    one transaction; CODA takes the movement records and their communication and counterparty
-    records, leaving out the details of a globalised movement. The statements and their movements
-    are stored as `accounting.bank_statements` and `accounting.bank_statement_lines`.
-
-    **Nothing is booked on import.** `GET /accounting/bank-statement-lines/{id}/suggestions`
-    proposes the partners' open items that a movement may settle, of the sign it settles: those
-    whose invoice's payment reference, entry reference or label the movement's communication or
-    structured reference contains (four characters at least), whose open amount (in the statement's
-    currency) it equals, or whose partner its counterparty's name recalls, best first. The only
-    item that both the reference and the amount point at is **certain**;
-    `POST /accounting/bank-statements/{id}/confirm` books every open movement against its certain
-    proposal, each in a savepoint, and reports those that fail. It also lists the payments
-    registered by hand in the journal, of the movement's amount, within 15 days, not reversed and
-    not linked yet (decision 1 of the plan: the bank line is the payment).
-
-    `POST /accounting/bank-statement-lines/{id}/reconcile` books a movement: an entry in the
-    statement's journal, on its booking date (source `bank_statement_line`), the bank account
-    against the receivable or payable of a partner, reconciled with the open items given (in full
-    or in part), or against another account given (bank costs, interest); or, given `entry_id`,
-    links it to a payment registered by hand, booking nothing. `.../undo` unreconciles and reverses
-    the booking's entry, or only removes the link. A statement is deleted only while none of its
-    movements is booked. Imports, bookings, links and their undoing are audited. The app's
-    Accounting section has a *Bank statements* screen: import a file, confirm the proposals, book
-    or link a movement from its suggestions, or undo it. Environment copies made anonymous clear
-    the counterparties and free communications of statements.
+13. **Bank statements** are decided in [ADR 0139](0139-bank-statements.md): bank accounts
+    (`finance.bank_accounts`), CODA and CAMT.053 files, proposals and their confirmation.
 
 14. **Payment runs.** Two permissions guard paying suppliers: `payments.write` prepares runs and
     enters supplier bank accounts (the *finance* and *accountant* roles), `payments.approve`
@@ -170,8 +132,8 @@ receivables, payables, payments and bank statements.
     `GET /finance/supplier-bank-accounts?unconfirmed=true` lists those waiting. Every change is
     audited.
 
-    **A run** (`finance.payment_runs`, numbered `PR`) pays from one of the company's bank accounts
-    in euros whose journal is active with a default account (`GET
+    **A run** (`finance.payment_runs`, numbered `PAY`) pays from one of the company's active bank
+    accounts (ADR 0139) in euros whose journal is active with a default account (`GET
     /finance/payment-runs/bank-accounts`). Preparing it (`POST /finance/payment-runs`) takes the
     approved supplier invoices in euros due by a date, not in another live run, less the open
     credit notes of the same suppliers: one transfer per supplier, to its confirmed account, with
@@ -185,18 +147,26 @@ receivables, payables, payments and bank statements.
     * a **draft** run is approved by a second person (unless one person may pay alone), once every
       transfer still goes to the supplier's confirmed account as prepared and its invoices are
       still open;
-    * exporting an **approved** run makes its SEPA credit transfer file (`pain.001.001.03`) once:
-      every download gives the same bytes and message id (the run's number), so the bank
-      recognises a double upload. Outside a live environment no file is made unless
+    * exporting an **approved** run makes its SEPA credit transfer file (`pain.001.001.03`, written
+      by `tradocraft_bankfiles::pain`, which can also write `pain.001.001.09`) once: every download
+      gives the same bytes and message and payment information id (the run's number), so the bank
+      recognises a double upload. The batch has the category purpose `SUPP`; each transfer's
+      end-to-end id is the run's number and its sequence. The bank accounts have no BIC yet, so
+      the debtor's bank is left out, as SEPA allows. `scripts/validate-payment-files` checks the
+      sample files against the ISO 20022 schemas in CI, and a test checks that they are what the
+      code writes. Outside a live environment no file is made unless
       `ALLOW_PAYMENT_FILES_IN_NON_LIVE` is set, since a copy of live data would otherwise yield a
       file the bank accepts;
-    * an **exported** run is executed by the bank statement line of the batch: a debit of the
-      run's total on its bank account is proposed among the line's suggestions (certain when the
-      line names the run's number as its batch, which confirming the statement then books) and
-      booked with `payment_run_id`; a company that imports no statements books it on a date
+    * an **exported** run is executed by the statement movement of the batch (ADR 0139): the CAMT
+      reader keeps the batch's payment information id, and a payment of the run's total on its
+      bank account is proposed with the run (reason `payment_run`), certain when the bank gives
+      the run's number back as the batch or in the text, likely when it is the only run of that
+      amount. Confirming the statement, or booking the movement with `payment_run_id`, executes
+      the run on the movement's date; a company that imports no statements books it on a date
       entered by hand. One entry in the bank's journal credits the bank with the total and
-      settles each supplier's invoices less its credit notes; undoing the statement line takes the
-      run back to exported;
+      settles each supplier's invoices less its credit notes; undoing the movement reverses it
+      and takes the run back to exported. A run executed by hand is linked to its movement as a
+      payment registered before;
     * a transfer is taken out of a draft run, or of an exported run when the bank rejected it; a
       run that was not executed is cancelled, once its file was made only with the confirmation
       that it was not uploaded. Their invoices are open again.
@@ -206,7 +176,8 @@ receivables, payables, payments and bank statements.
     download the file, book as paid, take out a transfer, cancel) and *Supplier bank accounts*
     (enter, change, confirm, remove; a filter for those waiting) for `payments.write`; the finance
     settings have the one-person switch; a supplier invoice takes its payment reference; and the
-    bank statement booking dialog proposes the runs a movement executes.
+    bank screen proposes the run a movement executes. Environment copies made anonymous get fake
+    supplier IBANs and empty payment files.
 
 
 ## Consequences
@@ -221,6 +192,5 @@ receivables, payables, payments and bank statements.
 * A supplier credit note does not take goods back out of stock or change their cost: a return of
   goods to the supplier is left for a later phase.
 * Bank statements are imported with `accounting.post`; the `payments.*` permissions guard only
-  the payment runs and the supplier bank accounts. The CODA layout follows the published record
-  structure as understood without the standard at hand; it is to be checked against the bank's
-  files before use.
+  the payment runs and the supplier bank accounts. A payment file has not yet been tried with a
+  bank.
