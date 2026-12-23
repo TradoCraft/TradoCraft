@@ -36,6 +36,9 @@ import '../models/confirm_bank_statement.dart';
 import '../models/customer_statement.dart';
 import '../models/entry_list.dart';
 import '../models/export_input.dart';
+import '../models/financial_report_format.dart';
+import '../models/financial_report_name.dart';
+import '../models/financial_statement.dart';
 import '../models/fiscal_period.dart';
 import '../models/fiscal_year.dart';
 import '../models/fiscal_year_input.dart';
@@ -55,6 +58,8 @@ import '../models/post_input.dart';
 import '../models/posting_role.dart';
 import '../models/reconcile_input.dart';
 import '../models/reconciliation.dart';
+import '../models/report_layout.dart';
+import '../models/report_layout_input.dart';
 import '../models/revaluation.dart';
 import '../models/revaluation_input.dart';
 import '../models/revaluation_preview.dart';
@@ -67,6 +72,8 @@ import '../models/tax_mapping.dart';
 import '../models/tax_mapping_input.dart';
 import '../models/trial_balance.dart';
 import '../models/undo_bank_line.dart';
+import '../models/vat_report.dart';
+import '../models/vat_report_lines.dart';
 
 part 'accounting_client.g.dart';
 
@@ -540,6 +547,124 @@ abstract class AccountingClient {
   @DELETE('/api/v1/accounting/reconciliations/{id}')
   Future<void> deleteReconciliation({
     @Path('id') required String id,
+  });
+
+  /// The generic layouts, then the company's own.
+  @GET('/api/v1/accounting/report-layouts')
+  Future<List<ReportLayout>> listReportLayouts();
+
+  /// Adds a layout (audited).
+  @POST('/api/v1/accounting/report-layouts')
+  Future<ReportLayout> createReportLayout({
+    @Body() required ReportLayoutInput body,
+  });
+
+  /// Changes a layout (audited).
+  @PUT('/api/v1/accounting/report-layouts/{id}')
+  Future<ReportLayout> updateReportLayout({
+    @Path('id') required String id,
+    @Body() required ReportLayoutInput body,
+  });
+
+  /// Deletes a layout (audited). Reports then use the generic one again if it was the default.
+  @DELETE('/api/v1/accounting/report-layouts/{id}')
+  Future<void> deleteReportLayout({
+    @Path('id') required String id,
+  });
+
+  /// The profit and loss account over fiscal periods, or the balance sheet at the end of one.
+  ///
+  /// [kind] - profit_loss | balance_sheet.
+  ///
+  /// [layoutId] - Default: the company's default layout, else the generic one.
+  ///
+  /// [fiscalYearId] - Default: the fiscal year that holds today.
+  ///
+  /// [fromPeriod] - First period number (default 1). A balance sheet is of the end of the last period.
+  ///
+  /// [toPeriod] - Last period number (default: the last of the year).
+  ///
+  /// [compare] - Columns next to it: previous_year (the same periods), previous_period (as many periods.
+  /// just before) or periods (one column per period).
+  ///
+  /// [dimensionId] - Profit and loss: one column per value of this dimension.
+  ///
+  /// [analyticAccountId] - Profit and loss: only what is booked on this analytic account.
+  ///
+  /// [language] - The language of the labels and account names; default: that of the company.
+  @GET('/api/v1/accounting/reports/statement')
+  Future<FinancialStatement> financialStatement({
+    @Query('kind') required String kind,
+    @Query('layout_id') String? layoutId,
+    @Query('fiscal_year_id') String? fiscalYearId,
+    @Query('from_period') int? fromPeriod,
+    @Query('to_period') int? toPeriod,
+    @Query('compare') String? compare,
+    @Query('dimension_id') String? dimensionId,
+    @Query('analytic_account_id') String? analyticAccountId,
+    @Query('language') String? language,
+  });
+
+  /// What was booked per VAT grid over fiscal periods.
+  ///
+  /// [fiscalYearId] - Default: the fiscal year that holds today.
+  ///
+  /// [fromPeriod] - First period number (default 1).
+  ///
+  /// [toPeriod] - Last period number (default: the last of the year).
+  @GET('/api/v1/accounting/reports/vat')
+  Future<VatReport> vatReport({
+    @Query('fiscal_year_id') String? fiscalYearId,
+    @Query('from_period') int? fromPeriod,
+    @Query('to_period') int? toPeriod,
+  });
+
+  /// The lines behind one grid, or those of one account without a grid, by date.
+  ///
+  /// [tag] - The lines with this grid tag.
+  ///
+  /// [accountId] - Or: the lines on this account without a tag.
+  @GET('/api/v1/accounting/reports/vat/lines')
+  Future<VatReportLines> vatReportLines({
+    @Query('fiscal_year_id') String? fiscalYearId,
+    @Query('from_period') int? fromPeriod,
+    @Query('to_period') int? toPeriod,
+    @Query('tag') String? tag,
+    @Query('account_id') String? accountId,
+  });
+
+  /// A financial report as PDF, CSV or Excel file.
+  ///
+  /// [fiscalYearId] - Default: the fiscal year that holds today.
+  ///
+  /// [language] - The language of the headings; default: that of the company.
+  ///
+  /// [layoutId] - Profit and loss, balance sheet: as for the report on the screen.
+  ///
+  /// [linesOnly] - Profit and loss, balance sheet: leave out the accounts under the lines.
+  ///
+  /// [fromAccount] - General ledger: the first account code.
+  ///
+  /// [toAccount] - General ledger: the last account code, with everything that starts with it.
+  ///
+  /// [journalId] - Journals: only this one.
+  @GET('/api/v1/accounting/reports/{report}/export')
+  @DioResponseType(ResponseType.stream)
+  Stream<String> exportFinancialReport({
+    @Path('report') required FinancialReportName report,
+    @Query('format') required FinancialReportFormat format,
+    @Query('fiscal_year_id') String? fiscalYearId,
+    @Query('from_period') int? fromPeriod,
+    @Query('to_period') int? toPeriod,
+    @Query('language') String? language,
+    @Query('layout_id') String? layoutId,
+    @Query('compare') String? compare,
+    @Query('dimension_id') String? dimensionId,
+    @Query('analytic_account_id') String? analyticAccountId,
+    @Query('lines_only') bool? linesOnly,
+    @Query('from_account') String? fromAccount,
+    @Query('to_account') String? toAccount,
+    @Query('journal_id') String? journalId,
   });
 
   /// The revaluations, the latest day first.

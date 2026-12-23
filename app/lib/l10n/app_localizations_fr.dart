@@ -15801,4 +15801,121 @@ class AppLocalizationsFr extends AppLocalizations {
   String accRevalueUndoAsk(String date) {
     return 'Annuler la réévaluation du $date ? Les écritures inverses sont passées aux mêmes dates.';
   }
+
+  @override
+  String get accReports => 'Rapports financiers';
+
+  @override
+  String get accReportProfitLoss => 'Compte de résultats';
+
+  @override
+  String get accReportBalanceSheet => 'Bilan';
+
+  @override
+  String get accReportTrialBalance => 'Balance des comptes';
+
+  @override
+  String get accReportVat => 'TVA par grille';
+
+  @override
+  String get accReportGeneralLedger => 'Grand livre';
+
+  @override
+  String get accReportYear => 'Exercice';
+
+  @override
+  String get accReportFrom => 'De la période';
+
+  @override
+  String get accReportTo => 'À la période';
+
+  @override
+  String get accReportFirst => 'La première';
+
+  @override
+  String get accReportLast => 'La dernière';
+
+  @override
+  String get accReportCompare => 'Comparer avec';
+
+  @override
+  String get accReportNoCompare => 'Rien';
+
+  @override
+  String get accReportPreviousYear => 'Les mêmes périodes de l\'an dernier';
+
+  @override
+  String get accReportPreviousPeriod => 'Les périodes précédentes';
+
+  @override
+  String get accReportPerPeriod => 'Une colonne par période';
+
+  @override
+  String get accReportAnalytic => 'Analytique';
+
+  @override
+  String get accReportAll => 'Toute l\'entreprise';
+
+  @override
+  String accReportPerValue(String dimension) {
+    return 'Une colonne par valeur de $dimension';
+  }
+
+  @override
+  String get accReportWithoutValue => 'Sans valeur';
+
+  @override
+  String get accReportLayout => 'Schéma';
+
+  @override
+  String get accReportDefaultLayout => 'Celui par défaut';
+
+  @override
+  String get accReportAccounts => 'Afficher les comptes';
+
+  @override
+  String get accReportFileOnly =>
+      'Ce rapport peut être long : il est établi sous forme de fichier. Un seul compte peut être consulté à l\'écran depuis le plan comptable.';
+
+  @override
+  String get accReportUnassigned => 'Hors du schéma';
+
+  @override
+  String get accReportUnassignedHint =>
+      'Le schéma n\'a pas de ligne pour certains comptes. Les totaux ne les comprennent pas ; ils sont indiqués en débit moins crédit.';
+
+  @override
+  String get accReportOpening => 'Solde d\'ouverture';
+
+  @override
+  String get accReportClosing => 'Solde de clôture';
+
+  @override
+  String get accReportBalance => 'Solde';
+
+  @override
+  String get accReportGrid => 'Grille';
+
+  @override
+  String get accReportVatHint =>
+      'Ce qui a été comptabilisé avec chaque grille des correspondances de TVA, à comparer à la déclaration. Choisissez une ligne pour le détail.';
+
+  @override
+  String get accReportNoGrids =>
+      'Rien n\'a été comptabilisé avec une grille. Complétez les grilles des correspondances de TVA dans les paramètres de comptabilisation ; elles valent pour les écritures suivantes.';
+
+  @override
+  String get accReportWithoutGrid => 'Sur des comptes de TVA sans grille';
+
+  @override
+  String get accReportWithoutGridHint =>
+      'Des écritures manuelles, comme le paiement de la TVA, ou des correspondances de TVA sans grilles.';
+
+  @override
+  String accReportTruncated(int count) {
+    return 'Seules les $count premières lignes sont affichées.';
+  }
+
+  @override
+  String get tplDocFinancialReport => 'Rapport financier';
 }

@@ -1,0 +1,718 @@
+import 'dart:typed_data';
+
+import 'package:decimal/decimal.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/api.dart';
+import '../../l10n/l10n.dart';
+import '../../shared/actions.dart';
+import '../../shared/file_export.dart';
+import '../../shared/format.dart' as fmt;
+
+/// What a report is asked for; equal choices give the same key.
+typedef ReportQuery = ({
+  String report,
+  String? year,
+  int? from,
+  int? to,
+  String? compare,
+  String? layout,
+  String? dimension,
+  String? analytic,
+  String language,
+});
+
+final _yearsProvider = FutureProvider.autoDispose<List<FiscalYear>>(
+  (ref) => ref.watch(apiProvider).accounting.listYears(),
+);
+
+final _layoutsProvider = FutureProvider.autoDispose<List<ReportLayout>>(
+  (ref) => ref.watch(apiProvider).accounting.listReportLayouts(),
+);
+
+final _dimensionsProvider = FutureProvider.autoDispose<List<AnalyticDimension>>(
+  (ref) => ref.watch(apiProvider).accounting.listDimensions(),
+);
+
+final _analyticsProvider = FutureProvider.autoDispose<List<AnalyticAccount>>(
+  (ref) => ref.watch(apiProvider).accounting.listAnalyticAccounts(),
+);
+
+final _statementProvider = FutureProvider.autoDispose
+    .family<FinancialStatement, ReportQuery>(
+      (ref, q) => ref
+          .watch(apiProvider)
+          .accounting
+          .financialStatement(
+            kind: q.report,
+            fiscalYearId: q.year,
+            fromPeriod: q.from,
+            toPeriod: q.to,
+            compare: q.compare,
+            layoutId: q.layout,
+            dimensionId: q.dimension,
+            analyticAccountId: q.analytic,
+            language: q.language,
+          ),
+    );
+
+final _trialBalanceProvider = FutureProvider.autoDispose
+    .family<TrialBalance, ReportQuery>(
+      (ref, q) => ref
+          .watch(apiProvider)
+          .accounting
+          .trialBalance(
+            fiscalYearId: q.year,
+            fromPeriod: q.from,
+            toPeriod: q.to,
+          ),
+    );
+
+final _vatProvider = FutureProvider.autoDispose.family<VatReport, ReportQuery>(
+  (ref, q) => ref
+      .watch(apiProvider)
+      .accounting
+      .vatReport(fiscalYearId: q.year, fromPeriod: q.from, toPeriod: q.to),
+);
+
+typedef _VatLinesQuery = ({ReportQuery report, String? tag, String? account});
+
+final _vatLinesProvider = FutureProvider.autoDispose
+    .family<VatReportLines, _VatLinesQuery>(
+      (ref, q) => ref
+          .watch(apiProvider)
+          .accounting
+          .vatReportLines(
+            fiscalYearId: q.report.year,
+            fromPeriod: q.report.from,
+            toPeriod: q.report.to,
+            tag: q.tag,
+            accountId: q.account,
+          ),
+    );
+
+/// An amount of a table: nothing for zero, so that the rest stands out.
+String _amount(String v) =>
+    (Decimal.tryParse(v) ?? Decimal.zero) == Decimal.zero ? '' : fmt.number(v);
+
+String _day(DateTime d) => d.toIso8601String().split('T').first;
+
+/// The financial reports (ADR 0141): profit and loss, balance sheet, trial balance and VAT on the
+/// screen, with the ledger behind each account, and those and the general ledger and journals
+/// as files.
+class FinancialReportsPage extends ConsumerStatefulWidget {
+  const FinancialReportsPage({super.key});
+
+  @override
+  ConsumerState<FinancialReportsPage> createState() =>
+      _FinancialReportsPageState();
+}
+
+class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
+  String _report = 'profit_loss';
+  String? _year;
+  int? _from;
+  int? _to;
+  String? _compare;
+
+  /// The layout chosen per report; none is the default one.
+  final Map<String, String> _layouts = {};
+
+  /// `d:` and a dimension (a column per value) or `a:` and one analytic account.
+  String? _analytic;
+  bool _accounts = true;
+  bool _busy = false;
+
+  bool get _statement => _report == 'profit_loss' || _report == 'balance_sheet';
+  bool get _fileOnly => _report == 'general_ledger' || _report == 'journals';
+
+  ReportQuery get _query {
+    final analytic = _report == 'profit_loss' ? _analytic : null;
+    final perValue = analytic?.startsWith('d:') ?? false;
+    return (
+      report: _report,
+      year: _year,
+      from: _from,
+      to: _to,
+      // A column per value leaves no room for a comparison.
+      compare: _statement && !perValue ? _compare : null,
+      layout: _layouts[_report],
+      dimension: perValue ? analytic!.substring(2) : null,
+      analytic: perValue ? null : analytic?.substring(2),
+      language: Localizations.localeOf(context).languageCode,
+    );
+  }
+
+  Future<void> _download(String format) async {
+    final q = _query;
+    setState(() => _busy = true);
+    await runAction(context, () async {
+      final bytes = await downloadBytes(
+        ref.read(dioProvider),
+        '/api/v1/accounting/reports/${q.report}/export',
+        queryParameters: {
+          'format': format,
+          'language': q.language,
+          'fiscal_year_id': ?q.year,
+          'from_period': ?q.from,
+          'to_period': ?q.to,
+          'compare': ?q.compare,
+          'layout_id': ?q.layout,
+          'dimension_id': ?q.dimension,
+          'analytic_account_id': ?q.analytic,
+          if (_statement && !_accounts) 'lines_only': true,
+        },
+      );
+      if (!mounted) return;
+      await saveExport(
+        context,
+        ref,
+        '${q.report.replaceAll('_', '-')}.$format',
+        Uint8List.fromList(bytes),
+      );
+    });
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Widget _choice<T>(
+    String key,
+    String label,
+    T value,
+    List<(T, String)> options,
+    void Function(T?) onChanged, {
+    double width = 210,
+  }) => SizedBox(
+    width: width,
+    child: DropdownButtonFormField<T>(
+      // A value set elsewhere (another year) has to show too.
+      key: ValueKey('$key-$value'),
+      initialValue: value,
+      isExpanded: true,
+      decoration: InputDecoration(labelText: label, isDense: true),
+      items: [
+        for (final (v, text) in options)
+          DropdownMenuItem(
+            value: v,
+            child: Text(text, overflow: TextOverflow.ellipsis),
+          ),
+      ],
+      onChanged: onChanged,
+    ),
+  );
+
+  Widget _choices(AppLocalizations l, List<FiscalYear> years) {
+    final today = fmt.businessToday();
+    final year =
+        years.where((y) => y.id == _year).firstOrNull ??
+        years
+            .where(
+              (y) => !y.startDate.isAfter(today) && !y.endDate.isBefore(today),
+            )
+            .firstOrNull;
+    final periods = year?.periods ?? const <FiscalPeriod>[];
+    String month(FiscalPeriod p) =>
+        '${p.number} (${fmt.date(p.startDate)} - ${fmt.date(p.endDate)})';
+    final layouts = [
+      for (final x in ref.watch(_layoutsProvider).value ?? const [])
+        if (x.kind == _report) x,
+    ];
+    final generic = layouts.every((x) => x.id == null);
+    final dimensions = ref.watch(_dimensionsProvider).value ?? const [];
+    final analytics = ref.watch(_analyticsProvider).value ?? const [];
+    return Wrap(
+      spacing: 12,
+      runSpacing: 12,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        _choice<String?>(
+          'acc-report-year',
+          l.accReportYear,
+          year?.id,
+          [
+            if (year == null) (null, '…'),
+            for (final y in years) (y.id, y.name),
+          ],
+          (v) => setState(() {
+            _year = v;
+            _from = null;
+            _to = null;
+          }),
+          width: 140,
+        ),
+        _choice<int?>(
+          'acc-report-from',
+          l.accReportFrom,
+          _from,
+          [
+            (null, l.accReportFirst),
+            for (final p in periods) (p.number, month(p)),
+          ],
+          (v) => setState(() {
+            _from = v;
+            if (v != null && _to != null && _to! < v) _to = v;
+          }),
+        ),
+        _choice<int?>(
+          'acc-report-to',
+          l.accReportTo,
+          _to,
+          [
+            (null, l.accReportLast),
+            for (final p in periods) (p.number, month(p)),
+          ],
+          (v) => setState(() {
+            _to = v;
+            if (v != null && _from != null && _from! > v) _from = v;
+          }),
+        ),
+        if (_statement && _query.dimension == null)
+          _choice<String?>('acc-report-compare', l.accReportCompare, _compare, [
+            (null, l.accReportNoCompare),
+            ('previous_year', l.accReportPreviousYear),
+            ('previous_period', l.accReportPreviousPeriod),
+            ('periods', l.accReportPerPeriod),
+          ], (v) => setState(() => _compare = v)),
+        if (_report == 'profit_loss' && analytics.isNotEmpty)
+          _choice<String?>(
+            'acc-report-analytic',
+            l.accReportAnalytic,
+            _analytic,
+            [
+              (null, l.accReportAll),
+              for (final d in dimensions)
+                ('d:${d.id}', l.accReportPerValue(d.name)),
+              for (final a in analytics) ('a:${a.id}', '${a.code} ${a.name}'),
+            ],
+            (v) => setState(() => _analytic = v),
+            width: 260,
+          ),
+        if (_statement && !generic)
+          _choice<String?>(
+            'acc-report-layout',
+            l.accReportLayout,
+            _layouts[_report],
+            [
+              (null, l.accReportDefaultLayout),
+              for (final x in layouts)
+                if (x.id != null) (x.id, x.name),
+            ],
+            (v) => setState(() {
+              v == null ? _layouts.remove(_report) : _layouts[_report] = v;
+            }),
+          ),
+        if (_statement)
+          FilterChip(
+            key: const ValueKey('acc-report-accounts'),
+            label: Text(l.accReportAccounts),
+            selected: _accounts,
+            onSelected: (v) => setState(() => _accounts = v),
+          ),
+      ],
+    );
+  }
+
+  Widget _wait(AsyncValue<Widget> value) => value.when(
+    data: (w) => w,
+    loading: () => const Padding(
+      padding: EdgeInsets.all(16),
+      child: Center(child: CircularProgressIndicator()),
+    ),
+    error: (e, _) => Text(errorMessage(e)),
+  );
+
+  Widget _body(AppLocalizations l) {
+    final q = _query;
+    if (_fileOnly) return Text(l.accReportFileOnly);
+    return _wait(switch (_report) {
+      'vat' =>
+        ref.watch(_vatProvider(q)).whenData((v) => _VatTable(query: q, vat: v)),
+      'trial_balance' =>
+        ref
+            .watch(_trialBalanceProvider(q))
+            .whenData((t) => _TrialBalanceTable(balance: t)),
+      _ =>
+        ref
+            .watch(_statementProvider(q))
+            .whenData(
+              (s) => _StatementTable(statement: s, accounts: _accounts),
+            ),
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final years = ref.watch(_yearsProvider);
+    final names = [
+      ('profit_loss', l.accReportProfitLoss),
+      ('balance_sheet', l.accReportBalanceSheet),
+      ('trial_balance', l.accReportTrialBalance),
+      ('vat', l.accReportVat),
+      ('general_ledger', l.accReportGeneralLedger),
+      ('journals', l.accJournals),
+    ];
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (id, name) in names)
+              ChoiceChip(
+                key: ValueKey('acc-report-$id'),
+                label: Text(name),
+                selected: _report == id,
+                onSelected: (_) => setState(() => _report = id),
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        _wait(years.whenData((y) => _choices(l, y))),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (format, name) in [
+              ('pdf', 'PDF'),
+              ('xlsx', 'Excel'),
+              ('csv', 'CSV'),
+            ])
+              OutlinedButton.icon(
+                key: ValueKey('acc-report-file-$format'),
+                icon: const Icon(Icons.download, size: 18),
+                label: Text(name),
+                onPressed: _busy ? null : () => _download(format),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _body(l),
+      ],
+    );
+  }
+}
+
+/// Opens the ledger of an account over the days of the report.
+void _openLedger(
+  BuildContext context,
+  String account, {
+  DateTime? from,
+  required DateTime to,
+}) => context.push(
+  Uri(
+    path: '/accounting/accounts/$account/ledger',
+    queryParameters: {if (from != null) 'from': _day(from), 'to': _day(to)},
+  ).toString(),
+);
+
+/// A table that scrolls sideways when it has many columns.
+class _Table extends StatelessWidget {
+  const _Table({super.key, required this.columns, required this.rows});
+
+  final List<DataColumn> columns;
+  final List<DataRow> rows;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: DataTable(
+      showCheckboxColumn: false,
+      headingRowHeight: 40,
+      dataRowMinHeight: 30,
+      dataRowMaxHeight: 36,
+      columns: columns,
+      rows: rows,
+    ),
+  );
+}
+
+class _StatementTable extends StatelessWidget {
+  const _StatementTable({required this.statement, required this.accounts});
+
+  final FinancialStatement statement;
+  final bool accounts;
+
+  String _heading(AppLocalizations l, StatementColumn c) =>
+      switch (c.columnType) {
+        'total' => l.total,
+        'without_analytic' => l.accReportWithoutValue,
+        'analytic' => c.analyticName ?? '',
+        _ when statement.kind == 'balance_sheet' => fmt.date(c.toDate),
+        _ => '${fmt.date(c.fromDate)} -\n${fmt.date(c.toDate)}',
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final bold = theme.textTheme.bodyMedium?.copyWith(
+      fontWeight: FontWeight.bold,
+    );
+    final main = statement.columns.first;
+    // The drill-down is of all columns when they are parts of one period.
+    final parts = statement.columns.last.columnType == 'total';
+    final to = parts ? statement.columns.last.toDate : main.toDate;
+    DataRow account(StatementAccount a, int level) => DataRow(
+      key: ValueKey('acc-report-account-${a.accountId}'),
+      onSelectChanged: (_) => _openLedger(
+        context,
+        a.accountId,
+        from: statement.kind == 'balance_sheet' ? null : main.fromDate,
+        to: to,
+      ),
+      cells: [
+        DataCell(
+          Padding(
+            padding: EdgeInsets.only(left: 16.0 * level),
+            child: Text('${a.code}  ${a.name}'),
+          ),
+        ),
+        for (final v in a.amounts) DataCell(Text(_amount(v))),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _Table(
+          key: const ValueKey('acc-report-table'),
+          columns: [
+            DataColumn(label: Text(statement.currency)),
+            for (final c in statement.columns)
+              DataColumn(label: Text(_heading(l, c)), numeric: true),
+          ],
+          rows: [
+            for (final line in statement.lines) ...[
+              DataRow(
+                color: line.lineType == 'total'
+                    ? WidgetStatePropertyAll(
+                        theme.colorScheme.surfaceContainerHighest,
+                      )
+                    : null,
+                cells: [
+                  DataCell(
+                    Padding(
+                      padding: EdgeInsets.only(left: 16.0 * line.level),
+                      child: Text(line.label, style: bold),
+                    ),
+                  ),
+                  for (final i in statement.columns.indexed)
+                    DataCell(
+                      Text(
+                        line.amounts.isEmpty
+                            ? ''
+                            : fmt.number(line.amounts[i.$1]),
+                        style: bold,
+                      ),
+                    ),
+                ],
+              ),
+              if (accounts)
+                for (final a in line.accounts) account(a, line.level + 1),
+            ],
+            if (statement.unassigned.isNotEmpty) ...[
+              DataRow(
+                cells: [
+                  DataCell(Text(l.accReportUnassigned, style: bold)),
+                  for (final _ in statement.columns) const DataCell(Text('')),
+                ],
+              ),
+              for (final a in statement.unassigned) account(a, 1),
+            ],
+          ],
+        ),
+        if (statement.unassigned.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(
+              l.accReportUnassignedHint,
+              style: TextStyle(color: theme.colorScheme.error),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _TrialBalanceTable extends StatelessWidget {
+  const _TrialBalanceTable({required this.balance});
+
+  final TrialBalance balance;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return _Table(
+      key: const ValueKey('acc-report-table'),
+      columns: [
+        DataColumn(label: Text(l.accAccount)),
+        for (final h in [
+          l.accReportOpening,
+          l.accDebit,
+          l.accCredit,
+          l.accReportClosing,
+        ])
+          DataColumn(label: Text(h), numeric: true),
+      ],
+      rows: [
+        for (final a in balance.lines)
+          DataRow(
+            key: ValueKey('acc-report-account-${a.accountId}'),
+            onSelectChanged: (_) => _openLedger(
+              context,
+              a.accountId,
+              from: balance.fromDate,
+              to: balance.toDate,
+            ),
+            cells: [
+              DataCell(Text('${a.code}  ${a.name}')),
+              for (final v in [a.opening, a.debit, a.credit, a.closing])
+                DataCell(Text(_amount(v))),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class _VatTable extends StatelessWidget {
+  const _VatTable({required this.query, required this.vat});
+
+  final ReportQuery query;
+  final VatReport vat;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    DataRow row(
+      String key,
+      String name,
+      List<String> amounts, {
+      String? tag,
+      String? account,
+    }) => DataRow(
+      key: ValueKey('acc-vat-$key'),
+      onSelectChanged: (_) => showDialog<void>(
+        context: context,
+        builder: (_) => _VatLinesDialog(
+          title: name,
+          query: (report: query, tag: tag, account: account),
+        ),
+      ),
+      cells: [
+        DataCell(Text(name)),
+        for (final v in amounts) DataCell(Text(_amount(v))),
+      ],
+    );
+    List<DataColumn> columns(String first) => [
+      DataColumn(label: Text(first)),
+      for (final h in [l.accDebit, l.accCredit, l.accReportBalance])
+        DataColumn(label: Text(h), numeric: true),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l.accReportVatHint),
+        const SizedBox(height: 8),
+        if (vat.grids.isEmpty)
+          Text(l.accReportNoGrids)
+        else
+          _Table(
+            key: const ValueKey('acc-report-table'),
+            columns: columns(l.accReportGrid),
+            rows: [
+              for (final g in vat.grids)
+                row(g.tag, g.tag, [g.debit, g.credit, g.balance], tag: g.tag),
+            ],
+          ),
+        if (vat.untagged.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text(
+            l.accReportWithoutGrid,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          Text(l.accReportWithoutGridHint),
+          _Table(
+            columns: columns(l.accAccount),
+            rows: [
+              for (final a in vat.untagged)
+                row(a.code, '${a.code}  ${a.name}', [
+                  a.debit,
+                  a.credit,
+                  a.balance,
+                ], account: a.accountId),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// The lines behind one number of the VAT report. A line opens its entry.
+class _VatLinesDialog extends ConsumerWidget {
+  const _VatLinesDialog({required this.title, required this.query});
+
+  final String title;
+  final _VatLinesQuery query;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    return AlertDialog(
+      title: Text(title),
+      content: SizedBox(
+        width: 640,
+        child: ref
+            .watch(_vatLinesProvider(query))
+            .when(
+              data: (r) => ListView(
+                shrinkWrap: true,
+                children: [
+                  if (r.truncated) Text(l.accReportTruncated(r.lines.length)),
+                  for (final x in r.lines)
+                    ListTile(
+                      key: ValueKey('acc-vat-line-${x.lineId}'),
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        [
+                          x.number,
+                          x.reference,
+                          x.label,
+                        ].where((s) => s.isNotEmpty).join(' · '),
+                      ),
+                      subtitle: Text(
+                        '${fmt.date(x.entryDate)} · '
+                        '${x.accountCode} ${x.accountName}',
+                      ),
+                      trailing: Text(
+                        _amount(x.debit).isNotEmpty
+                            ? '${l.accDebit} ${fmt.number(x.debit)}'
+                            : '${l.accCredit} ${fmt.number(x.credit)}',
+                      ),
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        context.push('/accounting/entries/${x.entryId}');
+                      },
+                    ),
+                ],
+              ),
+              loading: () => const SizedBox(
+                height: 80,
+                child: Center(child: CircularProgressIndicator()),
+              ),
+              error: (e, _) => Text(errorMessage(e)),
+            ),
+      ),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l.close),
+        ),
+      ],
+    );
+  }
+}

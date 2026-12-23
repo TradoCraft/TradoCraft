@@ -123,6 +123,12 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   currency at the rates of a day, reversed the day after, on the new posting roles
   `unrealised_exchange_gain` and `unrealised_exchange_loss`, which start on the accounts of the
   existing exchange roles.
+- Accounting: **financial reports** (ADR 0141, first part of phase L6): a profit and loss account and
+  a balance sheet for whole periods, next to last year, the periods before, every period, or every
+  value of an analytic dimension, with the ledger behind each account. Their lines come from layouts,
+  which a company can add through the API. VAT by grid lists what was booked with each tag and what
+  is on a VAT account without one. These, the trial balance, the general ledger and the journals can
+  be downloaded as PDF, Excel and CSV (new document template `financial_report.typ`).
 - Finance: **supplier payment runs** (ADR 0135, decision 14; phase L3). Supplier bank accounts
   (`/finance/suppliers/{id}/bank-account`) are paid only once a second person confirmed them. A
   payment run (`/finance/payment-runs`) pays the approved supplier invoices due by a date, less
@@ -183,6 +189,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   them only after taking over the new block.
 
 ### Changed
+- Negative numbers in CSV exports are no longer written with an apostrophe in front, so a spreadsheet
+  reads them as numbers. Text that starts like a formula still gets one.
 - **Breaking:** the supplier invoice `paid` status, `paid_at`, `payment_reference`,
   `POST /supplier-invoices/{id}/mark-paid` and `MarkPaidInput` are removed (ADR 0123 decision 7,
   ADR 0135): invoices marked paid become `approved`, and whether an invoice is paid is its

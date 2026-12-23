@@ -4579,6 +4579,7 @@ dependencies = [
  "serde_json",
  "sqlx",
  "tradocraft-core",
+ "tradocraft-documents",
  "utoipa",
  "utoipa-axum",
  "uuid",

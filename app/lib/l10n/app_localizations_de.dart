@@ -15808,4 +15808,121 @@ class AppLocalizationsDe extends AppLocalizations {
   String accRevalueUndoAsk(String date) {
     return 'Die Neubewertung vom $date rückgängig machen? Die Gegenbuchungen erfolgen an denselben Tagen.';
   }
+
+  @override
+  String get accReports => 'Finanzberichte';
+
+  @override
+  String get accReportProfitLoss => 'Gewinn und Verlust';
+
+  @override
+  String get accReportBalanceSheet => 'Bilanz';
+
+  @override
+  String get accReportTrialBalance => 'Summen- und Saldenliste';
+
+  @override
+  String get accReportVat => 'Umsatzsteuer nach Kennziffer';
+
+  @override
+  String get accReportGeneralLedger => 'Hauptbuch';
+
+  @override
+  String get accReportYear => 'Geschäftsjahr';
+
+  @override
+  String get accReportFrom => 'Ab Periode';
+
+  @override
+  String get accReportTo => 'Bis Periode';
+
+  @override
+  String get accReportFirst => 'Die erste';
+
+  @override
+  String get accReportLast => 'Die letzte';
+
+  @override
+  String get accReportCompare => 'Vergleichen mit';
+
+  @override
+  String get accReportNoCompare => 'Nichts';
+
+  @override
+  String get accReportPreviousYear => 'Dieselben Perioden im Vorjahr';
+
+  @override
+  String get accReportPreviousPeriod => 'Die Perioden davor';
+
+  @override
+  String get accReportPerPeriod => 'Eine Spalte je Periode';
+
+  @override
+  String get accReportAnalytic => 'Kostenrechnung';
+
+  @override
+  String get accReportAll => 'Das ganze Unternehmen';
+
+  @override
+  String accReportPerValue(String dimension) {
+    return 'Eine Spalte je Wert von $dimension';
+  }
+
+  @override
+  String get accReportWithoutValue => 'Ohne Wert';
+
+  @override
+  String get accReportLayout => 'Schema';
+
+  @override
+  String get accReportDefaultLayout => 'Der Standard';
+
+  @override
+  String get accReportAccounts => 'Konten anzeigen';
+
+  @override
+  String get accReportFileOnly =>
+      'Dieser Bericht kann lang sein und wird deshalb als Datei erstellt. Ein einzelnes Konto lässt sich über den Kontenplan am Bildschirm lesen.';
+
+  @override
+  String get accReportUnassigned => 'Nicht im Schema';
+
+  @override
+  String get accReportUnassignedHint =>
+      'Das Schema hat für einige Konten keine Zeile. Die Summen enthalten sie nicht; sie sind als Soll minus Haben aufgeführt.';
+
+  @override
+  String get accReportOpening => 'Anfangssaldo';
+
+  @override
+  String get accReportClosing => 'Endsaldo';
+
+  @override
+  String get accReportBalance => 'Saldo';
+
+  @override
+  String get accReportGrid => 'Kennziffer';
+
+  @override
+  String get accReportVatHint =>
+      'Was mit jeder Kennziffer der Steuerzuordnungen gebucht wurde, zum Abgleich mit der Voranmeldung. Wählen Sie eine Zeile für die Buchungen.';
+
+  @override
+  String get accReportNoGrids =>
+      'Es wurde nichts mit einer Kennziffer gebucht. Tragen Sie die Kennziffern der Steuerzuordnungen in den Buchungseinstellungen ein; sie gelten für spätere Buchungen.';
+
+  @override
+  String get accReportWithoutGrid => 'Auf Steuerkonten ohne Kennziffer';
+
+  @override
+  String get accReportWithoutGridHint =>
+      'Manuelle Buchungen, etwa die Zahlung der Umsatzsteuer, oder Steuerzuordnungen ohne Kennziffern.';
+
+  @override
+  String accReportTruncated(int count) {
+    return 'Nur die ersten $count Zeilen werden angezeigt.';
+  }
+
+  @override
+  String get tplDocFinancialReport => 'Finanzbericht';
 }

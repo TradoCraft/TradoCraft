@@ -15780,4 +15780,121 @@ class AppLocalizationsEs extends AppLocalizations {
   String accRevalueUndoAsk(String date) {
     return '¿Deshacer la revaluación del $date? Los asientos contrarios se registran en los mismos días.';
   }
+
+  @override
+  String get accReports => 'Informes financieros';
+
+  @override
+  String get accReportProfitLoss => 'Pérdidas y ganancias';
+
+  @override
+  String get accReportBalanceSheet => 'Balance de situación';
+
+  @override
+  String get accReportTrialBalance => 'Balance de sumas y saldos';
+
+  @override
+  String get accReportVat => 'IVA por casilla';
+
+  @override
+  String get accReportGeneralLedger => 'Libro mayor';
+
+  @override
+  String get accReportYear => 'Ejercicio';
+
+  @override
+  String get accReportFrom => 'Desde el período';
+
+  @override
+  String get accReportTo => 'Hasta el período';
+
+  @override
+  String get accReportFirst => 'El primero';
+
+  @override
+  String get accReportLast => 'El último';
+
+  @override
+  String get accReportCompare => 'Comparar con';
+
+  @override
+  String get accReportNoCompare => 'Nada';
+
+  @override
+  String get accReportPreviousYear => 'Los mismos períodos del año anterior';
+
+  @override
+  String get accReportPreviousPeriod => 'Los períodos anteriores';
+
+  @override
+  String get accReportPerPeriod => 'Una columna por período';
+
+  @override
+  String get accReportAnalytic => 'Analítica';
+
+  @override
+  String get accReportAll => 'Toda la empresa';
+
+  @override
+  String accReportPerValue(String dimension) {
+    return 'Una columna por valor de $dimension';
+  }
+
+  @override
+  String get accReportWithoutValue => 'Sin valor';
+
+  @override
+  String get accReportLayout => 'Esquema';
+
+  @override
+  String get accReportDefaultLayout => 'El predeterminado';
+
+  @override
+  String get accReportAccounts => 'Mostrar las cuentas';
+
+  @override
+  String get accReportFileOnly =>
+      'Este informe puede ser largo, por eso se crea como archivo. Una sola cuenta se puede consultar en pantalla desde el plan contable.';
+
+  @override
+  String get accReportUnassigned => 'Fuera del esquema';
+
+  @override
+  String get accReportUnassignedHint =>
+      'El esquema no tiene línea para algunas cuentas. Los totales no las incluyen; figuran como debe menos haber.';
+
+  @override
+  String get accReportOpening => 'Saldo inicial';
+
+  @override
+  String get accReportClosing => 'Saldo final';
+
+  @override
+  String get accReportBalance => 'Saldo';
+
+  @override
+  String get accReportGrid => 'Casilla';
+
+  @override
+  String get accReportVatHint =>
+      'Lo registrado con cada casilla de las asignaciones de IVA, para compararlo con la declaración. Seleccione una fila para ver sus líneas.';
+
+  @override
+  String get accReportNoGrids =>
+      'No se registró nada con una casilla. Rellene las casillas de las asignaciones de IVA en los ajustes de contabilización; valen para los asientos posteriores.';
+
+  @override
+  String get accReportWithoutGrid => 'En cuentas de IVA sin casilla';
+
+  @override
+  String get accReportWithoutGridHint =>
+      'Asientos manuales, como el pago del IVA, o asignaciones de IVA sin casillas.';
+
+  @override
+  String accReportTruncated(int count) {
+    return 'Solo se muestran las primeras $count líneas.';
+  }
+
+  @override
+  String get tplDocFinancialReport => 'Informe financiero';
 }

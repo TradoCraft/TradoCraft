@@ -357,8 +357,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/accounting/accounts/:id/ledger',
-            builder: (_, s) =>
-                AccountLedgerPage(accountId: s.pathParameters['id']!),
+            builder: (_, s) => AccountLedgerPage(
+              accountId: s.pathParameters['id']!,
+              from: DateTime.tryParse(s.uri.queryParameters['from'] ?? ''),
+              to: DateTime.tryParse(s.uri.queryParameters['to'] ?? ''),
+            ),
           ),
           GoRoute(
             path: '/supplier-invoices/:id',

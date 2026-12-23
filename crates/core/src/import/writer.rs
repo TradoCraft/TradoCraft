@@ -3,7 +3,7 @@
 use chrono::{Datelike, NaiveDate, NaiveDateTime, Timelike};
 use rust_xlsxwriter::{ExcelDateTime, Format as XlsxFormat, Workbook};
 
-use crate::csv_io::write_csv;
+use crate::csv_io::{quote_cell, write_quoted};
 use crate::error::{AppError, AppResult};
 use crate::import::cell::exact_f64;
 use crate::import::{ods_writer, CellValue, Format};
@@ -49,7 +49,7 @@ pub(crate) fn name_record(
 ///
 /// Text is always stored as text: a code `00123` keeps its zeros and a value starting with `=`
 /// is not a formula (CSV gets the apostrophe protection of ADR 0029, the spreadsheet formats need
-/// none). Numbers are number cells, booleans boolean cells, dates date cells with a date format. A
+/// none; a negative number is not a formula and gets none either). Numbers are number cells, booleans boolean cells, dates date cells with a date format. A
 /// number that a spreadsheet's binary double cannot hold exactly (more than about 15 digits) is
 /// written as text instead, never rounded. Empty cells are left out.
 pub fn write(
@@ -59,12 +59,15 @@ pub fn write(
     rows: impl IntoIterator<Item = Vec<CellValue>>,
 ) -> AppResult<Vec<u8>> {
     match format {
-        Format::Csv => Ok(write_csv(
-            header,
-            rows.into_iter()
-                .map(|r| r.iter().map(|c| c.render().unwrap_or_default()).collect()),
-        )
-        .into_bytes()),
+        Format::Csv => {
+            let cell = |c: &CellValue| match (c, c.render().unwrap_or_default()) {
+                // A negative number is no formula: an apostrophe would make it text.
+                (CellValue::Number(_), number) => number,
+                (_, text) => quote_cell(&text),
+            };
+            let rows = rows.into_iter().map(|r| r.iter().map(cell).collect());
+            Ok(write_quoted(header, rows).into_bytes())
+        }
         Format::Xlsx => write_xlsx(sheet_name, header, rows),
         Format::Ods => ods_writer::write_ods(sheet_name, header, rows),
     }
@@ -154,6 +157,20 @@ mod tests {
         assert!(excel_datetime(at("2024-01-31T10:30:05")).is_some());
         assert!(excel_datetime(at("2024-01-31T10:30:05.250123456")).is_none());
         assert!(excel_datetime(at("2024-01-31T10:30:05.250000001")).is_none());
+    }
+
+    #[test]
+    fn a_negative_number_is_a_number_in_csv_and_text_stays_protected() {
+        let row = vec![
+            CellValue::Number("-12.50".parse().unwrap()),
+            CellValue::text("-12.50"),
+            CellValue::text("=1+1"),
+        ];
+        let bytes = write(Format::Csv, "S", &["a", "b", "c"], vec![row]).unwrap();
+        assert_eq!(
+            String::from_utf8(bytes).unwrap(),
+            "a,b,c\r\n-12.5,'-12.50,'=1+1\r\n"
+        );
     }
 
     #[test]

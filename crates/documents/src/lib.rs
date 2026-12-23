@@ -22,10 +22,11 @@ pub mod code128;
 pub mod price_list;
 
 /// The documents a template exists for: the names of the shipped `templates/<name>.typ`.
-pub const TEMPLATE_NAMES: [&str; 10] = [
+pub const TEMPLATE_NAMES: [&str; 11] = [
     "customer_invoice",
     "customer_statement",
     "delivery_note",
+    "financial_report",
     "labels",
     "order_confirmation",
     "price_list",
@@ -118,6 +119,7 @@ pub fn sample_data(name: &str) -> Option<serde_json::Value> {
         "customer_invoice" => include_str!("../samples/customer_invoice.json"),
         "customer_statement" => include_str!("../samples/customer_statement.json"),
         "delivery_note" => include_str!("../samples/delivery_note.json"),
+        "financial_report" => include_str!("../samples/financial_report.json"),
         "labels" => include_str!("../samples/labels.json"),
         "order_confirmation" => include_str!("../samples/order_confirmation.json"),
         "price_list" => include_str!("../samples/price_list.json"),

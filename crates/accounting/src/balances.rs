@@ -260,7 +260,7 @@ pub(crate) async fn rebuild_route(
 
 /// The date range of the periods `from`..`to` of a fiscal year (default: all of them), or of
 /// the year that holds today when no year is given.
-async fn period_range(
+pub(crate) async fn period_range(
     conn: &mut PgConnection,
     company_id: Uuid,
     fiscal_year_id: Option<Uuid>,
@@ -339,6 +339,35 @@ pub struct TrialBalance {
     pub lines: Vec<TrialBalanceLine>,
 }
 
+/// The trial balance from the first day of a period to the last day of one, by account code.
+pub(crate) async fn trial_balance_lines(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    from: NaiveDate,
+    to: NaiveDate,
+) -> AppResult<Vec<TrialBalanceLine>> {
+    Ok(sqlx::query_as(
+        "SELECT a.id AS account_id, a.code, a.name, a.kind, s.opening, s.debit, s.credit,
+                s.opening + s.debit - s.credit AS closing
+           FROM (SELECT b.account_id,
+                        COALESCE(sum(b.debit - b.credit) FILTER (WHERE p.end_date < $2), 0) AS opening,
+                        COALESCE(sum(b.debit) FILTER (WHERE p.start_date >= $2), 0) AS debit,
+                        COALESCE(sum(b.credit) FILTER (WHERE p.start_date >= $2), 0) AS credit
+                   FROM accounting.account_balances b
+                   JOIN accounting.fiscal_periods p ON p.company_id = b.company_id AND p.id = b.period_id
+                  WHERE b.company_id = $1 AND p.end_date <= $3
+                  GROUP BY b.account_id) s
+           JOIN accounting.accounts a ON a.company_id = $1 AND a.id = s.account_id
+          WHERE s.opening <> 0 OR s.debit <> 0 OR s.credit <> 0
+          ORDER BY a.code",
+    )
+    .bind(company_id)
+    .bind(from)
+    .bind(to)
+    .fetch_all(conn)
+    .await?)
+}
+
 /// Per account: the balance before the periods, the debits and credits in them, and the
 /// balance after. Read from the account balance projection.
 #[utoipa::path(get, path = "/accounting/trial-balance", tag = "accounting", params(TrialBalanceParams),
@@ -359,26 +388,7 @@ pub(crate) async fn trial_balance(
         p.to_period,
     )
     .await?;
-    let lines: Vec<TrialBalanceLine> = sqlx::query_as(
-        "SELECT a.id AS account_id, a.code, a.name, a.kind, s.opening, s.debit, s.credit,
-                s.opening + s.debit - s.credit AS closing
-           FROM (SELECT b.account_id,
-                        COALESCE(sum(b.debit - b.credit) FILTER (WHERE p.end_date < $2), 0) AS opening,
-                        COALESCE(sum(b.debit) FILTER (WHERE p.start_date >= $2), 0) AS debit,
-                        COALESCE(sum(b.credit) FILTER (WHERE p.start_date >= $2), 0) AS credit
-                   FROM accounting.account_balances b
-                   JOIN accounting.fiscal_periods p ON p.company_id = b.company_id AND p.id = b.period_id
-                  WHERE b.company_id = $1 AND p.end_date <= $3
-                  GROUP BY b.account_id) s
-           JOIN accounting.accounts a ON a.company_id = $1 AND a.id = s.account_id
-          WHERE s.opening <> 0 OR s.debit <> 0 OR s.credit <> 0
-          ORDER BY a.code",
-    )
-    .bind(user.company_id)
-    .bind(from)
-    .bind(to)
-    .fetch_all(&mut *conn)
-    .await?;
+    let lines = trial_balance_lines(&mut conn, user.company_id, from, to).await?;
     Ok(Json(TrialBalance {
         fiscal_year_id: year,
         from_date: from,
