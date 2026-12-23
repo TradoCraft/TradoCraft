@@ -2,9 +2,9 @@
 
 **Status:** Accepted (implemented in part: phase L3 of the
 [accounting and warehouse plan](../superpowers/plans/2026-12-20-accounting-and-warehouse.md).
-Reconciliation, open items, payments and the invoice payment state are done, and bank statements
-in [ADR 0139](0139-bank-statements.md); supplier credit notes, payment runs, aged balances and customer statements follow in later pull
-requests of L3.) Builds on [ADR 0123](0123-accounting-ledger.md),
+Reconciliation, open items, payments, the invoice payment state, supplier credit notes and payment
+runs are done, and bank statements in [ADR 0139](0139-bank-statements.md); aged balances and
+customer statements follow in later pull requests of L3.) Builds on [ADR 0123](0123-accounting-ledger.md),
 [ADR 0127](0127-general-ledger-core.md) and [ADR 0129](0129-automatic-posting.md).
 
 **Context.** L2 posts customer invoices to the receivable and supplier invoices to the payable,
@@ -92,6 +92,105 @@ receivables, payables, payments and bank statements.
     the invoice; *Mark as paid* is gone, payments are registered on the Open items screen. The
     customer documents show their payment state. The purchasing tutorial ends after the dispute.
 
+12. **Supplier credit notes.** A supplier credit note is a supplier document of kind
+    `credit_note` (`finance.supplier_invoices.kind`, default `invoice`) that credits an approved
+    invoice of the same supplier: `POST /supplier-invoices/{id}/credit-notes` registers a draft
+    whose lines each name the invoice line they credit (`credited_line_id`), with a quantity and a
+    unit price (by default the line's); the VAT rate, product and description are the line's, the
+    supplier and currency the invoice's. A credit note has no purchase order and its lines no order
+    lines, so the three-way match, the billed quantities, the goods received not invoiced and the
+    stock revaluation leave it out. Its match checks instead that no invoice line is credited for
+    more than it billed, net or VAT, counting the approved credit notes (`over_credited`): the VAT
+    of a credit is cut to what is left of the line's, and a credit of the rest of a line takes the
+    rest of its VAT, so crediting in parts does not round to more; a draft whose VAT no longer
+    fits after other credit notes were approved is registered again. It is approved only
+    when that holds, without override, while its invoice is approved, under the invoice's lock.
+    Its approval posts in the purchase journal (source `supplier_credit_note`): the payable of the
+    invoice's approval is debited with the gross, VAT receivable credited per rate, and the net
+    credited to the price difference account for a line that credits an order line, or to purchase
+    expense for a free line; the stock is not revalued, since goods are not returned through it.
+    It is matched with the invoice as far as the invoice is open; what is left is a refund due
+    from the supplier, registered on the Open items screen. Disputing a credit note undoes that
+    matching and withdraws its approval (a credit note with a refund matched to it is not, 409); an
+    invoice with approved credit notes is not disputed, and one with any credit notes keeps its
+    lines and is not deleted (409). The backfill posts credit notes after their invoices. Lists
+    filter on `kind` and `credited_invoice_id`. The app registers credit notes from an approved
+    invoice; the web client shows them.
+
+13. **Bank statements** are decided in [ADR 0139](0139-bank-statements.md): bank accounts
+    (`finance.bank_accounts`), CODA and CAMT.053 files, proposals and their confirmation.
+
+14. **Payment runs.** Two permissions guard paying suppliers: `payments.write` prepares runs and
+    enters supplier bank accounts (the *finance* and *accountant* roles), `payments.approve`
+    approves runs and confirms accounts (the *accountant* role).
+
+    **Supplier bank accounts** (`/finance/suppliers/{id}/bank-account`,
+    `finance.supplier_bank_accounts`): one per supplier, an IBAN (checked, stored without spaces),
+    an optional BIC (of the form both versions of the file take) and an optional holder when it
+    differs from the supplier's name. An IBAN outside the euro payment area is refused. A new account,
+    or a change of its IBAN, BIC or holder, waits for a **second person's confirmation**
+    (`.../confirm`, with the IBAN, BIC and holder the confirming person saw, so a change made
+    meanwhile is not confirmed unseen) before a run can pay it, since a false "our account has changed" mail is the
+    usual fraud. The person who entered it cannot confirm it unless the company lets **one person
+    pay alone** (`payments_one_person` in the finance settings, changed with `payments.approve`).
+    `GET /finance/supplier-bank-accounts?unconfirmed=true` lists those waiting. Every change is
+    audited.
+
+    **A run** (`finance.payment_runs`, numbered `PAY`) pays from one of the company's active bank
+    accounts (ADR 0139) in euros whose journal is active with a default account (`GET
+    /finance/payment-runs/bank-accounts`). Preparing it (`POST /finance/payment-runs`) takes the
+    approved supplier invoices in euros due by a date, not in another live run, less the open
+    credit notes of the same suppliers: one transfer per supplier, to its confirmed account, with
+    the invoice's **payment reference** (`remittance_reference`: a Belgian structured
+    communication or an RF creditor reference, whose check digits must be right, or free text of
+    at most 140 characters) when the transfer pays one invoice, else a text naming the invoices
+    and credit notes; only a structured reference that was entered is written as one. Suppliers
+    without a confirmed account, with an approved credit note not in the ledger yet, or whose
+    invoices net to nothing or less, are left out and named. The day the bank pays is today or later, at most a year ahead.
+    A run goes `draft → approved → exported → executed`, or is `cancelled`:
+
+    * a **draft** run is approved by a second person (unless one person may pay alone), once every
+      transfer still goes to the supplier's confirmed account as prepared and its invoices are
+      still open;
+    * exporting an **approved** run makes its SEPA credit transfer file (`pain.001.001.03`, written
+      by `tradocraft_bankfiles::pain`, which can also write `pain.001.001.09`) once: every download
+      gives the same bytes and message and payment information id (the run's number), so the bank
+      recognises a double upload. The batch has the category purpose `SUPP`; each transfer's
+      end-to-end id is the run's number and its sequence. The bank accounts have no BIC yet, so
+      the debtor's bank is left out, as SEPA allows. `scripts/validate-payment-files` checks the
+      sample files against the ISO 20022 schemas in CI, and a test checks that they are what the
+      code writes. Outside a live environment no file is made or downloaded unless
+      `ALLOW_PAYMENT_FILES_IN_NON_LIVE` is set, since a copy of live data would otherwise yield a
+      file the bank accepts;
+    * an **exported** run is executed by the statement movement of the batch (ADR 0139): the CAMT
+      reader keeps the batch's payment information id, and a payment of the run's total on its
+      bank account is proposed with the run (reason `payment_run`), certain when the bank gives
+      the run's number back as the batch or in the text, likely when it is the only run of that
+      amount. Confirming the statement, or booking the movement with `payment_run_id`, executes
+      the run on the movement's date (confirming names the run that was seen); a company that
+      imports no statements books it on a date entered by hand. One entry in the bank's journal
+      credits the bank with the total and settles each supplier's invoices less its credit notes;
+      invoices and credit notes that cancel out on a payables account get two opposite lines
+      there, so that they are settled with the rest and opened again with it. Undoing the
+      movement reverses it and takes the run back to exported, also when its entry was reversed
+      in the ledger meanwhile. A run executed by hand is linked to its movement as a
+      payment registered before;
+    * a transfer is taken out of a draft run, or of an exported run when the bank rejected it; a
+      run that was not executed is cancelled, once its file was made only with the confirmation
+      that it was not uploaded. Their invoices are open again.
+
+    An invoice in a live run has the payment state `in_payment` and cannot be disputed or credited
+    (its file pays it in full); the bank account of a run that is not executed or cancelled keeps
+    its IBAN, currency, journal and state. Making the file checks again that every item is still
+    open, as approving does. Matching credit notes with their invoices leaves the items of a live
+    run alone, and matches each supplier credit note on its own. Every step is audited. The app's Finance section has *Payment runs* (prepare, approve, make and
+    download the file, book as paid, take out a transfer, cancel) and *Supplier bank accounts*
+    (enter, change, confirm, remove; a filter for those waiting) for `payments.write`; the finance
+    settings have the one-person switch; a supplier invoice takes its payment reference; and the
+    bank screen proposes the run a movement executes. Environment copies made anonymous get fake
+    supplier IBANs and empty payment files.
+
+
 ## Consequences
 
 * Customer and supplier balances can be read per item, which aged balances and customer
@@ -101,3 +200,8 @@ receivables, payables, payments and bank statements.
 * Invoices paid before the upgrade show as not paid until their payments are registered and
   matched on the Open items screen.
 * The VAT on an early-payment discount is left for the countries that require its correction.
+* A supplier credit note does not take goods back out of stock or change their cost: a return of
+  goods to the supplier is left for a later phase.
+* Bank statements are imported with `accounting.post`; the `payments.*` permissions guard only
+  the payment runs and the supplier bank accounts. A payment file has not yet been tried with a
+  bank.

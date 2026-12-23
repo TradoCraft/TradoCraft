@@ -17,12 +17,14 @@ InvoiceLine _$InvoiceLineFromJson(Map<String, dynamic> json) => InvoiceLine(
   quantity: json['quantity'] as String,
   unitPrice: json['unit_price'] as String,
   vatRate: json['vat_rate'] as String,
+  creditedLineId: json['credited_line_id'] as String?,
   productId: json['product_id'] as String?,
   purchaseOrderLineId: json['purchase_order_line_id'] as String?,
 );
 
 Map<String, dynamic> _$InvoiceLineToJson(InvoiceLine instance) =>
     <String, dynamic>{
+      'credited_line_id': ?instance.creditedLineId,
       'description': instance.description,
       'id': instance.id,
       'invoice_id': instance.invoiceId,

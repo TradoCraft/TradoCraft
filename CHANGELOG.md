@@ -108,6 +108,26 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   the account of the invoices and credit notes it settles, so a changed mapping does not keep them
   from being matched; the backfill matches pairs left open. The
   screens show the state and the amount due. In all five languages.
+- Finance: **supplier credit notes** (ADR 0135, decision 12; phase L3). A credit note credits lines
+  of an approved supplier invoice (`POST /supplier-invoices/{id}/credit-notes`), may not credit
+  more than a line billed, and posts against the invoice's payable, VAT and the price difference
+  or purchase expense, matched with the invoice. Supplier invoices carry `kind`,
+  `credited_invoice_id` and `credited_invoice_number`, their lines `credited_line_id`, and the
+  list filters on `kind` and `credited_invoice_id`. An invoice with approved credit notes cannot
+  be disputed until they are. The app registers credit notes from an approved invoice. In all five
+  languages.
+- Finance: **supplier payment runs** (ADR 0135, decision 14; phase L3). Supplier bank accounts
+  (`/finance/suppliers/{id}/bank-account`) are paid only once a second person confirmed them. A
+  payment run (`/finance/payment-runs`) pays the approved supplier invoices due by a date, less
+  their open credit notes, with one transfer per supplier; a second person approves it, its SEPA
+  credit transfer file (`pain.001.001.03`, checked against the ISO 20022 schemas in CI) is made
+  once and only in a live environment, and the statement movement of the batch (proposed with the
+  run on the *Bank* screen), or a date entered by hand, books it. A transfer the bank
+  rejected is taken out and its invoices are open again. Supplier invoices take a payment
+  reference (`remittance_reference`) and have the payment state `in_payment` while in a run; a
+  finance setting lets one person pay alone. New permissions `payments.write` and
+  `payments.approve`. The app has *Payment runs* and *Supplier bank accounts* in the Finance
+  section. In all five languages.
 - Inventory: stock valuation at a date (`GET /inventory/valuation`), and the integrity check and
   rebuild also cover the cost projection.
 - Import: opening balances (stock, lot and serial) take an optional `unit_cost` column; the default

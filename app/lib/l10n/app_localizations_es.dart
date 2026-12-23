@@ -15445,4 +15445,248 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get signInMemoryOnly =>
       'El inicio de sesión no se pudo guardar de forma segura en este dispositivo, así que solo dura hasta que se cierre la aplicación.';
+
+  @override
+  String get finMatchOverCredited => 'abona más de lo facturado';
+
+  @override
+  String get finCreditNote => 'Nota de crédito';
+
+  @override
+  String get finCreateCreditNote => 'Registrar nota de crédito';
+
+  @override
+  String finCreditsInvoice(String number) {
+    return 'Abona la factura $number';
+  }
+
+  @override
+  String get finCreditNoteHelp =>
+      'Indique lo que el proveedor abona de cada línea de la factura. Una línea vacía no se abona.';
+
+  @override
+  String get finCreditNoteNoLines =>
+      'Indique una cantidad en al menos una línea.';
+
+  @override
+  String get finCreditNoteNumber => 'Número de la nota de crédito';
+
+  @override
+  String get finCreditNotes => 'Notas de crédito';
+
+  @override
+  String get payRuns => 'Remesas de pago';
+
+  @override
+  String get payHint =>
+      'Una remesa de pago paga las facturas de proveedor aprobadas que vencen hasta una fecha, menos sus notas de crédito, en un único fichero de transferencias SEPA. Una segunda persona aprueba la remesa antes de crear el fichero, salvo que los ajustes de finanzas permitan pagar a una sola persona; después el pago del lote en el extracto bancario la contabiliza.';
+
+  @override
+  String get payNew => 'Nueva remesa de pago';
+
+  @override
+  String get payNone => 'Aún no hay remesas de pago.';
+
+  @override
+  String get payNoBankAccount =>
+      'Registre primero una cuenta bancaria en euros, con un diario de banco activo, en Contabilidad › Extractos bancarios.';
+
+  @override
+  String paySkipped(String reasons) {
+    return 'Fuera de esta remesa: $reasons';
+  }
+
+  @override
+  String get payStatusDraft => 'Borrador';
+
+  @override
+  String get payStatusApproved => 'Aprobada';
+
+  @override
+  String get payStatusExported => 'Fichero creado';
+
+  @override
+  String get payStatusExecuted => 'Ejecutada';
+
+  @override
+  String get payStatusCancelled => 'Cancelada';
+
+  @override
+  String payExecutionOn(String date) {
+    return 'Pagada el $date';
+  }
+
+  @override
+  String payPlannedOn(String date) {
+    return 'A pagar el $date';
+  }
+
+  @override
+  String payDueByOn(String date) {
+    return 'Vencidas hasta el $date';
+  }
+
+  @override
+  String payTransfers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transferencias',
+      one: '1 transferencia',
+      zero: 'ninguna transferencia',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get payBankAccount => 'Pagar desde';
+
+  @override
+  String get payDueBy => 'Facturas vencidas hasta';
+
+  @override
+  String get payExecutionDate => 'Día en que paga el banco';
+
+  @override
+  String get payPrepare => 'Preparar';
+
+  @override
+  String get payApprove => 'Aprobar';
+
+  @override
+  String get payExport => 'Crear el fichero';
+
+  @override
+  String get payDownload => 'Descargar el fichero';
+
+  @override
+  String get payExecute => 'Contabilizar como pagada';
+
+  @override
+  String get payCancelRun => 'Cancelar la remesa';
+
+  @override
+  String payCancelTitle(String number) {
+    return '¿Cancelar $number?';
+  }
+
+  @override
+  String get payCancelBody =>
+      'Sus facturas vuelven a estar abiertas y pueden pagarse en otra remesa.';
+
+  @override
+  String get payNotUploaded => 'El fichero no se subió al banco';
+
+  @override
+  String get payRemove => 'Sacar de la remesa';
+
+  @override
+  String get payRemoved => 'sacada';
+
+  @override
+  String get payCreditNote => 'nota de crédito';
+
+  @override
+  String payDue(String date) {
+    return 'Vence $date';
+  }
+
+  @override
+  String payEntry(String number) {
+    return 'Asiento $number';
+  }
+
+  @override
+  String get sbaTitle => 'Cuentas bancarias de proveedores';
+
+  @override
+  String get sbaHint =>
+      'Las remesas de pago pagan a los proveedores en estas cuentas. Una cuenta nueva o modificada solo se paga cuando una segunda persona la confirma, preferiblemente llamando al proveedor a un número que ya tenía. Si los ajustes de finanzas permiten pagar a una sola persona, esa persona la confirma.';
+
+  @override
+  String get sbaAdd => 'Añadir una cuenta bancaria';
+
+  @override
+  String get sbaNone => 'No hay cuentas bancarias de proveedores.';
+
+  @override
+  String get sbaUnconfirmedOnly => 'Pendientes de confirmación';
+
+  @override
+  String get sbaUnconfirmed => 'Pendiente de confirmación';
+
+  @override
+  String get sbaConfirmed => 'Confirmada';
+
+  @override
+  String sbaChangedOn(String date) {
+    return 'modificada el $date';
+  }
+
+  @override
+  String sbaConfirmedOn(String date) {
+    return 'confirmada el $date';
+  }
+
+  @override
+  String get sbaConfirm => 'Confirmar';
+
+  @override
+  String sbaConfirmTitle(String supplier) {
+    return '¿Confirmar la cuenta de $supplier?';
+  }
+
+  @override
+  String sbaConfirmBody(String iban) {
+    return 'Confirme solo después de haber comprobado usted mismo $iban con el proveedor.';
+  }
+
+  @override
+  String sbaDeleteConfirm(String supplier) {
+    return '¿Eliminar la cuenta bancaria de $supplier?';
+  }
+
+  @override
+  String get sbaIban => 'IBAN';
+
+  @override
+  String get sbaBic => 'BIC (opcional)';
+
+  @override
+  String get sbaHolder => 'Titular de la cuenta (opcional)';
+
+  @override
+  String get sbaHolderHelp => 'Si difiere del nombre del proveedor';
+
+  @override
+  String get sbaNeedsConfirmation =>
+      'Una segunda persona confirma la cuenta antes de pagarla, salvo que una sola persona pueda pagar.';
+
+  @override
+  String get finPaymentInPayment => 'En pago';
+
+  @override
+  String get finPaymentsOnePerson => 'Una sola persona puede pagar';
+
+  @override
+  String get finPaymentsOnePersonHelp =>
+      'Permite que quien preparó una remesa de pago la apruebe, y que quien introdujo una cuenta bancaria de proveedor la confirme. Solo para empresas con una sola persona en finanzas.';
+
+  @override
+  String get finRemittanceReference => 'Referencia de pago';
+
+  @override
+  String get finRemittanceReferenceHelp =>
+      'La referencia con la que el proveedor quiere cobrar: +++090/9337/55493+++, RF… o un texto; una remesa de pago la envía cuando la transferencia paga solo esta factura';
+
+  @override
+  String accBankWhyRun(String number, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transferencias',
+      one: '1 transferencia',
+    );
+    return 'remesa de pago $number, $_temp0';
+  }
 }

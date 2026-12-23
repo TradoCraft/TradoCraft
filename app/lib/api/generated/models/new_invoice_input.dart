@@ -19,6 +19,7 @@ class NewInvoiceInput {
     this.lines,
     this.notes,
     this.purchaseOrderId,
+    this.remittanceReference,
     this.supplierId,
   });
   
@@ -52,6 +53,11 @@ class NewInvoiceInput {
   /// received and not yet invoiced.
   @JsonKey(includeIfNull: false,name: 'purchase_order_id')
   final String? purchaseOrderId;
+
+  /// The reference the supplier asks to be paid with: a Belgian structured communication, an.
+  /// ISO 11649 reference (both checked) or free text. Empty pays with the invoice number.
+  @JsonKey(includeIfNull: false,name: 'remittance_reference')
+  final String? remittanceReference;
 
   /// Supplier; may be left out when a purchase order is given.
   @JsonKey(includeIfNull: false,name: 'supplier_id')

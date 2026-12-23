@@ -14,6 +14,10 @@ use crate::error::ApiError;
 pub struct FinanceSettings {
     pub price_tolerance_pct: Decimal,
     pub quantity_tolerance_pct: Decimal,
+    /// One person may both change and confirm a supplier bank account, and create and
+    /// approve a payment run.
+    #[serde(default)]
+    pub payments_one_person: bool,
     #[serde(default)]
     pub updated_at: Option<DateTime<Utc>>,
 }
@@ -25,6 +29,8 @@ pub struct UpdateFinanceSettingsInput {
     pub price_tolerance_pct: Option<Decimal>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quantity_tolerance_pct: Option<Decimal>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub payments_one_person: Option<bool>,
 }
 
 /// Summary row for a supplier invoice (OpenAPI schema `InvoiceSummary`).
@@ -33,6 +39,14 @@ pub struct InvoiceSummary {
     pub id: Uuid,
     pub company_id: Uuid,
     pub number: String,
+    /// `invoice | credit_note`
+    #[serde(default = "invoice_kind")]
+    pub kind: String,
+    /// The invoice a credit note credits.
+    #[serde(default)]
+    pub credited_invoice_id: Option<Uuid>,
+    #[serde(default)]
+    pub credited_invoice_number: Option<String>,
     pub supplier_id: Uuid,
     pub supplier_name: String,
     #[serde(default)]
@@ -48,6 +62,9 @@ pub struct InvoiceSummary {
     pub net_total: Decimal,
     pub vat_total: Decimal,
     pub gross_total: Decimal,
+    /// The reference the supplier asks to be paid with.
+    #[serde(default)]
+    pub remittance_reference: String,
     pub dispute_reason: String,
     pub override_reason: String,
     #[serde(default)]
@@ -57,13 +74,17 @@ pub struct InvoiceSummary {
     /// Still to be paid, from the ledger; `None` while the approval is not in the ledger.
     #[serde(default)]
     pub amount_due: Option<Decimal>,
-    /// `not_paid | partial | paid`, from the ledger.
+    /// `not_paid | partial | paid`, from the ledger, or `in_payment` while in a payment run.
     #[serde(default)]
     pub payment_state: Option<String>,
     pub notes: String,
     pub created_by_user_id: Uuid,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
+}
+
+fn invoice_kind() -> String {
+    "invoice".into()
 }
 
 /// Paginated response from `GET /api/v1/supplier-invoices` (OpenAPI schema `InvoicePage`).
@@ -81,6 +102,9 @@ pub struct InvoiceLine {
     pub line_number: i32,
     #[serde(default)]
     pub purchase_order_line_id: Option<Uuid>,
+    /// The invoice line a credit note line credits.
+    #[serde(default)]
+    pub credited_line_id: Option<Uuid>,
     #[serde(default)]
     pub product_id: Option<Uuid>,
     pub description: String,
@@ -101,6 +125,7 @@ pub enum LineStatus {
     OverInvoiced,
     PriceVariance,
     NoPoLine,
+    OverCredited,
 }
 
 impl LineStatus {
@@ -112,6 +137,7 @@ impl LineStatus {
             Self::OverInvoiced => "over_invoiced",
             Self::PriceVariance => "price_variance",
             Self::NoPoLine => "no_po_line",
+            Self::OverCredited => "over_credited",
         }
     }
 
@@ -123,6 +149,7 @@ impl LineStatus {
             Self::OverInvoiced => "Over-invoiced",
             Self::PriceVariance => "Price variance",
             Self::NoPoLine => "No PO line",
+            Self::OverCredited => "Over-credited",
         }
     }
 }
@@ -162,6 +189,14 @@ pub struct InvoiceDetail {
     pub id: Uuid,
     pub company_id: Uuid,
     pub number: String,
+    /// `invoice | credit_note`
+    #[serde(default = "invoice_kind")]
+    pub kind: String,
+    /// The invoice a credit note credits.
+    #[serde(default)]
+    pub credited_invoice_id: Option<Uuid>,
+    #[serde(default)]
+    pub credited_invoice_number: Option<String>,
     pub supplier_id: Uuid,
     pub supplier_name: String,
     #[serde(default)]
@@ -176,6 +211,9 @@ pub struct InvoiceDetail {
     pub net_total: Decimal,
     pub vat_total: Decimal,
     pub gross_total: Decimal,
+    /// The reference the supplier asks to be paid with.
+    #[serde(default)]
+    pub remittance_reference: String,
     pub dispute_reason: String,
     pub override_reason: String,
     #[serde(default)]
@@ -228,6 +266,8 @@ pub struct NewInvoiceInput {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notes: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remittance_reference: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lines: Option<Vec<InvoiceLineInput>>,
 }
 
@@ -242,6 +282,8 @@ pub struct UpdateInvoiceInput {
     pub due_date: Option<NaiveDate>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notes: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remittance_reference: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lines: Option<Vec<InvoiceLineInput>>,
 }

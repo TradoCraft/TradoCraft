@@ -30,6 +30,7 @@ use uuid::Uuid;
 
 use crate::bank_duplicates::{pairs, Other, Own};
 use crate::bank_match::{Currency, Item, Matcher, Movement, Partner, Registered, Text, MAX_PARTS};
+use crate::payment_runs;
 use crate::payments::{check_partner_type, partner_name, selected_open};
 
 type ErrorBody = tradocraft_core::error::ErrorBody;
@@ -268,6 +269,10 @@ async fn update_bank_account(
         return Err(AppError::Conflict(
             "the account has statements: its IBAN and currency cannot change".into(),
         ));
+    }
+    let identity = (&iban, &currency, input.journal_id, input.active);
+    if identity != (&old.iban, &old.currency, old.journal_id, old.active) {
+        payment_runs::refuse_if_account_in_run(&mut tx, user.company_id, id).await?;
     }
     sqlx::query(
         "UPDATE finance.bank_accounts
@@ -570,8 +575,8 @@ async fn import_statement(
             "INSERT INTO finance.bank_statement_lines
                     (id, company_id, statement_id, position, booking_date, value_date, amount,
                      bank_reference, counterparty_name, counterparty_account, reference,
-                     communication, details)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
+                     communication, details, batch_reference)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)",
         )
         .bind(new_id())
         .bind(user.company_id)
@@ -586,6 +591,7 @@ async fn import_statement(
         .bind(&l.info.reference)
         .bind(&l.info.communication)
         .bind(sqlx::types::Json(details))
+        .bind(&l.batch)
         .execute(&mut *conn)
         .await?;
     }
@@ -765,13 +771,25 @@ async fn delete_bank_statement(
 pub struct BankLineProposal {
     /// certain | likely
     pub confidence: &'static str,
-    /// reference | batch | registered | invoice_number | known_account
+    /// reference | batch | registered | invoice_number | known_account | payment_run
     pub reason: &'static str,
     /// What to book; empty for a payment that was registered before.
     pub parts: Vec<ProposedPart>,
     /// The line to link, for a payment that was registered before.
     pub ledger_line_id: Option<Uuid>,
     pub entry_number: Option<String>,
+    /// The payment run the movement executes: the bank paid its file as one amount. Book it with
+    /// `payment_run_id`; the run books its transfers.
+    pub payment_run: Option<ProposedRun>,
+}
+
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct ProposedRun {
+    pub id: Uuid,
+    pub number: String,
+    #[schema(value_type = String, format = Date)]
+    pub execution_date: NaiveDate,
+    pub payment_count: i64,
 }
 
 #[derive(Debug, Clone, Serialize, ToSchema)]
@@ -844,6 +862,7 @@ struct LineRow {
     counterparty_account: String,
     reference: String,
     communication: String,
+    batch_reference: String,
     details: sqlx::types::Json<Vec<BankLineDetail>>,
     resolution: Option<String>,
     entry_id: Option<Uuid>,
@@ -927,7 +946,7 @@ async fn load_lines(
     Ok(sqlx::query_as(
         "SELECT l.id, l.position, l.booking_date, l.value_date, l.amount, l.bank_reference,
                 l.counterparty_name, l.counterparty_account, l.reference, l.communication,
-                l.details, l.resolution, e.id AS entry_id, e.number AS entry_number,
+                l.batch_reference, l.details, l.resolution, e.id AS entry_id, e.number AS entry_number,
                 CASE WHEN l.duplicate_of IS NOT NULL THEN o.statement_date END AS duplicate_date,
                 CASE WHEN l.maybe_duplicate_of IS NOT NULL THEN o.statement_date END
                     AS possible_duplicate_date,
@@ -1157,10 +1176,134 @@ async fn proposals(
                     .iter()
                     .find(|r| Some(r.ledger_line_id) == p.ledger_line_id)
                     .and_then(|r| r.entry_number.clone()),
+                payment_run: None,
             },
         );
     }
+    runs(&mut *conn, company_id, statement, &open, &mut out).await?;
     Ok(out)
+}
+
+/// Proposes the payment run a payment executes: an exported run of this account with the amount of
+/// the movement. It is certain when the bank gives the run's number back as the batch, and likely
+/// when it is the only run of that amount. It goes before what the items propose, as a batch pays
+/// many of them at once.
+async fn runs(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    statement: &BankStatement,
+    open: &[&LineRow],
+    out: &mut HashMap<Uuid, BankLineProposal>,
+) -> AppResult<()> {
+    for line in open.iter().filter(|l| l.amount < Decimal::ZERO) {
+        let found = payment_runs::for_statement_line(
+            &mut *conn,
+            company_id,
+            statement.bank_account_id,
+            line.amount,
+        )
+        .await?;
+        let named = |number: &str| {
+            line.batch_reference == number
+                || [&line.reference, &line.communication].iter().any(|t| {
+                    t.split(|c: char| c.is_whitespace() || c == '/')
+                        .any(|w| w == number)
+                })
+        };
+        let chosen = match found.iter().find(|r| named(&r.number)) {
+            Some(run) => Some((run, true)),
+            None => match &found[..] {
+                [run] => Some((run, false)),
+                _ => None,
+            },
+        };
+        let Some((run, certain)) = chosen else {
+            continue;
+        };
+        out.insert(
+            line.id,
+            BankLineProposal {
+                confidence: if certain && line.possible_duplicate_date.is_none() {
+                    "certain"
+                } else {
+                    "likely"
+                },
+                reason: "payment_run",
+                parts: Vec::new(),
+                ledger_line_id: None,
+                entry_number: None,
+                payment_run: Some(ProposedRun {
+                    id: run.id,
+                    number: run.number.clone(),
+                    execution_date: run.execution_date,
+                    payment_count: run.payment_count,
+                }),
+            },
+        );
+    }
+    Ok(())
+}
+
+/// Books a payment with the payment run it executes: the run's entry, dated as the movement,
+/// credits the bank with the total and settles the invoices of each transfer.
+async fn book_run(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    id: Uuid,
+    run_id: Uuid,
+) -> AppResult<()> {
+    let company_id = user.company_id;
+    let t = target(&mut *conn, company_id, id).await?;
+    t.require_open()?;
+    let account: Uuid = sqlx::query_scalar(
+        "SELECT s.bank_account_id FROM finance.bank_statement_lines l
+           JOIN finance.bank_statements s ON s.company_id = l.company_id AND s.id = l.statement_id
+          WHERE l.company_id = $1 AND l.id = $2",
+    )
+    .bind(company_id)
+    .bind(id)
+    .fetch_one(&mut *conn)
+    .await?;
+    // A transfer taken out meanwhile would change the total: the run stays as it is until booked.
+    let held = match payment_runs::hold(&mut *conn, company_id, run_id).await {
+        Ok(()) => true,
+        Err(AppError::NotFound(_)) => false,
+        Err(e) => return Err(e),
+    };
+    let fits = held
+        && payment_runs::for_statement_line(&mut *conn, company_id, account, t.amount)
+            .await?
+            .iter()
+            .any(|r| r.id == run_id);
+    if !fits {
+        return Err(AppError::Conflict(
+            "the payment run is not an exported run of this account with the amount of the \
+             movement: look at it again"
+                .into(),
+        ));
+    }
+    let entry = payment_runs::execute(&mut *conn, user, run_id, t.booking_date).await?;
+    // The bank line is the first of the run's entry.
+    let bank_line: Uuid = sqlx::query_scalar(
+        "SELECT id FROM accounting.journal_lines
+          WHERE company_id = $1 AND entry_id = $2 ORDER BY line_no LIMIT 1",
+    )
+    .bind(company_id)
+    .bind(entry)
+    .fetch_one(&mut *conn)
+    .await?;
+    resolve(&mut *conn, user, id, "booked", bank_line).await?;
+    audit::record(
+        &mut *conn,
+        user,
+        "bank_statement_line",
+        id,
+        "booked",
+        serde_json::json!({ "entry_id": entry, "payment_run_id": run_id,
+                            "amount": t.amount.to_string() }),
+    )
+    .await?;
+    Ok(())
 }
 
 /// The lines on the ledger account of the bank with the amount of one of the movements that are on
@@ -1306,7 +1449,11 @@ pub struct BankLinePart {
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct BookBankLine {
+    /// Empty with `payment_run_id`.
+    #[serde(default)]
     pub parts: Vec<BankLinePart>,
+    /// The payment run the payment executes, instead of parts: the run books its transfers.
+    pub payment_run_id: Option<Uuid>,
 }
 
 /// A movement to book, with its account.
@@ -1745,7 +1892,11 @@ async fn book_bank_line(
     user.require(Permission::AccountingPost)?;
     let mut tx = state.db.begin().await?;
     let doubt = doubtful(&mut tx, user.company_id, id).await?;
-    book(&mut tx, &user, id, &input.parts).await?;
+    match input.payment_run_id {
+        Some(run) if input.parts.is_empty() => book_run(&mut tx, &user, id, run).await?,
+        Some(_) => return Err(invalid("a payment run is booked without parts")),
+        None => book(&mut tx, &user, id, &input.parts).await?,
+    }
     if let Some(statement) = doubt {
         mark_duplicates(&mut tx, user.company_id, statement).await?;
     }
@@ -1944,8 +2095,13 @@ async fn undo_bank_line(
             "somebody booked or linked the movement anew: look at it again".into(),
         ));
     }
-    if t.resolution.as_deref() == Some("booked") && !t.reversed {
-        reverse_booking(&mut tx, &user, entry_id).await?;
+    if t.resolution.as_deref() == Some("booked") {
+        if !t.reversed {
+            reverse_booking(&mut tx, &user, entry_id).await?;
+        }
+        // A payment run that the movement executed is in payment again, also when its entry was
+        // reversed in the ledger meanwhile.
+        payment_runs::unexecute(&mut tx, &user, entry_id).await?;
     }
     sqlx::query(
         "UPDATE finance.bank_statement_lines
@@ -2024,6 +2180,9 @@ pub struct ConfirmedLine {
     pub id: Uuid,
     /// The open items of its proposal, of every part.
     pub line_ids: Vec<Uuid>,
+    /// The payment run of its proposal, when it proposes one.
+    #[serde(default)]
+    pub payment_run_id: Option<Uuid>,
 }
 
 /// Books the certain proposals that a person looked at, all or none; other movements stay as they
@@ -2065,7 +2224,9 @@ async fn confirm_bank_statement(
         let proposal = certain(&now)
             .find(|(id, p)| {
                 let items = p.parts.iter().flat_map(|p| p.line_ids.iter().copied());
-                *id == line.id && items.collect::<HashSet<_>>() == wanted
+                *id == line.id
+                    && items.collect::<HashSet<_>>() == wanted
+                    && p.payment_run.as_ref().map(|r| r.id) == line.payment_run_id
             })
             .filter(|_| seen.insert(line.id))
             .map(|(_, p)| p)
@@ -2075,6 +2236,10 @@ async fn confirm_bank_statement(
                         .into(),
                 )
             })?;
+        if let Some(run) = &proposal.payment_run {
+            book_run(&mut tx, &user, line.id, run.id).await?;
+            continue;
+        }
         let parts: Vec<BankLinePart> = proposal
             .parts
             .iter()

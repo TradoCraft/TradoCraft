@@ -123,6 +123,7 @@ class _NewInvoiceDialogState extends ConsumerState<_NewInvoiceDialog> {
   List<(String, String)> _orders = const [];
   final _number = TextEditingController();
   final _notes = TextEditingController();
+  final _remittance = TextEditingController();
   DateTime _invoiceDate = DateTime.now();
   DateTime? _dueDate;
   final _lines = <InvLineDraft>[InvLineDraft()];
@@ -141,6 +142,7 @@ class _NewInvoiceDialogState extends ConsumerState<_NewInvoiceDialog> {
   void dispose() {
     _number.dispose();
     _notes.dispose();
+    _remittance.dispose();
     for (final d in _lines) {
       d.dispose();
     }
@@ -216,6 +218,9 @@ class _NewInvoiceDialogState extends ConsumerState<_NewInvoiceDialog> {
               invoiceDate: _invoiceDate,
               dueDate: _dueDate,
               notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+              remittanceReference: _remittance.text.trim().isEmpty
+                  ? null
+                  : _remittance.text.trim(),
               lines: lines,
             ),
           );
@@ -323,6 +328,15 @@ class _NewInvoiceDialogState extends ConsumerState<_NewInvoiceDialog> {
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const ValueKey('inv-remittance'),
+                controller: _remittance,
+                decoration: InputDecoration(
+                  labelText: l.finRemittanceReference,
+                  helperText: l.finRemittanceReferenceHelp,
+                ),
               ),
               const SizedBox(height: 12),
               TextField(

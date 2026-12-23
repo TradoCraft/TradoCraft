@@ -325,23 +325,32 @@ pub(crate) async fn post_customer_document(
     Ok(())
 }
 
-/// Matches credit notes with the invoices they credit where both are in the ledger and still open:
+/// Matches customer and supplier credit notes with the invoices they credit where both are in the
+/// ledger and still open (a supplier invoice may be posted by the backfill after its credit note):
 /// the backfill runs it last, so that a pair posted at the same time by two transactions, each
 /// before the other was committed, is matched by the next run.
 pub(crate) async fn match_open_credit_notes(
     conn: &mut PgConnection,
     user: &CurrentUser,
 ) -> AppResult<()> {
-    let pairs: Vec<(Uuid, Uuid)> = sqlx::query_as(
-        "SELECT e.id, c.id FROM finance.customer_documents d
+    let pairs: Vec<(Uuid, Uuid, bool)> = sqlx::query_as(
+        "SELECT e.id, c.id, d.note_source = 'supplier_credit_note' FROM (
+                SELECT d.company_id, 'customer_credit_note' AS note_source, d.id AS note_id,
+                       'customer_invoice' AS invoice_source, d.source_invoice_id AS invoice_id
+                  FROM finance.customer_documents d WHERE d.company_id = $1
+                UNION ALL
+                SELECT v.company_id, 'supplier_credit_note', v.id, 'supplier_invoice',
+                       v.credited_invoice_id
+                  FROM finance.supplier_invoices v
+                 WHERE v.company_id = $1 AND v.kind = 'credit_note' AND v.status = 'approved'
+                ) d
            JOIN accounting.journal_entries c
-             ON c.company_id = d.company_id AND c.source_type = 'customer_credit_note'
-            AND c.source_id = d.id AND c.status = 'posted'
+             ON c.company_id = d.company_id AND c.source_type = d.note_source
+            AND c.source_id = d.note_id AND c.status = 'posted'
            JOIN accounting.journal_entries e
-             ON e.company_id = d.company_id AND e.source_type = 'customer_invoice'
-            AND e.source_id = d.source_invoice_id AND e.status = 'posted'
-          WHERE d.company_id = $1
-            AND EXISTS (SELECT 1 FROM accounting.journal_lines l
+             ON e.company_id = d.company_id AND e.source_type = d.invoice_source
+            AND e.source_id = d.invoice_id AND e.status = 'posted'
+          WHERE EXISTS (SELECT 1 FROM accounting.journal_lines l
                           JOIN accounting.line_residuals r
                             ON r.company_id = l.company_id AND r.line_id = l.id
                          WHERE l.company_id = c.company_id AND l.entry_id = c.id
@@ -357,8 +366,35 @@ pub(crate) async fn match_open_credit_notes(
     .fetch_all(&mut *conn)
     .await?;
     let mut by_invoice: BTreeMap<Uuid, Vec<Uuid>> = BTreeMap::new();
-    for (invoice, credit) in pairs {
-        by_invoice.entry(invoice).or_default().push(credit);
+    for (invoice, credit, supplier) in pairs {
+        if !supplier {
+            by_invoice.entry(invoice).or_default().push(credit);
+            continue;
+        }
+        // Each supplier credit note is matched on its own, as its withdrawal undoes only its own
+        // match, and not while a payment run holds one of the two: the run pays what it took.
+        let entries = [invoice, credit];
+        sqlx::query(
+            "SELECT 1 FROM accounting.journal_lines
+              WHERE company_id = $1 AND entry_id = ANY($2) ORDER BY id FOR UPDATE",
+        )
+        .bind(user.company_id)
+        .bind(&entries[..])
+        .execute(&mut *conn)
+        .await?;
+        let in_run: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM finance.payment_run_items i
+                              JOIN accounting.journal_lines l
+                                ON l.company_id = i.company_id AND l.id = i.line_id
+                             WHERE i.company_id = $1 AND i.live AND l.entry_id = ANY($2))",
+        )
+        .bind(user.company_id)
+        .bind(&entries[..])
+        .fetch_one(&mut *conn)
+        .await?;
+        if !in_run {
+            match_partner_lines(conn, user, &entries).await?;
+        }
     }
     for (invoice, credits) in by_invoice {
         let mut entries = vec![invoice];
@@ -585,7 +621,7 @@ async fn post_parts(
             reference: inv.number.clone(),
             memo: format!("{} {}", inv.supplier_name, inv.invoice_number),
             source: Some(Source {
-                kind: SUPPLIER_INVOICE_SOURCE.into(),
+                kind: crate::invoices::source_of(&inv.kind).into(),
                 id: inv.id,
                 purpose,
             }),
@@ -842,7 +878,7 @@ pub(crate) async fn post_supplier_invoice_withdrawal(
           ORDER BY e.created_at DESC, e.purpose DESC LIMIT 1",
     )
     .bind(company_id)
-    .bind(SUPPLIER_INVOICE_SOURCE)
+    .bind(crate::invoices::source_of(&inv.kind))
     .bind(inv.id)
     .fetch_optional(&mut *conn)
     .await?;
@@ -882,12 +918,255 @@ pub(crate) async fn post_supplier_invoice_withdrawal(
           WHERE company_id = $1 AND source_type = $2 AND source_id = $3 AND purpose = $4",
     )
     .bind(company_id)
-    .bind(SUPPLIER_INVOICE_SOURCE)
+    .bind(crate::invoices::source_of(&inv.kind))
     .bind(inv.id)
     .bind(&purpose)
     .fetch_one(&mut *conn)
     .await?;
     match_partner_lines(conn, user, &[approval_id, withdrawal]).await
+}
+
+/// The partner account of the latest posted approval of a supplier invoice, if any: a credit note
+/// is booked on it so that the two can be matched after a change of the payable mapping.
+async fn payable_of_invoice(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    invoice_id: Uuid,
+) -> AppResult<Option<Uuid>> {
+    Ok(sqlx::query_scalar(
+        "SELECT l.account_id FROM accounting.journal_lines l
+           JOIN accounting.journal_entries e ON e.company_id = l.company_id AND e.id = l.entry_id
+          WHERE e.company_id = $1 AND e.source_type = $2 AND e.source_id = $3
+            AND e.purpose LIKE 'approval %' AND e.status = 'posted' AND l.partner_id IS NOT NULL
+          ORDER BY e.created_at DESC LIMIT 1",
+    )
+    .bind(company_id)
+    .bind(SUPPLIER_INVOICE_SOURCE)
+    .bind(invoice_id)
+    .fetch_optional(&mut *conn)
+    .await?)
+}
+
+/// Posts the approval of a supplier credit note in the purchase journal, dated on its date (ADR
+/// 0135). Does nothing while automatic posting is off. It mirrors what its lines took of the
+/// invoice: the payable is debited with the gross amount, VAT receivable credited per rate, and
+/// the net credited to the price difference account for a line that credits an order line, or to
+/// purchase expense for a free line. The stock is not revalued. The payable line is matched with
+/// the invoice's, as far as the invoice is open.
+pub(crate) async fn post_supplier_credit_note(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    note: &crate::invoices::InvoiceSummary,
+    lines: &[crate::invoices::InvoiceLine],
+) -> AppResult<()> {
+    let company_id = user.company_id;
+    if !accounting::posting_active(&mut *conn, company_id).await? {
+        return Ok(());
+    }
+    let invoice_id = note
+        .credited_invoice_id
+        .ok_or(AppError::NotFound("supplier invoice"))?;
+    let source = crate::invoices::CREDIT_SOURCE;
+    let approvals: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM accounting.journal_entries
+          WHERE company_id = $1 AND source_type = $2 AND source_id = $3
+            AND purpose LIKE 'approval %'",
+    )
+    .bind(company_id)
+    .bind(source)
+    .bind(note.id)
+    .fetch_one(&mut *conn)
+    .await?;
+    let company_currency = exchange_rates::company_currency(&mut *conn, company_id).await?;
+    let rate =
+        exchange_rates::rate_on(&mut *conn, company_id, &note.currency, note.invoice_date).await?;
+    let foreign_rate = (note.currency != company_currency).then_some(rate);
+    let convert = |v: Decimal| money(v * rate);
+    // Whether each credited invoice line bills an order line.
+    let credited_ids: Vec<Uuid> = lines.iter().filter_map(|l| l.credited_line_id).collect();
+    let ordered: BTreeMap<Uuid, bool> = sqlx::query_as::<_, (Uuid, bool)>(
+        "SELECT l.id, l.purchase_order_line_id IS NOT NULL
+           FROM finance.supplier_invoice_lines l
+           JOIN finance.supplier_invoices i ON i.id = l.invoice_id
+          WHERE i.company_id = $1 AND l.id = ANY($2)",
+    )
+    .bind(company_id)
+    .bind(&credited_ids)
+    .fetch_all(&mut *conn)
+    .await?
+    .into_iter()
+    .collect();
+    let product_ids: Vec<Uuid> = lines.iter().filter_map(|l| l.product_id).collect();
+    let products = products(&mut *conn, &product_ids).await?;
+
+    let mut taxes: BTreeMap<Decimal, TaxMapping> = BTreeMap::new();
+    let mut vat: BTreeMap<Decimal, Decimal> = BTreeMap::new();
+    // (account, VAT rate) -> (company currency, credit note currency)
+    let mut base: BTreeMap<(Uuid, Decimal), (Decimal, Decimal)> = BTreeMap::new();
+    for l in lines {
+        if let std::collections::btree_map::Entry::Vacant(slot) = taxes.entry(l.vat_rate) {
+            slot.insert(
+                accounting::tax_for(&mut *conn, company_id, "purchase", "domestic", l.vat_rate)
+                    .await?,
+            );
+        }
+        *vat.entry(l.vat_rate).or_default() += l.line_vat;
+        let on_order = l
+            .credited_line_id
+            .and_then(|c| ordered.get(&c).copied())
+            .unwrap_or(false);
+        let account = if on_order {
+            accounting::account_for(&mut *conn, company_id, "price_difference", None).await?
+        } else {
+            accounting::account_for(
+                &mut *conn,
+                company_id,
+                "purchase_expense",
+                product_ref(&products, l.product_id),
+            )
+            .await?
+        };
+        let slot = base.entry((account, l.vat_rate)).or_default();
+        slot.0 -= convert(l.line_net);
+        slot.1 -= l.line_net;
+    }
+    let mut parts: Vec<Part> = Vec::new();
+    for ((account_id, rate), (amount, net)) in base {
+        let tax = &taxes[&rate];
+        parts.push(Part {
+            account_id,
+            label: String::new(),
+            amount,
+            foreign: Some(net),
+            tax_code: Some(tax.tax_code.clone()),
+            tax_tags: tax.base_tags.clone(),
+            partner: false,
+        });
+    }
+    for (rate, amount) in vat {
+        if amount.is_zero() {
+            continue;
+        }
+        let tax = &taxes[&rate];
+        let account_id = tax.account_id.ok_or_else(|| {
+            AppError::Validation(format!(
+                "the VAT mapping for purchase, domestic, {}% has no account: add one in the accounting settings",
+                rate.normalize()
+            ))
+        })?;
+        parts.push(Part {
+            account_id,
+            label: format!("VAT {}%", rate.normalize()),
+            amount: -convert(amount),
+            foreign: Some(-amount),
+            tax_code: Some(tax.tax_code.clone()),
+            tax_tags: tax.tax_tags.clone(),
+            partner: false,
+        });
+    }
+    let payable = match payable_of_invoice(&mut *conn, company_id, invoice_id).await? {
+        Some(account) => account,
+        None => accounting::account_for(&mut *conn, company_id, "payable", None).await?,
+    };
+    parts.push(Part {
+        account_id: payable,
+        label: note.invoice_number.clone(),
+        amount: convert(note.gross_total),
+        foreign: Some(note.gross_total),
+        tax_code: None,
+        tax_tags: vec![],
+        partner: true,
+    });
+    let purpose = format!("approval {}", approvals + 1);
+    post_parts(
+        conn,
+        user,
+        note,
+        parts,
+        foreign_rate,
+        purpose.clone(),
+        note.invoice_date,
+    )
+    .await?;
+    // The credit note settles the invoice it credits, as far as that is still open.
+    let mut entries: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM accounting.journal_entries
+          WHERE company_id = $1 AND source_type = $2 AND source_id = $3 AND purpose = $4",
+    )
+    .bind(company_id)
+    .bind(source)
+    .bind(note.id)
+    .bind(&purpose)
+    .fetch_all(&mut *conn)
+    .await?;
+    let invoice_entries: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM accounting.journal_entries
+          WHERE company_id = $1 AND source_type = $2 AND source_id = $3 AND status = 'posted'",
+    )
+    .bind(company_id)
+    .bind(SUPPLIER_INVOICE_SOURCE)
+    .bind(invoice_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    if entries.is_empty() || invoice_entries.is_empty() {
+        return Ok(());
+    }
+    entries.extend(invoice_entries);
+    match_partner_lines(conn, user, &entries).await
+}
+
+/// Withdraws the approval of a supplier credit note that a dispute undid (ADR 0135). The matches
+/// posting made between the credit note and its invoice are undone first; a credit note that is
+/// matched with anything else (a refund) is refused until that is undone.
+pub(crate) async fn withdraw_supplier_credit_note(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    note: &crate::invoices::InvoiceSummary,
+) -> AppResult<()> {
+    let company_id = user.company_id;
+    let invoice_id = note
+        .credited_invoice_id
+        .ok_or(AppError::NotFound("supplier invoice"))?;
+    // The reconciliations that take a line of the credit note's entries, and whether each takes
+    // only lines of the credit note, its invoice and its own exchange difference.
+    let found: Vec<(Uuid, bool)> = sqlx::query_as(
+        "SELECT r.reconciliation_id,
+                bool_and(COALESCE((e.source_type = $2 AND e.source_id = $3)
+                               OR (e.source_type = $4 AND e.source_id = $5)
+                               OR (e.source_type = $6 AND e.source_id = r.reconciliation_id),
+                                  false))
+           FROM accounting.reconciliation_lines r
+           JOIN accounting.journal_lines l ON l.company_id = r.company_id AND l.id = r.line_id
+           JOIN accounting.journal_entries e ON e.company_id = l.company_id AND e.id = l.entry_id
+          WHERE r.company_id = $1
+            AND r.reconciliation_id IN (
+                SELECT r2.reconciliation_id FROM accounting.reconciliation_lines r2
+                  JOIN accounting.journal_lines l2 ON l2.company_id = r2.company_id AND l2.id = r2.line_id
+                  JOIN accounting.journal_entries e2 ON e2.company_id = l2.company_id AND e2.id = l2.entry_id
+                 WHERE r2.company_id = $1 AND e2.source_type = $2 AND e2.source_id = $3)
+          GROUP BY r.reconciliation_id
+          -- An earlier approval matched with its withdrawal is settled: it stays as it is.
+         HAVING NOT bool_and(COALESCE(e.source_type = $2 AND e.source_id = $3, false))",
+    )
+    .bind(company_id)
+    .bind(crate::invoices::CREDIT_SOURCE)
+    .bind(note.id)
+    .bind(SUPPLIER_INVOICE_SOURCE)
+    .bind(invoice_id)
+    .bind(accounting::reconcile::EXCHANGE_SOURCE)
+    .fetch_all(&mut *conn)
+    .await?;
+    if found.iter().any(|(_, own)| !own) {
+        return Err(AppError::Conflict(format!(
+            "credit note {} has payments matched with it: undo them on the Open items screen first",
+            note.number
+        )));
+    }
+    for (id, _) in found {
+        accounting::reconcile::unreconcile(&mut *conn, user, id).await?;
+    }
+    let lines: Vec<crate::invoices::InvoiceLine> = Vec::new();
+    post_supplier_invoice_withdrawal(conn, user, note, &lines, i64::MAX).await
 }
 
 /// Source kind of the entry of the revaluations booked on supplier invoice lines that were

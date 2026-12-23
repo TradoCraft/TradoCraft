@@ -1,5 +1,6 @@
 //! Supplier invoices: registration, the live three-way match, approval and dispute (ADR 0046);
-//! whether they are paid follows from the ledger (ADR 0135). Purchase order, goods receipt and
+//! whether they are paid follows from the ledger, and a supplier credit note credits an approved
+//! invoice line by line (ADR 0135). Purchase order, goods receipt and
 //! supplier data are read only through the public `tradocraft_purchasing` functions.
 
 use crate::matching::{self, LineInput, MatchReport, PoFigures};
@@ -18,6 +19,22 @@ use uuid::Uuid;
 
 /// Source kind of the ledger entries of an invoice's approvals and withdrawals.
 const SOURCE: &str = "supplier_invoice";
+/// Source kind of the ledger entries of a credit note's approvals and withdrawals.
+pub(crate) const CREDIT_SOURCE: &str = "supplier_credit_note";
+/// Both, for what follows from the ledger.
+const SOURCES: [&str; 2] = [SOURCE, CREDIT_SOURCE];
+
+/// Document kinds.
+pub const KINDS: [&str; 2] = ["invoice", "credit_note"];
+
+/// Source kind of the ledger entries of a document of this kind.
+pub(crate) fn source_of(kind: &str) -> &'static str {
+    if kind == "credit_note" {
+        CREDIT_SOURCE
+    } else {
+        SOURCE
+    }
+}
 
 /// Invoice statuses.
 pub const STATUSES: [&str; 4] = ["draft", "matched", "disputed", "approved"];
@@ -31,6 +48,13 @@ pub struct InvoiceSummary {
     pub company_id: Uuid,
     /// Internal document number, e.g. `SI2027-00001`.
     pub number: String,
+    /// invoice | credit_note
+    pub kind: String,
+    /// The invoice a credit note credits.
+    pub credited_invoice_id: Option<Uuid>,
+    /// Internal number of that invoice.
+    #[sqlx(default)]
+    pub credited_invoice_number: Option<String>,
     /// Supplier (purchasing).
     pub supplier_id: Uuid,
     /// Supplier name, read through purchasing.
@@ -60,6 +84,8 @@ pub struct InvoiceSummary {
     /// Net plus VAT.
     #[schema(value_type = String)]
     pub gross_total: Decimal,
+    /// The reference the supplier asks to be paid with; empty pays with the invoice number.
+    pub remittance_reference: String,
     /// Free notes.
     pub notes: String,
     /// Why the invoice was disputed (while disputed).
@@ -77,7 +103,8 @@ pub struct InvoiceSummary {
     #[sqlx(default)]
     #[schema(value_type = Option<String>)]
     pub amount_due: Option<Decimal>,
-    /// not_paid | partial | paid, from the same matching; null while not in the ledger.
+    /// not_paid | partial | paid, from the same matching, or in_payment while an open invoice
+    /// is in a payment run; null while not in the ledger.
     #[sqlx(default)]
     pub payment_state: Option<String>,
     /// Creation time.
@@ -97,6 +124,8 @@ pub struct InvoiceLine {
     pub line_number: i32,
     /// The purchase order line this line bills; `None` for a free-text line.
     pub purchase_order_line_id: Option<Uuid>,
+    /// The invoice line a credit note line credits.
+    pub credited_line_id: Option<Uuid>,
     /// Product, when known.
     pub product_id: Option<Uuid>,
     /// Description.
@@ -181,6 +210,9 @@ pub struct NewInvoiceInput {
     pub due_date: Option<NaiveDate>,
     /// Currency; defaults to the order's (or the supplier's) and must equal the order's.
     pub currency: Option<String>,
+    /// The reference the supplier asks to be paid with: a Belgian structured communication, an
+    /// ISO 11649 reference (both checked) or free text. Empty pays with the invoice number.
+    pub remittance_reference: Option<String>,
     /// Free notes.
     pub notes: Option<String>,
     /// Lines; optional when a purchase order is given.
@@ -198,10 +230,42 @@ pub struct UpdateInvoiceInput {
     /// New due date.
     #[serde(default, deserialize_with = "tradocraft_core::serde_util::opt_date")]
     pub due_date: Option<NaiveDate>,
+    /// New payment reference.
+    pub remittance_reference: Option<String>,
     /// New notes.
     pub notes: Option<String>,
     /// Replaces all lines when present.
     pub lines: Option<Vec<InvoiceLineInput>>,
+}
+
+/// A line of a credit note: what it credits of a line of the invoice.
+#[derive(Debug, Clone, Deserialize, ToSchema)]
+pub struct CreditNoteLineInput {
+    /// The invoice line credited.
+    pub credited_line_id: Uuid,
+    /// Quantity credited (greater than zero, at most 4 decimals).
+    #[schema(value_type = String)]
+    pub quantity: Decimal,
+    /// Unit price credited, excluding VAT; defaults to the invoice line's.
+    #[schema(value_type = Option<String>)]
+    pub unit_price: Option<Decimal>,
+}
+
+/// Payload to register a draft credit note for an approved invoice.
+#[derive(Debug, Clone, Deserialize, ToSchema)]
+pub struct NewCreditNoteInput {
+    /// The supplier's credit note number.
+    pub invoice_number: String,
+    /// Date on the credit note.
+    #[serde(deserialize_with = "tradocraft_core::serde_util::date")]
+    pub invoice_date: NaiveDate,
+    /// Due date; defaults to the credit note date.
+    #[serde(default, deserialize_with = "tradocraft_core::serde_util::opt_date")]
+    pub due_date: Option<NaiveDate>,
+    /// Free notes.
+    pub notes: Option<String>,
+    /// What it credits; at least one line.
+    pub lines: Vec<CreditNoteLineInput>,
 }
 
 /// Payload to approve an invoice.
@@ -223,11 +287,15 @@ pub struct DisputeInvoiceInput {
 pub struct InvoiceFilter {
     /// Only this status.
     pub status: Option<String>,
+    /// Only this kind: invoice or credit_note.
+    pub kind: Option<String>,
+    /// Only the credit notes of this invoice.
+    pub credited_invoice_id: Option<Uuid>,
     /// Only this supplier.
     pub supplier_id: Option<Uuid>,
     /// Only this purchase order.
     pub purchase_order_id: Option<Uuid>,
-    /// Only invoices in this payment state: not_paid, partial or paid.
+    /// Only invoices in this payment state: not_paid, partial, paid or in_payment.
     pub payment_state: Option<String>,
     /// Substring of the supplier invoice number or the internal number.
     pub q: Option<String>,
@@ -238,11 +306,19 @@ pub struct InvoiceFilter {
 }
 
 /// Columns and table shared by every invoice header query.
-const SELECT_SUMMARY: &str = "SELECT id, company_id, number, supplier_id, purchase_order_id,
+const SELECT_SUMMARY: &str =
+    "SELECT id, company_id, number, kind, credited_invoice_id, supplier_id, purchase_order_id,
     invoice_number, invoice_date, due_date, currency, status, net_total, vat_total, gross_total,
-    notes, dispute_reason, override_reason, created_by_user_id, approved_by_user_id, approved_at,
-    created_at, updated_at
+    notes, remittance_reference, dispute_reason, override_reason, created_by_user_id,
+    approved_by_user_id, approved_at, created_at, updated_at
     FROM finance.supplier_invoices";
+
+/// Checks the payment reference a supplier asks for; `None` is empty.
+fn remittance_reference(text: Option<&str>) -> AppResult<String> {
+    crate::payment_reference::remittance(text.unwrap_or_default())
+        .map(|r| r.stored)
+        .map_err(AppError::Validation)
+}
 
 /// Rounds an amount to 2 decimals, half away from zero.
 /// Largest quantity or unit price the `numeric(15,4)` columns hold.
@@ -269,6 +345,7 @@ fn duplicate_or(e: sqlx::Error) -> AppError {
 /// A validated line ready to be stored.
 struct ValidLine {
     po_line_id: Option<Uuid>,
+    credited_line_id: Option<Uuid>,
     product_id: Option<Uuid>,
     description: String,
     quantity: Decimal,
@@ -367,6 +444,7 @@ async fn validate_lines(
         }
         out.push(ValidLine {
             po_line_id: l.purchase_order_line_id,
+            credited_line_id: None,
             product_id,
             description,
             quantity: l.quantity,
@@ -390,8 +468,8 @@ async fn insert_lines(
         sqlx::query(
             "INSERT INTO finance.supplier_invoice_lines
                 (id, invoice_id, line_number, purchase_order_line_id, product_id, description,
-                 quantity, unit_price, vat_rate, line_net, line_vat, line_gross)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
+                 quantity, unit_price, vat_rate, line_net, line_vat, line_gross, credited_line_id)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
         )
         .bind(new_id())
         .bind(invoice_id)
@@ -405,6 +483,7 @@ async fn insert_lines(
         .bind(l.net)
         .bind(l.vat)
         .bind(l.net + l.vat)
+        .bind(l.credited_line_id)
         .execute(&mut *conn)
         .await?;
         net += l.net;
@@ -449,6 +528,9 @@ pub async fn match_report(
     lines: &[InvoiceLine],
 ) -> AppResult<MatchReport> {
     let tol = settings::tolerance(conn, company_id).await?;
+    if invoice.kind == "credit_note" {
+        return credit_report(conn, company_id, invoice, lines, &tol).await;
+    }
     let mut figures: HashMap<Uuid, PoFigures> = HashMap::new();
     let mut elsewhere = HashMap::new();
     if let Some(po_id) = invoice.purchase_order_id {
@@ -507,6 +589,91 @@ pub async fn match_report(
     Ok(report)
 }
 
+/// The match of a credit note: each line may credit at most what its invoice line billed, less
+/// what the other approved credit notes credited of it.
+async fn credit_report(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    note: &InvoiceSummary,
+    lines: &[InvoiceLine],
+    tol: &matching::Tolerance,
+) -> AppResult<MatchReport> {
+    let credited: Vec<Uuid> = lines.iter().filter_map(|l| l.credited_line_id).collect();
+    // Net and VAT apart: credits of parts of a line may each round their VAT up.
+    let billed: HashMap<Uuid, (Decimal, Decimal)> = sqlx::query_as::<_, (Uuid, Decimal, Decimal)>(
+        "SELECT l.id, l.line_net, l.line_vat FROM finance.supplier_invoice_lines l
+           JOIN finance.supplier_invoices i ON i.id = l.invoice_id
+          WHERE i.company_id = $1 AND l.id = ANY($2)",
+    )
+    .bind(company_id)
+    .bind(&credited)
+    .fetch_all(&mut *conn)
+    .await?
+    .into_iter()
+    .map(|(id, net, vat)| (id, (net, vat)))
+    .collect();
+    let before: HashMap<Uuid, (Decimal, Decimal)> = sqlx::query_as::<_, (Uuid, Decimal, Decimal)>(
+        "SELECT l.credited_line_id, sum(l.line_net), sum(l.line_vat) FROM finance.supplier_invoice_lines l
+           JOIN finance.supplier_invoices i ON i.id = l.invoice_id
+          WHERE i.company_id = $1 AND i.kind = 'credit_note' AND i.status = 'approved'
+            AND i.id <> $2 AND l.credited_line_id = ANY($3)
+          GROUP BY l.credited_line_id",
+    )
+    .bind(company_id)
+    .bind(note.id)
+    .bind(&credited)
+    .fetch_all(&mut *conn)
+    .await?
+    .into_iter()
+    .map(|(id, net, vat)| (id, (net, vat)))
+    .collect();
+    let mut taken: HashMap<Uuid, (Decimal, Decimal)> = HashMap::new();
+    let report_lines: Vec<matching::LineMatch> = lines
+        .iter()
+        .map(|l| {
+            let mut status = matching::LineStatus::Ok;
+            if let Some(c) = l.credited_line_id {
+                let so_far = taken
+                    .entry(c)
+                    .or_insert_with(|| before.get(&c).copied().unwrap_or_default());
+                so_far.0 += l.line_net;
+                so_far.1 += l.line_vat;
+                let (net, vat) = billed.get(&c).copied().unwrap_or_default();
+                // What credits the rest of a line takes the rest of its VAT: a draft whose VAT was
+                // worked out before other credits were approved is registered again.
+                if so_far.0 > net || so_far.1 > vat || (so_far.0 == net && so_far.1 != vat) {
+                    status = matching::LineStatus::OverCredited;
+                }
+            }
+            matching::LineMatch {
+                invoice_line_id: l.id,
+                status,
+                issues: if status == matching::LineStatus::Ok {
+                    vec![]
+                } else {
+                    vec![status]
+                },
+                ordered_quantity: None,
+                received_quantity: None,
+                invoiced_quantity: None,
+                line_quantity: l.quantity,
+                po_unit_price: None,
+                invoice_unit_price: l.unit_price,
+                price_variance_pct: None,
+            }
+        })
+        .collect();
+    Ok(MatchReport {
+        matched: !report_lines.is_empty()
+            && report_lines
+                .iter()
+                .all(|l| l.status == matching::LineStatus::Ok),
+        quantity_tolerance_pct: tol.quantity_pct,
+        price_tolerance_pct: tol.price_pct,
+        lines: report_lines,
+    })
+}
+
 /// Fills supplier names and purchase order numbers, read through purchasing, and the payment
 /// state from the ledger.
 async fn fill_names(
@@ -525,13 +692,30 @@ async fn fill_names(
         .into_iter()
         .collect();
     let ids: Vec<Uuid> = items.iter().map(|i| i.id).collect();
-    let paid = crate::settlement::of(conn, company_id, &[SOURCE], &ids).await?;
+    let paid = crate::settlement::of(conn, company_id, &SOURCES, &ids).await?;
+    let in_run: Vec<Uuid> = crate::payment_runs::in_payment(conn, company_id, &ids).await?;
+    let credited_ids: Vec<Uuid> = items.iter().filter_map(|i| i.credited_invoice_id).collect();
+    let credited: HashMap<Uuid, String> = sqlx::query_as::<_, (Uuid, String)>(
+        "SELECT id, number FROM finance.supplier_invoices WHERE company_id = $1 AND id = ANY($2)",
+    )
+    .bind(company_id)
+    .bind(&credited_ids)
+    .fetch_all(&mut *conn)
+    .await?
+    .into_iter()
+    .collect();
     for i in items {
         i.supplier_name = sup.get(&i.supplier_id).cloned().unwrap_or_default();
         i.purchase_order_number = i.purchase_order_id.and_then(|p| pos.get(&p).cloned());
+        i.credited_invoice_number = i
+            .credited_invoice_id
+            .and_then(|c| credited.get(&c).cloned());
         if let Some(s) = paid.get(&i.id) {
             i.amount_due = Some(s.amount_due);
             i.payment_state = Some(s.state.to_string());
+            if s.state != "paid" && in_run.contains(&i.id) {
+                i.payment_state = Some("in_payment".into());
+            }
         }
     }
     Ok(())
@@ -561,8 +745,8 @@ async fn load_summary(
 /// Loads the lines of an invoice in order.
 async fn load_lines(conn: &mut PgConnection, invoice_id: Uuid) -> AppResult<Vec<InvoiceLine>> {
     sqlx::query_as::<_, InvoiceLine>(
-        "SELECT id, invoice_id, line_number, purchase_order_line_id, product_id, description,
-                quantity, unit_price, vat_rate, line_net, line_vat, line_gross
+        "SELECT id, invoice_id, line_number, purchase_order_line_id, credited_line_id, product_id,
+                description, quantity, unit_price, vat_rate, line_net, line_vat, line_gross
          FROM finance.supplier_invoice_lines WHERE invoice_id = $1 ORDER BY line_number",
     )
     .bind(invoice_id)
@@ -595,6 +779,12 @@ pub async fn list(
         if let Some(s) = &f.status {
             qb.push(" AND status = ").push_bind(s.as_str());
         }
+        if let Some(k) = &f.kind {
+            qb.push(" AND kind = ").push_bind(k.as_str());
+        }
+        if let Some(c) = f.credited_invoice_id {
+            qb.push(" AND credited_invoice_id = ").push_bind(c);
+        }
         if let Some(s) = f.supplier_id {
             qb.push(" AND supplier_id = ").push_bind(s);
         }
@@ -602,7 +792,26 @@ pub async fn list(
             qb.push(" AND purchase_order_id = ").push_bind(p);
         }
         if let Some(s) = &f.payment_state {
-            crate::settlement::push_filter(qb, company_id, "id", &[SOURCE], s);
+            // In a live payment run, and not paid yet: the other open states leave those out.
+            let in_run = " id IN (SELECT invoice_id FROM finance.payment_run_items WHERE live AND company_id = ";
+            if s == "in_payment" {
+                qb.push(" AND").push(in_run).push_bind(company_id).push(")");
+                crate::settlement::push_filter(
+                    qb,
+                    company_id,
+                    "id",
+                    &SOURCES,
+                    "not_paid_or_partial",
+                );
+            } else {
+                crate::settlement::push_filter(qb, company_id, "id", &SOURCES, s);
+                if s != "paid" {
+                    qb.push(" AND NOT")
+                        .push(in_run)
+                        .push_bind(company_id)
+                        .push(")");
+                }
+            }
         }
         if let Some(like) = tradocraft_core::search::pattern(f.q.as_deref()) {
             qb.push(" AND (core.search_fold(invoice_number) LIKE core.search_fold(")
@@ -620,8 +829,18 @@ pub async fn list(
             STATUSES.join(", ")
         )));
     }
-    if let Some(s) = &f.payment_state {
+    if let Some(s) = &f.payment_state
+        && s != "in_payment"
+    {
         crate::settlement::check_state(s)?;
+    }
+    if let Some(k) = &f.kind
+        && !KINDS.contains(&k.as_str())
+    {
+        return Err(AppError::Validation(format!(
+            "kind must be one of {}",
+            KINDS.join(", ")
+        )));
     }
     let mut count = QueryBuilder::new("SELECT count(*) FROM finance.supplier_invoices");
     filters(&mut count, company_id, &f);
@@ -688,6 +907,7 @@ pub async fn create(
     input: NewInvoiceInput,
 ) -> AppResult<InvoiceDetail> {
     let invoice_number = required_number(&input.invoice_number)?;
+    let remittance = remittance_reference(input.remittance_reference.as_deref())?;
     let po = match input.purchase_order_id {
         Some(po_id) => {
             po_orders::lock(conn, user.company_id, po_id).await?;
@@ -774,8 +994,8 @@ pub async fn create(
     sqlx::query(
         "INSERT INTO finance.supplier_invoices
             (id, company_id, number, supplier_id, purchase_order_id, invoice_number, invoice_date,
-             due_date, currency, status, notes, created_by_user_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'draft', $10, $11)",
+             due_date, currency, status, notes, created_by_user_id, remittance_reference)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'draft', $10, $11, $12)",
     )
     .bind(id)
     .bind(user.company_id)
@@ -788,6 +1008,7 @@ pub async fn create(
     .bind(&currency)
     .bind(input.notes.unwrap_or_default().trim())
     .bind(user.user_id)
+    .bind(&remittance)
     .execute(&mut *conn)
     .await
     .map_err(duplicate_or)?;
@@ -804,6 +1025,140 @@ pub async fn create(
             "invoice_number": invoice_number,
             "supplier_id": supplier_id,
             "purchase_order_id": input.purchase_order_id,
+            "gross_total": (net + vat).to_string(),
+        }),
+    )
+    .await?;
+    load(conn, user.company_id, id).await
+}
+
+/// Registers a draft credit note for an approved invoice (audited). Each line credits a line of
+/// the invoice, at its VAT rate and, unless given, its unit price; the credit note takes the
+/// invoice's supplier and currency.
+pub async fn create_credit_note(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    invoice_id: Uuid,
+    input: NewCreditNoteInput,
+) -> AppResult<InvoiceDetail> {
+    let invoice_number = required_number(&input.invoice_number)?;
+    let inv = lock(conn, user.company_id, invoice_id).await?;
+    if inv.kind != "invoice" || inv.status != "approved" {
+        return Err(AppError::Conflict(format!(
+            "{} is not an approved invoice: only an approved invoice can be credited",
+            inv.number
+        )));
+    }
+    if input.lines.is_empty() {
+        return Err(AppError::Validation(
+            "a credit note must contain at least one line".into(),
+        ));
+    }
+    let invoice_lines = load_lines(conn, invoice_id).await?;
+    // What approved credit notes credited of each line, net and VAT: the VAT of a credit is cut to
+    // what is left of the line's, so that crediting a line in parts does not credit more VAT than
+    // it billed, and the part that credits the rest of the line takes the rest of its VAT.
+    let mut credited: HashMap<Uuid, (Decimal, Decimal)> =
+        sqlx::query_as::<_, (Uuid, Decimal, Decimal)>(
+            "SELECT l.credited_line_id, sum(l.line_net), sum(l.line_vat)
+               FROM finance.supplier_invoice_lines l
+               JOIN finance.supplier_invoices i ON i.id = l.invoice_id
+              WHERE i.company_id = $1 AND i.kind = 'credit_note' AND i.status = 'approved'
+                AND i.credited_invoice_id = $2 AND l.credited_line_id IS NOT NULL
+              GROUP BY l.credited_line_id",
+        )
+        .bind(user.company_id)
+        .bind(invoice_id)
+        .fetch_all(&mut *conn)
+        .await?
+        .into_iter()
+        .map(|(id, net, vat)| (id, (net, vat)))
+        .collect();
+    let mut valid = Vec::new();
+    for (idx, l) in input.lines.into_iter().enumerate() {
+        let n = idx + 1;
+        let bad = |m: &str| AppError::Validation(format!("line {n}: {m}"));
+        let line = invoice_lines
+            .iter()
+            .find(|x| x.id == l.credited_line_id)
+            .ok_or_else(|| bad("the credited line is not a line of the invoice"))?;
+        let unit_price = l.unit_price.unwrap_or(line.unit_price);
+        if l.quantity <= Decimal::ZERO {
+            return Err(bad("quantity must be greater than zero"));
+        }
+        if unit_price < Decimal::ZERO {
+            return Err(bad("unit price cannot be negative"));
+        }
+        if l.quantity > MAX_QUANTITY || unit_price > MAX_QUANTITY {
+            return Err(bad("quantity or unit price too large"));
+        }
+        if l.quantity.scale() > 4 || unit_price.scale() > 4 {
+            return Err(bad(
+                "quantity and unit price allow at most 4 decimal places",
+            ));
+        }
+        let net = money(l.quantity * unit_price);
+        let so_far = credited.entry(line.id).or_default();
+        let vat_left = (line.line_vat - so_far.1).max(Decimal::ZERO);
+        let vat = if so_far.0 + net >= line.line_net {
+            vat_left
+        } else {
+            money(net * line.vat_rate / Decimal::from(100)).min(vat_left)
+        };
+        so_far.0 += net;
+        so_far.1 += vat;
+        if net + vat > MAX_AMOUNT {
+            return Err(bad("amount too large"));
+        }
+        valid.push(ValidLine {
+            po_line_id: None,
+            credited_line_id: Some(line.id),
+            product_id: line.product_id,
+            description: line.description.clone(),
+            quantity: l.quantity,
+            unit_price,
+            vat_rate: line.vat_rate,
+            net,
+            vat,
+        });
+    }
+    let id = new_id();
+    let year = today().year();
+    let seq = numbering::next_number(conn, user.company_id, "SI", year).await?;
+    let number = format!("SI{year}-{seq:05}");
+    sqlx::query(
+        "INSERT INTO finance.supplier_invoices
+            (id, company_id, number, kind, credited_invoice_id, supplier_id, invoice_number,
+             invoice_date, due_date, currency, status, notes, created_by_user_id)
+         VALUES ($1, $2, $3, 'credit_note', $4, $5, $6, $7, $8, $9, 'draft', $10, $11)",
+    )
+    .bind(id)
+    .bind(user.company_id)
+    .bind(&number)
+    .bind(invoice_id)
+    .bind(inv.supplier_id)
+    .bind(&invoice_number)
+    .bind(input.invoice_date)
+    .bind(input.due_date.unwrap_or(input.invoice_date))
+    .bind(&inv.currency)
+    .bind(input.notes.unwrap_or_default().trim())
+    .bind(user.user_id)
+    .execute(&mut *conn)
+    .await
+    .map_err(duplicate_or)?;
+    let (net, vat) = insert_lines(conn, id, &valid).await?;
+    set_totals(conn, id, net, vat).await?;
+    audit::record(
+        conn,
+        user,
+        "supplier_invoice",
+        id,
+        "created",
+        serde_json::json!({
+            "number": number,
+            "kind": "credit_note",
+            "invoice_number": invoice_number,
+            "credited_invoice": inv.number,
             "gross_total": (net + vat).to_string(),
         }),
     )
@@ -863,9 +1218,14 @@ pub async fn update(
         Some(n) => required_number(n)?,
         None => inv.invoice_number.clone(),
     };
+    let remittance = match input.remittance_reference.as_deref() {
+        Some(r) => remittance_reference(Some(r))?,
+        None => inv.remittance_reference.clone(),
+    };
     sqlx::query(
         "UPDATE finance.supplier_invoices
-         SET invoice_number = $2, invoice_date = $3, due_date = $4, notes = $5, updated_at = now()
+         SET invoice_number = $2, invoice_date = $3, due_date = $4, notes = $5,
+             remittance_reference = $6, updated_at = now()
          WHERE id = $1",
     )
     .bind(id)
@@ -879,10 +1239,18 @@ pub async fn update(
             .map(str::trim)
             .unwrap_or(inv.notes.as_str()),
     )
+    .bind(&remittance)
     .execute(&mut *conn)
     .await
     .map_err(duplicate_or)?;
     if let Some(lines) = input.lines {
+        if inv.kind == "credit_note" {
+            return Err(AppError::Validation(
+                "the lines of a credit note are not replaced: delete the draft and register it again"
+                    .into(),
+            ));
+        }
+        refuse_if_credited(conn, user.company_id, &inv, "replaced").await?;
         let po = match inv.purchase_order_id {
             Some(p) => Some(po_orders::load(conn, user.company_id, p).await?),
             None => None,
@@ -923,6 +1291,7 @@ pub async fn delete(conn: &mut PgConnection, user: &CurrentUser, id: Uuid) -> Ap
     if inv.status != "draft" {
         return Err(conflict_status(&inv, "deleted"));
     }
+    refuse_if_credited(conn, user.company_id, &inv, "deleted").await?;
     sqlx::query("DELETE FROM finance.supplier_invoices WHERE id = $1")
         .bind(id)
         .execute(&mut *conn)
@@ -937,6 +1306,44 @@ pub async fn delete(conn: &mut PgConnection, user: &CurrentUser, id: Uuid) -> Ap
     )
     .await?;
     Ok(())
+}
+
+/// Numbers of the credit notes of an invoice, only the approved ones when asked.
+async fn credit_notes_of(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    invoice_id: Uuid,
+    approved_only: bool,
+) -> AppResult<Vec<String>> {
+    Ok(sqlx::query_scalar(
+        "SELECT number FROM finance.supplier_invoices
+          WHERE company_id = $1 AND credited_invoice_id = $2
+            AND (NOT $3 OR status = 'approved')
+          ORDER BY number",
+    )
+    .bind(company_id)
+    .bind(invoice_id)
+    .bind(approved_only)
+    .fetch_all(conn)
+    .await?)
+}
+
+/// The 409 for an invoice whose lines credit notes point at.
+async fn refuse_if_credited(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    inv: &InvoiceSummary,
+    what: &str,
+) -> AppResult<()> {
+    let notes = credit_notes_of(conn, company_id, inv.id, false).await?;
+    if notes.is_empty() {
+        return Ok(());
+    }
+    Err(AppError::Conflict(format!(
+        "invoice {} has credit notes ({}) and its lines cannot be {what}: delete the draft or disputed credit notes first",
+        inv.number,
+        notes.join(", ")
+    )))
 }
 
 /// Sets the invoice status.
@@ -1170,6 +1577,9 @@ pub async fn approve(
         return Err(conflict_status(&inv, "approved"));
     }
     let lines = load_lines(conn, id).await?;
+    if inv.kind == "credit_note" {
+        return approve_credit_note(conn, user, &inv, &lines).await;
+    }
     let report = match_report(conn, user.company_id, &inv, &lines).await?;
     let reason = input
         .override_reason
@@ -1221,8 +1631,77 @@ pub async fn approve(
     load(conn, user.company_id, id).await
 }
 
+/// Approves a credit note: it may not credit more of an invoice line than the line billed, and
+/// its invoice must still be approved (audited). The approval is posted to the ledger.
+async fn approve_credit_note(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    note: &InvoiceSummary,
+    lines: &[InvoiceLine],
+) -> AppResult<InvoiceDetail> {
+    let invoice_id = note
+        .credited_invoice_id
+        .ok_or(AppError::NotFound("supplier invoice"))?;
+    let invoice = load_summary(conn, user.company_id, invoice_id, true).await?;
+    if invoice.status != "approved" {
+        return Err(AppError::Conflict(format!(
+            "invoice {} is {}: a credit note is approved only while its invoice is approved",
+            invoice.number, invoice.status
+        )));
+    }
+    // A run pays the invoice in full: crediting it meanwhile would pay too much. Its payable lines
+    // are locked as a run being prepared locks them, so neither slips past the other.
+    sqlx::query(
+        "SELECT 1 FROM accounting.journal_lines l
+           JOIN accounting.journal_entries e ON e.company_id = l.company_id AND e.id = l.entry_id
+          WHERE l.company_id = $1 AND e.source_type = 'supplier_invoice' AND e.source_id = $2
+            AND l.partner_type = 'supplier'
+          ORDER BY l.id FOR UPDATE OF l",
+    )
+    .bind(user.company_id)
+    .bind(invoice_id)
+    .execute(&mut *conn)
+    .await?;
+    crate::payment_runs::refuse_if_in_run(conn, user.company_id, invoice_id, "credited").await?;
+    // Read under the invoice's lock, which every credit note approval takes, so two credit notes
+    // approved at once cannot together credit more than the invoice billed.
+    let report = match_report(conn, user.company_id, note, lines).await?;
+    if !report.matched {
+        return Err(AppError::Conflict(format!(
+            "credit note {} credits more of invoice {} than it billed",
+            note.number, invoice.number
+        )));
+    }
+    sqlx::query(
+        "UPDATE finance.supplier_invoices
+         SET status = 'approved', approved_by_user_id = $2, approved_at = now(),
+             override_reason = '', dispute_reason = '', updated_at = now()
+         WHERE id = $1",
+    )
+    .bind(note.id)
+    .bind(user.user_id)
+    .execute(&mut *conn)
+    .await?;
+    crate::ledger::post_supplier_credit_note(conn, user, note, lines).await?;
+    audit::record(
+        conn,
+        user,
+        "supplier_invoice",
+        note.id,
+        "approved",
+        serde_json::json!({
+            "number": note.number,
+            "kind": "credit_note",
+            "credited_invoice": invoice.number,
+            "gross_total": note.gross_total.to_string(),
+        }),
+    )
+    .await?;
+    load(conn, user.company_id, note.id).await
+}
+
 /// Disputes a draft, matched or approved invoice with a reason (audited). An approval is
-/// withdrawn.
+/// withdrawn. An invoice with approved credit notes is not disputed until they are.
 pub async fn dispute(
     conn: &mut PgConnection,
     user: &CurrentUser,
@@ -1237,6 +1716,15 @@ pub async fn dispute(
     if !matches!(inv.status.as_str(), "draft" | "matched" | "approved") {
         return Err(conflict_status(&inv, "disputed"));
     }
+    crate::payment_runs::refuse_if_in_run(conn, user.company_id, id, "disputed").await?;
+    let notes = credit_notes_of(conn, user.company_id, id, true).await?;
+    if !notes.is_empty() {
+        return Err(AppError::Conflict(format!(
+            "invoice {} has approved credit notes ({}): dispute them first",
+            inv.number,
+            notes.join(", ")
+        )));
+    }
     sqlx::query(
         "UPDATE finance.supplier_invoices
          SET status = 'disputed', dispute_reason = $2, override_reason = '',
@@ -1247,7 +1735,9 @@ pub async fn dispute(
     .bind(&reason)
     .execute(&mut *conn)
     .await?;
-    if inv.status == "approved" {
+    if inv.status == "approved" && inv.kind == "credit_note" {
+        crate::ledger::withdraw_supplier_credit_note(conn, user, &inv).await?;
+    } else if inv.status == "approved" {
         let lines = load_lines(conn, id).await?;
         let line_ids: Vec<Uuid> = lines.iter().map(|l| l.id).collect();
         let revalued_after =
@@ -1315,16 +1805,21 @@ pub(crate) async fn post_unposted_approval(
         "SELECT count(*) FILTER (WHERE purpose LIKE 'approval %')
               - count(*) FILTER (WHERE purpose LIKE 'withdrawal %')
            FROM accounting.journal_entries
-          WHERE company_id = $1 AND source_type = 'supplier_invoice' AND source_id = $2",
+          WHERE company_id = $1 AND source_type = $3 AND source_id = $2",
     )
     .bind(user.company_id)
     .bind(id)
+    .bind(source_of(&inv.kind))
     .fetch_one(&mut *conn)
     .await?;
     if inv.status != "approved" || outstanding != 0 {
         return Ok(false);
     }
     let lines = load_lines(conn, id).await?;
+    if inv.kind == "credit_note" {
+        crate::ledger::post_supplier_credit_note(conn, user, &inv, &lines).await?;
+        return Ok(true);
+    }
     let line_ids: Vec<Uuid> = lines.iter().map(|l| l.id).collect();
     let revalued_after: i64 = sqlx::query_scalar(
         "SELECT COALESCE(MAX(a.seq), 0) FROM inventory.cost_adjustments a

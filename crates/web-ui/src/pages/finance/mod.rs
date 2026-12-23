@@ -67,6 +67,7 @@ pub fn payment_state_label(state: &str) -> &str {
     match state {
         "not_paid" => "Not paid",
         "partial" => "Partly paid",
+        "in_payment" => "In payment",
         "paid" => "Paid",
         other => other,
     }
@@ -504,6 +505,7 @@ fn SupplierInvoicesSection(initial_po_id: Memo<Option<Uuid>>) -> impl IntoView {
                 due_date,
                 currency: opt_trimmed(&new_currency.get_untracked()),
                 notes: opt_trimmed(&new_notes.get_untracked()),
+                remittance_reference: None,
                 lines: parsed_lines,
             };
             busy.set(true);
@@ -688,6 +690,7 @@ fn SupplierInvoicesSection(initial_po_id: Memo<Option<Uuid>>) -> impl IntoView {
                                         children=move |i| {
                                             let id = i.id;
                                             let badge_cls = invoice_status_badge_class(&i.status);
+                                            let credit_note = i.kind == "credit_note";
                                             let st_label = invoice_status_label(&i.status).to_string();
                                             let cur = i.currency.clone();
                                             let payment = i.payment_state.as_deref().map(|s| payment_state_label(s).to_string());
@@ -710,6 +713,7 @@ fn SupplierInvoicesSection(initial_po_id: Memo<Option<Uuid>>) -> impl IntoView {
                                                         }}
                                                     </td>
                                                     <td>
+                                                        {credit_note.then(|| view! { <span class="tc-badge" data-target=format!("supplier-invoice-kind-{id}")>"Credit note"</span> " " })}
                                                         <span class=badge_cls>{st_label}</span>
                                                         {payment.map(|p| view! { " " <span class="tc-badge" data-target=format!("supplier-invoice-payment-{id}")>{p}</span> })}
                                                     </td>

@@ -10,7 +10,7 @@ use uuid::Uuid;
 
 use crate::invoices::{
     self, ApproveInvoiceInput, DisputeInvoiceInput, InvoiceDetail, InvoiceFilter, InvoicePage,
-    NewInvoiceInput, UpdateInvoiceInput,
+    NewCreditNoteInput, NewInvoiceInput, UpdateInvoiceInput,
 };
 use crate::settings::{self, FinanceSettings, UpdateFinanceSettingsInput};
 
@@ -22,11 +22,15 @@ type ErrorBody = tradocraft_core::error::ErrorBody;
 pub struct ListInvoicesParams {
     /// draft | matched | disputed | approved
     pub status: Option<String>,
+    /// invoice | credit_note
+    pub kind: Option<String>,
+    /// Only the credit notes of this invoice.
+    pub credited_invoice_id: Option<Uuid>,
     /// Only invoices of this supplier.
     pub supplier_id: Option<Uuid>,
     /// Only invoices against this purchase order.
     pub purchase_order_id: Option<Uuid>,
-    /// Only invoices in this payment state: not_paid, partial or paid (ADR 0135).
+    /// Only invoices in this payment state: not_paid, partial, paid or in_payment (ADR 0135).
     pub payment_state: Option<String>,
     /// Searches the supplier's invoice number and the internal number.
     pub q: Option<String>,
@@ -61,6 +65,8 @@ async fn list_invoices(
         user.company_id,
         InvoiceFilter {
             status: p.status,
+            kind: p.kind,
+            credited_invoice_id: p.credited_invoice_id,
             supplier_id: p.supplier_id,
             purchase_order_id: p.purchase_order_id,
             payment_state: p.payment_state,
@@ -96,6 +102,35 @@ async fn create_invoice(
     user.require(Permission::FinanceWrite)?;
     let mut tx = state.db.begin().await?;
     let d = invoices::create(&mut tx, &user, input).await?;
+    tx.commit().await?;
+    Ok((StatusCode::CREATED, Json(d)))
+}
+
+/// Registers a draft credit note for an approved supplier invoice (ADR 0135).
+#[utoipa::path(
+    post,
+    path = "/supplier-invoices/{id}/credit-notes",
+    tag = "finance",
+    params(("id" = Uuid, Path, description = "Supplier invoice ID")),
+    request_body = NewCreditNoteInput,
+    responses(
+        (status = 201, body = InvoiceDetail),
+        (status = 401, body = ErrorBody),
+        (status = 403, body = ErrorBody),
+        (status = 404, body = ErrorBody),
+        (status = 409, body = ErrorBody),
+        (status = 422, body = ErrorBody)
+    )
+)]
+async fn create_credit_note(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(id): Path<Uuid>,
+    Json(input): Json<NewCreditNoteInput>,
+) -> AppResult<(StatusCode, Json<InvoiceDetail>)> {
+    user.require(Permission::FinanceWrite)?;
+    let mut tx = state.db.begin().await?;
+    let d = invoices::create_credit_note(&mut tx, &user, id, input).await?;
     tx.commit().await?;
     Ok((StatusCode::CREATED, Json(d)))
 }
@@ -345,6 +380,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(list_invoices, create_invoice))
         .routes(routes!(get_invoice, update_invoice, delete_invoice))
         .routes(routes!(submit_match))
+        .routes(routes!(create_credit_note))
         .routes(routes!(approve_invoice))
         .routes(routes!(dispute_invoice))
         .routes(routes!(reopen_invoice))

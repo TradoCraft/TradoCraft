@@ -20,10 +20,12 @@ class InvoiceSummary {
     required this.id,
     required this.invoiceDate,
     required this.invoiceNumber,
+    required this.kind,
     required this.netTotal,
     required this.notes,
     required this.number,
     required this.overrideReason,
+    required this.remittanceReference,
     required this.status,
     required this.supplierId,
     required this.supplierName,
@@ -32,6 +34,8 @@ class InvoiceSummary {
     this.amountDue,
     this.approvedAt,
     this.approvedByUserId,
+    this.creditedInvoiceId,
+    this.creditedInvoiceNumber,
     this.paymentState,
     this.purchaseOrderId,
     this.purchaseOrderNumber,
@@ -64,6 +68,14 @@ class InvoiceSummary {
   @JsonKey(name: 'created_by_user_id')
   final String createdByUserId;
 
+  /// The invoice a credit note credits.
+  @JsonKey(includeIfNull: false,name: 'credited_invoice_id')
+  final String? creditedInvoiceId;
+
+  /// Internal number of that invoice.
+  @JsonKey(includeIfNull: false,name: 'credited_invoice_number')
+  final String? creditedInvoiceNumber;
+
   /// Currency; equals the purchase order's currency when there is one.
   final String currency;
 
@@ -90,6 +102,9 @@ class InvoiceSummary {
   @JsonKey(name: 'invoice_number')
   final String invoiceNumber;
 
+  /// invoice | credit_note
+  final String kind;
+
   /// Sum of the line net amounts.
   @JsonKey(name: 'net_total')
   final String netTotal;
@@ -104,7 +119,8 @@ class InvoiceSummary {
   @JsonKey(name: 'override_reason')
   final String overrideReason;
 
-  /// not_paid | partial | paid, from the same matching; null while not in the ledger.
+  /// not_paid | partial | paid, from the same matching, or in_payment while an open invoice.
+  /// is in a payment run; null while not in the ledger.
   @JsonKey(includeIfNull: false,name: 'payment_state')
   final String? paymentState;
 
@@ -115,6 +131,10 @@ class InvoiceSummary {
   /// Number of that purchase order, read through purchasing.
   @JsonKey(includeIfNull: false,name: 'purchase_order_number')
   final String? purchaseOrderNumber;
+
+  /// The reference the supplier asks to be paid with; empty pays with the invoice number.
+  @JsonKey(name: 'remittance_reference')
+  final String remittanceReference;
 
   /// draft | matched | disputed | approved
   final String status;

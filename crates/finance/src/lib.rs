@@ -30,6 +30,8 @@ mod ledger_export;
 pub mod matching;
 /// What a customer mentions when paying an invoice.
 mod payment_reference;
+/// Payment runs: supplier invoices paid with a SEPA credit transfer file.
+pub mod payment_runs;
 pub mod payments;
 /// HTTP routes and OpenAPI declarations.
 pub mod routes;
@@ -37,6 +39,8 @@ pub mod routes;
 pub mod settings;
 /// The payment state of documents, from reconciliation.
 pub mod settlement;
+/// The bank accounts suppliers are paid on, confirmed by a second person.
+pub mod supplier_bank_accounts;
 
 use tradocraft_core::AppState;
 use utoipa_axum::router::OpenApiRouter;
@@ -51,4 +55,6 @@ pub fn router() -> OpenApiRouter<AppState> {
         .merge(ledger_export::router())
         .merge(payments::router())
         .merge(bank::router())
+        .merge(supplier_bank_accounts::router())
+        .merge(payment_runs::router())
 }

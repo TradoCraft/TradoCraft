@@ -9,6 +9,7 @@ part of 'update_finance_settings_input.dart';
 UpdateFinanceSettingsInput _$UpdateFinanceSettingsInputFromJson(
   Map<String, dynamic> json,
 ) => UpdateFinanceSettingsInput(
+  paymentsOnePerson: json['payments_one_person'] as bool?,
   priceTolerancePct: json['price_tolerance_pct'] as String?,
   quantityTolerancePct: json['quantity_tolerance_pct'] as String?,
 );
@@ -16,6 +17,7 @@ UpdateFinanceSettingsInput _$UpdateFinanceSettingsInputFromJson(
 Map<String, dynamic> _$UpdateFinanceSettingsInputToJson(
   UpdateFinanceSettingsInput instance,
 ) => <String, dynamic>{
+  'payments_one_person': ?instance.paymentsOnePerson,
   'price_tolerance_pct': ?instance.priceTolerancePct,
   'quantity_tolerance_pct': ?instance.quantityTolerancePct,
 };

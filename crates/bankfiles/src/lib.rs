@@ -1,9 +1,11 @@
 //! Reads bank statement files without I/O or a database: CODA (the coded statement of account of
 //! Belgian banks) and CAMT.053 (ISO 20022). Both give the same [`Statement`]s. A file that is
-//! damaged, or whose balances do not follow from its movements, is refused as a whole.
+//! damaged, or whose balances do not follow from its movements, is refused as a whole. [`pain`]
+//! writes the payments the other way.
 
 mod camt;
 mod coda;
+pub mod pain;
 pub mod reference;
 
 use chrono::NaiveDate;
@@ -55,6 +57,9 @@ pub struct Line {
     /// Positive for money received, negative for money paid.
     pub amount: Decimal,
     pub bank_reference: String,
+    /// The id the payer gave a batch it sent, as the bank gives it back: the payment information
+    /// id, or else the message id, of a `pain.001` file. Empty when the file has none.
+    pub batch: String,
     pub info: Info,
     /// The movements a batch consists of; they are not in the balance a second time.
     pub details: Vec<Detail>,

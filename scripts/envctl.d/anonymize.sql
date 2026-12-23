@@ -192,6 +192,13 @@ UPDATE calendar.google_events
    SET mailbox = 'organizer-' || left(md5(event_id::text), 10) || '@example.test',
        last_error = NULL, answers_error = NULL, answers_seen = '{}'::jsonb;
 UPDATE calendar.google_connections SET last_error = NULL;
+-- Supplier bank accounts and the payment files made from them (ADR 0135, decision 14): the
+-- accounts become fakes, the files empty, so a copy cannot yield a file the bank accepts.
+UPDATE finance.supplier_bank_accounts
+   SET iban = 'XX00' || upper(left(md5(id::text), 16)), bic = '', holder = '';
+UPDATE finance.payment_run_payments
+   SET iban = 'XX00' || upper(left(md5(id::text), 16)), bic = '', holder = '';
+UPDATE finance.payment_runs SET file = '\x'::bytea WHERE file IS NOT NULL;
 
 -- Bank statements (ADR 0139): the movements name everybody who paid the company or was paid, with
 -- account number and message. Dates, amounts and what each movement became are kept.

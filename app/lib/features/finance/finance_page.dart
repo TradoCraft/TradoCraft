@@ -8,6 +8,8 @@ import 'customer_rebates_page.dart';
 import 'einvoice_settings_page.dart';
 import 'finance_settings_page.dart';
 import 'invoices_page.dart';
+import 'payment_runs_page.dart';
+import 'supplier_bank_accounts_page.dart';
 
 /// One segment of the Finance section (supplier invoices and the match settings).
 class FinanceSegment {
@@ -52,6 +54,18 @@ final financeSegments = <FinanceSegment>[
     label: (l) => l.cbAnnualRebates,
     permission: 'rebates.admin',
     builder: (_) => const CustomerRebatesPage(),
+  ),
+  FinanceSegment(
+    id: 'payment-runs',
+    label: (l) => l.payRuns,
+    permission: 'payments.write',
+    builder: (_) => const PaymentRunsPage(),
+  ),
+  FinanceSegment(
+    id: 'supplier-bank-accounts',
+    label: (l) => l.sbaTitle,
+    permission: 'payments.write',
+    builder: (_) => const SupplierBankAccountsPage(),
   ),
   FinanceSegment(
     id: 'settings',

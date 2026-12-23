@@ -19,6 +19,7 @@ UpdateInvoiceInput _$UpdateInvoiceInputFromJson(Map<String, dynamic> json) =>
           ?.map((e) => InvoiceLineInput.fromJson(e as Map<String, dynamic>))
           .toList(),
       notes: json['notes'] as String?,
+      remittanceReference: json['remittance_reference'] as String?,
     );
 
 Map<String, dynamic> _$UpdateInvoiceInputToJson(UpdateInvoiceInput instance) =>
@@ -28,4 +29,5 @@ Map<String, dynamic> _$UpdateInvoiceInputToJson(UpdateInvoiceInput instance) =>
       'invoice_number': ?instance.invoiceNumber,
       'lines': ?instance.lines,
       'notes': ?instance.notes,
+      'remittance_reference': ?instance.remittanceReference,
     };

@@ -15466,4 +15466,248 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get signInMemoryOnly =>
       'La connexion n\'a pas pu être enregistrée de façon sécurisée sur cet appareil ; elle ne dure donc que jusqu\'à la fermeture de l\'application.';
+
+  @override
+  String get finMatchOverCredited => 'crédite plus que facturé';
+
+  @override
+  String get finCreditNote => 'Avoir';
+
+  @override
+  String get finCreateCreditNote => 'Saisir un avoir';
+
+  @override
+  String finCreditsInvoice(String number) {
+    return 'Crédite la facture $number';
+  }
+
+  @override
+  String get finCreditNoteHelp =>
+      'Saisissez ce que le fournisseur crédite sur chaque ligne de la facture. Une ligne laissée vide n\'est pas créditée.';
+
+  @override
+  String get finCreditNoteNoLines =>
+      'Saisissez une quantité sur au moins une ligne.';
+
+  @override
+  String get finCreditNoteNumber => 'Numéro de l\'avoir';
+
+  @override
+  String get finCreditNotes => 'Avoirs';
+
+  @override
+  String get payRuns => 'Lots de paiement';
+
+  @override
+  String get payHint =>
+      'Un lot de paiement paie les factures fournisseurs approuvées échues à une date, moins leurs notes de crédit, dans un seul fichier de virements SEPA. Une deuxième personne approuve le lot avant que le fichier soit créé, sauf si les paramètres financiers permettent à une personne de payer seule ; le paiement du lot sur l\'extrait bancaire le comptabilise ensuite.';
+
+  @override
+  String get payNew => 'Nouveau lot de paiement';
+
+  @override
+  String get payNone => 'Aucun lot de paiement.';
+
+  @override
+  String get payNoBankAccount =>
+      'Enregistrez d\'abord un compte bancaire en euros, avec un journal de banque actif, sous Comptabilité › Extraits bancaires.';
+
+  @override
+  String paySkipped(String reasons) {
+    return 'Hors de ce lot : $reasons';
+  }
+
+  @override
+  String get payStatusDraft => 'Brouillon';
+
+  @override
+  String get payStatusApproved => 'Approuvé';
+
+  @override
+  String get payStatusExported => 'Fichier créé';
+
+  @override
+  String get payStatusExecuted => 'Exécuté';
+
+  @override
+  String get payStatusCancelled => 'Annulé';
+
+  @override
+  String payExecutionOn(String date) {
+    return 'Payé le $date';
+  }
+
+  @override
+  String payPlannedOn(String date) {
+    return 'À payer le $date';
+  }
+
+  @override
+  String payDueByOn(String date) {
+    return 'Échues au $date';
+  }
+
+  @override
+  String payTransfers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count virements',
+      one: '$count virement',
+      zero: 'aucun virement',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get payBankAccount => 'Payer depuis';
+
+  @override
+  String get payDueBy => 'Factures échues au';
+
+  @override
+  String get payExecutionDate => 'Jour où la banque paie';
+
+  @override
+  String get payPrepare => 'Préparer';
+
+  @override
+  String get payApprove => 'Approuver';
+
+  @override
+  String get payExport => 'Créer le fichier';
+
+  @override
+  String get payDownload => 'Télécharger le fichier';
+
+  @override
+  String get payExecute => 'Comptabiliser comme payé';
+
+  @override
+  String get payCancelRun => 'Annuler le lot';
+
+  @override
+  String payCancelTitle(String number) {
+    return 'Annuler $number ?';
+  }
+
+  @override
+  String get payCancelBody =>
+      'Ses factures redeviennent ouvertes et peuvent être payées dans un autre lot.';
+
+  @override
+  String get payNotUploaded => 'Le fichier n\'a pas été envoyé à la banque';
+
+  @override
+  String get payRemove => 'Retirer du lot';
+
+  @override
+  String get payRemoved => 'retiré';
+
+  @override
+  String get payCreditNote => 'note de crédit';
+
+  @override
+  String payDue(String date) {
+    return 'Échéance $date';
+  }
+
+  @override
+  String payEntry(String number) {
+    return 'Écriture $number';
+  }
+
+  @override
+  String get sbaTitle => 'Comptes bancaires des fournisseurs';
+
+  @override
+  String get sbaHint =>
+      'Les lots de paiement paient les fournisseurs sur ces comptes. Un compte nouveau ou modifié n\'est payé qu\'une fois confirmé par une deuxième personne, de préférence en appelant le fournisseur à un numéro que vous aviez déjà. Si les paramètres financiers permettent à une personne de payer seule, elle le confirme elle-même.';
+
+  @override
+  String get sbaAdd => 'Ajouter un compte bancaire';
+
+  @override
+  String get sbaNone => 'Aucun compte bancaire de fournisseur.';
+
+  @override
+  String get sbaUnconfirmedOnly => 'En attente de confirmation';
+
+  @override
+  String get sbaUnconfirmed => 'En attente de confirmation';
+
+  @override
+  String get sbaConfirmed => 'Confirmé';
+
+  @override
+  String sbaChangedOn(String date) {
+    return 'modifié le $date';
+  }
+
+  @override
+  String sbaConfirmedOn(String date) {
+    return 'confirmé le $date';
+  }
+
+  @override
+  String get sbaConfirm => 'Confirmer';
+
+  @override
+  String sbaConfirmTitle(String supplier) {
+    return 'Confirmer le compte de $supplier ?';
+  }
+
+  @override
+  String sbaConfirmBody(String iban) {
+    return 'Ne confirmez qu\'après avoir vérifié vous-même $iban auprès du fournisseur.';
+  }
+
+  @override
+  String sbaDeleteConfirm(String supplier) {
+    return 'Supprimer le compte bancaire de $supplier ?';
+  }
+
+  @override
+  String get sbaIban => 'IBAN';
+
+  @override
+  String get sbaBic => 'BIC (facultatif)';
+
+  @override
+  String get sbaHolder => 'Titulaire du compte (facultatif)';
+
+  @override
+  String get sbaHolderHelp => 'S\'il diffère du nom du fournisseur';
+
+  @override
+  String get sbaNeedsConfirmation =>
+      'Une deuxième personne confirme le compte avant qu\'il soit payé, sauf si une personne peut payer seule.';
+
+  @override
+  String get finPaymentInPayment => 'En paiement';
+
+  @override
+  String get finPaymentsOnePerson => 'Une seule personne peut payer';
+
+  @override
+  String get finPaymentsOnePersonHelp =>
+      'Permet à qui a préparé un lot de paiement de l\'approuver, et à qui a saisi un compte bancaire de fournisseur de le confirmer. Uniquement pour les entreprises avec une seule personne aux finances.';
+
+  @override
+  String get finRemittanceReference => 'Référence de paiement';
+
+  @override
+  String get finRemittanceReferenceHelp =>
+      'La référence avec laquelle le fournisseur veut être payé : +++090/9337/55493+++, RF… ou un texte ; un lot de paiement l\'envoie quand le virement ne paie que cette facture';
+
+  @override
+  String accBankWhyRun(String number, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count virements',
+      one: '$count virement',
+    );
+    return 'lot de paiement $number, $_temp0';
+  }
 }

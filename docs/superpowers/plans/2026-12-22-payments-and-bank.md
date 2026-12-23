@@ -164,7 +164,7 @@ payment discount, payment difference or bank costs.
 | **L3b** (done) | Payment reference and IBAN on the invoice PDF and in the Peppol XML | S | The official e-invoice rules still pass; the reference is on both |
 | **L3c** | Payments by hand with discount and difference; payment state on both invoice lists; `mark-paid` removed everywhere; the export switch per journal | L | A user can register a payment and see the invoice paid |
 | **L3d** (built, [ADR 0139](../../adr/0139-bank-statements.md)) | `bankfiles` with CAMT.053 and CODA; import, proposals, the *Bank* screen | L | A month of real statements is processed without a correcting entry |
-| **L3e** | Supplier IBANs with confirmation, `pain.001`, payment runs | L | The bank accepts a test file, and its statement closes the run |
+| **L3e** (built; the file is not yet tried with a bank) | Supplier IBANs with confirmation, `pain.001`, payment runs | L | The bank accepts a test file, and its statement closes the run |
 | **L3f** | Supplier credit notes: register, match with the invoice, post, use in a run | M | A credit note lowers what is paid |
 | **L3g** | Aged receivables and payables as of any date, customer statements as PDF and by mail, revaluation of open items in foreign currency | M | The aged totals equal the trial balance on the same date |
 
