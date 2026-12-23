@@ -1,0 +1,10 @@
+hook | The same conveyor does not have to cost the same everywhere. In part nine, you are the sales manager, and you set its prices.
+admin | A price depends on the customer's price zone: a country or a market with its own prices. You manage the zones under Administration.
+zones | The demo company already has five, {Z1=Z one} to {Z5=Z five}.
+zone | Add one more. The code is {TUT-EXPORT=tut export}, and the name is Export zone.
+cart | Now open the conveyor. Its Prices tab holds the price for each zone.
+export | Press New price, and enter [[p1450]]{1450=fourteen fifty} for the new zone. Prices are always without VAT.
+date | This price is valid from today. With a later date, you schedule a price change.
+home | Then a second price: [[p1200]]{1200=twelve hundred} for zone {Z1=Z one}.
+both | One conveyor, two prices. A quotation picks the price of the customer's own zone.
+close | So a zone groups customers who pay the same prices, and a product has one price per zone and date.
