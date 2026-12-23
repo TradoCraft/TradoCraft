@@ -7,24 +7,30 @@ part of 'bank_account.dart';
 // **************************************************************************
 
 BankAccount _$BankAccountFromJson(Map<String, dynamic> json) => BankAccount(
-  bic: json['bic'] as String,
+  active: json['active'] as bool,
   currency: json['currency'] as String,
   iban: json['iban'] as String,
   id: json['id'] as String,
   journalCode: json['journal_code'] as String,
   journalId: json['journal_id'] as String,
-  journalName: json['journal_name'] as String,
-  statementCount: (json['statement_count'] as num).toInt(),
+  name: json['name'] as String,
+  version: (json['version'] as num).toInt(),
+  lastBalance: json['last_balance'] as String?,
+  lastStatementDate: json['last_statement_date'] == null
+      ? null
+      : DateTime.parse(json['last_statement_date'] as String),
 );
 
 Map<String, dynamic> _$BankAccountToJson(BankAccount instance) =>
     <String, dynamic>{
-      'bic': instance.bic,
+      'active': instance.active,
       'currency': instance.currency,
       'iban': instance.iban,
       'id': instance.id,
       'journal_code': instance.journalCode,
       'journal_id': instance.journalId,
-      'journal_name': instance.journalName,
-      'statement_count': instance.statementCount,
+      'last_balance': ?instance.lastBalance,
+      'last_statement_date': ?instance.lastStatementDate?.toIso8601String(),
+      'name': instance.name,
+      'version': instance.version,
     };

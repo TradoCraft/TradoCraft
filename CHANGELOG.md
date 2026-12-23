@@ -116,18 +116,6 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   list filters on `kind` and `credited_invoice_id`. An invoice with approved credit notes cannot
   be disputed until they are. The app registers credit notes from an approved invoice. In all five
   languages.
-- Accounting: **bank statements** (ADR 0135, decision 13; phase L3). The company records its bank
-  accounts with their IBAN, BIC, currency and bank journal (`/accounting/bank-accounts`).
-  CAMT.053 and CODA files are imported into the journal of the account their IBAN names
-  (`POST /accounting/bank-statements`), checked against their
-  balances, and skipped when imported before. Nothing is booked on import: each movement gets
-  proposals (`GET /accounting/bank-statement-lines/{id}/suggestions`) from the open items its
-  payment reference, document number, amount or counterparty point at, and the payments
-  registered by hand it may be. The certain proposals are booked at once on confirmation
-  (`POST /accounting/bank-statements/{id}/confirm`); a movement is booked against a partner's open
-  items or an account, or linked to a registered payment, and undone again
-  (`POST /accounting/bank-statement-lines/{id}/reconcile` and `.../undo`). The app has a *Bank
-  statements* screen in the Accounting section. In all five languages.
 - Finance: **supplier payment runs** (ADR 0135, decision 14; phase L3). Supplier bank accounts
   (`/finance/suppliers/{id}/bank-account`) are paid only once a second person confirmed them. A
   payment run (`/finance/payment-runs`) pays the approved supplier invoices due by a date, less
@@ -176,6 +164,11 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   looked up before anything is sent again. Off until a company sets up a connection; outside a live environment only
   test accounts are used, with `ALLOW_EINVOICES_IN_NON_LIVE=1`. Not yet tried against the real provider: start with
   the trial in the runbook.
+- Bank statements (ADR 0139, phase L3d): import CODA and CAMT.053 files on the new **Bank** screen of Accounting.
+  Each movement gets a proposal from the payment reference, the invoice number or the account of the payer, which a
+  person confirms; a movement can also be split over invoices and accounts, linked to a payment that was registered
+  before, and undone. New endpoints under `/accounting/bank-accounts`, `/accounting/bank-statements` and
+  `/accounting/bank-lines`.
 - Payment reference on customer invoices (phase L3b): posting gives an invoice a structured communication (Belgian
   seller and customer) or an ISO 11649 `RF` reference, printed on the PDF with the company's IBAN and written in the
   electronic invoice. The IBAN is entered under **Finance > E-invoicing**. An own copy of `customer_invoice.typ` prints

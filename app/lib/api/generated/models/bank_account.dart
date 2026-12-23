@@ -9,35 +9,36 @@ part 'bank_account.g.dart';
 @JsonSerializable()
 class BankAccount {
   const BankAccount({
-    required this.bic,
+    required this.active,
     required this.currency,
     required this.iban,
     required this.id,
     required this.journalCode,
     required this.journalId,
-    required this.journalName,
-    required this.statementCount,
+    required this.name,
+    required this.version,
+    this.lastBalance,
+    this.lastStatementDate,
   });
   
   factory BankAccount.fromJson(Map<String, Object?> json) => _$BankAccountFromJson(json);
   
-  final String bic;
+  final bool active;
   final String currency;
-
-  /// Without spaces, upper case.
   final String iban;
   final String id;
   @JsonKey(name: 'journal_code')
   final String journalCode;
   @JsonKey(name: 'journal_id')
   final String journalId;
-  @JsonKey(name: 'journal_name')
-  final String journalName;
+  @JsonKey(includeIfNull: false,name: 'last_balance')
+  final String? lastBalance;
 
-  /// Statements imported for the account; while there are any, its IBAN, currency and journal.
-  /// do not change and it is not deleted.
-  @JsonKey(name: 'statement_count')
-  final int statementCount;
+  /// The date of the last statement and its closing balance.
+  @JsonKey(includeIfNull: false,name: 'last_statement_date')
+  final DateTime? lastStatementDate;
+  final String name;
+  final int version;
 
   Map<String, Object?> toJson() => _$BankAccountToJson(this);
 }

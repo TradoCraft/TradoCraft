@@ -9,6 +9,7 @@ publish.workspace = true
 [dependencies]
 tradocraft-core.workspace = true
 tradocraft-einvoice.workspace = true
+tradocraft-bankfiles.workspace = true
 tradocraft-accounting.workspace = true
 tradocraft-documents.workspace = true
 tradocraft-purchasing.workspace = true

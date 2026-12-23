@@ -723,48 +723,29 @@ class _AccountingClient implements AccountingClient {
   }
 
   @override
-  Future<void> deleteBankAccount({required String id}) async {
-    final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{};
-    final _headers = <String, dynamic>{};
-    const Map<String, dynamic>? _data = null;
-    final _options = _setStreamType<void>(
-      Options(method: 'DELETE', headers: _headers, extra: _extra)
-          .compose(
-            _dio.options,
-            '/api/v1/accounting/bank-accounts/${id}',
-            queryParameters: queryParameters,
-            data: _data,
-          )
-          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
-    );
-    await _dio.fetch<void>(_options);
-  }
-
-  @override
-  Future<StatementLine> reconcileLine({
+  Future<BankStatementDetail> bookBankLine({
     required String id,
-    required BookLineInput body,
+    required BookBankLine body,
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
     final _data = <String, dynamic>{};
     _data.addAll(body.toJson());
-    final _options = _setStreamType<StatementLine>(
+    final _options = _setStreamType<BankStatementDetail>(
       Options(method: 'POST', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            '/api/v1/accounting/bank-statement-lines/${id}/reconcile',
+            '/api/v1/accounting/bank-lines/${id}/book',
             queryParameters: queryParameters,
             data: _data,
           )
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
     final _result = await _dio.fetch<Map<String, Object?>>(_options);
-    late StatementLine _value;
+    late BankStatementDetail _value;
     try {
-      _value = StatementLine.fromJson(_result.data!);
+      _value = BankStatementDetail.fromJson(_result.data!);
     } on Object catch (e, s) {
       errorLogger?.logError(e, s, _options, response: _result);
       rethrow;
@@ -773,52 +754,29 @@ class _AccountingClient implements AccountingClient {
   }
 
   @override
-  Future<LineSuggestions> lineSuggestions({required String id}) async {
+  Future<BankStatementDetail> markBankLineDuplicate({
+    required String id,
+    required SameBankLine body,
+  }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
-    const Map<String, dynamic>? _data = null;
-    final _options = _setStreamType<LineSuggestions>(
-      Options(method: 'GET', headers: _headers, extra: _extra)
-          .compose(
-            _dio.options,
-            '/api/v1/accounting/bank-statement-lines/${id}/suggestions',
-            queryParameters: queryParameters,
-            data: _data,
-          )
-          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
-    );
-    final _result = await _dio.fetch<Map<String, Object?>>(_options);
-    late LineSuggestions _value;
-    try {
-      _value = LineSuggestions.fromJson(_result.data!);
-    } on Object catch (e, s) {
-      errorLogger?.logError(e, s, _options, response: _result);
-      rethrow;
-    }
-    return _value;
-  }
-
-  @override
-  Future<StatementLine> undoLine({required String id}) async {
-    final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{};
-    final _headers = <String, dynamic>{};
-    const Map<String, dynamic>? _data = null;
-    final _options = _setStreamType<StatementLine>(
+    final _data = <String, dynamic>{};
+    _data.addAll(body.toJson());
+    final _options = _setStreamType<BankStatementDetail>(
       Options(method: 'POST', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            '/api/v1/accounting/bank-statement-lines/${id}/undo',
+            '/api/v1/accounting/bank-lines/${id}/duplicate',
             queryParameters: queryParameters,
             data: _data,
           )
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
     final _result = await _dio.fetch<Map<String, Object?>>(_options);
-    late StatementLine _value;
+    late BankStatementDetail _value;
     try {
-      _value = StatementLine.fromJson(_result.data!);
+      _value = BankStatementDetail.fromJson(_result.data!);
     } on Object catch (e, s) {
       errorLogger?.logError(e, s, _options, response: _result);
       rethrow;
@@ -827,21 +785,79 @@ class _AccountingClient implements AccountingClient {
   }
 
   @override
-  Future<StatementPage> listStatements({
-    String? journalId,
-    int? limit,
-    int? offset,
+  Future<BankStatementDetail> linkBankLine({
+    required String id,
+    required LinkBankLine body,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    final _data = <String, dynamic>{};
+    _data.addAll(body.toJson());
+    final _options = _setStreamType<BankStatementDetail>(
+      Options(method: 'POST', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/api/v1/accounting/bank-lines/${id}/link',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late BankStatementDetail _value;
+    try {
+      _value = BankStatementDetail.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<BankStatementDetail> undoBankLine({
+    required String id,
+    required UndoBankLine body,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    final _data = <String, dynamic>{};
+    _data.addAll(body.toJson());
+    final _options = _setStreamType<BankStatementDetail>(
+      Options(method: 'POST', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/api/v1/accounting/bank-lines/${id}/undo',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late BankStatementDetail _value;
+    try {
+      _value = BankStatementDetail.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<List<BankStatement>> listBankStatements({
+    String? bankAccountId,
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
-      r'journal_id': journalId,
-      r'limit': limit,
-      r'offset': offset,
+      r'bank_account_id': bankAccountId,
     };
     queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
-    final _options = _setStreamType<StatementPage>(
+    final _options = _setStreamType<List<BankStatement>>(
       Options(method: 'GET', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
@@ -851,10 +867,12 @@ class _AccountingClient implements AccountingClient {
           )
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
-    final _result = await _dio.fetch<Map<String, Object?>>(_options);
-    late StatementPage _value;
+    final _result = await _dio.fetch<List<dynamic>>(_options);
+    late List<BankStatement> _value;
     try {
-      _value = StatementPage.fromJson(_result.data!);
+      _value = _result.data!
+          .map((dynamic i) => BankStatement.fromJson(i as Map<String, dynamic>))
+          .toList();
     } on Object catch (e, s) {
       errorLogger?.logError(e, s, _options, response: _result);
       rethrow;
@@ -863,13 +881,16 @@ class _AccountingClient implements AccountingClient {
   }
 
   @override
-  Future<ImportResult> importStatements({required ImportInput body}) async {
+  Future<List<BankStatement>> importBankStatements({
+    required File body,
+    String? filename,
+  }) async {
     final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{r'filename': filename};
+    queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
-    final _data = <String, dynamic>{};
-    _data.addAll(body.toJson());
-    final _options = _setStreamType<ImportResult>(
+    final _data = body.openRead();
+    final _options = _setStreamType<List<BankStatement>>(
       Options(method: 'POST', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
@@ -879,10 +900,12 @@ class _AccountingClient implements AccountingClient {
           )
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
-    final _result = await _dio.fetch<Map<String, Object?>>(_options);
-    late ImportResult _value;
+    final _result = await _dio.fetch<List<dynamic>>(_options);
+    late List<BankStatement> _value;
     try {
-      _value = ImportResult.fromJson(_result.data!);
+      _value = _result.data!
+          .map((dynamic i) => BankStatement.fromJson(i as Map<String, dynamic>))
+          .toList();
     } on Object catch (e, s) {
       errorLogger?.logError(e, s, _options, response: _result);
       rethrow;
@@ -891,12 +914,12 @@ class _AccountingClient implements AccountingClient {
   }
 
   @override
-  Future<StatementDetail> getStatement({required String id}) async {
+  Future<BankStatementDetail> getBankStatement({required String id}) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
-    final _options = _setStreamType<StatementDetail>(
+    final _options = _setStreamType<BankStatementDetail>(
       Options(method: 'GET', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
@@ -907,9 +930,9 @@ class _AccountingClient implements AccountingClient {
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
     final _result = await _dio.fetch<Map<String, Object?>>(_options);
-    late StatementDetail _value;
+    late BankStatementDetail _value;
     try {
-      _value = StatementDetail.fromJson(_result.data!);
+      _value = BankStatementDetail.fromJson(_result.data!);
     } on Object catch (e, s) {
       errorLogger?.logError(e, s, _options, response: _result);
       rethrow;
@@ -918,7 +941,7 @@ class _AccountingClient implements AccountingClient {
   }
 
   @override
-  Future<void> deleteStatement({required String id}) async {
+  Future<void> deleteBankStatement({required String id}) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
@@ -937,12 +960,16 @@ class _AccountingClient implements AccountingClient {
   }
 
   @override
-  Future<ConfirmResult> confirmStatement({required String id}) async {
+  Future<BankStatementDetail> confirmBankStatement({
+    required String id,
+    required ConfirmBankStatement body,
+  }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
-    const Map<String, dynamic>? _data = null;
-    final _options = _setStreamType<ConfirmResult>(
+    final _data = <String, dynamic>{};
+    _data.addAll(body.toJson());
+    final _options = _setStreamType<BankStatementDetail>(
       Options(method: 'POST', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
@@ -953,9 +980,9 @@ class _AccountingClient implements AccountingClient {
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
     final _result = await _dio.fetch<Map<String, Object?>>(_options);
-    late ConfirmResult _value;
+    late BankStatementDetail _value;
     try {
-      _value = ConfirmResult.fromJson(_result.data!);
+      _value = BankStatementDetail.fromJson(_result.data!);
     } on Object catch (e, s) {
       errorLogger?.logError(e, s, _options, response: _result);
       rethrow;

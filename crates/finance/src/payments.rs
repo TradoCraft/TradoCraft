@@ -210,7 +210,7 @@ pub(crate) async fn partner_name(
 /// What the given lines leave open, signed (positive for a debit), in the payment's currency:
 /// their residuals in the company currency, or in their own currency for a foreign payment. The
 /// lines are locked as a reconciliation locks them.
-async fn selected_open(
+pub(crate) async fn selected_open(
     conn: &mut PgConnection,
     user: &CurrentUser,
     line_ids: &[Uuid],

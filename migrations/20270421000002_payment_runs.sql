@@ -1,6 +1,6 @@
 -- Payment runs (ADR 0135, phase L3 of the accounting plan): supplier bank accounts that a second
 -- person confirms, the reference a supplier asks to be paid with, and runs that pay approved
--- supplier invoices from a bank account with a SEPA credit transfer file (pain.001.001.03).
+-- supplier invoices from a bank account (ADR 0139) with a SEPA credit transfer file (pain.001).
 
 -- One bank account per supplier. A change of IBAN, BIC or holder clears the confirmation, so a
 -- false "our account has changed" mail cannot be paid before a second person looked at it.
@@ -56,12 +56,17 @@ CREATE TABLE finance.payment_runs (
     UNIQUE (company_id, id),
     UNIQUE (company_id, number),
     FOREIGN KEY (company_id, bank_account_id)
-        REFERENCES accounting.bank_accounts (company_id, id),
+        REFERENCES finance.bank_accounts (company_id, id),
     FOREIGN KEY (company_id, entry_id) REFERENCES accounting.journal_entries (company_id, id),
     CHECK ((status IN ('exported', 'executed')) = (file IS NOT NULL) OR status = 'cancelled'),
     CHECK ((status = 'executed') = (entry_id IS NOT NULL))
 );
 CREATE INDEX payment_runs_status_idx ON finance.payment_runs (company_id, status);
+
+-- What a bank gives back of a batch it booked as one amount: the payment information id (or
+-- else the message id) of the file. A run's number is both, so its statement line names it.
+ALTER TABLE finance.bank_statement_lines
+    ADD COLUMN batch_reference text NOT NULL DEFAULT '';
 
 -- One transfer per supplier, with the account and reference as they were when it was prepared.
 CREATE TABLE finance.payment_run_payments (

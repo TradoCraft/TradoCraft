@@ -11,23 +11,33 @@ class BankAccountInput {
   const BankAccountInput({
     required this.iban,
     required this.journalId,
-    this.bic,
+    this.active,
     this.currency,
+    this.name,
+    this.version,
   });
   
   factory BankAccountInput.fromJson(Map<String, Object?> json) => _$BankAccountInputFromJson(json);
   
   @JsonKey(includeIfNull: false)
-  final String? bic;
+  final bool? active;
 
-  /// The account's currency; the company's when left out.
+  /// The company currency when left out. Fixed once the account has statements.
   @JsonKey(includeIfNull: false)
   final String? currency;
+
+  /// Fixed once the account has statements.
   final String iban;
 
-  /// A bank journal with a default account, which no other bank account has.
+  /// A bank journal with a default account; one per bank account.
   @JsonKey(name: 'journal_id')
   final String journalId;
+  @JsonKey(includeIfNull: false)
+  final String? name;
+
+  /// The version that was read, for `PUT`.
+  @JsonKey(includeIfNull: false)
+  final int? version;
 
   Map<String, Object?> toJson() => _$BankAccountInputToJson(this);
 }

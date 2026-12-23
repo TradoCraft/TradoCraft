@@ -26640,6 +26640,264 @@ abstract class AppLocalizations {
   /// **'Download'**
   String get accExportDownload;
 
+  /// No description provided for @accBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank'**
+  String get accBank;
+
+  /// No description provided for @accBankHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Import the statements of your bank and say what each movement is. Nothing is booked before you confirm it.'**
+  String get accBankHint;
+
+  /// No description provided for @accBankImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import statement'**
+  String get accBankImport;
+
+  /// No description provided for @accBankImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Statements imported: {count}'**
+  String accBankImported(int count);
+
+  /// No description provided for @accBankAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank accounts'**
+  String get accBankAccounts;
+
+  /// No description provided for @accBankNoAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your bank account first, then import its statements.'**
+  String get accBankNoAccounts;
+
+  /// No description provided for @accBankNewAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'New bank account'**
+  String get accBankNewAccount;
+
+  /// No description provided for @accBankJournalNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank journal'**
+  String get accBankJournalNeeded;
+
+  /// No description provided for @accBankNoJournal.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no bank journal with a default account. Add one under Journals first.'**
+  String get accBankNoJournal;
+
+  /// No description provided for @accBankJournalOff.
+  ///
+  /// In en, this message translates to:
+  /// **'This journal is switched off or has no default account. Choose another one, or switch the bank account off.'**
+  String get accBankJournalOff;
+
+  /// No description provided for @accBankNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No statements yet.'**
+  String get accBankNone;
+
+  /// No description provided for @accBankToDo.
+  ///
+  /// In en, this message translates to:
+  /// **'{open} of {lines} to do'**
+  String accBankToDo(int open, int lines);
+
+  /// No description provided for @accBankDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get accBankDone;
+
+  /// No description provided for @accBankGap.
+  ///
+  /// In en, this message translates to:
+  /// **'A statement before this one is missing.'**
+  String get accBankGap;
+
+  /// No description provided for @accBankDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Also on the statement of {date}. Nothing to do.'**
+  String accBankDuplicate(String date);
+
+  /// No description provided for @accBankMaybeDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Perhaps also on the statement of {date}. Is it the same payment?'**
+  String accBankMaybeDuplicate(String date);
+
+  /// No description provided for @accBankSamePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Same payment'**
+  String get accBankSamePayment;
+
+  /// No description provided for @accBankDuplicates.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} also on another statement'**
+  String accBankDuplicates(int count);
+
+  /// No description provided for @accBankBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance {opening} → {closing}'**
+  String accBankBalance(String opening, String closing);
+
+  /// No description provided for @accBankAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All statements'**
+  String get accBankAll;
+
+  /// No description provided for @accBankConfirmCertain.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm {count} certain'**
+  String accBankConfirmCertain(int count);
+
+  /// No description provided for @accBankDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete statement'**
+  String get accBankDelete;
+
+  /// No description provided for @accBankDeleteAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this statement? You can import it again.'**
+  String get accBankDeleteAsk;
+
+  /// No description provided for @accBankCertain.
+  ///
+  /// In en, this message translates to:
+  /// **'Certain'**
+  String get accBankCertain;
+
+  /// No description provided for @accBankLikely.
+  ///
+  /// In en, this message translates to:
+  /// **'Check this'**
+  String get accBankLikely;
+
+  /// No description provided for @accBankWhyReference.
+  ///
+  /// In en, this message translates to:
+  /// **'payment reference'**
+  String get accBankWhyReference;
+
+  /// No description provided for @accBankWhyBatch.
+  ///
+  /// In en, this message translates to:
+  /// **'payment references of the batch'**
+  String get accBankWhyBatch;
+
+  /// No description provided for @accBankWhyRegistered.
+  ///
+  /// In en, this message translates to:
+  /// **'registered before as {number}'**
+  String accBankWhyRegistered(String number);
+
+  /// No description provided for @accBankWhyNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'invoice number in the text'**
+  String get accBankWhyNumber;
+
+  /// No description provided for @accBankWhyAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'account used before'**
+  String get accBankWhyAccount;
+
+  /// No description provided for @accBankConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get accBankConfirm;
+
+  /// No description provided for @accBankMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Match…'**
+  String get accBankMatch;
+
+  /// No description provided for @accBankLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked to {number}'**
+  String accBankLinked(String number);
+
+  /// No description provided for @accBankBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked as {number}'**
+  String accBankBooked(String number);
+
+  /// No description provided for @accBankUndoAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo this? The entry is reversed and the items it settled are open again.'**
+  String get accBankUndoAsk;
+
+  /// No description provided for @accBankBatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch of {count}'**
+  String accBankBatch(int count);
+
+  /// No description provided for @accBankPartner.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a customer or supplier'**
+  String get accBankPartner;
+
+  /// No description provided for @accBankForPartner.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount for these items'**
+  String get accBankForPartner;
+
+  /// No description provided for @accBankSettles.
+  ///
+  /// In en, this message translates to:
+  /// **'Settles in {currency}'**
+  String accBankSettles(String currency);
+
+  /// No description provided for @accBankRest.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} goes to an account:'**
+  String accBankRest(String amount);
+
+  /// No description provided for @accBankRestLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get accBankRestLabel;
+
+  /// No description provided for @accBankAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'No items picked: the amount stays open for {name}.'**
+  String accBankAdvance(String name);
+
+  /// No description provided for @accBankBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Book'**
+  String get accBankBook;
+
   /// No description provided for @accOpenItems.
   ///
   /// In en, this message translates to:

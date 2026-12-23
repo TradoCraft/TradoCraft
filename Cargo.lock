@@ -4654,6 +4654,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "tradocraft-bankfiles"
+version = "0.8.0"
+dependencies = [
+ "chrono",
+ "quick-xml",
+ "rust_decimal",
+ "rust_decimal_macros",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "tradocraft-calendar"
 version = "0.8.0"
 dependencies = [
@@ -4884,6 +4895,7 @@ dependencies = [
  "sqlx",
  "tracing",
  "tradocraft-accounting",
+ "tradocraft-bankfiles",
  "tradocraft-core",
  "tradocraft-delivery",
  "tradocraft-documents",
