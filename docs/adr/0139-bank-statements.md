@@ -1,4 +1,4 @@
-# 0138 — Bank statements
+# 0139 — Bank statements
 
 **Status:** Accepted (implemented; not yet tried with statements of the company's own banks). Phase L3d of the
 [payments and bank plan](../superpowers/plans/2026-12-22-payments-and-bank.md). Builds on

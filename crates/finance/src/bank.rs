@@ -1,4 +1,4 @@
-//! Bank accounts and statements (ADR 0138, phase L3d). A CODA or CAMT.053 file is imported as it
+//! Bank accounts and statements (ADR 0139, phase L3d). A CODA or CAMT.053 file is imported as it
 //! is; its movements stay open until a person confirms what they are. A movement becomes an entry
 //! in the bank journal, matched with the open items it pays, or is linked to a payment that was
 //! registered before. Undoing it reverses the entry and opens the items again.

@@ -16,8 +16,8 @@
 //!   PDF, ADR 0065).
 //! * Queues one digest e-mail per user for to-do items that are due or overdue (once per item).
 //! * Queues meeting reminders and one digest e-mail per user for activities that are due (ADR 0124).
-//! * Writes meetings to the organizers' Microsoft 365 and Google calendars and reads the answers back
-//!   (ADR 0128, 0130), in a live environment only.
+//! * Writes meetings to the organizers' Microsoft 365 and Google calendars and reads the answers and
+//!   the organizers' own changes back (ADR 0128, 0130, 0138), in a live environment only.
 //! * Runs queued data imports, requeues the ones whose worker died and removes old uploaded files
 //!   (ADR 0067), in a task of its own so a long import does not delay the steps below.
 //! * Sends queued outgoing e-mails (ticket replies and system mail such as portal login links)
@@ -386,6 +386,7 @@ async fn main() -> anyhow::Result<()> {
                 Ok(r) => tracing::info!(
                     written = r.written,
                     answers = r.answers,
+                    taken = r.taken,
                     failed = r.failed,
                     "Microsoft 365 calendars synced"
                 ),
@@ -403,6 +404,7 @@ async fn main() -> anyhow::Result<()> {
                 Ok(r) => tracing::info!(
                     written = r.written,
                     answers = r.answers,
+                    taken = r.taken,
                     failed = r.failed,
                     "Google calendars synced"
                 ),

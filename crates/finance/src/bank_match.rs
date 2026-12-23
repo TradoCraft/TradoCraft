@@ -1,4 +1,4 @@
-//! What a bank movement probably is (ADR 0138), without a database: the open items it pays, or a
+//! What a bank movement probably is (ADR 0139), without a database: the open items it pays, or a
 //! payment that was registered by hand before. A proposal is certain only when our own payment
 //! reference and the exact amount agree; everything else a person looks at.
 

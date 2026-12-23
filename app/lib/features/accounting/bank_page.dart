@@ -32,7 +32,7 @@ final bankStatementProvider = FutureProvider.autoDispose
       (ref, id) => ref.watch(apiProvider).accounting.getBankStatement(id: id),
     );
 
-/// The bank statements (ADR 0138): import a file, and open a statement to say what each of its
+/// The bank statements (ADR 0139): import a file, and open a statement to say what each of its
 /// movements is.
 class BankPage extends ConsumerStatefulWidget {
   const BankPage({super.key});

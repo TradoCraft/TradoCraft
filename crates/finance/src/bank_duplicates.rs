@@ -1,4 +1,4 @@
-//! Movements that are on two statements of one account (ADR 0138), without a database. Banks
+//! Movements that are on two statements of one account (ADR 0139), without a database. Banks
 //! deliver the same days as daily and as monthly statements, and in two formats, so the later
 //! import has movements that are here already. Each of those is paired with one earlier movement.
 

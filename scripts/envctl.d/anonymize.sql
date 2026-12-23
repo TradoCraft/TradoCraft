@@ -193,7 +193,7 @@ UPDATE calendar.google_events
        last_error = NULL, answers_error = NULL, answers_seen = '{}'::jsonb;
 UPDATE calendar.google_connections SET last_error = NULL;
 
--- Bank statements (ADR 0138): the movements name everybody who paid the company or was paid, with
+-- Bank statements (ADR 0139): the movements name everybody who paid the company or was paid, with
 -- account number and message. Dates, amounts and what each movement became are kept.
 UPDATE finance.bank_statement_lines
    SET counterparty_name = CASE WHEN counterparty_name = '' THEN '' ELSE 'Counterparty' END,

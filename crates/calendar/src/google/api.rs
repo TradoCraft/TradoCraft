@@ -105,11 +105,60 @@ pub struct Answer {
     pub response: String,
 }
 
-/// The attendees' answers, and when the event last changed (Google gives no time per answer).
+/// A meeting as the organizer's calendar holds it: the attendees' answers, when the event last
+/// changed (Google gives no time per answer), and the fields the organizer may have changed
+/// there (ADR 0138).
 #[derive(Debug, Clone)]
-pub struct Answers {
+pub struct Remote {
     pub answers: Vec<Answer>,
     pub updated: Option<DateTime<Utc>>,
+    /// Deleted in Google, which keeps it as cancelled for a while.
+    pub cancelled: bool,
+    pub title: String,
+    pub body: String,
+    pub location: String,
+    /// The times, unless the meeting there is all-day or they cannot be read.
+    pub times: Option<(DateTime<Utc>, DateTime<Utc>)>,
+    /// Whether the meeting there is marked private (or confidential).
+    pub private: bool,
+}
+
+fn time_of(v: &Value) -> Option<DateTime<Utc>> {
+    DateTime::parse_from_rfc3339(v["dateTime"].as_str()?)
+        .ok()
+        .map(|t| t.with_timezone(&Utc))
+}
+
+/// The meeting's fields as Google shows them.
+fn remote_of(v: &Value) -> Remote {
+    let answers = v["attendees"]
+        .as_array()
+        .map(|list| {
+            list.iter()
+                .filter(|a| !a["organizer"].as_bool().unwrap_or(false))
+                .filter_map(|a| {
+                    Some(Answer {
+                        email: a["email"].as_str()?.trim().to_ascii_lowercase(),
+                        response: a["responseStatus"].as_str()?.to_string(),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let updated = v["updated"]
+        .as_str()
+        .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
+        .map(|t| t.with_timezone(&Utc));
+    Remote {
+        answers,
+        updated,
+        cancelled: v["status"].as_str() == Some("cancelled"),
+        title: v["summary"].as_str().unwrap_or_default().to_string(),
+        body: v["description"].as_str().unwrap_or_default().to_string(),
+        location: v["location"].as_str().unwrap_or_default().to_string(),
+        times: time_of(&v["start"]).zip(time_of(&v["end"])),
+        private: matches!(v["visibility"].as_str(), Some("private" | "confidential")),
+    }
 }
 
 struct Token {
@@ -438,12 +487,12 @@ impl GoogleClient {
     }
 
     /// The attendees' answers to the event.
-    pub async fn answers(
+    pub async fn read(
         &self,
         account: &Account,
         calendar: &str,
         id: &str,
-    ) -> anyhow::Result<Answers> {
+    ) -> anyhow::Result<Remote> {
         let res = self
             .call(
                 account,
@@ -451,35 +500,37 @@ impl GoogleClient {
                 reqwest::Method::GET,
                 self.url(calendar, &[id])?,
                 None,
-                "reading the answers",
+                "reading the meeting",
             )
             .await?;
-        let v = json(res, "the meeting").await?;
-        let answers = v["attendees"]
-            .as_array()
-            .map(|list| {
-                list.iter()
-                    .filter(|a| !a["organizer"].as_bool().unwrap_or(false))
-                    .filter_map(|a| {
-                        Some(Answer {
-                            email: a["email"].as_str()?.trim().to_ascii_lowercase(),
-                            response: a["responseStatus"].as_str()?.to_string(),
-                        })
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
-        let updated = v["updated"]
-            .as_str()
-            .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
-            .map(|t| t.with_timezone(&Utc));
-        Ok(Answers { answers, updated })
+        Ok(remote_of(&json(res, "the meeting").await?))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_meeting_reads_back_with_its_times_unless_all_day() {
+        let v = serde_json::json!({
+            "status": "confirmed", "summary": "Review", "description": "Agenda",
+            "location": "Room 2",
+            "start": {"dateTime": "2027-04-06T10:00:00+02:00", "timeZone": "Europe/Brussels"},
+            "end": {"dateTime": "2027-04-06T11:00:00+02:00"},
+        });
+        let r = remote_of(&v);
+        assert!(!r.cancelled);
+        let (s, e) = r.times.unwrap();
+        assert_eq!(s.to_rfc3339(), "2027-04-06T08:00:00+00:00");
+        assert_eq!(e.to_rfc3339(), "2027-04-06T09:00:00+00:00");
+        let all_day = serde_json::json!({
+            "status": "cancelled", "start": {"date": "2027-04-06"}, "end": {"date": "2027-04-07"},
+        });
+        let r = remote_of(&all_day);
+        assert!(r.cancelled);
+        assert_eq!(r.times, None);
+    }
 
     #[test]
     fn a_key_file_must_belong_to_the_connection() {

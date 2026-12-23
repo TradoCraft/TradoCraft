@@ -1,4 +1,4 @@
-//! Bank accounts, statement import, proposals and booking (ADR 0138, phase L3d).
+//! Bank accounts, statement import, proposals and booking (ADR 0139, phase L3d).
 
 mod common;
 

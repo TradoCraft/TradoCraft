@@ -61,6 +61,8 @@ struct State {
     log: Vec<(String, String)>,
     /// The status the next Graph call (not sign-in) fails with.
     fail_next: Option<u16>,
+    /// The status the next PATCH fails with.
+    fail_patch: Option<u16>,
     sign_ins: usize,
 }
 
@@ -156,6 +158,14 @@ async fn handle(
     let path = parts[1..].join("/");
     s.log.push((method.to_string(), path));
     if let Some(code) = s.fail_next.take() {
+        return graph_error(
+            StatusCode::from_u16(code).unwrap(),
+            "the stand-in was told to fail",
+        );
+    }
+    if method == Method::PATCH
+        && let Some(code) = s.fail_patch.take()
+    {
         return graph_error(
             StatusCode::from_u16(code).unwrap(),
             "the stand-in was told to fail",
@@ -271,8 +281,12 @@ async fn handle(
             reply(StatusCode::OK, json!({"value": list}))
         }
         ("GET", Some(id), None) => {
-            let Some(e) = s.events.get(id) else {
-                return graph_error(StatusCode::NOT_FOUND, "no such event");
+            let Some(e) = s.events.get(id).filter(|e| !e.cancelled) else {
+                return reply(
+                    StatusCode::NOT_FOUND,
+                    json!({"error": {"code": "ErrorItemNotFound",
+                                      "message": "The specified object was not found in the store."}}),
+                );
             };
             let given = s.answers.get(id).cloned().unwrap_or_default();
             let attendees: Vec<Value> = e.body["attendees"]
@@ -294,7 +308,17 @@ async fn handle(
                     })
                 })
                 .collect();
-            reply(StatusCode::OK, json!({"attendees": attendees}))
+            // The fields as written, or as the organizer changed them in Outlook.
+            reply(
+                StatusCode::OK,
+                json!({
+                    "attendees": attendees,
+                    "subject": e.body["subject"], "body": e.body["body"],
+                    "location": e.body["location"], "start": e.body["start"],
+                    "end": e.body["end"], "isAllDay": e.body["isAllDay"],
+                    "sensitivity": e.body["sensitivity"], "isCancelled": e.body["isCancelled"],
+                }),
+            )
         }
         _ => graph_error(StatusCode::NOT_FOUND, "no such path"),
     }
@@ -1608,4 +1632,447 @@ async fn moves_that_depend_on_a_later_one_are_written_after_it(db: PgPool) {
         "{:?}",
         w.standin.calls()
     );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Changes made in Outlook (ADR 0138)
+// ---------------------------------------------------------------------------------------------
+
+impl World {
+    async fn get(&self, id: &str) -> Value {
+        let (s, v) = send(
+            &self.app,
+            ADMIN,
+            Method::GET,
+            &format!("/calendar/events/{id}"),
+            None,
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{v}");
+        v
+    }
+
+    /// The organizer changes the meeting in Outlook.
+    fn edit_in_outlook(&self, gid: &str, change: Value) {
+        let mut s = self.standin.state();
+        let e = s.events.get_mut(gid).unwrap();
+        for (k, v) in change.as_object().unwrap() {
+            e.body[k] = v.clone();
+        }
+    }
+
+    async fn audit(&self, action: &str) -> Vec<Value> {
+        sqlx::query_scalar(
+            "SELECT data FROM audit.events WHERE entity = 'calendar_event' AND action = $1
+             ORDER BY id",
+        )
+        .bind(action)
+        .fetch_all(&self.db)
+        .await
+        .unwrap()
+    }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_change_made_in_outlook_is_taken_into_the_meeting(db: PgPool) {
+    let w = world(db).await;
+    let id = w
+        .create(
+            json!({"description": "Agenda", "online_url": "https://meet.example/abc",
+                       "attendees": [{"contact_id": JAN}, {"user_id": SALES_ID}]}),
+        )
+        .await;
+    w.pass().await;
+    w.standin.calls();
+    // The organizer moves it in Outlook, renames it and gives it a place; the text is shown back
+    // with other line ends, which is no change.
+    w.edit_in_outlook(
+        "ev-1",
+        json!({
+            "subject": "Review (moved)",
+            "start": {"dateTime": "2027-04-07T14:00:00.0000000", "timeZone": "UTC"},
+            "end": {"dateTime": "2027-04-07T15:30:00.0000000", "timeZone": "UTC"},
+            "location": {"displayName": "Room 2"},
+            "body": {"contentType": "text", "content": "Agenda\r\n\r\nhttps://meet.example/abc\r\n"},
+        }),
+    );
+    w.standin
+        .answer("ev-1", JAN_MAIL, "accepted", "2027-04-02T09:00:00Z");
+    w.answers_due().await;
+    let r = w.pass().await;
+    assert_eq!(
+        (r.taken, r.answers, r.written, r.failed),
+        (1, 1, 0, 0),
+        "{r:?}"
+    );
+    let ev = w.get(&id).await;
+    assert_eq!(ev["title"], "Review (moved)");
+    assert_eq!(ev["starts_at"], "2027-04-07T14:00:00Z");
+    assert_eq!(ev["ends_at"], "2027-04-07T15:30:00Z");
+    assert_eq!(ev["location"], "Room 2");
+    assert_eq!(ev["description"], "Agenda");
+    assert_eq!(ev["online_url"], "https://meet.example/abc");
+    // The answer read with it is for the new time.
+    let jan = ev["attendees"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["contact_id"] == JAN)
+        .unwrap()
+        .clone();
+    assert_eq!(jan["response"], "accepted");
+    let data = w.audit("updated").await;
+    assert_eq!(data.last().unwrap()["by"], "microsoft");
+    assert_eq!(
+        data.last().unwrap()["fields"],
+        json!(["title", "location", "times"])
+    );
+    // The colleague hears of the new time, as for a change made in TradoCraft.
+    let notices: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM core.mail_outbox WHERE to_address = $1 AND calendar_part IS NULL",
+    )
+    .bind(SALES)
+    .fetch_one(&w.db)
+    .await
+    .unwrap();
+    assert!(notices >= 2, "{notices}");
+    // Nothing is written back, and the same read takes nothing again.
+    w.standin.calls();
+    w.answers_due().await;
+    let r = w.pass().await;
+    assert_eq!((r.taken, r.written), (0, 0), "{r:?}");
+    assert_eq!(w.standin.calls(), ["GET events/ev-1"]);
+    // The next change in TradoCraft writes the meeting whole, with what Outlook changed.
+    w.patch(
+        &format!("/calendar/events/{id}"),
+        json!({"description": "New agenda"}),
+    )
+    .await;
+    w.pass().await;
+    assert_eq!(w.standin.calls(), ["PATCH events/ev-1"]);
+    let e = w.standin.event("ev-1");
+    assert_eq!(e.body["subject"], "Review (moved)");
+    assert_eq!(e.body["location"]["displayName"], "Room 2");
+    assert_eq!(
+        e.body["body"]["content"],
+        "New agenda\n\nhttps://meet.example/abc"
+    );
+    assert_eq!(w.invitations().await, 0);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_change_made_in_tradocraft_wins_over_one_in_outlook(db: PgPool) {
+    let w = world(db).await;
+    let id = w.create(json!({})).await;
+    w.pass().await;
+    w.edit_in_outlook("ev-1", json!({"subject": "Theirs"}));
+    // Changed in TradoCraft before Outlook's change was read: written over it.
+    w.patch(&format!("/calendar/events/{id}"), json!({"title": "Ours"}))
+        .await;
+    w.answers_due().await;
+    let r = w.pass().await;
+    assert_eq!((r.written, r.taken), (1, 0), "{r:?}");
+    assert_eq!(w.standin.event("ev-1").body["subject"], "Ours");
+    assert_eq!(w.get(&id).await["title"], "Ours");
+    // A field changed in Outlook while another changes in TradoCraft: each keeps its own.
+    w.edit_in_outlook("ev-1", json!({"location": {"displayName": "Room 3"}}));
+    w.answers_due().await;
+    assert_eq!(w.pass().await.taken, 1);
+    let ev = w.get(&id).await;
+    assert_eq!(
+        (ev["title"].clone(), ev["location"].clone()),
+        (json!("Ours"), json!("Room 3"))
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_meeting_deleted_in_outlook_is_cancelled(db: PgPool) {
+    let w = world(db).await;
+    let id = w
+        .create(json!({"attendees": [{"user_id": SALES_ID}]}))
+        .await;
+    w.pass().await;
+    w.standin.calls();
+    // The organizer deletes it in Outlook; Exchange tells the attendees.
+    w.standin.state().events.remove("ev-1");
+    w.answers_due().await;
+    let r = w.pass().await;
+    assert_eq!((r.taken, r.failed), (1, 0), "{r:?}");
+    assert_eq!(w.get(&id).await["status"], "cancelled");
+    assert_eq!(
+        w.audit("cancelled").await.last().unwrap()["by"],
+        "microsoft"
+    );
+    // Nothing is written: no cancel of what is gone, no iCalendar mail.
+    w.standin.calls();
+    w.answers_due().await;
+    let r = w.pass().await;
+    assert_eq!((r.written, r.taken), (0, 0), "{r:?}");
+    assert!(w.standin.calls().is_empty());
+    assert_eq!(w.invitations().await, 0);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_mailbox_that_does_not_answer_cancels_nothing(db: PgPool) {
+    let w = world(db).await;
+    let id = w.create(json!({})).await;
+    w.pass().await;
+    // Not "item not found" but another 404 (the mailbox is not there): nothing is taken.
+    w.standin.state().fail_next = Some(404);
+    w.answers_due().await;
+    let r = w.pass().await;
+    assert_eq!(r.taken, 0, "{r:?}");
+    assert_eq!(w.get(&id).await["status"], "confirmed");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_meeting_written_before_is_read_from_its_first_read_on(db: PgPool) {
+    let w = world(db).await;
+    let id = w.create(json!({})).await;
+    w.pass().await;
+    // Written before what Outlook shows was kept: the first read only notes it.
+    sqlx::query("UPDATE calendar.microsoft_events SET seen = NULL")
+        .execute(&w.db)
+        .await
+        .unwrap();
+    w.edit_in_outlook("ev-1", json!({"subject": "Renamed earlier"}));
+    w.answers_due().await;
+    assert_eq!(w.pass().await.taken, 0);
+    assert_eq!(w.get(&id).await["title"], "Review");
+    w.edit_in_outlook("ev-1", json!({"subject": "Renamed now"}));
+    w.answers_due().await;
+    assert_eq!(w.pass().await.taken, 1);
+    assert_eq!(w.get(&id).await["title"], "Renamed now");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_series_takes_its_title_but_not_its_times_from_outlook(db: PgPool) {
+    let w = world(db).await;
+    let id = w.create(json!({"rrule": "FREQ=WEEKLY;COUNT=4"})).await;
+    w.pass().await;
+    w.edit_in_outlook(
+        "ev-1",
+        json!({
+            "subject": "Weekly review",
+            "start": {"dateTime": "2027-04-06T12:00:00", "timeZone": "Europe/Brussels"},
+            "end": {"dateTime": "2027-04-06T13:00:00", "timeZone": "Europe/Brussels"},
+        }),
+    );
+    w.answers_due().await;
+    assert_eq!(w.pass().await.taken, 1);
+    let ev = w.get(&id).await;
+    assert_eq!(ev["title"], "Weekly review");
+    assert_eq!(ev["starts_at"], "2027-04-06T08:00:00Z");
+    assert_eq!(ev["ends_at"], "2027-04-06T09:00:00Z");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_new_time_from_outlook_that_double_books_a_room_is_not_taken(db: PgPool) {
+    let w = world(db).await;
+    let (s, room) = send(
+        &w.app,
+        ADMIN,
+        Method::POST,
+        "/calendar/resources",
+        Some(json!({"name": "Board room", "capacity": 8})),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{room}");
+    let room = room["id"].as_str().unwrap().to_string();
+    // The room is booked on the 7th at 14:00 by a meeting made before the sync was on.
+    w.switch(ADMIN, false).await;
+    w.create(
+        json!({"title": "Board", "starts_at": "2027-04-07T14:00:00Z",
+                    "ends_at": "2027-04-07T15:00:00Z", "resource_ids": [room]}),
+    )
+    .await;
+    w.switch(ADMIN, true).await;
+    let id = w.create(json!({"resource_ids": [room]})).await;
+    w.pass().await;
+    w.standin.calls();
+    // Moved onto the booking in Outlook, and renamed: the name is taken, the time is not.
+    w.edit_in_outlook(
+        "ev-1",
+        json!({
+            "subject": "Review (moved)",
+            "start": {"dateTime": "2027-04-07T14:30:00", "timeZone": "UTC"},
+            "end": {"dateTime": "2027-04-07T15:30:00", "timeZone": "UTC"},
+        }),
+    );
+    // A guest accepts the new time in Outlook: an answer to a time the meeting does not have.
+    w.standin
+        .answer("ev-1", GUEST, "accepted", "2027-04-02T09:00:00Z");
+    w.answers_due().await;
+    let r = w.pass().await;
+    assert_eq!((r.failed, r.answers), (0, 0), "{r:?}");
+    let ev = w.get(&id).await;
+    assert_eq!(ev["title"], "Review (moved)");
+    assert_eq!(ev["starts_at"], "2027-04-06T08:00:00Z");
+    let refused = w.audit("change_refused").await;
+    assert_eq!(refused.len(), 1);
+    assert!(
+        refused[0]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("Board room"),
+        "{refused:?}"
+    );
+    // TradoCraft's time is written back over Outlook's.
+    w.standin.calls();
+    let r = w.pass().await;
+    assert_eq!(r.written, 1, "{r:?}");
+    assert_eq!(w.standin.calls(), ["PATCH events/ev-1"]);
+    let e = w.standin.event("ev-1");
+    assert_eq!(e.body["start"]["dateTime"], "2027-04-06T10:00:00");
+    assert_eq!(e.body["subject"], "Review (moved)");
+    // Read again: nothing more to take or refuse.
+    w.answers_due().await;
+    let r = w.pass().await;
+    assert_eq!((r.taken, r.written), (0, 0), "{r:?}");
+    assert_eq!(w.audit("change_refused").await.len(), 1);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_create_found_again_is_written_with_the_meeting_as_it_is_now(db: PgPool) {
+    let w = world(db).await;
+    let id = w.create(json!({})).await;
+    // The create fails as far as the worker knows; Exchange made the meeting all the same.
+    w.standin.state().fail_next = Some(504);
+    assert_eq!(w.pass().await.failed, 1);
+    {
+        let mut s = w.standin.state();
+        s.events.insert(
+            "ev-9".into(),
+            Event {
+                mailbox: ADMIN.into(),
+                body: json!({"subject": "Review"}),
+                cancelled: false,
+            },
+        );
+        s.by_transaction.insert(id.clone(), "ev-9".into());
+        s.log.clear();
+    }
+    // Renamed in TradoCraft before the create is tried again: the one found is written over.
+    w.patch(
+        &format!("/calendar/events/{id}"),
+        json!({"title": "Renamed"}),
+    )
+    .await;
+    sqlx::query("UPDATE calendar.microsoft_events SET next_try_at = NULL")
+        .execute(&w.db)
+        .await
+        .unwrap();
+    // The write over it fails: the one found is known all the same, and not made again.
+    w.standin.state().fail_patch = Some(503);
+    assert_eq!(w.pass().await.failed, 1);
+    assert_eq!(w.standin.calls(), ["POST events", "PATCH events/ev-9"]);
+    let gid: Option<String> =
+        sqlx::query_scalar("SELECT graph_id FROM calendar.microsoft_events WHERE event_id = $1")
+            .bind(Uuid::parse_str(&id).unwrap())
+            .fetch_one(&w.db)
+            .await
+            .unwrap();
+    assert_eq!(gid.as_deref(), Some("ev-9"));
+    sqlx::query("UPDATE calendar.microsoft_events SET next_try_at = NULL")
+        .execute(&w.db)
+        .await
+        .unwrap();
+    let r = w.pass().await;
+    assert_eq!((r.written, r.failed), (1, 0), "{r:?}");
+    assert_eq!(w.standin.calls(), ["PATCH events/ev-9"]);
+    assert_eq!(w.standin.event("ev-9").body["subject"], "Renamed");
+    // Read back: nothing older comes back.
+    w.answers_due().await;
+    assert_eq!(w.pass().await.taken, 0);
+    assert_eq!(w.get(&id).await["title"], "Renamed");
+}
+
+impl World {
+    /// The administrator keeps only the viewer's role (no `calendar.write`), or gets theirs back.
+    async fn may_write(&self, may: bool) {
+        let roles: &[&str] = if may { &["admin"] } else { &["viewer"] };
+        sqlx::query(
+            "UPDATE core.user_companies SET roles = $1
+             WHERE user_id = (SELECT id FROM core.users WHERE email = $2)",
+        )
+        .bind(roles)
+        .bind(ADMIN)
+        .execute(&self.db)
+        .await
+        .unwrap();
+    }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_organizer_who_may_no_longer_change_meetings_changes_nothing_from_outlook(db: PgPool) {
+    let w = world(db).await;
+    let id = w.create(json!({})).await;
+    w.pass().await;
+    w.may_write(false).await;
+    w.edit_in_outlook("ev-1", json!({"subject": "Renamed in Outlook"}));
+    w.answers_due().await;
+    let r = w.pass().await;
+    assert_eq!((r.taken, r.failed), (0, 0), "{r:?}");
+    assert_eq!(w.get(&id).await["title"], "Review");
+    // Deleted there: not cancelled here.
+    let kept = w.standin.state().events.remove("ev-1").unwrap();
+    w.answers_due().await;
+    let r = w.pass().await;
+    assert_eq!((r.taken, r.failed), (0, 0), "{r:?}");
+    assert_eq!(w.get(&id).await["status"], "confirmed");
+    // Back again, with the right to change it: the change made there is taken now.
+    w.standin.state().events.insert("ev-1".into(), kept);
+    w.may_write(true).await;
+    w.answers_due().await;
+    assert_eq!(w.pass().await.taken, 1);
+    assert_eq!(w.get(&id).await["title"], "Renamed in Outlook");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn what_is_written_in_a_meeting_made_private_in_outlook_stays_there(db: PgPool) {
+    let w = world(db).await;
+    let id = w.create(json!({})).await;
+    w.pass().await;
+    // Made private there, renamed and moved: the time is taken, the name is not.
+    w.edit_in_outlook(
+        "ev-1",
+        json!({
+            "sensitivity": "private",
+            "subject": "Talk about Jan's salary",
+            "start": {"dateTime": "2027-04-06T09:00:00", "timeZone": "UTC"},
+            "end": {"dateTime": "2027-04-06T10:00:00", "timeZone": "UTC"},
+        }),
+    );
+    w.answers_due().await;
+    assert_eq!(w.pass().await.taken, 1);
+    let ev = w.get(&id).await;
+    assert_eq!(ev["title"], "Review");
+    assert_eq!(ev["starts_at"], "2027-04-06T09:00:00Z");
+    // Made private here as well: the name is taken.
+    let (s, v) = w
+        .patch(
+            &format!("/calendar/events/{id}"),
+            json!({"visibility": "private"}),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    w.standin.calls();
+    w.pass().await;
+    // Written there whole, as private, over its name; renamed there again: taken now.
+    w.edit_in_outlook("ev-1", json!({"subject": "Talk about Jan's salary"}));
+    w.answers_due().await;
+    assert_eq!(w.pass().await.taken, 1);
+    assert_eq!(w.get(&id).await["title"], "Talk about Jan's salary");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_meeting_cancelled_in_outlook_and_still_there_is_cancelled(db: PgPool) {
+    let w = world(db).await;
+    let id = w.create(json!({})).await;
+    w.pass().await;
+    w.edit_in_outlook("ev-1", json!({"isCancelled": true}));
+    w.answers_due().await;
+    let r = w.pass().await;
+    assert_eq!((r.taken, r.failed), (1, 0), "{r:?}");
+    assert_eq!(w.get(&id).await["status"], "cancelled");
 }
