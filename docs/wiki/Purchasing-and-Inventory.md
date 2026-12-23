@@ -139,6 +139,15 @@ A line cannot be credited for more than it billed, counting the credit notes app
 
 To undo a credit note, **Dispute** it. An invoice cannot be disputed while it has approved credit notes, and an invoice with credit notes cannot be deleted or have its lines replaced.
 
+### How do I import a bank statement?
+
+1. Download the statement from your bank as a **CAMT.053** (XML) or **CODA** file.
+2. Open **Accounting > Bank statements**. The first time, press **Add bank account** and enter the account's **IBAN** with its bank journal (and the BIC and currency if you like). Then press **Import statement** and choose the file: it goes into the journal of the account whose IBAN it carries. A file of an account that is not recorded is refused.
+3. The statement opens. Nothing is booked yet. Press **Confirm proposals** to book every movement whose reference and amount point at exactly one open invoice.
+4. Press **Book** on each movement that is left: tick the open invoices it pays, choose **Account** for bank costs or interest, or **Link** it to a payment you already registered by hand, so it is not booked twice.
+
+A booked movement can be undone with **Undo**. A file imported twice is skipped. A file whose movements do not add up to its closing balance is refused.
+
 ## Stock
 
 ### How do I see the stock?

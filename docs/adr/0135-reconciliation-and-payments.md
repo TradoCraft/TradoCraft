@@ -2,8 +2,8 @@
 
 **Status:** Accepted (implemented in part: phase L3 of the
 [accounting and warehouse plan](../superpowers/plans/2026-12-20-accounting-and-warehouse.md).
-Reconciliation, open items, payments and the invoice payment state are done; supplier credit
-notes, bank statements, payment runs, aged balances and customer statements follow in later pull
+Reconciliation, open items, payments, the invoice payment state, supplier credit notes and bank
+statements are done; payment runs, aged balances and customer statements follow in later pull
 requests of L3.) Builds on [ADR 0123](0123-accounting-ledger.md),
 [ADR 0127](0127-general-ledger-core.md) and [ADR 0129](0129-automatic-posting.md).
 
@@ -114,6 +114,47 @@ receivables, payables, payments and bank statements.
     filter on `kind` and `credited_invoice_id`. The app registers credit notes from an approved
     invoice; the web client shows them.
 
+13. **Bank statements.** The company records its **bank accounts**
+    (`/accounting/bank-accounts`, `accounting.admin` to change): an IBAN (checked, stored without
+    spaces), a BIC and a currency (the company's by default), each with its own bank journal with
+    a default account (`accounting.bank_accounts`, one per IBAN and one per journal). While an
+    account has statements, only its BIC changes and it is not deleted (409); changes are audited.
+    `POST /accounting/bank-statements` (`accounting.post`) imports a CAMT.053 (XML) or CODA
+    (version 2) file, base64-encoded: each statement goes into the journal of the bank account its
+    IBAN names (the twelve digits of a Belgian account number in older CODA files become the
+    Belgian IBAN). An IBAN the company has not recorded, or a statement in another currency than
+    its account, is refused, naming it (422). Each
+    statement must close at its opening balance plus its movements, else the file is refused
+    (422); a statement the journal already has (same reference) is skipped and named; one that
+    does not open at the previous closing balance is imported with a warning, since files can
+    arrive out of order. CAMT.053 takes the booked entries, with the counterparty, the
+    unstructured and structured remittance information and the bank's reference of an entry with
+    one transaction; CODA takes the movement records and their communication and counterparty
+    records, leaving out the details of a globalised movement. The statements and their movements
+    are stored as `accounting.bank_statements` and `accounting.bank_statement_lines`.
+
+    **Nothing is booked on import.** `GET /accounting/bank-statement-lines/{id}/suggestions`
+    proposes the partners' open items that a movement may settle, of the sign it settles: those
+    whose invoice's payment reference, entry reference or label the movement's communication or
+    structured reference contains (four characters at least), whose open amount (in the statement's
+    currency) it equals, or whose partner its counterparty's name recalls, best first. The only
+    item that both the reference and the amount point at is **certain**;
+    `POST /accounting/bank-statements/{id}/confirm` books every open movement against its certain
+    proposal, each in a savepoint, and reports those that fail. It also lists the payments
+    registered by hand in the journal, of the movement's amount, within 15 days, not reversed and
+    not linked yet (decision 1 of the plan: the bank line is the payment).
+
+    `POST /accounting/bank-statement-lines/{id}/reconcile` books a movement: an entry in the
+    statement's journal, on its booking date (source `bank_statement_line`), the bank account
+    against the receivable or payable of a partner, reconciled with the open items given (in full
+    or in part), or against another account given (bank costs, interest); or, given `entry_id`,
+    links it to a payment registered by hand, booking nothing. `.../undo` unreconciles and reverses
+    the booking's entry, or only removes the link. A statement is deleted only while none of its
+    movements is booked. Imports, bookings, links and their undoing are audited. The app's
+    Accounting section has a *Bank statements* screen: import a file, confirm the proposals, book
+    or link a movement from its suggestions, or undo it. Environment copies made anonymous clear
+    the counterparties and free communications of statements.
+
 ## Consequences
 
 * Customer and supplier balances can be read per item, which aged balances and customer
@@ -125,3 +166,7 @@ receivables, payables, payments and bank statements.
 * The VAT on an early-payment discount is left for the countries that require its correction.
 * A supplier credit note does not take goods back out of stock or change their cost: a return of
   goods to the supplier is left for a later phase.
+* Bank statements are imported with `accounting.post`: the `payments.*` permissions of the
+  payments and bank plan are left for the payment runs, which will also use the bank accounts.
+  The CODA layout follows the published record structure as understood without the standard at
+  hand; it is to be checked against the bank's files before use.

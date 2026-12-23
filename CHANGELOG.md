@@ -116,6 +116,18 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   list filters on `kind` and `credited_invoice_id`. An invoice with approved credit notes cannot
   be disputed until they are. The app registers credit notes from an approved invoice. In all five
   languages.
+- Accounting: **bank statements** (ADR 0135, decision 13; phase L3). The company records its bank
+  accounts with their IBAN, BIC, currency and bank journal (`/accounting/bank-accounts`).
+  CAMT.053 and CODA files are imported into the journal of the account their IBAN names
+  (`POST /accounting/bank-statements`), checked against their
+  balances, and skipped when imported before. Nothing is booked on import: each movement gets
+  proposals (`GET /accounting/bank-statement-lines/{id}/suggestions`) from the open items its
+  payment reference, document number, amount or counterparty point at, and the payments
+  registered by hand it may be. The certain proposals are booked at once on confirmation
+  (`POST /accounting/bank-statements/{id}/confirm`); a movement is booked against a partner's open
+  items or an account, or linked to a registered payment, and undone again
+  (`POST /accounting/bank-statement-lines/{id}/reconcile` and `.../undo`). The app has a *Bank
+  statements* screen in the Accounting section. In all five languages.
 - Inventory: stock valuation at a date (`GET /inventory/valuation`), and the integrity check and
   rebuild also cover the cost projection.
 - Import: opening balances (stock, lot and serial) take an optional `unit_cost` column; the default

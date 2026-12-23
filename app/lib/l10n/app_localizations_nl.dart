@@ -15115,6 +15115,121 @@ class AppLocalizationsNl extends AppLocalizations {
   String get accExports => 'Exports';
 
   @override
+  String get accBankStatements => 'Rekeninguittreksels';
+
+  @override
+  String get accBankAccounts => 'Bankrekeningen';
+
+  @override
+  String get accBankAccount => 'Bankrekening';
+
+  @override
+  String get accBankAccountAdd => 'Bankrekening toevoegen';
+
+  @override
+  String get accBankAccountsNone =>
+      'Registreer eerst uw bankrekeningen: een uittreksel gaat naar het dagboek van de rekening waarvan het de IBAN noemt.';
+
+  @override
+  String get accBankAccountCurrency => 'Munt (leeg: die van het bedrijf)';
+
+  @override
+  String get accBankAccountFixed =>
+      'De rekening heeft uittreksels: alleen de BIC kan nog wijzigen.';
+
+  @override
+  String accBankAccountDeleteConfirm(String iban) {
+    return 'Bankrekening $iban verwijderen?';
+  }
+
+  @override
+  String get accBankHint =>
+      'Importeer een CAMT.053- of CODA-bestand van uw bank; het gaat naar het dagboek van de bankrekening waarvan het de IBAN noemt. Een beweging waarvan bedrag en referentie precies één openstaande post aanwijzen, heeft een zeker voorstel: bevestig de voorstellen om ze te boeken, en boek de andere op openstaande posten of een rekening.';
+
+  @override
+  String get accBankImport => 'Uittreksel importeren';
+
+  @override
+  String get accBankNone => 'Nog geen rekeninguittreksels geïmporteerd.';
+
+  @override
+  String accBankImported(int count, int certain) {
+    return '$count uittreksels geïmporteerd, $certain bewegingen met een zeker voorstel.';
+  }
+
+  @override
+  String accBankSkipped(String references) {
+    return 'Al geïmporteerd: $references';
+  }
+
+  @override
+  String accBankBalances(String opening, String closing) {
+    return 'beginsaldo $opening, eindsaldo $closing';
+  }
+
+  @override
+  String accBankOpenCount(int open, int count) {
+    return '$open van $count open';
+  }
+
+  @override
+  String get accBankUnbooked => 'Niet geboekt';
+
+  @override
+  String accBankBooked(String number) {
+    return 'Geboekt: $number';
+  }
+
+  @override
+  String get accBankBook => 'Boeken';
+
+  @override
+  String get accBankConfirm => 'Voorstellen bevestigen';
+
+  @override
+  String accBankConfirmed(int count) {
+    return '$count bewegingen geboekt.';
+  }
+
+  @override
+  String accBankLinked(String number) {
+    return 'Gekoppeld aan $number';
+  }
+
+  @override
+  String get accBankPayments => 'Met de hand geregistreerde betalingen';
+
+  @override
+  String get accBankLink => 'Koppelen';
+
+  @override
+  String get accBankBookTitle => 'Beweging boeken';
+
+  @override
+  String get accBankAgainstItems => 'Openstaande posten';
+
+  @override
+  String get accBankAgainstAccount => 'Rekening';
+
+  @override
+  String get accBankNoSuggestions =>
+      'Geen openstaande post past bij deze beweging.';
+
+  @override
+  String get accBankReasonReference => 'referentie';
+
+  @override
+  String get accBankReasonAmount => 'bedrag';
+
+  @override
+  String get accBankReasonName => 'naam';
+
+  @override
+  String accBankDeleteConfirm(String reference) {
+    return 'Uittreksel $reference verwijderen?';
+  }
+
+  @override
   String get accExportHint =>
       'Exporteert de geboekte boekingen die nog niet geëxporteerd zijn, voor uw boekhoudpakket, als CSV of als XML. Elke boeking komt in één export; een eerder bestand kan opnieuw gedownload worden.';
 

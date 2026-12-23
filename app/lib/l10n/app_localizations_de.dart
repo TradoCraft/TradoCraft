@@ -15149,6 +15149,121 @@ class AppLocalizationsDe extends AppLocalizations {
   String get accExports => 'Exporte';
 
   @override
+  String get accBankStatements => 'Kontoauszüge';
+
+  @override
+  String get accBankAccounts => 'Bankkonten';
+
+  @override
+  String get accBankAccount => 'Bankkonto';
+
+  @override
+  String get accBankAccountAdd => 'Bankkonto hinzufügen';
+
+  @override
+  String get accBankAccountsNone =>
+      'Erfassen Sie zuerst Ihre Bankkonten: Ein Auszug geht in das Journal des Kontos, dessen IBAN er nennt.';
+
+  @override
+  String get accBankAccountCurrency => 'Währung (leer: die des Unternehmens)';
+
+  @override
+  String get accBankAccountFixed =>
+      'Das Konto hat Auszüge: Nur die BIC kann sich ändern.';
+
+  @override
+  String accBankAccountDeleteConfirm(String iban) {
+    return 'Bankkonto $iban löschen?';
+  }
+
+  @override
+  String get accBankHint =>
+      'Importieren Sie eine CAMT.053- oder CODA-Datei Ihrer Bank; sie geht in das Journal des Bankkontos, dessen IBAN sie nennt. Eine Bewegung, deren Betrag und Referenz genau einen offenen Posten treffen, hat einen sicheren Vorschlag: bestätigen Sie die Vorschläge, um sie zu buchen, und buchen Sie die übrigen gegen offene Posten oder ein Konto.';
+
+  @override
+  String get accBankImport => 'Auszug importieren';
+
+  @override
+  String get accBankNone => 'Noch keine Kontoauszüge importiert.';
+
+  @override
+  String accBankImported(int count, int certain) {
+    return '$count Auszüge importiert, $certain Bewegungen mit sicherem Vorschlag.';
+  }
+
+  @override
+  String accBankSkipped(String references) {
+    return 'Bereits importiert: $references';
+  }
+
+  @override
+  String accBankBalances(String opening, String closing) {
+    return 'Anfangssaldo $opening, Endsaldo $closing';
+  }
+
+  @override
+  String accBankOpenCount(int open, int count) {
+    return '$open von $count offen';
+  }
+
+  @override
+  String get accBankUnbooked => 'Nicht gebucht';
+
+  @override
+  String accBankBooked(String number) {
+    return 'Gebucht: $number';
+  }
+
+  @override
+  String get accBankBook => 'Buchen';
+
+  @override
+  String get accBankConfirm => 'Vorschläge bestätigen';
+
+  @override
+  String accBankConfirmed(int count) {
+    return '$count Bewegungen gebucht.';
+  }
+
+  @override
+  String accBankLinked(String number) {
+    return 'Verknüpft mit $number';
+  }
+
+  @override
+  String get accBankPayments => 'Von Hand erfasste Zahlungen';
+
+  @override
+  String get accBankLink => 'Verknüpfen';
+
+  @override
+  String get accBankBookTitle => 'Bewegung buchen';
+
+  @override
+  String get accBankAgainstItems => 'Offene Posten';
+
+  @override
+  String get accBankAgainstAccount => 'Konto';
+
+  @override
+  String get accBankNoSuggestions =>
+      'Kein offener Posten passt zu dieser Bewegung.';
+
+  @override
+  String get accBankReasonReference => 'Referenz';
+
+  @override
+  String get accBankReasonAmount => 'Betrag';
+
+  @override
+  String get accBankReasonName => 'Name';
+
+  @override
+  String accBankDeleteConfirm(String reference) {
+    return 'Auszug $reference löschen?';
+  }
+
+  @override
   String get accExportHint =>
       'Exportiert die gebuchten, noch nicht exportierten Buchungssätze für Ihr Buchhaltungsprogramm, als CSV oder XML. Jeder Buchungssatz kommt in genau einen Export; eine frühere Datei kann erneut heruntergeladen werden.';
 

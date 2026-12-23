@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:tradocraft_app/app/api.dart';
 import 'package:tradocraft_app/features/accounting/account_ledger_page.dart';
 import 'package:tradocraft_app/features/accounting/accounting_page.dart';
+import 'package:tradocraft_app/features/accounting/bank_statements_page.dart';
 import 'package:tradocraft_app/features/accounting/entry_screen.dart';
 import 'package:tradocraft_app/l10n/app_localizations.dart';
 import 'package:tradocraft_app/shared/file_export.dart';
@@ -195,6 +196,9 @@ void main() {
   postingTests();
   exportTests();
   openItemTests();
+  bankTests();
+  bankConfirmTests();
+  bankAccountTests();
 
   testWidgets('the section lists entries and switches to the chart', (
     tester,
@@ -1126,6 +1130,315 @@ void openItemTests() {
           .widget<FilledButton>(find.byKey(const ValueKey('acc-reconcile')))
           .onPressed,
       isNull,
+    );
+  });
+}
+
+Map<String, Object?> _statement({required int open}) => {
+  'id': 's1',
+  'journal_id': 'jb',
+  'journal_code': 'BNK',
+  'format': 'camt053',
+  'reference': '2027-061',
+  'account': 'BE68539007547034',
+  'currency': 'EUR',
+  'statement_date': '2027-04-02',
+  'opening_balance': '1000.00',
+  'closing_balance': '1081.50',
+  'file_name': 'statement.xml',
+  'imported_at': '2027-04-02T08:00:00Z',
+  'line_count': 2,
+  'open_count': open,
+};
+
+Map<String, Object?> _statementLine(int seq, String amount, String? entry) => {
+  'id': 'l$seq',
+  'statement_id': 's1',
+  'seq': seq,
+  'booking_date': '2027-04-02',
+  'value_date': null,
+  'amount': amount,
+  'counterparty_name': seq == 1 ? 'Alpha' : '',
+  'counterparty_account': '',
+  'structured_reference': '',
+  'communication': seq == 1 ? 'INV-0001' : 'Account fee',
+  'bank_reference': 'B$seq',
+  'entry_id': entry,
+  'entry_number': entry == null ? null : 'BNK/2027/0000$seq',
+  'linked': false,
+};
+
+void bankTests() {
+  final bank = {
+    'id': 'jb',
+    'code': 'BNK',
+    'name': 'Bank',
+    'kind': 'bank',
+    'default_account_id': 'a1000',
+    'active': true,
+    'version': 1,
+  };
+
+  testWidgets('a statement file is imported', (tester) async {
+    final statements = <Map<String, Object?>>[];
+    final http = FakeHttp({
+      ..._routes(_all),
+      'GET /api/v1/accounting/bank-accounts': (_) => [_bankAccount()],
+      'GET /api/v1/accounting/journals': (_) => [bank],
+      'GET /api/v1/accounting/bank-statements': (_) => {
+        'items': statements,
+        'total': statements.length,
+      },
+      'POST /api/v1/accounting/bank-statements': (_) {
+        statements.add(_statement(open: 1));
+        return {
+          'statements': [_statement(open: 1)],
+          'skipped': ['2027-060'],
+          'warnings': <String>[],
+          'certain': 1,
+        };
+      },
+      'GET /api/v1/accounting/bank-statements/s1': (_) => {
+        ..._statement(open: 1),
+        'lines': [
+          _statementLine(1, '121.00', 'e1'),
+          _statementLine(2, '-2.00', null),
+        ],
+      },
+    });
+    await _app(
+      tester,
+      http,
+      initial: '/accounting',
+      overrides: [
+        statementPickerProvider.overrideWithValue(
+          () async =>
+              (name: 'statement.xml', bytes: Uint8List.fromList([60, 97, 62])),
+        ),
+      ],
+    );
+    await tester.tap(find.text('Bank statements').first);
+    await tester.pumpAndSettle();
+    expect(find.text('No bank statements imported yet.'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('acc-bank-import')));
+    await tester.pumpAndSettle();
+    final sent = http.bodies['POST /api/v1/accounting/bank-statements']! as Map;
+    expect(sent.containsKey('journal_id'), isFalse);
+    expect(sent['file_name'], 'statement.xml');
+    expect(sent['content_base64'], 'PGE+');
+    expect(
+      find.text(
+        '1 statements imported, 1 movements with a certain proposal.\n'
+        'Already imported: 2027-060',
+      ),
+      findsOneWidget,
+    );
+    // The statement opens: the booked movement can be undone, the open one booked.
+    expect(find.text('Booked: BNK/2027/00001'), findsOneWidget);
+    expect(find.byKey(const ValueKey('acc-bank-undo-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('acc-bank-book-2')), findsOneWidget);
+    expect(find.byKey(const ValueKey('acc-bank-delete')), findsNothing);
+  });
+
+  testWidgets('a movement is booked against the suggested item', (
+    tester,
+  ) async {
+    var booked = false;
+    final http = FakeHttp({
+      ..._routes(_all),
+      'GET /api/v1/accounting/bank-accounts': (_) => [_bankAccount()],
+      'GET /api/v1/accounting/bank-statements': (_) => {
+        'items': [_statement(open: booked ? 0 : 1)],
+        'total': 1,
+      },
+      'GET /api/v1/accounting/bank-statements/s1': (_) => {
+        ..._statement(open: booked ? 0 : 1),
+        'lines': [
+          _statementLine(1, '121.00', booked ? 'e1' : null),
+          _statementLine(2, '-2.00', 'e2'),
+        ],
+      },
+      'GET /api/v1/accounting/bank-statement-lines/l1/suggestions': (_) => {
+        'items': [
+          {
+            ..._openItem('7', '121.00'),
+            'reasons': ['reference', 'amount', 'name'],
+            'certain': true,
+          },
+          {
+            ..._openItem('8', '121.00', partner: 'c2'),
+            'reasons': ['amount'],
+            'certain': false,
+          },
+        ],
+        'payments': <Object>[],
+      },
+      'POST /api/v1/accounting/bank-statement-lines/l1/reconcile': (_) {
+        booked = true;
+        return _statementLine(1, '121.00', 'e1');
+      },
+    });
+    await _app(tester, http, initial: '/accounting');
+    await tester.tap(find.text('Bank statements').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('acc-bank-statement-s1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('acc-bank-book-1')));
+    await tester.pumpAndSettle();
+    // The item that both the reference and the amount point at is chosen.
+    expect(
+      tester
+          .widget<CheckboxListTile>(
+            find.byKey(const ValueKey('acc-bank-item-7')),
+          )
+          .value,
+      isTrue,
+    );
+    expect(find.textContaining('reference, amount, name'), findsOneWidget);
+    // Items of two partners are not booked together.
+    await tester.tap(find.byKey(const ValueKey('acc-bank-item-8')));
+    await tester.pumpAndSettle();
+    expect(find.text('Select items of one partner.'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('acc-bank-item-8')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('acc-bank-book-save')));
+    await tester.pumpAndSettle();
+    final sent =
+        http.bodies['POST /api/v1/accounting/bank-statement-lines/l1/reconcile']!
+            as Map;
+    expect(sent['partner_type'], 'customer');
+    expect(sent['partner_id'], 'c1');
+    expect(sent['line_ids'], ['7']);
+    expect(find.text('Booked: BNK/2027/00001'), findsOneWidget);
+  });
+}
+
+void bankConfirmTests() {
+  testWidgets('the certain proposals are confirmed, and a movement is linked '
+      'to a payment registered by hand', (tester) async {
+    var open = true;
+    final http = FakeHttp({
+      ..._routes(_all),
+      'GET /api/v1/accounting/bank-accounts': (_) => [_bankAccount()],
+      'GET /api/v1/accounting/bank-statements': (_) => {
+        'items': [_statement(open: 2)],
+        'total': 1,
+      },
+      'GET /api/v1/accounting/bank-statements/s1': (_) => {
+        ..._statement(open: open ? 2 : 1),
+        'lines': [
+          _statementLine(1, '121.00', open ? null : 'e1'),
+          _statementLine(2, '-2.00', null),
+        ],
+      },
+      'POST /api/v1/accounting/bank-statements/s1/confirm': (_) {
+        open = false;
+        return {'booked': 1, 'warnings': <String>[]};
+      },
+      'GET /api/v1/accounting/bank-statement-lines/l2/suggestions': (_) => {
+        'items': <Object>[],
+        'payments': [
+          {
+            'entry_id': 'p9',
+            'entry_number': 'BNK/2027/00009',
+            'entry_date': '2027-04-01',
+            'reference': 'Bank fee',
+            'memo': '',
+          },
+        ],
+      },
+      'POST /api/v1/accounting/bank-statement-lines/l2/reconcile': (_) => {
+        ..._statementLine(2, '-2.00', 'p9'),
+        'linked': true,
+      },
+    });
+    await _app(tester, http, initial: '/accounting');
+    await tester.tap(find.text('Bank statements').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('acc-bank-statement-s1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('acc-bank-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('1 movements booked.'), findsOneWidget);
+    expect(find.text('Booked: BNK/2027/00001'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('acc-bank-book-2')));
+    await tester.pumpAndSettle();
+    expect(find.text('Payments registered by hand'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('acc-bank-link-p9')));
+    await tester.pumpAndSettle();
+    final sent =
+        http.bodies['POST /api/v1/accounting/bank-statement-lines/l2/reconcile']!
+            as Map;
+    expect(sent['entry_id'], 'p9');
+    expect(sent.containsKey('line_ids'), isFalse);
+  });
+}
+
+Map<String, Object?> _bankAccount({int statements = 1}) => {
+  'id': 'ba1',
+  'journal_id': 'jb',
+  'journal_code': 'BNK',
+  'journal_name': 'Bank',
+  'iban': 'BE68539007547034',
+  'bic': 'GEBABEBB',
+  'currency': 'EUR',
+  'statement_count': statements,
+};
+
+void bankAccountTests() {
+  testWidgets('a bank account is recorded with its journal before a statement '
+      'can be imported', (tester) async {
+    final accounts = <Map<String, Object?>>[];
+    final http = FakeHttp({
+      ..._routes(_all),
+      'GET /api/v1/accounting/journals': (_) => [
+        {
+          'id': 'jb',
+          'code': 'BNK',
+          'name': 'Bank',
+          'kind': 'bank',
+          'default_account_id': 'a1000',
+          'active': true,
+          'version': 1,
+        },
+      ],
+      'GET /api/v1/accounting/bank-statements': (_) => {
+        'items': <Object>[],
+        'total': 0,
+      },
+      'GET /api/v1/accounting/bank-accounts': (_) => accounts,
+      'POST /api/v1/accounting/bank-accounts': (_) {
+        accounts.add(_bankAccount(statements: 0));
+        return accounts.last;
+      },
+    });
+    await _app(tester, http, initial: '/accounting');
+    await tester.tap(find.text('Bank statements').first);
+    await tester.pumpAndSettle();
+    FilledButton importButton() => tester.widget<FilledButton>(
+      find.ancestor(
+        of: find.text('Import statement'),
+        matching: find.byWidgetPredicate((w) => w is FilledButton),
+      ),
+    );
+    expect(importButton().onPressed, isNull);
+    await tester.tap(find.byKey(const ValueKey('acc-bank-account-add')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('acc-bank-account-iban')),
+      'BE68 5390 0754 7034',
+    );
+    await tester.tap(find.byKey(const ValueKey('acc-bank-account-save')));
+    await tester.pumpAndSettle();
+    final sent = http.bodies['POST /api/v1/accounting/bank-accounts']! as Map;
+    expect(sent['journal_id'], 'jb');
+    expect(sent['iban'], 'BE68 5390 0754 7034');
+    expect(find.text('BE68539007547034 · GEBABEBB · EUR'), findsOneWidget);
+    expect(importButton().onPressed, isNotNull);
+    expect(
+      find.byKey(const ValueKey('acc-bank-account-delete-ba1')),
+      findsOneWidget,
     );
   });
 }

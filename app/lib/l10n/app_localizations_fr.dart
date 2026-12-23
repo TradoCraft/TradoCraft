@@ -15143,6 +15143,121 @@ class AppLocalizationsFr extends AppLocalizations {
   String get accExports => 'Exports';
 
   @override
+  String get accBankStatements => 'Extraits bancaires';
+
+  @override
+  String get accBankAccounts => 'Comptes bancaires';
+
+  @override
+  String get accBankAccount => 'Compte bancaire';
+
+  @override
+  String get accBankAccountAdd => 'Ajouter un compte bancaire';
+
+  @override
+  String get accBankAccountsNone =>
+      'Enregistrez d\'abord vos comptes bancaires : un extrait va dans le journal du compte dont il donne l\'IBAN.';
+
+  @override
+  String get accBankAccountCurrency => 'Devise (vide : celle de l\'entreprise)';
+
+  @override
+  String get accBankAccountFixed =>
+      'Le compte a des extraits : seul son BIC peut changer.';
+
+  @override
+  String accBankAccountDeleteConfirm(String iban) {
+    return 'Supprimer le compte bancaire $iban ?';
+  }
+
+  @override
+  String get accBankHint =>
+      'Importez un fichier CAMT.053 ou CODA de votre banque ; il va dans le journal du compte bancaire dont il donne l\'IBAN. Un mouvement dont le montant et la référence désignent une seule pièce ouverte a une proposition sûre : confirmez les propositions pour les comptabiliser, et comptabilisez les autres sur des pièces ouvertes ou un compte.';
+
+  @override
+  String get accBankImport => 'Importer un extrait';
+
+  @override
+  String get accBankNone => 'Aucun extrait bancaire importé.';
+
+  @override
+  String accBankImported(int count, int certain) {
+    return '$count extraits importés, $certain mouvements avec une proposition sûre.';
+  }
+
+  @override
+  String accBankSkipped(String references) {
+    return 'Déjà importés : $references';
+  }
+
+  @override
+  String accBankBalances(String opening, String closing) {
+    return 'solde d\'ouverture $opening, solde de clôture $closing';
+  }
+
+  @override
+  String accBankOpenCount(int open, int count) {
+    return '$open sur $count ouverts';
+  }
+
+  @override
+  String get accBankUnbooked => 'Non comptabilisé';
+
+  @override
+  String accBankBooked(String number) {
+    return 'Comptabilisé : $number';
+  }
+
+  @override
+  String get accBankBook => 'Comptabiliser';
+
+  @override
+  String get accBankConfirm => 'Confirmer les propositions';
+
+  @override
+  String accBankConfirmed(int count) {
+    return '$count mouvements comptabilisés.';
+  }
+
+  @override
+  String accBankLinked(String number) {
+    return 'Lié à $number';
+  }
+
+  @override
+  String get accBankPayments => 'Paiements enregistrés à la main';
+
+  @override
+  String get accBankLink => 'Lier';
+
+  @override
+  String get accBankBookTitle => 'Comptabiliser le mouvement';
+
+  @override
+  String get accBankAgainstItems => 'Pièces ouvertes';
+
+  @override
+  String get accBankAgainstAccount => 'Compte';
+
+  @override
+  String get accBankNoSuggestions =>
+      'Aucune pièce ouverte ne correspond à ce mouvement.';
+
+  @override
+  String get accBankReasonReference => 'référence';
+
+  @override
+  String get accBankReasonAmount => 'montant';
+
+  @override
+  String get accBankReasonName => 'nom';
+
+  @override
+  String accBankDeleteConfirm(String reference) {
+    return 'Supprimer l\'extrait $reference ?';
+  }
+
+  @override
   String get accExportHint =>
       'Exporte les écritures comptabilisées pas encore exportées, pour votre logiciel comptable, en CSV ou en XML. Chaque écriture va dans un seul export ; un fichier antérieur peut être téléchargé à nouveau.';
 

@@ -13705,6 +13705,108 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get accExports => _m('accExports', const {}) ?? this.base.accExports;
 
   @override
+  String get accBankStatements => _m('accBankStatements', const {}) ?? this.base.accBankStatements;
+
+  @override
+  String get accBankAccounts => _m('accBankAccounts', const {}) ?? this.base.accBankAccounts;
+
+  @override
+  String get accBankAccount => _m('accBankAccount', const {}) ?? this.base.accBankAccount;
+
+  @override
+  String get accBankAccountAdd => _m('accBankAccountAdd', const {}) ?? this.base.accBankAccountAdd;
+
+  @override
+  String get accBankAccountsNone => _m('accBankAccountsNone', const {}) ?? this.base.accBankAccountsNone;
+
+  @override
+  String get accBankAccountCurrency => _m('accBankAccountCurrency', const {}) ?? this.base.accBankAccountCurrency;
+
+  @override
+  String get accBankAccountFixed => _m('accBankAccountFixed', const {}) ?? this.base.accBankAccountFixed;
+
+  @override
+  String accBankAccountDeleteConfirm(String iban) =>
+      _m('accBankAccountDeleteConfirm', {'iban': iban}) ?? this.base.accBankAccountDeleteConfirm(iban);
+
+  @override
+  String get accBankHint => _m('accBankHint', const {}) ?? this.base.accBankHint;
+
+  @override
+  String get accBankImport => _m('accBankImport', const {}) ?? this.base.accBankImport;
+
+  @override
+  String get accBankNone => _m('accBankNone', const {}) ?? this.base.accBankNone;
+
+  @override
+  String accBankImported(int count, int certain) =>
+      _m('accBankImported', {'count': count, 'certain': certain}) ?? this.base.accBankImported(count, certain);
+
+  @override
+  String accBankSkipped(String references) =>
+      _m('accBankSkipped', {'references': references}) ?? this.base.accBankSkipped(references);
+
+  @override
+  String accBankBalances(String opening, String closing) =>
+      _m('accBankBalances', {'opening': opening, 'closing': closing}) ?? this.base.accBankBalances(opening, closing);
+
+  @override
+  String accBankOpenCount(int open, int count) =>
+      _m('accBankOpenCount', {'open': open, 'count': count}) ?? this.base.accBankOpenCount(open, count);
+
+  @override
+  String get accBankUnbooked => _m('accBankUnbooked', const {}) ?? this.base.accBankUnbooked;
+
+  @override
+  String accBankBooked(String number) =>
+      _m('accBankBooked', {'number': number}) ?? this.base.accBankBooked(number);
+
+  @override
+  String get accBankBook => _m('accBankBook', const {}) ?? this.base.accBankBook;
+
+  @override
+  String get accBankConfirm => _m('accBankConfirm', const {}) ?? this.base.accBankConfirm;
+
+  @override
+  String accBankConfirmed(int count) =>
+      _m('accBankConfirmed', {'count': count}) ?? this.base.accBankConfirmed(count);
+
+  @override
+  String accBankLinked(String number) =>
+      _m('accBankLinked', {'number': number}) ?? this.base.accBankLinked(number);
+
+  @override
+  String get accBankPayments => _m('accBankPayments', const {}) ?? this.base.accBankPayments;
+
+  @override
+  String get accBankLink => _m('accBankLink', const {}) ?? this.base.accBankLink;
+
+  @override
+  String get accBankBookTitle => _m('accBankBookTitle', const {}) ?? this.base.accBankBookTitle;
+
+  @override
+  String get accBankAgainstItems => _m('accBankAgainstItems', const {}) ?? this.base.accBankAgainstItems;
+
+  @override
+  String get accBankAgainstAccount => _m('accBankAgainstAccount', const {}) ?? this.base.accBankAgainstAccount;
+
+  @override
+  String get accBankNoSuggestions => _m('accBankNoSuggestions', const {}) ?? this.base.accBankNoSuggestions;
+
+  @override
+  String get accBankReasonReference => _m('accBankReasonReference', const {}) ?? this.base.accBankReasonReference;
+
+  @override
+  String get accBankReasonAmount => _m('accBankReasonAmount', const {}) ?? this.base.accBankReasonAmount;
+
+  @override
+  String get accBankReasonName => _m('accBankReasonName', const {}) ?? this.base.accBankReasonName;
+
+  @override
+  String accBankDeleteConfirm(String reference) =>
+      _m('accBankDeleteConfirm', {'reference': reference}) ?? this.base.accBankDeleteConfirm(reference);
+
+  @override
   String get accExportHint => _m('accExportHint', const {}) ?? this.base.accExportHint;
 
   @override
@@ -18258,6 +18360,37 @@ const runtimeMessageKeys = <String>[
   'accBackfillRun',
   'accBackfillKind',
   'accExports',
+  'accBankStatements',
+  'accBankAccounts',
+  'accBankAccount',
+  'accBankAccountAdd',
+  'accBankAccountsNone',
+  'accBankAccountCurrency',
+  'accBankAccountFixed',
+  'accBankAccountDeleteConfirm',
+  'accBankHint',
+  'accBankImport',
+  'accBankNone',
+  'accBankImported',
+  'accBankSkipped',
+  'accBankBalances',
+  'accBankOpenCount',
+  'accBankUnbooked',
+  'accBankBooked',
+  'accBankBook',
+  'accBankConfirm',
+  'accBankConfirmed',
+  'accBankLinked',
+  'accBankPayments',
+  'accBankLink',
+  'accBankBookTitle',
+  'accBankAgainstItems',
+  'accBankAgainstAccount',
+  'accBankNoSuggestions',
+  'accBankReasonReference',
+  'accBankReasonAmount',
+  'accBankReasonName',
+  'accBankDeleteConfirm',
   'accExportHint',
   'accExportPending',
   'accExportNothing',

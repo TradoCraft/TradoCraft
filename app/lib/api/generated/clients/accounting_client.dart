@@ -21,11 +21,17 @@ import '../models/analytic_requirement.dart';
 import '../models/analytic_requirement_input.dart';
 import '../models/backfill_input.dart';
 import '../models/backfill_report.dart';
+import '../models/bank_account.dart';
+import '../models/bank_account_input.dart';
+import '../models/book_line_input.dart';
+import '../models/confirm_result.dart';
 import '../models/entry_list.dart';
 import '../models/export_input.dart';
 import '../models/fiscal_period.dart';
 import '../models/fiscal_year.dart';
 import '../models/fiscal_year_input.dart';
+import '../models/import_input.dart';
+import '../models/import_result.dart';
 import '../models/journal.dart';
 import '../models/journal_entry.dart';
 import '../models/journal_entry_input.dart';
@@ -33,6 +39,7 @@ import '../models/journal_input.dart';
 import '../models/ledger_export.dart';
 import '../models/ledger_integrity.dart';
 import '../models/ledger_rebuilt.dart';
+import '../models/line_suggestions.dart';
 import '../models/open_item.dart';
 import '../models/payment.dart';
 import '../models/payment_input.dart';
@@ -43,6 +50,9 @@ import '../models/reconcile_input.dart';
 import '../models/reconciliation.dart';
 import '../models/reverse_entry_input.dart';
 import '../models/setup_result.dart';
+import '../models/statement_detail.dart';
+import '../models/statement_line.dart';
+import '../models/statement_page.dart';
 import '../models/tax_mapping.dart';
 import '../models/tax_mapping_input.dart';
 import '../models/trial_balance.dart';
@@ -191,6 +201,99 @@ abstract class AccountingClient {
   @POST('/api/v1/accounting/backfill')
   Future<BackfillReport> backfill({
     @Body() required BackfillInput body,
+  });
+
+  /// The company's bank accounts.
+  @GET('/api/v1/accounting/bank-accounts')
+  Future<List<BankAccount>> listBankAccounts();
+
+  /// Records a bank account of the company with its bank journal.
+  @POST('/api/v1/accounting/bank-accounts')
+  Future<BankAccount> createBankAccount({
+    @Body() required BankAccountInput body,
+  });
+
+  /// Changes a bank account. Once it has statements, only its BIC changes.
+  ///
+  /// [id] - Bank account ID.
+  @PUT('/api/v1/accounting/bank-accounts/{id}')
+  Future<BankAccount> updateBankAccount({
+    @Path('id') required String id,
+    @Body() required BankAccountInput body,
+  });
+
+  /// Deletes a bank account that has no statements.
+  ///
+  /// [id] - Bank account ID.
+  @DELETE('/api/v1/accounting/bank-accounts/{id}')
+  Future<void> deleteBankAccount({
+    @Path('id') required String id,
+  });
+
+  /// Books a movement against a partner's open items or another account.
+  ///
+  /// [id] - Bank statement line ID.
+  @POST('/api/v1/accounting/bank-statement-lines/{id}/reconcile')
+  Future<StatementLine> reconcileLine({
+    @Path('id') required String id,
+    @Body() required BookLineInput body,
+  });
+
+  /// Open items that a movement may settle (those its reference names, its amount equals or its.
+  /// counterparty's name recalls, best first), and payments registered by hand it may be.
+  ///
+  /// [id] - Bank statement line ID.
+  @GET('/api/v1/accounting/bank-statement-lines/{id}/suggestions')
+  Future<LineSuggestions> lineSuggestions({
+    @Path('id') required String id,
+  });
+
+  /// Undoes the booking of a movement.
+  ///
+  /// [id] - Bank statement line ID.
+  @POST('/api/v1/accounting/bank-statement-lines/{id}/undo')
+  Future<StatementLine> undoLine({
+    @Path('id') required String id,
+  });
+
+  /// The statements of a journal (or all), newest first.
+  @GET('/api/v1/accounting/bank-statements')
+  Future<StatementPage> listStatements({
+    @Query('journal_id') String? journalId,
+    @Query('limit') int? limit,
+    @Query('offset') int? offset,
+  });
+
+  /// Imports the statements of a CAMT.053 or CODA file, each into the bank journal of the bank.
+  /// account its IBAN names.
+  @POST('/api/v1/accounting/bank-statements')
+  Future<ImportResult> importStatements({
+    @Body() required ImportInput body,
+  });
+
+  /// A statement with its movements.
+  ///
+  /// [id] - Bank statement ID.
+  @GET('/api/v1/accounting/bank-statements/{id}')
+  Future<StatementDetail> getStatement({
+    @Path('id') required String id,
+  });
+
+  /// Deletes a statement none of whose movements is booked.
+  ///
+  /// [id] - Bank statement ID.
+  @DELETE('/api/v1/accounting/bank-statements/{id}')
+  Future<void> deleteStatement({
+    @Path('id') required String id,
+  });
+
+  /// Books every open movement of a statement against its certain proposal: the only open item.
+  /// that both its reference and its amount point at.
+  ///
+  /// [id] - Bank statement ID.
+  @POST('/api/v1/accounting/bank-statements/{id}/confirm')
+  Future<ConfirmResult> confirmStatement({
+    @Path('id') required String id,
   });
 
   /// Entries, newest first.

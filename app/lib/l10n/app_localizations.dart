@@ -26394,6 +26394,192 @@ abstract class AppLocalizations {
   /// **'Exports'**
   String get accExports;
 
+  /// No description provided for @accBankStatements.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank statements'**
+  String get accBankStatements;
+
+  /// No description provided for @accBankAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank accounts'**
+  String get accBankAccounts;
+
+  /// No description provided for @accBankAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank account'**
+  String get accBankAccount;
+
+  /// No description provided for @accBankAccountAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add bank account'**
+  String get accBankAccountAdd;
+
+  /// No description provided for @accBankAccountsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Record your bank accounts first: a statement goes into the journal of the account its IBAN names.'**
+  String get accBankAccountsNone;
+
+  /// No description provided for @accBankAccountCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency (the company\'s when empty)'**
+  String get accBankAccountCurrency;
+
+  /// No description provided for @accBankAccountFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'The account has statements: only its BIC can change.'**
+  String get accBankAccountFixed;
+
+  /// No description provided for @accBankAccountDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete bank account {iban}?'**
+  String accBankAccountDeleteConfirm(String iban);
+
+  /// No description provided for @accBankHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a CAMT.053 or CODA file from your bank; it goes into the journal of the bank account its IBAN names. A movement whose amount and reference single out one open item has a certain proposal: confirm the proposals to book them, and book the others against open items or an account.'**
+  String get accBankHint;
+
+  /// No description provided for @accBankImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import statement'**
+  String get accBankImport;
+
+  /// No description provided for @accBankNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No bank statements imported yet.'**
+  String get accBankNone;
+
+  /// No description provided for @accBankImported.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} statements imported, {certain} movements with a certain proposal.'**
+  String accBankImported(int count, int certain);
+
+  /// No description provided for @accBankSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Already imported: {references}'**
+  String accBankSkipped(String references);
+
+  /// No description provided for @accBankBalances.
+  ///
+  /// In en, this message translates to:
+  /// **'opening {opening}, closing {closing}'**
+  String accBankBalances(String opening, String closing);
+
+  /// No description provided for @accBankOpenCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{open} of {count} open'**
+  String accBankOpenCount(int open, int count);
+
+  /// No description provided for @accBankUnbooked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not booked'**
+  String get accBankUnbooked;
+
+  /// No description provided for @accBankBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked: {number}'**
+  String accBankBooked(String number);
+
+  /// No description provided for @accBankBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Book'**
+  String get accBankBook;
+
+  /// No description provided for @accBankConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm proposals'**
+  String get accBankConfirm;
+
+  /// No description provided for @accBankConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} movements booked.'**
+  String accBankConfirmed(int count);
+
+  /// No description provided for @accBankLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked to {number}'**
+  String accBankLinked(String number);
+
+  /// No description provided for @accBankPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments registered by hand'**
+  String get accBankPayments;
+
+  /// No description provided for @accBankLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get accBankLink;
+
+  /// No description provided for @accBankBookTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Book movement'**
+  String get accBankBookTitle;
+
+  /// No description provided for @accBankAgainstItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Open items'**
+  String get accBankAgainstItems;
+
+  /// No description provided for @accBankAgainstAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get accBankAgainstAccount;
+
+  /// No description provided for @accBankNoSuggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'No open item matches this movement.'**
+  String get accBankNoSuggestions;
+
+  /// No description provided for @accBankReasonReference.
+  ///
+  /// In en, this message translates to:
+  /// **'reference'**
+  String get accBankReasonReference;
+
+  /// No description provided for @accBankReasonAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'amount'**
+  String get accBankReasonAmount;
+
+  /// No description provided for @accBankReasonName.
+  ///
+  /// In en, this message translates to:
+  /// **'name'**
+  String get accBankReasonName;
+
+  /// No description provided for @accBankDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete statement {reference}?'**
+  String accBankDeleteConfirm(String reference);
+
   /// No description provided for @accExportHint.
   ///
   /// In en, this message translates to:

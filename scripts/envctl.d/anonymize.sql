@@ -191,5 +191,12 @@ UPDATE calendar.google_events
    SET mailbox = 'organizer-' || left(md5(event_id::text), 10) || '@example.test',
        last_error = NULL, answers_error = NULL, answers_seen = '{}'::jsonb;
 UPDATE calendar.google_connections SET last_error = NULL;
+-- Bank statement movements name private persons and their accounts (ADR 0135, decision 13). The
+-- structured references stay, so the copy still matches invoices.
+UPDATE accounting.bank_statement_lines
+   SET counterparty_name = CASE WHEN counterparty_name = '' THEN ''
+                                ELSE 'Counterparty ' || left(md5(id::text), 6) END,
+       counterparty_account = '',
+       communication = '';
 
 COMMIT;

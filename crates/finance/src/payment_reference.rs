@@ -2,7 +2,7 @@
 //! on the bank statement. Both kinds carry check digits, so a typing mistake is noticed.
 
 /// The remainder by 97 of the text read as a number, with A = 10 to Z = 35.
-fn mod97(text: &str) -> u32 {
+pub(crate) fn mod97(text: &str) -> u32 {
     text.chars()
         .filter_map(|c| c.to_digit(36))
         .fold(0, |rest, v| (rest * if v > 9 { 100 } else { 10 } + v) % 97)

@@ -16,6 +16,12 @@ mod einvoice_routes;
 pub mod einvoice_sending;
 mod rebate_routes;
 
+/// Bank statement files: CAMT.053 and CODA.
+pub mod bank;
+/// The company's bank accounts and their journals.
+pub mod bank_accounts;
+/// Bank statements imported into bank journals, and booking their movements.
+pub mod bank_statements;
 /// Supplier invoices: registration, match, approval, dispute.
 pub mod invoices;
 /// Posting documents to the general ledger.
@@ -45,4 +51,6 @@ pub fn router() -> OpenApiRouter<AppState> {
         .merge(backfill::router())
         .merge(ledger_export::router())
         .merge(payments::router())
+        .merge(bank_statements::router())
+        .merge(bank_accounts::router())
 }

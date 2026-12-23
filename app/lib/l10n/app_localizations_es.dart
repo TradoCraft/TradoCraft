@@ -15122,6 +15122,121 @@ class AppLocalizationsEs extends AppLocalizations {
   String get accExports => 'Exportaciones';
 
   @override
+  String get accBankStatements => 'Extractos bancarios';
+
+  @override
+  String get accBankAccounts => 'Cuentas bancarias';
+
+  @override
+  String get accBankAccount => 'Cuenta bancaria';
+
+  @override
+  String get accBankAccountAdd => 'Añadir cuenta bancaria';
+
+  @override
+  String get accBankAccountsNone =>
+      'Registre primero sus cuentas bancarias: un extracto va al diario de la cuenta cuyo IBAN indica.';
+
+  @override
+  String get accBankAccountCurrency => 'Moneda (vacía: la de la empresa)';
+
+  @override
+  String get accBankAccountFixed =>
+      'La cuenta tiene extractos: solo puede cambiar su BIC.';
+
+  @override
+  String accBankAccountDeleteConfirm(String iban) {
+    return '¿Eliminar la cuenta bancaria $iban?';
+  }
+
+  @override
+  String get accBankHint =>
+      'Importe un archivo CAMT.053 o CODA de su banco; va al diario de la cuenta bancaria cuyo IBAN indica. Un movimiento cuyo importe y referencia señalan una sola partida abierta tiene una propuesta segura: confirme las propuestas para contabilizarlas y contabilice los demás contra partidas abiertas o una cuenta.';
+
+  @override
+  String get accBankImport => 'Importar extracto';
+
+  @override
+  String get accBankNone => 'Aún no se ha importado ningún extracto.';
+
+  @override
+  String accBankImported(int count, int certain) {
+    return '$count extractos importados, $certain movimientos con una propuesta segura.';
+  }
+
+  @override
+  String accBankSkipped(String references) {
+    return 'Ya importados: $references';
+  }
+
+  @override
+  String accBankBalances(String opening, String closing) {
+    return 'saldo inicial $opening, saldo final $closing';
+  }
+
+  @override
+  String accBankOpenCount(int open, int count) {
+    return '$open de $count pendientes';
+  }
+
+  @override
+  String get accBankUnbooked => 'Sin contabilizar';
+
+  @override
+  String accBankBooked(String number) {
+    return 'Contabilizado: $number';
+  }
+
+  @override
+  String get accBankBook => 'Contabilizar';
+
+  @override
+  String get accBankConfirm => 'Confirmar propuestas';
+
+  @override
+  String accBankConfirmed(int count) {
+    return '$count movimientos contabilizados.';
+  }
+
+  @override
+  String accBankLinked(String number) {
+    return 'Vinculado a $number';
+  }
+
+  @override
+  String get accBankPayments => 'Pagos registrados a mano';
+
+  @override
+  String get accBankLink => 'Vincular';
+
+  @override
+  String get accBankBookTitle => 'Contabilizar movimiento';
+
+  @override
+  String get accBankAgainstItems => 'Partidas abiertas';
+
+  @override
+  String get accBankAgainstAccount => 'Cuenta';
+
+  @override
+  String get accBankNoSuggestions =>
+      'Ninguna partida abierta corresponde a este movimiento.';
+
+  @override
+  String get accBankReasonReference => 'referencia';
+
+  @override
+  String get accBankReasonAmount => 'importe';
+
+  @override
+  String get accBankReasonName => 'nombre';
+
+  @override
+  String accBankDeleteConfirm(String reference) {
+    return '¿Eliminar el extracto $reference?';
+  }
+
+  @override
   String get accExportHint =>
       'Exporta los asientos contabilizados que aún no se han exportado, para su programa de contabilidad, en CSV o en XML. Cada asiento va en una sola exportación; un archivo anterior se puede volver a descargar.';
 

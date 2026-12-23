@@ -15032,6 +15032,120 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accExports => 'Exports';
 
   @override
+  String get accBankStatements => 'Bank statements';
+
+  @override
+  String get accBankAccounts => 'Bank accounts';
+
+  @override
+  String get accBankAccount => 'Bank account';
+
+  @override
+  String get accBankAccountAdd => 'Add bank account';
+
+  @override
+  String get accBankAccountsNone =>
+      'Record your bank accounts first: a statement goes into the journal of the account its IBAN names.';
+
+  @override
+  String get accBankAccountCurrency => 'Currency (the company\'s when empty)';
+
+  @override
+  String get accBankAccountFixed =>
+      'The account has statements: only its BIC can change.';
+
+  @override
+  String accBankAccountDeleteConfirm(String iban) {
+    return 'Delete bank account $iban?';
+  }
+
+  @override
+  String get accBankHint =>
+      'Import a CAMT.053 or CODA file from your bank; it goes into the journal of the bank account its IBAN names. A movement whose amount and reference single out one open item has a certain proposal: confirm the proposals to book them, and book the others against open items or an account.';
+
+  @override
+  String get accBankImport => 'Import statement';
+
+  @override
+  String get accBankNone => 'No bank statements imported yet.';
+
+  @override
+  String accBankImported(int count, int certain) {
+    return '$count statements imported, $certain movements with a certain proposal.';
+  }
+
+  @override
+  String accBankSkipped(String references) {
+    return 'Already imported: $references';
+  }
+
+  @override
+  String accBankBalances(String opening, String closing) {
+    return 'opening $opening, closing $closing';
+  }
+
+  @override
+  String accBankOpenCount(int open, int count) {
+    return '$open of $count open';
+  }
+
+  @override
+  String get accBankUnbooked => 'Not booked';
+
+  @override
+  String accBankBooked(String number) {
+    return 'Booked: $number';
+  }
+
+  @override
+  String get accBankBook => 'Book';
+
+  @override
+  String get accBankConfirm => 'Confirm proposals';
+
+  @override
+  String accBankConfirmed(int count) {
+    return '$count movements booked.';
+  }
+
+  @override
+  String accBankLinked(String number) {
+    return 'Linked to $number';
+  }
+
+  @override
+  String get accBankPayments => 'Payments registered by hand';
+
+  @override
+  String get accBankLink => 'Link';
+
+  @override
+  String get accBankBookTitle => 'Book movement';
+
+  @override
+  String get accBankAgainstItems => 'Open items';
+
+  @override
+  String get accBankAgainstAccount => 'Account';
+
+  @override
+  String get accBankNoSuggestions => 'No open item matches this movement.';
+
+  @override
+  String get accBankReasonReference => 'reference';
+
+  @override
+  String get accBankReasonAmount => 'amount';
+
+  @override
+  String get accBankReasonName => 'name';
+
+  @override
+  String accBankDeleteConfirm(String reference) {
+    return 'Delete statement $reference?';
+  }
+
+  @override
   String get accExportHint =>
       'Exports the posted entries not exported yet, for your accounting package, as CSV or as XML. Each entry goes into one export; an earlier file can be downloaded again.';
 
