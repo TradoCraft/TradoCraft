@@ -16,6 +16,7 @@ pub mod microsoft;
 mod model;
 mod notify;
 mod people;
+mod readback;
 mod recur;
 mod reminders;
 mod replies;

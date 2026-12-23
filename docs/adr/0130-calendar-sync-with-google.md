@@ -83,6 +83,7 @@ stand-in for Google; the clone switches the connection off and the anonymizer re
 calendar addresses.
 
 **Not yet.**
-- Reading changes made in Google back (push notifications or sync tokens).
+- Reading changes made in Google back: delivered in part in
+  [ADR 0138](0138-calendar-changes-read-back.md), by the periodic read.
 - Personal Gmail calendars (per-person OAuth consent).
 - Google Meet links created with the event.

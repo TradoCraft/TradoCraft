@@ -8,10 +8,12 @@
 //!    was written for each is remembered, so an occurrence is only written again when it changed.
 //!    A failure is tried again later, waiting longer each time (up to six hours). A meeting
 //!    deleted in Outlook is created again: TradoCraft's meeting stands.
-//! 2. **Read the answers.** Every ten minutes per meeting, once its current version is written,
-//!    the attendees' answers that Exchange collected are read and recorded like an answer by
-//!    mail: only one given after the answer on record counts, and none when the meeting changed
-//!    while they were read.
+//! 2. **Read the answers and the organizer's changes.** Every ten minutes per meeting, once its
+//!    current version is written, the attendees' answers that Exchange collected are read and
+//!    recorded like an answer by mail: only one given after the answer on record counts, and none
+//!    when the meeting changed while they were read. The title, text, place and times the
+//!    organizer changed in Outlook are taken into the meeting, and a meeting deleted there is
+//!    cancelled (ADR 0138).
 //!
 //! A pass works for one generation of the connection. While it writes or reads a meeting it holds
 //! the connection's row FOR SHARE, so switching the connection off or changing it waits for that
@@ -28,13 +30,16 @@ use tradocraft_helpdesk::mailboxes::{
 };
 use uuid::Uuid;
 
-use super::graph::{code_of, status_of, App, CalendarClient};
+use super::graph::{code_of, status_of, App, CalendarClient, Remote};
 use super::mapping::{self, GraphAttendee, Meeting, OccurrenceChange};
 use crate::model::*;
+use crate::readback::{self, Seen};
 use crate::replies;
 
 /// Exchange refuses to move an occurrence onto or past the day of its neighbour.
 const CROSSING: &str = "ErrorOccurrenceCrossingBoundary";
+/// The meeting is not in the mailbox (as opposed to a mailbox that is not there).
+const NOT_FOUND: &str = "ErrorItemNotFound";
 
 /// Meetings written per company and pass; the rest follow in the next pass.
 const WRITES_PER_PASS: i64 = 50;
@@ -52,6 +57,8 @@ pub struct SyncReport {
     pub written: usize,
     /// Answers recorded.
     pub answers: usize,
+    /// Meetings changed or deleted in Outlook whose change was taken.
+    pub taken: usize,
     /// Meetings that could not be written or read; tried again later.
     pub failed: usize,
 }
@@ -166,8 +173,11 @@ async fn sync_company(
             let Some(fence) = pass.fence().await? else {
                 return Ok(());
             };
-            match pass.read_answers(id, &graph_id, &mailbox, version).await {
-                Ok(n) => report.answers += n,
+            match pass.read(id, &graph_id, &mailbox, version).await {
+                Ok((n, taken)) => {
+                    report.answers += n;
+                    report.taken += usize::from(taken);
+                }
                 Err(e) => {
                     report.failed += 1;
                     tracing::warn!(event = %id, error = %e, "reading answers from Microsoft 365 failed");
@@ -252,6 +262,17 @@ struct MapRow {
     tenant_id: Option<String>,
 }
 
+/// What a read found of a meeting in the mailbox.
+enum Found {
+    Meeting(Box<Remote>),
+    /// Deleted in Outlook.
+    Deleted,
+    /// Not to be read now (the mailbox does not answer for it).
+    Nothing,
+    /// Read, but the organizer may no longer change the meeting here: only the answers count.
+    Unauthorized(Box<Remote>),
+}
+
 /// What was written for one occurrence of a series.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 struct Applied {
@@ -271,6 +292,8 @@ struct Progress {
     /// Exchange may hold the meeting (a create was sent), and how many creates were sent.
     submitted: bool,
     creates: i32,
+    /// The meeting itself (not only an occurrence) was written in this pass.
+    wrote_master: bool,
 }
 
 fn occurrence_fingerprint(x: &ExceptionRow) -> String {
@@ -424,6 +447,7 @@ impl Pass<'_> {
             cancelled: map.cancelled,
             submitted: map.submitted,
             creates: map.creates,
+            wrote_master: false,
         };
         // Handed to another tenant (the connection's tenant changed since): this one cannot reach
         // it, and writing it here would invite the attendees a second time.
@@ -436,8 +460,18 @@ impl Pass<'_> {
                     .await
             }
         };
-        self.save(id, row.updated_at, &p, map.attempts, outcome.as_ref().err())
-            .await?;
+        // What Outlook shows once the meeting itself is written: a change made there later is
+        // told from it.
+        let seen = p.wrote_master.then(|| Seen::written(&row));
+        self.save(
+            id,
+            row.updated_at,
+            &p,
+            map.attempts,
+            outcome.as_ref().err(),
+            seen.as_ref(),
+        )
+        .await?;
         outcome.map(|()| true)
     }
 
@@ -497,6 +531,7 @@ impl Pass<'_> {
             None => {
                 // A create sent before whose answer was lost is sent again as it was (same
                 // transaction id): Exchange finds the first.
+                let again = p.submitted;
                 if !p.submitted {
                     p.creates += 1;
                     self.submit(row.id, p.creates).await?;
@@ -511,12 +546,19 @@ impl Pass<'_> {
                         &transaction_id(row.id, p.creates),
                     )
                     .await?;
-                p.graph_id = Some(gid);
+                // The first may hold an older version of the meeting: written over with this one.
+                // Kept first: a write over it that fails leaves it known, to be written again.
+                p.graph_id = Some(gid.clone());
+                if again {
+                    self.client.update(self.app, mailbox, &gid, &event).await?;
+                }
                 p.applied.clear();
+                p.wrote_master = true;
             }
             Some(gid) if p.master_hash.as_deref() != Some(master.as_str()) => {
                 match self.client.update(self.app, mailbox, &gid, &event).await {
                     Ok(()) => {
+                        p.wrote_master = true;
                         // New times or another repetition: Exchange starts the occurrences over.
                         if p.shape_hash.as_deref() != Some(shape.as_str()) {
                             p.applied.clear();
@@ -568,6 +610,7 @@ impl Pass<'_> {
             .await?;
         p.graph_id = Some(gid);
         p.applied.clear();
+        p.wrote_master = true;
         Ok(())
     }
 
@@ -707,6 +750,7 @@ impl Pass<'_> {
         p: &Progress,
         attempts: i32,
         error: Option<&anyhow::Error>,
+        seen: Option<&Seen>,
     ) -> anyhow::Result<()> {
         let (pushed, attempts, wait, message) = match error {
             None => (Some(version), 0, None, None),
@@ -730,7 +774,7 @@ impl Pass<'_> {
                 pushed_version = coalesce($8, pushed_version), attempts = $9, creates = $12,
                 next_try_at = CASE WHEN $10::bigint IS NULL THEN NULL
                                    ELSE now() + make_interval(mins => $10::int) END,
-                last_error = $11, updated_at = now(),
+                last_error = $11, updated_at = now(), seen = coalesce($13, seen),
                 -- Nobody has answered a meeting just written: first read in ten minutes.
                 answers_read_at = CASE WHEN answers_read_at IS NULL AND $3::text IS NOT NULL
                                        THEN now() ELSE answers_read_at END
@@ -748,25 +792,32 @@ impl Pass<'_> {
         .bind(wait)
         .bind(message)
         .bind(p.creates)
+        .bind(seen.map(sqlx::types::Json))
         .execute(self.db)
         .await?;
         Ok(())
     }
 
-    /// Reads the answers Exchange collected for `version` of the meeting and records the newer
-    /// ones. Returns how many.
-    async fn read_answers(
+    /// Reads `version` of the meeting in the mailbox: takes what the organizer changed or
+    /// deleted there, and records the answers Exchange collected that are newer than those on
+    /// record. Returns how many answers, and whether a change was taken.
+    async fn read(
         &self,
         id: Uuid,
         graph_id: &str,
         mailbox: &str,
         version: DateTime<Utc>,
-    ) -> anyhow::Result<usize> {
-        let answers = match self.client.answers(self.app, mailbox, graph_id).await {
-            Ok(a) => a,
-            // Removed from the calendar in Outlook: nothing to read until the next change makes
-            // it again.
-            Err(e) if status_of(&e) == Some(404) => Vec::new(),
+    ) -> anyhow::Result<(usize, bool)> {
+        let found = match self.client.read(self.app, mailbox, graph_id).await {
+            // Cancelled there, and still returned: cancelled as one deleted.
+            Ok(r) if r.cancelled => Found::Deleted,
+            Ok(r) => Found::Meeting(Box::new(r)),
+            // Deleted in Outlook: the organizer cancelled it there.
+            Err(e) if status_of(&e) == Some(404) && code_of(&e) == Some(NOT_FOUND) => {
+                Found::Deleted
+            }
+            // The mailbox does not answer for it: nothing to read.
+            Err(e) if status_of(&e) == Some(404) => Found::Nothing,
             Err(e) => {
                 // Tried: the meeting goes to the back of the queue, so a mailbox that refuses
                 // does not keep the others from being read.
@@ -792,8 +843,124 @@ impl Pass<'_> {
         .fetch_optional(&mut *tx)
         .await?;
         if now != Some(version) {
-            return Ok(0);
+            return Ok((0, false));
         }
+        let row: EventRow = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+            "{EVENT_SELECT} WHERE e.id = $1 AND e.company_id = $2"
+        )))
+        .bind(id)
+        .bind(self.company_id)
+        .fetch_one(&mut *tx)
+        .await?;
+        let before: Option<sqlx::types::Json<Seen>> = sqlx::query_scalar(
+            "SELECT seen FROM calendar.microsoft_events
+             WHERE event_id = $1 AND company_id = $2 FOR UPDATE",
+        )
+        .bind(id)
+        .bind(self.company_id)
+        .fetch_one(&mut *tx)
+        .await?;
+        let before = before.map(|j| j.0);
+        // Changes there are taken only while the organizer may still change the meeting here.
+        let found = match found {
+            Found::Deleted | Found::Meeting(_)
+                if !readback::may_change(self.db, self.company_id, row.organizer_id).await? =>
+            {
+                match found {
+                    Found::Meeting(r) => Found::Unauthorized(r),
+                    _ => Found::Nothing,
+                }
+            }
+            found => found,
+        };
+        let (answers, taken) = match found {
+            Found::Deleted => {
+                let taken = readback::cancel(&mut tx, self.company_id, &row, "microsoft").await?;
+                if let Some(v) = taken {
+                    // Gone from Outlook, and Exchange told the attendees: nothing to write.
+                    sqlx::query(
+                        "UPDATE calendar.microsoft_events SET cancelled = true, pushed_version = $3
+                         WHERE event_id = $1 AND company_id = $2",
+                    )
+                    .bind(id)
+                    .bind(self.company_id)
+                    .bind(v)
+                    .execute(&mut *tx)
+                    .await?;
+                }
+                (Vec::new(), taken.is_some())
+            }
+            Found::Nothing => (Vec::new(), false),
+            Found::Unauthorized(r) => (r.answers, false),
+            Found::Meeting(r) => {
+                let r = *r;
+                let written = Seen::written(&row);
+                let body = r.body.clone().unwrap_or_else(|| {
+                    before
+                        .as_ref()
+                        .map_or(written.body.clone(), |b| b.body.clone())
+                });
+                let shown = Seen::read(&r.title, &body, &r.location, r.times);
+                let t = readback::take(
+                    &mut tx,
+                    self.company_id,
+                    &row,
+                    before.as_ref(),
+                    shown,
+                    r.private,
+                    "microsoft",
+                )
+                .await?;
+                let applied = t.applied;
+                let taken = applied.version;
+                if let Some(why) = &applied.refused {
+                    // TradoCraft's time stands: the meeting is written whole again, over the
+                    // calendar's time.
+                    tracing::warn!(event = %id, reason = %why, "a new time from the calendar was refused");
+                    sqlx::query(
+                        "UPDATE calendar.microsoft_events SET pushed_version = NULL, master_hash = NULL
+                         WHERE event_id = $1 AND company_id = $2",
+                    )
+                    .bind(id)
+                    .bind(self.company_id)
+                    .execute(&mut *tx)
+                    .await?;
+                }
+                if let Some(v) = taken.filter(|_| applied.refused.is_none()) {
+                    // TradoCraft holds what Outlook holds: nothing to write back, and the next
+                    // change here writes the meeting whole.
+                    sqlx::query(
+                        "UPDATE calendar.microsoft_events SET pushed_version = $3, master_hash = NULL
+                         WHERE event_id = $1 AND company_id = $2",
+                    )
+                    .bind(id)
+                    .bind(self.company_id)
+                    .bind(v)
+                    .execute(&mut *tx)
+                    .await?;
+                }
+                if let Some(seen) = &t.seen {
+                    sqlx::query(
+                        "UPDATE calendar.microsoft_events SET seen = $3
+                         WHERE event_id = $1 AND company_id = $2",
+                    )
+                    .bind(id)
+                    .bind(self.company_id)
+                    .bind(sqlx::types::Json(seen))
+                    .execute(&mut *tx)
+                    .await?;
+                }
+                // Answers about a time the meeting does not have are not recorded.
+                let answers = if t.hold_answers {
+                    Vec::new()
+                } else {
+                    r.answers
+                };
+                (answers, taken.is_some())
+            }
+        };
+        // Read after a change was taken: the answers are recorded against the meeting as it is
+        // now (a new time started them over).
         let event: Option<replies::EventHit> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
             "{} WHERE id = $1 AND company_id = $2 AND status = 'confirmed' FOR UPDATE",
             replies::EVENT_HIT_SELECT
@@ -832,7 +999,7 @@ impl Pass<'_> {
         .execute(&mut *tx)
         .await?;
         tx.commit().await?;
-        Ok(recorded)
+        Ok((recorded, taken))
     }
 }
 
