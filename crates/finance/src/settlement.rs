@@ -85,6 +85,7 @@ pub(crate) fn push_filter(
     let condition = match state {
         "paid" => "open = 0",
         "partial" => "open <> 0 AND open <> total",
+        "not_paid_or_partial" => "open <> 0",
         _ => "open = total",
     };
     qb.push(" AND ")

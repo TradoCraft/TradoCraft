@@ -167,6 +167,12 @@ fn line(entry: &Node, n: usize) -> Result<Line, String> {
         communication: entry.text_at(&["AddtlNtryInf"]),
         ..Line::default()
     };
+    if let Some(batch) = entry.all("NtryDtls").find_map(|d| d.child("Btch")) {
+        line.batch_reference = batch.text_at(&["PmtInfId"]);
+        if line.batch_reference.is_empty() {
+            line.batch_reference = batch.text_at(&["MsgId"]);
+        }
+    }
     let details: Vec<&Node> = entry
         .all("NtryDtls")
         .flat_map(|d| d.all("TxDtls"))
@@ -369,4 +375,48 @@ mod tests {
         let no_closing = SAMPLE.replace("CLBD", "XXXX");
         assert!(read(&no_closing).unwrap_err().contains("closing"));
     }
+}
+
+#[cfg(test)]
+mod batch_tests {
+    use super::*;
+    use rust_decimal_macros::dec;
+
+    #[test]
+    fn a_batch_keeps_its_payment_information_id() {
+        let xml = SAMPLE_BATCH;
+        let s = read(xml).unwrap();
+        let l = &s[0].lines[0];
+        assert_eq!(l.amount, dec!(-850.00));
+        assert_eq!(l.batch_reference, "PR2027-00001");
+        assert_eq!(
+            l.counterparty_name, "",
+            "several transfers name no one counterparty"
+        );
+        s[0].check().unwrap();
+    }
+
+    const SAMPLE_BATCH: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02">
+  <BkToCstmrStmt>
+    <GrpHdr><MsgId>MSG-2</MsgId><CreDtTm>2027-03-03T06:00:00</CreDtTm></GrpHdr>
+    <Stmt>
+      <Id>2027-062</Id>
+      <Acct><Id><IBAN>BE68539007547034</IBAN></Id><Ccy>EUR</Ccy></Acct>
+      <Bal><Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp>
+        <Amt Ccy="EUR">1000.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2027-03-02</Dt></Dt></Bal>
+      <Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp>
+        <Amt Ccy="EUR">150.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2027-03-02</Dt></Dt></Bal>
+      <Ntry>
+        <Amt Ccy="EUR">850.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2027-03-02</Dt></BookgDt>
+        <NtryDtls>
+          <Btch><PmtInfId>PR2027-00001</PmtInfId><NbOfTxs>2</NbOfTxs></Btch>
+          <TxDtls><Refs><EndToEndId>PR2027-00001/1</EndToEndId></Refs></TxDtls>
+          <TxDtls><Refs><EndToEndId>PR2027-00001/2</EndToEndId></Refs></TxDtls>
+        </NtryDtls>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>"#;
 }

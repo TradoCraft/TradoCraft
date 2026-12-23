@@ -57,6 +57,8 @@ CREATE TABLE accounting.bank_statement_lines (
     structured_reference  text NOT NULL DEFAULT '',
     communication         text NOT NULL DEFAULT '',
     bank_reference        text NOT NULL DEFAULT '',
+    -- The payment information id of a batch the bank booked as one amount (CAMT.053 only).
+    batch_reference       text NOT NULL DEFAULT '',
     -- The entry that books the movement; none while it is open.
     entry_id              uuid,
     -- The entry is a payment registered by hand that the movement was linked to: undoing the

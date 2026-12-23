@@ -84,6 +84,8 @@ pub struct InvoiceSummary {
     /// Net plus VAT.
     #[schema(value_type = String)]
     pub gross_total: Decimal,
+    /// The reference the supplier asks to be paid with; empty pays with the invoice number.
+    pub remittance_reference: String,
     /// Free notes.
     pub notes: String,
     /// Why the invoice was disputed (while disputed).
@@ -101,7 +103,8 @@ pub struct InvoiceSummary {
     #[sqlx(default)]
     #[schema(value_type = Option<String>)]
     pub amount_due: Option<Decimal>,
-    /// not_paid | partial | paid, from the same matching; null while not in the ledger.
+    /// not_paid | partial | paid, from the same matching, or in_payment while an open invoice
+    /// is in a payment run; null while not in the ledger.
     #[sqlx(default)]
     pub payment_state: Option<String>,
     /// Creation time.
@@ -207,6 +210,9 @@ pub struct NewInvoiceInput {
     pub due_date: Option<NaiveDate>,
     /// Currency; defaults to the order's (or the supplier's) and must equal the order's.
     pub currency: Option<String>,
+    /// The reference the supplier asks to be paid with: a Belgian structured communication, an
+    /// ISO 11649 reference (both checked) or free text. Empty pays with the invoice number.
+    pub remittance_reference: Option<String>,
     /// Free notes.
     pub notes: Option<String>,
     /// Lines; optional when a purchase order is given.
@@ -224,6 +230,8 @@ pub struct UpdateInvoiceInput {
     /// New due date.
     #[serde(default, deserialize_with = "tradocraft_core::serde_util::opt_date")]
     pub due_date: Option<NaiveDate>,
+    /// New payment reference.
+    pub remittance_reference: Option<String>,
     /// New notes.
     pub notes: Option<String>,
     /// Replaces all lines when present.
@@ -287,7 +295,7 @@ pub struct InvoiceFilter {
     pub supplier_id: Option<Uuid>,
     /// Only this purchase order.
     pub purchase_order_id: Option<Uuid>,
-    /// Only invoices in this payment state: not_paid, partial or paid.
+    /// Only invoices in this payment state: not_paid, partial, paid or in_payment.
     pub payment_state: Option<String>,
     /// Substring of the supplier invoice number or the internal number.
     pub q: Option<String>,
@@ -301,9 +309,16 @@ pub struct InvoiceFilter {
 const SELECT_SUMMARY: &str =
     "SELECT id, company_id, number, kind, credited_invoice_id, supplier_id, purchase_order_id,
     invoice_number, invoice_date, due_date, currency, status, net_total, vat_total, gross_total,
-    notes, dispute_reason, override_reason, created_by_user_id, approved_by_user_id, approved_at,
-    created_at, updated_at
+    notes, remittance_reference, dispute_reason, override_reason, created_by_user_id,
+    approved_by_user_id, approved_at, created_at, updated_at
     FROM finance.supplier_invoices";
+
+/// Checks the payment reference a supplier asks for; `None` is empty.
+fn remittance_reference(text: Option<&str>) -> AppResult<String> {
+    crate::payment_reference::remittance(text.unwrap_or_default())
+        .map(|r| r.stored)
+        .map_err(AppError::Validation)
+}
 
 /// Rounds an amount to 2 decimals, half away from zero.
 /// Largest quantity or unit price the `numeric(15,4)` columns hold.
@@ -671,6 +686,7 @@ async fn fill_names(
         .collect();
     let ids: Vec<Uuid> = items.iter().map(|i| i.id).collect();
     let paid = crate::settlement::of(conn, company_id, &SOURCES, &ids).await?;
+    let in_run: Vec<Uuid> = crate::payment_runs::in_payment(conn, company_id, &ids).await?;
     let credited_ids: Vec<Uuid> = items.iter().filter_map(|i| i.credited_invoice_id).collect();
     let credited: HashMap<Uuid, String> = sqlx::query_as::<_, (Uuid, String)>(
         "SELECT id, number FROM finance.supplier_invoices WHERE company_id = $1 AND id = ANY($2)",
@@ -690,6 +706,9 @@ async fn fill_names(
         if let Some(s) = paid.get(&i.id) {
             i.amount_due = Some(s.amount_due);
             i.payment_state = Some(s.state.to_string());
+            if s.state != "paid" && in_run.contains(&i.id) {
+                i.payment_state = Some("in_payment".into());
+            }
         }
     }
     Ok(())
@@ -766,7 +785,26 @@ pub async fn list(
             qb.push(" AND purchase_order_id = ").push_bind(p);
         }
         if let Some(s) = &f.payment_state {
-            crate::settlement::push_filter(qb, company_id, "id", &SOURCES, s);
+            // In a live payment run, and not paid yet: the other open states leave those out.
+            let in_run = " id IN (SELECT invoice_id FROM finance.payment_run_items WHERE live AND company_id = ";
+            if s == "in_payment" {
+                qb.push(" AND").push(in_run).push_bind(company_id).push(")");
+                crate::settlement::push_filter(
+                    qb,
+                    company_id,
+                    "id",
+                    &SOURCES,
+                    "not_paid_or_partial",
+                );
+            } else {
+                crate::settlement::push_filter(qb, company_id, "id", &SOURCES, s);
+                if s != "paid" {
+                    qb.push(" AND NOT")
+                        .push(in_run)
+                        .push_bind(company_id)
+                        .push(")");
+                }
+            }
         }
         if let Some(like) = tradocraft_core::search::pattern(f.q.as_deref()) {
             qb.push(" AND (core.search_fold(invoice_number) LIKE core.search_fold(")
@@ -784,7 +822,9 @@ pub async fn list(
             STATUSES.join(", ")
         )));
     }
-    if let Some(s) = &f.payment_state {
+    if let Some(s) = &f.payment_state
+        && s != "in_payment"
+    {
         crate::settlement::check_state(s)?;
     }
     if let Some(k) = &f.kind
@@ -860,6 +900,7 @@ pub async fn create(
     input: NewInvoiceInput,
 ) -> AppResult<InvoiceDetail> {
     let invoice_number = required_number(&input.invoice_number)?;
+    let remittance = remittance_reference(input.remittance_reference.as_deref())?;
     let po = match input.purchase_order_id {
         Some(po_id) => {
             po_orders::lock(conn, user.company_id, po_id).await?;
@@ -946,8 +987,8 @@ pub async fn create(
     sqlx::query(
         "INSERT INTO finance.supplier_invoices
             (id, company_id, number, supplier_id, purchase_order_id, invoice_number, invoice_date,
-             due_date, currency, status, notes, created_by_user_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'draft', $10, $11)",
+             due_date, currency, status, notes, created_by_user_id, remittance_reference)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'draft', $10, $11, $12)",
     )
     .bind(id)
     .bind(user.company_id)
@@ -960,6 +1001,7 @@ pub async fn create(
     .bind(&currency)
     .bind(input.notes.unwrap_or_default().trim())
     .bind(user.user_id)
+    .bind(&remittance)
     .execute(&mut *conn)
     .await
     .map_err(duplicate_or)?;
@@ -1142,9 +1184,14 @@ pub async fn update(
         Some(n) => required_number(n)?,
         None => inv.invoice_number.clone(),
     };
+    let remittance = match input.remittance_reference.as_deref() {
+        Some(r) => remittance_reference(Some(r))?,
+        None => inv.remittance_reference.clone(),
+    };
     sqlx::query(
         "UPDATE finance.supplier_invoices
-         SET invoice_number = $2, invoice_date = $3, due_date = $4, notes = $5, updated_at = now()
+         SET invoice_number = $2, invoice_date = $3, due_date = $4, notes = $5,
+             remittance_reference = $6, updated_at = now()
          WHERE id = $1",
     )
     .bind(id)
@@ -1158,6 +1205,7 @@ pub async fn update(
             .map(str::trim)
             .unwrap_or(inv.notes.as_str()),
     )
+    .bind(&remittance)
     .execute(&mut *conn)
     .await
     .map_err(duplicate_or)?;
@@ -1620,6 +1668,7 @@ pub async fn dispute(
     if !matches!(inv.status.as_str(), "draft" | "matched" | "approved") {
         return Err(conflict_status(&inv, "disputed"));
     }
+    crate::payment_runs::refuse_if_in_run(conn, user.company_id, id, "disputed").await?;
     let notes = credit_notes_of(conn, user.company_id, id, true).await?;
     if !notes.is_empty() {
         return Err(AppError::Conflict(format!(

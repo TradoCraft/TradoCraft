@@ -27,6 +27,7 @@ use utoipa_axum::routes;
 use uuid::Uuid;
 
 use crate::ledger::{to_lines, Leg};
+use crate::payment_runs::{self, PaymentRunSummary};
 use crate::payments::{check_partner_type, list_open_items, partner_name, OpenItem};
 use crate::{bank, bank_accounts};
 
@@ -96,6 +97,8 @@ pub struct StatementLine {
     pub structured_reference: String,
     pub communication: String,
     pub bank_reference: String,
+    /// The payment information id of a batch booked as one amount, such as a payment run.
+    pub batch_reference: String,
     /// The entry that books the movement; none while it is open.
     pub entry_id: Option<Uuid>,
     pub entry_number: Option<String>,
@@ -158,6 +161,9 @@ pub struct BookLineInput {
     /// Instead of booking: a payment registered by hand in the statement's journal that is this
     /// movement. It is linked, and nothing is booked.
     pub entry_id: Option<Uuid>,
+    /// Instead of booking against items: an exported payment run of the statement's bank account
+    /// whose total the movement paid. The run is executed on the movement's booking date.
+    pub payment_run_id: Option<Uuid>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -183,12 +189,23 @@ pub struct RegisteredPayment {
     pub memo: String,
 }
 
+/// A payment run a movement may have paid.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct RunSuggestion {
+    #[serde(flatten)]
+    pub run: PaymentRunSummary,
+    /// The movement names the run as its batch: confirming the statement's proposals executes it.
+    pub certain: bool,
+}
+
 #[derive(Debug, Serialize, ToSchema)]
 pub struct LineSuggestions {
     /// Open items, best first.
     pub items: Vec<LineSuggestion>,
     /// Payments registered by hand that may be this movement, nearest date first.
     pub payments: Vec<RegisteredPayment>,
+    /// Exported payment runs of the account with the movement's total.
+    pub runs: Vec<RunSuggestion>,
 }
 
 /// The statements of a journal (or all), newest first.
@@ -251,7 +268,7 @@ async fn load_summary(
 
 const LINE: &str = "SELECT l.id, l.statement_id, l.seq, l.booking_date, l.value_date, l.amount,
         l.counterparty_name, l.counterparty_account, l.structured_reference, l.communication,
-        l.bank_reference, l.entry_id, e.number AS entry_number, l.linked
+        l.bank_reference, l.batch_reference, l.entry_id, e.number AS entry_number, l.linked
    FROM accounting.bank_statement_lines l
    LEFT JOIN accounting.journal_entries e ON e.company_id = l.company_id AND e.id = l.entry_id";
 
@@ -397,8 +414,8 @@ pub async fn import(
                 "INSERT INTO accounting.bank_statement_lines
                     (id, company_id, statement_id, seq, booking_date, value_date, amount,
                      counterparty_name, counterparty_account, structured_reference, communication,
-                     bank_reference)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
+                     bank_reference, batch_reference)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
             )
             .bind(Uuid::now_v7())
             .bind(user.company_id)
@@ -412,6 +429,7 @@ pub async fn import(
             .bind(&l.structured_reference)
             .bind(&l.communication)
             .bind(&l.bank_reference)
+            .bind(&l.batch_reference)
             .execute(&mut *conn)
             .await?;
         }
@@ -436,7 +454,8 @@ pub async fn import(
     for &id in &imported {
         let pool = Pool::load(&mut *conn, user.company_id, id).await?;
         for line in open_lines(&mut *conn, user.company_id, id).await? {
-            if pool.certain(&line).is_some() {
+            let run = runs_of(&mut *conn, user.company_id, &line).await?;
+            if run.iter().any(|r| r.certain) || pool.certain(&line).is_some() {
                 result.certain += 1;
             }
         }
@@ -752,12 +771,14 @@ async fn line_suggestions(
         return Ok(Json(LineSuggestions {
             items: vec![],
             payments: vec![],
+            runs: vec![],
         }));
     }
     let pool = Pool::load(&mut conn, user.company_id, line.statement_id).await?;
     Ok(Json(LineSuggestions {
         items: pool.candidates(&line),
         payments: registered_payments(&mut conn, user.company_id, &line).await?,
+        runs: runs_of(&mut conn, user.company_id, &line).await?,
     }))
 }
 
@@ -784,6 +805,36 @@ pub async fn confirm(
         warnings: vec![],
     };
     for line in open_lines(&mut *conn, user.company_id, statement_id).await? {
+        // A batch that names an exported run of its total executes the run.
+        let run = runs_of(&mut *conn, user.company_id, &line)
+            .await?
+            .into_iter()
+            .find(|r| r.certain);
+        if let Some(run) = run {
+            let input = BookLineInput {
+                partner_type: None,
+                partner_id: None,
+                line_ids: vec![],
+                account_id: None,
+                label: None,
+                entry_id: None,
+                payment_run_id: Some(run.run.id),
+            };
+            let mut savepoint = conn.begin().await?;
+            match book(&mut savepoint, user, line.id, input).await {
+                Ok(_) => {
+                    savepoint.commit().await?;
+                    result.booked += 1;
+                }
+                Err(e) => {
+                    savepoint.rollback().await?;
+                    result
+                        .warnings
+                        .push(format!("movement {} of {}: {e}", line.seq, line.amount));
+                }
+            }
+            continue;
+        }
         let Some(best) = pool.certain(&line) else {
             continue;
         };
@@ -794,6 +845,7 @@ pub async fn confirm(
             account_id: None,
             label: None,
             entry_id: None,
+            payment_run_id: None,
         };
         let mut savepoint = conn.begin().await?;
         match book(&mut savepoint, user, line.id, input).await {
@@ -867,6 +919,9 @@ pub async fn book(
     }
     if let Some(entry_id) = input.entry_id {
         return link(&mut *conn, user, &line, entry_id, &input).await;
+    }
+    if let Some(run_id) = input.payment_run_id {
+        return execute_run(&mut *conn, user, &line, run_id, &input).await;
     }
     let bank_account: Option<Uuid> = sqlx::query_scalar(
         "SELECT default_account_id FROM accounting.journals WHERE company_id = $1 AND id = $2",
@@ -1057,6 +1112,83 @@ pub async fn book(
 }
 
 /// Links a movement to the payment registered by hand that it is; nothing is booked.
+/// The bank account a statement line's statement belongs to.
+async fn statement_bank_account(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    statement_id: Uuid,
+) -> AppResult<Uuid> {
+    Ok(sqlx::query_scalar(
+        "SELECT bank_account_id FROM accounting.bank_statements WHERE company_id = $1 AND id = $2",
+    )
+    .bind(company_id)
+    .bind(statement_id)
+    .fetch_one(conn)
+    .await?)
+}
+
+/// The exported payment runs a movement may have paid.
+async fn runs_of(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    line: &StatementLine,
+) -> AppResult<Vec<RunSuggestion>> {
+    let account = statement_bank_account(&mut *conn, company_id, line.statement_id).await?;
+    Ok(payment_runs::for_statement_line(
+        conn,
+        company_id,
+        account,
+        line.amount,
+        &line.batch_reference,
+    )
+    .await?
+    .into_iter()
+    .map(|(run, certain)| RunSuggestion { run, certain })
+    .collect())
+}
+
+/// Executes the payment run a movement paid, and books the movement with the run's entry.
+async fn execute_run(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    line: &StatementLine,
+    run_id: Uuid,
+    input: &BookLineInput,
+) -> AppResult<StatementLine> {
+    if input.partner_type.is_some() || input.account_id.is_some() || !input.line_ids.is_empty() {
+        return Err(AppError::Validation(
+            "a movement that executes a payment run is not booked against anything else".into(),
+        ));
+    }
+    let runs = runs_of(&mut *conn, user.company_id, line).await?;
+    if !runs.iter().any(|r| r.run.id == run_id) {
+        return Err(AppError::Validation(
+            "the payment run is not an exported run of the statement's bank account with the \
+             movement's total"
+                .into(),
+        ));
+    }
+    let entry_id = payment_runs::execute(&mut *conn, user, run_id, line.booking_date).await?;
+    sqlx::query(
+        "UPDATE accounting.bank_statement_lines SET entry_id = $3 WHERE company_id = $1 AND id = $2",
+    )
+    .bind(user.company_id)
+    .bind(line.id)
+    .bind(entry_id)
+    .execute(&mut *conn)
+    .await?;
+    audit::record(
+        &mut *conn,
+        user,
+        "bank_statement_line",
+        line.id,
+        "booked",
+        serde_json::json!({ "entry_id": entry_id, "payment_run_id": run_id }),
+    )
+    .await?;
+    load_line(&mut *conn, user.company_id, line.id).await
+}
+
 async fn link(
     conn: &mut PgConnection,
     user: &CurrentUser,
@@ -1174,6 +1306,8 @@ pub async fn undo(
         accounting::reconcile::unreconcile(&mut *conn, user, r).await?;
     }
     accounting::posting::reverse_entry(&mut *conn, user, entry_id, None, None).await?;
+    // A payment run the movement executed is exported again: its invoices are in it again.
+    payment_runs::unexecute(&mut *conn, user, entry_id).await?;
     sqlx::query(
         "UPDATE accounting.bank_statement_lines SET entry_id = NULL WHERE company_id = $1 AND id = $2",
     )
@@ -1253,6 +1387,7 @@ mod tests {
             structured_reference: structured.into(),
             communication: communication.into(),
             bank_reference: String::new(),
+            batch_reference: String::new(),
             entry_id: None,
             entry_number: None,
             linked: false,

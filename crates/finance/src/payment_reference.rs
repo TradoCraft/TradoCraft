@@ -64,9 +64,92 @@ pub(crate) fn printed(value: &str) -> String {
         .join(" ")
 }
 
+/// The reference a supplier asks to be paid with, as checked.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Remittance {
+    /// As it is kept: `+++123/4567/89012+++`, `RF18539007547034` or the free text.
+    pub stored: String,
+    /// `BBA` (the Belgian structured communication), `ISO` (ISO 11649) or empty for free text.
+    pub scheme: &'static str,
+    /// What a payment file carries: the 12 digits, the compact `RF` reference or the text.
+    pub reference: String,
+}
+
+/// Checks a supplier's payment reference. A Belgian structured communication (12 digits, with or
+/// without `+++` and slashes) and an `RF` reference must have the right check digits; anything
+/// else is free text of at most 140 characters.
+pub(crate) fn remittance(text: &str) -> Result<Remittance, String> {
+    let text = text.trim();
+    let compact: String = text.chars().filter(|c| !c.is_whitespace()).collect();
+    let upper = compact.to_ascii_uppercase();
+    let digits: String = compact.chars().filter(char::is_ascii_digit).collect();
+    let belgian_form = !compact.is_empty()
+        && compact
+            .chars()
+            .all(|c| c.is_ascii_digit() || matches!(c, '+' | '*' | '/'))
+        && (compact.starts_with("+++") || compact.starts_with("***") || compact == digits);
+    if belgian_form && digits.len() == 12 {
+        let check = match mod97(&digits[..10]) {
+            0 => 97,
+            rest => rest,
+        };
+        if digits[10..] != format!("{check:02}") {
+            return Err(format!(
+                "the structured communication {text} has wrong check digits"
+            ));
+        }
+        return Ok(Remittance {
+            stored: format!("+++{}/{}/{}+++", &digits[..3], &digits[3..7], &digits[7..]),
+            scheme: "BBA",
+            reference: digits,
+        });
+    }
+    if upper.starts_with("RF")
+        && upper.len() > 4
+        && upper.chars().all(|c| c.is_ascii_alphanumeric())
+        && upper[2..4].chars().all(|c| c.is_ascii_digit())
+    {
+        if upper.len() > 25 || mod97(&format!("{}{}", &upper[4..], &upper[..4])) != 1 {
+            return Err(format!(
+                "the creditor reference {text} is not valid (ISO 11649)"
+            ));
+        }
+        return Ok(Remittance {
+            stored: upper.clone(),
+            scheme: "ISO",
+            reference: upper,
+        });
+    }
+    if text.chars().count() > 140 {
+        return Err("the payment reference has at most 140 characters".into());
+    }
+    Ok(Remittance {
+        stored: text.to_owned(),
+        scheme: "",
+        reference: text.to_owned(),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_supplier_reference_is_checked() {
+        let r = remittance("+++090/9337/55493+++").unwrap();
+        assert_eq!((r.scheme, r.reference.as_str()), ("BBA", "090933755493"));
+        assert_eq!(
+            remittance("090933755493").unwrap().stored,
+            "+++090/9337/55493+++"
+        );
+        assert!(remittance("+++090/9337/55494+++").is_err());
+        let r = remittance("rf18 5390 0754 7034").unwrap();
+        assert_eq!((r.scheme, r.stored.as_str()), ("ISO", "RF18539007547034"));
+        assert!(remittance("RF19539007547034").is_err());
+        let r = remittance(" Invoice 2027-14 ").unwrap();
+        assert_eq!((r.scheme, r.stored.as_str()), ("", "Invoice 2027-14"));
+        assert!(remittance(&"x".repeat(141)).is_err());
+    }
 
     #[test]
     fn a_belgian_customer_of_a_belgian_company_gets_a_structured_communication() {

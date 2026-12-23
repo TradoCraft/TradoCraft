@@ -4,6 +4,7 @@
 
 mod camt;
 mod coda;
+pub mod pain;
 
 use chrono::NaiveDate;
 use rust_decimal::Decimal;
@@ -39,6 +40,9 @@ pub struct Line {
     pub communication: String,
     /// The bank's reference of the movement.
     pub bank_reference: String,
+    /// The payment information id (or else the message id) of a batch the bank booked as one
+    /// amount: what a payment file sent as `PmtInfId`.
+    pub batch_reference: String,
 }
 
 impl Statement {

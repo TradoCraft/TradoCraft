@@ -191,6 +191,8 @@ impl Module {
                 AccountingWrite,
                 AccountingPost,
                 AccountingAdmin,
+                PaymentsWrite,
+                PaymentsApprove,
             ],
         }
     }

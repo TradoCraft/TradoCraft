@@ -198,5 +198,12 @@ UPDATE accounting.bank_statement_lines
                                 ELSE 'Counterparty ' || left(md5(id::text), 6) END,
        counterparty_account = '',
        communication = '';
+-- Supplier bank accounts and the payment files made from them (ADR 0135, decision 14): the
+-- accounts become fakes, the files empty, so a copy cannot yield a file the bank accepts.
+UPDATE finance.supplier_bank_accounts
+   SET iban = 'XX00' || upper(left(md5(id::text), 16)), bic = '', holder = '';
+UPDATE finance.payment_run_payments
+   SET iban = 'XX00' || upper(left(md5(id::text), 16)), bic = '', holder = '';
+UPDATE finance.payment_runs SET file = '\x'::bytea WHERE file IS NOT NULL;
 
 COMMIT;

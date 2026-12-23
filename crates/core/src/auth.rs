@@ -316,6 +316,11 @@ pub enum Permission {
     /// Keep the chart of accounts, journals, fiscal years and periods, analytic dimensions and the
     /// ledger settings; reopen closed periods and rebuild the balances (ADR 0123).
     AccountingAdmin,
+    /// Prepare payments: keep supplier bank accounts, prepare payment runs and make their files
+    /// (ADR 0135).
+    PaymentsWrite,
+    /// Approve payment runs and confirm supplier bank accounts, as a second person (ADR 0135).
+    PaymentsApprove,
     /// Use the data import screen: upload files, map their columns, run and read import jobs
     /// (ADR 0067). Running an import also needs the write permission of the entity.
     ImportsAdmin,
@@ -325,7 +330,7 @@ pub enum Permission {
 }
 
 impl Permission {
-    pub const ALL: [Permission; 89] = [
+    pub const ALL: [Permission; 91] = [
         Permission::CustomersRead,
         Permission::CustomersWrite,
         Permission::MailMergeSend,
@@ -413,6 +418,8 @@ impl Permission {
         Permission::AccountingWrite,
         Permission::AccountingPost,
         Permission::AccountingAdmin,
+        Permission::PaymentsWrite,
+        Permission::PaymentsApprove,
         Permission::ImportsAdmin,
         Permission::CustomFieldsAdmin,
     ];
@@ -506,6 +513,8 @@ impl Permission {
             Permission::AccountingWrite => "accounting.write",
             Permission::AccountingPost => "accounting.post",
             Permission::AccountingAdmin => "accounting.admin",
+            Permission::PaymentsWrite => "payments.write",
+            Permission::PaymentsApprove => "payments.approve",
             Permission::ImportsAdmin => "imports.admin",
             Permission::CustomFieldsAdmin => "custom_fields.admin",
         }
@@ -808,6 +817,7 @@ pub fn role_grants(role: &str, p: Permission) -> bool {
                 | CustomerBillingPost
                 | DeliveryRead
                 | ReportsRead
+                | PaymentsWrite
         ),
         // The general ledger (ADR 0123): keeps the books and reads the documents behind them.
         "accountant" => matches!(
@@ -816,6 +826,8 @@ pub fn role_grants(role: &str, p: Permission) -> bool {
                 | AccountingWrite
                 | AccountingPost
                 | AccountingAdmin
+                | PaymentsWrite
+                | PaymentsApprove
                 | EinvoicingAdmin
                 | CustomersRead
                 | ProductsRead

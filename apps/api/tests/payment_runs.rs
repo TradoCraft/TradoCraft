@@ -1,0 +1,725 @@
+//! Payment runs (ADR 0135, decision 14): supplier bank accounts confirmed by a second person,
+//! runs that pay approved invoices less credit notes with one SEPA credit transfer file, and the
+//! bank statement line of the batch that executes them.
+
+mod common;
+
+use axum::http::{Method, StatusCode};
+use base64::Engine as _;
+use common::{call, raw, setup, setup_test_environment, Who};
+use serde_json::{json, Value};
+use sqlx::PgPool;
+use uuid::Uuid;
+
+const ADMIN: &str = "admin@example.com";
+const ACCOUNTANT: &str = "accountant@example.com";
+const STORES: &str = "stores@example.com";
+const COMPANY: &str = "00000000-0000-7000-8000-000000000001";
+const FRAME: &str = "00000000-0000-7000-8000-000000000307"; // 21% VAT
+
+fn id(v: &Value) -> String {
+    v["id"].as_str().unwrap().to_string()
+}
+
+async fn req(
+    app: &axum::Router,
+    user: &str,
+    m: Method,
+    uri: &str,
+    body: Option<Value>,
+) -> (StatusCode, Value) {
+    call(app, user, m, &format!("/api/v1{uri}"), body).await
+}
+
+async fn get(app: &axum::Router, user: &str, uri: &str) -> (StatusCode, Value) {
+    req(app, user, Method::GET, uri, None).await
+}
+
+async fn post(app: &axum::Router, user: &str, uri: &str, body: Value) -> (StatusCode, Value) {
+    req(app, user, Method::POST, uri, Some(body)).await
+}
+
+async fn put(app: &axum::Router, user: &str, uri: &str, body: Value) -> (StatusCode, Value) {
+    req(app, user, Method::PUT, uri, Some(body)).await
+}
+
+struct Env {
+    app: axum::Router,
+    db: PgPool,
+    main: String,
+    bank_account: String,
+}
+
+impl Env {
+    /// A company with automatic posting, a warehouse, a bank account and two more users: a
+    /// warehouse clerk and an accountant (the second person).
+    async fn new(db: PgPool, live: bool) -> Env {
+        let app = if live {
+            setup(db.clone()).await
+        } else {
+            setup_test_environment(db.clone()).await
+        };
+        for (email, role) in [(STORES, "warehouse"), (ACCOUNTANT, "accountant")] {
+            let uid = Uuid::now_v7();
+            sqlx::query("INSERT INTO core.users (id, email, display_name) VALUES ($1, $2, $2)")
+                .bind(uid)
+                .bind(email)
+                .execute(&db)
+                .await
+                .unwrap();
+            sqlx::query(
+                "INSERT INTO core.user_companies (user_id, company_id, roles, is_default)
+                 VALUES ($1, $2::uuid, ARRAY[$3], true)",
+            )
+            .bind(uid)
+            .bind(COMPANY)
+            .bind(role)
+            .execute(&db)
+            .await
+            .unwrap();
+        }
+        let (s, w) = post(
+            &app,
+            ADMIN,
+            "/inventory/warehouses",
+            json!({ "code": "WH1", "name": "Main warehouse" }),
+        )
+        .await;
+        assert_eq!(s, StatusCode::CREATED, "{w}");
+        let (s, done) = post(&app, ADMIN, "/accounting/setup", json!({})).await;
+        assert_eq!(s, StatusCode::OK, "{done}");
+        let (s, on) = put(
+            &app,
+            ADMIN,
+            "/accounting/settings",
+            json!({ "mode": "export", "automatic_posting": true }),
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{on}");
+        let journal: Uuid = sqlx::query_scalar(
+            "SELECT id FROM accounting.journals WHERE company_id = $1::uuid AND code = 'BNK'",
+        )
+        .bind(COMPANY)
+        .fetch_one(&db)
+        .await
+        .unwrap();
+        let (s, bank) = post(
+            &app,
+            ADMIN,
+            "/accounting/bank-accounts",
+            json!({ "journal_id": journal, "iban": "BE68539007547034", "bic": "GEBABEBB" }),
+        )
+        .await;
+        assert_eq!(s, StatusCode::CREATED, "{bank}");
+        Env {
+            app,
+            db,
+            main: w["locations"][0]["id"].as_str().unwrap().into(),
+            bank_account: id(&bank),
+        }
+    }
+
+    /// A supplier with an approved order of `quantity` frames at `price`, received.
+    async fn received_order(&self, code: &str, quantity: &str, price: &str) -> (String, Value) {
+        let (s, supplier) = post(
+            &self.app,
+            ADMIN,
+            "/suppliers",
+            json!({ "name": format!("Supplier {code}"), "code": code, "country": "be",
+                    "currency": "EUR" }),
+        )
+        .await;
+        assert_eq!(s, StatusCode::CREATED, "{supplier}");
+        let po = self.order(&id(&supplier), quantity, price).await;
+        (id(&supplier), po)
+    }
+
+    /// An approved order of the supplier, received.
+    async fn order(&self, supplier: &str, quantity: &str, price: &str) -> Value {
+        let (s, po) = post(
+            &self.app,
+            ADMIN,
+            "/purchase-orders",
+            json!({ "supplier_id": supplier, "lines": [
+                { "product_id": FRAME, "quantity": quantity, "unit_price": price,
+                  "vat_rate": "21" }] }),
+        )
+        .await;
+        assert_eq!(s, StatusCode::CREATED, "{po}");
+        let (s, po) = post(
+            &self.app,
+            ADMIN,
+            &format!("/purchase-orders/{}/approve", id(&po)),
+            json!({}),
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{po}");
+        let warehouse: Uuid =
+            sqlx::query_scalar("SELECT warehouse_id FROM inventory.locations WHERE id = $1::uuid")
+                .bind(&self.main)
+                .fetch_one(&self.db)
+                .await
+                .unwrap();
+        let (s, gr) = post(
+            &self.app,
+            STORES,
+            &format!("/purchase-orders/{}/receipts", id(&po)),
+            json!({ "id": Uuid::now_v7(), "warehouse_id": warehouse, "location_id": self.main,
+                    "lines": [{ "po_line_id": po["lines"][0]["id"], "quantity": quantity }] }),
+        )
+        .await;
+        assert_eq!(s, StatusCode::CREATED, "{gr}");
+        po
+    }
+
+    /// Invoices the whole order, due today, and approves it.
+    async fn approved_invoice(&self, po: &Value, number: &str, reference: &str) -> Value {
+        let line = &po["lines"][0];
+        let (s, inv) = post(
+            &self.app,
+            ADMIN,
+            "/supplier-invoices",
+            json!({ "purchase_order_id": id(po), "invoice_number": number,
+                    "invoice_date": tradocraft_core::today(),
+                    "due_date": tradocraft_core::today(),
+                    "remittance_reference": reference,
+                    "lines": [{ "purchase_order_line_id": line["id"],
+                                "quantity": line["quantity"], "unit_price": line["unit_price"],
+                                "vat_rate": "21" }] }),
+        )
+        .await;
+        assert_eq!(s, StatusCode::CREATED, "{inv}");
+        let (s, approved) = post(
+            &self.app,
+            ADMIN,
+            &format!("/supplier-invoices/{}/approve", id(&inv)),
+            json!({ "override_reason": "agreed" }),
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{approved}");
+        approved
+    }
+
+    async fn invoice(&self, id: &str) -> Value {
+        let (s, inv) = get(&self.app, ADMIN, &format!("/supplier-invoices/{id}")).await;
+        assert_eq!(s, StatusCode::OK, "{inv}");
+        inv
+    }
+
+    /// Sets a supplier's account as the admin and confirms it as the accountant.
+    async fn confirmed_account(&self, supplier: &str, iban: &str) {
+        let (s, a) = put(
+            &self.app,
+            ADMIN,
+            &format!("/finance/suppliers/{supplier}/bank-account"),
+            json!({ "iban": iban }),
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{a}");
+        let (s, a) = post(
+            &self.app,
+            ACCOUNTANT,
+            &format!("/finance/suppliers/{supplier}/bank-account/confirm"),
+            json!({ "iban": iban }),
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{a}");
+    }
+
+    async fn new_run(&self) -> (StatusCode, Value) {
+        let today = tradocraft_core::today();
+        post(
+            &self.app,
+            ADMIN,
+            "/finance/payment-runs",
+            json!({ "bank_account_id": self.bank_account, "due_by": today,
+                    "execution_date": today }),
+        )
+        .await
+    }
+}
+
+/// A CAMT.053 statement of the bank account with one batch of `amount` paid out, booked today,
+/// that names `batch` as its payment information id.
+fn statement(batch: &str, amount: &str) -> String {
+    let day = tradocraft_core::today();
+    let opening: rust_decimal::Decimal = "1000.00".parse().unwrap();
+    let closing = opening - amount.parse::<rust_decimal::Decimal>().unwrap();
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02">
+ <BkToCstmrStmt><GrpHdr><MsgId>M</MsgId><CreDtTm>{day}T06:00:00</CreDtTm></GrpHdr>
+  <Stmt><Id>2027-100</Id>
+   <Acct><Id><IBAN>BE68539007547034</IBAN></Id><Ccy>EUR</Ccy></Acct>
+   <Bal><Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp><Amt Ccy="EUR">{opening}</Amt>
+    <CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>{day}</Dt></Dt></Bal>
+   <Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="EUR">{closing}</Amt>
+    <CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>{day}</Dt></Dt></Bal>
+   <Ntry><Amt Ccy="EUR">{amount}</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
+    <BookgDt><Dt>{day}</Dt></BookgDt>
+    <NtryDtls><Btch><PmtInfId>{batch}</PmtInfId><NbOfTxs>2</NbOfTxs></Btch>
+     <TxDtls><Refs><EndToEndId>{batch}/1</EndToEndId></Refs></TxDtls>
+     <TxDtls><Refs><EndToEndId>{batch}/2</EndToEndId></Refs></TxDtls></NtryDtls></Ntry>
+  </Stmt>
+ </BkToCstmrStmt>
+</Document>"#
+    )
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn supplier_bank_accounts_need_a_second_person(db: PgPool) {
+    let e = Env::new(db, false).await;
+    let (supplier, _) = e.received_order("SB1", "1", "10").await;
+    let uri = format!("/finance/suppliers/{supplier}/bank-account");
+    let (s, refused) = put(&e.app, ADMIN, &uri, json!({ "iban": "BE68539007547035" })).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{refused}");
+    let (s, a) = put(
+        &e.app,
+        ADMIN,
+        &uri,
+        json!({ "iban": "be71 0961 2345 6769", "bic": "gkccbebb" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{a}");
+    assert_eq!(a["iban"], "BE71096123456769");
+    assert_eq!(a["bic"], "GKCCBEBB");
+    assert_eq!(a["confirmed_by"], Value::Null);
+    let (_, waiting) = get(
+        &e.app,
+        ADMIN,
+        "/finance/supplier-bank-accounts?unconfirmed=true",
+    )
+    .await;
+    assert_eq!(waiting.as_array().unwrap().len(), 1, "{waiting}");
+
+    // Who entered it cannot confirm it; the accountant can, for the IBAN they saw.
+    let confirm = format!("{uri}/confirm");
+    let body = json!({ "iban": "BE71096123456769" });
+    let (s, refused) = post(&e.app, ADMIN, &confirm, body.clone()).await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "{refused}");
+    let (s, refused) = post(
+        &e.app,
+        ACCOUNTANT,
+        &confirm,
+        json!({ "iban": "BE68539007547034" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CONFLICT, "{refused}");
+    let (s, a) = post(&e.app, ACCOUNTANT, &confirm, body.clone()).await;
+    assert_eq!(s, StatusCode::OK, "{a}");
+    assert!(a["confirmed_by"].is_string(), "{a}");
+
+    // Saving the same account keeps the confirmation; a change waits for a new one.
+    let (_, same) = put(
+        &e.app,
+        ADMIN,
+        &uri,
+        json!({ "iban": "BE71096123456769", "bic": "GKCCBEBB" }),
+    )
+    .await;
+    assert!(same["confirmed_by"].is_string(), "{same}");
+    let (_, changed) = put(&e.app, ADMIN, &uri, json!({ "iban": "BE68539007547034" })).await;
+    assert_eq!(changed["confirmed_by"], Value::Null, "{changed}");
+
+    // A company with one user lets that person confirm alone; only a second person may switch
+    // that on.
+    let (s, refused) = put(
+        &e.app,
+        STORES,
+        "/finance/settings",
+        json!({ "payments_one_person": true }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "{refused}");
+    let (s, settings) = put(
+        &e.app,
+        ADMIN,
+        "/finance/settings",
+        json!({ "payments_one_person": true }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{settings}");
+    assert_eq!(settings["payments_one_person"], true);
+    let (s, a) = post(
+        &e.app,
+        ADMIN,
+        &confirm,
+        json!({ "iban": "BE68539007547034" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{a}");
+
+    // The warehouse clerk cannot see or change bank accounts.
+    let (s, _) = get(&e.app, STORES, &uri).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let audit: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM audit.events WHERE entity_id = $1::uuid
+            AND action IN ('bank_account_changed', 'bank_account_confirmed')",
+    )
+    .bind(&supplier)
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    // Saving the same account again changes nothing and records nothing.
+    assert_eq!(audit, 4);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_run_pays_invoices_less_credit_notes_and_its_statement_line_executes_it(db: PgPool) {
+    let e = Env::new(db, true).await;
+    // Supplier A: 4 frames at 25 (121.00 with VAT), with a structured reference.
+    let (a, po_a) = e.received_order("PA", "4", "25").await;
+    let inv_a = e
+        .approved_invoice(&po_a, "A-1", "+++090/9337/55493+++")
+        .await;
+    assert_eq!(inv_a["remittance_reference"], "+++090/9337/55493+++");
+    // Supplier B: 2 frames at 50 (121.00), one credited (60.50).
+    let (b, po_b) = e.received_order("PB", "2", "50").await;
+    let inv_b = e.approved_invoice(&po_b, "B-1", "").await;
+    let detail = e.invoice(&id(&inv_b)).await;
+    let (s, note) = post(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices/{}/credit-notes", id(&inv_b)),
+        json!({ "invoice_number": "B-CN", "invoice_date": tradocraft_core::today(),
+                "lines": [{ "credited_line_id": detail["lines"][0]["id"], "quantity": "1" }] }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{note}");
+    let (s, note) = post(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices/{}/approve", id(&note)),
+        json!({}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{note}");
+    // A bad reference is refused.
+    let (s, refused) = post(
+        &e.app,
+        ADMIN,
+        "/supplier-invoices",
+        json!({ "purchase_order_id": id(&po_a), "invoice_number": "A-2",
+                "invoice_date": tradocraft_core::today(),
+                "remittance_reference": "+++090/9337/55494+++" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{refused}");
+
+    // Without confirmed accounts there is nothing to pay.
+    let (s, refused) = e.new_run().await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{refused}");
+    assert!(
+        refused["message"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("Supplier PA: no bank account"),
+        "{refused}"
+    );
+    e.confirmed_account(&a, "BE71096123456769").await;
+    e.confirmed_account(&b, "FR1420041010050500013M02606").await;
+
+    let (s, created) = e.new_run().await;
+    assert_eq!(s, StatusCode::CREATED, "{created}");
+    let run = &created["run"];
+    let run_id = id(run);
+    let number = run["number"].as_str().unwrap().to_string();
+    assert_eq!(run["status"], "draft");
+    assert_eq!(run["total"], "181.50");
+    let payments = run["payments"].as_array().unwrap();
+    assert_eq!(payments.len(), 2);
+    assert_eq!(payments[0]["supplier_name"], "Supplier PA");
+    assert_eq!(payments[0]["amount"], "121.00");
+    assert_eq!(payments[0]["structured"], "BBA");
+    assert_eq!(payments[0]["remittance"], "090933755493");
+    assert_eq!(payments[0]["end_to_end_id"], format!("{number}/1"));
+    assert_eq!(payments[1]["amount"], "60.50");
+    // The approved credit note was matched with its invoice: what is left of it is paid.
+    assert_eq!(payments[1]["remittance"], "B-1");
+    assert_eq!(payments[1]["items"].as_array().unwrap().len(), 1);
+
+    // The invoices are in payment, in one run only, and cannot be disputed meanwhile.
+    assert_eq!(e.invoice(&id(&inv_a)).await["payment_state"], "in_payment");
+    let (_, listed) = get(
+        &e.app,
+        ADMIN,
+        "/supplier-invoices?payment_state=in_payment&kind=invoice",
+    )
+    .await;
+    assert_eq!(listed["total"], 2, "{listed}");
+    let (_, open) = get(&e.app, ADMIN, "/supplier-invoices?payment_state=not_paid").await;
+    assert_eq!(open["total"], 0, "{open}");
+    let (s, refused) = post(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices/{}/dispute", id(&inv_a)),
+        json!({ "reason": "wrong" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CONFLICT, "{refused}");
+    let (s, refused) = e.new_run().await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{refused}");
+
+    // A second person approves, and the file is made once.
+    let run_uri = format!("/finance/payment-runs/{run_id}");
+    let (s, refused) = post(&e.app, ADMIN, &format!("{run_uri}/export"), json!({})).await;
+    assert_eq!(s, StatusCode::CONFLICT, "{refused}");
+    let (s, refused) = post(&e.app, ADMIN, &format!("{run_uri}/approve"), json!({})).await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "{refused}");
+    let (s, approved) = post(&e.app, ACCOUNTANT, &format!("{run_uri}/approve"), json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{approved}");
+    assert_eq!(approved["status"], "approved");
+    let (s, exported) = post(&e.app, ADMIN, &format!("{run_uri}/export"), json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{exported}");
+    assert_eq!(exported["status"], "exported");
+    let file_uri = format!("/api/v1{run_uri}/file");
+    let (s, headers, first) = raw(&e.app, Who::Staff(ADMIN), Method::GET, &file_uri, None).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(headers["content-type"], "application/xml");
+    let (_, again) = post(&e.app, ADMIN, &format!("{run_uri}/export"), json!({})).await;
+    assert_eq!(again["exported_at"], exported["exported_at"]);
+    let (_, _, second) = raw(&e.app, Who::Staff(ADMIN), Method::GET, &file_uri, None).await;
+    assert_eq!(first, second, "a second download gives the same bytes");
+    let xml = String::from_utf8(first).unwrap();
+    assert!(xml.contains(&format!("<MsgId>{number}</MsgId>")), "{xml}");
+    assert!(
+        xml.contains("<NbOfTxs>2</NbOfTxs><CtrlSum>181.50</CtrlSum>"),
+        "{xml}"
+    );
+    assert!(
+        xml.contains("<DbtrAcct><Id><IBAN>BE68539007547034</IBAN>"),
+        "{xml}"
+    );
+    assert!(
+        xml.contains("<Issr>BBA</Issr></Tp><Ref>090933755493</Ref>"),
+        "{xml}"
+    );
+    assert!(
+        xml.contains("<IBAN>FR1420041010050500013M02606</IBAN>"),
+        "{xml}"
+    );
+    let (s, _, _) = raw(&e.app, Who::Staff(STORES), Method::GET, &file_uri, None).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    // Once exported, cancelling needs the confirmation that the file was not uploaded.
+    let (s, refused) = post(&e.app, ADMIN, &format!("{run_uri}/cancel"), json!({})).await;
+    assert_eq!(s, StatusCode::CONFLICT, "{refused}");
+
+    // The statement line of the batch executes the run.
+    let content = statement(&number, "181.50");
+    let (s, imported) = post(
+        &e.app,
+        ADMIN,
+        "/accounting/bank-statements",
+        json!({ "file_name": "s.xml",
+                "content_base64": base64::engine::general_purpose::STANDARD.encode(content) }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{imported}");
+    assert_eq!(imported["certain"], 1, "{imported}");
+    let statement_id = id(&imported["statements"][0]);
+    let (_, detail) = get(
+        &e.app,
+        ADMIN,
+        &format!("/accounting/bank-statements/{statement_id}"),
+    )
+    .await;
+    let line_id = id(&detail["lines"][0]);
+    assert_eq!(detail["lines"][0]["batch_reference"], number.as_str());
+    let (_, suggestions) = get(
+        &e.app,
+        ADMIN,
+        &format!("/accounting/bank-statement-lines/{line_id}/suggestions"),
+    )
+    .await;
+    assert_eq!(
+        suggestions["runs"][0]["id"],
+        run_id.as_str(),
+        "{suggestions}"
+    );
+    assert_eq!(suggestions["runs"][0]["certain"], true);
+    let (s, confirmed) = post(
+        &e.app,
+        ADMIN,
+        &format!("/accounting/bank-statements/{statement_id}/confirm"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{confirmed}");
+    assert_eq!(confirmed["booked"], 1, "{confirmed}");
+    let (_, executed) = get(&e.app, ADMIN, &run_uri).await;
+    assert_eq!(executed["status"], "executed", "{executed}");
+    assert!(executed["entry_number"].is_string());
+    for inv in [&inv_a, &inv_b] {
+        let i = e.invoice(&id(inv)).await;
+        assert_eq!(i["payment_state"], "paid", "{i}");
+    }
+    let note = e.invoice(&id(&note)).await;
+    assert_eq!(note["payment_state"], "paid", "{note}");
+
+    // Undoing the movement takes the run back to exported, and its invoices into payment.
+    let (s, undone) = post(
+        &e.app,
+        ADMIN,
+        &format!("/accounting/bank-statement-lines/{line_id}/undo"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{undone}");
+    let (_, back) = get(&e.app, ADMIN, &run_uri).await;
+    assert_eq!(back["status"], "exported", "{back}");
+    assert_eq!(e.invoice(&id(&inv_a)).await["payment_state"], "in_payment");
+
+    // Without statements, a person enters the date.
+    let (s, executed) = post(
+        &e.app,
+        ADMIN,
+        &format!("{run_uri}/execute"),
+        json!({ "date": tradocraft_core::today() }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{executed}");
+    assert_eq!(executed["status"], "executed");
+    assert_eq!(e.invoice(&id(&inv_a)).await["payment_state"], "paid");
+
+    // A credit note of a paid invoice is netted with the supplier's next invoice.
+    let detail = e.invoice(&id(&inv_a)).await;
+    let (s, credit) = post(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices/{}/credit-notes", id(&inv_a)),
+        json!({ "invoice_number": "A-CN", "invoice_date": tradocraft_core::today(),
+                "lines": [{ "credited_line_id": detail["lines"][0]["id"], "quantity": "1" }] }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{credit}");
+    let (s, credit) = post(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices/{}/approve", id(&credit)),
+        json!({}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{credit}");
+    let po = e.order(&a, "2", "25").await;
+    e.approved_invoice(&po, "A-2", "").await;
+    let (s, created) = e.new_run().await;
+    assert_eq!(s, StatusCode::CREATED, "{created}");
+    let payment = &created["run"]["payments"][0];
+    assert_eq!(payment["amount"], "30.25", "{created}");
+    assert_eq!(payment["remittance"], "Invoices A-2 less credit notes A-CN");
+    assert_eq!(payment["items"].as_array().unwrap().len(), 2);
+    let run_id = id(&created["run"]);
+
+    // Another company sees none of it.
+    let other = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO core.companies (id, name, country_code, currency)
+         VALUES ($1, 'Other BV', 'BE', 'EUR')",
+    )
+    .bind(other)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    let uid = Uuid::now_v7();
+    sqlx::query("INSERT INTO core.users (id, email, display_name) VALUES ($1, 'other@example.com', 'Other')")
+        .bind(uid)
+        .execute(&e.db)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO core.user_companies (user_id, company_id, roles, is_default)
+         VALUES ($1, $2, '{accountant}', true)",
+    )
+    .bind(uid)
+    .bind(other)
+    .execute(&e.db)
+    .await
+    .unwrap();
+    let outsider = "other@example.com";
+    let (s, _) = get(&e.app, outsider, &format!("/finance/payment-runs/{run_id}")).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    let (s, refused) = post(
+        &e.app,
+        outsider,
+        &format!("/finance/payment-runs/{run_id}/approve"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND, "{refused}");
+    let (_, runs) = get(&e.app, outsider, "/finance/payment-runs").await;
+    assert_eq!(runs.as_array().unwrap().len(), 0, "{runs}");
+    let (s, _) = get(
+        &e.app,
+        outsider,
+        &format!("/finance/suppliers/{a}/bank-account"),
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_run_outside_a_live_environment_makes_no_file(db: PgPool) {
+    let e = Env::new(db, false).await;
+    let (a, po_a) = e.received_order("PA", "4", "25").await;
+    let inv = e.approved_invoice(&po_a, "A-1", "Order 4711").await;
+    let (b, po_b) = e.received_order("PB", "2", "50").await;
+    e.approved_invoice(&po_b, "B-1", "").await;
+    e.confirmed_account(&a, "BE71096123456769").await;
+    e.confirmed_account(&b, "BE68539007547034").await;
+    let (s, created) = e.new_run().await;
+    assert_eq!(s, StatusCode::CREATED, "{created}");
+    let run = &created["run"];
+    let run_uri = format!("/finance/payment-runs/{}", id(run));
+    assert_eq!(run["payments"][0]["remittance"], "Order 4711");
+    assert_eq!(run["payments"][0]["structured"], "");
+
+    // A transfer taken out of a draft frees its invoice.
+    let b_payment = id(&run["payments"][1]);
+    let (s, removed) = post(
+        &e.app,
+        ADMIN,
+        &format!("{run_uri}/payments/{b_payment}/remove"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{removed}");
+    assert_eq!(removed["total"], "121.00");
+    assert_eq!(removed["payment_count"], 1);
+
+    // A changed supplier account stops the approval.
+    let (s, _) = put(
+        &e.app,
+        ADMIN,
+        &format!("/finance/suppliers/{a}/bank-account"),
+        json!({ "iban": "BE68539007547034" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, refused) = post(&e.app, ACCOUNTANT, &format!("{run_uri}/approve"), json!({})).await;
+    assert_eq!(s, StatusCode::CONFLICT, "{refused}");
+    e.confirmed_account(&a, "BE71096123456769").await;
+    let (s, approved) = post(&e.app, ACCOUNTANT, &format!("{run_uri}/approve"), json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{approved}");
+
+    // No file outside a live environment.
+    let (s, refused) = post(&e.app, ADMIN, &format!("{run_uri}/export"), json!({})).await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "{refused}");
+    assert!(
+        refused["message"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("ALLOW_PAYMENT_FILES_IN_NON_LIVE"),
+        "{refused}"
+    );
+
+    // Cancelling frees the invoice for the next run.
+    let (s, cancelled) = post(&e.app, ADMIN, &format!("{run_uri}/cancel"), json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{cancelled}");
+    assert_eq!(cancelled["status"], "cancelled");
+    assert_eq!(e.invoice(&id(&inv)).await["payment_state"], "not_paid");
+    let (s, again) = e.new_run().await;
+    assert_eq!(s, StatusCode::CREATED, "{again}");
+    assert_eq!(again["run"]["total"], "242.00");
+    let (_, list) = get(&e.app, ADMIN, "/finance/payment-runs?status=draft").await;
+    assert_eq!(list.as_array().unwrap().len(), 1, "{list}");
+}

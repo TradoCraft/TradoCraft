@@ -30,7 +30,7 @@ pub struct ListInvoicesParams {
     pub supplier_id: Option<Uuid>,
     /// Only invoices against this purchase order.
     pub purchase_order_id: Option<Uuid>,
-    /// Only invoices in this payment state: not_paid, partial or paid (ADR 0135).
+    /// Only invoices in this payment state: not_paid, partial, paid or in_payment (ADR 0135).
     pub payment_state: Option<String>,
     /// Searches the supplier's invoice number and the internal number.
     pub q: Option<String>,
