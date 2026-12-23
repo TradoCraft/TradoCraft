@@ -170,8 +170,10 @@ receivables, payables, payments and bank statements.
       the run on the movement's date (confirming names the run that was seen); a company that
       imports no statements books it on a date entered by hand. One entry in the bank's journal
       credits the bank with the total and settles each supplier's invoices less its credit notes;
-      undoing the movement reverses it and takes the run back to exported, also when its entry
-      was reversed in the ledger meanwhile. A run executed by hand is linked to its movement as a
+      invoices and credit notes that cancel out on a payables account get two opposite lines
+      there, so that they are settled with the rest and opened again with it. Undoing the
+      movement reverses it and takes the run back to exported, also when its entry was reversed
+      in the ledger meanwhile. A run executed by hand is linked to its movement as a
       payment registered before;
     * a transfer is taken out of a draft run, or of an exported run when the bank rejected it; a
       run that was not executed is cancelled, once its file was made only with the confirmation

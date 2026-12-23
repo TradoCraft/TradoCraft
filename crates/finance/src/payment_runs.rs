@@ -1001,9 +1001,37 @@ pub(crate) async fn execute(
             *legs.entry((p.supplier_id, account)).or_default() += i.amount;
         }
     }
+    let open: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT line_id FROM accounting.line_residuals
+          WHERE company_id = $1 AND line_id = ANY($2) AND residual <> 0",
+    )
+    .bind(user.company_id)
+    .bind(&line_ids)
+    .fetch_all(&mut *conn)
+    .await?;
     for (&(supplier, account), &amount) in &legs {
         if !amount.is_zero() {
             lines.push(line(account, run.number.clone(), amount, Some(supplier)));
+            continue;
+        }
+        // Invoices and credit notes that cancel out on an account move no money, but they are
+        // settled all the same: two opposite lines carry them, so that undoing the entry opens
+        // them again with the rest.
+        let (paid, deducted) = live
+            .iter()
+            .filter(|p| p.supplier_id == supplier)
+            .flat_map(|p| p.items.iter())
+            .filter(|i| open.contains(&i.line_id) && accounts.get(&i.line_id) == Some(&account))
+            .fold((Decimal::ZERO, Decimal::ZERO), |(paid, deducted), i| {
+                if i.amount > Decimal::ZERO {
+                    (paid + i.amount, deducted)
+                } else {
+                    (paid, deducted + i.amount)
+                }
+            });
+        if !paid.is_zero() && paid + deducted == Decimal::ZERO {
+            lines.push(line(account, run.number.clone(), paid, Some(supplier)));
+            lines.push(line(account, run.number.clone(), deducted, Some(supplier)));
         }
     }
     // An execution undone leaves its entry and the reversal: the next one is a new entry.
@@ -1033,21 +1061,20 @@ pub(crate) async fn execute(
         },
     )
     .await?;
-    // Match each supplier's new line with the items it settles that are still open.
-    let open: Vec<Uuid> = sqlx::query_scalar(
-        "SELECT line_id FROM accounting.line_residuals
-          WHERE company_id = $1 AND line_id = ANY($2) AND residual <> 0",
-    )
-    .bind(user.company_id)
-    .bind(&line_ids)
-    .fetch_all(&mut *conn)
-    .await?;
-    for l in entry.lines.iter().filter(|l| l.partner_id.is_some()) {
-        let supplier = l.partner_id.unwrap_or_default();
-        let mut ids = vec![l.id];
+    // Match each supplier's new lines on an account with the items they settle that are open.
+    let mut new_lines: BTreeMap<(Uuid, Uuid), Vec<Uuid>> = BTreeMap::new();
+    for l in &entry.lines {
+        if let Some(supplier) = l.partner_id {
+            new_lines
+                .entry((supplier, l.account_id))
+                .or_default()
+                .push(l.id);
+        }
+    }
+    for ((supplier, account), mut ids) in new_lines {
         for p in live.iter().filter(|p| p.supplier_id == supplier) {
             ids.extend(p.items.iter().map(|i| i.line_id).filter(|line_id| {
-                open.contains(line_id) && accounts.get(line_id) == Some(&l.account_id)
+                open.contains(line_id) && accounts.get(line_id) == Some(&account)
             }));
         }
         if ids.len() > 1 {

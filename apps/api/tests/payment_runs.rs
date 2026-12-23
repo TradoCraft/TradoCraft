@@ -811,3 +811,130 @@ async fn a_run_outside_a_live_environment_makes_no_file(db: PgPool) {
     let (_, list) = get(&e.app, ADMIN, "/finance/payment-runs?status=draft").await;
     assert_eq!(list.as_array().unwrap().len(), 1, "{list}");
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn items_that_cancel_out_on_an_account_are_settled_by_the_run(db: PgPool) {
+    let e = Env::new(db, true).await;
+    // An invoice of 121.00 and a credit note of all of it on the payables account.
+    let (sup, po) = e.received_order("PZ", "1", "100").await;
+    let first = e.approved_invoice(&po, "Z-1", "").await;
+    let detail = e.invoice(&id(&first)).await;
+    let (s, note) = post(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices/{}/credit-notes", id(&first)),
+        json!({ "invoice_number": "Z-CN", "invoice_date": tradocraft_core::today(),
+                "lines": [{ "credited_line_id": detail["lines"][0]["id"], "quantity": "1" }] }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{note}");
+    let (s, note) = post(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices/{}/approve", id(&note)),
+        json!({}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{note}");
+    // Somebody undoes the match of the two by hand.
+    let matched: Uuid = sqlx::query_scalar(
+        "SELECT DISTINCT r.reconciliation_id FROM accounting.reconciliation_lines r
+           JOIN accounting.journal_lines l ON l.company_id = r.company_id AND l.id = r.line_id
+           JOIN accounting.journal_entries j ON j.company_id = l.company_id AND j.id = l.entry_id
+          WHERE j.company_id = $1::uuid AND j.source_id = $2::uuid",
+    )
+    .bind(COMPANY)
+    .bind(id(&note))
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    let (s, _) = req(
+        &e.app,
+        ADMIN,
+        Method::DELETE,
+        &format!("/accounting/reconciliations/{matched}"),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    // The next invoice goes to another payables account.
+    let (s, other) = post(
+        &e.app,
+        ADMIN,
+        "/accounting/accounts",
+        json!({ "code": "2010", "name": "Other payables", "kind": "liability",
+                "subkind": "payable", "reconcilable": true }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{other}");
+    let (_, mappings) = get(&e.app, ADMIN, "/accounting/account-mappings").await;
+    let payable = mappings
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["role"] == "payable")
+        .unwrap();
+    let (s, changed) = put(
+        &e.app,
+        ADMIN,
+        &format!("/accounting/account-mappings/{}", id(payable)),
+        json!({ "role": "payable", "account_id": other["id"], "version": payable["version"] }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{changed}");
+    let po = e.order(&sup, "1", "50").await;
+    let second = e.approved_invoice(&po, "Z-2", "").await;
+    e.confirmed_account(&sup, "BE71096123456769").await;
+
+    let (s, created) = e.new_run().await;
+    assert_eq!(s, StatusCode::CREATED, "{created}");
+    let run = &created["run"];
+    assert_eq!(run["total"], "60.50", "{run}");
+    assert_eq!(
+        run["payments"][0]["items"].as_array().unwrap().len(),
+        3,
+        "{run}"
+    );
+    let run_uri = format!("/finance/payment-runs/{}", id(run));
+    let (s, approved) = post(&e.app, ACCOUNTANT, &format!("{run_uri}/approve"), json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{approved}");
+    let (s, exported) = post(&e.app, ADMIN, &format!("{run_uri}/export"), json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{exported}");
+    let (s, executed) = post(
+        &e.app,
+        ADMIN,
+        &format!("{run_uri}/execute"),
+        json!({ "date": tradocraft_core::today() }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{executed}");
+    // The invoice and the credit note that cancel out are settled with the one paid.
+    for doc in [&first, &note, &second] {
+        let i = e.invoice(&id(doc)).await;
+        assert_eq!(i["payment_state"], "paid", "{i}");
+    }
+    let open: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM accounting.line_residuals r
+           JOIN accounting.journal_lines l ON l.company_id = r.company_id AND l.id = r.line_id
+           JOIN accounting.accounts a ON a.id = l.account_id
+          WHERE r.company_id = $1::uuid AND l.partner_id = $2::uuid AND r.residual <> 0
+            AND a.code IN ('2000', '2010')",
+    )
+    .bind(COMPANY)
+    .bind(&sup)
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    assert_eq!(open, 0);
+    // Two opposite lines carry the items that cancel out, so undoing the entry opens them again.
+    let lines: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM accounting.journal_lines
+          WHERE company_id = $1::uuid AND entry_id = $2::uuid",
+    )
+    .bind(COMPANY)
+    .bind(executed["entry_id"].as_str().unwrap())
+    .fetch_one(&e.db)
+    .await
+    .unwrap();
+    assert_eq!(lines, 4);
+}
