@@ -40,6 +40,7 @@ Map<String, Object?> _summary({
   'dispute_reason': '',
   'override_reason': '',
   'payment_reference': '',
+  'remittance_reference': '',
   'created_by_user_id': 'u1',
   'created_at': '2027-02-01T00:00:00Z',
   'updated_at': '2027-02-01T00:00:00Z',
@@ -823,10 +824,12 @@ void main() {
       'GET /api/v1/finance/settings': (_) => {
         'quantity_tolerance_pct': '0',
         'price_tolerance_pct': '2',
+        'payments_one_person': false,
       },
       'PUT /api/v1/finance/settings': (b) => {
         'quantity_tolerance_pct': (b! as Map)['quantity_tolerance_pct'],
         'price_tolerance_pct': (b as Map)['price_tolerance_pct'],
+        'payments_one_person': false,
       },
     };
 

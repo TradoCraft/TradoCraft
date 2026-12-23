@@ -14,7 +14,14 @@ LineSuggestions _$LineSuggestionsFromJson(Map<String, dynamic> json) =>
       payments: (json['payments'] as List<dynamic>)
           .map((e) => RegisteredPayment.fromJson(e as Map<String, dynamic>))
           .toList(),
+      runs: (json['runs'] as List<dynamic>)
+          .map((e) => RunSuggestion.fromJson(e as Map<String, dynamic>))
+          .toList(),
     );
 
 Map<String, dynamic> _$LineSuggestionsToJson(LineSuggestions instance) =>
-    <String, dynamic>{'items': instance.items, 'payments': instance.payments};
+    <String, dynamic>{
+      'items': instance.items,
+      'payments': instance.payments,
+      'runs': instance.runs,
+    };

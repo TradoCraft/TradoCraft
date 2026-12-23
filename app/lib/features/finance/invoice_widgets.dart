@@ -75,12 +75,13 @@ String paymentStateLabel(AppLocalizations l, String state) => switch (state) {
   'not_paid' => l.finPaymentNotPaid,
   'partial' => l.finPaymentPartial,
   'paid' => l.finPaymentPaid,
+  'in_payment' => l.finPaymentInPayment,
   _ => state,
 };
 
 /// Whether an invoice is paid, from the payments matched with it in the ledger.
 class PaymentStateChip extends StatelessWidget {
-  /// Shows [state] (`not_paid`, `partial` or `paid`).
+  /// Shows [state] (`not_paid`, `partial`, `in_payment` or `paid`).
   const PaymentStateChip({super.key, required this.state});
 
   /// The backend payment state.
@@ -91,6 +92,7 @@ class PaymentStateChip extends StatelessWidget {
     final (color, icon) = switch (state) {
       'paid' => (Colors.green, Icons.paid_outlined),
       'partial' => (Colors.amber, Icons.timelapse),
+      'in_payment' => (Colors.blue, Icons.outbox_outlined),
       _ => (Colors.orange, Icons.schedule),
     };
     return _chip(

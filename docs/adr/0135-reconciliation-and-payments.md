@@ -155,6 +155,60 @@ receivables, payables, payments and bank statements.
     or link a movement from its suggestions, or undo it. Environment copies made anonymous clear
     the counterparties and free communications of statements.
 
+14. **Payment runs.** Two permissions guard paying suppliers: `payments.write` prepares runs and
+    enters supplier bank accounts (the *finance* and *accountant* roles), `payments.approve`
+    approves runs and confirms accounts (the *accountant* role).
+
+    **Supplier bank accounts** (`/finance/suppliers/{id}/bank-account`,
+    `finance.supplier_bank_accounts`): one per supplier, an IBAN (checked, stored without spaces),
+    an optional BIC and an optional holder when it differs from the supplier's name. A new account,
+    or a change of its IBAN, BIC or holder, waits for a **second person's confirmation**
+    (`.../confirm`, with the IBAN the confirming person saw, so a change made meanwhile is not
+    confirmed unseen) before a run can pay it, since a false "our account has changed" mail is the
+    usual fraud. The person who entered it cannot confirm it unless the company lets **one person
+    pay alone** (`payments_one_person` in the finance settings, changed with `payments.approve`).
+    `GET /finance/supplier-bank-accounts?unconfirmed=true` lists those waiting. Every change is
+    audited.
+
+    **A run** (`finance.payment_runs`, numbered `PR`) pays from one of the company's bank accounts
+    in euros whose journal is active with a default account (`GET
+    /finance/payment-runs/bank-accounts`). Preparing it (`POST /finance/payment-runs`) takes the
+    approved supplier invoices in euros due by a date, not in another live run, less the open
+    credit notes of the same suppliers: one transfer per supplier, to its confirmed account, with
+    the invoice's **payment reference** (`remittance_reference`: a Belgian structured
+    communication or an RF creditor reference, whose check digits must be right, or free text of
+    at most 140 characters) when the transfer pays one invoice, else a text naming the invoices
+    and credit notes. Suppliers without a confirmed account, or whose invoices net to nothing or
+    less, are left out and named. The day the bank pays is today or later, at most a year ahead.
+    A run goes `draft → approved → exported → executed`, or is `cancelled`:
+
+    * a **draft** run is approved by a second person (unless one person may pay alone), once every
+      transfer still goes to the supplier's confirmed account as prepared and its invoices are
+      still open;
+    * exporting an **approved** run makes its SEPA credit transfer file (`pain.001.001.03`) once:
+      every download gives the same bytes and message id (the run's number), so the bank
+      recognises a double upload. Outside a live environment no file is made unless
+      `ALLOW_PAYMENT_FILES_IN_NON_LIVE` is set, since a copy of live data would otherwise yield a
+      file the bank accepts;
+    * an **exported** run is executed by the bank statement line of the batch: a debit of the
+      run's total on its bank account is proposed among the line's suggestions (certain when the
+      line names the run's number as its batch, which confirming the statement then books) and
+      booked with `payment_run_id`; a company that imports no statements books it on a date
+      entered by hand. One entry in the bank's journal credits the bank with the total and
+      settles each supplier's invoices less its credit notes; undoing the statement line takes the
+      run back to exported;
+    * a transfer is taken out of a draft run, or of an exported run when the bank rejected it; a
+      run that was not executed is cancelled, once its file was made only with the confirmation
+      that it was not uploaded. Their invoices are open again.
+
+    An invoice in a live run has the payment state `in_payment` and cannot be disputed. Every
+    step is audited. The app's Finance section has *Payment runs* (prepare, approve, make and
+    download the file, book as paid, take out a transfer, cancel) and *Supplier bank accounts*
+    (enter, change, confirm, remove; a filter for those waiting) for `payments.write`; the finance
+    settings have the one-person switch; a supplier invoice takes its payment reference; and the
+    bank statement booking dialog proposes the runs a movement executes.
+
+
 ## Consequences
 
 * Customer and supplier balances can be read per item, which aged balances and customer
@@ -166,7 +220,7 @@ receivables, payables, payments and bank statements.
 * The VAT on an early-payment discount is left for the countries that require its correction.
 * A supplier credit note does not take goods back out of stock or change their cost: a return of
   goods to the supplier is left for a later phase.
-* Bank statements are imported with `accounting.post`: the `payments.*` permissions of the
-  payments and bank plan are left for the payment runs, which will also use the bank accounts.
-  The CODA layout follows the published record structure as understood without the standard at
-  hand; it is to be checked against the bank's files before use.
+* Bank statements are imported with `accounting.post`; the `payments.*` permissions guard only
+  the payment runs and the supplier bank accounts. The CODA layout follows the published record
+  structure as understood without the standard at hand; it is to be checked against the bank's
+  files before use.

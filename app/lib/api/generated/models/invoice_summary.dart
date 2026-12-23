@@ -25,6 +25,7 @@ class InvoiceSummary {
     required this.notes,
     required this.number,
     required this.overrideReason,
+    required this.remittanceReference,
     required this.status,
     required this.supplierId,
     required this.supplierName,
@@ -118,7 +119,8 @@ class InvoiceSummary {
   @JsonKey(name: 'override_reason')
   final String overrideReason;
 
-  /// not_paid | partial | paid, from the same matching; null while not in the ledger.
+  /// not_paid | partial | paid, from the same matching, or in_payment while an open invoice.
+  /// is in a payment run; null while not in the ledger.
   @JsonKey(includeIfNull: false,name: 'payment_state')
   final String? paymentState;
 
@@ -129,6 +131,10 @@ class InvoiceSummary {
   /// Number of that purchase order, read through purchasing.
   @JsonKey(includeIfNull: false,name: 'purchase_order_number')
   final String? purchaseOrderNumber;
+
+  /// The reference the supplier asks to be paid with; empty pays with the invoice number.
+  @JsonKey(name: 'remittance_reference')
+  final String remittanceReference;
 
   /// draft | matched | disputed | approved
   final String status;

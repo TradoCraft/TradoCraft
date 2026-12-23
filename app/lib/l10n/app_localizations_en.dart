@@ -15333,4 +15333,220 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get signInMemoryOnly =>
       'The sign-in could not be stored securely on this device, so it lasts only until the app closes.';
+
+  @override
+  String get payRuns => 'Payment runs';
+
+  @override
+  String get payHint =>
+      'A payment run pays the approved supplier invoices due by a date, less their credit notes, in one SEPA credit transfer file. A second person approves the run before the file is made; the bank statement line of the batch then books it.';
+
+  @override
+  String get payNew => 'New payment run';
+
+  @override
+  String get payNone => 'No payment runs yet.';
+
+  @override
+  String get payNoBankAccount =>
+      'Record a bank account in euros, with an active bank journal, under Accounting › Bank statements first.';
+
+  @override
+  String paySkipped(String reasons) {
+    return 'Not in this run: $reasons';
+  }
+
+  @override
+  String get payStatusDraft => 'Draft';
+
+  @override
+  String get payStatusApproved => 'Approved';
+
+  @override
+  String get payStatusExported => 'File made';
+
+  @override
+  String get payStatusExecuted => 'Executed';
+
+  @override
+  String get payStatusCancelled => 'Cancelled';
+
+  @override
+  String payExecutionOn(String date) {
+    return 'Paid on $date';
+  }
+
+  @override
+  String payDueByOn(String date) {
+    return 'Due by $date';
+  }
+
+  @override
+  String payTransfers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transfers',
+      one: '1 transfer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get payBankAccount => 'Pay from';
+
+  @override
+  String get payDueBy => 'Invoices due by';
+
+  @override
+  String get payExecutionDate => 'Day the bank pays';
+
+  @override
+  String get payPrepare => 'Prepare';
+
+  @override
+  String get payApprove => 'Approve';
+
+  @override
+  String get payExport => 'Make the file';
+
+  @override
+  String get payDownload => 'Download the file';
+
+  @override
+  String get payExecute => 'Book as paid';
+
+  @override
+  String get payCancelRun => 'Cancel the run';
+
+  @override
+  String payCancelTitle(String number) {
+    return 'Cancel $number?';
+  }
+
+  @override
+  String get payCancelBody =>
+      'Its invoices become open again and can be paid in another run.';
+
+  @override
+  String get payNotUploaded => 'The file was not uploaded to the bank';
+
+  @override
+  String get payRemove => 'Take out of the run';
+
+  @override
+  String get payRemoved => 'taken out';
+
+  @override
+  String get payCreditNote => 'credit note';
+
+  @override
+  String payDue(String date) {
+    return 'Due $date';
+  }
+
+  @override
+  String payEntry(String number) {
+    return 'Entry $number';
+  }
+
+  @override
+  String get sbaTitle => 'Supplier bank accounts';
+
+  @override
+  String get sbaHint =>
+      'Payment runs pay suppliers on these accounts. A new or changed account is paid only once a second person confirmed it, preferably by calling the supplier on a number you already had.';
+
+  @override
+  String get sbaAdd => 'Add a bank account';
+
+  @override
+  String get sbaNone => 'No supplier bank accounts.';
+
+  @override
+  String get sbaUnconfirmedOnly => 'Waiting for confirmation';
+
+  @override
+  String get sbaUnconfirmed => 'Waiting for confirmation';
+
+  @override
+  String get sbaConfirmed => 'Confirmed';
+
+  @override
+  String sbaChangedOn(String date) {
+    return 'changed on $date';
+  }
+
+  @override
+  String sbaConfirmedOn(String date) {
+    return 'confirmed on $date';
+  }
+
+  @override
+  String get sbaConfirm => 'Confirm';
+
+  @override
+  String sbaConfirmTitle(String supplier) {
+    return 'Confirm the account of $supplier?';
+  }
+
+  @override
+  String sbaConfirmBody(String iban) {
+    return 'Confirm only once you checked $iban with the supplier yourself.';
+  }
+
+  @override
+  String sbaDeleteConfirm(String supplier) {
+    return 'Remove the bank account of $supplier?';
+  }
+
+  @override
+  String get sbaIban => 'IBAN';
+
+  @override
+  String get sbaBic => 'BIC (optional)';
+
+  @override
+  String get sbaHolder => 'Account holder (optional)';
+
+  @override
+  String get sbaHolderHelp => 'When it differs from the supplier\'s name';
+
+  @override
+  String get sbaNeedsConfirmation =>
+      'A second person confirms the account before it is paid.';
+
+  @override
+  String get finPaymentInPayment => 'In payment';
+
+  @override
+  String get finPaymentsOnePerson => 'One person may pay alone';
+
+  @override
+  String get finPaymentsOnePersonHelp =>
+      'Lets the person who prepared a payment run approve it, and the person who entered a supplier bank account confirm it. Only for companies with a single person in finance.';
+
+  @override
+  String get finRemittanceReference => 'Payment reference';
+
+  @override
+  String get finRemittanceReferenceHelp =>
+      'The reference the supplier asks to be paid with: +++123/4567/89012+++, RF… or a text; payment runs send it to the bank';
+
+  @override
+  String get accBankRuns => 'Payment runs';
+
+  @override
+  String accBankRunTransfers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transfers',
+      one: '1 transfer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accBankRunExecute => 'Book the run';
 }

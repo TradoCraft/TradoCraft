@@ -10,6 +10,7 @@ StatementLine _$StatementLineFromJson(Map<String, dynamic> json) =>
     StatementLine(
       amount: json['amount'] as String,
       bankReference: json['bank_reference'] as String,
+      batchReference: json['batch_reference'] as String,
       bookingDate: DateTime.parse(json['booking_date'] as String),
       communication: json['communication'] as String,
       counterpartyAccount: json['counterparty_account'] as String,
@@ -30,6 +31,7 @@ Map<String, dynamic> _$StatementLineToJson(StatementLine instance) =>
     <String, dynamic>{
       'amount': instance.amount,
       'bank_reference': instance.bankReference,
+      'batch_reference': instance.batchReference,
       'booking_date': instance.bookingDate.toIso8601String(),
       'communication': instance.communication,
       'counterparty_account': instance.counterpartyAccount,

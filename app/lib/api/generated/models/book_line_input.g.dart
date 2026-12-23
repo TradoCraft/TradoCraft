@@ -16,6 +16,7 @@ BookLineInput _$BookLineInputFromJson(Map<String, dynamic> json) =>
           .toList(),
       partnerId: json['partner_id'] as String?,
       partnerType: json['partner_type'] as String?,
+      paymentRunId: json['payment_run_id'] as String?,
     );
 
 Map<String, dynamic> _$BookLineInputToJson(BookLineInput instance) =>
@@ -26,4 +27,5 @@ Map<String, dynamic> _$BookLineInputToJson(BookLineInput instance) =>
       'line_ids': ?instance.lineIds,
       'partner_id': ?instance.partnerId,
       'partner_type': ?instance.partnerType,
+      'payment_run_id': ?instance.paymentRunId,
     };

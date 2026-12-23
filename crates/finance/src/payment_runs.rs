@@ -47,6 +47,7 @@ pub const ALLOW_FILES_VAR: &str = "ALLOW_PAYMENT_FILES_IN_NON_LIVE";
 pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(list_payment_runs, create_payment_run))
+        .routes(routes!(list_run_bank_accounts))
         .routes(routes!(get_payment_run))
         .routes(routes!(remove_run_payment))
         .routes(routes!(approve_payment_run))
@@ -1124,6 +1125,38 @@ pub(crate) async fn refuse_if_in_run(
 // Routes
 // ---------------------------------------------------------------------------------------------
 
+/// A bank account a run can pay from.
+#[derive(Debug, Serialize, FromRow, ToSchema)]
+pub struct RunBankAccount {
+    pub id: Uuid,
+    pub iban: String,
+    pub journal_code: String,
+    pub journal_name: String,
+}
+
+/// The bank accounts a payment run can pay from: in euros, with an active journal.
+#[utoipa::path(get, path = "/finance/payment-runs/bank-accounts", tag = "finance",
+    responses((status = 200, body = Vec<RunBankAccount>), (status = 403, body = ErrorBody)))]
+async fn list_run_bank_accounts(
+    State(state): State<AppState>,
+    user: CurrentUser,
+) -> AppResult<Json<Vec<RunBankAccount>>> {
+    user.require(Permission::PaymentsWrite)?;
+    let mut conn = state.db.acquire().await?;
+    let accounts = sqlx::query_as(
+        "SELECT b.id, b.iban, j.code AS journal_code, j.name AS journal_name
+           FROM accounting.bank_accounts b
+           JOIN accounting.journals j ON j.company_id = b.company_id AND j.id = b.journal_id
+          WHERE b.company_id = $1 AND b.currency = 'EUR' AND j.active
+            AND j.default_account_id IS NOT NULL
+          ORDER BY j.code, b.iban",
+    )
+    .bind(user.company_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(Json(accounts))
+}
+
 /// The payment runs, newest first.
 #[utoipa::path(get, path = "/finance/payment-runs", tag = "finance",
     params(PaymentRunParams),
@@ -1188,8 +1221,10 @@ async fn get_payment_run(
     Ok(Json(load(&mut conn, user.company_id, id).await?))
 }
 
-/// Takes a transfer out of a draft run, or of an exported run when the bank rejected it
-/// (audited). Its invoices are open again.
+/// Takes a transfer out of a run (audited).
+///
+/// Allowed in a draft run, or in an exported run when the bank rejected the transfer. Its
+/// invoices are open again.
 #[utoipa::path(post, path = "/finance/payment-runs/{id}/payments/{payment_id}/remove",
     tag = "finance",
     params(("id" = Uuid, Path), ("payment_id" = Uuid, Path)),
@@ -1225,8 +1260,9 @@ async fn approve_payment_run(
     Ok(Json(run))
 }
 
-/// Makes the SEPA credit transfer file of an approved run, once (audited). Exporting again
-/// changes nothing.
+/// Makes the credit transfer file of an approved run (audited).
+///
+/// The SEPA file is made once: exporting again changes nothing.
 #[utoipa::path(post, path = "/finance/payment-runs/{id}/export", tag = "finance",
     params(("id" = Uuid, Path)),
     responses((status = 200, body = PaymentRun),
@@ -1297,8 +1333,10 @@ async fn cancel_payment_run(
     Ok(Json(run))
 }
 
-/// Books an exported run on the day the bank paid it, for a company that imports no
-/// statements (audited). With statements, booking the statement line of the batch does this.
+/// Books an exported run on the day the bank paid it (audited).
+///
+/// For a company that imports no statements; with statements, booking the statement line of the
+/// batch does this.
 #[utoipa::path(post, path = "/finance/payment-runs/{id}/execute", tag = "finance",
     params(("id" = Uuid, Path)),
     request_body = ExecutePaymentRunInput,

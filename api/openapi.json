@@ -18342,6 +18342,622 @@
         }
       }
     },
+    "/api/v1/finance/payment-runs": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "The payment runs, newest first.",
+        "operationId": "list_payment_runs",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PaymentRunSummary"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Prepares a payment run from the approved invoices due by a date (audited).",
+        "operationId": "create_payment_run",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPaymentRun"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRunCreated"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Nothing to pay, or a bad date or account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/payment-runs/bank-accounts": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "The bank accounts a payment run can pay from: in euros, with an active journal.",
+        "operationId": "list_run_bank_accounts",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RunBankAccount"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/payment-runs/{id}": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "A payment run with its transfers and the invoices they pay.",
+        "operationId": "get_payment_run",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRun"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/payment-runs/{id}/approve": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Approves a draft run as a second person (audited).",
+        "operationId": "approve_payment_run",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRun"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not a draft, or an account or invoice changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/payment-runs/{id}/cancel": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Cancels a run that was not executed (audited); its invoices are open again.",
+        "operationId": "cancel_payment_run",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelPaymentRunInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRun"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Executed, or exported without the confirmation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/payment-runs/{id}/execute": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Books an exported run on the day the bank paid it (audited).",
+        "description": "For a company that imports no statements; with statements, booking the statement line of the\nbatch does this.",
+        "operationId": "execute_payment_run",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExecutePaymentRunInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRun"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not exported, or a closed period",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/payment-runs/{id}/export": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Makes the credit transfer file of an approved run (audited).",
+        "description": "The SEPA file is made once: exporting again changes nothing.",
+        "operationId": "export_payment_run",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRun"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a live environment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/payment-runs/{id}/file": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "The run's file (`pain.001.001.03`), the same bytes at every download.",
+        "operationId": "payment_run_file",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/payment-runs/{id}/payments/{payment_id}/remove": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Takes a transfer out of a run (audited).",
+        "description": "Allowed in a draft run, or in an exported run when the bank rejected the transfer. Its\ninvoices are open again.",
+        "operationId": "remove_run_payment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "payment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRun"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/finance/settings": {
       "get": {
         "tags": [
@@ -18431,6 +19047,298 @@
           },
           "422": {
             "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/supplier-bank-accounts": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "The suppliers' bank accounts, by supplier name.",
+        "operationId": "list_supplier_bank_accounts",
+        "parameters": [
+          {
+            "name": "unconfirmed",
+            "in": "query",
+            "description": "Only the accounts that wait for confirmation.",
+            "required": false,
+            "schema": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SupplierBankAccount"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/suppliers/{id}/bank-account": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "A supplier's bank account.",
+        "operationId": "get_supplier_bank_account",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Supplier id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierBankAccount"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Sets a supplier's bank account (audited).",
+        "description": "A changed account waits for a second person's confirmation before it can be paid.",
+        "operationId": "set_supplier_bank_account",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Supplier id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierBankAccountInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierBankAccount"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Removes a supplier's bank account (audited).",
+        "description": "Transfers already prepared keep the account they were prepared with, but cannot be approved\nwithout a confirmed account.",
+        "operationId": "delete_supplier_bank_account",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Supplier id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/finance/suppliers/{id}/bank-account/confirm": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Confirms a supplier's bank account as a second person (audited).",
+        "description": "The one who entered it cannot, unless the company lets one person pay alone.",
+        "operationId": "confirm_supplier_bank_account",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Supplier id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmBankAccountInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierBankAccount"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The account changed meanwhile",
             "content": {
               "application/json": {
                 "schema": {
@@ -41557,7 +42465,7 @@
           {
             "name": "payment_state",
             "in": "query",
-            "description": "Only invoices in this payment state: not_paid, partial or paid (ADR 0135).",
+            "description": "Only invoices in this payment state: not_paid, partial, paid or in_payment (ADR 0135).",
             "required": false,
             "schema": {
               "type": [
@@ -49973,6 +50881,14 @@
               "null"
             ],
             "description": "customer | supplier: books the movement against the partner's receivable or payable."
+          },
+          "payment_run_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Instead of booking against items: an exported payment run of the statement's bank account\nwhose total the movement paid. The run is executed on the movement's booking date."
           }
         }
       },
@@ -50729,6 +51645,15 @@
         "properties": {
           "reason": {
             "type": "string"
+          }
+        }
+      },
+      "CancelPaymentRunInput": {
+        "type": "object",
+        "properties": {
+          "not_uploaded": {
+            "type": "boolean",
+            "description": "Required once the file was made: the file was not uploaded to the bank."
           }
         }
       },
@@ -52299,6 +53224,18 @@
               "null"
             ],
             "description": "Optional explicit VAT regime override (`domestic`, `domestic_reverse_charge`, `intra_eu`, `outside_eu`)."
+          }
+        }
+      },
+      "ConfirmBankAccountInput": {
+        "type": "object",
+        "required": [
+          "iban"
+        ],
+        "properties": {
+          "iban": {
+            "type": "string",
+            "description": "The IBAN the confirming person saw, so a change made meanwhile is not confirmed unseen."
           }
         }
       },
@@ -56719,6 +57656,19 @@
           }
         }
       },
+      "ExecutePaymentRunInput": {
+        "type": "object",
+        "required": [
+          "date"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "The day the bank booked the payments."
+          }
+        }
+      },
       "Explosion": {
         "type": "object",
         "required": [
@@ -57544,9 +58494,14 @@
         "description": "The company's finance settings.",
         "required": [
           "quantity_tolerance_pct",
-          "price_tolerance_pct"
+          "price_tolerance_pct",
+          "payments_one_person"
         ],
         "properties": {
+          "payments_one_person": {
+            "type": "boolean",
+            "description": "One person may prepare and approve payments and confirm supplier bank accounts alone\n(a company with one user); otherwise a second person must (ADR 0135)."
+          },
           "price_tolerance_pct": {
             "type": "string",
             "description": "Price difference (percent of the order price) that is still a match."
@@ -59687,6 +60642,7 @@
           "net_total",
           "vat_total",
           "gross_total",
+          "remittance_reference",
           "notes",
           "dispute_reason",
           "override_reason",
@@ -59804,7 +60760,7 @@
               "string",
               "null"
             ],
-            "description": "not_paid | partial | paid, from the same matching; null while not in the ledger."
+            "description": "not_paid | partial | paid, from the same matching, or in_payment while an open invoice\nis in a payment run; null while not in the ledger."
           },
           "purchase_order_id": {
             "type": [
@@ -59820,6 +60776,10 @@
               "null"
             ],
             "description": "Number of that purchase order, read through purchasing."
+          },
+          "remittance_reference": {
+            "type": "string",
+            "description": "The reference the supplier asks to be paid with; empty pays with the invoice number."
           },
           "status": {
             "type": "string",
@@ -61831,7 +62791,8 @@
         "type": "object",
         "required": [
           "items",
-          "payments"
+          "payments",
+          "runs"
         ],
         "properties": {
           "items": {
@@ -61847,6 +62808,13 @@
               "$ref": "#/components/schemas/RegisteredPayment"
             },
             "description": "Payments registered by hand that may be this movement, nearest date first."
+          },
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunSuggestion"
+            },
+            "description": "Exported payment runs of the account with the movement's total."
           }
         }
       },
@@ -64018,6 +64986,13 @@
             "format": "uuid",
             "description": "Purchase order to match against. Without `lines` the lines are prefilled from what was\nreceived and not yet invoiced."
           },
+          "remittance_reference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The reference the supplier asks to be paid with: a Belgian structured communication, an\nISO 11649 reference (both checked) or free text. Empty pays with the invoice number."
+          },
           "supplier_id": {
             "type": [
               "string",
@@ -64060,6 +65035,31 @@
           },
           "translations": {
             "type": "object"
+          }
+        }
+      },
+      "NewPaymentRun": {
+        "type": "object",
+        "required": [
+          "bank_account_id",
+          "due_by",
+          "execution_date"
+        ],
+        "properties": {
+          "bank_account_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One of the company's bank accounts, in euros."
+          },
+          "due_by": {
+            "type": "string",
+            "format": "date",
+            "description": "Pays the approved invoices due by this date."
+          },
+          "execution_date": {
+            "type": "string",
+            "format": "date",
+            "description": "When the bank is to pay: today or later, at most a year ahead."
           }
         }
       },
@@ -66427,6 +67427,158 @@
           },
           "reference": {
             "type": "string"
+          }
+        }
+      },
+      "PaymentRun": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PaymentRunSummary"
+          },
+          {
+            "type": "object",
+            "required": [
+              "payments"
+            ],
+            "properties": {
+              "payments": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RunPayment"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "PaymentRunCreated": {
+        "type": "object",
+        "required": [
+          "run",
+          "skipped"
+        ],
+        "properties": {
+          "run": {
+            "$ref": "#/components/schemas/PaymentRun"
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Suppliers with invoices due that the run does not pay, and why."
+          }
+        }
+      },
+      "PaymentRunSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "bank_account_id",
+          "bank_iban",
+          "journal_id",
+          "journal_code",
+          "due_by",
+          "execution_date",
+          "status",
+          "total",
+          "payment_count",
+          "created_by",
+          "created_at"
+        ],
+        "properties": {
+          "approved_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "approved_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "bank_account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bank_iban": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "due_by": {
+            "type": "string",
+            "format": "date"
+          },
+          "entry_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The entry that booked the payments."
+          },
+          "entry_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "executed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "execution_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "exported_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "journal_code": {
+            "type": "string"
+          },
+          "journal_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string",
+            "description": "Also the message id of its file, which the bank statement gives back."
+          },
+          "payment_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string",
+            "description": "draft | approved | exported | executed | cancelled"
+          },
+          "total": {
+            "type": "string",
+            "description": "What the transfers still in the run add up to, in euros."
           }
         }
       },
@@ -75730,6 +76882,72 @@
           "item"
         ]
       },
+      "RunBankAccount": {
+        "type": "object",
+        "description": "A bank account a run can pay from.",
+        "required": [
+          "id",
+          "iban",
+          "journal_code",
+          "journal_name"
+        ],
+        "properties": {
+          "iban": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "journal_code": {
+            "type": "string"
+          },
+          "journal_name": {
+            "type": "string"
+          }
+        }
+      },
+      "RunItem": {
+        "type": "object",
+        "required": [
+          "line_id",
+          "invoice_id",
+          "invoice_number",
+          "supplier_invoice_number",
+          "kind",
+          "due_date",
+          "amount"
+        ],
+        "properties": {
+          "amount": {
+            "type": "string",
+            "description": "Paid for an invoice; negative for a credit note it deducts."
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "invoice_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invoice_number": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "invoice | credit_note"
+          },
+          "line_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The payable line in the ledger."
+          },
+          "supplier_invoice_number": {
+            "type": "string"
+          }
+        }
+      },
       "RunMode": {
         "type": "string",
         "description": "How much of the company's plan to rebuild.",
@@ -75737,6 +76955,95 @@
           "regenerative",
           "net_change"
         ]
+      },
+      "RunPayment": {
+        "type": "object",
+        "required": [
+          "id",
+          "seq",
+          "end_to_end_id",
+          "supplier_id",
+          "supplier_name",
+          "amount",
+          "iban",
+          "bic",
+          "holder",
+          "remittance",
+          "structured",
+          "removed",
+          "items"
+        ],
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "bic": {
+            "type": "string"
+          },
+          "end_to_end_id": {
+            "type": "string",
+            "description": "What the bank gives back for the transfer: the run's number and the sequence."
+          },
+          "holder": {
+            "type": "string"
+          },
+          "iban": {
+            "type": "string",
+            "description": "The account and reference as they were when the run was prepared."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunItem"
+            }
+          },
+          "remittance": {
+            "type": "string"
+          },
+          "removed": {
+            "type": "boolean",
+            "description": "Taken out of the run: while it was prepared, or because the bank rejected it."
+          },
+          "seq": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "structured": {
+            "type": "string",
+            "description": "BBA (Belgian structured communication) | ISO (ISO 11649) | empty for free text"
+          },
+          "supplier_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "supplier_name": {
+            "type": "string"
+          }
+        }
+      },
+      "RunSuggestion": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PaymentRunSummary"
+          },
+          {
+            "type": "object",
+            "required": [
+              "certain"
+            ],
+            "properties": {
+              "certain": {
+                "type": "boolean",
+                "description": "The movement names the run as its batch: confirming the statement's proposals executes it."
+              }
+            }
+          }
+        ],
+        "description": "A payment run a movement may have paid."
       },
       "SalesSuggestion": {
         "type": "object",
@@ -77335,6 +78642,7 @@
           "structured_reference",
           "communication",
           "bank_reference",
+          "batch_reference",
           "linked"
         ],
         "properties": {
@@ -77344,6 +78652,10 @@
           },
           "bank_reference": {
             "type": "string"
+          },
+          "batch_reference": {
+            "type": "string",
+            "description": "The payment information id of a batch booked as one amount, such as a payment run."
           },
           "booking_date": {
             "type": "string",
@@ -78132,6 +79444,83 @@
           "version": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "SupplierBankAccount": {
+        "type": "object",
+        "required": [
+          "id",
+          "supplier_id",
+          "supplier_name",
+          "iban",
+          "bic",
+          "holder",
+          "changed_by",
+          "changed_at"
+        ],
+        "properties": {
+          "bic": {
+            "type": "string"
+          },
+          "changed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changed_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "confirmed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "confirmed_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Who confirmed the account as it is now; none while it waits for confirmation and cannot\nbe paid."
+          },
+          "holder": {
+            "type": "string",
+            "description": "The holder as the bank knows the account; the supplier's name when empty."
+          },
+          "iban": {
+            "type": "string",
+            "description": "Without spaces, upper case."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "supplier_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "supplier_name": {
+            "type": "string"
+          }
+        }
+      },
+      "SupplierBankAccountInput": {
+        "type": "object",
+        "required": [
+          "iban"
+        ],
+        "properties": {
+          "bic": {
+            "type": "string"
+          },
+          "holder": {
+            "type": "string"
+          },
+          "iban": {
+            "type": "string"
           }
         }
       },
@@ -80684,6 +82073,13 @@
         "type": "object",
         "description": "Payload to change the settings; omitted fields keep their value.",
         "properties": {
+          "payments_one_person": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Let one person prepare and approve payments alone; needs `payments.approve`."
+          },
           "price_tolerance_pct": {
             "type": [
               "string",
@@ -80743,6 +82139,13 @@
               "null"
             ],
             "description": "New notes."
+          },
+          "remittance_reference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "New payment reference."
           }
         }
       },

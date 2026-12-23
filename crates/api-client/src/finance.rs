@@ -14,6 +14,10 @@ use crate::error::ApiError;
 pub struct FinanceSettings {
     pub price_tolerance_pct: Decimal,
     pub quantity_tolerance_pct: Decimal,
+    /// One person may both change and confirm a supplier bank account, and create and
+    /// approve a payment run.
+    #[serde(default)]
+    pub payments_one_person: bool,
     #[serde(default)]
     pub updated_at: Option<DateTime<Utc>>,
 }
@@ -25,6 +29,8 @@ pub struct UpdateFinanceSettingsInput {
     pub price_tolerance_pct: Option<Decimal>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quantity_tolerance_pct: Option<Decimal>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub payments_one_person: Option<bool>,
 }
 
 /// Summary row for a supplier invoice (OpenAPI schema `InvoiceSummary`).
@@ -56,6 +62,9 @@ pub struct InvoiceSummary {
     pub net_total: Decimal,
     pub vat_total: Decimal,
     pub gross_total: Decimal,
+    /// The reference the supplier asks to be paid with.
+    #[serde(default)]
+    pub remittance_reference: String,
     pub dispute_reason: String,
     pub override_reason: String,
     #[serde(default)]
@@ -65,7 +74,7 @@ pub struct InvoiceSummary {
     /// Still to be paid, from the ledger; `None` while the approval is not in the ledger.
     #[serde(default)]
     pub amount_due: Option<Decimal>,
-    /// `not_paid | partial | paid`, from the ledger.
+    /// `not_paid | partial | paid`, from the ledger, or `in_payment` while in a payment run.
     #[serde(default)]
     pub payment_state: Option<String>,
     pub notes: String,
@@ -202,6 +211,9 @@ pub struct InvoiceDetail {
     pub net_total: Decimal,
     pub vat_total: Decimal,
     pub gross_total: Decimal,
+    /// The reference the supplier asks to be paid with.
+    #[serde(default)]
+    pub remittance_reference: String,
     pub dispute_reason: String,
     pub override_reason: String,
     #[serde(default)]
@@ -254,6 +266,8 @@ pub struct NewInvoiceInput {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notes: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remittance_reference: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lines: Option<Vec<InvoiceLineInput>>,
 }
 
@@ -268,6 +282,8 @@ pub struct UpdateInvoiceInput {
     pub due_date: Option<NaiveDate>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notes: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remittance_reference: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lines: Option<Vec<InvoiceLineInput>>,
 }

@@ -282,8 +282,9 @@ async fn get_supplier_bank_account(
         .ok_or(AppError::NotFound("bank account"))
 }
 
-/// Sets a supplier's bank account (audited). A changed account waits for a second person's
-/// confirmation before it can be paid.
+/// Sets a supplier's bank account (audited).
+///
+/// A changed account waits for a second person's confirmation before it can be paid.
 #[utoipa::path(put, path = "/finance/suppliers/{id}/bank-account", tag = "finance",
     params(("id" = Uuid, Path, description = "Supplier id")),
     request_body = SupplierBankAccountInput,
@@ -302,8 +303,10 @@ async fn set_supplier_bank_account(
     Ok(Json(account))
 }
 
-/// Removes a supplier's bank account (audited). Transfers already prepared keep the account they
-/// were prepared with, but cannot be approved without a confirmed account.
+/// Removes a supplier's bank account (audited).
+///
+/// Transfers already prepared keep the account they were prepared with, but cannot be approved
+/// without a confirmed account.
 #[utoipa::path(delete, path = "/finance/suppliers/{id}/bank-account", tag = "finance",
     params(("id" = Uuid, Path, description = "Supplier id")),
     responses((status = 204), (status = 403, body = ErrorBody), (status = 404, body = ErrorBody)))]
@@ -336,8 +339,9 @@ async fn delete_supplier_bank_account(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Confirms a supplier's bank account as a second person (audited): the one who entered it
-/// cannot, unless the company lets one person pay alone.
+/// Confirms a supplier's bank account as a second person (audited).
+///
+/// The one who entered it cannot, unless the company lets one person pay alone.
 #[utoipa::path(post, path = "/finance/suppliers/{id}/bank-account/confirm", tag = "finance",
     params(("id" = Uuid, Path, description = "Supplier id")),
     request_body = ConfirmBankAccountInput,

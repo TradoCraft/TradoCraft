@@ -10,6 +10,7 @@ part 'finance_settings.g.dart';
 @JsonSerializable()
 class FinanceSettings {
   const FinanceSettings({
+    required this.paymentsOnePerson,
     required this.priceTolerancePct,
     required this.quantityTolerancePct,
     this.updatedAt,
@@ -17,6 +18,11 @@ class FinanceSettings {
   
   factory FinanceSettings.fromJson(Map<String, Object?> json) => _$FinanceSettingsFromJson(json);
   
+  /// One person may prepare and approve payments and confirm supplier bank accounts alone.
+  /// (a company with one user); otherwise a second person must (ADR 0135).
+  @JsonKey(name: 'payments_one_person')
+  final bool paymentsOnePerson;
+
   /// Price difference (percent of the order price) that is still a match.
   @JsonKey(name: 'price_tolerance_pct')
   final String priceTolerancePct;

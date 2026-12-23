@@ -67,6 +67,7 @@ pub fn payment_state_label(state: &str) -> &str {
     match state {
         "not_paid" => "Not paid",
         "partial" => "Partly paid",
+        "in_payment" => "In payment",
         "paid" => "Paid",
         other => other,
     }
@@ -504,6 +505,7 @@ fn SupplierInvoicesSection(initial_po_id: Memo<Option<Uuid>>) -> impl IntoView {
                 due_date,
                 currency: opt_trimmed(&new_currency.get_untracked()),
                 notes: opt_trimmed(&new_notes.get_untracked()),
+                remittance_reference: None,
                 lines: parsed_lines,
             };
             busy.set(true);

@@ -609,7 +609,8 @@ class _StatementView extends ConsumerWidget {
   }
 }
 
-/// Books a movement against open items of one partner (from the suggestions) or an account.
+/// Books a movement against open items of one partner (from the suggestions), a payment run whose
+/// batch it is (ADR 0135) or an account.
 class _BookDialog extends ConsumerStatefulWidget {
   const _BookDialog({required this.line, required this.currency});
 
@@ -625,6 +626,7 @@ class _BookDialogState extends ConsumerState<_BookDialog> {
   final Set<String> _items = {};
   List<LineSuggestion>? _suggestions;
   List<RegisteredPayment> _payments = const [];
+  List<RunSuggestion> _runs = const [];
   List<Account> _accounts = const [];
   Account? _account;
   final _accountFocus = FocusNode();
@@ -645,7 +647,7 @@ class _BookDialogState extends ConsumerState<_BookDialog> {
   Future<void> _load() async {
     if (!mounted) return;
     final api = ref.read(apiProvider).accounting;
-    var found = const LineSuggestions(items: [], payments: []);
+    var found = const LineSuggestions(items: [], payments: [], runs: []);
     var accounts = const <Account>[];
     final ok = await runAction(context, () async {
       found = await api.lineSuggestions(id: widget.line.id);
@@ -655,12 +657,17 @@ class _BookDialogState extends ConsumerState<_BookDialog> {
     setState(() {
       _suggestions = found.items;
       _payments = found.payments;
+      _runs = found.runs;
       _accounts = accounts;
       // The certain one: both the reference and the amount point at it.
       for (final s in found.items.where((s) => s.certain)) {
         _items.add(s.lineId);
       }
-      _toAccount = ok && found.items.isEmpty && found.payments.isEmpty;
+      _toAccount =
+          ok &&
+          found.items.isEmpty &&
+          found.payments.isEmpty &&
+          found.runs.isEmpty;
     });
   }
 
@@ -682,7 +689,7 @@ class _BookDialogState extends ConsumerState<_BookDialog> {
 
   bool get _ready => _toAccount ? _account != null : _partner != null;
 
-  Future<void> _save({String? payment}) async {
+  Future<void> _save({String? payment, String? run}) async {
     final partner = _partner;
     setState(() => _busy = true);
     StatementLine? done;
@@ -692,7 +699,9 @@ class _BookDialogState extends ConsumerState<_BookDialog> {
           .accounting
           .reconcileLine(
             id: widget.line.id,
-            body: payment != null
+            body: run != null
+                ? BookLineInput(paymentRunId: run)
+                : payment != null
                 ? BookLineInput(entryId: payment)
                 : _toAccount
                 ? BookLineInput(accountId: _account!.id)
@@ -753,6 +762,28 @@ class _BookDialogState extends ConsumerState<_BookDialog> {
                 onSelected: (a) => setState(() => _account = a),
               )
             else ...[
+              if (_runs.isNotEmpty) ...[
+                Text(
+                  l.accBankRuns,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                for (final r in _runs)
+                  ListTile(
+                    key: ValueKey('acc-bank-run-${r.id}'),
+                    contentPadding: EdgeInsets.zero,
+                    leading: r.certain
+                        ? const Icon(Icons.check_circle_outline)
+                        : null,
+                    title: Text('${r.number} · ${fmt.number(r.total)}'),
+                    subtitle: Text(l.accBankRunTransfers(r.paymentCount)),
+                    trailing: OutlinedButton(
+                      key: ValueKey('acc-bank-run-book-${r.id}'),
+                      onPressed: _busy ? null : () => _save(run: r.id),
+                      child: Text(l.accBankRunExecute),
+                    ),
+                  ),
+                const Divider(),
+              ],
               if (_payments.isNotEmpty) ...[
                 Text(
                   l.accBankPayments,

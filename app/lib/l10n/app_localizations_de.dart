@@ -15453,4 +15453,220 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get signInMemoryOnly =>
       'Die Anmeldung konnte auf diesem Gerät nicht sicher gespeichert werden; sie gilt daher nur, bis die App geschlossen wird.';
+
+  @override
+  String get payRuns => 'Zahlläufe';
+
+  @override
+  String get payHint =>
+      'Ein Zahllauf bezahlt die freigegebenen Lieferantenrechnungen, die bis zu einem Datum fällig sind, abzüglich ihrer Gutschriften, in einer SEPA-Überweisungsdatei. Eine zweite Person gibt den Lauf frei, bevor die Datei erstellt wird; die Zeile des Sammelauftrags im Kontoauszug bucht ihn dann.';
+
+  @override
+  String get payNew => 'Neuer Zahllauf';
+
+  @override
+  String get payNone => 'Noch keine Zahlläufe.';
+
+  @override
+  String get payNoBankAccount =>
+      'Erfassen Sie zuerst ein Bankkonto in Euro mit einem aktiven Bankjournal unter Buchhaltung › Kontoauszüge.';
+
+  @override
+  String paySkipped(String reasons) {
+    return 'Nicht in diesem Lauf: $reasons';
+  }
+
+  @override
+  String get payStatusDraft => 'Entwurf';
+
+  @override
+  String get payStatusApproved => 'Freigegeben';
+
+  @override
+  String get payStatusExported => 'Datei erstellt';
+
+  @override
+  String get payStatusExecuted => 'Ausgeführt';
+
+  @override
+  String get payStatusCancelled => 'Storniert';
+
+  @override
+  String payExecutionOn(String date) {
+    return 'Bezahlt am $date';
+  }
+
+  @override
+  String payDueByOn(String date) {
+    return 'Fällig bis $date';
+  }
+
+  @override
+  String payTransfers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Überweisungen',
+      one: '1 Überweisung',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get payBankAccount => 'Zahlen von';
+
+  @override
+  String get payDueBy => 'Rechnungen fällig bis';
+
+  @override
+  String get payExecutionDate => 'Tag, an dem die Bank zahlt';
+
+  @override
+  String get payPrepare => 'Vorbereiten';
+
+  @override
+  String get payApprove => 'Freigeben';
+
+  @override
+  String get payExport => 'Datei erstellen';
+
+  @override
+  String get payDownload => 'Datei herunterladen';
+
+  @override
+  String get payExecute => 'Als bezahlt buchen';
+
+  @override
+  String get payCancelRun => 'Lauf stornieren';
+
+  @override
+  String payCancelTitle(String number) {
+    return '$number stornieren?';
+  }
+
+  @override
+  String get payCancelBody =>
+      'Seine Rechnungen sind wieder offen und können in einem anderen Lauf bezahlt werden.';
+
+  @override
+  String get payNotUploaded => 'Die Datei wurde nicht bei der Bank hochgeladen';
+
+  @override
+  String get payRemove => 'Aus dem Lauf nehmen';
+
+  @override
+  String get payRemoved => 'herausgenommen';
+
+  @override
+  String get payCreditNote => 'Gutschrift';
+
+  @override
+  String payDue(String date) {
+    return 'Fällig $date';
+  }
+
+  @override
+  String payEntry(String number) {
+    return 'Buchung $number';
+  }
+
+  @override
+  String get sbaTitle => 'Bankkonten der Lieferanten';
+
+  @override
+  String get sbaHint =>
+      'Zahlläufe bezahlen Lieferanten auf diese Konten. Ein neues oder geändertes Konto wird erst bezahlt, wenn eine zweite Person es bestätigt hat, am besten durch einen Anruf beim Lieferanten unter einer Nummer, die Sie schon hatten.';
+
+  @override
+  String get sbaAdd => 'Bankkonto hinzufügen';
+
+  @override
+  String get sbaNone => 'Keine Bankkonten von Lieferanten.';
+
+  @override
+  String get sbaUnconfirmedOnly => 'Wartet auf Bestätigung';
+
+  @override
+  String get sbaUnconfirmed => 'Wartet auf Bestätigung';
+
+  @override
+  String get sbaConfirmed => 'Bestätigt';
+
+  @override
+  String sbaChangedOn(String date) {
+    return 'geändert am $date';
+  }
+
+  @override
+  String sbaConfirmedOn(String date) {
+    return 'bestätigt am $date';
+  }
+
+  @override
+  String get sbaConfirm => 'Bestätigen';
+
+  @override
+  String sbaConfirmTitle(String supplier) {
+    return 'Das Konto von $supplier bestätigen?';
+  }
+
+  @override
+  String sbaConfirmBody(String iban) {
+    return 'Bestätigen Sie erst, wenn Sie $iban selbst beim Lieferanten geprüft haben.';
+  }
+
+  @override
+  String sbaDeleteConfirm(String supplier) {
+    return 'Das Bankkonto von $supplier entfernen?';
+  }
+
+  @override
+  String get sbaIban => 'IBAN';
+
+  @override
+  String get sbaBic => 'BIC (optional)';
+
+  @override
+  String get sbaHolder => 'Kontoinhaber (optional)';
+
+  @override
+  String get sbaHolderHelp => 'Wenn er vom Namen des Lieferanten abweicht';
+
+  @override
+  String get sbaNeedsConfirmation =>
+      'Eine zweite Person bestätigt das Konto, bevor es bezahlt wird.';
+
+  @override
+  String get finPaymentInPayment => 'In Zahlung';
+
+  @override
+  String get finPaymentsOnePerson => 'Eine Person darf allein zahlen';
+
+  @override
+  String get finPaymentsOnePersonHelp =>
+      'Erlaubt, dass wer einen Zahllauf vorbereitet hat, ihn freigibt, und wer ein Lieferantenbankkonto erfasst hat, es bestätigt. Nur für Unternehmen mit einer einzigen Person in der Buchhaltung.';
+
+  @override
+  String get finRemittanceReference => 'Zahlungsreferenz';
+
+  @override
+  String get finRemittanceReferenceHelp =>
+      'Die Referenz, mit der der Lieferant bezahlt werden will: +++123/4567/89012+++, RF… oder ein Text; Zahlläufe senden sie an die Bank';
+
+  @override
+  String get accBankRuns => 'Zahlläufe';
+
+  @override
+  String accBankRunTransfers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Überweisungen',
+      one: '1 Überweisung',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accBankRunExecute => 'Lauf buchen';
 }

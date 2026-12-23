@@ -1163,6 +1163,7 @@ Map<String, Object?> _statementLine(int seq, String amount, String? entry) => {
   'structured_reference': '',
   'communication': seq == 1 ? 'INV-0001' : 'Account fee',
   'bank_reference': 'B$seq',
+  'batch_reference': '',
   'entry_id': entry,
   'entry_number': entry == null ? null : 'BNK/2027/0000$seq',
   'linked': false,
@@ -1272,6 +1273,7 @@ void bankTests() {
           },
         ],
         'payments': <Object>[],
+        'runs': <Object>[],
       },
       'POST /api/v1/accounting/bank-statement-lines/l1/reconcile': (_) {
         booked = true;
@@ -1346,6 +1348,7 @@ void bankConfirmTests() {
             'memo': '',
           },
         ],
+        'runs': <Object>[],
       },
       'POST /api/v1/accounting/bank-statement-lines/l2/reconcile': (_) => {
         ..._statementLine(2, '-2.00', 'p9'),
@@ -1371,6 +1374,63 @@ void bankConfirmTests() {
         http.bodies['POST /api/v1/accounting/bank-statement-lines/l2/reconcile']!
             as Map;
     expect(sent['entry_id'], 'p9');
+    expect(sent.containsKey('line_ids'), isFalse);
+  });
+
+  testWidgets('a batch debit is booked against the payment run it pays', (
+    tester,
+  ) async {
+    final http = FakeHttp({
+      ..._routes(_all),
+      'GET /api/v1/accounting/bank-accounts': (_) => [_bankAccount()],
+      'GET /api/v1/accounting/bank-statements': (_) => {
+        'items': [_statement(open: 1)],
+        'total': 1,
+      },
+      'GET /api/v1/accounting/bank-statements/s1': (_) => {
+        ..._statement(open: 1),
+        'lines': [_statementLine(2, '-90.75', null)],
+      },
+      'GET /api/v1/accounting/bank-statement-lines/l2/suggestions': (_) => {
+        'items': <Object>[],
+        'payments': <Object>[],
+        'runs': [
+          {
+            'id': 'r1',
+            'number': 'PR2027-00001',
+            'bank_account_id': 'ba1',
+            'bank_iban': 'BE68539007547034',
+            'journal_id': 'jb',
+            'journal_code': 'BNK',
+            'status': 'exported',
+            'due_by': '2027-04-10',
+            'execution_date': '2027-04-02',
+            'total': '90.75',
+            'payment_count': 2,
+            'created_by': 'u2',
+            'created_at': '2027-04-01T00:00:00Z',
+            'certain': true,
+          },
+        ],
+      },
+      'POST /api/v1/accounting/bank-statement-lines/l2/reconcile': (_) =>
+          _statementLine(2, '-90.75', 'e2'),
+    });
+    await _app(tester, http, initial: '/accounting');
+    await tester.tap(find.text('Bank statements').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('acc-bank-statement-s1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('acc-bank-book-2')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('PR2027-00001 · '), findsOneWidget);
+    expect(find.text('2 transfers'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('acc-bank-run-book-r1')));
+    await tester.pumpAndSettle();
+    final sent =
+        http.bodies['POST /api/v1/accounting/bank-statement-lines/l2/reconcile']!
+            as Map;
+    expect(sent['payment_run_id'], 'r1');
     expect(sent.containsKey('line_ids'), isFalse);
   });
 }

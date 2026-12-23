@@ -13976,6 +13976,190 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get signInMemoryOnly => _m('signInMemoryOnly', const {}) ?? this.base.signInMemoryOnly;
+
+  @override
+  String get payRuns => _m('payRuns', const {}) ?? this.base.payRuns;
+
+  @override
+  String get payHint => _m('payHint', const {}) ?? this.base.payHint;
+
+  @override
+  String get payNew => _m('payNew', const {}) ?? this.base.payNew;
+
+  @override
+  String get payNone => _m('payNone', const {}) ?? this.base.payNone;
+
+  @override
+  String get payNoBankAccount => _m('payNoBankAccount', const {}) ?? this.base.payNoBankAccount;
+
+  @override
+  String paySkipped(String reasons) =>
+      _m('paySkipped', {'reasons': reasons}) ?? this.base.paySkipped(reasons);
+
+  @override
+  String get payStatusDraft => _m('payStatusDraft', const {}) ?? this.base.payStatusDraft;
+
+  @override
+  String get payStatusApproved => _m('payStatusApproved', const {}) ?? this.base.payStatusApproved;
+
+  @override
+  String get payStatusExported => _m('payStatusExported', const {}) ?? this.base.payStatusExported;
+
+  @override
+  String get payStatusExecuted => _m('payStatusExecuted', const {}) ?? this.base.payStatusExecuted;
+
+  @override
+  String get payStatusCancelled => _m('payStatusCancelled', const {}) ?? this.base.payStatusCancelled;
+
+  @override
+  String payExecutionOn(String date) =>
+      _m('payExecutionOn', {'date': date}) ?? this.base.payExecutionOn(date);
+
+  @override
+  String payDueByOn(String date) =>
+      _m('payDueByOn', {'date': date}) ?? this.base.payDueByOn(date);
+
+  @override
+  String payTransfers(int count) =>
+      _m('payTransfers', {'count': count}) ?? this.base.payTransfers(count);
+
+  @override
+  String get payBankAccount => _m('payBankAccount', const {}) ?? this.base.payBankAccount;
+
+  @override
+  String get payDueBy => _m('payDueBy', const {}) ?? this.base.payDueBy;
+
+  @override
+  String get payExecutionDate => _m('payExecutionDate', const {}) ?? this.base.payExecutionDate;
+
+  @override
+  String get payPrepare => _m('payPrepare', const {}) ?? this.base.payPrepare;
+
+  @override
+  String get payApprove => _m('payApprove', const {}) ?? this.base.payApprove;
+
+  @override
+  String get payExport => _m('payExport', const {}) ?? this.base.payExport;
+
+  @override
+  String get payDownload => _m('payDownload', const {}) ?? this.base.payDownload;
+
+  @override
+  String get payExecute => _m('payExecute', const {}) ?? this.base.payExecute;
+
+  @override
+  String get payCancelRun => _m('payCancelRun', const {}) ?? this.base.payCancelRun;
+
+  @override
+  String payCancelTitle(String number) =>
+      _m('payCancelTitle', {'number': number}) ?? this.base.payCancelTitle(number);
+
+  @override
+  String get payCancelBody => _m('payCancelBody', const {}) ?? this.base.payCancelBody;
+
+  @override
+  String get payNotUploaded => _m('payNotUploaded', const {}) ?? this.base.payNotUploaded;
+
+  @override
+  String get payRemove => _m('payRemove', const {}) ?? this.base.payRemove;
+
+  @override
+  String get payRemoved => _m('payRemoved', const {}) ?? this.base.payRemoved;
+
+  @override
+  String get payCreditNote => _m('payCreditNote', const {}) ?? this.base.payCreditNote;
+
+  @override
+  String payDue(String date) =>
+      _m('payDue', {'date': date}) ?? this.base.payDue(date);
+
+  @override
+  String payEntry(String number) =>
+      _m('payEntry', {'number': number}) ?? this.base.payEntry(number);
+
+  @override
+  String get sbaTitle => _m('sbaTitle', const {}) ?? this.base.sbaTitle;
+
+  @override
+  String get sbaHint => _m('sbaHint', const {}) ?? this.base.sbaHint;
+
+  @override
+  String get sbaAdd => _m('sbaAdd', const {}) ?? this.base.sbaAdd;
+
+  @override
+  String get sbaNone => _m('sbaNone', const {}) ?? this.base.sbaNone;
+
+  @override
+  String get sbaUnconfirmedOnly => _m('sbaUnconfirmedOnly', const {}) ?? this.base.sbaUnconfirmedOnly;
+
+  @override
+  String get sbaUnconfirmed => _m('sbaUnconfirmed', const {}) ?? this.base.sbaUnconfirmed;
+
+  @override
+  String get sbaConfirmed => _m('sbaConfirmed', const {}) ?? this.base.sbaConfirmed;
+
+  @override
+  String sbaChangedOn(String date) =>
+      _m('sbaChangedOn', {'date': date}) ?? this.base.sbaChangedOn(date);
+
+  @override
+  String sbaConfirmedOn(String date) =>
+      _m('sbaConfirmedOn', {'date': date}) ?? this.base.sbaConfirmedOn(date);
+
+  @override
+  String get sbaConfirm => _m('sbaConfirm', const {}) ?? this.base.sbaConfirm;
+
+  @override
+  String sbaConfirmTitle(String supplier) =>
+      _m('sbaConfirmTitle', {'supplier': supplier}) ?? this.base.sbaConfirmTitle(supplier);
+
+  @override
+  String sbaConfirmBody(String iban) =>
+      _m('sbaConfirmBody', {'iban': iban}) ?? this.base.sbaConfirmBody(iban);
+
+  @override
+  String sbaDeleteConfirm(String supplier) =>
+      _m('sbaDeleteConfirm', {'supplier': supplier}) ?? this.base.sbaDeleteConfirm(supplier);
+
+  @override
+  String get sbaIban => _m('sbaIban', const {}) ?? this.base.sbaIban;
+
+  @override
+  String get sbaBic => _m('sbaBic', const {}) ?? this.base.sbaBic;
+
+  @override
+  String get sbaHolder => _m('sbaHolder', const {}) ?? this.base.sbaHolder;
+
+  @override
+  String get sbaHolderHelp => _m('sbaHolderHelp', const {}) ?? this.base.sbaHolderHelp;
+
+  @override
+  String get sbaNeedsConfirmation => _m('sbaNeedsConfirmation', const {}) ?? this.base.sbaNeedsConfirmation;
+
+  @override
+  String get finPaymentInPayment => _m('finPaymentInPayment', const {}) ?? this.base.finPaymentInPayment;
+
+  @override
+  String get finPaymentsOnePerson => _m('finPaymentsOnePerson', const {}) ?? this.base.finPaymentsOnePerson;
+
+  @override
+  String get finPaymentsOnePersonHelp => _m('finPaymentsOnePersonHelp', const {}) ?? this.base.finPaymentsOnePersonHelp;
+
+  @override
+  String get finRemittanceReference => _m('finRemittanceReference', const {}) ?? this.base.finRemittanceReference;
+
+  @override
+  String get finRemittanceReferenceHelp => _m('finRemittanceReferenceHelp', const {}) ?? this.base.finRemittanceReferenceHelp;
+
+  @override
+  String get accBankRuns => _m('accBankRuns', const {}) ?? this.base.accBankRuns;
+
+  @override
+  String accBankRunTransfers(int count) =>
+      _m('accBankRunTransfers', {'count': count}) ?? this.base.accBankRunTransfers(count);
+
+  @override
+  String get accBankRunExecute => _m('accBankRunExecute', const {}) ?? this.base.accBankRunExecute;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -18445,4 +18629,61 @@ const runtimeMessageKeys = <String>[
   'signInErrInsecure',
   'signInExpired',
   'signInMemoryOnly',
+  'payRuns',
+  'payHint',
+  'payNew',
+  'payNone',
+  'payNoBankAccount',
+  'paySkipped',
+  'payStatusDraft',
+  'payStatusApproved',
+  'payStatusExported',
+  'payStatusExecuted',
+  'payStatusCancelled',
+  'payExecutionOn',
+  'payDueByOn',
+  'payTransfers',
+  'payBankAccount',
+  'payDueBy',
+  'payExecutionDate',
+  'payPrepare',
+  'payApprove',
+  'payExport',
+  'payDownload',
+  'payExecute',
+  'payCancelRun',
+  'payCancelTitle',
+  'payCancelBody',
+  'payNotUploaded',
+  'payRemove',
+  'payRemoved',
+  'payCreditNote',
+  'payDue',
+  'payEntry',
+  'sbaTitle',
+  'sbaHint',
+  'sbaAdd',
+  'sbaNone',
+  'sbaUnconfirmedOnly',
+  'sbaUnconfirmed',
+  'sbaConfirmed',
+  'sbaChangedOn',
+  'sbaConfirmedOn',
+  'sbaConfirm',
+  'sbaConfirmTitle',
+  'sbaConfirmBody',
+  'sbaDeleteConfirm',
+  'sbaIban',
+  'sbaBic',
+  'sbaHolder',
+  'sbaHolderHelp',
+  'sbaNeedsConfirmation',
+  'finPaymentInPayment',
+  'finPaymentsOnePerson',
+  'finPaymentsOnePersonHelp',
+  'finRemittanceReference',
+  'finRemittanceReferenceHelp',
+  'accBankRuns',
+  'accBankRunTransfers',
+  'accBankRunExecute',
 ];

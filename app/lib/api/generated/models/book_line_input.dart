@@ -15,6 +15,7 @@ class BookLineInput {
     this.lineIds,
     this.partnerId,
     this.partnerType,
+    this.paymentRunId,
   });
   
   factory BookLineInput.fromJson(Map<String, Object?> json) => _$BookLineInputFromJson(json);
@@ -41,6 +42,11 @@ class BookLineInput {
   /// customer | supplier: books the movement against the partner's receivable or payable.
   @JsonKey(includeIfNull: false,name: 'partner_type')
   final String? partnerType;
+
+  /// Instead of booking against items: an exported payment run of the statement's bank account.
+  /// whose total the movement paid. The run is executed on the movement's booking date.
+  @JsonKey(includeIfNull: false,name: 'payment_run_id')
+  final String? paymentRunId;
 
   Map<String, Object?> toJson() => _$BookLineInputToJson(this);
 }

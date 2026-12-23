@@ -26903,6 +26903,348 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The sign-in could not be stored securely on this device, so it lasts only until the app closes.'**
   String get signInMemoryOnly;
+
+  /// No description provided for @payRuns.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment runs'**
+  String get payRuns;
+
+  /// No description provided for @payHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A payment run pays the approved supplier invoices due by a date, less their credit notes, in one SEPA credit transfer file. A second person approves the run before the file is made; the bank statement line of the batch then books it.'**
+  String get payHint;
+
+  /// No description provided for @payNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New payment run'**
+  String get payNew;
+
+  /// No description provided for @payNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No payment runs yet.'**
+  String get payNone;
+
+  /// No description provided for @payNoBankAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a bank account in euros, with an active bank journal, under Accounting › Bank statements first.'**
+  String get payNoBankAccount;
+
+  /// No description provided for @paySkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in this run: {reasons}'**
+  String paySkipped(String reasons);
+
+  /// No description provided for @payStatusDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get payStatusDraft;
+
+  /// No description provided for @payStatusApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get payStatusApproved;
+
+  /// No description provided for @payStatusExported.
+  ///
+  /// In en, this message translates to:
+  /// **'File made'**
+  String get payStatusExported;
+
+  /// No description provided for @payStatusExecuted.
+  ///
+  /// In en, this message translates to:
+  /// **'Executed'**
+  String get payStatusExecuted;
+
+  /// No description provided for @payStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get payStatusCancelled;
+
+  /// No description provided for @payExecutionOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid on {date}'**
+  String payExecutionOn(String date);
+
+  /// No description provided for @payDueByOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Due by {date}'**
+  String payDueByOn(String date);
+
+  /// No description provided for @payTransfers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 transfer} other{{count} transfers}}'**
+  String payTransfers(int count);
+
+  /// No description provided for @payBankAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay from'**
+  String get payBankAccount;
+
+  /// No description provided for @payDueBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices due by'**
+  String get payDueBy;
+
+  /// No description provided for @payExecutionDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Day the bank pays'**
+  String get payExecutionDate;
+
+  /// No description provided for @payPrepare.
+  ///
+  /// In en, this message translates to:
+  /// **'Prepare'**
+  String get payPrepare;
+
+  /// No description provided for @payApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get payApprove;
+
+  /// No description provided for @payExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Make the file'**
+  String get payExport;
+
+  /// No description provided for @payDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the file'**
+  String get payDownload;
+
+  /// No description provided for @payExecute.
+  ///
+  /// In en, this message translates to:
+  /// **'Book as paid'**
+  String get payExecute;
+
+  /// No description provided for @payCancelRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the run'**
+  String get payCancelRun;
+
+  /// No description provided for @payCancelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel {number}?'**
+  String payCancelTitle(String number);
+
+  /// No description provided for @payCancelBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its invoices become open again and can be paid in another run.'**
+  String get payCancelBody;
+
+  /// No description provided for @payNotUploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'The file was not uploaded to the bank'**
+  String get payNotUploaded;
+
+  /// No description provided for @payRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Take out of the run'**
+  String get payRemove;
+
+  /// No description provided for @payRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'taken out'**
+  String get payRemoved;
+
+  /// No description provided for @payCreditNote.
+  ///
+  /// In en, this message translates to:
+  /// **'credit note'**
+  String get payCreditNote;
+
+  /// No description provided for @payDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {date}'**
+  String payDue(String date);
+
+  /// No description provided for @payEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry {number}'**
+  String payEntry(String number);
+
+  /// No description provided for @sbaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier bank accounts'**
+  String get sbaTitle;
+
+  /// No description provided for @sbaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment runs pay suppliers on these accounts. A new or changed account is paid only once a second person confirmed it, preferably by calling the supplier on a number you already had.'**
+  String get sbaHint;
+
+  /// No description provided for @sbaAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a bank account'**
+  String get sbaAdd;
+
+  /// No description provided for @sbaNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No supplier bank accounts.'**
+  String get sbaNone;
+
+  /// No description provided for @sbaUnconfirmedOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for confirmation'**
+  String get sbaUnconfirmedOnly;
+
+  /// No description provided for @sbaUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for confirmation'**
+  String get sbaUnconfirmed;
+
+  /// No description provided for @sbaConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get sbaConfirmed;
+
+  /// No description provided for @sbaChangedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'changed on {date}'**
+  String sbaChangedOn(String date);
+
+  /// No description provided for @sbaConfirmedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'confirmed on {date}'**
+  String sbaConfirmedOn(String date);
+
+  /// No description provided for @sbaConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get sbaConfirm;
+
+  /// No description provided for @sbaConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm the account of {supplier}?'**
+  String sbaConfirmTitle(String supplier);
+
+  /// No description provided for @sbaConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm only once you checked {iban} with the supplier yourself.'**
+  String sbaConfirmBody(String iban);
+
+  /// No description provided for @sbaDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the bank account of {supplier}?'**
+  String sbaDeleteConfirm(String supplier);
+
+  /// No description provided for @sbaIban.
+  ///
+  /// In en, this message translates to:
+  /// **'IBAN'**
+  String get sbaIban;
+
+  /// No description provided for @sbaBic.
+  ///
+  /// In en, this message translates to:
+  /// **'BIC (optional)'**
+  String get sbaBic;
+
+  /// No description provided for @sbaHolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Account holder (optional)'**
+  String get sbaHolder;
+
+  /// No description provided for @sbaHolderHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'When it differs from the supplier\'s name'**
+  String get sbaHolderHelp;
+
+  /// No description provided for @sbaNeedsConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'A second person confirms the account before it is paid.'**
+  String get sbaNeedsConfirmation;
+
+  /// No description provided for @finPaymentInPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'In payment'**
+  String get finPaymentInPayment;
+
+  /// No description provided for @finPaymentsOnePerson.
+  ///
+  /// In en, this message translates to:
+  /// **'One person may pay alone'**
+  String get finPaymentsOnePerson;
+
+  /// No description provided for @finPaymentsOnePersonHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets the person who prepared a payment run approve it, and the person who entered a supplier bank account confirm it. Only for companies with a single person in finance.'**
+  String get finPaymentsOnePersonHelp;
+
+  /// No description provided for @finRemittanceReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment reference'**
+  String get finRemittanceReference;
+
+  /// No description provided for @finRemittanceReferenceHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The reference the supplier asks to be paid with: +++123/4567/89012+++, RF… or a text; payment runs send it to the bank'**
+  String get finRemittanceReferenceHelp;
+
+  /// No description provided for @accBankRuns.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment runs'**
+  String get accBankRuns;
+
+  /// No description provided for @accBankRunTransfers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 transfer} other{{count} transfers}}'**
+  String accBankRunTransfers(int count);
+
+  /// No description provided for @accBankRunExecute.
+  ///
+  /// In en, this message translates to:
+  /// **'Book the run'**
+  String get accBankRunExecute;
 }
 
 class _AppLocalizationsDelegate

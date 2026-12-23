@@ -39,6 +39,7 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
   DateTime? _dueDate;
   final _number = TextEditingController();
   final _notes = TextEditingController();
+  final _remittance = TextEditingController();
 
   FinanceClient get _api => ref.read(apiProvider).finance;
 
@@ -52,6 +53,7 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
   void dispose() {
     _number.dispose();
     _notes.dispose();
+    _remittance.dispose();
     for (final d in _lines ?? const <InvLineDraft>[]) {
       d.dispose();
     }
@@ -89,6 +91,7 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
       _dueDate = inv.dueDate;
       _number.text = inv.invoiceNumber;
       _notes.text = inv.notes;
+      _remittance.text = inv.remittanceReference;
     });
   }
 
@@ -130,6 +133,7 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
           invoiceDate: _invoiceDate,
           dueDate: _dueDate,
           notes: _notes.text.trim(),
+          remittanceReference: _remittance.text.trim(),
           lines: lines,
         ),
       );
@@ -391,6 +395,8 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
               l.finGrossTotal,
               money(s.grossTotal, currency: s.currency),
             ),
+            if (!editing && s.remittanceReference.isNotEmpty)
+              InfoItem(l.finRemittanceReference, s.remittanceReference),
             if (!editing && s.notes.isNotEmpty) InfoItem(l.notes, s.notes),
             if (s.disputeReason.isNotEmpty)
               InfoItem(l.finDisputeReasonShown, s.disputeReason),
@@ -452,6 +458,16 @@ class _SupplierInvoiceScreenState extends ConsumerState<SupplierInvoiceScreen> {
                 },
               ),
             ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('inv-edit-remittance'),
+            controller: _remittance,
+            decoration: InputDecoration(
+              labelText: l.finRemittanceReference,
+              helperText: l.finRemittanceReferenceHelp,
+            ),
+            onChanged: (_) => _dirty(),
           ),
           const SizedBox(height: 12),
           TextField(

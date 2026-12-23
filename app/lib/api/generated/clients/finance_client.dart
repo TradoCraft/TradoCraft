@@ -6,12 +6,22 @@ import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
 import '../models/approve_invoice_input.dart';
+import '../models/cancel_payment_run_input.dart';
+import '../models/confirm_bank_account_input.dart';
 import '../models/dispute_invoice_input.dart';
+import '../models/execute_payment_run_input.dart';
 import '../models/finance_settings.dart';
 import '../models/invoice_detail.dart';
 import '../models/invoice_page.dart';
 import '../models/new_credit_note_input.dart';
 import '../models/new_invoice_input.dart';
+import '../models/new_payment_run.dart';
+import '../models/payment_run.dart';
+import '../models/payment_run_created.dart';
+import '../models/payment_run_summary.dart';
+import '../models/run_bank_account.dart';
+import '../models/supplier_bank_account.dart';
+import '../models/supplier_bank_account_input.dart';
 import '../models/update_finance_settings_input.dart';
 import '../models/update_invoice_input.dart';
 
@@ -21,6 +31,75 @@ part 'finance_client.g.dart';
 abstract class FinanceClient {
   factory FinanceClient(Dio dio, {String? baseUrl}) = _FinanceClient;
 
+  /// The payment runs, newest first.
+  @GET('/api/v1/finance/payment-runs')
+  Future<List<PaymentRunSummary>> listPaymentRuns({
+    @Query('status') String? status,
+  });
+
+  /// Prepares a payment run from the approved invoices due by a date (audited).
+  @POST('/api/v1/finance/payment-runs')
+  Future<PaymentRunCreated> createPaymentRun({
+    @Body() required NewPaymentRun body,
+  });
+
+  /// The bank accounts a payment run can pay from: in euros, with an active journal.
+  @GET('/api/v1/finance/payment-runs/bank-accounts')
+  Future<List<RunBankAccount>> listRunBankAccounts();
+
+  /// A payment run with its transfers and the invoices they pay.
+  @GET('/api/v1/finance/payment-runs/{id}')
+  Future<PaymentRun> getPaymentRun({
+    @Path('id') required String id,
+  });
+
+  /// Approves a draft run as a second person (audited).
+  @POST('/api/v1/finance/payment-runs/{id}/approve')
+  Future<PaymentRun> approvePaymentRun({
+    @Path('id') required String id,
+  });
+
+  /// Cancels a run that was not executed (audited); its invoices are open again.
+  @POST('/api/v1/finance/payment-runs/{id}/cancel')
+  Future<PaymentRun> cancelPaymentRun({
+    @Path('id') required String id,
+    @Body() required CancelPaymentRunInput body,
+  });
+
+  /// Books an exported run on the day the bank paid it (audited).
+  ///
+  /// For a company that imports no statements; with statements, booking the statement line of the.
+  /// batch does this.
+  @POST('/api/v1/finance/payment-runs/{id}/execute')
+  Future<PaymentRun> executePaymentRun({
+    @Path('id') required String id,
+    @Body() required ExecutePaymentRunInput body,
+  });
+
+  /// Makes the credit transfer file of an approved run (audited).
+  ///
+  /// The SEPA file is made once: exporting again changes nothing.
+  @POST('/api/v1/finance/payment-runs/{id}/export')
+  Future<PaymentRun> exportPaymentRun({
+    @Path('id') required String id,
+  });
+
+  /// The run's file (`pain.001.001.03`), the same bytes at every download.
+  @GET('/api/v1/finance/payment-runs/{id}/file')
+  Future<String> paymentRunFile({
+    @Path('id') required String id,
+  });
+
+  /// Takes a transfer out of a run (audited).
+  ///
+  /// Allowed in a draft run, or in an exported run when the bank rejected the transfer. Its.
+  /// invoices are open again.
+  @POST('/api/v1/finance/payment-runs/{id}/payments/{payment_id}/remove')
+  Future<PaymentRun> removeRunPayment({
+    @Path('id') required String id,
+    @Path('payment_id') required String paymentId,
+  });
+
   /// Returns the match tolerances of the company.
   @GET('/api/v1/finance/settings')
   Future<FinanceSettings> getSettings();
@@ -29,6 +108,55 @@ abstract class FinanceClient {
   @PUT('/api/v1/finance/settings')
   Future<FinanceSettings> updateSettings({
     @Body() required UpdateFinanceSettingsInput body,
+  });
+
+  /// The suppliers' bank accounts, by supplier name.
+  ///
+  /// [unconfirmed] - Only the accounts that wait for confirmation.
+  @GET('/api/v1/finance/supplier-bank-accounts')
+  Future<List<SupplierBankAccount>> listSupplierBankAccounts({
+    @Query('unconfirmed') bool? unconfirmed,
+  });
+
+  /// A supplier's bank account.
+  ///
+  /// [id] - Supplier id.
+  @GET('/api/v1/finance/suppliers/{id}/bank-account')
+  Future<SupplierBankAccount> getSupplierBankAccount({
+    @Path('id') required String id,
+  });
+
+  /// Sets a supplier's bank account (audited).
+  ///
+  /// A changed account waits for a second person's confirmation before it can be paid.
+  ///
+  /// [id] - Supplier id.
+  @PUT('/api/v1/finance/suppliers/{id}/bank-account')
+  Future<SupplierBankAccount> setSupplierBankAccount({
+    @Path('id') required String id,
+    @Body() required SupplierBankAccountInput body,
+  });
+
+  /// Removes a supplier's bank account (audited).
+  ///
+  /// Transfers already prepared keep the account they were prepared with, but cannot be approved.
+  /// without a confirmed account.
+  ///
+  /// [id] - Supplier id.
+  @DELETE('/api/v1/finance/suppliers/{id}/bank-account')
+  Future<void> deleteSupplierBankAccount({
+    @Path('id') required String id,
+  });
+
+  /// Confirms a supplier's bank account as a second person (audited).
+  ///
+  /// The one who entered it cannot, unless the company lets one person pay alone.
+  ///
+  /// [id] - Supplier id.
+  @POST('/api/v1/finance/suppliers/{id}/bank-account/confirm')
+  Future<SupplierBankAccount> confirmSupplierBankAccount({
+    @Path('id') required String id,
+    @Body() required ConfirmBankAccountInput body,
   });
 
   /// Lists supplier invoices with filters and paging.
@@ -43,7 +171,7 @@ abstract class FinanceClient {
   ///
   /// [purchaseOrderId] - Only invoices against this purchase order.
   ///
-  /// [paymentState] - Only invoices in this payment state: not_paid, partial or paid (ADR 0135).
+  /// [paymentState] - Only invoices in this payment state: not_paid, partial, paid or in_payment (ADR 0135).
   ///
   /// [q] - Searches the supplier's invoice number and the internal number.
   ///

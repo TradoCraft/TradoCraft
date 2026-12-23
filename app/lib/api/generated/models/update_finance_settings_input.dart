@@ -10,12 +10,17 @@ part 'update_finance_settings_input.g.dart';
 @JsonSerializable()
 class UpdateFinanceSettingsInput {
   const UpdateFinanceSettingsInput({
+    this.paymentsOnePerson,
     this.priceTolerancePct,
     this.quantityTolerancePct,
   });
   
   factory UpdateFinanceSettingsInput.fromJson(Map<String, Object?> json) => _$UpdateFinanceSettingsInputFromJson(json);
   
+  /// Let one person prepare and approve payments alone; needs `payments.approve`.
+  @JsonKey(includeIfNull: false,name: 'payments_one_person')
+  final bool? paymentsOnePerson;
+
   /// New price tolerance in percent (0 to 100).
   @JsonKey(includeIfNull: false,name: 'price_tolerance_pct')
   final String? priceTolerancePct;

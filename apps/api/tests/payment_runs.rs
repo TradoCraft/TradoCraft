@@ -406,6 +406,14 @@ async fn a_run_pays_invoices_less_credit_notes_and_its_statement_line_executes_i
     .await;
     assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{refused}");
 
+    // The accounts a run can pay from, for those who prepare runs.
+    let (s, accounts) = get(&e.app, ADMIN, "/finance/payment-runs/bank-accounts").await;
+    assert_eq!(s, StatusCode::OK, "{accounts}");
+    assert_eq!(accounts[0]["id"], e.bank_account.as_str(), "{accounts}");
+    assert_eq!(accounts[0]["journal_code"], "BNK");
+    let (s, _) = get(&e.app, STORES, "/finance/payment-runs/bank-accounts").await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+
     // Without confirmed accounts there is nothing to pay.
     let (s, refused) = e.new_run().await;
     assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{refused}");

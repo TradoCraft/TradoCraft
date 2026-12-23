@@ -128,6 +128,17 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   items or an account, or linked to a registered payment, and undone again
   (`POST /accounting/bank-statement-lines/{id}/reconcile` and `.../undo`). The app has a *Bank
   statements* screen in the Accounting section. In all five languages.
+- Finance: **supplier payment runs** (ADR 0135, decision 14; phase L3). Supplier bank accounts
+  (`/finance/suppliers/{id}/bank-account`) are paid only once a second person confirmed them. A
+  payment run (`/finance/payment-runs`) pays the approved supplier invoices due by a date, less
+  their open credit notes, with one transfer per supplier; a second person approves it, its SEPA
+  credit transfer file (`pain.001.001.03`) is made once and only in a live environment, and the
+  bank statement line of the batch, or a date entered by hand, books it. A transfer the bank
+  rejected is taken out and its invoices are open again. Supplier invoices take a payment
+  reference (`remittance_reference`) and have the payment state `in_payment` while in a run; a
+  finance setting lets one person pay alone. New permissions `payments.write` and
+  `payments.approve`. The app has *Payment runs* and *Supplier bank accounts* in the Finance
+  section. In all five languages.
 - Inventory: stock valuation at a date (`GET /inventory/valuation`), and the integrity check and
   rebuild also cover the cost projection.
 - Import: opening balances (stock, lot and serial) take an optional `unit_cost` column; the default

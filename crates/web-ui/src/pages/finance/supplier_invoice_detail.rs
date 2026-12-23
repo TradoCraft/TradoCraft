@@ -252,6 +252,7 @@ pub fn SupplierInvoiceDetailPage() -> impl IntoView {
             invoice_date: Some(inv_date),
             due_date,
             notes: Some(edit_notes.get_untracked().trim().to_string()),
+            remittance_reference: None,
             lines: Some(lines_in),
         };
         busy.set(true);

@@ -100,6 +100,8 @@ pub fn FinanceSettingsSection() -> impl IntoView {
         let body = UpdateFinanceSettingsInput {
             quantity_tolerance_pct: Some(q),
             price_tolerance_pct: Some(p),
+            // Changed only on the Flutter settings screen.
+            payments_one_person: None,
         };
         spawn_api(
             ctx,

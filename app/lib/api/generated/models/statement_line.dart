@@ -11,6 +11,7 @@ class StatementLine {
   const StatementLine({
     required this.amount,
     required this.bankReference,
+    required this.batchReference,
     required this.bookingDate,
     required this.communication,
     required this.counterpartyAccount,
@@ -31,6 +32,10 @@ class StatementLine {
   final String amount;
   @JsonKey(name: 'bank_reference')
   final String bankReference;
+
+  /// The payment information id of a batch booked as one amount, such as a payment run.
+  @JsonKey(name: 'batch_reference')
+  final String batchReference;
   @JsonKey(name: 'booking_date')
   final DateTime bookingDate;
   final String communication;
