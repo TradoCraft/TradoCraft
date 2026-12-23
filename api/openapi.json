@@ -6886,6 +6886,18 @@
             }
           },
           {
+            "name": "resources",
+            "in": "query",
+            "description": "Comma-separated ids of rooms and other resources (ADR 0137).",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
             "name": "exclude_event",
             "in": "query",
             "description": "Leave this meeting out, when its own times are being edited.",
@@ -7141,6 +7153,189 @@
         }
       }
     },
+    "/api/v1/calendar/resources": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendar_resources_list",
+        "parameters": [
+          {
+            "name": "include_inactive",
+            "in": "query",
+            "description": "Also the inactive ones.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CalendarResource"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendar_resource_create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResourceInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarResource"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/resources/{id}": {
+      "patch": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "calendar_resource_patch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResourcePatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarResource"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/calendar/settings": {
       "get": {
         "tags": [
@@ -7274,6 +7469,18 @@
           {
             "name": "teams",
             "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "resources",
+            "in": "query",
+            "description": "Comma-separated ids of rooms and other resources that must be free too (ADR 0137).",
             "required": false,
             "schema": {
               "type": [
@@ -49242,6 +49449,13 @@
             "format": "date-time",
             "description": "Set when this is one occurrence of a series (`GET ...?occurrence=`): its original start."
           },
+          "resources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventResource"
+            },
+            "description": "The rooms and other resources the meeting books (ADR 0137).\nNot required, so that a client also reads a meeting from an older server."
+          },
           "rrule": {
             "type": [
               "string",
@@ -49307,6 +49521,44 @@
             }
           },
           "time_zone": {
+            "type": "string"
+          }
+        }
+      },
+      "CalendarResource": {
+        "type": "object",
+        "description": "A room or another thing that can be booked with a meeting.",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "description",
+          "active"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "description": "An inactive resource keeps its bookings but cannot be booked again."
+          },
+          "capacity": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "How many people a room seats."
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ResourceKind"
+          },
+          "name": {
             "type": "string"
           }
         }
@@ -55147,6 +55399,14 @@
               }
             ]
           },
+          "resource_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Rooms and other resources to book (ADR 0137); none is booked by another meeting then."
+          },
           "rrule": {
             "type": [
               "string",
@@ -55277,6 +55537,17 @@
               }
             ]
           },
+          "resource_ids": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Replaces the booked resources."
+          },
           "rrule": {
             "type": [
               "string",
@@ -55325,6 +55596,27 @@
                 "type": "null"
               }
             ]
+          }
+        }
+      },
+      "EventResource": {
+        "type": "object",
+        "description": "A resource a meeting books.",
+        "required": [
+          "id",
+          "name",
+          "kind"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ResourceKind"
+          },
+          "name": {
+            "type": "string"
           }
         }
       },
@@ -56445,6 +56737,13 @@
             "type": "string",
             "format": "date-time"
           },
+          "resources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FreeBusyResource"
+            },
+            "description": "The resources asked for, in the order of their names. Not required, so that a client\nalso reads the answer of a server from before resources, which leaves it out."
+          },
           "to": {
             "type": "string",
             "format": "date-time"
@@ -56454,6 +56753,31 @@
             "items": {
               "$ref": "#/components/schemas/FreeBusyUser"
             }
+          }
+        }
+      },
+      "FreeBusyResource": {
+        "type": "object",
+        "description": "When a room or another resource is booked (ADR 0137).",
+        "required": [
+          "resource_id",
+          "name",
+          "busy"
+        ],
+        "properties": {
+          "busy": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusyBlock"
+            },
+            "description": "Merged: blocks that touch or overlap are one."
+          },
+          "name": {
+            "type": "string"
+          },
+          "resource_id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -73391,6 +73715,91 @@
           }
         }
       },
+      "ResourceInput": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "capacity": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "description": {
+            "type": "string"
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ResourceKind",
+                "description": "Defaults to room."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "ResourceKind": {
+        "type": "string",
+        "enum": [
+          "room",
+          "vehicle",
+          "equipment"
+        ]
+      },
+      "ResourcePatch": {
+        "type": "object",
+        "description": "What to change. Absent fields stay as they are.",
+        "properties": {
+          "active": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "capacity": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "clear_capacity": {
+            "type": "boolean",
+            "description": "Removes the capacity."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ResourceKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "RespondInput": {
         "type": "object",
         "required": [
@@ -76224,7 +76633,7 @@
             "items": {
               "$ref": "#/components/schemas/BusyBlock"
             },
-            "description": "Times when everybody asked for is free (and, unless `any_time`, within their working\nhours), earliest first, starting on a quarter of an hour."
+            "description": "Times when everybody and every resource asked for is free (and, unless `any_time`,\nwithin the people's working hours), earliest first, starting on a quarter of an hour."
           }
         }
       },

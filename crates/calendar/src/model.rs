@@ -93,6 +93,10 @@ pub struct CalendarEvent {
     pub record_label: Option<String>,
     pub record_location: Option<String>,
     pub attendees: Vec<Attendee>,
+    /// The rooms and other resources the meeting books (ADR 0137).
+    /// Not required, so that a client also reads a meeting from an older server.
+    #[schema(required = false)]
+    pub resources: Vec<crate::resources::EventResource>,
     /// The caller's answer when they are invited.
     pub my_response: Option<AttendeeResponse>,
     /// Whether the caller may change or cancel it (the organizer).
@@ -274,6 +278,7 @@ pub(crate) async fn to_events(
 ) -> AppResult<Vec<CalendarEvent>> {
     let ids: Vec<Uuid> = rows.iter().map(|r| r.id).collect();
     let attendees = attendees_of(conn, &ids).await?;
+    let booked = crate::resources::of_events(conn, user.company_id, &ids).await?;
     let mut labels: Vec<((MeetingRecordKind, Uuid), Option<String>)> = Vec::new();
     let mut out = Vec::with_capacity(rows.len());
     for r in rows {
@@ -346,6 +351,11 @@ pub(crate) async fn to_events(
             record_label: label,
             record_location: readable.map(|(k, i)| k.location(i)),
             attendees: people,
+            resources: booked
+                .iter()
+                .filter(|(e, _)| *e == r.id)
+                .map(|(_, b)| b.clone())
+                .collect(),
             my_response,
             can_edit: r.organizer_id == user.user_id
                 && user.can(tradocraft_core::Permission::CalendarWrite),

@@ -26,6 +26,9 @@ EventInput _$EventInputFromJson(Map<String, dynamic> json) => EventInput(
   recordKind: json['record_kind'] == null
       ? null
       : MeetingRecordKind.fromJson(json['record_kind'] as String),
+  resourceIds: (json['resource_ids'] as List<dynamic>?)
+      ?.map((e) => e as String)
+      .toList(),
   rrule: json['rrule'] as String?,
   startDate: json['start_date'] == null
       ? null
@@ -54,6 +57,7 @@ Map<String, dynamic> _$EventInputToJson(EventInput instance) =>
       'online_url': ?instance.onlineUrl,
       'record_id': ?instance.recordId,
       'record_kind': ?instance.recordKind,
+      'resource_ids': ?instance.resourceIds,
       'rrule': ?instance.rrule,
       'start_date': ?instance.startDate?.toIso8601String(),
       'starts_at': ?instance.startsAt?.toIso8601String(),

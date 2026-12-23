@@ -25398,6 +25398,60 @@ abstract class AppLocalizations {
   /// **'No times found within working hours in the two weeks from the chosen day.'**
   String get calNoFreeTime;
 
+  /// No description provided for @calResources.
+  ///
+  /// In en, this message translates to:
+  /// **'Rooms and resources'**
+  String get calResources;
+
+  /// No description provided for @calResourcesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Rooms, vehicles and equipment that can be booked with a meeting. Each is booked by one meeting at a time; switch one off to stop new bookings.'**
+  String get calResourcesHint;
+
+  /// No description provided for @calResourceRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Room'**
+  String get calResourceRoom;
+
+  /// No description provided for @calResourceVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get calResourceVehicle;
+
+  /// No description provided for @calResourceEquipment.
+  ///
+  /// In en, this message translates to:
+  /// **'Equipment'**
+  String get calResourceEquipment;
+
+  /// No description provided for @calResourceName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get calResourceName;
+
+  /// No description provided for @calResourceCapacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Seats'**
+  String get calResourceCapacity;
+
+  /// No description provided for @calResourceAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get calResourceAdd;
+
+  /// No description provided for @calResourceSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} seats'**
+  String calResourceSeats(int count);
+
   /// No description provided for @calErrTitle.
   ///
   /// In en, this message translates to:
