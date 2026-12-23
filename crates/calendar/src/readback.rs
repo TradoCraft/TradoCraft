@@ -266,17 +266,74 @@ async fn load(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> anyhow::Re
     .await?)
 }
 
-/// Takes the changes into the meeting, whose row the caller holds locked. Returns its new
-/// version, or `None` when there was nothing to take.
+/// What [`apply`] did.
+#[derive(Debug, Default)]
+pub(crate) struct Applied {
+    /// The meeting's new version, when a change was taken.
+    pub version: Option<DateTime<Utc>>,
+    /// Why the new time was not taken (a booked room or resource is taken then): the meeting
+    /// keeps its time, which is written back over the calendar's.
+    pub refused: Option<String>,
+}
+
+/// Takes the changes into the meeting, whose row the caller holds locked.
 pub(crate) async fn apply(
     conn: &mut PgConnection,
     company_id: Uuid,
     row: &EventRow,
     c: &Changes,
     by: &str,
-) -> anyhow::Result<Option<DateTime<Utc>>> {
+) -> anyhow::Result<Applied> {
+    let mut out = Applied::default();
+    let mut c = Changes {
+        title: c.title.clone(),
+        description: c.description.clone(),
+        location: c.location.clone(),
+        times: c.times,
+    };
+    // A new time must leave the meeting's rooms and resources free, as for a change made here
+    // (ADR 0137): tried on its own first, and kept only if they are.
+    if let Some((s, e)) = c.times {
+        sqlx::query("SAVEPOINT readback_times")
+            .execute(&mut *conn)
+            .await?;
+        sqlx::query(
+            "UPDATE calendar.events SET starts_at = $3, ends_at = $4
+             WHERE id = $1 AND company_id = $2",
+        )
+        .bind(row.id)
+        .bind(company_id)
+        .bind(s)
+        .bind(e)
+        .execute(&mut *conn)
+        .await?;
+        match crate::resources::check_free(conn, company_id, row.id).await {
+            Ok(()) => {
+                sqlx::query("RELEASE SAVEPOINT readback_times")
+                    .execute(&mut *conn)
+                    .await?;
+            }
+            Err(why) => {
+                sqlx::query("ROLLBACK TO SAVEPOINT readback_times")
+                    .execute(&mut *conn)
+                    .await?;
+                let why = format!("the new time from the calendar was not taken: {why}");
+                audit::record_system(
+                    conn,
+                    company_id,
+                    "calendar_event",
+                    row.id,
+                    "change_refused",
+                    serde_json::json!({ "by": by, "starts_at": s, "reason": why }),
+                )
+                .await?;
+                out.refused = Some(why);
+                c.times = None;
+            }
+        }
+    }
     if c.is_empty() {
-        return Ok(None);
+        return Ok(out);
     }
     let (starts_at, ends_at) = c.times.unwrap_or((row.starts_at, row.ends_at));
     let moved = c.times.is_some();
@@ -349,7 +406,8 @@ pub(crate) async fn apply(
         let field = if moved { "meeting_rescheduled" } else { "" };
         tell(conn, company_id, &now, Kind::Changed, field).await?;
     }
-    Ok(Some(version))
+    out.version = Some(version);
+    Ok(out)
 }
 
 /// Cancels the meeting, deleted in the organizer's calendar; the caller holds its row locked.

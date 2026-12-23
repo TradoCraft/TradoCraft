@@ -1852,3 +1852,66 @@ async fn a_series_takes_its_title_but_not_its_times_from_outlook(db: PgPool) {
     assert_eq!(ev["title"], "Weekly review");
     assert_eq!(ev["starts_at"], "2027-04-06T08:00:00Z");
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_new_time_from_outlook_that_double_books_a_room_is_not_taken(db: PgPool) {
+    let w = world(db).await;
+    let (s, room) = send(
+        &w.app,
+        ADMIN,
+        Method::POST,
+        "/calendar/resources",
+        Some(json!({"name": "Board room", "capacity": 8})),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{room}");
+    let room = room["id"].as_str().unwrap().to_string();
+    // The room is booked on the 7th at 14:00 by a meeting made before the sync was on.
+    w.switch(ADMIN, false).await;
+    w.create(
+        json!({"title": "Board", "starts_at": "2027-04-07T14:00:00Z",
+                    "ends_at": "2027-04-07T15:00:00Z", "resource_ids": [room]}),
+    )
+    .await;
+    w.switch(ADMIN, true).await;
+    let id = w.create(json!({"resource_ids": [room]})).await;
+    w.pass().await;
+    w.standin.calls();
+    // Moved onto the booking in Outlook, and renamed: the name is taken, the time is not.
+    w.edit_in_outlook(
+        "ev-1",
+        json!({
+            "subject": "Review (moved)",
+            "start": {"dateTime": "2027-04-07T14:30:00", "timeZone": "UTC"},
+            "end": {"dateTime": "2027-04-07T15:30:00", "timeZone": "UTC"},
+        }),
+    );
+    w.answers_due().await;
+    let r = w.pass().await;
+    assert_eq!(r.failed, 0, "{r:?}");
+    let ev = w.get(&id).await;
+    assert_eq!(ev["title"], "Review (moved)");
+    assert_eq!(ev["starts_at"], "2027-04-06T08:00:00Z");
+    let refused = w.audit("change_refused").await;
+    assert_eq!(refused.len(), 1);
+    assert!(
+        refused[0]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("Board room"),
+        "{refused:?}"
+    );
+    // TradoCraft's time is written back over Outlook's.
+    w.standin.calls();
+    let r = w.pass().await;
+    assert_eq!(r.written, 1, "{r:?}");
+    assert_eq!(w.standin.calls(), ["PATCH events/ev-1"]);
+    let e = w.standin.event("ev-1");
+    assert_eq!(e.body["start"]["dateTime"], "2027-04-06T10:00:00");
+    assert_eq!(e.body["subject"], "Review (moved)");
+    // Read again: nothing more to take or refuse.
+    w.answers_due().await;
+    let r = w.pass().await;
+    assert_eq!((r.taken, r.written), (0, 0), "{r:?}");
+    assert_eq!(w.audit("change_refused").await.len(), 1);
+}

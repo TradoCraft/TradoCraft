@@ -228,7 +228,8 @@ of every month): such a meeting stays with invitations by e-mail, and a synced m
 changed to such a rule, nor can one of its occurrences be moved onto or past the day of the one
 before or after it. What the organizer changes in Outlook comes back within about ten minutes: the
 title, the text, the place and, for a meeting on its own, its times; a meeting deleted in Outlook is
-cancelled in TradoCraft. A change made in TradoCraft meanwhile wins. The times and repetition of a
+cancelled in TradoCraft. A change made in TradoCraft meanwhile wins, and a new time that would double-book
+a room booked with the meeting is not taken: TradoCraft's time is written back. The times and repetition of a
 series, and occurrences changed in Outlook on their own, are not read back: the next change in
 TradoCraft writes over them. A test environment never writes to Microsoft 365.
 

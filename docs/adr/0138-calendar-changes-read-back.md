@@ -44,6 +44,11 @@ invitation.
    `by: google` and which fields. The answers read with it are recorded after it, so they count
    for the new time. Nothing is written back: TradoCraft holds what the calendar holds, and the
    next change in TradoCraft writes the meeting whole.
+   A new time that would put a room or resource booked with the meeting
+   ([ADR 0137](0137-calendar-rooms-and-resources.md)) where another meeting has it booked is not
+   taken (the rest is): the audit entry
+   `change_refused` says why, and the meeting is written whole again, so the calendar gets
+   TradoCraft's time back and Exchange or Google tells the attendees.
 6. **Deleted there means cancelled.** A meeting Graph does not find (`ErrorItemNotFound`; another
    404, such as a mailbox that is not there, cancels nothing) or that Google has as cancelled or
    gone (404, 410) is cancelled in TradoCraft, with the audit entry, the notices and the line on the
@@ -67,5 +72,3 @@ tests in `apps/api/tests/calendar_microsoft.rs` and `calendar_google.rs` against
 - The times and repetition of a series, and its occurrences changed or deleted on their own.
 - Attendees added or removed in the calendar.
 - Change notifications (Graph subscriptions, Google push channels) for a change taken at once.
-- When rooms and resources are booked with a meeting (ADR 0137, under review),
-  a new time taken from the calendar must be checked against their bookings.

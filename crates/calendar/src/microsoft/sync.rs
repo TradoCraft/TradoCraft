@@ -879,14 +879,28 @@ impl Pass<'_> {
                 });
                 let shown = Seen::read(&r.title, &body, &r.location, r.times);
                 // Seen for the first time (written before this was kept): from now on.
-                let taken = match &before {
-                    None => None,
+                let applied = match &before {
+                    None => readback::Applied::default(),
                     Some(b) => {
                         let c = Changes::between(&row, b, &shown);
                         readback::apply(&mut tx, self.company_id, &row, &c, "microsoft").await?
                     }
                 };
-                if let Some(v) = taken {
+                let taken = applied.version;
+                if let Some(why) = &applied.refused {
+                    // TradoCraft's time stands: the meeting is written whole again, over the
+                    // calendar's time.
+                    tracing::warn!(event = %id, reason = %why, "a new time from the calendar was refused");
+                    sqlx::query(
+                        "UPDATE calendar.microsoft_events SET pushed_version = NULL, master_hash = NULL
+                         WHERE event_id = $1 AND company_id = $2",
+                    )
+                    .bind(id)
+                    .bind(self.company_id)
+                    .execute(&mut *tx)
+                    .await?;
+                }
+                if let Some(v) = taken.filter(|_| applied.refused.is_none()) {
                     // TradoCraft holds what Outlook holds: nothing to write back, and the next
                     // change here writes the meeting whole.
                     sqlx::query(
