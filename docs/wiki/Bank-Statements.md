@@ -19,11 +19,11 @@ Sometimes it is not clear which movement you already have, for example when the 
 
 ## What do I do with a statement?
 
-Every movement shows what it probably is. Nothing is booked before you confirm it.
+Every movement shows what it probably is. Nothing is booked or linked before you confirm it.
 
 - **Certain**: the customer used the payment reference of your invoice and paid exactly what was open. **Confirm … certain** books all of these at once.
 - **Check this**: something points to an invoice, such as its number in the text. The reason is shown. Look at it, then press **Confirm** or **Match…**.
-- **Registered before**: you entered this payment by hand on **Open items**. **Confirm** links the two, so it is not booked twice.
+- **Registered before**: you entered this payment by hand on **Open items**. Only the amount and a date nearby say so, so check that the entry shown is this payment. **Confirm** links the two and books nothing new.
 - No proposal: press **Match…**.
 
 ## How do I match a movement myself?
@@ -38,4 +38,6 @@ If you find a customer but select no invoice, the amount stays open for that cus
 
 ## I made a mistake
 
-Press **Undo** on the movement. The entry is reversed, the invoices are open again and you can match the movement anew. **Delete statement** works while nothing of the statement is booked.
+Press **Undo** on the movement. If it was booked, the entry is reversed, the invoices are open again and you can match the movement anew. If it was linked to a payment you registered yourself, only the link goes: that payment stays, and so do the invoices it paid.
+
+When somebody else changed the movement meanwhile, nothing is done and you are asked to look again. **Delete statement** works while nothing of the statement is booked.

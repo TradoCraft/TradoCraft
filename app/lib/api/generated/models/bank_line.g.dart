@@ -28,6 +28,7 @@ BankLine _$BankLineFromJson(Map<String, dynamic> json) => BankLine(
   possibleDuplicateDate: json['possible_duplicate_date'] == null
       ? null
       : DateTime.parse(json['possible_duplicate_date'] as String),
+  possibleDuplicateOf: json['possible_duplicate_of'] as String?,
   proposal: json['proposal'] == null
       ? null
       : BankLineProposal.fromJson(json['proposal'] as Map<String, dynamic>),
@@ -50,6 +51,7 @@ Map<String, dynamic> _$BankLineToJson(BankLine instance) => <String, dynamic>{
   'id': instance.id,
   'position': instance.position,
   'possible_duplicate_date': ?instance.possibleDuplicateDate?.toIso8601String(),
+  'possible_duplicate_of': ?instance.possibleDuplicateOf,
   'proposal': ?instance.proposal,
   'reference': instance.reference,
   'status': instance.status,

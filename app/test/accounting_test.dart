@@ -1157,6 +1157,7 @@ Map<String, Object?> _bankLine(
   'entry_number': entry,
   'duplicate_date': duplicateDate,
   'possible_duplicate_date': maybeDate,
+  'possible_duplicate_of': maybeDate == null ? null : 'earlier',
   'proposal': proposal,
 };
 
@@ -1403,6 +1404,17 @@ void bankTests() {
     await tester.tap(key('acc-bank-confirm-all'));
     await tester.pumpAndSettle();
     expect(find.text('Booked as BNK/2027/00000'), findsOneWidget);
+    expect(
+      bank.http.bodies['POST /api/v1/accounting/bank-statements/s1/confirm'],
+      {
+        'lines': [
+          {
+            'id': 'm0',
+            'line_ids': ['1'],
+          },
+        ],
+      },
+    );
     expect(key('acc-bank-confirm-all'), findsNothing);
     expect(key('acc-bank-delete'), findsNothing);
 
@@ -1420,6 +1432,9 @@ void bankTests() {
     await tester.tap(key('acc-bank-yes'));
     await tester.pumpAndSettle();
     expect(find.text('Booked as BNK/2027/00000'), findsNothing);
+    expect(bank.http.bodies['POST /api/v1/accounting/bank-lines/m0/undo'], {
+      'entry_id': 'e-m0',
+    });
     await tester.tap(key('acc-bank-back'));
     await tester.pumpAndSettle();
     expect(find.text('2 of 3 to do'), findsOneWidget);
@@ -1508,6 +1523,10 @@ void bankTests() {
     expect(key('acc-bank-same-m0'), findsNothing);
     await tester.tap(key('acc-bank-same-m1'));
     await tester.pumpAndSettle();
+    expect(
+      bank.http.bodies['POST /api/v1/accounting/bank-lines/m1/duplicate'],
+      {'duplicate_of': 'earlier'},
+    );
     expect(find.textContaining('Nothing to do.'), findsOneWidget);
     expect(key('acc-bank-same-m1'), findsNothing);
   });

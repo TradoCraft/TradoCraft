@@ -58,7 +58,8 @@ they cannot leak into a clone. With `--anonymize`, `scripts/envctl.d/anonymize.s
 e-mail addresses and phone numbers of customers, suppliers, the company, contacts and ticket mail
 (with `@example.test` addresses), drops raw stored e-mails and mail attachments, and replaces users
 who are not an `admin` in any company (admins keep their address so sign-in still works). Bank
-statements (ADR 0139) lose the counterparty and the message. Not
+statements (ADR 0139) lose the counterparty, the message and the reference of the bank, and earlier ledger
+exports lose the content of their file. Not
 scrubbed: names, postal addresses, VAT numbers, the company's own IBANs, free text (notes, ticket subjects and
 bodies), audit data and product and price data. Anonymizing is a privacy aid, not a guarantee.
 

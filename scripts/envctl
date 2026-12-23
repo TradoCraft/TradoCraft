@@ -533,6 +533,17 @@ check_migrate_available() {
     || die "no built tradocraft-api binary and no cargo: build it (cargo build --release -p tradocraft-api) or set ENVCTL_API_BIN"
 }
 
+# The anonymizer knows the tables of its own checkout. A database that a newer program migrated can
+# hold personal data it does not touch, so such a clone is refused.
+check_anonymizer_covers() {
+  local version applied
+  applied="$(sql_value "$1" "SELECT version FROM _sqlx_migrations ORDER BY version")"
+  while IFS= read -r version; do
+    [[ -z "$version" ]] || compgen -G "$REPO_ROOT/migrations/${version}_*.sql" >/dev/null \
+      || die "migration $version is not in this checkout, so its data would not be anonymized: use envctl of the same version as the program"
+  done <<<"$applied"
+}
+
 CLONE_TARGET=""
 # EXIT trap while a clone is in progress: covers failures of any step, die() and signals, until the
 # target is registered. A failed clone leaves no database behind, so it can simply be retried.
@@ -581,6 +592,7 @@ cmd_clone() {
   info "applying credential scrub"
   sql "$name" -f "$SQL_DIR/scrub_credentials.sql"
   if [[ "$ANON" == yes ]]; then
+    check_anonymizer_covers "$name"
     info "anonymizing personal data (admin users keep their e-mail address)"
     sql "$name" -f "$SQL_DIR/anonymize.sql"
   fi

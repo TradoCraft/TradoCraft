@@ -62,6 +62,7 @@ pub struct Line {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Detail {
+    /// Zero when the file does not say it in the currency of the account.
     /// Signed as [`Line::amount`].
     pub amount: Decimal,
     pub info: Info,

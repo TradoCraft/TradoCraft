@@ -27,6 +27,7 @@ class BankLine {
     this.entryId,
     this.entryNumber,
     this.possibleDuplicateDate,
+    this.possibleDuplicateOf,
     this.proposal,
     this.valueDate,
   });
@@ -60,6 +61,10 @@ class BankLine {
   /// payments of this day and amount than there. Book it, or say that it is the same.
   @JsonKey(includeIfNull: false,name: 'possible_duplicate_date')
   final DateTime? possibleDuplicateDate;
+
+  /// The movement it may be, to send when it is the same.
+  @JsonKey(includeIfNull: false,name: 'possible_duplicate_of')
+  final String? possibleDuplicateOf;
   @JsonKey(includeIfNull: false)
   final BankLineProposal? proposal;
   final String reference;

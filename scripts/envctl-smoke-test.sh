@@ -123,8 +123,8 @@ BEGIN
     VALUES (yr, c, 'SMOKE', '1999-01-01', '1999-12-31');
   INSERT INTO accounting.fiscal_periods (id, company_id, fiscal_year_id, number, start_date, end_date)
     VALUES (per, c, yr, 1, '1999-01-01', '1999-12-31');
-  INSERT INTO accounting.journal_entries (id, company_id, journal_id, entry_date, memo, source_type, source_id, created_by)
-    VALUES (ent, c, jnl, '1999-01-02', 'Real Payer - for the operation', 'bank_statement_line', mov, u);
+  INSERT INTO accounting.journal_entries (id, company_id, journal_id, entry_date, reference, memo, source_type, source_id, created_by)
+    VALUES (ent, c, jnl, '1999-01-02', 'Real Payer 12', 'Real Payer - for the operation', 'bank_statement_line', mov, u);
   INSERT INTO accounting.journal_lines (id, company_id, entry_id, line_no, account_id, label, debit, credit)
     VALUES (lin, c, ent, 1, acc, 'Real Payer - for the operation', 5, 0),
            (gen_random_uuid(), c, ent, 2, acc, 'Real Payer - for the operation', 0, 5);
@@ -136,15 +136,18 @@ BEGIN
       statement_date, closing_balance, file_name, fingerprint, imported_by)
     VALUES (sta, c, ban, 'coda', '1999-01-01', 0, '1999-01-02', 5, 'Real Payer.cod', 'x', u);
   INSERT INTO finance.bank_statement_lines (id, company_id, statement_id, position, booking_date, amount,
-      counterparty_name, counterparty_account, reference, communication, details, resolution, ledger_line_id)
-    VALUES (mov, c, sta, 1, '1999-01-02', 5, 'Real Payer', 'NL91ABNA0417164300', '090933755493',
+      bank_reference, counterparty_name, counterparty_account, reference, communication, details, resolution, ledger_line_id)
+    VALUES (mov, c, sta, 1, '1999-01-02', 5, 'Real Payer 12', 'Real Payer', 'NL91ABNA0417164300', '090933755493',
       'Real Payer - for the operation', jsonb_build_array(jsonb_build_object('amount', '5', 'name', 'Real Payer',
         'account', 'NL91ABNA0417164300', 'reference', '', 'communication', 'for the operation')), 'booked', lin);
+  INSERT INTO accounting.exports (id, company_id, number, format, entries, lines, total, content, created_by)
+    VALUES (gen_random_uuid(), c, 1, 'csv', 1, 2, 5, 'SMOKE/1;Real Payer - for the operation;5', u);
 END \$\$"
 bank_text() { # what a database keeps of who paid
   q "$1" "SELECT count(*) FROM (
     SELECT l::text AS t FROM finance.bank_statement_lines l UNION ALL SELECT s::text FROM finance.bank_statements s
-    UNION ALL SELECT e::text FROM accounting.journal_entries e UNION ALL SELECT j::text FROM accounting.journal_lines j) x
+    UNION ALL SELECT e::text FROM accounting.journal_entries e UNION ALL SELECT j::text FROM accounting.journal_lines j
+    UNION ALL SELECT o::text FROM accounting.exports o) x
     WHERE t ~ 'Real Payer|NL91ABNA0417164300|090933755493|operation'"
 }
 SRC_CUSTOMERS="$(q smoke_src "SELECT count(*) FROM crm.customers")"
@@ -202,6 +205,12 @@ check "refuses to clone without a usable migration binary" bash -c "! ENVCTL_API
 printf '#!/bin/sh\nexit 1\n' >"$WORK/failbin" && chmod +x "$WORK/failbin"
 check "a clone whose migration step fails is refused" bash -c "! ENVCTL_API_BIN='$WORK/failbin' '$ENVCTL' clone smoke_src smoke_nobin --no-start"
 [[ "$(q postgres "SELECT count(*) FROM pg_database WHERE datname = 'smoke_nobin'")" == 0 ]] && pass "failed migration removed the restored target" || fail "restored target left behind"
+# A program that is newer than these scripts: its tables may hold data the anonymizer does not know.
+printf '#!/bin/sh\npsql -X -q -v ON_ERROR_STOP=1 -d smoke_nobin -c "INSERT INTO _sqlx_migrations (version, description, success, checksum, execution_time) VALUES (99990101000001, '"'newer'"', true, '"''"', 0)"\n' >"$WORK/newbin"
+chmod +x "$WORK/newbin"
+NEWER="$(ENVCTL_API_BIN="$WORK/newbin" "$ENVCTL" clone smoke_src smoke_nobin --anonymize --no-start 2>&1 || true)"
+[[ "$NEWER" == *"99990101000001 is not in this checkout"* ]] && pass "an anonymized clone of a newer schema is refused" || fail "newer schema: $NEWER"
+[[ "$(q postgres "SELECT count(*) FROM pg_database WHERE datname = 'smoke_nobin'")" == 0 ]] && pass "refused anonymized clone left no database" || fail "unscrubbed database left behind"
 check "refuses an unsafe name" bash -c "! '$ENVCTL' clone smoke_src 'x; drop database postgres' --no-start"
 check "refuses cloning onto the source" bash -c "! '$ENVCTL' clone smoke_src smoke_src --no-start"
 check "refuses a password in --database-url" bash -c "! '$ENVCTL' --database-url postgresql://u:pw@127.0.0.1/x list"
@@ -231,8 +240,8 @@ check "anonymized clone excludes unreferenced payload" test ! -e "$ENVCTL_DIR/en
 [[ "$(q smoke_anon "SELECT count(*) FROM crm.contact_phones WHERE normalized = '32475112233' OR number NOT LIKE '+32 470 %' OR normalized <> regexp_replace(number, '[^0-9]', '', 'g')")" == 0 ]] && pass "contact phones anonymized" || fail "anon phones"
 [[ "$(q smoke_anon "SELECT count(*) FROM core.users WHERE email = 'admin@example.com'")" == 1 ]] && pass "admin user kept for sign-in" || fail "admin kept"
 [[ "$(q smoke_src "SELECT count(*) FROM crm.customers WHERE email = 'real.person@customer.com'")" == 1 ]] && pass "source not anonymized" || fail "source anon"
-[[ "$(bank_text smoke_src)" == 5 ]] && pass "source bank statement untouched" || fail "source bank statement"
-[[ "$(bank_text smoke_anon)" == 0 ]] && pass "payers removed from bank statements and their entries" || fail "anon bank statement"
+[[ "$(bank_text smoke_src)" == 6 ]] && pass "source bank statement untouched" || fail "source bank statement"
+[[ "$(bank_text smoke_anon)" == 0 ]] && pass "payers removed from bank statements, their entries and the ledger exports" || fail "anon bank statement"
 [[ "$(q smoke_anon "SELECT count(*) FROM finance.bank_statement_lines l JOIN accounting.journal_lines g ON g.id = l.ledger_line_id
   WHERE l.amount = 5 AND g.debit = 5 AND l.details->0->>'amount' = '5'")" == 1 ]] && pass "bank amounts and links kept" || fail "anon bank amounts"
 check "posted entries of the clone are immutable again" bash -c "! psql -X -q -v ON_ERROR_STOP=1 -d smoke_anon -c \"UPDATE accounting.journal_lines SET label = 'x'\""

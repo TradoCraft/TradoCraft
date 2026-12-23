@@ -273,7 +273,13 @@ class _StatementViewState extends ConsumerState<_StatementView> {
     }
     if (!mounted) return;
     await _run(
-      () => ref.read(apiProvider).accounting.undoBankLine(id: line.id),
+      () => ref
+          .read(apiProvider)
+          .accounting
+          .undoBankLine(
+            id: line.id,
+            body: UndoBankLine(entryId: line.entryId!),
+          ),
     );
   }
 
@@ -325,7 +331,23 @@ class _StatementViewState extends ConsumerState<_StatementView> {
                         () => ref
                             .read(apiProvider)
                             .accounting
-                            .confirmBankStatement(id: widget.id),
+                            .confirmBankStatement(
+                              id: widget.id,
+                              // What is on the screen, and nothing that became certain since.
+                              body: ConfirmBankStatement(
+                                lines: [
+                                  for (final x in lines)
+                                    if (x.proposal?.confidence == 'certain')
+                                      ConfirmedLine(
+                                        id: x.id,
+                                        lineIds: [
+                                          for (final p in x.proposal!.parts)
+                                            ...p.lineIds,
+                                        ],
+                                      ),
+                                ],
+                              ),
+                            ),
                       ),
                 child: Text(l.accBankConfirmCertain(certain)),
               ),
@@ -367,12 +389,17 @@ class _StatementViewState extends ConsumerState<_StatementView> {
                       (line.status == 'open' || line.status == 'duplicate')
                   ? () => _match(d.statement, line)
                   : null,
-              onSame: canPost && !_busy && line.possibleDuplicateDate != null
+              onSame: canPost && !_busy && line.possibleDuplicateOf != null
                   ? () => _run(
                       () => ref
                           .read(apiProvider)
                           .accounting
-                          .markBankLineDuplicate(id: line.id),
+                          .markBankLineDuplicate(
+                            id: line.id,
+                            body: SameBankLine(
+                              duplicateOf: line.possibleDuplicateOf!,
+                            ),
+                          ),
                     )
                   : null,
               onUndo:
@@ -470,7 +497,10 @@ class _LineCard extends StatelessWidget {
                           d.communication,
                         ].where((s) => s.isNotEmpty).join(' · '),
                       ),
-                      trailing: Text(fmt.number(d.amount)),
+                      // Without an amount in the currency of the account.
+                      trailing: bankAmount(d.amount) == Decimal.zero
+                          ? null
+                          : Text(fmt.number(d.amount)),
                     ),
                 ],
               ),

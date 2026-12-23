@@ -197,7 +197,7 @@ UPDATE calendar.google_connections SET last_error = NULL;
 -- account number and message. Dates, amounts and what each movement became are kept.
 UPDATE finance.bank_statement_lines
    SET counterparty_name = CASE WHEN counterparty_name = '' THEN '' ELSE 'Counterparty' END,
-       counterparty_account = '', reference = '', communication = '',
+       counterparty_account = '', reference = '', communication = '', bank_reference = '',
        details = (SELECT COALESCE(jsonb_agg(jsonb_build_object(
                              'amount', d->'amount', 'name', '', 'account', '', 'reference', '',
                              'communication', '') ORDER BY i), '[]'::jsonb)
@@ -211,12 +211,19 @@ SELECT e.id FROM accounting.journal_entries e
  WHERE 'bank_statement_line' IN (e.source_type, o.source_type);
 ALTER TABLE accounting.journal_entries DISABLE TRIGGER journal_entries_immutable;
 ALTER TABLE accounting.journal_lines DISABLE TRIGGER journal_lines_immutable;
-UPDATE accounting.journal_entries SET memo = 'Bank movement'
+-- The reference of a booking is that of the bank; a reversal has the number of its entry.
+UPDATE accounting.journal_entries
+   SET memo = 'Bank movement',
+       reference = CASE WHEN source_type = 'bank_statement_line' THEN '' ELSE reference END
  WHERE id IN (SELECT id FROM bank_entries);
 UPDATE accounting.journal_lines SET label = 'Bank movement'
  WHERE entry_id IN (SELECT id FROM bank_entries);
+-- The files of earlier ledger exports repeat all of it. What was exported stays recorded.
+ALTER TABLE accounting.exports DISABLE TRIGGER exports_immutable;
+UPDATE accounting.exports SET content = 'The content is not kept in an anonymized copy.';
 -- The checks that wait for the commit run now: a table with waiting checks cannot be altered.
 SET CONSTRAINTS ALL IMMEDIATE;
+ALTER TABLE accounting.exports ENABLE TRIGGER exports_immutable;
 ALTER TABLE accounting.journal_lines ENABLE TRIGGER journal_lines_immutable;
 ALTER TABLE accounting.journal_entries ENABLE TRIGGER journal_entries_immutable;
 

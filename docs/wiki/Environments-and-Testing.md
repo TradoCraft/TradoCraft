@@ -52,7 +52,7 @@ A clone is made with `pg_dump | pg_restore` in a read-only session, so live can 
 What a clone changes:
 
 - Always: portal login links, portal sessions and satisfaction survey links are deleted; identity-provider bindings are cleared (the first sign-in binds by e-mail again); queued mail is cancelled; the worker heartbeat tables are emptied. Mail is written to `ENVCTL_DIR/envs/<name>/outbox/*.eml`. The API and worker of a clone never get the shell's `SMTP_*` and `IMAP_*` variables.
-- With `--anonymize`: e-mail addresses and phone numbers of customers, suppliers, the company, contacts, tickets and queued mail are replaced; raw e-mails and mail attachments are dropped; users who are not an admin are replaced. Admins keep their address so sign-in works. Bank statements, and the journal entries booked for them, lose the name, account number and message of whoever paid or was paid.
+- With `--anonymize`: e-mail addresses and phone numbers of customers, suppliers, the company, contacts, tickets and queued mail are replaced; raw e-mails and mail attachments are dropped; users who are not an admin are replaced. Admins keep their address so sign-in works. Bank statements, and the journal entries booked for them, lose the name, account number, message and bank reference of whoever paid or was paid. The files of earlier ledger exports are emptied, because they repeat it.
 - **Not scrubbed, even with `--anonymize`:** names, postal addresses, VAT numbers, the company's own IBANs, free text, ticket subjects and bodies, audit data and product and price data. Do not give an anonymized clone to people who may not see that data.
 
 ## Sign in to a clone
@@ -100,6 +100,7 @@ It stops the instance, drops the database and removes `ENVCTL_DIR/envs/<name>`.
 | Symptom | Cause and fix |
 |---|---|
 | `DATABASE_URL is required` | Set it in the environment, in `.env`, or with `--database-url` (without a password: it would show in the process list and shell history; use `~/.pgpass` or `PGPASSWORD`). |
+| `migration ... is not in this checkout, so its data would not be anonymized` | The program is newer than the `envctl` scripts. Use `envctl` from the same version as the program. |
 | `no built tradocraft-api binary and no cargo` | Build the programs or set `ENVCTL_API_BIN`. |
 | `referenced source payload unavailable` | `FILE_STORAGE_DIR` does not point at the live file storage on this host. |
 | The clone does not start in time | A big database or a slow build: raise `ENVCTL_START_TIMEOUT` (default 180 seconds). |

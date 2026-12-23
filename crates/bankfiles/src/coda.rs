@@ -172,43 +172,47 @@ impl Movement {
     }
 }
 
-fn records(bytes: &[u8]) -> Result<Vec<Record>, Error> {
+/// The records one by one: a record takes far more room than a short line of the file, so they are
+/// not kept before the file is known to be right so far.
+fn records(text: &str) -> impl Iterator<Item = Result<Record, Error>> + '_ {
+    text.lines().enumerate().filter_map(|(i, line)| {
+        let line = line.trim_end_matches(['\r', '\u{1a}']);
+        if line.is_empty() {
+            return None;
+        }
+        let mut characters: Vec<char> = line
+            .chars()
+            .take(LENGTH + 1)
+            .map(|c| if c.is_control() { ' ' } else { c })
+            .collect();
+        let long = characters.len() > LENGTH;
+        // Spaces at the end get lost on the way.
+        characters.resize(LENGTH, ' ');
+        let record = Record {
+            line: i + 1,
+            text: characters,
+        };
+        Some(if long {
+            let length = line.chars().count();
+            Err(record.error(format!("{length} characters where CODA has {LENGTH}")))
+        } else {
+            Ok(record)
+        })
+    })
+}
+
+pub(crate) fn read(bytes: &[u8]) -> Result<Vec<Statement>, Error> {
     // Every byte is a character in ISO 8859-1, so the positions stay right if it is not UTF-8.
     let text = match std::str::from_utf8(bytes) {
         Ok(text) => text.to_owned(),
         Err(_) => bytes.iter().map(|b| char::from(*b)).collect(),
     };
-    let mut out = Vec::new();
-    for (i, line) in text.lines().enumerate() {
-        let line = line.trim_end_matches(['\r', '\u{1a}']);
-        if line.is_empty() {
-            continue;
-        }
-        let mut characters: Vec<char> = line
-            .chars()
-            .map(|c| if c.is_control() { ' ' } else { c })
-            .collect();
-        let length = characters.len();
-        // Spaces at the end get lost on the way.
-        characters.resize(length.max(LENGTH), ' ');
-        let record = Record {
-            line: i + 1,
-            text: characters,
-        };
-        if length > LENGTH {
-            return Err(record.error(format!("{length} characters where CODA has {LENGTH}")));
-        }
-        out.push(record);
-    }
-    Ok(out)
-}
-
-pub(crate) fn read(bytes: &[u8]) -> Result<Vec<Statement>, Error> {
     let mut statements = Vec::new();
     let mut open: Option<Reader> = None;
     // The trailer of the last statement, when it says that another one follows.
     let mut more: Option<usize> = None;
-    for record in records(bytes)? {
+    for record in records(&text) {
+        let record = record?;
         match (record.text[0], open.as_mut()) {
             ('0', None) => open = Some(Reader::new(&record)?),
             ('0', Some(_)) => {
@@ -677,6 +681,15 @@ mod tests {
         assert!(problem.contains("not complete"), "{problem}");
         let both = format!("{more}\r\n{one}");
         assert_eq!(crate::read(both.as_bytes()).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn a_file_of_short_lines_is_refused_at_the_first() {
+        // Ten megabytes; each line would take half a kilobyte as a record.
+        let text = "x\n".repeat(5_000_000);
+        assert!(records(&text).next().unwrap().is_ok());
+        let problem = read(text.as_bytes()).unwrap_err().to_string();
+        assert!(problem.contains("line 1"), "{problem}");
     }
 
     #[test]

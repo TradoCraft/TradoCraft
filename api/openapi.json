@@ -1547,6 +1547,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SameBankLine"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -1691,6 +1701,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoBankLine"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -1805,7 +1825,9 @@
           "content": {
             "application/octet-stream": {
               "schema": {
-                "type": "string"
+                "type": "string",
+                "format": "binary",
+                "description": "The raw bytes of a file."
               }
             }
           },
@@ -1968,7 +1990,7 @@
         "tags": [
           "accounting"
         ],
-        "summary": "Books every certain proposal of a statement, all or none; the others stay open.",
+        "summary": "Books the certain proposals that a person looked at, all or none; other movements stay as they\nare. When one of them is not certain any more, or for other items, nothing is booked.",
         "operationId": "confirm_bank_statement",
         "parameters": [
           {
@@ -1981,6 +2003,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmBankStatement"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -2013,7 +2045,7 @@
             }
           },
           "409": {
-            "description": "A closed period",
+            "description": "A closed period, or a proposal that changed",
             "content": {
               "application/json": {
                 "schema": {
@@ -48875,6 +48907,14 @@
             "format": "date",
             "description": "For an open movement: it may be on the statement of this date too, but there are more\npayments of this day and amount than there. Book it, or say that it is the same."
           },
+          "possible_duplicate_of": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The movement it may be, to send when it is the same."
+          },
           "proposal": {
             "oneOf": [
               {
@@ -52568,6 +52608,22 @@
           }
         }
       },
+      "ConfirmBankStatement": {
+        "type": "object",
+        "required": [
+          "lines"
+        ],
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConfirmedLine"
+            },
+            "description": "The certain movements that were looked at."
+          }
+        },
+        "additionalProperties": false
+      },
       "ConfirmOrderInput": {
         "type": "object",
         "properties": {
@@ -52599,6 +52655,28 @@
             "description": "The revision the customer is looking at; refused when it is no longer the latest."
           }
         }
+      },
+      "ConfirmedLine": {
+        "type": "object",
+        "required": [
+          "id",
+          "line_ids"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "line_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The open items of its proposal, of every part."
+          }
+        },
+        "additionalProperties": false
       },
       "Conflict": {
         "type": "object",
@@ -75897,6 +75975,20 @@
           }
         }
       },
+      "SameBankLine": {
+        "type": "object",
+        "required": [
+          "duplicate_of"
+        ],
+        "properties": {
+          "duplicate_of": {
+            "type": "string",
+            "format": "uuid",
+            "description": "`possible_duplicate_of` as it was looked at."
+          }
+        },
+        "additionalProperties": false
+      },
       "SaveEditorDraft": {
         "type": "object",
         "required": [
@@ -80289,6 +80381,20 @@
             ]
           }
         }
+      },
+      "UndoBankLine": {
+        "type": "object",
+        "required": [
+          "entry_id"
+        ],
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The entry the movement is booked or linked to, as it was looked at."
+          }
+        },
+        "additionalProperties": false
       },
       "UnmappedField": {
         "type": "object",

@@ -3,7 +3,7 @@
 //! in the bank journal, matched with the open items it pays, or is linked to a payment that was
 //! registered before. Undoing it reverses the entry and opens the items again.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use axum::body::Bytes;
 use axum::extract::{DefaultBodyLimit, Path, Query, State};
@@ -342,9 +342,7 @@ const SELECT_STATEMENT: &str =
             AND l.duplicate_of IS NULL
             AND NOT EXISTS (SELECT 1 FROM accounting.journal_lines g
                              WHERE g.company_id = l.company_id AND g.id = l.ledger_line_id
-                               AND NOT EXISTS (SELECT 1 FROM accounting.journal_entries v
-                                                WHERE v.company_id = g.company_id
-                                                  AND v.reversed_of = g.entry_id))) AS open_lines,
+                               AND NOT accounting.is_reversed(g.company_id, g.entry_id))) AS open_lines,
         (SELECT count(*) FROM finance.bank_statement_lines l
           WHERE l.company_id = s.company_id AND l.statement_id = s.id
             AND l.duplicate_of IS NOT NULL) AS duplicate_lines,
@@ -473,7 +471,8 @@ fn fingerprint(s: &bankfiles::Statement) -> String {
 /// another statement of the account too are kept as duplicates, with nothing left to do; where it is
 /// not sure, a person says so.
 #[utoipa::path(post, path = "/accounting/bank-statements", tag = "accounting", params(ImportParams),
-    request_body(content = String, content_type = "application/octet-stream"),
+    request_body(content = inline(tradocraft_core::import::BinaryFile),
+        content_type = "application/octet-stream"),
     responses((status = 201, body = Vec<BankStatement>), (status = 403, body = ErrorBody),
               (status = 409, body = ErrorBody, description = "Imported before"),
               (status = 422, body = ErrorBody)))]
@@ -820,6 +819,8 @@ pub struct BankLine {
     /// payments of this day and amount than there. Book it, or say that it is the same.
     #[schema(value_type = Option<String>, format = Date)]
     pub possible_duplicate_date: Option<NaiveDate>,
+    /// The movement it may be, to send when it is the same.
+    pub possible_duplicate_of: Option<Uuid>,
     pub entry_id: Option<Uuid>,
     pub entry_number: Option<String>,
     pub proposal: Option<BankLineProposal>,
@@ -849,6 +850,7 @@ struct LineRow {
     entry_number: Option<String>,
     duplicate_date: Option<NaiveDate>,
     possible_duplicate_date: Option<NaiveDate>,
+    possible_duplicate_of: Option<Uuid>,
 }
 
 impl LineRow {
@@ -908,6 +910,7 @@ impl LineRow {
             status,
             duplicate_date: self.duplicate_date,
             possible_duplicate_date: self.possible_duplicate_date,
+            possible_duplicate_of: self.possible_duplicate_of,
             entry_id: self.entry_id,
             entry_number: self.entry_number,
             proposal,
@@ -927,7 +930,8 @@ async fn load_lines(
                 l.details, l.resolution, e.id AS entry_id, e.number AS entry_number,
                 CASE WHEN l.duplicate_of IS NOT NULL THEN o.statement_date END AS duplicate_date,
                 CASE WHEN l.maybe_duplicate_of IS NOT NULL THEN o.statement_date END
-                    AS possible_duplicate_date
+                    AS possible_duplicate_date,
+                l.maybe_duplicate_of AS possible_duplicate_of
            FROM finance.bank_statement_lines l
            LEFT JOIN finance.bank_statement_lines x ON x.company_id = l.company_id
                  AND x.id = COALESCE(l.duplicate_of, l.maybe_duplicate_of)
@@ -935,8 +939,7 @@ async fn load_lines(
            LEFT JOIN accounting.journal_lines g ON g.company_id = l.company_id AND g.id = l.ledger_line_id
            LEFT JOIN accounting.journal_entries e
                   ON e.company_id = g.company_id AND e.id = g.entry_id
-                 AND NOT EXISTS (SELECT 1 FROM accounting.journal_entries v
-                                  WHERE v.company_id = e.company_id AND v.reversed_of = e.id)
+                 AND NOT accounting.is_reversed(e.company_id, e.id)
           WHERE l.company_id = $1 AND l.statement_id = $2
           ORDER BY l.position",
     )
@@ -1182,8 +1185,7 @@ async fn registered(
           WHERE b.company_id = $1 AND b.id = $2 AND e.status = 'posted'
             AND e.entry_date BETWEEN $4::date - 31 AND $5::date + 31
             AND e.reversed_of IS NULL
-            AND NOT EXISTS (SELECT 1 FROM accounting.journal_entries v
-                             WHERE v.company_id = e.company_id AND v.reversed_of = e.id)
+            AND NOT accounting.is_reversed(e.company_id, e.id)
             AND NOT EXISTS (SELECT 1 FROM finance.bank_statement_lines x
                              WHERE x.company_id = l.company_id AND x.ledger_line_id = l.id)
             -- In the currency of the account: a line in dollars says nothing on one in euros.
@@ -1220,8 +1222,7 @@ async fn known_accounts(
            JOIN accounting.journal_lines p ON p.company_id = g.company_id AND p.entry_id = g.entry_id
           WHERE x.company_id = $1 AND x.counterparty_account = ANY($2)
             AND p.partner_type IS NOT NULL AND p.partner_id IS NOT NULL
-            AND NOT EXISTS (SELECT 1 FROM accounting.journal_entries v
-                             WHERE v.company_id = g.company_id AND v.reversed_of = g.entry_id)",
+            AND NOT accounting.is_reversed(g.company_id, g.entry_id)",
     )
     .bind(company_id)
     .bind(&accounts)
@@ -1338,8 +1339,7 @@ async fn target(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResul
         "SELECT l.statement_id, b.journal_id, b.currency::text AS currency, l.booking_date,
                 l.amount, l.bank_reference, l.counterparty_name, l.reference, l.communication,
                 l.resolution, g.entry_id,
-                EXISTS (SELECT 1 FROM accounting.journal_entries v
-                         WHERE v.company_id = g.company_id AND v.reversed_of = g.entry_id) AS reversed
+                COALESCE(accounting.is_reversed(g.company_id, g.entry_id), false) AS reversed
            FROM finance.bank_statement_lines l
            JOIN finance.bank_statements s ON s.company_id = l.company_id AND s.id = l.statement_id
            JOIN finance.bank_accounts b ON b.company_id = s.company_id AND b.id = s.bank_account_id
@@ -1796,8 +1796,7 @@ async fn link_bank_line(
     let line: Option<LedgerLine> = sqlx::query_as(
         "SELECT l.account_id, l.debit - l.credit, l.currency::text, l.amount_currency,
                 e.status <> 'posted' OR e.reversed_of IS NOT NULL
-                OR EXISTS (SELECT 1 FROM accounting.journal_entries v
-                            WHERE v.company_id = e.company_id AND v.reversed_of = e.id)
+                OR accounting.is_reversed(e.company_id, e.id)
            FROM accounting.journal_lines l
            JOIN accounting.journal_entries e ON e.company_id = l.company_id AND e.id = l.entry_id
           WHERE l.company_id = $1 AND l.id = $2 FOR UPDATE OF e",
@@ -1857,10 +1856,17 @@ async fn doubtful(
     Ok(statement)
 }
 
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SameBankLine {
+    /// `possible_duplicate_of` as it was looked at.
+    pub duplicate_of: Uuid,
+}
+
 /// Says that a movement that may be on another statement too is the same one (audited). Nothing is
 /// left to do for it.
 #[utoipa::path(post, path = "/accounting/bank-lines/{id}/duplicate", tag = "accounting",
-    params(("id" = Uuid, Path)),
+    params(("id" = Uuid, Path)), request_body = SameBankLine,
     responses((status = 200, body = BankStatementDetail), (status = 403, body = ErrorBody),
               (status = 404, body = ErrorBody),
               (status = 409, body = ErrorBody, description = "It is on no other statement, or booked")))]
@@ -1868,6 +1874,7 @@ async fn mark_bank_line_duplicate(
     State(state): State<AppState>,
     user: CurrentUser,
     Path(id): Path<Uuid>,
+    Json(input): Json<SameBankLine>,
 ) -> AppResult<Json<BankStatementDetail>> {
     user.require(Permission::AccountingPost)?;
     let mut tx = state.db.begin().await?;
@@ -1878,15 +1885,18 @@ async fn mark_bank_line_duplicate(
         "UPDATE finance.bank_statement_lines
             SET duplicate_of = maybe_duplicate_of, maybe_duplicate_of = NULL,
                 resolution = NULL, ledger_line_id = NULL, resolved_by = NULL, resolved_at = NULL
-          WHERE company_id = $1 AND id = $2 AND maybe_duplicate_of IS NOT NULL
+          WHERE company_id = $1 AND id = $2 AND maybe_duplicate_of = $3
           RETURNING duplicate_of",
     )
     .bind(user.company_id)
     .bind(id)
+    .bind(input.duplicate_of)
     .fetch_optional(&mut *tx)
     .await?;
     let twin = twin.ok_or_else(|| {
-        AppError::Conflict("nothing says that the movement is on another statement too".into())
+        AppError::Conflict(
+            "the movement is not in doubt with that one any more: look at it again".into(),
+        )
     })?;
     mark_duplicates(&mut tx, user.company_id, t.statement_id).await?;
     audit::record(
@@ -1903,10 +1913,17 @@ async fn mark_bank_line_duplicate(
     Ok(Json(out))
 }
 
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct UndoBankLine {
+    /// The entry the movement is booked or linked to, as it was looked at.
+    pub entry_id: Uuid,
+}
+
 /// Opens a movement again: its entry is reversed after its matches are undone, and a linked payment
 /// is only let go.
 #[utoipa::path(post, path = "/accounting/bank-lines/{id}/undo", tag = "accounting",
-    params(("id" = Uuid, Path)),
+    params(("id" = Uuid, Path)), request_body = UndoBankLine,
     responses((status = 200, body = BankStatementDetail), (status = 403, body = ErrorBody),
               (status = 404, body = ErrorBody),
               (status = 409, body = ErrorBody, description = "Not booked, or a closed period")))]
@@ -1914,6 +1931,7 @@ async fn undo_bank_line(
     State(state): State<AppState>,
     user: CurrentUser,
     Path(id): Path<Uuid>,
+    Json(input): Json<UndoBankLine>,
 ) -> AppResult<Json<BankStatementDetail>> {
     user.require(Permission::AccountingPost)?;
     let mut tx = state.db.begin().await?;
@@ -1921,20 +1939,13 @@ async fn undo_bank_line(
     let Some(entry_id) = t.entry_id else {
         return Err(AppError::Conflict("the movement is not booked".into()));
     };
+    if entry_id != input.entry_id {
+        return Err(AppError::Conflict(
+            "somebody booked or linked the movement anew: look at it again".into(),
+        ));
+    }
     if t.resolution.as_deref() == Some("booked") && !t.reversed {
-        let matches: Vec<Uuid> = sqlx::query_scalar(
-            "SELECT DISTINCT r.reconciliation_id FROM accounting.reconciliation_lines r
-               JOIN accounting.journal_lines l ON l.company_id = r.company_id AND l.id = r.line_id
-              WHERE r.company_id = $1 AND l.entry_id = $2 ORDER BY 1",
-        )
-        .bind(user.company_id)
-        .bind(entry_id)
-        .fetch_all(&mut *tx)
-        .await?;
-        for r in matches {
-            accounting::reconcile::unreconcile(&mut tx, &user, r).await?;
-        }
-        accounting::posting::reverse_entry(&mut tx, &user, entry_id, None, None).await?;
+        reverse_booking(&mut tx, &user, entry_id).await?;
     }
     sqlx::query(
         "UPDATE finance.bank_statement_lines
@@ -1959,28 +1970,86 @@ async fn undo_bank_line(
     Ok(Json(out))
 }
 
-/// Books every certain proposal of a statement, all or none; the others stay open.
+/// Reverses the entry of a movement after its matches are undone. When its reversal was reversed in
+/// the ledger, the last entry of that chain is the one in force.
+async fn reverse_booking(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+    entry: Uuid,
+) -> AppResult<()> {
+    let chain: Vec<Uuid> = sqlx::query_scalar(
+        "WITH RECURSIVE chain (id, n) AS (
+             SELECT $2::uuid, 0
+             UNION ALL
+             SELECT v.id, c.n + 1 FROM chain c
+               JOIN accounting.journal_entries v ON v.company_id = $1 AND v.reversed_of = c.id)
+         SELECT id FROM chain ORDER BY n",
+    )
+    .bind(user.company_id)
+    .bind(entry)
+    .fetch_all(&mut *conn)
+    .await?;
+    let matches: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT DISTINCT r.reconciliation_id FROM accounting.reconciliation_lines r
+           JOIN accounting.journal_lines l ON l.company_id = r.company_id AND l.id = r.line_id
+          WHERE r.company_id = $1 AND l.entry_id = ANY($2) ORDER BY 1",
+    )
+    .bind(user.company_id)
+    .bind(&chain)
+    .fetch_all(&mut *conn)
+    .await?;
+    for r in matches {
+        accounting::reconcile::unreconcile(&mut *conn, user, r).await?;
+    }
+    // Every entry but the last goes with its reversal.
+    for [entry, reversal] in chain.as_chunks::<2>().0 {
+        accounting::reconcile::reconcile_reversal(&mut *conn, user, *entry, *reversal).await?;
+    }
+    if let Some(last) = chain.last() {
+        accounting::posting::reverse_entry(&mut *conn, user, *last, None, None).await?;
+    }
+    Ok(())
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ConfirmBankStatement {
+    /// The certain movements that were looked at.
+    pub lines: Vec<ConfirmedLine>,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ConfirmedLine {
+    pub id: Uuid,
+    /// The open items of its proposal, of every part.
+    pub line_ids: Vec<Uuid>,
+}
+
+/// Books the certain proposals that a person looked at, all or none; other movements stay as they
+/// are. When one of them is not certain any more, or for other items, nothing is booked.
 #[utoipa::path(post, path = "/accounting/bank-statements/{id}/confirm", tag = "accounting",
-    params(("id" = Uuid, Path)),
+    params(("id" = Uuid, Path)), request_body = ConfirmBankStatement,
     responses((status = 200, body = BankStatementDetail), (status = 403, body = ErrorBody),
               (status = 404, body = ErrorBody),
-              (status = 409, body = ErrorBody, description = "A closed period"),
+              (status = 409, body = ErrorBody, description = "A closed period, or a proposal that changed"),
               (status = 422, body = ErrorBody)))]
 async fn confirm_bank_statement(
     State(state): State<AppState>,
     user: CurrentUser,
     Path(id): Path<Uuid>,
+    Json(input): Json<ConfirmBankStatement>,
 ) -> AppResult<Json<BankStatementDetail>> {
     user.require(Permission::AccountingPost)?;
     let mut tx = state.db.begin().await?;
     lock_lines(&mut tx, user.company_id, id).await?;
-    let first = detail(&mut tx, user.company_id, id).await?;
-    let mut items: Vec<Uuid> = certain(&first)
-        .flat_map(|(_, p)| &p.parts)
-        .flat_map(|p| p.line_ids.clone())
+    let mut items: Vec<Uuid> = input
+        .lines
+        .iter()
+        .flat_map(|l| l.line_ids.clone())
         .collect();
     items.sort();
-    // Somebody may be matching the same items: wait, and look again at what is still open.
+    // Somebody may be matching the same items: wait, and look at what is still open.
     sqlx::query(
         "SELECT 1 FROM accounting.journal_lines
           WHERE company_id = $1 AND id = ANY($2) ORDER BY id FOR UPDATE",
@@ -1990,11 +2059,22 @@ async fn confirm_bank_statement(
     .execute(&mut *tx)
     .await?;
     let now = detail(&mut tx, user.company_id, id).await?;
-    for (line, proposal) in certain(&now) {
-        let locked = |p: &ProposedPart| p.line_ids.iter().all(|i| items.binary_search(i).is_ok());
-        if !proposal.parts.iter().all(locked) {
-            continue;
-        }
+    let mut seen = HashSet::new();
+    for line in &input.lines {
+        let wanted: HashSet<Uuid> = line.line_ids.iter().copied().collect();
+        let proposal = certain(&now)
+            .find(|(id, p)| {
+                let items = p.parts.iter().flat_map(|p| p.line_ids.iter().copied());
+                *id == line.id && items.collect::<HashSet<_>>() == wanted
+            })
+            .filter(|_| seen.insert(line.id))
+            .map(|(_, p)| p)
+            .ok_or_else(|| {
+                AppError::Conflict(
+                    "a movement changed since you looked at it: nothing is booked, look again"
+                        .into(),
+                )
+            })?;
         let parts: Vec<BankLinePart> = proposal
             .parts
             .iter()
@@ -2011,7 +2091,7 @@ async fn confirm_bank_statement(
                 amount_currency: p.amount_currency,
             })
             .collect();
-        book(&mut tx, &user, line, &parts).await?;
+        book(&mut tx, &user, line.id, &parts).await?;
     }
     let out = detail(&mut tx, user.company_id, id).await?;
     tx.commit().await?;

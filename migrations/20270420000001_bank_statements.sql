@@ -96,3 +96,16 @@ CREATE INDEX bank_statement_lines_maybe_duplicate_idx
 CREATE INDEX bank_statement_lines_account_idx
     ON finance.bank_statement_lines (company_id, counterparty_account)
     WHERE counterparty_account <> '' AND ledger_line_id IS NOT NULL;
+
+-- Whether an entry is undone: its reversal counts, unless that was reversed too, and so on.
+CREATE FUNCTION accounting.is_reversed(company uuid, entry uuid) RETURNS boolean
+LANGUAGE sql STABLE AS $$
+    WITH RECURSIVE chain (id, n) AS (
+        SELECT entry, 0
+        UNION ALL
+        SELECT v.id, c.n + 1
+          FROM chain c
+          JOIN accounting.journal_entries v ON v.company_id = company AND v.reversed_of = c.id
+    )
+    SELECT max(n) % 2 = 1 FROM chain
+$$;

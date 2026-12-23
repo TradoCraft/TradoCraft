@@ -48,7 +48,9 @@ format) or CAMT.053 (ISO 20022 XML).
    | An invoice number in the text | likely |
    | An account that was matched with this partner before, and the amount of an open item | likely |
 
-   One action confirms all certain proposals of a statement. A payment of the same amount that was registered by hand
+   One action confirms all certain proposals of a statement. The request names the movements and items that were
+   on the screen; when one of them changed since, nothing is booked. Undoing names the entry, and saying that a
+   payment is the same names the other movement, for the same reason. A payment of the same amount that was registered by hand
    for the partner takes away the certainty, because it would be booked twice.
    A payment in euros of items in another currency settles all of them when it is within 5% of their worth at the
    rate of the day of the movement, and otherwise what the payment is worth. A batch that needs more lines than an entry can have
@@ -64,7 +66,7 @@ format) or CAMT.053 (ISO 20022 XML).
    ledger is linked to one movement.
 
 8. **Undo.** Undoing a booked movement undoes the reconciliations of its entry and reverses it; undoing a link leaves
-   the payment alone. A movement whose entry was reversed elsewhere is open again. A statement can be deleted while
+   the payment alone. A movement whose entry was reversed elsewhere is open again, and booked again when that reversal is reversed. A statement can be deleted while
    none of its movements is booked or linked.
 
 9. **Permissions.** Reading needs `accounting.read`, importing and booking `accounting.post`, bank accounts
@@ -77,7 +79,7 @@ format) or CAMT.053 (ISO 20022 XML).
 ## Consequences
 
 * The file itself is not kept: the statement and its movements are, with the counterparty and the communication.
-* An upload carries the raw bytes, up to 10 MB. The generated Dart client cannot send those, so the app calls the
+* An upload carries the raw bytes, up to 10 MB. The generated Dart client wants a file on disk, which a browser does not give, so the app calls the
   endpoint itself, as it does for attachments.
 * Movements that match a payment run come with L3e.
 * Rules that always book a kind of movement (bank costs) are not built; the account is picked each time.

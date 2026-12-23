@@ -246,12 +246,12 @@ fn line(entry: &Node, currency: &str, statement_date: NaiveDate) -> Result<Line,
         information = info(transaction, amount, reversed);
     } else {
         for transaction in transactions {
-            if let Some(amount) = part(transaction, amount, currency)? {
-                details.push(Detail {
-                    amount,
-                    info: info(transaction, amount, reversed),
-                });
-            }
+            // One without an amount in this currency is kept too, or the batch would look complete.
+            let own = part(transaction, amount, currency)?;
+            details.push(Detail {
+                amount: own.unwrap_or_default(),
+                info: info(transaction, own.unwrap_or(amount), reversed),
+            });
         }
     }
     if information.communication.is_empty() {
@@ -464,6 +464,20 @@ mod tests {
             .map(|d| (d.amount, d.info.communication.as_str()))
             .collect();
         assert_eq!(parts, [(dec!(100), "INV-1"), (dec!(200), "INV-2")]);
+    }
+
+    #[test]
+    fn a_transaction_in_another_currency_stays_in_the_batch() {
+        let one = |currency: &str, side: &str| {
+            format!(
+                "<TxDtls><Amt Ccy=\"{currency}\">100.00</Amt><CdtDbtInd>{side}</CdtDbtInd></TxDtls>"
+            )
+        };
+        let details = one("EUR", "CRDT") + &one("USD", "CRDT") + &one("USD", "DBIT");
+        let text = file(&entry("100.00", "CRDT", NEW, &details), "1100.00");
+        let s = crate::read(text.as_bytes()).unwrap().remove(0);
+        let amounts: Vec<_> = s.lines[0].details.iter().map(|d| d.amount).collect();
+        assert_eq!(amounts, [dec!(100), dec!(0), dec!(0)]);
     }
 
     #[test]

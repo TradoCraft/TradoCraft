@@ -756,11 +756,13 @@ class _AccountingClient implements AccountingClient {
   @override
   Future<BankStatementDetail> markBankLineDuplicate({
     required String id,
+    required SameBankLine body,
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
-    const Map<String, dynamic>? _data = null;
+    final _data = <String, dynamic>{};
+    _data.addAll(body.toJson());
     final _options = _setStreamType<BankStatementDetail>(
       Options(method: 'POST', headers: _headers, extra: _extra)
           .compose(
@@ -814,11 +816,15 @@ class _AccountingClient implements AccountingClient {
   }
 
   @override
-  Future<BankStatementDetail> undoBankLine({required String id}) async {
+  Future<BankStatementDetail> undoBankLine({
+    required String id,
+    required UndoBankLine body,
+  }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
-    const Map<String, dynamic>? _data = null;
+    final _data = <String, dynamic>{};
+    _data.addAll(body.toJson());
     final _options = _setStreamType<BankStatementDetail>(
       Options(method: 'POST', headers: _headers, extra: _extra)
           .compose(
@@ -876,14 +882,14 @@ class _AccountingClient implements AccountingClient {
 
   @override
   Future<List<BankStatement>> importBankStatements({
-    required String body,
+    required File body,
     String? filename,
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{r'filename': filename};
     queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
-    final _data = body;
+    final _data = body.openRead();
     final _options = _setStreamType<List<BankStatement>>(
       Options(method: 'POST', headers: _headers, extra: _extra)
           .compose(
@@ -954,11 +960,15 @@ class _AccountingClient implements AccountingClient {
   }
 
   @override
-  Future<BankStatementDetail> confirmBankStatement({required String id}) async {
+  Future<BankStatementDetail> confirmBankStatement({
+    required String id,
+    required ConfirmBankStatement body,
+  }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
-    const Map<String, dynamic>? _data = null;
+    final _data = <String, dynamic>{};
+    _data.addAll(body.toJson());
     final _options = _setStreamType<BankStatementDetail>(
       Options(method: 'POST', headers: _headers, extra: _extra)
           .compose(

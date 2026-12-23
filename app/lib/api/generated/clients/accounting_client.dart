@@ -2,6 +2,8 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, unused_import, invalid_annotation_target, unnecessary_import
 
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
@@ -26,6 +28,7 @@ import '../models/bank_account_input.dart';
 import '../models/bank_statement.dart';
 import '../models/bank_statement_detail.dart';
 import '../models/book_bank_line.dart';
+import '../models/confirm_bank_statement.dart';
 import '../models/entry_list.dart';
 import '../models/export_input.dart';
 import '../models/fiscal_period.dart';
@@ -48,10 +51,12 @@ import '../models/posting_role.dart';
 import '../models/reconcile_input.dart';
 import '../models/reconciliation.dart';
 import '../models/reverse_entry_input.dart';
+import '../models/same_bank_line.dart';
 import '../models/setup_result.dart';
 import '../models/tax_mapping.dart';
 import '../models/tax_mapping_input.dart';
 import '../models/trial_balance.dart';
+import '../models/undo_bank_line.dart';
 
 part 'accounting_client.g.dart';
 
@@ -228,6 +233,7 @@ abstract class AccountingClient {
   @POST('/api/v1/accounting/bank-lines/{id}/duplicate')
   Future<BankStatementDetail> markBankLineDuplicate({
     @Path('id') required String id,
+    @Body() required SameBankLine body,
   });
 
   /// Links a movement to a payment that is in the ledger already; nothing is booked.
@@ -242,6 +248,7 @@ abstract class AccountingClient {
   @POST('/api/v1/accounting/bank-lines/{id}/undo')
   Future<BankStatementDetail> undoBankLine({
     @Path('id') required String id,
+    @Body() required UndoBankLine body,
   });
 
   /// The last 500 statements, the newest first.
@@ -255,9 +262,11 @@ abstract class AccountingClient {
   /// unknown account and a statement that was imported before are refused. Movements that are on.
   /// another statement of the account too are kept as duplicates, with nothing left to do; where it is.
   /// not sure, a person says so.
+  ///
+  /// [body] - The raw bytes of a file.
   @POST('/api/v1/accounting/bank-statements')
   Future<List<BankStatement>> importBankStatements({
-    @Body() required String body,
+    @Body() required File body,
     @Query('filename') String? filename,
   });
 
@@ -273,10 +282,12 @@ abstract class AccountingClient {
     @Path('id') required String id,
   });
 
-  /// Books every certain proposal of a statement, all or none; the others stay open.
+  /// Books the certain proposals that a person looked at, all or none; other movements stay as they.
+  /// are. When one of them is not certain any more, or for other items, nothing is booked.
   @POST('/api/v1/accounting/bank-statements/{id}/confirm')
   Future<BankStatementDetail> confirmBankStatement({
     @Path('id') required String id,
+    @Body() required ConfirmBankStatement body,
   });
 
   /// Entries, newest first.

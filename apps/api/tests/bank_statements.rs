@@ -153,6 +153,61 @@ impl Bank {
             .await
     }
 
+    /// Undoes what the movement is booked or linked to now.
+    async fn undo(&self, line: &Value) -> (StatusCode, Value) {
+        let body = self.undo_body(line).await;
+        self.act(line, "undo", body).await
+    }
+
+    async fn undo_body(&self, line: &Value) -> Value {
+        let entry: Option<String> = sqlx::query_scalar(
+            "SELECT g.entry_id::text FROM finance.bank_statement_lines l
+               JOIN accounting.journal_lines g ON g.id = l.ledger_line_id WHERE l.id = $1::uuid",
+        )
+        .bind(text(&line["id"]))
+        .fetch_optional(&self.e.db)
+        .await
+        .unwrap();
+        json!({ "entry_id": entry.unwrap_or_else(|| COMPANY.to_string()) })
+    }
+
+    /// Confirms the certain movements of a statement as it was loaded.
+    async fn confirm(&self, seen: &Value) -> (StatusCode, Value) {
+        let lines: Vec<Value> = seen["lines"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|l| l["proposal"]["confidence"] == "certain")
+            .map(|l| {
+                let parts = l["proposal"]["parts"].as_array().unwrap();
+                let items: Vec<&Value> = parts
+                    .iter()
+                    .flat_map(|p| p["line_ids"].as_array().unwrap())
+                    .collect();
+                json!({ "id": l["id"], "line_ids": items })
+            })
+            .collect();
+        let id = text(&seen["statement"]["id"]);
+        let uri = format!("/accounting/bank-statements/{id}/confirm");
+        self.e
+            .call(ADMIN, Method::POST, &uri, json!({ "lines": lines }))
+            .await
+    }
+
+    /// Reverses an entry in the ledger; returns the id of the reversal.
+    async fn reverse(&self, entry: &str) -> String {
+        let uri = format!("/accounting/entries/{entry}/reverse");
+        let body = json!({ "date": self.today, "entry_date": self.today, "reason": "wrong" });
+        self.e.ok(Method::POST, &uri, body).await;
+        sqlx::query_scalar(
+            "SELECT id::text FROM accounting.journal_entries WHERE reversed_of = $1::uuid",
+        )
+        .bind(entry)
+        .fetch_one(&self.e.db)
+        .await
+        .unwrap()
+    }
+
     /// Posts an entry of today; returns the ids of its lines.
     async fn book(&self, journal: &str, lines: Value) -> Vec<String> {
         let draft = self
@@ -264,14 +319,9 @@ async fn a_statement_pays_the_invoice_whose_reference_it_has(db: PgPool) {
     );
     assert_eq!(proposal["parts"][0]["documents"][0], document["number"]);
 
-    let id = text(&v["statement"]["id"]);
-    let v =
-        b.e.ok(
-            Method::POST,
-            &format!("/accounting/bank-statements/{id}/confirm"),
-            json!({}),
-        )
-        .await;
+    let seen = v;
+    let (s, v) = b.confirm(&seen).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
     assert_eq!(v["statement"]["open_lines"], 2, "{v}");
     assert_eq!(v["lines"][1]["status"], "booked");
     assert!(text(&v["lines"][1]["entry_number"]).starts_with("BNK/"));
@@ -286,13 +336,9 @@ async fn a_statement_pays_the_invoice_whose_reference_it_has(db: PgPool) {
         .await;
     assert_eq!(paid["document"]["payment_state"], "paid", "{paid}");
 
-    // Confirming again does nothing; costs go to an account.
-    b.e.ok(
-        Method::POST,
-        &format!("/accounting/bank-statements/{id}/confirm"),
-        json!({}),
-    )
-    .await;
+    // What was seen before is refused now; costs go to an account.
+    let (s, r) = b.confirm(&seen).await;
+    assert_eq!(s, StatusCode::CONFLICT, "{r}");
     assert_eq!(b.balance("1000").await, q(&gross));
     let costs = json!({ "parts": [{ "amount": "-3.50", "account_id": b.accounts["6900"], "label": "Costs" }] });
     let (s, v) = b.act(&v["lines"][2], "book", costs).await;
@@ -302,18 +348,14 @@ async fn a_statement_pays_the_invoice_whose_reference_it_has(db: PgPool) {
 
     // Undone, the invoice is open again and its movement is proposed again; it can be booked anew.
     for _ in 0..2 {
-        let (s, v) = b.act(&v["lines"][1], "undo", json!({})).await;
+        let (s, v) = b.undo(&v["lines"][1]).await;
         assert_eq!(s, StatusCode::OK, "{v}");
         assert_eq!(v["lines"][1]["status"], "open");
         assert_eq!(v["lines"][1]["proposal"]["confidence"], "certain");
         assert_eq!(b.open_items().await, open);
         assert_eq!(b.balance("1000").await, q("-3.50"));
-        b.e.ok(
-            Method::POST,
-            &format!("/accounting/bank-statements/{id}/confirm"),
-            json!({}),
-        )
-        .await;
+        let (s, v) = b.confirm(&v).await;
+        assert_eq!(s, StatusCode::OK, "{v}");
         assert!(b.open_items().await.is_empty());
     }
 }
@@ -378,7 +420,7 @@ async fn a_file_is_imported_once_and_only_when_it_is_right(db: PgPool) {
     let uri = format!("{list}/{id}");
     let (s, v) = b.e.call(ADMIN, Method::DELETE, &uri, json!({})).await;
     assert_eq!(s, StatusCode::CONFLICT, "{v}");
-    b.act(&line, "undo", json!({})).await;
+    b.undo(&line).await;
     b.e.ok(Method::DELETE, &uri, json!({})).await;
     assert_eq!(b.upload(ADMIN, &file).await.0, StatusCode::CREATED);
 }
@@ -508,12 +550,12 @@ async fn a_payment_registered_by_hand_is_linked(db: PgPool) {
     let (s, r) = b.act(&v["lines"][1], "link", link).await;
     assert_eq!(s, StatusCode::CONFLICT, "{r}");
     // Undoing the link leaves the payment alone.
-    let (s, r) = b.act(&v["lines"][0], "undo", json!({})).await;
+    let (s, r) = b.undo(&v["lines"][0]).await;
     assert_eq!(s, StatusCode::OK, "{r}");
     assert_eq!(r["lines"][0]["proposal"]["reason"], "registered");
     assert_eq!(b.balance("1000").await, q("80"));
     assert!(b.open_items().await.is_empty());
-    let (s, _) = b.act(&v["lines"][0], "undo", json!({})).await;
+    let (s, _) = b.undo(&v["lines"][0]).await;
     assert_eq!(s, StatusCode::CONFLICT);
 }
 
@@ -556,7 +598,7 @@ async fn an_invoice_in_dollars_is_paid_on_an_account_in_euros(db: PgPool) {
     assert_eq!(b.balance("1000").await, q("93.37"));
     assert_eq!(b.balance("1100").await, Decimal::ZERO);
     assert_eq!(b.balance("4950").await, q("-3.37"));
-    let (s, r) = b.act(&v["lines"][0], "undo", json!({})).await;
+    let (s, r) = b.undo(&v["lines"][0]).await;
     assert_eq!(s, StatusCode::OK, "{r}");
     assert_eq!(b.balance("4950").await, Decimal::ZERO);
     assert_eq!(b.open_items().await, [q("90")]);
@@ -676,8 +718,12 @@ async fn a_bank_account_is_checked_and_belongs_to_its_company(db: PgPool) {
     for (method, uri, body) in [
         (Method::GET, of.clone(), json!({})),
         (Method::DELETE, of.clone(), json!({})),
-        (Method::POST, format!("{of}/confirm"), json!({})),
-        (Method::POST, undo, json!({})),
+        (
+            Method::POST,
+            format!("{of}/confirm"),
+            json!({ "lines": [] }),
+        ),
+        (Method::POST, undo, json!({ "entry_id": COMPANY })),
         (Method::POST, book, json!({ "parts": [] })),
     ] {
         let (s, r) = b.e.call(ADMIN, method, &uri, body).await;
@@ -725,8 +771,8 @@ async fn a_batch_is_certain_when_every_detail_is(db: PgPool) {
     let proposal = &v["lines"][0]["proposal"];
     assert_eq!(proposal["reason"], "batch", "{v}");
     assert_eq!(proposal["confidence"], "certain");
-    let confirm = format!("/accounting/bank-statements/{id}/confirm");
-    let v = b.e.ok(Method::POST, &confirm, json!({})).await;
+    let (s, v) = b.confirm(&v).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
     assert_eq!(v["statement"]["open_lines"], 0, "{v}");
     assert!(b.open_items().await.is_empty());
     assert_eq!(b.balance("1000").await, total);
@@ -741,12 +787,7 @@ async fn a_movement_whose_entry_is_reversed_in_the_ledger_is_open_again(db: PgPo
     let (s, r) = b.act(line, "book", parts.clone()).await;
     assert_eq!(s, StatusCode::OK, "{r}");
     let entry = text(&r["lines"][0]["entry_id"]);
-    b.e.ok(
-        Method::POST,
-        &format!("/accounting/entries/{entry}/reverse"),
-        json!({ "date": b.today, "entry_date": b.today, "reason": "wrong" }),
-    )
-    .await;
+    b.reverse(&entry).await;
     let id = text(&v["statement"]["id"]);
     let r = b.statement(&id).await;
     assert_eq!(r["lines"][0]["status"], "open", "{r}");
@@ -786,9 +827,10 @@ async fn two_people_at_once_import_and_book_only_once(db: PgPool) {
         one.1,
         two.1
     );
+    let body = b.undo_body(line).await;
     let (one, two) = tokio::join!(
-        b.act(line, "undo", json!({})),
-        b.act(line, "undo", json!({}))
+        b.act(line, "undo", body.clone()),
+        b.act(line, "undo", body.clone())
     );
     let mut statuses = [one.0, two.0];
     statuses.sort();
@@ -879,7 +921,7 @@ async fn movements_on_two_statements_are_booked_once(db: PgPool) {
     let (s, r) = b.act(&v["lines"][3], "book", costs).await;
     assert_eq!(s, StatusCode::OK, "{r}");
     assert_eq!(r["lines"][3]["status"], "booked");
-    let (s, r) = b.act(&v["lines"][3], "undo", json!({})).await;
+    let (s, r) = b.undo(&v["lines"][3]).await;
     assert_eq!(s, StatusCode::OK, "{r}");
     assert_eq!(r["lines"][3]["status"], "open");
 
@@ -973,7 +1015,7 @@ async fn a_required_cost_centre_is_given_with_the_account(db: PgPool) {
     // The account of a partner takes none.
     let mut partner = from_alpha("-3.50", &[]);
     partner["analytics"] = json!([centre["id"]]);
-    b.act(line, "undo", json!({})).await;
+    b.undo(line).await;
     let (s, r) = b.act(line, "book", json!({ "parts": [partner] })).await;
     assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
 }
@@ -1042,10 +1084,14 @@ async fn a_person_says_which_payment_is_the_same(db: PgPool) {
     assert_eq!(v["lines"][0]["possible_duplicate_date"], "2026-04-02");
 
     // One is the same, so the other is new.
-    let (s, r) = b.act(&v["lines"][1], "duplicate", json!({})).await;
+    let other = json!({ "duplicate_of": v["lines"][0]["id"] });
+    let (s, r) = b.act(&v["lines"][1], "duplicate", other).await;
+    assert_eq!(s, StatusCode::CONFLICT, "{r}");
+    let same = json!({ "duplicate_of": v["lines"][1]["possible_duplicate_of"] });
+    let (s, r) = b.act(&v["lines"][1], "duplicate", same.clone()).await;
     assert_eq!(s, StatusCode::OK, "{r}");
     assert_eq!(doubts(&r), [open(false), ("duplicate".into(), false)]);
-    let (s, r) = b.act(&v["lines"][0], "duplicate", json!({})).await;
+    let (s, r) = b.act(&v["lines"][0], "duplicate", same).await;
     assert_eq!(s, StatusCode::CONFLICT, "{r}");
 
     // Or one is booked as new, so the other is the same.
@@ -1111,4 +1157,69 @@ async fn an_account_is_switched_off_after_its_journal(db: PgPool) {
     body["active"] = json!(false);
     let (s, v) = b.e.call(ADMIN, Method::PUT, &uri, body).await;
     assert_eq!((s, &v["active"]), (StatusCode::OK, &json!(false)), "{v}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_booking_that_is_restored_in_the_ledger_is_not_booked_again(db: PgPool) {
+    let b = Bank::new(db).await;
+    let item = b.receivable("5.00").await;
+    let v = b.import("0.00", &[Entry("5.00", "", "")]).await;
+    let line = &v["lines"][0];
+    let parts = json!({ "parts": [from_alpha("5.00", &[&item])] });
+    let (s, r) = b.act(line, "book", parts.clone()).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    let entry = text(&r["lines"][0]["entry_id"]);
+    let unmatch = |entry: String| {
+        let b = &b;
+        async move {
+            let matches: Vec<String> = sqlx::query_scalar(
+                "SELECT DISTINCT r.reconciliation_id::text FROM accounting.reconciliation_lines r
+                   JOIN accounting.journal_lines l ON l.id = r.line_id WHERE l.entry_id = $1::uuid",
+            )
+            .bind(entry)
+            .fetch_all(&b.e.db)
+            .await
+            .unwrap();
+            for m in matches {
+                let uri = format!("/accounting/reconciliations/{m}");
+                b.e.ok(Method::DELETE, &uri, json!({})).await;
+            }
+        }
+    };
+    unmatch(entry.clone()).await;
+    let reversal = b.reverse(&entry).await;
+    let id = text(&v["statement"]["id"]);
+    assert_eq!(b.statement(&id).await["lines"][0]["status"], "open");
+    unmatch(reversal.clone()).await;
+    b.reverse(&reversal).await;
+    assert_eq!(b.balance("1000").await, q("5"));
+
+    let r = b.statement(&id).await;
+    assert_eq!(r["lines"][0]["status"], "booked", "{r}");
+    assert_eq!(r["statement"]["open_lines"], 0);
+    let (s, r) = b.act(line, "book", parts.clone()).await;
+    assert_eq!(s, StatusCode::CONFLICT, "{r}");
+    // Undoing it reverses what is in force, and only the invoice is open then.
+    let (s, r) = b.undo(line).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    assert_eq!(b.balance("1000").await, Decimal::ZERO);
+    assert_eq!(b.open_items().await, [q("5")]);
+    let (s, r) = b.act(line, "book", parts).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    assert!(b.open_items().await.is_empty());
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_undo_is_of_the_entry_that_was_looked_at(db: PgPool) {
+    let b = Bank::new(db).await;
+    let v = b.import("0.00", &[Entry("5.00", "", "")]).await;
+    let line = &v["lines"][0];
+    let parts = json!({ "parts": [{ "amount": "5.00", "account_id": b.accounts["4000"] }] });
+    assert_eq!(b.act(line, "book", parts.clone()).await.0, StatusCode::OK);
+    let seen = b.undo_body(line).await;
+    assert_eq!(b.undo(line).await.0, StatusCode::OK);
+    assert_eq!(b.act(line, "book", parts).await.0, StatusCode::OK);
+    let (s, r) = b.act(line, "undo", seen).await;
+    assert_eq!(s, StatusCode::CONFLICT, "{r}");
+    assert_eq!(b.balance("1000").await, q("5"));
 }

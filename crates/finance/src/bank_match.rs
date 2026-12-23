@@ -524,6 +524,10 @@ mod tests {
             (true, Reason::Batch, 2)
         );
         // The same reference twice, and one that is not known.
+        // A transaction of which the amount is not known is not matched.
+        let mut unknown = batch.clone();
+        unknown.details.push((dec!(0), text("")));
+        assert!(!one(&items, unknown).is_some_and(|p| p.certain));
         batch.details[1] = (dec!(200), text(FIRST));
         assert_eq!(one(&items, batch.clone()), None);
         batch.details[1] = (dec!(200), text(""));
