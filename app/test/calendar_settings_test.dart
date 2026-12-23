@@ -198,6 +198,9 @@ void main() {
       findsOneWidget,
     );
 
+    await t.ensureVisible(
+      find.byKey(const ValueKey('settings-microsoft-remove')),
+    );
     await t.tap(find.byKey(const ValueKey('settings-microsoft-remove')));
     await t.pumpAndSettle();
     expect(
@@ -540,4 +543,92 @@ void main() {
       expect(find.text('https://erp.example.com$_path'), findsNothing);
     },
   );
+  testWidgets('an administrator adds a room and takes one out of use', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(1000, 2400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    var listFails = false;
+    var list = <Map<String, Object?>>[
+      {
+        'id': 'r1',
+        'name': 'Board room',
+        'kind': 'room',
+        'capacity': 12,
+        'description': '',
+        'active': true,
+      },
+    ];
+    final http = FakeHttp({
+      'GET /api/v1/me': (_) => meJson(['calendar.read', 'users.admin']),
+      'GET /api/v1/calendar/settings': (_) => _settings(),
+      'GET /api/v1/calendar/feed-token': (_) => {'active': false},
+      'GET /api/v1/calendar/microsoft-connection': (_) => {'connection': null},
+      'GET /api/v1/calendar/google-connection': (_) => {'connection': null},
+      // After the switch, the list cannot be read again: the switch still shows what was saved.
+      'GET /api/v1/calendar/resources': (_) => listFails
+          ? const FakeStatus(503, {
+              'error': 'unavailable',
+              'message': 'Try again later.',
+            })
+          : list,
+      'POST /api/v1/calendar/resources': (b) {
+        final m = b! as Map;
+        final r = <String, Object?>{
+          'id': 'r2',
+          'name': m['name'],
+          'kind': m['kind'],
+          'capacity': m['capacity'],
+          'description': '',
+          'active': true,
+        };
+        list = [...list, r];
+        return r;
+      },
+      'PATCH /api/v1/calendar/resources/r1': (b) {
+        listFails = true;
+        list = [
+          {...list.first, 'active': (b! as Map)['active']},
+          ...list.skip(1),
+        ];
+        return list.first;
+      },
+    });
+    await t.pumpWidget(_app(http));
+    await t.pumpAndSettle();
+    expect(find.text('Board room'), findsOneWidget);
+    expect(find.textContaining('12 seats'), findsOneWidget);
+    final i = http.requests.indexOf('GET /api/v1/calendar/resources');
+    expect(http.queries[i]['include_inactive'], true);
+
+    await t.ensureVisible(find.byKey(const ValueKey('settings-resource-name')));
+    await t.enterText(
+      find.byKey(const ValueKey('settings-resource-name')),
+      'Van',
+    );
+    await t.tap(find.byKey(const ValueKey('settings-resource-kind')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Vehicle').last);
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('settings-resource-add')));
+    await t.pumpAndSettle();
+    expect(http.bodies['POST /api/v1/calendar/resources'], {
+      'name': 'Van',
+      'kind': 'vehicle',
+    });
+    expect(find.text('Van'), findsOneWidget);
+
+    await t.ensureVisible(find.byKey(const ValueKey('settings-resource-r1')));
+    await t.tap(find.byKey(const ValueKey('settings-resource-r1')));
+    await t.pumpAndSettle();
+    expect(http.bodies['PATCH /api/v1/calendar/resources/r1'], {
+      'active': false,
+    });
+    final tile = t.widget<SwitchListTile>(
+      find.byKey(const ValueKey('settings-resource-r1')),
+    );
+    expect(tile.value, isFalse);
+    expect(find.text('Try again later.'), findsOneWidget);
+  });
 }

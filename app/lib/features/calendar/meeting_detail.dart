@@ -275,6 +275,12 @@ class _MeetingDetailState extends ConsumerState<MeetingDetailDialog> {
                     if (e.rrule != null)
                       _row(AppIcons.eventRepeat, l.calRepeating),
                     if (e.location.isNotEmpty) _row(AppIcons.place, e.location),
+                    if (e.resources case final booked? when booked.isNotEmpty)
+                      _row(
+                        AppIcons.meetingRoom,
+                        booked.map((r) => r.name).join(', '),
+                        key: 'meeting-detail-resources',
+                      ),
                     if (e.onlineUrl.isNotEmpty)
                       _row(AppIcons.link, '${l.calJoin}: ${e.onlineUrl}'),
                     if (e.visibility == MeetingVisibility.private)

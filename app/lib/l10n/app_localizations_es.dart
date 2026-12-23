@@ -14550,6 +14550,36 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se encontraron horas dentro del horario laboral en las dos semanas a partir del día elegido.';
 
   @override
+  String get calResources => 'Salas y recursos';
+
+  @override
+  String get calResourcesHint =>
+      'Salas, vehículos y equipos que se pueden reservar con una reunión. Cada uno lo reserva una sola reunión a la vez; desactive uno para impedir nuevas reservas.';
+
+  @override
+  String get calResourceRoom => 'Sala';
+
+  @override
+  String get calResourceVehicle => 'Vehículo';
+
+  @override
+  String get calResourceEquipment => 'Equipo';
+
+  @override
+  String get calResourceName => 'Nombre';
+
+  @override
+  String get calResourceCapacity => 'Plazas';
+
+  @override
+  String get calResourceAdd => 'Añadir';
+
+  @override
+  String calResourceSeats(int count) {
+    return '$count plazas';
+  }
+
+  @override
   String get calErrTitle => 'Introduzca un título';
 
   @override

@@ -100,6 +100,7 @@ abstract final class AppIcons {
   static const IconData lock = Icons.lock_outlined;
   static const IconData logout = Icons.logout;
   static const IconData mail = Icons.mail_outlined;
+  static const IconData meetingRoom = Icons.meeting_room_outlined;
   static const IconData memory = Icons.memory_outlined;
   static const IconData menuBook = Icons.menu_book_outlined;
   static const IconData mergeType = Icons.merge_type;

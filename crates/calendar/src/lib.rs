@@ -16,9 +16,11 @@ pub mod microsoft;
 mod model;
 mod notify;
 mod people;
+mod readback;
 mod recur;
 mod reminders;
 mod replies;
+mod resources;
 mod settings;
 mod tz;
 
@@ -46,6 +48,11 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(settings::get_settings, settings::put_settings))
         .routes(routes!(settings::put_company_zone))
         .routes(routes!(settings::directory))
+        .routes(routes!(
+            resources::list_resources,
+            resources::create_resource
+        ))
+        .routes(routes!(resources::patch_resource))
         .routes(routes!(
             feed::get_token,
             feed::create_token,

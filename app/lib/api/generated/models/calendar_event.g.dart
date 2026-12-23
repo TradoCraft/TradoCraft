@@ -45,6 +45,9 @@ CalendarEvent _$CalendarEventFromJson(Map<String, dynamic> json) =>
       recurrenceId: json['recurrence_id'] == null
           ? null
           : DateTime.parse(json['recurrence_id'] as String),
+      resources: (json['resources'] as List<dynamic>?)
+          ?.map((e) => EventResource.fromJson(e as Map<String, dynamic>))
+          .toList(),
       rrule: json['rrule'] as String?,
       startDate: json['start_date'] == null
           ? null
@@ -72,6 +75,7 @@ Map<String, dynamic> _$CalendarEventToJson(CalendarEvent instance) =>
       'record_label': ?instance.recordLabel,
       'record_location': ?instance.recordLocation,
       'recurrence_id': ?instance.recurrenceId?.toIso8601String(),
+      'resources': ?instance.resources,
       'rrule': ?instance.rrule,
       'sequence': instance.sequence,
       'start_date': ?instance.startDate?.toIso8601String(),

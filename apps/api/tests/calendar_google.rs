@@ -318,7 +318,13 @@ async fn handle(
                 .unwrap_or("2026-01-01T00:00:00.000Z".into());
             reply(
                 StatusCode::OK,
-                json!({"id": id, "status": e.status, "attendees": attendees, "updated": updated}),
+                json!({
+                    "id": id, "status": e.status, "attendees": attendees, "updated": updated,
+                    // As written, or as the organizer changed it in Google.
+                    "summary": e.body["summary"], "description": e.body["description"],
+                    "location": e.body["location"], "start": e.body["start"],
+                    "end": e.body["end"], "visibility": e.body["visibility"],
+                }),
             )
         }
         _ => api_error(StatusCode::NOT_FOUND, "no such path"),
@@ -1127,4 +1133,124 @@ async fn failures_are_shown_and_tried_again_later(db: PgPool) {
     let r = w.pass().await;
     assert_eq!((r.written, r.failed), (1, 0), "{r:?}");
     assert!(w.connection().await["last_error"].is_null());
+}
+
+// ---------------------------------------------------------------------------------------------
+// Changes made in Google (ADR 0138)
+// ---------------------------------------------------------------------------------------------
+
+impl World {
+    async fn get(&self, id: &str) -> Value {
+        let (s, v) = send(
+            &self.app,
+            ADMIN,
+            Method::GET,
+            &format!("/calendar/events/{id}"),
+            None,
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{v}");
+        v
+    }
+
+    /// The organizer changes the meeting in Google.
+    fn edit_in_google(&self, g: &str, change: Value) {
+        let mut s = self.standin.state();
+        let e = s.events.get_mut(g).unwrap();
+        for (k, v) in change.as_object().unwrap() {
+            e.body[k] = v.clone();
+        }
+    }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_change_made_in_google_is_taken_into_the_meeting(db: PgPool) {
+    let w = world(db).await;
+    let id = w.create(json!({"description": "Agenda"})).await;
+    let g = gid(&id);
+    w.pass().await;
+    w.edit_in_google(
+        &g,
+        json!({
+            "summary": "Review (moved)", "location": "Room 2",
+            "description": "Agenda, with notes",
+            "start": {"dateTime": "2027-04-07T16:00:00+02:00", "timeZone": "Europe/Brussels"},
+            "end": {"dateTime": "2027-04-07T17:00:00+02:00", "timeZone": "Europe/Brussels"},
+        }),
+    );
+    w.due().await;
+    let r = w.pass().await;
+    assert_eq!((r.taken, r.written, r.failed), (1, 0, 0), "{r:?}");
+    let ev = w.get(&id).await;
+    assert_eq!(ev["title"], "Review (moved)");
+    assert_eq!(ev["description"], "Agenda, with notes");
+    assert_eq!(ev["location"], "Room 2");
+    assert_eq!(ev["starts_at"], "2027-04-07T14:00:00Z");
+    assert_eq!(ev["ends_at"], "2027-04-07T15:00:00Z");
+    // Nothing is written back; the next change here writes the meeting whole.
+    w.standin.calls();
+    w.due().await;
+    let r = w.pass().await;
+    assert_eq!((r.taken, r.written), (0, 0), "{r:?}");
+    assert_eq!(w.standin.calls(), [format!("GET events/{g}")]);
+    w.patch(&format!("/calendar/events/{id}"), json!({"title": "Final"}))
+        .await;
+    w.pass().await;
+    let e = w.standin.event(&g);
+    assert_eq!(e.body["summary"], "Final");
+    assert_eq!(e.body["location"], "Room 2");
+    assert_eq!(w.invitations().await, 0);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_meeting_deleted_in_google_is_cancelled(db: PgPool) {
+    let w = world(db).await;
+    let id = w.create(json!({})).await;
+    let g = gid(&id);
+    w.pass().await;
+    // Deleted in Google, which keeps it as cancelled.
+    w.standin.state().events.get_mut(&g).unwrap().status = "cancelled".into();
+    w.due().await;
+    let r = w.pass().await;
+    assert_eq!((r.taken, r.failed), (1, 0), "{r:?}");
+    assert_eq!(w.get(&id).await["status"], "cancelled");
+    // Nothing more is asked of Google for it.
+    w.standin.calls();
+    w.due().await;
+    let r = w.pass().await;
+    assert_eq!((r.written, r.taken), (0, 0), "{r:?}");
+    assert!(w.standin.calls().is_empty());
+
+    // Not found (404): the calendar may not be reachable, so nothing is cancelled.
+    let other = w.create(json!({})).await;
+    w.pass().await;
+    w.standin.state().events.remove(&gid(&other));
+    w.due().await;
+    assert_eq!(w.pass().await.taken, 0);
+    assert_eq!(w.get(&other).await["status"], "confirmed");
+    assert_eq!(w.invitations().await, 0);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn what_is_written_in_a_meeting_made_private_in_google_stays_there(db: PgPool) {
+    let w = world(db).await;
+    let id = w.create(json!({})).await;
+    let g = gid(&id);
+    w.pass().await;
+    // Made private there and renamed, with a place: neither is taken into a public meeting.
+    w.edit_in_google(
+        &g,
+        json!({"visibility": "private", "summary": "Talk about Jan's salary", "location": "Home"}),
+    );
+    w.due().await;
+    let r = w.pass().await;
+    assert_eq!((r.taken, r.failed), (0, 0), "{r:?}");
+    let ev = w.get(&id).await;
+    assert_eq!(ev["title"], "Review");
+    assert_eq!(ev["location"], "");
+    // Public again there: the change is taken.
+    w.edit_in_google(&g, json!({"visibility": "default"}));
+    w.due().await;
+    assert_eq!(w.pass().await.taken, 1);
+    assert_eq!(w.get(&id).await["title"], "Talk about Jan's salary");
 }
