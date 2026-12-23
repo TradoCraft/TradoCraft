@@ -1221,12 +1221,12 @@ async fn a_meeting_deleted_in_google_is_cancelled(db: PgPool) {
     assert_eq!((r.written, r.taken), (0, 0), "{r:?}");
     assert!(w.standin.calls().is_empty());
 
-    // Gone for good: cancelled likewise.
+    // Not found (404): the calendar may not be reachable, so nothing is cancelled.
     let other = w.create(json!({})).await;
     w.pass().await;
     w.standin.state().events.remove(&gid(&other));
     w.due().await;
-    assert_eq!(w.pass().await.taken, 1);
-    assert_eq!(w.get(&other).await["status"], "cancelled");
+    assert_eq!(w.pass().await.taken, 0);
+    assert_eq!(w.get(&other).await["status"], "confirmed");
     assert_eq!(w.invitations().await, 0);
 }

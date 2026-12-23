@@ -28,7 +28,7 @@ use tradocraft_helpdesk::mailboxes::{
 };
 use uuid::Uuid;
 
-use super::api::{is_gone, Account, GoogleClient};
+use super::api::{is_gone, status_of, Account, GoogleClient};
 use super::mapping::{self, GoogleAttendee, Meeting, OccurrenceChange};
 use crate::model::*;
 use crate::readback::{self, Changes, Seen};
@@ -787,11 +787,15 @@ impl Pass<'_> {
         version: DateTime<Utc>,
     ) -> anyhow::Result<(usize, bool)> {
         let gid = mapping::event_id(id, creates);
-        let read = match self.client.read(self.account, mailbox, &gid).await {
-            Ok(a) => Some(a),
-            // Gone from the calendar for good: deleted there, like one Google keeps as
-            // cancelled.
-            Err(e) if is_gone(&e) => None,
+        // Deleted there: kept by Google as cancelled, or gone (410). A 404 can also mean that
+        // the calendar cannot be reached: nothing is read then, and nothing is cancelled.
+        let (read, deleted) = match self.client.read(self.account, mailbox, &gid).await {
+            Ok(a) => {
+                let deleted = a.cancelled;
+                (Some(a), deleted)
+            }
+            Err(e) if status_of(&e) == Some(410) => (None, true),
+            Err(e) if is_gone(&e) => (None, false),
             Err(e) => {
                 // Tried: the meeting goes to the back of the queue, so a calendar that refuses
                 // does not keep the others from being read.
@@ -836,7 +840,8 @@ impl Pass<'_> {
         .fetch_one(&mut *tx)
         .await?;
         let shown_before = shown_before.map(|j| j.0);
-        let taken = match read.as_ref().filter(|r| !r.cancelled) {
+        let taken = match read.as_ref().filter(|_| !deleted) {
+            None if !deleted => false,
             None => {
                 let taken = readback::cancel(&mut tx, self.company_id, &row, "google").await?;
                 if let Some(v) = taken {

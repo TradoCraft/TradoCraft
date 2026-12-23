@@ -12,7 +12,7 @@
 //! times. A meeting deleted there is cancelled. Not taken: the times or the repetition of a
 //! series, an occurrence changed on its own, attendees, all-day meetings' days.
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, Timelike, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
 use tradocraft_core::{audit, time_zone};
@@ -89,7 +89,10 @@ impl Seen {
 
     /// What the worker writes for the meeting.
     pub(crate) fn written(row: &EventRow) -> Seen {
-        let times = (row.rrule.is_none() && !row.all_day).then_some((row.starts_at, row.ends_at));
+        // Whole seconds, as both calendars are given them.
+        let whole = |t: DateTime<Utc>| t.with_nanosecond(0).unwrap_or(t);
+        let times = (row.rrule.is_none() && !row.all_day)
+            .then_some((whole(row.starts_at), whole(row.ends_at)));
         Seen::read(
             &row.title,
             &body_with_link(&row.description, &row.online_url),
@@ -489,6 +492,23 @@ mod tests {
             Some((r.starts_at, r.ends_at)),
         );
         assert_eq!(shown, w);
+        assert!(Changes::between(&r, &w, &shown).is_empty());
+    }
+
+    #[test]
+    fn a_time_with_parts_of_a_second_reads_back_as_no_change() {
+        let mut r = row();
+        r.starts_at += chrono::Duration::milliseconds(500);
+        let w = Seen::written(&r);
+        let shown = Seen::read(
+            &r.title,
+            &w.body,
+            &w.location,
+            Some((
+                Utc.with_ymd_and_hms(2027, 4, 6, 8, 0, 0).unwrap(),
+                r.ends_at,
+            )),
+        );
         assert!(Changes::between(&r, &w, &shown).is_empty());
     }
 

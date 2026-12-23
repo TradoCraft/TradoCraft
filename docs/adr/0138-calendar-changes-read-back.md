@@ -51,9 +51,11 @@ invitation.
    TradoCraft's time back and Exchange or Google tells the attendees.
 6. **Deleted there means cancelled.** A meeting Graph does not find (`ErrorItemNotFound`; another
    404, such as a mailbox that is not there, cancels nothing) or that Google has as cancelled or
-   gone (404, 410) is cancelled in TradoCraft, with the audit entry, the notices and the line on the
-   record. Nothing is sent: the provider told the attendees. A meeting deleted there after a change
-   in TradoCraft that was not yet read is made again by that change, as before (point 3).
+   gone (410; a 404 can also mean that the calendar cannot be reached, and cancels nothing) is
+   cancelled in TradoCraft, with the audit entry, the notices and the line on the record. Nothing
+   is sent: the provider told the attendees. A meeting
+   deleted there after a change in TradoCraft that was not yet read is made again by that change,
+   as before (point 3).
 7. **Reported.** A pass counts the changes taken (`taken`), which the worker logs with the
    meetings written and the answers recorded.
 

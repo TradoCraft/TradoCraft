@@ -1844,6 +1844,7 @@ async fn a_series_takes_its_title_but_not_its_times_from_outlook(db: PgPool) {
         json!({
             "subject": "Weekly review",
             "start": {"dateTime": "2027-04-06T12:00:00", "timeZone": "Europe/Brussels"},
+            "end": {"dateTime": "2027-04-06T13:00:00", "timeZone": "Europe/Brussels"},
         }),
     );
     w.answers_due().await;
@@ -1851,6 +1852,7 @@ async fn a_series_takes_its_title_but_not_its_times_from_outlook(db: PgPool) {
     let ev = w.get(&id).await;
     assert_eq!(ev["title"], "Weekly review");
     assert_eq!(ev["starts_at"], "2027-04-06T08:00:00Z");
+    assert_eq!(ev["ends_at"], "2027-04-06T09:00:00Z");
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
@@ -1914,4 +1916,44 @@ async fn a_new_time_from_outlook_that_double_books_a_room_is_not_taken(db: PgPoo
     let r = w.pass().await;
     assert_eq!((r.taken, r.written), (0, 0), "{r:?}");
     assert_eq!(w.audit("change_refused").await.len(), 1);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_create_found_again_is_written_with_the_meeting_as_it_is_now(db: PgPool) {
+    let w = world(db).await;
+    let id = w.create(json!({})).await;
+    // The create fails as far as the worker knows; Exchange made the meeting all the same.
+    w.standin.state().fail_next = Some(504);
+    assert_eq!(w.pass().await.failed, 1);
+    {
+        let mut s = w.standin.state();
+        s.events.insert(
+            "ev-9".into(),
+            Event {
+                mailbox: ADMIN.into(),
+                body: json!({"subject": "Review"}),
+                cancelled: false,
+            },
+        );
+        s.by_transaction.insert(id.clone(), "ev-9".into());
+        s.log.clear();
+    }
+    // Renamed in TradoCraft before the create is tried again: the one found is written over.
+    w.patch(
+        &format!("/calendar/events/{id}"),
+        json!({"title": "Renamed"}),
+    )
+    .await;
+    sqlx::query("UPDATE calendar.microsoft_events SET next_try_at = NULL")
+        .execute(&w.db)
+        .await
+        .unwrap();
+    let r = w.pass().await;
+    assert_eq!((r.written, r.failed), (1, 0), "{r:?}");
+    assert_eq!(w.standin.calls(), ["POST events", "PATCH events/ev-9"]);
+    assert_eq!(w.standin.event("ev-9").body["subject"], "Renamed");
+    // Read back: nothing older comes back.
+    w.answers_due().await;
+    assert_eq!(w.pass().await.taken, 0);
+    assert_eq!(w.get(&id).await["title"], "Renamed");
 }

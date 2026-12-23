@@ -529,6 +529,7 @@ impl Pass<'_> {
             None => {
                 // A create sent before whose answer was lost is sent again as it was (same
                 // transaction id): Exchange finds the first.
+                let again = p.submitted;
                 if !p.submitted {
                     p.creates += 1;
                     self.submit(row.id, p.creates).await?;
@@ -543,6 +544,10 @@ impl Pass<'_> {
                         &transaction_id(row.id, p.creates),
                     )
                     .await?;
+                // The first may hold an older version of the meeting: written over with this one.
+                if again {
+                    self.client.update(self.app, mailbox, &gid, &event).await?;
+                }
                 p.graph_id = Some(gid);
                 p.applied.clear();
                 p.wrote_master = true;
