@@ -4446,7 +4446,7 @@
   "tutInvoicesTolerancesTitle": "The tolerances",
   "tutInvoicesTolerancesBody": "How far an invoice may differ is a setting: open the Settings segment of Finance to see the quantity and price tolerances in percent. Look, then press Next; changing them is up to you.",
   "tutInvoicesDoneTitle": "What you learned",
-  "tutInvoicesDoneBody": "The three-way match compares order, receipt and invoice before money moves. Matching invoices are approved, and paid once the payment is registered in Accounting; doubtful ones are disputed. Next: building the conveyors yourself.",
+  "tutInvoicesDoneBody": "The three-way match compares order, receipt and invoice before money moves. Matching invoices are approved, and paid once payments matched with them in Accounting cover them in full; doubtful ones are disputed. Next: building the conveyors yourself.",
   "tutManufacturingTitle": "Manufacturing",
   "tutManufacturingSummary": "Hats: production manager and production worker. Set up a division, then build five conveyors from the components.",
   "tutManufacturingNeedsTitle": "Chapters 1 to 3 first",

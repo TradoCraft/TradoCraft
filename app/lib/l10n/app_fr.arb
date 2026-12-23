@@ -2707,7 +2707,7 @@
   "tutInvoicesTolerancesTitle": "Les tolérances",
   "tutInvoicesTolerancesBody": "L'écart permis d'une facture est un réglage : ouvrez le segment Réglages de Finance pour voir les tolérances de quantité et de prix en pourcentage. Regardez puis appuyez sur Suivant ; les modifier est votre choix.",
   "tutInvoicesDoneTitle": "Ce que vous avez appris",
-  "tutInvoicesDoneBody": "Le rapprochement à trois compare commande, réception et facture avant tout paiement. Les factures conformes sont approuvées, puis payées une fois le paiement enregistré en Comptabilité ; les douteuses sont contestées. Ensuite : fabriquer les convoyeurs.",
+  "tutInvoicesDoneBody": "Le rapprochement à trois compare commande, réception et facture avant tout paiement. Les factures conformes sont approuvées, puis payées une fois entièrement couvertes par des paiements lettrés en Comptabilité ; les douteuses sont contestées. Ensuite : fabriquer les convoyeurs.",
   "tutManufacturingTitle": "Fabrication",
   "tutManufacturingSummary": "Casquettes : responsable de production et opérateur. Créez une division puis fabriquez cinq convoyeurs avec les composants.",
   "tutManufacturingNeedsTitle": "D'abord les chapitres 1 à 3",

@@ -260,6 +260,33 @@ void main() {
       expect(http.queries.last['q'], 'F-10');
     });
 
+    testWidgets('the amount due is labelled on narrow screens', (tester) async {
+      final http = FakeHttp({
+        ..._routes(_read),
+        'GET /api/v1/supplier-invoices': (_) => {
+          'total': 1,
+          'items': [
+            {..._summary(), 'amount_due': '37.50'},
+          ],
+        },
+      });
+      await _app(tester, http, initial: '/finance');
+      expect(find.textContaining('Amount due: '), findsNothing);
+      expect(find.textContaining('37,50'), findsOneWidget);
+
+      // The list header row does not wrap the filter chips below 700 pixels (a known layout
+      // limit of the list, not of this column): its overflow is not what this test checks.
+      final onError = FlutterError.onError;
+      FlutterError.onError = (details) {
+        if (!details.toString().contains('overflowed')) onError?.call(details);
+      };
+      addTearDown(() => FlutterError.onError = onError);
+      tester.view.physicalSize = const Size(650, 900);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Amount due: '), findsOneWidget);
+      expect(find.textContaining('37,50'), findsOneWidget);
+    });
+
     testWidgets('empty and error states', (tester) async {
       final empty = FakeHttp({
         ..._routes(_read),

@@ -8073,7 +8073,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutInvoicesDoneBody =>
-      'The three-way match compares order, receipt and invoice before money moves. Matching invoices are approved, and paid once the payment is registered in Accounting; doubtful ones are disputed. Next: building the conveyors yourself.';
+      'The three-way match compares order, receipt and invoice before money moves. Matching invoices are approved, and paid once payments matched with them in Accounting cover them in full; doubtful ones are disputed. Next: building the conveyors yourself.';
 
   @override
   String get tutManufacturingTitle => 'Manufacturing';

@@ -8125,7 +8125,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutInvoicesDoneBody =>
-      'Der Drei-Wege-Abgleich vergleicht Bestellung, Wareneingang und Rechnung, bevor Geld fließt. Stimmige Rechnungen werden genehmigt und sind bezahlt, sobald die Zahlung in der Buchhaltung erfasst ist; zweifelhafte werden beanstandet. Als Nächstes: die Förderbänder selbst bauen.';
+      'Der Drei-Wege-Abgleich vergleicht Bestellung, Wareneingang und Rechnung, bevor Geld fließt. Stimmige Rechnungen werden genehmigt und sind bezahlt, sobald in der Buchhaltung zugeordnete Zahlungen sie vollständig decken; zweifelhafte werden beanstandet. Als Nächstes: die Förderbänder selbst bauen.';
 
   @override
   String get tutManufacturingTitle => 'Fertigung';

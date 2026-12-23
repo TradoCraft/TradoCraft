@@ -8105,7 +8105,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutInvoicesDoneBody =>
-      'La conciliación a tres bandas compara pedido, recepción y factura antes de mover dinero. Las facturas correctas se aprueban y quedan pagadas cuando el pago se registra en Contabilidad; las dudosas se disputan. Siguiente: fabricar los cintas transportadoras.';
+      'La conciliación a tres bandas compara pedido, recepción y factura antes de mover dinero. Las facturas correctas se aprueban y quedan pagadas cuando los pagos conciliados con ellas en Contabilidad las cubren por completo; las dudosas se disputan. Siguiente: fabricar los cintas transportadoras.';
 
   @override
   String get tutManufacturingTitle => 'Fabricación';

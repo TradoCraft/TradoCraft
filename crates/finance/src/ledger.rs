@@ -203,25 +203,71 @@ pub(crate) async fn post_customer_document(
     }
     let gross: Decimal = -legs.iter().map(|l| l.amount).sum::<Decimal>();
     let number = doc.number.clone().unwrap_or_default();
-    // A credit note goes to the receivable its invoice was booked on, so the two can be matched
-    // even when the receivable mapping changed in between.
-    let invoice_receivable: Option<Uuid> = match doc.source_invoice_id {
+    // The live entries of the other side: the invoice a credit note credits, or the credit notes
+    // of an invoice that reaches the ledger after them (automatic posting switched on in between).
+    let related: Vec<Uuid> = match doc.source_invoice_id {
         Some(invoice) => {
             sqlx::query_scalar(
-                "SELECT l.account_id FROM accounting.journal_lines l
-                   JOIN accounting.journal_entries e ON e.company_id = l.company_id AND e.id = l.entry_id
+                "SELECT e.id FROM accounting.journal_entries e
                   WHERE e.company_id = $1 AND e.source_type = 'customer_invoice' AND e.source_id = $2
-                    AND e.status = 'posted' AND l.partner_id IS NOT NULL
-                  ORDER BY e.entry_date DESC, e.created_at DESC LIMIT 1",
+                    AND e.status = 'posted'
+                    AND NOT EXISTS (SELECT 1 FROM accounting.journal_entries v
+                                     WHERE v.company_id = e.company_id AND v.reversed_of = e.id)",
             )
             .bind(company_id)
             .bind(invoice)
-            .fetch_optional(&mut *conn)
+            .fetch_all(&mut *conn)
             .await?
         }
-        None => None,
+        None => {
+            sqlx::query_scalar(
+                "SELECT e.id FROM accounting.journal_entries e
+                   JOIN finance.customer_documents d
+                     ON d.company_id = e.company_id AND d.id = e.source_id
+                  WHERE e.company_id = $1 AND e.source_type = 'customer_credit_note'
+                    AND e.status = 'posted' AND d.source_invoice_id = $2
+                    AND NOT EXISTS (SELECT 1 FROM accounting.journal_entries v
+                                     WHERE v.company_id = e.company_id AND v.reversed_of = e.id)",
+            )
+            .bind(company_id)
+            .bind(id)
+            .fetch_all(&mut *conn)
+            .await?
+        }
     };
-    let receivable = match invoice_receivable {
+    // Their lines are locked before this entry writes its balances, in the order reconciliation
+    // takes them, so that a payment matching them at the same time cannot lock the other way.
+    if !related.is_empty() {
+        sqlx::query(
+            "SELECT 1 FROM accounting.journal_lines
+              WHERE company_id = $1 AND entry_id = ANY($2) ORDER BY id FOR UPDATE",
+        )
+        .bind(company_id)
+        .bind(&related)
+        .execute(&mut *conn)
+        .await?;
+    }
+    // The document goes to the receivable the other side was booked on, so the two can be
+    // matched even when the receivable mapping changed in between. An account deactivated since
+    // is left alone: the document goes to the current mapping and both stay open, for the
+    // accountant to correct (or the account to be reactivated first).
+    let related_receivable: Option<Uuid> = if related.is_empty() {
+        None
+    } else {
+        sqlx::query_scalar(
+            "SELECT l.account_id FROM accounting.journal_lines l
+               JOIN accounting.journal_entries e ON e.company_id = l.company_id AND e.id = l.entry_id
+               JOIN accounting.accounts a ON a.company_id = l.company_id AND a.id = l.account_id
+              WHERE l.company_id = $1 AND l.entry_id = ANY($2) AND l.partner_id IS NOT NULL
+                AND a.active
+              ORDER BY e.entry_date DESC, e.created_at DESC LIMIT 1",
+        )
+        .bind(company_id)
+        .bind(&related)
+        .fetch_optional(&mut *conn)
+        .await?
+    };
+    let receivable = match related_receivable {
         Some(account) => account,
         None => accounting::account_for(&mut *conn, company_id, "receivable", None).await?,
     };
@@ -269,38 +315,54 @@ pub(crate) async fn post_customer_document(
         },
     )
     .await?;
-    // A credit note settles the invoice it credits, as far as that is still open (ADR 0135). An
-    // invoice that reaches the ledger after its credit notes (automatic posting switched on in
-    // between) is settled by them in the same way.
-    let related: Vec<Uuid> = match doc.source_invoice_id {
-        Some(invoice) => {
-            sqlx::query_scalar(
-                "SELECT e.id FROM accounting.journal_entries e
-                  WHERE e.company_id = $1 AND e.source_type = 'customer_invoice' AND e.source_id = $2
-                    AND e.status = 'posted'",
-            )
-            .bind(company_id)
-            .bind(invoice)
-            .fetch_all(&mut *conn)
-            .await?
-        }
-        None => {
-            sqlx::query_scalar(
-                "SELECT e.id FROM accounting.journal_entries e
-                   JOIN finance.customer_documents d
-                     ON d.company_id = e.company_id AND d.id = e.source_id
-                  WHERE e.company_id = $1 AND e.source_type = 'customer_credit_note'
-                    AND e.status = 'posted' AND d.source_invoice_id = $2",
-            )
-            .bind(company_id)
-            .bind(id)
-            .fetch_all(&mut *conn)
-            .await?
-        }
-    };
+    // A credit note settles the invoice it credits, as far as that is still open (ADR 0135), and
+    // an invoice that reaches the ledger after its credit notes is settled by them in the same way.
     if !related.is_empty() {
         let mut entries = vec![entry.id];
         entries.extend(related);
+        match_partner_lines(conn, user, &entries).await?;
+    }
+    Ok(())
+}
+
+/// Matches credit notes with the invoices they credit where both are in the ledger and still open:
+/// the backfill runs it last, so that a pair posted at the same time by two transactions, each
+/// before the other was committed, is matched by the next run.
+pub(crate) async fn match_open_credit_notes(
+    conn: &mut PgConnection,
+    user: &CurrentUser,
+) -> AppResult<()> {
+    let pairs: Vec<(Uuid, Uuid)> = sqlx::query_as(
+        "SELECT e.id, c.id FROM finance.customer_documents d
+           JOIN accounting.journal_entries c
+             ON c.company_id = d.company_id AND c.source_type = 'customer_credit_note'
+            AND c.source_id = d.id AND c.status = 'posted'
+           JOIN accounting.journal_entries e
+             ON e.company_id = d.company_id AND e.source_type = 'customer_invoice'
+            AND e.source_id = d.source_invoice_id AND e.status = 'posted'
+          WHERE d.company_id = $1
+            AND EXISTS (SELECT 1 FROM accounting.journal_lines l
+                          JOIN accounting.line_residuals r
+                            ON r.company_id = l.company_id AND r.line_id = l.id
+                         WHERE l.company_id = c.company_id AND l.entry_id = c.id
+                           AND l.partner_id IS NOT NULL AND r.residual <> 0)
+            AND EXISTS (SELECT 1 FROM accounting.journal_lines l
+                          JOIN accounting.line_residuals r
+                            ON r.company_id = l.company_id AND r.line_id = l.id
+                         WHERE l.company_id = e.company_id AND l.entry_id = e.id
+                           AND l.partner_id IS NOT NULL AND r.residual <> 0)
+          ORDER BY e.id, c.id",
+    )
+    .bind(user.company_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut by_invoice: BTreeMap<Uuid, Vec<Uuid>> = BTreeMap::new();
+    for (invoice, credit) in pairs {
+        by_invoice.entry(invoice).or_default().push(credit);
+    }
+    for (invoice, credits) in by_invoice {
+        let mut entries = vec![invoice];
+        entries.extend(credits);
         match_partner_lines(conn, user, &entries).await?;
     }
     Ok(())

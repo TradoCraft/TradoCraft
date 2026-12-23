@@ -2707,7 +2707,7 @@
   "tutInvoicesTolerancesTitle": "Die Toleranzen",
   "tutInvoicesTolerancesBody": "Wie weit eine Rechnung abweichen darf, ist eine Einstellung: Öffnen Sie das Segment Einstellungen in Finanzen, um die Mengen- und Preistoleranz in Prozent zu sehen. Sehen Sie nach und drücken Sie Weiter; Änderungen liegen bei Ihnen.",
   "tutInvoicesDoneTitle": "Was Sie gelernt haben",
-  "tutInvoicesDoneBody": "Der Drei-Wege-Abgleich vergleicht Bestellung, Wareneingang und Rechnung, bevor Geld fließt. Stimmige Rechnungen werden genehmigt und sind bezahlt, sobald die Zahlung in der Buchhaltung erfasst ist; zweifelhafte werden beanstandet. Als Nächstes: die Förderbänder selbst bauen.",
+  "tutInvoicesDoneBody": "Der Drei-Wege-Abgleich vergleicht Bestellung, Wareneingang und Rechnung, bevor Geld fließt. Stimmige Rechnungen werden genehmigt und sind bezahlt, sobald in der Buchhaltung zugeordnete Zahlungen sie vollständig decken; zweifelhafte werden beanstandet. Als Nächstes: die Förderbänder selbst bauen.",
   "tutManufacturingTitle": "Fertigung",
   "tutManufacturingSummary": "Hüte: Fertigungsleiter und Werker. Richten Sie eine Abteilung ein und bauen Sie fünf Förderbänder aus den Komponenten.",
   "tutManufacturingNeedsTitle": "Zuerst Kapitel 1 (Förderbänder & Motoren) bis 3",

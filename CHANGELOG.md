@@ -104,8 +104,9 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `payment_state` (`not_paid`, `partial`, `paid`; null while not in the ledger), and their lists
   filter on `payment_state`. A customer credit note is matched with the invoice it credits, and a
   withdrawn supplier invoice approval with its withdrawal (also for those posted before). A credit
-  note is booked on its invoice's receivable, and a payment on the account of the items it settles,
-  so a changed mapping does not keep them from being matched. The
+  note is booked on its invoice's receivable (unless that account was deactivated), and a payment on
+  the account of the invoices and credit notes it settles, so a changed mapping does not keep them
+  from being matched; the backfill matches pairs left open. The
   screens show the state and the amount due. In all five languages.
 - Inventory: stock valuation at a date (`GET /inventory/valuation`), and the integrity check and
   rebuild also cover the cost projection.

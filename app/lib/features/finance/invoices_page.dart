@@ -105,9 +105,19 @@ class _SupplierInvoicesListState extends ConsumerState<SupplierInvoicesList> {
         ),
         EntityColumn(
           l.finAmountDue,
+          // Narrow layouts join the values without headers: this one says what it is.
           (i) => i.amountDue == null
               ? ''
-              : money(i.amountDue!, currency: i.currency),
+              : '${l.finAmountDue}: ${money(i.amountDue!, currency: i.currency)}',
+          cell: (_, i) => Text(
+            i.amountDue == null
+                ? ''
+                : money(i.amountDue!, currency: i.currency),
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
           numeric: true,
         ),
       ],
