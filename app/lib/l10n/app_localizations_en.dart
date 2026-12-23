@@ -15043,6 +15043,169 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accExportDownload => 'Download';
 
   @override
+  String get accBank => 'Bank';
+
+  @override
+  String get accBankHint =>
+      'Import the statements of your bank and say what each movement is. Nothing is booked before you confirm it.';
+
+  @override
+  String get accBankImport => 'Import statement';
+
+  @override
+  String accBankImported(int count) {
+    return 'Statements imported: $count';
+  }
+
+  @override
+  String get accBankAccounts => 'Bank accounts';
+
+  @override
+  String get accBankNoAccounts =>
+      'Add your bank account first, then import its statements.';
+
+  @override
+  String get accBankNewAccount => 'New bank account';
+
+  @override
+  String get accBankJournalNeeded => 'Bank journal';
+
+  @override
+  String get accBankNoJournal =>
+      'There is no bank journal with a default account. Add one under Journals first.';
+
+  @override
+  String get accBankJournalOff =>
+      'This journal is switched off or has no default account. Choose another one, or switch the bank account off.';
+
+  @override
+  String get accBankNone => 'No statements yet.';
+
+  @override
+  String accBankToDo(int open, int lines) {
+    return '$open of $lines to do';
+  }
+
+  @override
+  String get accBankDone => 'Done';
+
+  @override
+  String get accBankGap => 'A statement before this one is missing.';
+
+  @override
+  String accBankDuplicate(String date) {
+    return 'Also on the statement of $date. Nothing to do.';
+  }
+
+  @override
+  String accBankMaybeDuplicate(String date) {
+    return 'Perhaps also on the statement of $date. Is it the same payment?';
+  }
+
+  @override
+  String get accBankSamePayment => 'Same payment';
+
+  @override
+  String accBankDuplicates(int count) {
+    return '$count also on another statement';
+  }
+
+  @override
+  String accBankBalance(String opening, String closing) {
+    return 'Balance $opening → $closing';
+  }
+
+  @override
+  String get accBankAll => 'All statements';
+
+  @override
+  String accBankConfirmCertain(int count) {
+    return 'Confirm $count certain';
+  }
+
+  @override
+  String get accBankDelete => 'Delete statement';
+
+  @override
+  String get accBankDeleteAsk =>
+      'Delete this statement? You can import it again.';
+
+  @override
+  String get accBankCertain => 'Certain';
+
+  @override
+  String get accBankLikely => 'Check this';
+
+  @override
+  String get accBankWhyReference => 'payment reference';
+
+  @override
+  String get accBankWhyBatch => 'payment references of the batch';
+
+  @override
+  String accBankWhyRegistered(String number) {
+    return 'registered before as $number';
+  }
+
+  @override
+  String get accBankWhyNumber => 'invoice number in the text';
+
+  @override
+  String get accBankWhyAccount => 'account used before';
+
+  @override
+  String get accBankConfirm => 'Confirm';
+
+  @override
+  String get accBankMatch => 'Match…';
+
+  @override
+  String accBankLinked(String number) {
+    return 'Linked to $number';
+  }
+
+  @override
+  String accBankBooked(String number) {
+    return 'Booked as $number';
+  }
+
+  @override
+  String get accBankUndoAsk =>
+      'Undo this? The entry is reversed and the items it settled are open again.';
+
+  @override
+  String accBankBatch(int count) {
+    return 'Batch of $count';
+  }
+
+  @override
+  String get accBankPartner => 'Find a customer or supplier';
+
+  @override
+  String get accBankForPartner => 'Amount for these items';
+
+  @override
+  String accBankSettles(String currency) {
+    return 'Settles in $currency';
+  }
+
+  @override
+  String accBankRest(String amount) {
+    return '$amount goes to an account:';
+  }
+
+  @override
+  String get accBankRestLabel => 'Description';
+
+  @override
+  String accBankAdvance(String name) {
+    return 'No items picked: the amount stays open for $name.';
+  }
+
+  @override
+  String get accBankBook => 'Book';
+
+  @override
   String get accOpenItems => 'Open items';
 
   @override

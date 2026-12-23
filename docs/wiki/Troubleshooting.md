@@ -71,6 +71,19 @@ Open the job's error report (columns `row`, `column`, `message`) and look the me
 | A job fails with "the import stopped three times without finishing" | The worker stopped three times while running it. | Check the worker log and the file size; split the file. |
 | The file is refused | It is `.xls`, `.xlsb` or another archive, or beyond the limits (5 MiB and 20,000 rows at once; 50 MiB and 200,000 rows as a job). | Save as XLSX, ODS or CSV, or split it. |
 
+## Bank statements
+
+A file is imported as a whole or not at all ([[Bank-Statements]]).
+
+| Symptom or message | Cause | Fix |
+|---|---|---|
+| `... is not an active bank account of the company: add it first` | The IBAN or the currency of the file is not known, or the bank account is switched off. | Look under **Accounting > Bank > Bank accounts**. If it is there as inactive, open it and switch it on: adding it again is refused. Otherwise add it. |
+| `the statement of ... was imported before` | A statement in the file is here already. Nothing of the file was imported, also not the statements that are new. | If the file has only this statement, there is nothing to do. If it has new ones too, download those from the bank in a file without this one. |
+| `the journal has no default account: add one to the journal` | The journal does not say which account is the bank. | Set the default account of the journal. |
+| `the bank wrote another statement after this one: the file is not complete` | The CODA file was cut off after a statement. | Download it from the bank again. |
+| `it has more than one document` | Several CAMT.053 files were put together in one. | Import each of them as a file of its own. |
+| The file is damaged or does not add up | It was changed or cut off, or it is no CODA or CAMT.053. | Download it from the bank again. |
+
 ## Backups
 
 See the table "Common problems" in [[Backup-and-Restore]] (`must be superuser or replication role`, `requested WAL segment ... has already been removed`, `no PostgreSQL 16 server programs`, `another backupctl backup or prune is running`).

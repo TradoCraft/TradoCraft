@@ -127,7 +127,7 @@ At the top you read either "The invoice matches the order and the receipts." or 
 
 - **Approve**: allowed when the match is clean. If it is not, you see "Approve despite mismatch": "The invoice does not match. Give the reason for approving it anyway; it is stored with the approval." Fill in the **Override reason**.
 - **Dispute**: give a **Dispute reason**. A disputed invoice does not count as invoiced on the order.
-- **Paid?** When the company keeps its ledger in TradoCraft, an approved invoice shows **not paid**, **partly paid** or **paid** and the **Amount due**. Register the payment under **Accounting > Open items**: pick the invoice and press **Register payment**. An invoice with payments matched to it cannot be disputed until those are undone.
+- **Paid?** When the company keeps its ledger in TradoCraft, an approved invoice shows **not paid**, **partly paid** or **paid** and the **Amount due**. Register the payment under **Accounting > Open items**: pick the invoice and press **Register payment**, or import the statement of your bank ([[Bank-Statements]]). An invoice with payments matched to it cannot be disputed until those are undone.
 
 ## Stock
 

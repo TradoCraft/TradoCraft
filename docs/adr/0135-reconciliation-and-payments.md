@@ -2,8 +2,8 @@
 
 **Status:** Accepted (implemented in part: phase L3 of the
 [accounting and warehouse plan](../superpowers/plans/2026-12-20-accounting-and-warehouse.md).
-Reconciliation, open items, payments and the invoice payment state are done; supplier credit
-notes, bank statements, payment runs, aged balances and customer statements follow in later pull
+Reconciliation, open items, payments and the invoice payment state are done, and bank statements
+in [ADR 0139](0139-bank-statements.md); supplier credit notes, payment runs, aged balances and customer statements follow in later pull
 requests of L3.) Builds on [ADR 0123](0123-accounting-ledger.md),
 [ADR 0127](0127-general-ledger-core.md) and [ADR 0129](0129-automatic-posting.md).
 

@@ -15160,6 +15160,169 @@ class AppLocalizationsDe extends AppLocalizations {
   String get accExportDownload => 'Herunterladen';
 
   @override
+  String get accBank => 'Bank';
+
+  @override
+  String get accBankHint =>
+      'Importieren Sie die Auszüge Ihrer Bank und geben Sie an, was jede Bewegung ist. Es wird nichts gebucht, bevor Sie es bestätigen.';
+
+  @override
+  String get accBankImport => 'Auszug importieren';
+
+  @override
+  String accBankImported(int count) {
+    return 'Importierte Auszüge: $count';
+  }
+
+  @override
+  String get accBankAccounts => 'Bankkonten';
+
+  @override
+  String get accBankNoAccounts =>
+      'Fügen Sie zuerst Ihr Bankkonto hinzu und importieren Sie dann die Auszüge.';
+
+  @override
+  String get accBankNewAccount => 'Neues Bankkonto';
+
+  @override
+  String get accBankJournalNeeded => 'Bankjournal';
+
+  @override
+  String get accBankNoJournal =>
+      'Es gibt kein Bankjournal mit einem Standardkonto. Fügen Sie zuerst eines unter Journale hinzu.';
+
+  @override
+  String get accBankJournalOff =>
+      'Dieses Journal ist deaktiviert oder hat kein Standardkonto. Wählen Sie ein anderes oder deaktivieren Sie das Bankkonto.';
+
+  @override
+  String get accBankNone => 'Noch keine Auszüge.';
+
+  @override
+  String accBankToDo(int open, int lines) {
+    return '$open von $lines offen';
+  }
+
+  @override
+  String get accBankDone => 'Fertig';
+
+  @override
+  String get accBankGap => 'Ein Auszug vor diesem fehlt.';
+
+  @override
+  String accBankDuplicate(String date) {
+    return 'Steht auch auf dem Auszug vom $date. Nichts zu tun.';
+  }
+
+  @override
+  String accBankMaybeDuplicate(String date) {
+    return 'Steht vielleicht auch auf dem Auszug vom $date. Ist es dieselbe Zahlung?';
+  }
+
+  @override
+  String get accBankSamePayment => 'Dieselbe Zahlung';
+
+  @override
+  String accBankDuplicates(int count) {
+    return '$count auch auf einem anderen Auszug';
+  }
+
+  @override
+  String accBankBalance(String opening, String closing) {
+    return 'Saldo $opening → $closing';
+  }
+
+  @override
+  String get accBankAll => 'Alle Auszüge';
+
+  @override
+  String accBankConfirmCertain(int count) {
+    return '$count sichere bestätigen';
+  }
+
+  @override
+  String get accBankDelete => 'Auszug löschen';
+
+  @override
+  String get accBankDeleteAsk =>
+      'Diesen Auszug löschen? Sie können ihn erneut importieren.';
+
+  @override
+  String get accBankCertain => 'Sicher';
+
+  @override
+  String get accBankLikely => 'Bitte prüfen';
+
+  @override
+  String get accBankWhyReference => 'Zahlungsreferenz';
+
+  @override
+  String get accBankWhyBatch => 'Zahlungsreferenzen der Sammelbuchung';
+
+  @override
+  String accBankWhyRegistered(String number) {
+    return 'bereits erfasst als $number';
+  }
+
+  @override
+  String get accBankWhyNumber => 'Rechnungsnummer im Text';
+
+  @override
+  String get accBankWhyAccount => 'Konto schon verwendet';
+
+  @override
+  String get accBankConfirm => 'Bestätigen';
+
+  @override
+  String get accBankMatch => 'Zuordnen…';
+
+  @override
+  String accBankLinked(String number) {
+    return 'Verknüpft mit $number';
+  }
+
+  @override
+  String accBankBooked(String number) {
+    return 'Gebucht als $number';
+  }
+
+  @override
+  String get accBankUndoAsk =>
+      'Rückgängig machen? Die Buchung wird storniert und die Posten sind wieder offen.';
+
+  @override
+  String accBankBatch(int count) {
+    return 'Sammelbuchung mit $count';
+  }
+
+  @override
+  String get accBankPartner => 'Kunde oder Lieferant suchen';
+
+  @override
+  String get accBankForPartner => 'Betrag für diese Posten';
+
+  @override
+  String accBankSettles(String currency) {
+    return 'Gleicht aus in $currency';
+  }
+
+  @override
+  String accBankRest(String amount) {
+    return '$amount geht auf ein Konto:';
+  }
+
+  @override
+  String get accBankRestLabel => 'Beschreibung';
+
+  @override
+  String accBankAdvance(String name) {
+    return 'Keine Posten gewählt: Der Betrag bleibt für $name offen.';
+  }
+
+  @override
+  String get accBankBook => 'Buchen';
+
+  @override
   String get accOpenItems => 'Offene Posten';
 
   @override

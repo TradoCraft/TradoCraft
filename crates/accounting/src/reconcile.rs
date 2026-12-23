@@ -396,7 +396,7 @@ async fn exchange_entry(
 
 /// Matches the lines of a reversal with the lines of the entry it reverses, on reconcilable
 /// accounts, so neither stays open. The entry must have no reconciled line.
-pub(crate) async fn reconcile_reversal(
+pub async fn reconcile_reversal(
     conn: &mut PgConnection,
     user: &CurrentUser,
     original: Uuid,

@@ -28,6 +28,7 @@ tradocraft-configurator = { path = "crates/configurator" }
 tradocraft-purchasing = { path = "crates/purchasing" }
 tradocraft-finance = { path = "crates/finance" }
 tradocraft-einvoice = { path = "crates/einvoice" }
+tradocraft-bankfiles = { path = "crates/bankfiles" }
 tradocraft-delivery = { path = "crates/delivery" }
 tradocraft-production = { path = "crates/production" }
 tradocraft-mrp = { path = "crates/mrp" }

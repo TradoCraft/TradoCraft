@@ -39,5 +39,6 @@
 - [[To-do|To-Do]]
 - [[Calendar and meetings|Calendar]]
 - [[Purchasing and inventory|Purchasing-and-Inventory]]
+- [[Bank statements|Bank-Statements]]
 - [[Production and planning|Production-and-Planning]]
 - [[Field service|Field-Service]]
