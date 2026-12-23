@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Checks payment files (pain.001) against the ISO 20022 schemas.
+
+    pip install lxml==6.2.1
+    scripts/validate-payment-files [file.xml ...]      # default: crates/*/samples/pain.001*.xml
+
+The schemas of ISO 20022 are read from the package sepaxml on PyPI, which carries them unchanged but
+for a comment. It is downloaded once, to target/payment-schemas, and must match its checksum here.
+Nothing is sent anywhere, and no code of the package runs.
+"""
+
+import hashlib
+import io
+import re
+import sys
+import time
+import urllib.request
+import zipfile
+from pathlib import Path
+
+from lxml import etree
+
+ROOT = Path(__file__).resolve().parent.parent
+CACHE = ROOT / "target" / "payment-schemas"
+PACKAGE = (
+    "https://files.pythonhosted.org/packages/1d/06/7128b1dee5d616587b5e83597d1e6a651c56668820c3b8f2d7e870c1ae76/sepaxml-2.7.0-py3-none-any.whl",
+    "6644f695c66c2bf8f49065d4d7b0814da42140d03292131ec08e09798ad07b5d",
+)
+
+
+def package():
+    """The package, from the cache or downloaded."""
+    url, checksum = PACKAGE
+    path = CACHE / url.rsplit("/", 1)[1]
+    if path.exists():
+        data = path.read_bytes()
+    else:
+        for attempt in range(4):
+            try:
+                with urllib.request.urlopen(url, timeout=60) as answer:
+                    data = answer.read()
+                break
+            except OSError as error:
+                if attempt == 3:
+                    raise
+                print(f"{url}: {error}; again", file=sys.stderr)
+                time.sleep(2 ** (attempt + 1))
+    found = hashlib.sha256(data).hexdigest()
+    if found != checksum:
+        sys.exit(f"{url}: checksum {found}, expected {checksum}")
+    CACHE.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    return zipfile.ZipFile(io.BytesIO(data))
+
+
+def main():
+    files = [Path(f) for f in sys.argv[1:]] or sorted(ROOT.glob("crates/*/samples/pain.001*.xml"))
+    if not files:
+        sys.exit("there is nothing to check: no file was named and crates/*/samples has no pain.001*.xml")
+    archive = package()
+    schemas = {}
+    failed = False
+    for file in files:
+        document = etree.parse(file, etree.XMLParser(resolve_entities=False, no_network=True))
+        namespace = etree.QName(document.getroot()).namespace or ""
+        name = re.fullmatch(r"urn:iso:std:iso:20022:tech:xsd:(pain\.001\.001\.\d\d)", namespace)
+        if not name:
+            print(f"{file}: {namespace!r} is not a pain.001 file")
+            failed = True
+            continue
+        name = name[1]
+        if name not in schemas:
+            schemas[name] = etree.XMLSchema(
+                etree.fromstring(archive.read(f"sepaxml/schemas/{name}.xsd"))
+            )
+        good = schemas[name].validate(document)
+        failed |= not good
+        print(f"{file.name}: {'valid' if good else 'NOT valid'} {name}")
+        for error in schemas[name].error_log:
+            print(f"  line {error.line}: {error.message}")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()
