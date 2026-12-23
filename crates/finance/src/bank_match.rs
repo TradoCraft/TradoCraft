@@ -132,8 +132,8 @@ pub(crate) struct Matcher<'a> {
     pub registered: &'a [Registered],
     /// The partners that used an account in movements booked before.
     pub accounts: &'a HashMap<String, Vec<Partner>>,
-    /// What one unit of a currency is worth in the company currency.
-    pub rates: &'a HashMap<String, Decimal>,
+    /// What one unit of a currency is worth in the company currency, on the day of a movement.
+    pub rates: &'a HashMap<(String, NaiveDate), Decimal>,
 }
 
 impl Matcher<'_> {
@@ -199,6 +199,7 @@ impl Matcher<'_> {
     fn referenced(&self, text: &Text, taken: &HashSet<Uuid>) -> Vec<&Item> {
         let mut references = reference::find(&text.communication);
         references.push(text.reference.clone());
+        references.retain(|r| !r.is_empty());
         self.items
             .iter()
             .filter(|i| !taken.contains(&i.line_id))
@@ -253,7 +254,7 @@ impl Matcher<'_> {
             });
         }
         let one = |reason, items: Vec<&Item>| {
-            self.of_one_partner(m.amount, &items).map(|part| Proposal {
+            self.of_one_partner(m, &items).map(|part| Proposal {
                 certain: false,
                 reason,
                 parts: vec![part],
@@ -275,7 +276,8 @@ impl Matcher<'_> {
 
     /// The whole movement for the items, when they are of one partner and account and leave
     /// something open in its direction. The amounts can differ: a person decides what that is.
-    fn of_one_partner(&self, amount: Decimal, items: &[&Item]) -> Option<Part> {
+    fn of_one_partner(&self, m: &Movement, items: &[&Item]) -> Option<Part> {
+        let amount = m.amount;
         let first = items.first()?;
         let same = items
             .iter()
@@ -295,7 +297,7 @@ impl Matcher<'_> {
                 if total.is_zero() || (total > Decimal::ZERO) != (amount > Decimal::ZERO) {
                     return None;
                 }
-                let value = self.settled(currency, amount, total, residual)?;
+                let value = self.settled((currency.clone(), m.date), amount, total, residual)?;
                 Some((currency.clone(), value))
             }
             _ => {
@@ -316,12 +318,12 @@ impl Matcher<'_> {
     /// the day the one in the books tells the two apart.
     fn settled(
         &self,
-        currency: &str,
+        currency: (String, NaiveDate),
         amount: Decimal,
         total: Decimal,
         residual: Decimal,
     ) -> Option<Decimal> {
-        let rate = match self.rates.get(currency) {
+        let rate = match self.rates.get(&currency) {
             Some(rate) => *rate,
             None => residual / total,
         };
@@ -631,7 +633,7 @@ mod tests {
         assert!(!p.certain);
         assert_eq!(p.parts[0].foreign, Some(("USD".into(), dec!(100))));
         // A part payment settles what it is worth, at the rate of the day or that of the books.
-        let part = |rates: &HashMap<String, Decimal>, amount| {
+        let part = |rates: &HashMap<(String, NaiveDate), Decimal>, amount| {
             Matcher {
                 currency: Currency::Company,
                 items: &[dollars.clone()],
@@ -646,7 +648,10 @@ mod tests {
             .remove(0)
         };
         let books = HashMap::new();
-        let today = HashMap::from([("USD".to_string(), dec!(0.80))]);
+        let today = HashMap::from([(
+            ("USD".to_string(), movement(dec!(1), "", "").date),
+            dec!(0.80),
+        )]);
         let usd = |value| Some(("USD".to_string(), value));
         assert_eq!(part(&books, dec!(45)).foreign, usd(dec!(50)));
         assert_eq!(part(&today, dec!(40)).foreign, usd(dec!(50)));
@@ -674,5 +679,17 @@ mod tests {
         }
         assert!(!mentions("invoice 12", "12"));
         assert!(!mentions("your bill", "BILL"));
+    }
+
+    #[test]
+    fn an_empty_reference_refers_to_nothing() {
+        let open = item(1, ("customer".into(), id(1)), dec!(100), Some(""));
+        let found = propose(
+            &[open],
+            &[],
+            &HashMap::new(),
+            &[movement(dec!(100), "", "")],
+        );
+        assert!(found[0].is_none());
     }
 }

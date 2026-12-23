@@ -15071,6 +15071,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accBankJournalNeeded => 'Bank journal';
 
   @override
+  String get accBankNoJournal =>
+      'There is no bank journal with a default account. Add one under Journals first.';
+
+  @override
+  String get accBankJournalOff =>
+      'This journal is switched off or has no default account. Choose another one, or switch the bank account off.';
+
+  @override
   String get accBankNone => 'No statements yet.';
 
   @override
@@ -15088,6 +15096,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String accBankDuplicate(String date) {
     return 'Also on the statement of $date. Nothing to do.';
   }
+
+  @override
+  String accBankMaybeDuplicate(String date) {
+    return 'Perhaps also on the statement of $date. Is it the same payment?';
+  }
+
+  @override
+  String get accBankSamePayment => 'Same payment';
 
   @override
   String accBankDuplicates(int count) {

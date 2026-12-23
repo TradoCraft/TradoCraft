@@ -118,7 +118,23 @@ impl Communication {
     }
 }
 
+/// What some movements paid and received.
+fn total<'a>(movements: impl Iterator<Item = &'a Movement>) -> (Decimal, Decimal) {
+    movements.fold((Decimal::ZERO, Decimal::ZERO), |(debit, credit), m| {
+        if m.amount.is_sign_negative() {
+            (debit - m.amount, credit)
+        } else {
+            (debit, credit + m.amount)
+        }
+    })
+}
+
 impl Movement {
+    /// Whether it is a movement, by its type, and not a detail of one.
+    fn counts(&self) -> bool {
+        matches!(self.kind, '0'..='3')
+    }
+
     fn info(&self) -> Info {
         let mut info = Info {
             name: self.name.clone(),
@@ -190,6 +206,8 @@ fn records(bytes: &[u8]) -> Result<Vec<Record>, Error> {
 pub(crate) fn read(bytes: &[u8]) -> Result<Vec<Statement>, Error> {
     let mut statements = Vec::new();
     let mut open: Option<Reader> = None;
+    // The trailer of the last statement, when it says that another one follows.
+    let mut more: Option<usize> = None;
     for record in records(bytes)? {
         match (record.text[0], open.as_mut()) {
             ('0', None) => open = Some(Reader::new(&record)?),
@@ -199,6 +217,7 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Vec<Statement>, Error> {
             ('9', Some(_)) => {
                 if let Some(reader) = open.take() {
                     statements.push(reader.finish(&record)?);
+                    more = (record.text[127] == '1').then_some(record.line);
                 }
             }
             (_, Some(reader)) => reader.take(&record)?,
@@ -209,6 +228,13 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Vec<Statement>, Error> {
         return Err(Error::Coda {
             line: reader.last_line,
             problem: "the file stops before the end of the statement".into(),
+        });
+    }
+    if let Some(line) = more {
+        return Err(Error::Coda {
+            line,
+            problem: "the bank wrote another statement after this one: the file is not complete"
+                .into(),
         });
     }
     Ok(statements)
@@ -339,10 +365,38 @@ impl Reader {
                 count.trim()
             )));
         }
+        // A day without movements has no new balance.
+        let closing = match self.closing {
+            Some(closing) => closing,
+            None if self.movements.is_empty() => Balance {
+                date: self.created,
+                amount: opening.amount,
+            },
+            None => return Err(trailer.error("the statement has no closing balance")),
+        };
+        // The totals are of the movements with detail number 0000. Some banks give a movement
+        // another detail number, and not all of those leave it out of their totals. Whether it is a
+        // movement of its own or a detail of the one before follows from the balance.
+        let main = |m: &&Movement| m.counts() && m.number.ends_with("0000");
+        let every = |m: &&Movement| m.counts();
+        let totals = (trailer.amount(23)?, trailer.amount(38)?);
+        let (of_main, of_all) = (
+            total(self.movements.iter().filter(main)),
+            total(self.movements.iter().filter(every)),
+        );
+        if totals != of_main && totals != of_all {
+            return Err(trailer.error(format!(
+                "the movements add up to {} paid and {} received, not to the totals of the bank",
+                of_main.0, of_main.1
+            )));
+        }
+        let only_main = totals != of_all
+            && opening.amount + of_main.1 - of_main.0 == closing.amount
+            && of_main != of_all;
         let mut lines: Vec<Line> = Vec::new();
         let mut sequence = String::new();
         for m in &self.movements {
-            if matches!(m.kind, '0'..='3') {
+            if m.counts() && (!only_main || main(&m)) {
                 sequence.clone_from(&m.sequence);
                 lines.push(Line {
                     booking_date: m.booking_date,
@@ -356,7 +410,7 @@ impl Reader {
             }
             let line = lines
                 .last_mut()
-                .filter(|_| matches!(m.kind, '5'..='9') && m.sequence == sequence)
+                .filter(|_| matches!(m.kind, '0'..='3' | '5'..='9') && m.sequence == sequence)
                 .ok_or_else(|| Error::Coda {
                     line: m.line,
                     problem: "this detail belongs to no movement before it".into(),
@@ -369,28 +423,6 @@ impl Reader {
                 });
             }
         }
-        let total = |keep: fn(&Decimal) -> bool| -> Decimal {
-            lines.iter().map(|l| l.amount).filter(keep).sum()
-        };
-        let (debit, credit) = (
-            -total(Decimal::is_sign_negative),
-            total(Decimal::is_sign_positive),
-        );
-        if (trailer.amount(23)?, trailer.amount(38)?) != (debit, credit) {
-            return Err(trailer.error(format!(
-                "the movements add up to {debit} paid and {credit} received, not to the totals of \
-                 the bank"
-            )));
-        }
-        // A day without movements has no new balance.
-        let closing = match self.closing {
-            Some(closing) => closing,
-            None if lines.is_empty() => Balance {
-                date: self.created,
-                amount: opening.amount,
-            },
-            None => return Err(trailer.error("the statement has no closing balance")),
-        };
         Ok(Statement {
             format: Format::Coda,
             account: opening.account,
@@ -605,6 +637,46 @@ mod tests {
         assert_eq!(amounts, [dec!(100), dec!(200)]);
         assert_eq!(s.lines[0].details[0].info.reference, "090933755493");
         assert_eq!(s.lines[2].amount, dec!(-7.40));
+    }
+
+    #[test]
+    fn the_totals_are_of_the_main_movements() {
+        let read = |total: &str, closing: &str| {
+            let text = file(
+                &[
+                    movement("00010000", "1000000000037000", "00101000", "0COST"),
+                    movement("00010001", "1000000000007400", "00337000", "0VAT"),
+                ],
+                total,
+                "000000000000000",
+                closing,
+            );
+            crate::read(text.as_bytes()).map(|mut s| s.remove(0))
+        };
+        // The second one is in the balance and not in the totals: a movement.
+        let s = read("000000000037000", "0000000000955600").unwrap();
+        let amounts: Vec<Decimal> = s.lines.iter().map(|l| l.amount).collect();
+        assert_eq!(amounts, [dec!(-37), dec!(-7.40)]);
+        // In neither: a detail of the first.
+        let s = read("000000000037000", "0000000000963000").unwrap();
+        assert_eq!((s.lines.len(), s.lines[0].details.len()), (1, 1));
+        assert!(read("000000000007400", "0000000000955600").is_err());
+    }
+
+    #[test]
+    fn a_file_that_says_more_follows_is_not_complete() {
+        let one = file(
+            &[movement("00010000", "0000000000121000", "00150000", "0x")],
+            "000000000000000",
+            "000000000121000",
+            "0000000001121000",
+        );
+        let mut more = one.clone();
+        more.replace_range(more.len() - 1.., "1");
+        let problem = crate::read(more.as_bytes()).unwrap_err().to_string();
+        assert!(problem.contains("not complete"), "{problem}");
+        let both = format!("{more}\r\n{one}");
+        assert_eq!(crate::read(both.as_bytes()).unwrap().len(), 2);
     }
 
     #[test]

@@ -26,6 +26,7 @@ class BankLine {
     this.duplicateDate,
     this.entryId,
     this.entryNumber,
+    this.possibleDuplicateDate,
     this.proposal,
     this.valueDate,
   });
@@ -54,6 +55,11 @@ class BankLine {
   final String? entryNumber;
   final String id;
   final int position;
+
+  /// For an open movement: it may be on the statement of this date too, but there are more.
+  /// payments of this day and amount than there. Book it, or say that it is the same.
+  @JsonKey(includeIfNull: false,name: 'possible_duplicate_date')
+  final DateTime? possibleDuplicateDate;
   @JsonKey(includeIfNull: false)
   final BankLineProposal? proposal;
   final String reference;

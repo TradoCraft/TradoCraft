@@ -25,6 +25,9 @@ BankLine _$BankLineFromJson(Map<String, dynamic> json) => BankLine(
       : DateTime.parse(json['duplicate_date'] as String),
   entryId: json['entry_id'] as String?,
   entryNumber: json['entry_number'] as String?,
+  possibleDuplicateDate: json['possible_duplicate_date'] == null
+      ? null
+      : DateTime.parse(json['possible_duplicate_date'] as String),
   proposal: json['proposal'] == null
       ? null
       : BankLineProposal.fromJson(json['proposal'] as Map<String, dynamic>),
@@ -46,6 +49,7 @@ Map<String, dynamic> _$BankLineToJson(BankLine instance) => <String, dynamic>{
   'entry_number': ?instance.entryNumber,
   'id': instance.id,
   'position': instance.position,
+  'possible_duplicate_date': ?instance.possibleDuplicateDate?.toIso8601String(),
   'proposal': ?instance.proposal,
   'reference': instance.reference,
   'status': instance.status,

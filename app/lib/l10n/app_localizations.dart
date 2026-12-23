@@ -26454,6 +26454,18 @@ abstract class AppLocalizations {
   /// **'Bank journal'**
   String get accBankJournalNeeded;
 
+  /// No description provided for @accBankNoJournal.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no bank journal with a default account. Add one under Journals first.'**
+  String get accBankNoJournal;
+
+  /// No description provided for @accBankJournalOff.
+  ///
+  /// In en, this message translates to:
+  /// **'This journal is switched off or has no default account. Choose another one, or switch the bank account off.'**
+  String get accBankJournalOff;
+
   /// No description provided for @accBankNone.
   ///
   /// In en, this message translates to:
@@ -26483,6 +26495,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Also on the statement of {date}. Nothing to do.'**
   String accBankDuplicate(String date);
+
+  /// No description provided for @accBankMaybeDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Perhaps also on the statement of {date}. Is it the same payment?'**
+  String accBankMaybeDuplicate(String date);
+
+  /// No description provided for @accBankSamePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Same payment'**
+  String get accBankSamePayment;
 
   /// No description provided for @accBankDuplicates.
   ///

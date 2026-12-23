@@ -149,6 +149,11 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Vec<Statement>, Error> {
     };
     let root = parse(&text)?;
     let document = root.get("Document").ok_or(Error::UnknownFormat)?;
+    if root.children.len() > 1 || document.children.len() > 1 {
+        return Err(xml(
+            "it has more than one document: import each of them as a file of its own",
+        ));
+    }
     let Some(message) = document.get("BkToCstmrStmt") else {
         // The other messages of the same family, and payment files.
         let name = document.children.first().map_or("", |c| c.name.as_str());
@@ -492,6 +497,10 @@ mod tests {
         );
         assert!(refused(&good.replace(">121.00", ">1.2e2")).contains("not an amount"));
         assert!(refused(&good.replace("Ccy=\"EUR\">121", "Ccy=\"USD\">121")).contains("USD"));
+        let second = good.split_once('\n').unwrap().1;
+        for text in [good.clone() + &good, good.clone() + second] {
+            assert!(refused(&text).contains("more than one document"));
+        }
         let entity = good.replace("<Document", "<!DOCTYPE x [<!ENTITY a \"aaaa\">]><Document");
         assert!(refused(&entity).contains("document type"));
         assert!(refused("<html></html>").contains("not a CODA or CAMT.053"));

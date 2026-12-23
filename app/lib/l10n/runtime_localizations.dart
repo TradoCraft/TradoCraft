@@ -13739,6 +13739,12 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get accBankJournalNeeded => _m('accBankJournalNeeded', const {}) ?? this.base.accBankJournalNeeded;
 
   @override
+  String get accBankNoJournal => _m('accBankNoJournal', const {}) ?? this.base.accBankNoJournal;
+
+  @override
+  String get accBankJournalOff => _m('accBankJournalOff', const {}) ?? this.base.accBankJournalOff;
+
+  @override
   String get accBankNone => _m('accBankNone', const {}) ?? this.base.accBankNone;
 
   @override
@@ -13754,6 +13760,13 @@ class RuntimeAppLocalizations extends AppLocalizations {
   @override
   String accBankDuplicate(String date) =>
       _m('accBankDuplicate', {'date': date}) ?? this.base.accBankDuplicate(date);
+
+  @override
+  String accBankMaybeDuplicate(String date) =>
+      _m('accBankMaybeDuplicate', {'date': date}) ?? this.base.accBankMaybeDuplicate(date);
+
+  @override
+  String get accBankSamePayment => _m('accBankSamePayment', const {}) ?? this.base.accBankSamePayment;
 
   @override
   String accBankDuplicates(int count) =>
@@ -18373,11 +18386,15 @@ const runtimeMessageKeys = <String>[
   'accBankNoAccounts',
   'accBankNewAccount',
   'accBankJournalNeeded',
+  'accBankNoJournal',
+  'accBankJournalOff',
   'accBankNone',
   'accBankToDo',
   'accBankDone',
   'accBankGap',
   'accBankDuplicate',
+  'accBankMaybeDuplicate',
+  'accBankSamePayment',
   'accBankDuplicates',
   'accBankBalance',
   'accBankAll',

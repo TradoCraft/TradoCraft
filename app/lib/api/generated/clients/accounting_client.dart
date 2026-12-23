@@ -223,6 +223,13 @@ abstract class AccountingClient {
     @Body() required BookBankLine body,
   });
 
+  /// Says that a movement that may be on another statement too is the same one (audited). Nothing is.
+  /// left to do for it.
+  @POST('/api/v1/accounting/bank-lines/{id}/duplicate')
+  Future<BankStatementDetail> markBankLineDuplicate({
+    @Path('id') required String id,
+  });
+
   /// Links a movement to a payment that is in the ledger already; nothing is booked.
   @POST('/api/v1/accounting/bank-lines/{id}/link')
   Future<BankStatementDetail> linkBankLine({
@@ -246,7 +253,8 @@ abstract class AccountingClient {
   /// Imports a file with one or more statements, all or none. The request body is the file itself: CODA.
   /// (version 2) or CAMT.053, at most 10 MB. A damaged file, a statement that does not add up, an.
   /// unknown account and a statement that was imported before are refused. Movements that are on.
-  /// another statement of the account too are kept as duplicates, with nothing left to do.
+  /// another statement of the account too are kept as duplicates, with nothing left to do; where it is.
+  /// not sure, a person says so.
   @POST('/api/v1/accounting/bank-statements')
   Future<List<BankStatement>> importBankStatements({
     @Body() required String body,

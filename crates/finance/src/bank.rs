@@ -47,6 +47,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(confirm_bank_statement))
         .routes(routes!(book_bank_line))
         .routes(routes!(link_bank_line))
+        .routes(routes!(mark_bank_line_duplicate))
         .routes(routes!(undo_bank_line))
 }
 
@@ -120,6 +121,7 @@ async fn check_account(
     conn: &mut PgConnection,
     user: &CurrentUser,
     input: &BankAccountInput,
+    old: Option<&BankAccount>,
 ) -> AppResult<(String, String)> {
     let iban = compact(&input.iban);
     if !is_iban(&iban) {
@@ -139,7 +141,10 @@ async fn check_account(
             "{currency:?} is not a currency"
         )));
     }
-    bank_ledger_account(&mut *conn, user.company_id, input.journal_id).await?;
+    // An account can be switched off after its journal was.
+    if input.active || old.is_none_or(|o| o.journal_id != input.journal_id) {
+        bank_ledger_account(&mut *conn, user.company_id, input.journal_id).await?;
+    }
     Ok((iban, currency))
 }
 
@@ -207,7 +212,7 @@ async fn create_bank_account(
 ) -> AppResult<(StatusCode, Json<BankAccount>)> {
     user.require(Permission::AccountingAdmin)?;
     let mut tx = state.db.begin().await?;
-    let (iban, currency) = check_account(&mut tx, &user, &input).await?;
+    let (iban, currency) = check_account(&mut tx, &user, &input, None).await?;
     let id = new_id();
     sqlx::query(
         "INSERT INTO finance.bank_accounts (id, company_id, iban, currency, name, journal_id, active)
@@ -258,7 +263,7 @@ async fn update_bank_account(
         .await?;
     let old = load_account(&mut tx, user.company_id, id).await?;
     concurrency::check_version(input.version, old.version, "the bank account")?;
-    let (iban, currency) = check_account(&mut tx, &user, &input).await?;
+    let (iban, currency) = check_account(&mut tx, &user, &input, Some(&old)).await?;
     if old.last_statement_date.is_some() && (&iban, &currency) != (&old.iban, &old.currency) {
         return Err(AppError::Conflict(
             "the account has statements: its IBAN and currency cannot change".into(),
@@ -326,7 +331,8 @@ pub struct BankStatement {
 
 /// `$1` is the company. A movement of nothing needs no entry, and one whose entry was reversed is
 /// open again.
-const SELECT_STATEMENT: &str = "SELECT s.id, s.bank_account_id, b.iban, b.currency::text AS currency,
+const SELECT_STATEMENT: &str =
+    "SELECT s.id, s.bank_account_id, b.iban, b.currency::text AS currency,
         b.name AS account_name, s.format, s.number, s.statement_date, s.opening_balance,
         s.closing_balance, s.file_name, s.imported_at,
         (SELECT count(*) FROM finance.bank_statement_lines l
@@ -345,17 +351,27 @@ const SELECT_STATEMENT: &str = "SELECT s.id, s.bank_account_id, b.iban, b.curren
         -- A statement that repeats another does not follow it.
         NOT EXISTS (SELECT 1 FROM finance.bank_statement_lines l
                      WHERE l.company_id = s.company_id AND l.statement_id = s.id
-                       AND l.duplicate_of IS NOT NULL)
+                       AND (l.duplicate_of IS NOT NULL OR l.maybe_duplicate_of IS NOT NULL))
         AND COALESCE((SELECT bool_and(p.closing_balance <> s.opening_balance)
                     FROM finance.bank_statements p
                    WHERE p.company_id = s.company_id AND p.bank_account_id = s.bank_account_id
                      AND p.id <> s.id AND p.statement_date <= s.statement_date
-                     AND p.statement_date >= (SELECT max(q.statement_date) FROM finance.bank_statements q
-                                               WHERE q.company_id = s.company_id
-                                                 AND q.bank_account_id = s.bank_account_id
-                                                 AND q.statement_date < s.statement_date)), false) AS gap
+                     AND CASE WHEN d.before IS NOT NULL THEN p.statement_date >= d.before
+                              -- Of the statements of the first day one is the first: the one
+                              -- imported first, or one that another goes on from.
+                              ELSE (p.imported_at, p.id) < (s.imported_at, s.id)
+                                   AND NOT EXISTS (SELECT 1 FROM finance.bank_statements n
+                                                    WHERE n.company_id = s.company_id
+                                                      AND n.bank_account_id = s.bank_account_id
+                                                      AND n.id <> s.id
+                                                      AND n.statement_date = s.statement_date
+                                                      AND n.opening_balance = s.closing_balance)
+                         END), false) AS gap
    FROM finance.bank_statements s
    JOIN finance.bank_accounts b ON b.company_id = s.company_id AND b.id = s.bank_account_id
+   CROSS JOIN LATERAL (SELECT max(q.statement_date) AS before FROM finance.bank_statements q
+                        WHERE q.company_id = s.company_id AND q.bank_account_id = s.bank_account_id
+                          AND q.statement_date < s.statement_date) d
   WHERE s.company_id = $1";
 
 #[derive(Debug, Deserialize, IntoParams)]
@@ -421,19 +437,30 @@ fn cents(value: Decimal) -> Decimal {
     value
 }
 
-/// What the statement says: its date, balances and the amounts of its movements, in any order.
+/// Which statement it is: its number, date and balances, and the day, amount and bank reference of
+/// its movements, in any order.
 fn fingerprint(s: &bankfiles::Statement) -> String {
-    let mut amounts: Vec<Decimal> = s.lines.iter().map(|l| cents(l.amount)).collect();
-    amounts.sort();
-    let mut text = format!(
-        "{}|{}|{}",
+    let mut lines: Vec<String> = s
+        .lines
+        .iter()
+        .map(|l| {
+            format!(
+                "{}|{}|{:?}",
+                l.booking_date,
+                cents(l.amount),
+                l.bank_reference
+            )
+        })
+        .collect();
+    lines.sort();
+    let text = format!(
+        "{:?}|{}|{}|{}|{}",
+        s.number,
         s.closing.date,
         cents(s.opening.amount),
-        cents(s.closing.amount)
+        cents(s.closing.amount),
+        lines.join("|")
     );
-    for amount in amounts {
-        text.push_str(&format!("|{amount}"));
-    }
     Sha256::digest(text.as_bytes())
         .iter()
         .map(|b| format!("{b:02x}"))
@@ -443,7 +470,8 @@ fn fingerprint(s: &bankfiles::Statement) -> String {
 /// Imports a file with one or more statements, all or none. The request body is the file itself: CODA
 /// (version 2) or CAMT.053, at most 10 MB. A damaged file, a statement that does not add up, an
 /// unknown account and a statement that was imported before are refused. Movements that are on
-/// another statement of the account too are kept as duplicates, with nothing left to do.
+/// another statement of the account too are kept as duplicates, with nothing left to do; where it is
+/// not sure, a person says so.
 #[utoipa::path(post, path = "/accounting/bank-statements", tag = "accounting", params(ImportParams),
     request_body(content = String, content_type = "application/octet-stream"),
     responses((status = 201, body = Vec<BankStatement>), (status = 403, body = ErrorBody),
@@ -583,7 +611,7 @@ async fn import_statement(
 }
 
 /// Marks the movements of a statement that are on one of its account imported before; returns how
-/// many.
+/// many. Those that may be, of which nobody can say it, are marked for a person.
 /// The caller holds the lock of the account.
 async fn mark_duplicates(
     conn: &mut PgConnection,
@@ -591,7 +619,10 @@ async fn mark_duplicates(
     statement_id: Uuid,
 ) -> AppResult<usize> {
     let own: Vec<Own> = sqlx::query_as(
-        "SELECT id, booking_date, amount, bank_reference FROM finance.bank_statement_lines
+        "SELECT id, booking_date, amount, bank_reference, counterparty_account AS account,
+                concat_ws('|', NULLIF(counterparty_account, ''), NULLIF(reference, ''),
+                          NULLIF(communication, '')) AS text
+           FROM finance.bank_statement_lines
           WHERE company_id = $1 AND statement_id = $2 AND amount <> 0
             AND duplicate_of IS NULL AND ledger_line_id IS NULL
           ORDER BY position",
@@ -602,11 +633,16 @@ async fn mark_duplicates(
     .await?;
     let others: Vec<Other> = sqlx::query_as(
         "SELECT x.id, x.booking_date, x.amount, x.bank_reference,
+                x.counterparty_account AS account,
+                concat_ws('|', NULLIF(x.counterparty_account, ''), NULLIF(x.reference, ''),
+                          NULLIF(x.communication, '')) AS text,
                 p.opening_date < s.statement_date AND s.opening_date < p.statement_date AS overlap,
                 p.format <> s.format AS other_format,
                 (p.statement_date = s.opening_date AND p.closing_balance = s.opening_balance)
                 OR (s.statement_date = p.opening_date AND s.closing_balance = p.opening_balance)
-                    AS consecutive
+                    AS consecutive,
+                (p.opening_date, p.opening_balance, p.statement_date, p.closing_balance)
+                = (s.opening_date, s.opening_balance, s.statement_date, s.closing_balance) AS twin
            FROM finance.bank_statements s
            JOIN finance.bank_statements p
                   ON p.company_id = s.company_id AND p.bank_account_id = s.bank_account_id
@@ -626,7 +662,22 @@ async fn mark_duplicates(
     .bind(own.iter().map(|l| l.booking_date).max())
     .fetch_all(&mut *conn)
     .await?;
-    let (lines, twins): (Vec<Uuid>, Vec<Uuid>) = pairs(&own, &others).into_iter().unzip();
+    let found = pairs(&own, &others);
+    let (lines, twins): (Vec<Uuid>, Vec<Uuid>) = found.maybe.into_iter().unzip();
+    sqlx::query(
+        "UPDATE finance.bank_statement_lines l
+            SET maybe_duplicate_of = (SELECT d.twin FROM unnest($3::uuid[], $4::uuid[]) AS d (line, twin)
+                                       WHERE d.line = l.id)
+          WHERE l.company_id = $1 AND l.statement_id = $2
+            AND (l.maybe_duplicate_of IS NOT NULL OR l.id = ANY($3))",
+    )
+    .bind(company_id)
+    .bind(statement_id)
+    .bind(&lines)
+    .bind(&twins)
+    .execute(&mut *conn)
+    .await?;
+    let (lines, twins): (Vec<Uuid>, Vec<Uuid>) = found.same.into_iter().unzip();
     sqlx::query(
         "UPDATE finance.bank_statement_lines l SET duplicate_of = d.twin
            FROM unnest($2::uuid[], $3::uuid[]) AS d (line, twin)
@@ -676,7 +727,8 @@ async fn delete_bank_statement(
           WHERE s.company_id = $1
             AND EXISTS (SELECT 1 FROM finance.bank_statement_lines l
                           JOIN finance.bank_statement_lines x
-                            ON x.company_id = l.company_id AND x.id = l.duplicate_of
+                            ON x.company_id = l.company_id
+                           AND x.id IN (l.duplicate_of, l.maybe_duplicate_of)
                          WHERE l.company_id = s.company_id AND l.statement_id = s.id
                            AND x.statement_id = $2)
           ORDER BY s.imported_at, s.id",
@@ -764,6 +816,10 @@ pub struct BankLine {
     /// The date of that other statement.
     #[schema(value_type = Option<String>, format = Date)]
     pub duplicate_date: Option<NaiveDate>,
+    /// For an open movement: it may be on the statement of this date too, but there are more
+    /// payments of this day and amount than there. Book it, or say that it is the same.
+    #[schema(value_type = Option<String>, format = Date)]
+    pub possible_duplicate_date: Option<NaiveDate>,
     pub entry_id: Option<Uuid>,
     pub entry_number: Option<String>,
     pub proposal: Option<BankLineProposal>,
@@ -792,6 +848,7 @@ struct LineRow {
     entry_id: Option<Uuid>,
     entry_number: Option<String>,
     duplicate_date: Option<NaiveDate>,
+    possible_duplicate_date: Option<NaiveDate>,
 }
 
 impl LineRow {
@@ -850,6 +907,7 @@ impl LineRow {
             details: self.details.0,
             status,
             duplicate_date: self.duplicate_date,
+            possible_duplicate_date: self.possible_duplicate_date,
             entry_id: self.entry_id,
             entry_number: self.entry_number,
             proposal,
@@ -867,9 +925,12 @@ async fn load_lines(
         "SELECT l.id, l.position, l.booking_date, l.value_date, l.amount, l.bank_reference,
                 l.counterparty_name, l.counterparty_account, l.reference, l.communication,
                 l.details, l.resolution, e.id AS entry_id, e.number AS entry_number,
-                o.statement_date AS duplicate_date
+                CASE WHEN l.duplicate_of IS NOT NULL THEN o.statement_date END AS duplicate_date,
+                CASE WHEN l.maybe_duplicate_of IS NOT NULL THEN o.statement_date END
+                    AS possible_duplicate_date
            FROM finance.bank_statement_lines l
-           LEFT JOIN finance.bank_statement_lines x ON x.company_id = l.company_id AND x.id = l.duplicate_of
+           LEFT JOIN finance.bank_statement_lines x ON x.company_id = l.company_id
+                 AND x.id = COALESCE(l.duplicate_of, l.maybe_duplicate_of)
            LEFT JOIN finance.bank_statements o ON o.company_id = x.company_id AND o.id = x.statement_id
            LEFT JOIN accounting.journal_lines g ON g.company_id = l.company_id AND g.id = l.ledger_line_id
            LEFT JOIN accounting.journal_entries e
@@ -984,16 +1045,23 @@ async fn proposals(
                 .collect(),
         })
         .collect();
-    let rates: Vec<(String, Decimal)> = sqlx::query_as(
-        "SELECT DISTINCT ON (currency) currency::text, rate FROM core.exchange_rates
-          WHERE company_id = $1 AND rate_date <= $2
-          ORDER BY currency, rate_date DESC",
+    let mut days: Vec<NaiveDate> = open.iter().map(|l| l.booking_date).collect();
+    days.sort();
+    days.dedup();
+    let rates: Vec<(String, NaiveDate, Decimal)> = sqlx::query_as(
+        "SELECT DISTINCT ON (r.currency, d.day) r.currency::text, d.day, r.rate
+           FROM unnest($2::date[]) AS d (day)
+           JOIN core.exchange_rates r ON r.company_id = $1 AND r.rate_date <= d.day
+          ORDER BY r.currency, d.day, r.rate_date DESC",
     )
     .bind(company_id)
-    .bind(statement.statement_date)
+    .bind(&days)
     .fetch_all(&mut *conn)
     .await?;
-    let rates: HashMap<String, Decimal> = rates.into_iter().collect();
+    let rates: HashMap<(String, NaiveDate), Decimal> = rates
+        .into_iter()
+        .map(|(currency, day, rate)| ((currency, day), rate))
+        .collect();
     let registered = registered(&mut *conn, company_id, statement, &open).await?;
     let mut partners: HashMap<Uuid, Vec<Partner>> = HashMap::new();
     let entries: Vec<Uuid> = registered.iter().map(|r| r.entry_id).collect();
@@ -1073,7 +1141,12 @@ async fn proposals(
         out.insert(
             line.id,
             BankLineProposal {
-                confidence: if p.certain { "certain" } else { "likely" },
+                // What may be a repetition is for a person to look at.
+                confidence: if p.certain && line.possible_duplicate_date.is_none() {
+                    "certain"
+                } else {
+                    "likely"
+                },
                 reason: p.reason.as_str(),
                 parts,
                 ledger_line_id: p.ledger_line_id,
@@ -1637,7 +1710,7 @@ async fn resolve(
     sqlx::query(
         "UPDATE finance.bank_statement_lines
             SET resolution = $3, ledger_line_id = $4, resolved_by = $5, resolved_at = now(),
-                duplicate_of = NULL
+                duplicate_of = NULL, maybe_duplicate_of = NULL
           WHERE company_id = $1 AND id = $2",
     )
     .bind(user.company_id)
@@ -1671,7 +1744,11 @@ async fn book_bank_line(
 ) -> AppResult<Json<BankStatementDetail>> {
     user.require(Permission::AccountingPost)?;
     let mut tx = state.db.begin().await?;
+    let doubt = doubtful(&mut tx, user.company_id, id).await?;
     book(&mut tx, &user, id, &input.parts).await?;
+    if let Some(statement) = doubt {
+        mark_duplicates(&mut tx, user.company_id, statement).await?;
+    }
     let out = detail_of_line(&mut tx, user.company_id, id).await?;
     tx.commit().await?;
     Ok(Json(out))
@@ -1710,6 +1787,7 @@ async fn link_bank_line(
 ) -> AppResult<Json<BankStatementDetail>> {
     user.require(Permission::AccountingPost)?;
     let mut tx = state.db.begin().await?;
+    let doubt = doubtful(&mut tx, user.company_id, id).await?;
     let t = target(&mut tx, user.company_id, id).await?;
     t.require_open()?;
     let account = bank_ledger_account(&mut tx, user.company_id, t.journal_id).await?;
@@ -1748,6 +1826,76 @@ async fn link_bank_line(
         id,
         "linked",
         serde_json::json!({ "ledger_line_id": input.ledger_line_id }),
+    )
+    .await?;
+    if let Some(statement) = doubt {
+        mark_duplicates(&mut tx, user.company_id, statement).await?;
+    }
+    let out = detail(&mut tx, user.company_id, t.statement_id).await?;
+    tx.commit().await?;
+    Ok(Json(out))
+}
+
+/// The statement of a movement that may be on another one too. What a person says of it tells
+/// something of the others, so the account is locked, before the movement, as an import does.
+async fn doubtful(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    line_id: Uuid,
+) -> AppResult<Option<Uuid>> {
+    let statement: Option<Uuid> = sqlx::query_scalar(
+        "SELECT s.id FROM finance.bank_statement_lines l
+           JOIN finance.bank_statements s ON s.company_id = l.company_id AND s.id = l.statement_id
+           JOIN finance.bank_accounts b ON b.company_id = s.company_id AND b.id = s.bank_account_id
+          WHERE l.company_id = $1 AND l.id = $2 AND l.maybe_duplicate_of IS NOT NULL
+            FOR UPDATE OF b",
+    )
+    .bind(company_id)
+    .bind(line_id)
+    .fetch_optional(conn)
+    .await?;
+    Ok(statement)
+}
+
+/// Says that a movement that may be on another statement too is the same one (audited). Nothing is
+/// left to do for it.
+#[utoipa::path(post, path = "/accounting/bank-lines/{id}/duplicate", tag = "accounting",
+    params(("id" = Uuid, Path)),
+    responses((status = 200, body = BankStatementDetail), (status = 403, body = ErrorBody),
+              (status = 404, body = ErrorBody),
+              (status = 409, body = ErrorBody, description = "It is on no other statement, or booked")))]
+async fn mark_bank_line_duplicate(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(id): Path<Uuid>,
+) -> AppResult<Json<BankStatementDetail>> {
+    user.require(Permission::AccountingPost)?;
+    let mut tx = state.db.begin().await?;
+    doubtful(&mut tx, user.company_id, id).await?;
+    let t = target(&mut tx, user.company_id, id).await?;
+    t.require_open()?;
+    let twin: Option<Uuid> = sqlx::query_scalar(
+        "UPDATE finance.bank_statement_lines
+            SET duplicate_of = maybe_duplicate_of, maybe_duplicate_of = NULL,
+                resolution = NULL, ledger_line_id = NULL, resolved_by = NULL, resolved_at = NULL
+          WHERE company_id = $1 AND id = $2 AND maybe_duplicate_of IS NOT NULL
+          RETURNING duplicate_of",
+    )
+    .bind(user.company_id)
+    .bind(id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let twin = twin.ok_or_else(|| {
+        AppError::Conflict("nothing says that the movement is on another statement too".into())
+    })?;
+    mark_duplicates(&mut tx, user.company_id, t.statement_id).await?;
+    audit::record(
+        &mut tx,
+        &user,
+        "bank_statement_line",
+        id,
+        "marked_duplicate",
+        serde_json::json!({ "duplicate_of": twin }),
     )
     .await?;
     let out = detail(&mut tx, user.company_id, t.statement_id).await?;

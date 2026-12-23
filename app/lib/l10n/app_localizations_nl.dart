@@ -15154,6 +15154,14 @@ class AppLocalizationsNl extends AppLocalizations {
   String get accBankJournalNeeded => 'Bankdagboek';
 
   @override
+  String get accBankNoJournal =>
+      'Er is geen bankdagboek met een standaardrekening. Voeg er eerst een toe bij Dagboeken.';
+
+  @override
+  String get accBankJournalOff =>
+      'Dit dagboek is uitgeschakeld of heeft geen standaardrekening. Kies een ander, of schakel de bankrekening uit.';
+
+  @override
   String get accBankNone => 'Nog geen afschriften.';
 
   @override
@@ -15171,6 +15179,14 @@ class AppLocalizationsNl extends AppLocalizations {
   String accBankDuplicate(String date) {
     return 'Staat ook op het afschrift van $date. Niets te doen.';
   }
+
+  @override
+  String accBankMaybeDuplicate(String date) {
+    return 'Staat misschien ook op het afschrift van $date. Is het dezelfde betaling?';
+  }
+
+  @override
+  String get accBankSamePayment => 'Zelfde betaling';
 
   @override
   String accBankDuplicates(int count) {

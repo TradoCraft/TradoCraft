@@ -25,11 +25,16 @@ typedef _Analytics = ({
 /// The dimensions in use, such as cost centres, with their values and the accounts that need one.
 final _analyticsProvider = FutureProvider.autoDispose<_Analytics>((ref) async {
   final api = ref.watch(apiProvider).accounting;
-  final (dimensions, accounts, requirements) = await (
+  final all = (
     api.listDimensions(),
     api.listAnalyticAccounts(active: true),
     api.listRequirements(),
-  ).wait;
+  );
+  // Throws the error of the server itself, which the dialog shows.
+  await Future.wait<Object>([all.$1, all.$2, all.$3]);
+  final dimensions = await all.$1;
+  final accounts = await all.$2;
+  final requirements = await all.$3;
   return (
     dimensions: [
       for (final d in dimensions)
@@ -107,8 +112,22 @@ class _BankMatchDialogState extends ConsumerState<BankMatchDialog> {
       _selected.values.firstOrNull?.partnerId ?? _partner?.id;
 
   /// Amounts are typed without a sign and have that of the movement.
-  Decimal _signed(TextEditingController c) =>
-      _total < Decimal.zero ? -bankAmount(c.text) : bankAmount(c.text);
+  Decimal _signed(TextEditingController c) {
+    final value = _typed(c) ?? Decimal.zero;
+    return _total < Decimal.zero ? -value : value;
+  }
+
+  /// What is typed: null for text that is no amount of money, as `1.234,56`.
+  Decimal? _typed(TextEditingController c) {
+    final value = Decimal.tryParse(parseDecimalInput(c.text) ?? '');
+    return value == null || value < Decimal.zero || value.scale > 2
+        ? null
+        : value;
+  }
+
+  /// A partner gets something.
+  bool _isPaid(TextEditingController c) =>
+      (_typed(c) ?? Decimal.zero) > Decimal.zero;
 
   Decimal get _forPartner =>
       _partnerId == null ? Decimal.zero : _signed(_amount);
@@ -122,13 +141,8 @@ class _BankMatchDialogState extends ConsumerState<BankMatchDialog> {
   }
 
   /// The discount: null for text that is no amount, zero for an empty field.
-  Decimal? get _discountValue {
-    if (_discount.text.trim().isEmpty) return Decimal.zero;
-    final value = Decimal.tryParse(parseDecimalInput(_discount.text) ?? '');
-    return value == null || value < Decimal.zero || value.scale > 2
-        ? null
-        : value;
-  }
+  Decimal? get _discountValue =>
+      _discount.text.trim().isEmpty ? Decimal.zero : _typed(_discount);
 
   /// A discount is for the picked items, and only in the currency of the bank account.
   bool get _hasDiscount => _selected.isNotEmpty && _otherCurrency == null;
@@ -237,216 +251,240 @@ class _BankMatchDialogState extends ConsumerState<BankMatchDialog> {
     final items = ref.watch(
       _itemsProvider((type: _type, partner: _partner?.id)),
     );
-    final accounts = ref.watch(_accountsProvider).value;
-    final analytics = ref.watch(_analyticsProvider).value;
+    final loadedAccounts = ref.watch(_accountsProvider);
+    final loadedAnalytics = ref.watch(_analyticsProvider);
+    final accounts = loadedAccounts.value;
+    final analytics = loadedAnalytics.value;
     final other = _otherCurrency;
     final partner = _partnerId;
     final partnerName = _selected.isEmpty ? _partner?.name : null;
+    // What is left is not known while the amount for the partner is no amount.
+    final hasRest =
+        _rest != Decimal.zero && (partner == null || _isPaid(_amount));
     final ready =
         (_rest == Decimal.zero ||
             _account != null &&
-                !(analytics?.dimensions ?? const <AnalyticDimension>[]).any(
+                analytics != null &&
+                !analytics.dimensions.any(
                   (d) => _needs(analytics, d.id) && _analytic[d.id] == null,
                 )) &&
         (!_hasDiscount || _discountValue != null) &&
-        (partner == null || bankAmount(_amount.text) > Decimal.zero) &&
-        (other == null || bankAmount(_foreign.text) > Decimal.zero);
-    return AlertDialog(
-      scrollable: true,
-      title: Text('${fmt.number(widget.line.amount)} ${widget.currency}'),
-      content: SizedBox(
-        width: 560,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              [
-                widget.line.counterpartyName,
-                widget.line.communication,
-              ].where((s) => s.isNotEmpty).join(' · '),
-            ),
-            const SizedBox(height: 12),
-            SegmentedButton<String>(
-              key: const ValueKey('acc-bank-type'),
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(
-                  value: 'customer',
-                  label: Text(l.accOpenCustomers),
-                ),
-                ButtonSegment(
-                  value: 'supplier',
-                  label: Text(l.accOpenSuppliers),
-                ),
-              ],
-              selected: {_type},
-              onSelectionChanged: (v) => setState(() {
-                _type = v.first;
-                _partner = null;
-                _clearItems();
-              }),
-            ),
-            SearchPicker<({String id, String name})>(
-              key: ValueKey('acc-bank-partner-$_type'),
-              label: l.accBankPartner,
-              display: (p) => p.name,
-              search: _partners,
-              onSelected: (p) => setState(() {
-                _partner = p;
-                _clearItems();
-              }),
-              onTextChanged: (_) {
-                if (_partner == null) return;
-                setState(() {
+        (partner == null || _isPaid(_amount)) &&
+        (other == null || _isPaid(_foreign));
+    // While it is being booked the dialog stays, to say what came of it.
+    return PopScope(
+      canPop: !_busy,
+      child: AlertDialog(
+        scrollable: true,
+        title: Text('${fmt.number(widget.line.amount)} ${widget.currency}'),
+        content: SizedBox(
+          width: 560,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                [
+                  widget.line.counterpartyName,
+                  widget.line.communication,
+                ].where((s) => s.isNotEmpty).join(' · '),
+              ),
+              const SizedBox(height: 12),
+              SegmentedButton<String>(
+                key: const ValueKey('acc-bank-type'),
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(
+                    value: 'customer',
+                    label: Text(l.accOpenCustomers),
+                  ),
+                  ButtonSegment(
+                    value: 'supplier',
+                    label: Text(l.accOpenSuppliers),
+                  ),
+                ],
+                selected: {_type},
+                onSelectionChanged: (v) => setState(() {
+                  _type = v.first;
                   _partner = null;
                   _clearItems();
-                });
-              },
-            ),
-            const SizedBox(height: 8),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 260),
-              child: SingleChildScrollView(
-                child: items.when(
-                  data: (list) => Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (list.isEmpty) Text(l.accOpenNone),
-                      for (final i in _sorted(list))
-                        CheckboxListTile(
-                          key: ValueKey('acc-bank-item-${i.lineId}'),
-                          contentPadding: EdgeInsets.zero,
-                          dense: true,
-                          controlAffinity: ListTileControlAffinity.leading,
-                          value: _selected.containsKey(i.lineId),
-                          onChanged: (on) => _toggle(i, on == true),
-                          title: Text(
-                            [
-                              i.partnerName ?? '',
-                              i.reference.isEmpty
-                                  ? i.entryNumber ?? ''
-                                  : i.reference,
-                              if (i.dueDate != null)
-                                l.accOpenDue(fmt.date(i.dueDate!)),
-                            ].where((s) => s.isNotEmpty).join(' · '),
+                }),
+              ),
+              SearchPicker<({String id, String name})>(
+                key: ValueKey('acc-bank-partner-$_type'),
+                label: l.accBankPartner,
+                display: (p) => p.name,
+                search: _partners,
+                onSelected: (p) => setState(() {
+                  _partner = p;
+                  _clearItems();
+                }),
+                onTextChanged: (_) {
+                  if (_partner == null) return;
+                  setState(() {
+                    _partner = null;
+                    _clearItems();
+                  });
+                },
+              ),
+              const SizedBox(height: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 260),
+                child: SingleChildScrollView(
+                  child: items.when(
+                    data: (list) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (list.isEmpty) Text(l.accOpenNone),
+                        for (final i in _sorted(list))
+                          CheckboxListTile(
+                            key: ValueKey('acc-bank-item-${i.lineId}'),
+                            contentPadding: EdgeInsets.zero,
+                            dense: true,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            value: _selected.containsKey(i.lineId),
+                            onChanged: (on) => _toggle(i, on == true),
+                            title: Text(
+                              [
+                                i.partnerName ?? '',
+                                i.reference.isEmpty
+                                    ? i.entryNumber ?? ''
+                                    : i.reference,
+                                if (i.dueDate != null)
+                                  l.accOpenDue(fmt.date(i.dueDate!)),
+                              ].where((s) => s.isNotEmpty).join(' · '),
+                            ),
+                            secondary: Text(
+                              i.residualCurrency == null
+                                  ? fmt.number(i.residual)
+                                  : '${i.currency} ${fmt.number(i.residualCurrency!)}',
+                            ),
                           ),
-                          secondary: Text(
-                            i.residualCurrency == null
-                                ? fmt.number(i.residual)
-                                : '${i.currency} ${fmt.number(i.residualCurrency!)}',
-                          ),
-                        ),
-                    ],
+                      ],
+                    ),
+                    loading: () =>
+                        const Center(child: CircularProgressIndicator()),
+                    error: (e, _) => Text(errorMessage(e)),
                   ),
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
-                  error: (e, _) => Text(errorMessage(e)),
                 ),
               ),
-            ),
-            if (partner != null) ...[
-              if (partnerName != null) Text(l.accBankAdvance(partnerName)),
-              TextField(
-                key: const ValueKey('acc-bank-amount'),
-                controller: _amount,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: InputDecoration(
-                  labelText: _selected.isEmpty ? l.amount : l.accBankForPartner,
-                  suffixText: widget.currency,
-                ),
-              ),
-              if (other != null)
+              if (partner != null) ...[
+                if (partnerName != null) Text(l.accBankAdvance(partnerName)),
                 TextField(
-                  key: const ValueKey('acc-bank-foreign'),
-                  controller: _foreign,
+                  key: const ValueKey('acc-bank-amount'),
+                  controller: _amount,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
                   decoration: InputDecoration(
-                    labelText: l.accBankSettles(other),
-                    suffixText: other,
-                  ),
-                )
-              else if (_hasDiscount)
-                TextField(
-                  key: const ValueKey('acc-bank-discount'),
-                  controller: _discount,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: InputDecoration(
-                    labelText: l.accPaymentDiscount,
+                    labelText: _selected.isEmpty
+                        ? l.amount
+                        : l.accBankForPartner,
                     suffixText: widget.currency,
-                    errorText: _discountValue == null ? l.amountRequired : null,
+                    errorText: _isPaid(_amount) ? null : l.amountRequired,
                   ),
                 ),
-            ],
-            if (_rest != Decimal.zero) ...[
-              const SizedBox(height: 12),
-              Text(
-                l.accBankRest(
-                  '${fmt.number(_rest.toString())} ${widget.currency}',
-                ),
-                key: const ValueKey('acc-bank-rest'),
-              ),
-              if (accounts != null)
-                AccountField(
-                  key: const ValueKey('acc-bank-account'),
-                  accounts: accounts,
-                  initial: _account,
-                  focusNode: _accountFocus,
-                  label: l.accAccount,
-                  onSelected: (a) => setState(() => _account = a),
-                ),
-              if (analytics != null && _account != null)
-                for (final d in analytics.dimensions)
-                  DropdownButtonFormField<String?>(
-                    key: ValueKey('acc-bank-analytic-${d.code}'),
-                    initialValue: _analytic[d.id],
-                    isExpanded: true,
+                if (other != null)
+                  TextField(
+                    key: const ValueKey('acc-bank-foreign'),
+                    controller: _foreign,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     decoration: InputDecoration(
-                      labelText: _needs(analytics, d.id)
-                          ? '${d.name} *'
-                          : d.name,
+                      labelText: l.accBankSettles(other),
+                      suffixText: other,
+                      errorText: _isPaid(_foreign) ? null : l.amountRequired,
                     ),
-                    items: [
-                      const DropdownMenuItem(child: Text('')),
-                      for (final a in analytics.accounts)
-                        if (a.dimensionId == d.id)
-                          DropdownMenuItem(
-                            value: a.id,
-                            child: Text('${a.code}  ${a.name}'),
-                          ),
-                    ],
-                    onChanged: (v) => setState(
-                      () => v == null
-                          ? _analytic.remove(d.id)
-                          : _analytic[d.id] = v,
+                  )
+                else if (_hasDiscount)
+                  TextField(
+                    key: const ValueKey('acc-bank-discount'),
+                    controller: _discount,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: l.accPaymentDiscount,
+                      suffixText: widget.currency,
+                      errorText: _discountValue == null
+                          ? l.amountRequired
+                          : null,
                     ),
                   ),
-              TextField(
-                key: const ValueKey('acc-bank-label'),
-                controller: _label,
-                decoration: InputDecoration(labelText: l.accBankRestLabel),
-              ),
+              ],
+              if (hasRest) ...[
+                const SizedBox(height: 12),
+                Text(
+                  l.accBankRest(
+                    '${fmt.number(_rest.toString())} ${widget.currency}',
+                  ),
+                  key: const ValueKey('acc-bank-rest'),
+                ),
+                for (final failed in [loadedAccounts, loadedAnalytics])
+                  if (failed.hasError)
+                    Text(
+                      errorMessage(failed.error!),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                if (accounts != null)
+                  AccountField(
+                    key: const ValueKey('acc-bank-account'),
+                    accounts: accounts,
+                    initial: _account,
+                    focusNode: _accountFocus,
+                    label: l.accAccount,
+                    onSelected: (a) => setState(() => _account = a),
+                  ),
+                if (analytics != null && _account != null)
+                  for (final d in analytics.dimensions)
+                    DropdownButtonFormField<String?>(
+                      key: ValueKey('acc-bank-analytic-${d.code}'),
+                      initialValue: _analytic[d.id],
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: _needs(analytics, d.id)
+                            ? '${d.name} *'
+                            : d.name,
+                      ),
+                      items: [
+                        const DropdownMenuItem(child: Text('')),
+                        for (final a in analytics.accounts)
+                          if (a.dimensionId == d.id)
+                            DropdownMenuItem(
+                              value: a.id,
+                              child: Text('${a.code}  ${a.name}'),
+                            ),
+                      ],
+                      onChanged: (v) => setState(
+                        () => v == null
+                            ? _analytic.remove(d.id)
+                            : _analytic[d.id] = v,
+                      ),
+                    ),
+                TextField(
+                  key: const ValueKey('acc-bank-label'),
+                  controller: _label,
+                  decoration: InputDecoration(labelText: l.accBankRestLabel),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
+        actions: [
+          TextButton(
+            onPressed: _busy ? null : () => Navigator.of(context).pop(),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            key: const ValueKey('acc-bank-book'),
+            onPressed: _busy || !ready ? null : _save,
+            child: Text(l.accBankBook),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l.cancel),
-        ),
-        FilledButton(
-          key: const ValueKey('acc-bank-book'),
-          onPressed: _busy || !ready ? null : _save,
-          child: Text(l.accBankBook),
-        ),
-      ],
     );
   }
 }

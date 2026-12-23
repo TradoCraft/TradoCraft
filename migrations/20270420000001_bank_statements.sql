@@ -33,8 +33,7 @@ CREATE TABLE finance.bank_statements (
     statement_date   date NOT NULL,
     closing_balance  numeric(18,2) NOT NULL,
     file_name        text NOT NULL DEFAULT '',
-    -- What the statement says, whatever the file: the same one is not imported twice, not even in
-    -- the other format.
+    -- The number, date, balances and movements: the same statement is not imported twice.
     fingerprint      text NOT NULL,
     imported_by      uuid NOT NULL REFERENCES core.users(id),
     -- Not now(): of two imports at once, the one that waited for the account is the later one.
@@ -66,6 +65,8 @@ CREATE TABLE finance.bank_statement_lines (
     -- The same movement on a statement imported before, which overlaps this one. Nothing is left
     -- to do for it.
     duplicate_of          uuid,
+    -- It may be that movement, or another payment of the same day and amount: a person says which.
+    maybe_duplicate_of    uuid,
     -- What it became: an entry made for it, or a payment that was registered before. The line is
     -- the one on the account of the bank. A reversed entry leaves the movement open again.
     resolution            text CHECK (resolution IN ('booked', 'linked')),
@@ -80,12 +81,17 @@ CREATE TABLE finance.bank_statement_lines (
     FOREIGN KEY (company_id, statement_id)
         REFERENCES finance.bank_statements (company_id, id) ON DELETE CASCADE,
     CHECK (duplicate_of IS NULL OR ledger_line_id IS NULL),
+    CHECK (maybe_duplicate_of IS NULL OR (duplicate_of IS NULL AND ledger_line_id IS NULL)),
+    FOREIGN KEY (company_id, maybe_duplicate_of)
+        REFERENCES finance.bank_statement_lines (company_id, id) ON DELETE SET NULL (maybe_duplicate_of),
     FOREIGN KEY (company_id, duplicate_of)
         REFERENCES finance.bank_statement_lines (company_id, id) ON DELETE SET NULL (duplicate_of),
     FOREIGN KEY (company_id, ledger_line_id) REFERENCES accounting.journal_lines (company_id, id)
 );
 CREATE INDEX bank_statement_lines_duplicate_idx
     ON finance.bank_statement_lines (company_id, duplicate_of) WHERE duplicate_of IS NOT NULL;
+CREATE INDEX bank_statement_lines_maybe_duplicate_idx
+    ON finance.bank_statement_lines (company_id, maybe_duplicate_of) WHERE maybe_duplicate_of IS NOT NULL;
 -- Which partner an account belongs to is learned from the movements that were booked.
 CREATE INDEX bank_statement_lines_account_idx
     ON finance.bank_statement_lines (company_id, counterparty_account)

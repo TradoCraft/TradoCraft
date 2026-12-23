@@ -73,7 +73,8 @@ class _BankPageState extends ConsumerState<BankPage> {
     if (!mounted) return;
     setState(() {
       _busy = false;
-      if (made.length == 1) _open = made.single.id;
+      // Somebody who opened a statement meanwhile stays there.
+      if (made.length == 1) _open ??= made.single.id;
     });
     if (!ok || made.isEmpty) return;
     ref.invalidate(bankStatementsProvider);
@@ -89,6 +90,7 @@ class _BankPageState extends ConsumerState<BankPage> {
     final open = _open;
     if (open != null) {
       return _StatementView(
+        key: ValueKey(open),
         id: open,
         onBack: () {
           ref.invalidate(bankStatementsProvider);
@@ -186,7 +188,7 @@ String _statementBalance(AppLocalizations l, BankStatement s) =>
 
 /// One statement: its movements in the order of the bank, with what they probably are.
 class _StatementView extends ConsumerStatefulWidget {
-  const _StatementView({required this.id, required this.onBack});
+  const _StatementView({super.key, required this.id, required this.onBack});
 
   final String id;
   final VoidCallback onBack;
@@ -277,10 +279,12 @@ class _StatementViewState extends ConsumerState<_StatementView> {
 
   Future<void> _delete() async {
     final l = context.l10n;
+    // The statement that is asked about, whatever is on the screen by then.
+    final id = widget.id;
     if (!await _ask(l.accBankDeleteAsk, l.delete) || !mounted) return;
     final ok = await runAction(
       context,
-      () => ref.read(apiProvider).accounting.deleteBankStatement(id: widget.id),
+      () => ref.read(apiProvider).accounting.deleteBankStatement(id: id),
     );
     if (ok && mounted) widget.onBack();
   }
@@ -363,6 +367,14 @@ class _StatementViewState extends ConsumerState<_StatementView> {
                       (line.status == 'open' || line.status == 'duplicate')
                   ? () => _match(d.statement, line)
                   : null,
+              onSame: canPost && !_busy && line.possibleDuplicateDate != null
+                  ? () => _run(
+                      () => ref
+                          .read(apiProvider)
+                          .accounting
+                          .markBankLineDuplicate(id: line.id),
+                    )
+                  : null,
               onUndo:
                   canPost &&
                       !_busy &&
@@ -382,6 +394,7 @@ class _LineCard extends StatelessWidget {
     required this.currency,
     this.onConfirm,
     this.onMatch,
+    this.onSame,
     this.onUndo,
   });
 
@@ -389,6 +402,7 @@ class _LineCard extends StatelessWidget {
   final String currency;
   final VoidCallback? onConfirm;
   final VoidCallback? onMatch;
+  final VoidCallback? onSame;
   final VoidCallback? onUndo;
 
   @override
@@ -432,6 +446,13 @@ class _LineCard extends StatelessWidget {
               Text(
                 l.accBankDuplicate(fmt.date(line.duplicateDate)),
                 style: theme.textTheme.labelLarge,
+              ),
+            if (line.possibleDuplicateDate != null)
+              Text(
+                l.accBankMaybeDuplicate(fmt.date(line.possibleDuplicateDate)),
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: theme.colorScheme.tertiary,
+                ),
               ),
             if (line.details.isNotEmpty)
               ExpansionTile(
@@ -499,6 +520,12 @@ class _LineCard extends StatelessWidget {
                     key: ValueKey('acc-bank-match-${line.id}'),
                     onPressed: onMatch,
                     child: Text(l.accBankMatch),
+                  ),
+                if (onSame != null)
+                  TextButton(
+                    key: ValueKey('acc-bank-same-${line.id}'),
+                    onPressed: onSame,
+                    child: Text(l.accBankSamePayment),
                   ),
                 if (onUndo != null)
                   TextButton(

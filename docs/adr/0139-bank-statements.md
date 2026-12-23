@@ -12,7 +12,11 @@ format) or CAMT.053 (ISO 20022 XML).
 
 1. **Reading is a crate without I/O.** `tradocraft-bankfiles` turns the bytes of a file into statements with signed
    movements, whatever the format, and recognises the format from the content. A file is refused as a whole when it is
-   damaged, or when the movements do not lead from the opening to the closing balance.
+   damaged, or when the movements do not lead from the opening to the closing balance. So is a CODA file whose last
+   trailer says that another statement follows, and an upload with more than one CAMT document, because a part of
+   it would be missed. The totals in a CODA trailer are of the movements with detail number 0000; totals of every
+   movement are accepted too, because banks differ. Whether another detail number is a movement of its own or a
+   detail then follows from the closing balance.
 
 2. **Bank accounts.** `finance.bank_accounts` ties an IBAN with its currency to one bank journal, whose default
    account is the bank in the ledger. A file with an account that is not known is refused, and the message names it.
@@ -21,12 +25,17 @@ format) or CAMT.053 (ISO 20022 XML).
 3. **Tables in `finance`, not in `accounting`** as the plan said. Matching needs customers, suppliers and their
    documents, which the `accounting` module does not know (ADR 0127).
 
-4. **A statement is imported once.** Its fingerprint is made of the account, the closing date, both balances and the
-   amounts, so that the same statement as CODA and as CAMT.053, or under another number, is recognised. A statement
-   that does not start with the closing balance of the one before is imported with a warning (`gap`).
-   A statement that overlaps another one of the account (a month after its days) is imported too: a movement of
-   the same day and amount as one that is here already is marked a `duplicate` of it, one for one, and leaves
-   nothing to do. A person can still book it.
+4. **A statement is imported once.** Its fingerprint is made of the account, its number, the closing date, both
+   balances, and the date, amount and bank reference of every movement. Two statements of one day with the same
+   balances are therefore two statements. A statement that does not start with the closing balance of the one before
+   is imported with a warning (`gap`); that holds for statements of one day too.
+   A statement that repeats another one of the account (a month after its days, or the same one in the other format
+   or under another number) is imported too, and its movements are compared with those that are here already. A
+   movement of the same day and amount is marked a `duplicate`, one for one, and leaves nothing to do, when
+   the bank reference is the same, when who paid and why are the same, or when there are as many earlier ones as
+   there are movements. A person can still book it. In any other case, and when the other party has another account,
+   nobody knows which one is new: the movement stays open with `possible_duplicate_date`, is never certain,
+   and a person books it or says that it is the same payment. What they say is used for the others.
 
 5. **Nothing is booked without a person.** Each open movement gets at most one proposal:
 
@@ -42,7 +51,7 @@ format) or CAMT.053 (ISO 20022 XML).
    One action confirms all certain proposals of a statement. A payment of the same amount that was registered by hand
    for the partner takes away the certainty, because it would be booked twice.
    A payment in euros of items in another currency settles all of them when it is within 5% of their worth at the
-   rate of the day, and otherwise what the payment is worth. A batch that needs more lines than an entry can have
+   rate of the day of the movement, and otherwise what the payment is worth. A batch that needs more lines than an entry can have
    is not certain.
 
 6. **Booking.** A movement is split into parts that add up to it: a partner with the items it settles (with a

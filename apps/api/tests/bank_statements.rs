@@ -346,10 +346,18 @@ async fn a_file_is_imported_once_and_only_when_it_is_right(db: PgPool) {
     let (s, v) = b.upload(ADMIN, &file).await;
     assert_eq!(s, StatusCode::CREATED, "{v}");
     let id = text(&v[0]["id"]);
-    // The same statement under another number is still the same.
-    let (s, v) = b.upload(ADMIN, &file.replace("S1", "S2")).await;
+    let (s, v) = b.upload(ADMIN, &file).await;
     assert_eq!(s, StatusCode::CONFLICT, "{v}");
     assert!(text(&v["message"]).contains("imported before"));
+    // Under another number it is another statement, whose movements are here already.
+    let (s, v) = b.upload(ADMIN, &file.replace("S1", "S2")).await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    assert_eq!(
+        (&v[0]["duplicate_lines"], &v[0]["open_lines"]),
+        (&json!(1), &json!(0))
+    );
+    let uri = format!("{list}/{}", text(&v[0]["id"]));
+    b.e.ok(Method::DELETE, &uri, json!({})).await;
 
     // A statement that does not start where the last one ended is imported with a warning.
     let later = camt("EUR", "2026-04-03", "20.00", &[Entry("1.00", "", "y")]);
@@ -968,4 +976,139 @@ async fn a_required_cost_centre_is_given_with_the_account(db: PgPool) {
     b.act(line, "undo", json!({})).await;
     let (s, r) = b.act(line, "book", json!({ "parts": [partner] })).await;
     assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn statements_of_one_day_are_told_apart(db: PgPool) {
+    let b = Bank::new(db).await;
+    let day = |number: &str, opening: &str, amounts: [&str; 2]| {
+        let entries = amounts.map(|a| Entry(a, "", ""));
+        camt("EUR", "2026-04-01", opening, &entries)
+            .replace("S1", number)
+            .replace("BANK-", &format!("{number}-"))
+    };
+    // Both begin and end with 100.
+    for (number, amounts) in [("A", ["50.00", "-50.00"]), ("B", ["5.00", "-5.00"])] {
+        let (s, v) = b.upload(ADMIN, &day(number, "100.00", amounts)).await;
+        assert_eq!(s, StatusCode::CREATED, "{v}");
+        assert_eq!(
+            (&v[0]["open_lines"], &v[0]["gap"]),
+            (&json!(2), &json!(false))
+        );
+    }
+    // The next one follows, and the one after that does not.
+    let (_, v) = b.upload(ADMIN, &day("C", "100.00", ["5.00", "5.00"])).await;
+    assert_eq!(v[0]["gap"], false, "{v}");
+    let (_, v) = b.upload(ADMIN, &day("D", "120.00", ["1.00", "1.00"])).await;
+    assert_eq!(v[0]["gap"], true, "{v}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_person_says_which_payment_is_the_same(db: PgPool) {
+    let b = Bank::new(db).await;
+    let day = camt("EUR", "2026-04-02", "0.00", &[Entry("5.00", "", "one")]);
+    assert_eq!(b.upload(ADMIN, &day).await.0, StatusCode::CREATED);
+    // The month has two of them, under other references and with other words.
+    let month = camt(
+        "EUR",
+        "2026-04-02",
+        "0.00",
+        &[Entry("5.00", "", "first"), Entry("5.00", "", "second")],
+    )
+    .replacen(
+        "2026-04-02</Dt></Dt></Bal>",
+        "2026-04-01</Dt></Dt></Bal>",
+        1,
+    )
+    .replacen(
+        "2026-04-02</Dt></Dt></Bal>",
+        "2026-04-30</Dt></Dt></Bal>",
+        1,
+    )
+    .replace("BANK-", "MONTH-");
+    let (s, v) = b.upload(ADMIN, &month).await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let id = text(&v[0]["id"]);
+    let v = b.statement(&id).await;
+    let doubts = |v: &Value| -> Vec<(String, bool)> {
+        let lines = v["lines"].as_array().unwrap();
+        lines
+            .iter()
+            .map(|l| (text(&l["status"]), !l["possible_duplicate_date"].is_null()))
+            .collect()
+    };
+    let open = |doubt| ("open".to_string(), doubt);
+    assert_eq!(doubts(&v), [open(true), open(true)], "{v}");
+    assert_eq!(v["lines"][0]["possible_duplicate_date"], "2026-04-02");
+
+    // One is the same, so the other is new.
+    let (s, r) = b.act(&v["lines"][1], "duplicate", json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    assert_eq!(doubts(&r), [open(false), ("duplicate".into(), false)]);
+    let (s, r) = b.act(&v["lines"][0], "duplicate", json!({})).await;
+    assert_eq!(s, StatusCode::CONFLICT, "{r}");
+
+    // Or one is booked as new, so the other is the same.
+    let uri = format!("/accounting/bank-statements/{id}");
+    b.e.ok(Method::DELETE, &uri, json!({})).await;
+    let (_, v) = b.upload(ADMIN, &month).await;
+    let v = b.statement(&text(&v[0]["id"])).await;
+    let costs = json!({ "parts": [{ "amount": "5.00", "account_id": b.accounts["4000"] }] });
+    let (s, r) = b.act(&v["lines"][0], "book", costs).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    assert_eq!(
+        doubts(&r),
+        [("booked".into(), false), ("duplicate".into(), false)]
+    );
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_part_payment_has_the_rate_of_its_own_day(db: PgPool) {
+    let b = Bank::new(db).await;
+    b.book(
+        "SAL",
+        json!([
+            { "account_id": b.accounts["1100"], "currency": "USD", "amount_currency": "100",
+              "rate": "0.90", "partner_type": "customer", "partner_id": ALPHA },
+            { "account_id": b.accounts["4000"], "credit": "90" },
+        ]),
+    )
+    .await;
+    for (date, rate) in [("2026-04-01", "0.80"), ("2026-04-20", "0.50")] {
+        let body = json!({ "currency": "USD", "rate_date": date, "rate": rate });
+        b.e.ok(Method::POST, "/exchange-rates", body).await;
+    }
+    let words = "inv 2027/000077";
+    let file = camt(
+        "EUR",
+        "2026-04-30",
+        "0.00",
+        &[Entry("40.00", "", words), Entry("10.00", "", "")],
+    )
+    .replacen("<BookgDt><Dt>2026-04-30", "<BookgDt><Dt>2026-04-02", 1);
+    let (_, v) = b.upload(ADMIN, &file).await;
+    let v = b.statement(&text(&v[0]["id"])).await;
+    // The first is of the 2nd, when a dollar was worth 0.80, and not of the last day.
+    let part = &v["lines"][0]["proposal"]["parts"][0];
+    assert_eq!(dec(&part["amount_currency"]), q("50"), "{v}");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_account_is_switched_off_after_its_journal(db: PgPool) {
+    let b = Bank::new(db).await;
+    let list = "/accounting/bank-accounts";
+    let a = b.e.ok(Method::GET, list, json!({})).await[0].clone();
+    sqlx::query("UPDATE accounting.journals SET active = false WHERE id = $1::uuid")
+        .bind(text(&a["journal_id"]))
+        .execute(&b.e.db)
+        .await
+        .unwrap();
+    let uri = format!("{list}/{}", text(&a["id"]));
+    let mut body = json!({ "iban": a["iban"], "currency": "EUR", "name": "Main",
+        "journal_id": a["journal_id"], "active": true, "version": a["version"] });
+    let (s, v) = b.e.call(ADMIN, Method::PUT, &uri, body.clone()).await;
+    assert!(s.is_client_error(), "{v}");
+    body["active"] = json!(false);
+    let (s, v) = b.e.call(ADMIN, Method::PUT, &uri, body).await;
+    assert_eq!((s, &v["active"]), (StatusCode::OK, &json!(false)), "{v}");
 }

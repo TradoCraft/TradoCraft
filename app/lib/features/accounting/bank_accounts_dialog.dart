@@ -132,23 +132,37 @@ class _BankAccountFormState extends ConsumerState<_BankAccountForm> {
           : api.updateBankAccount(id: a.id, body: body),
     );
     if (!mounted) return;
-    setState(() => _busy = false);
-    if (!ok) return;
     ref.invalidate(bankAccountsProvider);
-    Navigator.of(context).pop();
+    if (!ok && a != null) {
+      // When somebody else changed it, this form would be refused each time: what it is now is
+      // in the list.
+      final now = await ref
+          .read(bankAccountsProvider.future)
+          .then<List<BankAccount>?>((list) => list, onError: (_) => null);
+      if (!mounted) return;
+      final changed =
+          now != null &&
+          !now.any((x) => x.id == a.id && x.version == a.version);
+      if (changed) return Navigator.of(context).pop();
+    }
+    setState(() => _busy = false);
+    if (ok) Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final journals = ref.watch(_bankJournalsProvider).value;
-    // A journal that is switched off is not in the list any more.
-    final known = journals?.any((j) => j.id == _journal) ?? false;
-    final journal = known
-        ? _journal
-        : (widget.account == null && journals?.length == 1
-              ? journals!.single.id
-              : null);
+    final loaded = ref.watch(_bankJournalsProvider);
+    final journals = loaded.value;
+    final old = widget.account;
+    final journal =
+        _journal ?? (journals?.length == 1 ? journals!.single.id : null);
+    // A journal that is switched off is not in the list any more. The account can be switched off
+    // too, or get another journal.
+    final known = journals?.any((j) => j.id == journal) ?? false;
+    final gone = journals != null && journal != null && !known;
+    final ready =
+        journal != null && (known || !_active && journal == old?.journalId);
     return AlertDialog(
       scrollable: true,
       title: Text(widget.account?.iban ?? l.accBankNewAccount),
@@ -172,12 +186,31 @@ class _BankAccountFormState extends ConsumerState<_BankAccountForm> {
               controller: _name,
               decoration: InputDecoration(labelText: l.name),
             ),
-            if (journals != null)
+            if (loaded.hasError)
+              Text(errorMessage(loaded.error!))
+            else if (journals != null && journals.isEmpty && !gone)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                  l.accBankNoJournal,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              )
+            else if (journals != null)
               DropdownButtonFormField<String>(
                 key: const ValueKey('acc-bank-journal'),
                 initialValue: journal,
-                decoration: InputDecoration(labelText: l.accBankJournalNeeded),
+                decoration: InputDecoration(
+                  labelText: l.accBankJournalNeeded,
+                  errorText: gone && _active ? l.accBankJournalOff : null,
+                  errorMaxLines: 3,
+                ),
                 items: [
+                  if (gone)
+                    DropdownMenuItem(
+                      value: journal,
+                      child: Text(old?.journalCode ?? ''),
+                    ),
                   for (final j in journals)
                     DropdownMenuItem(
                       value: j.id,
@@ -188,6 +221,7 @@ class _BankAccountFormState extends ConsumerState<_BankAccountForm> {
               ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
+              key: const ValueKey('acc-bank-account-active'),
               title: Text(l.active),
               value: _active,
               onChanged: (v) => setState(() => _active = v),
@@ -202,7 +236,7 @@ class _BankAccountFormState extends ConsumerState<_BankAccountForm> {
         ),
         FilledButton(
           key: const ValueKey('acc-bank-account-save'),
-          onPressed: _busy || journal == null || _iban.text.trim().isEmpty
+          onPressed: _busy || !ready || _iban.text.trim().isEmpty
               ? null
               : () => _save(journal),
           child: Text(l.save),

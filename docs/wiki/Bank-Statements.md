@@ -15,6 +15,8 @@ Import your statements in order. If one is missing you see "A statement before t
 
 If you import a month after the statements of its days, the movements you already have show "Also on the statement of ... Nothing to do." They are not booked twice. If it is a different payment after all, press **Match…**.
 
+Sometimes it is not clear which movement you already have, for example when the month has two payments of the same amount on a day and you had one. Then you see "Perhaps also on the statement of ...". Press **Same payment** if it is the one you have. If it is new, book it with **Confirm** or **Match…**.
+
 ## What do I do with a statement?
 
 Every movement shows what it probably is. Nothing is booked before you confirm it.

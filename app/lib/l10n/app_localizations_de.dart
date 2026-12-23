@@ -15188,6 +15188,14 @@ class AppLocalizationsDe extends AppLocalizations {
   String get accBankJournalNeeded => 'Bankjournal';
 
   @override
+  String get accBankNoJournal =>
+      'Es gibt kein Bankjournal mit einem Standardkonto. Fügen Sie zuerst eines unter Journale hinzu.';
+
+  @override
+  String get accBankJournalOff =>
+      'Dieses Journal ist deaktiviert oder hat kein Standardkonto. Wählen Sie ein anderes oder deaktivieren Sie das Bankkonto.';
+
+  @override
   String get accBankNone => 'Noch keine Auszüge.';
 
   @override
@@ -15205,6 +15213,14 @@ class AppLocalizationsDe extends AppLocalizations {
   String accBankDuplicate(String date) {
     return 'Steht auch auf dem Auszug vom $date. Nichts zu tun.';
   }
+
+  @override
+  String accBankMaybeDuplicate(String date) {
+    return 'Steht vielleicht auch auf dem Auszug vom $date. Ist es dieselbe Zahlung?';
+  }
+
+  @override
+  String get accBankSamePayment => 'Dieselbe Zahlung';
 
   @override
   String accBankDuplicates(int count) {
