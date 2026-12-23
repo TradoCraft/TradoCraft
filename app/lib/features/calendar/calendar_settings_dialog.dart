@@ -7,6 +7,7 @@ import '../../l10n/l10n.dart';
 import 'calendar_feed_section.dart';
 import 'calendar_google_section.dart';
 import 'calendar_microsoft_section.dart';
+import 'calendar_resources_section.dart';
 import 'calendar_repository.dart';
 import 'calendar_zone.dart';
 import 'zone_picker.dart';
@@ -300,6 +301,8 @@ class _SettingsState extends ConsumerState<CalendarSettingsDialog> {
                     const Divider(height: Space.lg),
                     const CalendarFeedSection(),
                     if (isAdmin) ...[
+                      const Divider(height: Space.lg),
+                      const CalendarResourcesSection(),
                       const Divider(height: Space.lg),
                       CalendarMicrosoftSection(onChanged: _reloadAvailability),
                       const Divider(height: Space.lg),

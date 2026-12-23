@@ -199,6 +199,16 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
   final List<AttendeeDraft> _attendees = [];
   CalendarDirectory? _directory;
   List<Contact> _contacts = const [];
+
+  /// The rooms and other resources that can be booked (ADR 0137), those the meeting booked
+  /// when opened (still offered when no longer bookable, so that untaking one can be undone),
+  /// and those it books now: by id, with the name to show.
+  List<CalendarResource> _resources = const [];
+  late final List<EventResource> _bookedBefore =
+      widget.existing?.resources ?? const <EventResource>[];
+  late final Map<String, String> _booked = {
+    for (final r in _bookedBefore) r.id: r.name,
+  };
   String? _error;
   bool _saving = false;
   String? _conflict;
@@ -337,6 +347,12 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
     } catch (_) {
       // The picker simply stays empty.
     }
+    try {
+      final r = await repo.resources();
+      if (mounted) setState(() => _resources = r);
+    } catch (_) {
+      // Nothing to book then.
+    }
     if (_ev == null && _zone.text.isEmpty) {
       try {
         final s = await repo.settings();
@@ -459,13 +475,22 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
     try {
       final fb = await ref
           .read(calendarRepositoryProvider)
-          .freeBusy(from, to, users: users, excludeEvent: _ev?.id);
+          .freeBusy(
+            from,
+            to,
+            users: users,
+            resources: _booked.keys,
+            excludeEvent: _ev?.id,
+          );
       if (!mounted || token != _token) return;
       bool touches(BusyBlock b) =>
           b.startsAt.isBefore(to) && b.endsAt.isAfter(from);
       final busy = [
         for (final u in fb.users)
           if (u.busy.any(touches)) u.displayName,
+        // A server from before resources leaves them out.
+        for (final r in fb.resources ?? const <FreeBusyResource>[])
+          if (r.busy.any(touches)) r.name,
       ];
       final outside = [
         for (final u in fb.users)
@@ -523,6 +548,7 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
             day.add(const Duration(days: 14)),
             minutes,
             users: _colleagues,
+            resources: _booked.keys,
             excludeEvent: _ev?.id,
             limit: 6,
           );
@@ -820,6 +846,7 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
             recordKind: _link?.kind,
             recordId: _link?.id,
             attendees: [for (final a in _attendees) a.toInput()],
+            resourceIds: _booked.isEmpty ? null : _booked.keys.toList(),
           ),
         );
       } else {
@@ -852,6 +879,9 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
               : null,
           attendees: series && attendeesChanged
               ? [for (final a in _attendees) a.toInput()]
+              : null,
+          resourceIds: series && _resourcesChanged(ev)
+              ? _booked.keys.toList()
               : null,
         );
         saved = await repo.update(
@@ -904,11 +934,20 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
         now.entries.any((e) => before[e.key] != e.value);
   }
 
+  bool _resourcesChanged(CalendarEvent ev) {
+    final before = {
+      for (final r in ev.resources ?? const <EventResource>[]) r.id,
+    };
+    return before.length != _booked.length ||
+        !_booked.keys.every(before.contains);
+  }
+
   /// Whether something changed that only a whole series (or its rest) can change.
   bool _seriesOnlyChanged(CalendarEvent ev) {
     final zone = _zone.text.trim();
     return _allDay != ev.allDay ||
         _attendeesChanged(ev) ||
+        _resourcesChanged(ev) ||
         _visibility != ev.visibility ||
         (zone.isNotEmpty && zone != ev.timeZone) ||
         !_recUnchanged;
@@ -1082,6 +1121,10 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
                     ],
                     const SizedBox(height: Space.lg),
                     _attendeesSection(context),
+                    if (_resources.isNotEmpty || _bookedBefore.isNotEmpty) ...[
+                      const SizedBox(height: Space.sm),
+                      _resourcesSection(context),
+                    ],
                     const SizedBox(height: Space.sm),
                     if (_conflict != null)
                       Container(
@@ -1394,6 +1437,53 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
               ),
             ),
         ],
+      ],
+    );
+  }
+
+  /// The rooms and other resources to book with the meeting: those that can be booked, and
+  /// those it booked when the dialog opened.
+  Widget _resourcesSection(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final shown = <String, (String, ResourceKind?)>{
+      for (final r in _resources) r.id: (r.name, r.kind),
+      for (final r in _bookedBefore)
+        if (!_resources.any((x) => x.id == r.id)) r.id: (r.name, r.kind),
+    };
+    return Column(
+      key: const ValueKey('meeting-resources'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l.calResources, style: theme.textTheme.titleSmall),
+        const SizedBox(height: Space.xs),
+        Wrap(
+          spacing: Space.sm,
+          runSpacing: Space.xs,
+          children: [
+            for (final MapEntry(key: id, value: (name, kind)) in shown.entries)
+              FilterChip(
+                key: ValueKey('meeting-resource-$id'),
+                avatar: Icon(switch (kind) {
+                  ResourceKind.vehicle => AppIcons.localShipping,
+                  ResourceKind.equipment => AppIcons.build,
+                  _ => AppIcons.meetingRoom,
+                }, size: 18),
+                label: Text(name),
+                selected: _booked.containsKey(id),
+                onSelected: (on) {
+                  setState(() {
+                    if (on) {
+                      _booked[id] = name;
+                    } else {
+                      _booked.remove(id);
+                    }
+                  });
+                  _changed();
+                },
+              ),
+          ],
+        ),
       ],
     );
   }

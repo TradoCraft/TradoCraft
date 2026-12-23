@@ -8,6 +8,7 @@ import 'package:retrofit/retrofit.dart';
 import '../models/agenda.dart';
 import '../models/calendar_directory.dart';
 import '../models/calendar_event.dart';
+import '../models/calendar_resource.dart';
 import '../models/calendar_settings.dart';
 import '../models/calendar_settings_input.dart';
 import '../models/company_time_zone_input.dart';
@@ -22,6 +23,8 @@ import '../models/meeting_record_kind.dart';
 import '../models/microsoft_connection_input.dart';
 import '../models/microsoft_connection_view.dart';
 import '../models/recurrence_scope.dart';
+import '../models/resource_input.dart';
+import '../models/resource_patch.dart';
 import '../models/respond_input.dart';
 import '../models/suggestions.dart';
 
@@ -132,6 +135,8 @@ abstract class CalendarClient {
 
   /// [users] - Comma-separated user ids. Default: the caller.
   ///
+  /// [resources] - Comma-separated ids of rooms and other resources (ADR 0137).
+  ///
   /// [excludeEvent] - Leave this meeting out, when its own times are being edited.
   @GET('/api/v1/calendar/free-busy')
   Future<FreeBusy> calendarFreeBusy({
@@ -139,6 +144,7 @@ abstract class CalendarClient {
     @Query('to') required DateTime to,
     @Query('users') String? users,
     @Query('teams') String? teams,
+    @Query('resources') String? resources,
     @Query('exclude_event') String? excludeEvent,
   });
 
@@ -164,6 +170,23 @@ abstract class CalendarClient {
   @DELETE('/api/v1/calendar/microsoft-connection')
   Future<void> calendarMicrosoftConnectionDelete();
 
+  /// [includeInactive] - Also the inactive ones.
+  @GET('/api/v1/calendar/resources')
+  Future<List<CalendarResource>> calendarResourcesList({
+    @Query('include_inactive') bool? includeInactive,
+  });
+
+  @POST('/api/v1/calendar/resources')
+  Future<CalendarResource> calendarResourceCreate({
+    @Body() required ResourceInput body,
+  });
+
+  @PATCH('/api/v1/calendar/resources/{id}')
+  Future<CalendarResource> calendarResourcePatch({
+    @Path('id') required String id,
+    @Body() required ResourcePatch body,
+  });
+
   @GET('/api/v1/calendar/settings')
   Future<CalendarSettings> calendarSettingsGet();
 
@@ -182,6 +205,8 @@ abstract class CalendarClient {
   ///
   /// [users] - Comma-separated user ids. Default: the caller.
   ///
+  /// [resources] - Comma-separated ids of rooms and other resources that must be free too (ADR 0137).
+  ///
   /// [excludeEvent] - Leave this meeting out, when its own times are being looked for.
   ///
   /// [limit] - How many times to suggest, 1 to 20; 5 by default.
@@ -195,6 +220,7 @@ abstract class CalendarClient {
     @Query('duration_minutes') required int durationMinutes,
     @Query('users') String? users,
     @Query('teams') String? teams,
+    @Query('resources') String? resources,
     @Query('exclude_event') String? excludeEvent,
     @Query('limit') int? limit,
     @Query('any_time') bool? anyTime,

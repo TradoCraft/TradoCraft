@@ -88,6 +88,9 @@ pub struct EventInput {
     /// Adds every member of these teams as a required attendee.
     #[serde(default)]
     pub team_ids: Vec<Uuid>,
+    /// Rooms and other resources to book (ADR 0137); none is booked by another meeting then.
+    #[serde(default)]
+    pub resource_ids: Vec<Uuid>,
 }
 
 /// What to change. Absent fields stay as they are. Times follow the rules of [`EventInput`]; a
@@ -119,6 +122,8 @@ pub struct EventPatch {
     pub attendees: Option<Vec<AttendeeInput>>,
     #[serde(default)]
     pub team_ids: Vec<Uuid>,
+    /// Replaces the booked resources.
+    pub resource_ids: Option<Vec<Uuid>>,
 }
 
 impl EventPatch {
@@ -145,6 +150,7 @@ impl EventPatch {
             clear_record,
             attendees,
             team_ids,
+            resource_ids,
         } = self;
         title.is_none()
             && description.is_none()
@@ -160,6 +166,7 @@ impl EventPatch {
             && !clear_record
             && attendees.is_none()
             && team_ids.is_empty()
+            && resource_ids.is_none()
     }
 }
 
@@ -1176,6 +1183,8 @@ pub(crate) async fn create_event(
         &input.team_ids,
     )
     .await?;
+    let resource_ids =
+        crate::resources::clean_ids(&mut tx, user.company_id, &input.resource_ids, &[]).await?;
 
     let id = new_id();
     let inserted: Option<Uuid> = sqlx::query_scalar(
@@ -1240,6 +1249,8 @@ pub(crate) async fn create_event(
     for a in &attendees {
         insert_attendee(&mut tx, id, a, false).await?;
     }
+    crate::resources::set(&mut tx, user.company_id, id, &resource_ids).await?;
+    crate::resources::check_free(&mut tx, user.company_id, id).await?;
     audit::record(
         &mut tx,
         &user,
@@ -1368,6 +1379,7 @@ fn series_only_fields(p: &EventPatch) -> bool {
         || p.clear_record
         || p.attendees.is_some()
         || !p.team_ids.is_empty()
+        || p.resource_ids.is_some()
         || p.time_zone.is_some()
         || p.all_day.is_some()
 }
@@ -1471,6 +1483,13 @@ pub(crate) async fn patch_event(
         }
         None => None,
     };
+    let resource_ids = match &p.resource_ids {
+        Some(list) => {
+            let booked = crate::resources::ids_of(&mut tx, user.company_id, id).await?;
+            Some(crate::resources::clean_ids(&mut tx, user.company_id, list, &booked).await?)
+        }
+        None => None,
+    };
 
     match scope {
         RecurrenceScope::This => {
@@ -1528,6 +1547,9 @@ pub(crate) async fn patch_event(
             .bind(i32::from(bump))
             .execute(&mut *tx)
             .await?;
+            if timed {
+                crate::resources::check_free(&mut tx, user.company_id, id).await?;
+            }
             audit::record(
                 &mut tx,
                 &user,
@@ -1718,6 +1740,12 @@ pub(crate) async fn patch_event(
                 Some(w) => sync_attendees(&mut tx, id, cur.organizer_id, w).await?,
                 None => (Vec::new(), Vec::new()),
             };
+            if let Some(r) = &resource_ids {
+                crate::resources::set(&mut tx, user.company_id, id, r).await?;
+            }
+            if resource_ids.is_some() || time_changed || rule_changed {
+                crate::resources::check_free(&mut tx, user.company_id, id).await?;
+            }
             audit::record(
                 &mut tx,
                 &user,
@@ -1920,6 +1948,12 @@ pub(crate) async fn patch_event(
                 Some(w) => sync_attendees(&mut tx, new_id_, cur.organizer_id, w).await?,
                 None => (Vec::new(), Vec::new()),
             };
+            // The new series books what the patch names, else what the series booked.
+            let booked = match resource_ids {
+                Some(r) => r,
+                None => crate::resources::ids_of(&mut tx, user.company_id, id).await?,
+            };
+            crate::resources::set(&mut tx, user.company_id, new_id_, &booked).await?;
             // Exceptions from the occurrence on belong to the new series: as they are when it did
             // not move, onto the same meetings when it was dragged, else they are dropped.
             let moved = starts_at != o || ends_at != o_end;
@@ -1977,6 +2011,8 @@ pub(crate) async fn patch_event(
                 .execute(&mut *tx)
                 .await?;
             }
+            // Checked once its exceptions are its own: a moved or cancelled meeting counts as such.
+            crate::resources::check_free(&mut tx, user.company_id, new_id_).await?;
             audit::record(
                 &mut tx,
                 &user,
