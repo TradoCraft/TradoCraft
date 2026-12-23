@@ -291,9 +291,9 @@ async fn supplier_bank_accounts_need_a_second_person(db: PgPool) {
     .await;
     assert_eq!(waiting.as_array().unwrap().len(), 1, "{waiting}");
 
-    // Who entered it cannot confirm it; the accountant can, for the IBAN they saw.
+    // Who entered it cannot confirm it; the accountant can, for the account they saw.
     let confirm = format!("{uri}/confirm");
-    let body = json!({ "iban": "BE71096123456769" });
+    let body = json!({ "iban": "BE71096123456769", "bic": "GKCCBEBB" });
     let (s, refused) = post(&e.app, ADMIN, &confirm, body.clone()).await;
     assert_eq!(s, StatusCode::FORBIDDEN, "{refused}");
     let (s, refused) = post(
@@ -319,6 +319,26 @@ async fn supplier_bank_accounts_need_a_second_person(db: PgPool) {
     assert!(same["confirmed_by"].is_string(), "{same}");
     let (_, changed) = put(&e.app, ADMIN, &uri, json!({ "iban": "BE68539007547034" })).await;
     assert_eq!(changed["confirmed_by"], Value::Null, "{changed}");
+    // A holder changed after the account was looked at is not confirmed unseen.
+    let (_, _) = put(
+        &e.app,
+        ADMIN,
+        &uri,
+        json!({ "iban": "BE68539007547034", "holder": "Someone Else" }),
+    )
+    .await;
+    let seen = json!({ "iban": "BE68539007547034" });
+    let (s, refused) = post(&e.app, ACCOUNTANT, &confirm, seen).await;
+    assert_eq!(s, StatusCode::CONFLICT, "{refused}");
+    // An account outside the euro payment area cannot be paid by a run.
+    let (s, refused) = put(
+        &e.app,
+        ADMIN,
+        &uri,
+        json!({ "iban": "US64SVBKUS6S3300958879" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{refused}");
 
     // A company with one user lets that person confirm alone; only a second person may switch
     // that on.
@@ -343,7 +363,7 @@ async fn supplier_bank_accounts_need_a_second_person(db: PgPool) {
         &e.app,
         ADMIN,
         &confirm,
-        json!({ "iban": "BE68539007547034" }),
+        json!({ "iban": "BE68539007547034", "holder": "Someone Else" }),
     )
     .await;
     assert_eq!(s, StatusCode::OK, "{a}");
@@ -360,7 +380,7 @@ async fn supplier_bank_accounts_need_a_second_person(db: PgPool) {
     .await
     .unwrap();
     // Saving the same account again changes nothing and records nothing.
-    assert_eq!(audit, 4);
+    assert_eq!(audit, 5);
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
@@ -571,6 +591,25 @@ async fn a_run_pays_invoices_less_credit_notes_and_its_statement_line_executes_i
     let (_, back) = get(&e.app, ADMIN, &run_uri).await;
     assert_eq!(back["status"], "exported", "{back}");
     assert_eq!(e.invoice(&id(&inv_a)).await["payment_state"], "in_payment");
+    // The file pays the invoice in full: it is not credited while it is in the run.
+    let detail = e.invoice(&id(&inv_a)).await;
+    let (s, early) = post(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices/{}/credit-notes", id(&inv_a)),
+        json!({ "invoice_number": "A-CN-0", "invoice_date": tradocraft_core::today(),
+                "lines": [{ "credited_line_id": detail["lines"][0]["id"], "quantity": "1" }] }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{early}");
+    let (s, refused) = post(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices/{}/approve", id(&early)),
+        json!({}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CONFLICT, "{refused}");
 
     // Booked by hand with the run, the movement executes it again; a run of another amount is
     // refused.

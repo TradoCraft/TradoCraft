@@ -285,7 +285,7 @@ void main() {
       await _tap(tester, 'sba-confirm-ok');
       expect(
         http.bodies['POST /api/v1/finance/suppliers/s1/bank-account/confirm'],
-        {'iban': 'BE71096123456769'},
+        {'iban': 'BE71096123456769', 'bic': 'GKCCBEBB', 'holder': ''},
       );
     });
 

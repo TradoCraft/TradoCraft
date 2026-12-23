@@ -15472,7 +15472,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get payHint =>
-      'Een betaalronde betaalt de goedgekeurde leveranciersfacturen die vervallen tegen een datum, min hun creditnota\'s, in één SEPA-overschrijvingsbestand. Een tweede persoon keurt de ronde goed voor het bestand gemaakt wordt; daarna boekt de lijn van de batch op het rekeninguittreksel ze.';
+      'Een betaalronde betaalt de goedgekeurde leveranciersfacturen die vervallen tegen een datum, min hun creditnota\'s, in één SEPA-overschrijvingsbestand. Een tweede persoon keurt de ronde goed voor het bestand gemaakt wordt, tenzij de financiële instellingen één persoon alleen laten betalen; daarna boekt de betaling van de batch op het rekeninguittreksel ze.';
 
   @override
   String get payNew => 'Nieuwe betaalronde';
@@ -15521,6 +15521,7 @@ class AppLocalizationsNl extends AppLocalizations {
       locale: localeName,
       other: '$count overschrijvingen',
       one: '1 overschrijving',
+      zero: 'geen overschrijvingen',
     );
     return '$_temp0';
   }
@@ -15588,7 +15589,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get sbaHint =>
-      'Betaalrondes betalen leveranciers op deze rekeningen. Een nieuwe of gewijzigde rekening wordt pas betaald als een tweede persoon ze bevestigde, bij voorkeur door de leverancier te bellen op een nummer dat u al had.';
+      'Betaalrondes betalen leveranciers op deze rekeningen. Een nieuwe of gewijzigde rekening wordt pas betaald als een tweede persoon ze bevestigde, bij voorkeur door de leverancier te bellen op een nummer dat u al had. Laten de financiële instellingen één persoon alleen betalen, dan bevestigt die ze zelf.';
 
   @override
   String get sbaAdd => 'Bankrekening toevoegen';
@@ -15648,7 +15649,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get sbaNeedsConfirmation =>
-      'Een tweede persoon bevestigt de rekening voor ze betaald wordt.';
+      'Een tweede persoon bevestigt de rekening voor ze betaald wordt, tenzij één persoon alleen mag betalen.';
 
   @override
   String get finPaymentInPayment => 'In betaling';
@@ -15665,7 +15666,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get finRemittanceReferenceHelp =>
-      'De referentie waarmee de leverancier betaald wil worden: +++123/4567/89012+++, RF… of een tekst; betaalrondes sturen ze naar de bank';
+      'De referentie waarmee de leverancier betaald wil worden: +++090/9337/55493+++, RF… of een tekst; een betaalronde stuurt ze als de overschrijving alleen deze factuur betaalt';
 
   @override
   String accBankWhyRun(String number, int count) {

@@ -100,7 +100,9 @@ receivables, payables, payments and bank statements.
     supplier and currency the invoice's. A credit note has no purchase order and its lines no order
     lines, so the three-way match, the billed quantities, the goods received not invoiced and the
     stock revaluation leave it out. Its match checks instead that no invoice line is credited for
-    more than it billed, counting the approved credit notes (`over_credited`); it is approved only
+    more than it billed, net or VAT, counting the approved credit notes (`over_credited`): the VAT
+    of a credit is cut to what is left of the line's, and a credit of the rest of a line takes the
+    rest of its VAT, so crediting in parts does not round to more. It is approved only
     when that holds, without override, while its invoice is approved, under the invoice's lock.
     Its approval posts in the purchase journal (source `supplier_credit_note`): the payable of the
     invoice's approval is debited with the gross, VAT receivable credited per rate, and the net
@@ -125,8 +127,8 @@ receivables, payables, payments and bank statements.
     `finance.supplier_bank_accounts`): one per supplier, an IBAN (checked, stored without spaces),
     an optional BIC and an optional holder when it differs from the supplier's name. A new account,
     or a change of its IBAN, BIC or holder, waits for a **second person's confirmation**
-    (`.../confirm`, with the IBAN the confirming person saw, so a change made meanwhile is not
-    confirmed unseen) before a run can pay it, since a false "our account has changed" mail is the
+    (`.../confirm`, with the IBAN, BIC and holder the confirming person saw, so a change made
+    meanwhile is not confirmed unseen) before a run can pay it, since a false "our account has changed" mail is the
     usual fraud. The person who entered it cannot confirm it unless the company lets **one person
     pay alone** (`payments_one_person` in the finance settings, changed with `payments.approve`).
     `GET /finance/supplier-bank-accounts?unconfirmed=true` lists those waiting. Every change is
@@ -171,7 +173,10 @@ receivables, payables, payments and bank statements.
       run that was not executed is cancelled, once its file was made only with the confirmation
       that it was not uploaded. Their invoices are open again.
 
-    An invoice in a live run has the payment state `in_payment` and cannot be disputed. Every
+    An invoice in a live run has the payment state `in_payment` and cannot be disputed or credited
+    (its file pays it in full); the bank account of a run that is not executed or cancelled keeps
+    its IBAN, currency, journal and state. Making the file checks again that every item is still
+    open, as approving does. Every
     step is audited. The app's Finance section has *Payment runs* (prepare, approve, make and
     download the file, book as paid, take out a transfer, cancel) and *Supplier bank accounts*
     (enter, change, confirm, remove; a filter for those waiting) for `payments.write`; the finance

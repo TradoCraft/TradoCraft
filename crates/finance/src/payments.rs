@@ -42,7 +42,7 @@ pub struct OpenItemParams {
     pub account_id: Option<Uuid>,
 }
 
-#[derive(Debug, Clone, Serialize, FromRow, ToSchema)]
+#[derive(Debug, Serialize, FromRow, ToSchema)]
 pub struct OpenItem {
     pub line_id: Uuid,
     pub entry_id: Uuid,
@@ -88,26 +88,7 @@ async fn open_items(
         check_partner_type(t)?;
     }
     let mut conn = state.db.acquire().await?;
-    let items = list_open_items(
-        &mut conn,
-        user.company_id,
-        params.partner_type.as_deref(),
-        params.partner_id,
-        params.account_id,
-    )
-    .await?;
-    Ok(Json(items))
-}
-
-/// The open items of the company, optionally of one partner type, partner or account.
-pub(crate) async fn list_open_items(
-    conn: &mut PgConnection,
-    company_id: Uuid,
-    partner_type: Option<&str>,
-    partner_id: Option<Uuid>,
-    account_id: Option<Uuid>,
-) -> AppResult<Vec<OpenItem>> {
-    Ok(sqlx::query_as(
+    let items = sqlx::query_as(
         "SELECT l.id AS line_id, e.id AS entry_id, e.number AS entry_number, e.entry_date,
                 j.code AS journal_code, e.reference, l.label, e.source_type, e.source_id,
                 l.account_id, a.code AS account_code, l.partner_type, l.partner_id,
@@ -131,12 +112,13 @@ pub(crate) async fn list_open_items(
           ORDER BY COALESCE(l.due_date, e.entry_date), e.entry_date, e.number, l.line_no
           LIMIT 1000",
     )
-    .bind(company_id)
-    .bind(partner_type)
-    .bind(partner_id)
-    .bind(account_id)
-    .fetch_all(conn)
-    .await?)
+    .bind(user.company_id)
+    .bind(&params.partner_type)
+    .bind(params.partner_id)
+    .bind(params.account_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(Json(items))
 }
 
 #[derive(Debug, Deserialize, ToSchema)]

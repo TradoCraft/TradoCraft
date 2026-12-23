@@ -15506,7 +15506,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get payHint =>
-      'Ein Zahllauf bezahlt die freigegebenen Lieferantenrechnungen, die bis zu einem Datum fällig sind, abzüglich ihrer Gutschriften, in einer SEPA-Überweisungsdatei. Eine zweite Person gibt den Lauf frei, bevor die Datei erstellt wird; die Zeile des Sammelauftrags im Kontoauszug bucht ihn dann.';
+      'Ein Zahllauf bezahlt die freigegebenen Lieferantenrechnungen, die bis zu einem Datum fällig sind, abzüglich ihrer Gutschriften, in einer SEPA-Überweisungsdatei. Eine zweite Person gibt den Lauf frei, bevor die Datei erstellt wird, außer die Finanzeinstellungen lassen eine Person allein zahlen; die Zahlung des Sammelauftrags im Kontoauszug bucht ihn dann.';
 
   @override
   String get payNew => 'Neuer Zahllauf';
@@ -15555,6 +15555,7 @@ class AppLocalizationsDe extends AppLocalizations {
       locale: localeName,
       other: '$count Überweisungen',
       one: '1 Überweisung',
+      zero: 'keine Überweisungen',
     );
     return '$_temp0';
   }
@@ -15622,7 +15623,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get sbaHint =>
-      'Zahlläufe bezahlen Lieferanten auf diese Konten. Ein neues oder geändertes Konto wird erst bezahlt, wenn eine zweite Person es bestätigt hat, am besten durch einen Anruf beim Lieferanten unter einer Nummer, die Sie schon hatten.';
+      'Zahlläufe bezahlen Lieferanten auf diese Konten. Ein neues oder geändertes Konto wird erst bezahlt, wenn eine zweite Person es bestätigt hat, am besten durch einen Anruf beim Lieferanten unter einer Nummer, die Sie schon hatten. Lassen die Finanzeinstellungen eine Person allein zahlen, bestätigt diese es selbst.';
 
   @override
   String get sbaAdd => 'Bankkonto hinzufügen';
@@ -15681,7 +15682,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get sbaNeedsConfirmation =>
-      'Eine zweite Person bestätigt das Konto, bevor es bezahlt wird.';
+      'Eine zweite Person bestätigt das Konto, bevor es bezahlt wird, außer eine Person darf allein zahlen.';
 
   @override
   String get finPaymentInPayment => 'In Zahlung';
@@ -15698,7 +15699,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get finRemittanceReferenceHelp =>
-      'Die Referenz, mit der der Lieferant bezahlt werden will: +++123/4567/89012+++, RF… oder ein Text; Zahlläufe senden sie an die Bank';
+      'Die Referenz, mit der der Lieferant bezahlt werden will: +++090/9337/55493+++, RF… oder ein Text; ein Zahllauf sendet sie, wenn die Überweisung nur diese Rechnung bezahlt';
 
   @override
   String accBankWhyRun(String number, int count) {

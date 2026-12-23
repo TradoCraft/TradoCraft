@@ -87,7 +87,9 @@ pub(crate) fn remittance(text: &str) -> Result<Remittance, String> {
         && compact
             .chars()
             .all(|c| c.is_ascii_digit() || matches!(c, '+' | '*' | '/'))
-        && (compact.starts_with("+++") || compact.starts_with("***") || compact == digits);
+        && (compact.starts_with("+++")
+            || compact.starts_with("***")
+            || compact.chars().all(|c| c.is_ascii_digit() || c == '/'));
     if belgian_form && digits.len() == 12 {
         let check = match mod97(&digits[..10]) {
             0 => 97,
@@ -143,6 +145,9 @@ mod tests {
             "+++090/9337/55493+++"
         );
         assert!(remittance("+++090/9337/55494+++").is_err());
+        // Written with slashes only, it is the same.
+        assert_eq!(remittance("090/9337/55493").unwrap().scheme, "BBA");
+        assert!(remittance("090/9337/55494").is_err());
         let r = remittance("rf18 5390 0754 7034").unwrap();
         assert_eq!((r.scheme, r.stored.as_str()), ("ISO", "RF18539007547034"));
         assert!(remittance("RF19539007547034").is_err());

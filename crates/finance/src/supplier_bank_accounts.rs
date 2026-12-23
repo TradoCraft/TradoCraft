@@ -59,8 +59,13 @@ pub struct SupplierBankAccountInput {
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct ConfirmBankAccountInput {
-    /// The IBAN the confirming person saw, so a change made meanwhile is not confirmed unseen.
+    /// The account as the confirming person saw it, so a change made meanwhile is not confirmed
+    /// unseen.
     pub iban: String,
+    #[serde(default)]
+    pub bic: String,
+    #[serde(default)]
+    pub holder: String,
 }
 
 #[derive(Debug, Deserialize, IntoParams)]
@@ -126,6 +131,11 @@ pub async fn set(
         return Err(AppError::Validation(format!(
             "{} is not a valid IBAN",
             input.iban.trim()
+        )));
+    }
+    if !tradocraft_bankfiles::pain::in_sepa(&iban) {
+        return Err(AppError::Validation(format!(
+            "{iban} is not in the euro payment area (SEPA): payment runs cannot pay it"
         )));
     }
     let bic = compact(&input.bic);
@@ -194,20 +204,20 @@ pub async fn confirm(
     supplier_id: Uuid,
     input: ConfirmBankAccountInput,
 ) -> AppResult<SupplierBankAccount> {
-    let row: Option<(String, Uuid, Option<Uuid>)> = sqlx::query_as(
-        "SELECT iban, changed_by, confirmed_by FROM finance.supplier_bank_accounts
+    let row: Option<(String, String, String, Uuid, Option<Uuid>)> = sqlx::query_as(
+        "SELECT iban, bic, holder, changed_by, confirmed_by FROM finance.supplier_bank_accounts
           WHERE company_id = $1 AND supplier_id = $2 FOR UPDATE",
     )
     .bind(user.company_id)
     .bind(supplier_id)
     .fetch_optional(&mut *conn)
     .await?;
-    let Some((iban, changed_by, confirmed_by)) = row else {
+    let Some((iban, bic, holder, changed_by, confirmed_by)) = row else {
         return Err(AppError::NotFound("bank account"));
     };
-    if compact(&input.iban) != iban {
+    if compact(&input.iban) != iban || compact(&input.bic) != bic || input.holder.trim() != holder {
         return Err(AppError::Conflict(format!(
-            "the account changed meanwhile: it is now {iban}"
+            "the account changed meanwhile: it is now {iban}, look at it again"
         )));
     }
     if confirmed_by.is_none() {

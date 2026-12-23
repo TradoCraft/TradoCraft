@@ -265,10 +265,12 @@ class _NewRunDialogState extends ConsumerState<_NewRunDialog> {
               title: Text(l.payDueBy),
               subtitle: Text(fmt.date(_dueBy)),
               trailing: const Icon(Icons.event),
-              onTap: () async {
-                final d = await _pickDate(context, _dueBy);
-                if (d != null) setState(() => _dueBy = d);
-              },
+              onTap: _busy
+                  ? null
+                  : () async {
+                      final d = await _pickDate(context, _dueBy);
+                      if (d != null && mounted) setState(() => _dueBy = d);
+                    },
             ),
             ListTile(
               key: const ValueKey('pay-new-execution'),
@@ -276,10 +278,16 @@ class _NewRunDialogState extends ConsumerState<_NewRunDialog> {
               title: Text(l.payExecutionDate),
               subtitle: Text(fmt.date(_execution)),
               trailing: const Icon(Icons.event),
-              onTap: () async {
-                final d = await _pickDate(context, _execution, first: _today());
-                if (d != null) setState(() => _execution = d);
-              },
+              onTap: _busy
+                  ? null
+                  : () async {
+                      final d = await _pickDate(
+                        context,
+                        _execution,
+                        first: _today(),
+                      );
+                      if (d != null && mounted) setState(() => _execution = d);
+                    },
             ),
           ],
         ),

@@ -26985,7 +26985,7 @@ abstract class AppLocalizations {
   /// No description provided for @payHint.
   ///
   /// In en, this message translates to:
-  /// **'A payment run pays the approved supplier invoices due by a date, less their credit notes, in one SEPA credit transfer file. A second person approves the run before the file is made; the bank statement line of the batch then books it.'**
+  /// **'A payment run pays the approved supplier invoices due by a date, less their credit notes, in one SEPA credit transfer file. A second person approves the run before the file is made, unless the finance settings let one person pay alone; the payment of the batch on the bank statement then books it.'**
   String get payHint;
 
   /// No description provided for @payNew.
@@ -27057,7 +27057,7 @@ abstract class AppLocalizations {
   /// No description provided for @payTransfers.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 transfer} other{{count} transfers}}'**
+  /// **'{count, plural, =0{no transfers} =1{1 transfer} other{{count} transfers}}'**
   String payTransfers(int count);
 
   /// No description provided for @payBankAccount.
@@ -27171,7 +27171,7 @@ abstract class AppLocalizations {
   /// No description provided for @sbaHint.
   ///
   /// In en, this message translates to:
-  /// **'Payment runs pay suppliers on these accounts. A new or changed account is paid only once a second person confirmed it, preferably by calling the supplier on a number you already had.'**
+  /// **'Payment runs pay suppliers on these accounts. A new or changed account is paid only once a second person confirmed it, preferably by calling the supplier on a number you already had. When the finance settings let one person pay alone, that person confirms it.'**
   String get sbaHint;
 
   /// No description provided for @sbaAdd.
@@ -27267,7 +27267,7 @@ abstract class AppLocalizations {
   /// No description provided for @sbaNeedsConfirmation.
   ///
   /// In en, this message translates to:
-  /// **'A second person confirms the account before it is paid.'**
+  /// **'A second person confirms the account before it is paid, unless one person may pay alone.'**
   String get sbaNeedsConfirmation;
 
   /// No description provided for @finPaymentInPayment.
@@ -27297,7 +27297,7 @@ abstract class AppLocalizations {
   /// No description provided for @finRemittanceReferenceHelp.
   ///
   /// In en, this message translates to:
-  /// **'The reference the supplier asks to be paid with: +++123/4567/89012+++, RF… or a text; payment runs send it to the bank'**
+  /// **'The reference the supplier asks to be paid with: +++090/9337/55493+++, RF… or a text; a payment run sends it when the transfer pays only this invoice'**
   String get finRemittanceReferenceHelp;
 
   /// No description provided for @accBankWhyRun.

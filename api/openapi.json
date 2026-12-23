@@ -53666,9 +53666,15 @@
           "iban"
         ],
         "properties": {
+          "bic": {
+            "type": "string"
+          },
+          "holder": {
+            "type": "string"
+          },
           "iban": {
             "type": "string",
-            "description": "The IBAN the confirming person saw, so a change made meanwhile is not confirmed unseen."
+            "description": "The account as the confirming person saw it, so a change made meanwhile is not confirmed\nunseen."
           }
         }
       },

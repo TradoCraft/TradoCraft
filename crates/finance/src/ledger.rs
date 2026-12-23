@@ -325,7 +325,8 @@ pub(crate) async fn post_customer_document(
     Ok(())
 }
 
-/// Matches credit notes with the invoices they credit where both are in the ledger and still open:
+/// Matches customer and supplier credit notes with the invoices they credit where both are in the
+/// ledger and still open (a supplier invoice may be posted by the backfill after its credit note):
 /// the backfill runs it last, so that a pair posted at the same time by two transactions, each
 /// before the other was committed, is matched by the next run.
 pub(crate) async fn match_open_credit_notes(
@@ -333,15 +334,23 @@ pub(crate) async fn match_open_credit_notes(
     user: &CurrentUser,
 ) -> AppResult<()> {
     let pairs: Vec<(Uuid, Uuid)> = sqlx::query_as(
-        "SELECT e.id, c.id FROM finance.customer_documents d
+        "SELECT e.id, c.id FROM (
+                SELECT d.company_id, 'customer_credit_note' AS note_source, d.id AS note_id,
+                       'customer_invoice' AS invoice_source, d.source_invoice_id AS invoice_id
+                  FROM finance.customer_documents d WHERE d.company_id = $1
+                UNION ALL
+                SELECT v.company_id, 'supplier_credit_note', v.id, 'supplier_invoice',
+                       v.credited_invoice_id
+                  FROM finance.supplier_invoices v
+                 WHERE v.company_id = $1 AND v.kind = 'credit_note' AND v.status = 'approved'
+                ) d
            JOIN accounting.journal_entries c
-             ON c.company_id = d.company_id AND c.source_type = 'customer_credit_note'
-            AND c.source_id = d.id AND c.status = 'posted'
+             ON c.company_id = d.company_id AND c.source_type = d.note_source
+            AND c.source_id = d.note_id AND c.status = 'posted'
            JOIN accounting.journal_entries e
-             ON e.company_id = d.company_id AND e.source_type = 'customer_invoice'
-            AND e.source_id = d.source_invoice_id AND e.status = 'posted'
-          WHERE d.company_id = $1
-            AND EXISTS (SELECT 1 FROM accounting.journal_lines l
+             ON e.company_id = d.company_id AND e.source_type = d.invoice_source
+            AND e.source_id = d.invoice_id AND e.status = 'posted'
+          WHERE EXISTS (SELECT 1 FROM accounting.journal_lines l
                           JOIN accounting.line_residuals r
                             ON r.company_id = l.company_id AND r.line_id = l.id
                          WHERE l.company_id = c.company_id AND l.entry_id = c.id
@@ -1092,11 +1101,13 @@ pub(crate) async fn withdraw_supplier_credit_note(
         .credited_invoice_id
         .ok_or(AppError::NotFound("supplier invoice"))?;
     // The reconciliations that take a line of the credit note's entries, and whether each takes
-    // only lines of the credit note and its invoice.
+    // only lines of the credit note, its invoice and its own exchange difference.
     let found: Vec<(Uuid, bool)> = sqlx::query_as(
         "SELECT r.reconciliation_id,
-                bool_and((e.source_type = $2 AND e.source_id = $3)
-                      OR (e.source_type = $4 AND e.source_id = $5))
+                bool_and(COALESCE((e.source_type = $2 AND e.source_id = $3)
+                               OR (e.source_type = $4 AND e.source_id = $5)
+                               OR (e.source_type = $6 AND e.source_id = r.reconciliation_id),
+                                  false))
            FROM accounting.reconciliation_lines r
            JOIN accounting.journal_lines l ON l.company_id = r.company_id AND l.id = r.line_id
            JOIN accounting.journal_entries e ON e.company_id = l.company_id AND e.id = l.entry_id
@@ -1106,13 +1117,16 @@ pub(crate) async fn withdraw_supplier_credit_note(
                   JOIN accounting.journal_lines l2 ON l2.company_id = r2.company_id AND l2.id = r2.line_id
                   JOIN accounting.journal_entries e2 ON e2.company_id = l2.company_id AND e2.id = l2.entry_id
                  WHERE r2.company_id = $1 AND e2.source_type = $2 AND e2.source_id = $3)
-          GROUP BY r.reconciliation_id",
+          GROUP BY r.reconciliation_id
+          -- An earlier approval matched with its withdrawal is settled: it stays as it is.
+         HAVING NOT bool_and(COALESCE(e.source_type = $2 AND e.source_id = $3, false))",
     )
     .bind(company_id)
     .bind(crate::invoices::CREDIT_SOURCE)
     .bind(note.id)
     .bind(SUPPLIER_INVOICE_SOURCE)
     .bind(invoice_id)
+    .bind(accounting::reconcile::EXCHANGE_SOURCE)
     .fetch_all(&mut *conn)
     .await?;
     if found.iter().any(|(_, own)| !own) {

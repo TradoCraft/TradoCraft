@@ -562,7 +562,9 @@ pub fn SupplierInvoiceDetailPage() -> impl IntoView {
                                 let status = d.status.as_str();
                                 let is_open = status == "draft" || status == "matched";
                                 // A credit note's lines follow its invoice: it is not edited here.
-                                let is_draft = status == "draft" && d.kind != "credit_note";
+                                // A draft credit note is deleted and registered again, not edited.
+                                let is_draft = status == "draft";
+                                let editable = is_draft && d.kind != "credit_note";
                                 let is_approved = status == "approved";
                                 let can_reopen = status == "disputed" || status == "matched";
                                 let can_dispute = is_open || is_approved;
@@ -572,7 +574,7 @@ pub fn SupplierInvoiceDetailPage() -> impl IntoView {
                                 view! {
                                     <div class="tc-card tc-mb-md">
                                         <div class="tc-header-actions tc-wrap">
-                                            <Show when=move || is_draft && can_write.get() && !editing.get()>
+                                            <Show when=move || editable && can_write.get() && !editing.get()>
                                                 <button
                                                     type="button"
                                                     class="tc-btn"

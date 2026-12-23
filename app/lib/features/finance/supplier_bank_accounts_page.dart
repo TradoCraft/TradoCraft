@@ -44,7 +44,7 @@ class _SupplierBankAccountsPageState
       builder: (_) =>
           _SupplierAccountDialog(account: account, supplier: supplier),
     );
-    if (saved == true) ref.invalidate(supplierBankAccountsProvider);
+    if (saved == true && mounted) ref.invalidate(supplierBankAccountsProvider);
   }
 
   Future<void> _add() async {
@@ -83,7 +83,12 @@ class _SupplierBankAccountsPageState
           .finance
           .confirmSupplierBankAccount(
             id: a.supplierId,
-            body: ConfirmBankAccountInput(iban: a.iban),
+            // The account as it is shown, so a change made meanwhile is not confirmed.
+            body: ConfirmBankAccountInput(
+              iban: a.iban,
+              bic: a.bic,
+              holder: a.holder,
+            ),
           );
     });
     if (mounted) ref.invalidate(supplierBankAccountsProvider);

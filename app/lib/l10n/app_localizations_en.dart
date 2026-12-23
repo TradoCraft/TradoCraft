@@ -15387,7 +15387,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get payHint =>
-      'A payment run pays the approved supplier invoices due by a date, less their credit notes, in one SEPA credit transfer file. A second person approves the run before the file is made; the bank statement line of the batch then books it.';
+      'A payment run pays the approved supplier invoices due by a date, less their credit notes, in one SEPA credit transfer file. A second person approves the run before the file is made, unless the finance settings let one person pay alone; the payment of the batch on the bank statement then books it.';
 
   @override
   String get payNew => 'New payment run';
@@ -15436,6 +15436,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: '$count transfers',
       one: '1 transfer',
+      zero: 'no transfers',
     );
     return '$_temp0';
   }
@@ -15503,7 +15504,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sbaHint =>
-      'Payment runs pay suppliers on these accounts. A new or changed account is paid only once a second person confirmed it, preferably by calling the supplier on a number you already had.';
+      'Payment runs pay suppliers on these accounts. A new or changed account is paid only once a second person confirmed it, preferably by calling the supplier on a number you already had. When the finance settings let one person pay alone, that person confirms it.';
 
   @override
   String get sbaAdd => 'Add a bank account';
@@ -15562,7 +15563,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sbaNeedsConfirmation =>
-      'A second person confirms the account before it is paid.';
+      'A second person confirms the account before it is paid, unless one person may pay alone.';
 
   @override
   String get finPaymentInPayment => 'In payment';
@@ -15579,7 +15580,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get finRemittanceReferenceHelp =>
-      'The reference the supplier asks to be paid with: +++123/4567/89012+++, RF… or a text; payment runs send it to the bank';
+      'The reference the supplier asks to be paid with: +++090/9337/55493+++, RF… or a text; a payment run sends it when the transfer pays only this invoice';
 
   @override
   String accBankWhyRun(String number, int count) {

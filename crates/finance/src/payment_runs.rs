@@ -289,7 +289,8 @@ async fn bank_account(
                 j.default_account_id
            FROM finance.bank_accounts b
            JOIN accounting.journals j ON j.company_id = b.company_id AND j.id = b.journal_id
-          WHERE b.company_id = $1 AND b.id = $2",
+          WHERE b.company_id = $1 AND b.id = $2
+            FOR SHARE OF b",
     )
     .bind(company_id)
     .bind(id)
@@ -639,11 +640,25 @@ pub async fn approve(
         )));
     }
     for p in &live {
+        // A change of the account waits until the approval is in.
+        sqlx::query(
+            "SELECT 1 FROM finance.supplier_bank_accounts
+              WHERE company_id = $1 AND supplier_id = $2 FOR SHARE",
+        )
+        .bind(user.company_id)
+        .bind(p.supplier_id)
+        .execute(&mut *conn)
+        .await?;
         let account =
             supplier_bank_accounts::of_supplier(&mut *conn, user.company_id, p.supplier_id).await?;
-        let same = account
-            .as_ref()
-            .is_some_and(|a| a.confirmed_by.is_some() && a.iban == p.iban && a.bic == p.bic);
+        let same = account.as_ref().is_some_and(|a| {
+            let holder = if a.holder.is_empty() {
+                &a.supplier_name
+            } else {
+                &a.holder
+            };
+            a.confirmed_by.is_some() && a.iban == p.iban && a.bic == p.bic && *holder == p.holder
+        });
         if !same {
             return Err(AppError::Conflict(format!(
                 "the bank account of {} changed since the run was prepared or is not confirmed: \
@@ -674,8 +689,22 @@ pub async fn approve(
     load(&mut *conn, user.company_id, id).await
 }
 
-/// Refuses when an item of the run's transfers was paid or matched elsewhere since.
+/// Refuses when an item of the run's transfers was paid or matched elsewhere since. Locks the items,
+/// so that they stay as they are until the caller commits.
 async fn still_open(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<()> {
+    sqlx::query(
+        "SELECT 1 FROM accounting.journal_lines
+          WHERE company_id = $1 AND id IN (
+                SELECT i.line_id FROM finance.payment_run_items i
+                  JOIN finance.payment_run_payments p
+                    ON p.company_id = i.company_id AND p.id = i.payment_id
+                 WHERE i.company_id = $1 AND p.run_id = $2 AND i.live)
+          ORDER BY id FOR UPDATE",
+    )
+    .bind(company_id)
+    .bind(id)
+    .execute(&mut *conn)
+    .await?;
     let changed: Option<String> = sqlx::query_scalar(
         "SELECT v.number
            FROM finance.payment_run_items i
@@ -734,6 +763,8 @@ pub async fn export(
             run.number
         )));
     }
+    // An invoice may have been paid by hand since the approval.
+    still_open(&mut *conn, user.company_id, id).await?;
     let (iban, bic, _, _) = bank_account(&mut *conn, user.company_id, run.bank_account_id).await?;
     let (name, legal_name): (String, String) =
         sqlx::query_as("SELECT name, legal_name FROM core.companies WHERE id = $1")
@@ -1072,6 +1103,32 @@ pub(crate) async fn for_statement_line(
     .fetch_all(conn)
     .await?;
     Ok(runs)
+}
+
+/// Refuses to change the IBAN, currency, journal or state of a bank account that a run that is not
+/// executed or cancelled pays from: its file names the account, and its execution books on it.
+pub(crate) async fn refuse_if_account_in_run(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    bank_account_id: Uuid,
+) -> AppResult<()> {
+    let run: Option<String> = sqlx::query_scalar(
+        "SELECT number FROM finance.payment_runs
+          WHERE company_id = $1 AND bank_account_id = $2
+            AND status IN ('draft', 'approved', 'exported')
+          ORDER BY number LIMIT 1",
+    )
+    .bind(company_id)
+    .bind(bank_account_id)
+    .fetch_optional(conn)
+    .await?;
+    match run {
+        Some(number) => Err(AppError::Conflict(format!(
+            "payment run {number} pays from this account: execute or cancel it before the \
+             account changes"
+        ))),
+        None => Ok(()),
+    }
 }
 
 /// Whether supplier invoices are in a live run, by id: their payment state is `in_payment`.

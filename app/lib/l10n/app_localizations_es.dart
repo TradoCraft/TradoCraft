@@ -15479,7 +15479,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get payHint =>
-      'Una remesa de pago paga las facturas de proveedor aprobadas que vencen hasta una fecha, menos sus notas de crédito, en un único fichero de transferencias SEPA. Una segunda persona aprueba la remesa antes de crear el fichero; después la línea del lote en el extracto bancario la contabiliza.';
+      'Una remesa de pago paga las facturas de proveedor aprobadas que vencen hasta una fecha, menos sus notas de crédito, en un único fichero de transferencias SEPA. Una segunda persona aprueba la remesa antes de crear el fichero, salvo que los ajustes de finanzas permitan pagar a una sola persona; después el pago del lote en el extracto bancario la contabiliza.';
 
   @override
   String get payNew => 'Nueva remesa de pago';
@@ -15528,6 +15528,7 @@ class AppLocalizationsEs extends AppLocalizations {
       locale: localeName,
       other: '$count transferencias',
       one: '1 transferencia',
+      zero: 'ninguna transferencia',
     );
     return '$_temp0';
   }
@@ -15595,7 +15596,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sbaHint =>
-      'Las remesas de pago pagan a los proveedores en estas cuentas. Una cuenta nueva o modificada solo se paga cuando una segunda persona la confirma, preferiblemente llamando al proveedor a un número que ya tenía.';
+      'Las remesas de pago pagan a los proveedores en estas cuentas. Una cuenta nueva o modificada solo se paga cuando una segunda persona la confirma, preferiblemente llamando al proveedor a un número que ya tenía. Si los ajustes de finanzas permiten pagar a una sola persona, esa persona la confirma.';
 
   @override
   String get sbaAdd => 'Añadir una cuenta bancaria';
@@ -15654,7 +15655,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sbaNeedsConfirmation =>
-      'Una segunda persona confirma la cuenta antes de pagarla.';
+      'Una segunda persona confirma la cuenta antes de pagarla, salvo que una sola persona pueda pagar.';
 
   @override
   String get finPaymentInPayment => 'En pago';
@@ -15671,7 +15672,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get finRemittanceReferenceHelp =>
-      'La referencia con la que el proveedor quiere cobrar: +++123/4567/89012+++, RF… o un texto; las remesas de pago la envían al banco';
+      'La referencia con la que el proveedor quiere cobrar: +++090/9337/55493+++, RF… o un texto; una remesa de pago la envía cuando la transferencia paga solo esta factura';
 
   @override
   String accBankWhyRun(String number, int count) {

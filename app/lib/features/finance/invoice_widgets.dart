@@ -6,6 +6,7 @@ import '../../framework/form/one2many_line_editor.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/decimal_field.dart';
+import 'invoice_form.dart' show InvoiceDateField;
 
 /// Supplier invoice statuses in lifecycle order, used by the filter chips.
 const invoiceStatuses = ['draft', 'matched', 'disputed', 'approved'];
@@ -430,6 +431,9 @@ class _CreditNoteDialogState extends State<CreditNoteDialog> {
         DecimalInputController(text: _trim(l.unitPrice)),
       ),
   ];
+
+  /// The date on the credit note, which may be earlier than the day it is registered.
+  DateTime _date = DateTime.now();
   String? _problem;
 
   @override
@@ -474,7 +478,7 @@ class _CreditNoteDialogState extends State<CreditNoteDialog> {
       context,
       NewCreditNoteInput(
         invoiceNumber: number,
-        invoiceDate: DateTime.now(),
+        invoiceDate: _date,
         lines: lines,
       ),
     );
@@ -499,6 +503,16 @@ class _CreditNoteDialogState extends State<CreditNoteDialog> {
                 controller: _number,
                 autofocus: true,
                 decoration: InputDecoration(labelText: l.finCreditNoteNumber),
+              ),
+              const SizedBox(height: 12),
+              KeyedSubtree(
+                key: const ValueKey('cn-date'),
+                child: InvoiceDateField(
+                  label: l.finInvoiceDate,
+                  value: _date,
+                  lastDate: DateTime.now(),
+                  onChanged: (d) => setState(() => _date = d ?? _date),
+                ),
               ),
               const SizedBox(height: 12),
               for (final (i, (line, q, p)) in _rows.indexed)

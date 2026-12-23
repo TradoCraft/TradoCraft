@@ -10,11 +10,19 @@ part 'confirm_bank_account_input.g.dart';
 class ConfirmBankAccountInput {
   const ConfirmBankAccountInput({
     required this.iban,
+    this.bic,
+    this.holder,
   });
   
   factory ConfirmBankAccountInput.fromJson(Map<String, Object?> json) => _$ConfirmBankAccountInputFromJson(json);
   
-  /// The IBAN the confirming person saw, so a change made meanwhile is not confirmed unseen.
+  @JsonKey(includeIfNull: false)
+  final String? bic;
+  @JsonKey(includeIfNull: false)
+  final String? holder;
+
+  /// The account as the confirming person saw it, so a change made meanwhile is not confirmed.
+  /// unseen.
   final String iban;
 
   Map<String, Object?> toJson() => _$ConfirmBankAccountInputToJson(this);

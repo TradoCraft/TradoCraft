@@ -15500,7 +15500,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get payHint =>
-      'Un lot de paiement paie les factures fournisseurs approuvées échues à une date, moins leurs notes de crédit, dans un seul fichier de virements SEPA. Une deuxième personne approuve le lot avant que le fichier soit créé ; la ligne du lot sur l\'extrait bancaire le comptabilise ensuite.';
+      'Un lot de paiement paie les factures fournisseurs approuvées échues à une date, moins leurs notes de crédit, dans un seul fichier de virements SEPA. Une deuxième personne approuve le lot avant que le fichier soit créé, sauf si les paramètres financiers permettent à une personne de payer seule ; le paiement du lot sur l\'extrait bancaire le comptabilise ensuite.';
 
   @override
   String get payNew => 'Nouveau lot de paiement';
@@ -15548,7 +15548,8 @@ class AppLocalizationsFr extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count virements',
-      one: '1 virement',
+      one: '$count virement',
+      zero: 'aucun virement',
     );
     return '$_temp0';
   }
@@ -15616,7 +15617,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get sbaHint =>
-      'Les lots de paiement paient les fournisseurs sur ces comptes. Un compte nouveau ou modifié n\'est payé qu\'une fois confirmé par une deuxième personne, de préférence en appelant le fournisseur à un numéro que vous aviez déjà.';
+      'Les lots de paiement paient les fournisseurs sur ces comptes. Un compte nouveau ou modifié n\'est payé qu\'une fois confirmé par une deuxième personne, de préférence en appelant le fournisseur à un numéro que vous aviez déjà. Si les paramètres financiers permettent à une personne de payer seule, elle le confirme elle-même.';
 
   @override
   String get sbaAdd => 'Ajouter un compte bancaire';
@@ -15675,7 +15676,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get sbaNeedsConfirmation =>
-      'Une deuxième personne confirme le compte avant qu\'il soit payé.';
+      'Une deuxième personne confirme le compte avant qu\'il soit payé, sauf si une personne peut payer seule.';
 
   @override
   String get finPaymentInPayment => 'En paiement';
@@ -15692,7 +15693,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get finRemittanceReferenceHelp =>
-      'La référence avec laquelle le fournisseur veut être payé : +++123/4567/89012+++, RF… ou un texte ; les lots de paiement l\'envoient à la banque';
+      'La référence avec laquelle le fournisseur veut être payé : +++090/9337/55493+++, RF… ou un texte ; un lot de paiement l\'envoie quand le virement ne paie que cette facture';
 
   @override
   String accBankWhyRun(String number, int count) {

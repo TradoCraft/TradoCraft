@@ -599,8 +599,9 @@ async fn credit_report(
     tol: &matching::Tolerance,
 ) -> AppResult<MatchReport> {
     let credited: Vec<Uuid> = lines.iter().filter_map(|l| l.credited_line_id).collect();
-    let billed: HashMap<Uuid, Decimal> = sqlx::query_as::<_, (Uuid, Decimal)>(
-        "SELECT l.id, l.line_net FROM finance.supplier_invoice_lines l
+    // Net and VAT apart: credits of parts of a line may each round their VAT up.
+    let billed: HashMap<Uuid, (Decimal, Decimal)> = sqlx::query_as::<_, (Uuid, Decimal, Decimal)>(
+        "SELECT l.id, l.line_net, l.line_vat FROM finance.supplier_invoice_lines l
            JOIN finance.supplier_invoices i ON i.id = l.invoice_id
           WHERE i.company_id = $1 AND l.id = ANY($2)",
     )
@@ -609,9 +610,10 @@ async fn credit_report(
     .fetch_all(&mut *conn)
     .await?
     .into_iter()
+    .map(|(id, net, vat)| (id, (net, vat)))
     .collect();
-    let before: HashMap<Uuid, Decimal> = sqlx::query_as::<_, (Uuid, Decimal)>(
-        "SELECT l.credited_line_id, sum(l.line_net) FROM finance.supplier_invoice_lines l
+    let before: HashMap<Uuid, (Decimal, Decimal)> = sqlx::query_as::<_, (Uuid, Decimal, Decimal)>(
+        "SELECT l.credited_line_id, sum(l.line_net), sum(l.line_vat) FROM finance.supplier_invoice_lines l
            JOIN finance.supplier_invoices i ON i.id = l.invoice_id
           WHERE i.company_id = $1 AND i.kind = 'credit_note' AND i.status = 'approved'
             AND i.id <> $2 AND l.credited_line_id = ANY($3)
@@ -623,8 +625,9 @@ async fn credit_report(
     .fetch_all(&mut *conn)
     .await?
     .into_iter()
+    .map(|(id, net, vat)| (id, (net, vat)))
     .collect();
-    let mut taken: HashMap<Uuid, Decimal> = HashMap::new();
+    let mut taken: HashMap<Uuid, (Decimal, Decimal)> = HashMap::new();
     let report_lines: Vec<matching::LineMatch> = lines
         .iter()
         .map(|l| {
@@ -633,8 +636,10 @@ async fn credit_report(
                 let so_far = taken
                     .entry(c)
                     .or_insert_with(|| before.get(&c).copied().unwrap_or_default());
-                *so_far += l.line_net;
-                if *so_far > billed.get(&c).copied().unwrap_or_default() {
+                so_far.0 += l.line_net;
+                so_far.1 += l.line_vat;
+                let (net, vat) = billed.get(&c).copied().unwrap_or_default();
+                if so_far.0 > net || so_far.1 > vat {
                     status = matching::LineStatus::OverCredited;
                 }
             }
@@ -1048,6 +1053,25 @@ pub async fn create_credit_note(
         ));
     }
     let invoice_lines = load_lines(conn, invoice_id).await?;
+    // What approved credit notes credited of each line, net and VAT: the VAT of a credit is cut to
+    // what is left of the line's, so that crediting a line in parts does not credit more VAT than
+    // it billed, and the part that credits the rest of the line takes the rest of its VAT.
+    let mut credited: HashMap<Uuid, (Decimal, Decimal)> =
+        sqlx::query_as::<_, (Uuid, Decimal, Decimal)>(
+            "SELECT l.credited_line_id, sum(l.line_net), sum(l.line_vat)
+               FROM finance.supplier_invoice_lines l
+               JOIN finance.supplier_invoices i ON i.id = l.invoice_id
+              WHERE i.company_id = $1 AND i.kind = 'credit_note' AND i.status = 'approved'
+                AND i.credited_invoice_id = $2 AND l.credited_line_id IS NOT NULL
+              GROUP BY l.credited_line_id",
+        )
+        .bind(user.company_id)
+        .bind(invoice_id)
+        .fetch_all(&mut *conn)
+        .await?
+        .into_iter()
+        .map(|(id, net, vat)| (id, (net, vat)))
+        .collect();
     let mut valid = Vec::new();
     for (idx, l) in input.lines.into_iter().enumerate() {
         let n = idx + 1;
@@ -1072,7 +1096,15 @@ pub async fn create_credit_note(
             ));
         }
         let net = money(l.quantity * unit_price);
-        let vat = money(net * line.vat_rate / Decimal::from(100));
+        let so_far = credited.entry(line.id).or_default();
+        let vat_left = (line.line_vat - so_far.1).max(Decimal::ZERO);
+        let vat = if so_far.0 + net >= line.line_net {
+            vat_left
+        } else {
+            money(net * line.vat_rate / Decimal::from(100)).min(vat_left)
+        };
+        so_far.0 += net;
+        so_far.1 += vat;
         if net + vat > MAX_AMOUNT {
             return Err(bad("amount too large"));
         }
@@ -1615,6 +1647,20 @@ async fn approve_credit_note(
             invoice.number, invoice.status
         )));
     }
+    // A run pays the invoice in full: crediting it meanwhile would pay too much. Its payable lines
+    // are locked as a run being prepared locks them, so neither slips past the other.
+    sqlx::query(
+        "SELECT 1 FROM accounting.journal_lines l
+           JOIN accounting.journal_entries e ON e.company_id = l.company_id AND e.id = l.entry_id
+          WHERE l.company_id = $1 AND e.source_type = 'supplier_invoice' AND e.source_id = $2
+            AND l.partner_type = 'supplier'
+          ORDER BY l.id FOR UPDATE OF l",
+    )
+    .bind(user.company_id)
+    .bind(invoice_id)
+    .execute(&mut *conn)
+    .await?;
+    crate::payment_runs::refuse_if_in_run(conn, user.company_id, invoice_id, "credited").await?;
     // Read under the invoice's lock, which every credit note approval takes, so two credit notes
     // approved at once cannot together credit more than the invoice billed.
     let report = match_report(conn, user.company_id, note, lines).await?;

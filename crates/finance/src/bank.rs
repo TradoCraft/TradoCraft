@@ -270,6 +270,10 @@ async fn update_bank_account(
             "the account has statements: its IBAN and currency cannot change".into(),
         ));
     }
+    let identity = (&iban, &currency, input.journal_id, input.active);
+    if identity != (&old.iban, &old.currency, old.journal_id, old.active) {
+        payment_runs::refuse_if_account_in_run(&mut tx, user.company_id, id).await?;
+    }
     sqlx::query(
         "UPDATE finance.bank_accounts
             SET iban = $3, currency = $4, name = $5, journal_id = $6, active = $7
