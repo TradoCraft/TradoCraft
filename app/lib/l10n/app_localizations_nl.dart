@@ -7358,34 +7358,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get finMatchNoPoLine => 'geen orderregel';
 
   @override
-  String get finMatchOverCredited => 'crediteert meer dan gefactureerd';
-
-  @override
-  String get finCreditNote => 'Creditnota';
-
-  @override
-  String get finCreateCreditNote => 'Creditnota registreren';
-
-  @override
-  String finCreditsInvoice(String number) {
-    return 'Crediteert factuur $number';
-  }
-
-  @override
-  String get finCreditNoteHelp =>
-      'Vul per factuurregel in wat de leverancier crediteert. Een lege regel wordt niet gecrediteerd.';
-
-  @override
-  String get finCreditNoteNoLines =>
-      'Vul op minstens één regel een hoeveelheid in.';
-
-  @override
-  String get finCreditNoteNumber => 'Nummer van de creditnota';
-
-  @override
-  String get finCreditNotes => 'Creditnota\'s';
-
-  @override
   String get finOrderOptional => 'Inkooporder (optioneel)';
 
   @override
@@ -15104,7 +15076,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'stock_count': 'Voorraadtellingen',
       'stock_move': 'Voorraadbewegingen',
       'supplier_invoice': 'Inkoopfacturen',
-      'supplier_credit_note': 'Inkoopcreditnota\'s',
       'replaced_invoice_lines': 'Herwaarderingen van vervangen factuurregels',
       'other': '$kind',
     });
@@ -15113,121 +15084,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get accExports => 'Exports';
-
-  @override
-  String get accBankStatements => 'Rekeninguittreksels';
-
-  @override
-  String get accBankAccounts => 'Bankrekeningen';
-
-  @override
-  String get accBankAccount => 'Bankrekening';
-
-  @override
-  String get accBankAccountAdd => 'Bankrekening toevoegen';
-
-  @override
-  String get accBankAccountsNone =>
-      'Registreer eerst uw bankrekeningen: een uittreksel gaat naar het dagboek van de rekening waarvan het de IBAN noemt.';
-
-  @override
-  String get accBankAccountCurrency => 'Munt (leeg: die van het bedrijf)';
-
-  @override
-  String get accBankAccountFixed =>
-      'De rekening heeft uittreksels: alleen de BIC kan nog wijzigen.';
-
-  @override
-  String accBankAccountDeleteConfirm(String iban) {
-    return 'Bankrekening $iban verwijderen?';
-  }
-
-  @override
-  String get accBankHint =>
-      'Importeer een CAMT.053- of CODA-bestand van uw bank; het gaat naar het dagboek van de bankrekening waarvan het de IBAN noemt. Een beweging waarvan bedrag en referentie precies één openstaande post aanwijzen, heeft een zeker voorstel: bevestig de voorstellen om ze te boeken, en boek de andere op openstaande posten of een rekening.';
-
-  @override
-  String get accBankImport => 'Uittreksel importeren';
-
-  @override
-  String get accBankNone => 'Nog geen rekeninguittreksels geïmporteerd.';
-
-  @override
-  String accBankImported(int count, int certain) {
-    return '$count uittreksels geïmporteerd, $certain bewegingen met een zeker voorstel.';
-  }
-
-  @override
-  String accBankSkipped(String references) {
-    return 'Al geïmporteerd: $references';
-  }
-
-  @override
-  String accBankBalances(String opening, String closing) {
-    return 'beginsaldo $opening, eindsaldo $closing';
-  }
-
-  @override
-  String accBankOpenCount(int open, int count) {
-    return '$open van $count open';
-  }
-
-  @override
-  String get accBankUnbooked => 'Niet geboekt';
-
-  @override
-  String accBankBooked(String number) {
-    return 'Geboekt: $number';
-  }
-
-  @override
-  String get accBankBook => 'Boeken';
-
-  @override
-  String get accBankConfirm => 'Voorstellen bevestigen';
-
-  @override
-  String accBankConfirmed(int count) {
-    return '$count bewegingen geboekt.';
-  }
-
-  @override
-  String accBankLinked(String number) {
-    return 'Gekoppeld aan $number';
-  }
-
-  @override
-  String get accBankPayments => 'Met de hand geregistreerde betalingen';
-
-  @override
-  String get accBankLink => 'Koppelen';
-
-  @override
-  String get accBankBookTitle => 'Beweging boeken';
-
-  @override
-  String get accBankAgainstItems => 'Openstaande posten';
-
-  @override
-  String get accBankAgainstAccount => 'Rekening';
-
-  @override
-  String get accBankNoSuggestions =>
-      'Geen openstaande post past bij deze beweging.';
-
-  @override
-  String get accBankReasonReference => 'referentie';
-
-  @override
-  String get accBankReasonAmount => 'bedrag';
-
-  @override
-  String get accBankReasonName => 'naam';
-
-  @override
-  String accBankDeleteConfirm(String reference) {
-    return 'Uittreksel $reference verwijderen?';
-  }
 
   @override
   String get accExportHint =>
@@ -15584,6 +15440,34 @@ class AppLocalizationsNl extends AppLocalizations {
       'De aanmelding kon niet veilig op dit apparaat worden opgeslagen en geldt daarom alleen tot de app sluit.';
 
   @override
+  String get finMatchOverCredited => 'crediteert meer dan gefactureerd';
+
+  @override
+  String get finCreditNote => 'Creditnota';
+
+  @override
+  String get finCreateCreditNote => 'Creditnota registreren';
+
+  @override
+  String finCreditsInvoice(String number) {
+    return 'Crediteert factuur $number';
+  }
+
+  @override
+  String get finCreditNoteHelp =>
+      'Vul per factuurregel in wat de leverancier crediteert. Een lege regel wordt niet gecrediteerd.';
+
+  @override
+  String get finCreditNoteNoLines =>
+      'Vul op minstens één regel een hoeveelheid in.';
+
+  @override
+  String get finCreditNoteNumber => 'Nummer van de creditnota';
+
+  @override
+  String get finCreditNotes => 'Creditnota\'s';
+
+  @override
   String get payRuns => 'Betaalrondes';
 
   @override
@@ -15784,19 +15668,13 @@ class AppLocalizationsNl extends AppLocalizations {
       'De referentie waarmee de leverancier betaald wil worden: +++123/4567/89012+++, RF… of een tekst; betaalrondes sturen ze naar de bank';
 
   @override
-  String get accBankRuns => 'Betaalrondes';
-
-  @override
-  String accBankRunTransfers(int count) {
+  String accBankWhyRun(String number, int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other: '$count overschrijvingen',
       one: '1 overschrijving',
     );
-    return '$_temp0';
+    return 'betaalronde $number, $_temp0';
   }
-
-  @override
-  String get accBankRunExecute => 'Ronde boeken';
 }

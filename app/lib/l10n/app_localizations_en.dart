@@ -7329,33 +7329,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get finMatchNoPoLine => 'no order line';
 
   @override
-  String get finMatchOverCredited => 'credits more than billed';
-
-  @override
-  String get finCreditNote => 'Credit note';
-
-  @override
-  String get finCreateCreditNote => 'Create credit note';
-
-  @override
-  String finCreditsInvoice(String number) {
-    return 'Credits invoice $number';
-  }
-
-  @override
-  String get finCreditNoteHelp =>
-      'Enter what the supplier credits of each invoice line. A line left empty is not credited.';
-
-  @override
-  String get finCreditNoteNoLines => 'Enter a quantity on at least one line.';
-
-  @override
-  String get finCreditNoteNumber => 'Credit note number';
-
-  @override
-  String get finCreditNotes => 'Credit notes';
-
-  @override
   String get finOrderOptional => 'Purchase order (optional)';
 
   @override
@@ -15021,7 +14994,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'stock_count': 'Stock counts',
       'stock_move': 'Stock moves',
       'supplier_invoice': 'Supplier invoices',
-      'supplier_credit_note': 'Supplier credit notes',
       'replaced_invoice_lines': 'Revaluations of replaced invoice lines',
       'other': '$kind',
     });
@@ -15030,120 +15002,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accExports => 'Exports';
-
-  @override
-  String get accBankStatements => 'Bank statements';
-
-  @override
-  String get accBankAccounts => 'Bank accounts';
-
-  @override
-  String get accBankAccount => 'Bank account';
-
-  @override
-  String get accBankAccountAdd => 'Add bank account';
-
-  @override
-  String get accBankAccountsNone =>
-      'Record your bank accounts first: a statement goes into the journal of the account its IBAN names.';
-
-  @override
-  String get accBankAccountCurrency => 'Currency (the company\'s when empty)';
-
-  @override
-  String get accBankAccountFixed =>
-      'The account has statements: only its BIC can change.';
-
-  @override
-  String accBankAccountDeleteConfirm(String iban) {
-    return 'Delete bank account $iban?';
-  }
-
-  @override
-  String get accBankHint =>
-      'Import a CAMT.053 or CODA file from your bank; it goes into the journal of the bank account its IBAN names. A movement whose amount and reference single out one open item has a certain proposal: confirm the proposals to book them, and book the others against open items or an account.';
-
-  @override
-  String get accBankImport => 'Import statement';
-
-  @override
-  String get accBankNone => 'No bank statements imported yet.';
-
-  @override
-  String accBankImported(int count, int certain) {
-    return '$count statements imported, $certain movements with a certain proposal.';
-  }
-
-  @override
-  String accBankSkipped(String references) {
-    return 'Already imported: $references';
-  }
-
-  @override
-  String accBankBalances(String opening, String closing) {
-    return 'opening $opening, closing $closing';
-  }
-
-  @override
-  String accBankOpenCount(int open, int count) {
-    return '$open of $count open';
-  }
-
-  @override
-  String get accBankUnbooked => 'Not booked';
-
-  @override
-  String accBankBooked(String number) {
-    return 'Booked: $number';
-  }
-
-  @override
-  String get accBankBook => 'Book';
-
-  @override
-  String get accBankConfirm => 'Confirm proposals';
-
-  @override
-  String accBankConfirmed(int count) {
-    return '$count movements booked.';
-  }
-
-  @override
-  String accBankLinked(String number) {
-    return 'Linked to $number';
-  }
-
-  @override
-  String get accBankPayments => 'Payments registered by hand';
-
-  @override
-  String get accBankLink => 'Link';
-
-  @override
-  String get accBankBookTitle => 'Book movement';
-
-  @override
-  String get accBankAgainstItems => 'Open items';
-
-  @override
-  String get accBankAgainstAccount => 'Account';
-
-  @override
-  String get accBankNoSuggestions => 'No open item matches this movement.';
-
-  @override
-  String get accBankReasonReference => 'reference';
-
-  @override
-  String get accBankReasonAmount => 'amount';
-
-  @override
-  String get accBankReasonName => 'name';
-
-  @override
-  String accBankDeleteConfirm(String reference) {
-    return 'Delete statement $reference?';
-  }
 
   @override
   String get accExportHint =>
@@ -15498,6 +15356,33 @@ class AppLocalizationsEn extends AppLocalizations {
       'The sign-in could not be stored securely on this device, so it lasts only until the app closes.';
 
   @override
+  String get finMatchOverCredited => 'credits more than billed';
+
+  @override
+  String get finCreditNote => 'Credit note';
+
+  @override
+  String get finCreateCreditNote => 'Create credit note';
+
+  @override
+  String finCreditsInvoice(String number) {
+    return 'Credits invoice $number';
+  }
+
+  @override
+  String get finCreditNoteHelp =>
+      'Enter what the supplier credits of each invoice line. A line left empty is not credited.';
+
+  @override
+  String get finCreditNoteNoLines => 'Enter a quantity on at least one line.';
+
+  @override
+  String get finCreditNoteNumber => 'Credit note number';
+
+  @override
+  String get finCreditNotes => 'Credit notes';
+
+  @override
   String get payRuns => 'Payment runs';
 
   @override
@@ -15697,19 +15582,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'The reference the supplier asks to be paid with: +++123/4567/89012+++, RF… or a text; payment runs send it to the bank';
 
   @override
-  String get accBankRuns => 'Payment runs';
-
-  @override
-  String accBankRunTransfers(int count) {
+  String accBankWhyRun(String number, int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other: '$count transfers',
       one: '1 transfer',
     );
-    return '$_temp0';
+    return 'payment run $number, $_temp0';
   }
-
-  @override
-  String get accBankRunExecute => 'Book the run';
 }

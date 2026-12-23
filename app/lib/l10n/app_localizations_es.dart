@@ -7358,34 +7358,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get finMatchNoPoLine => 'sin línea de pedido';
 
   @override
-  String get finMatchOverCredited => 'abona más de lo facturado';
-
-  @override
-  String get finCreditNote => 'Nota de crédito';
-
-  @override
-  String get finCreateCreditNote => 'Registrar nota de crédito';
-
-  @override
-  String finCreditsInvoice(String number) {
-    return 'Abona la factura $number';
-  }
-
-  @override
-  String get finCreditNoteHelp =>
-      'Indique lo que el proveedor abona de cada línea de la factura. Una línea vacía no se abona.';
-
-  @override
-  String get finCreditNoteNoLines =>
-      'Indique una cantidad en al menos una línea.';
-
-  @override
-  String get finCreditNoteNumber => 'Número de la nota de crédito';
-
-  @override
-  String get finCreditNotes => 'Notas de crédito';
-
-  @override
   String get finOrderOptional => 'Pedido de compra (opcional)';
 
   @override
@@ -15110,7 +15082,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'stock_count': 'Recuentos de stock',
       'stock_move': 'Movimientos de stock',
       'supplier_invoice': 'Facturas de proveedor',
-      'supplier_credit_note': 'Notas de crédito de proveedor',
       'replaced_invoice_lines':
           'Revalorizaciones de líneas de factura sustituidas',
       'other': '$kind',
@@ -15120,121 +15091,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accExports => 'Exportaciones';
-
-  @override
-  String get accBankStatements => 'Extractos bancarios';
-
-  @override
-  String get accBankAccounts => 'Cuentas bancarias';
-
-  @override
-  String get accBankAccount => 'Cuenta bancaria';
-
-  @override
-  String get accBankAccountAdd => 'Añadir cuenta bancaria';
-
-  @override
-  String get accBankAccountsNone =>
-      'Registre primero sus cuentas bancarias: un extracto va al diario de la cuenta cuyo IBAN indica.';
-
-  @override
-  String get accBankAccountCurrency => 'Moneda (vacía: la de la empresa)';
-
-  @override
-  String get accBankAccountFixed =>
-      'La cuenta tiene extractos: solo puede cambiar su BIC.';
-
-  @override
-  String accBankAccountDeleteConfirm(String iban) {
-    return '¿Eliminar la cuenta bancaria $iban?';
-  }
-
-  @override
-  String get accBankHint =>
-      'Importe un archivo CAMT.053 o CODA de su banco; va al diario de la cuenta bancaria cuyo IBAN indica. Un movimiento cuyo importe y referencia señalan una sola partida abierta tiene una propuesta segura: confirme las propuestas para contabilizarlas y contabilice los demás contra partidas abiertas o una cuenta.';
-
-  @override
-  String get accBankImport => 'Importar extracto';
-
-  @override
-  String get accBankNone => 'Aún no se ha importado ningún extracto.';
-
-  @override
-  String accBankImported(int count, int certain) {
-    return '$count extractos importados, $certain movimientos con una propuesta segura.';
-  }
-
-  @override
-  String accBankSkipped(String references) {
-    return 'Ya importados: $references';
-  }
-
-  @override
-  String accBankBalances(String opening, String closing) {
-    return 'saldo inicial $opening, saldo final $closing';
-  }
-
-  @override
-  String accBankOpenCount(int open, int count) {
-    return '$open de $count pendientes';
-  }
-
-  @override
-  String get accBankUnbooked => 'Sin contabilizar';
-
-  @override
-  String accBankBooked(String number) {
-    return 'Contabilizado: $number';
-  }
-
-  @override
-  String get accBankBook => 'Contabilizar';
-
-  @override
-  String get accBankConfirm => 'Confirmar propuestas';
-
-  @override
-  String accBankConfirmed(int count) {
-    return '$count movimientos contabilizados.';
-  }
-
-  @override
-  String accBankLinked(String number) {
-    return 'Vinculado a $number';
-  }
-
-  @override
-  String get accBankPayments => 'Pagos registrados a mano';
-
-  @override
-  String get accBankLink => 'Vincular';
-
-  @override
-  String get accBankBookTitle => 'Contabilizar movimiento';
-
-  @override
-  String get accBankAgainstItems => 'Partidas abiertas';
-
-  @override
-  String get accBankAgainstAccount => 'Cuenta';
-
-  @override
-  String get accBankNoSuggestions =>
-      'Ninguna partida abierta corresponde a este movimiento.';
-
-  @override
-  String get accBankReasonReference => 'referencia';
-
-  @override
-  String get accBankReasonAmount => 'importe';
-
-  @override
-  String get accBankReasonName => 'nombre';
-
-  @override
-  String accBankDeleteConfirm(String reference) {
-    return '¿Eliminar el extracto $reference?';
-  }
 
   @override
   String get accExportHint =>
@@ -15591,6 +15447,34 @@ class AppLocalizationsEs extends AppLocalizations {
       'El inicio de sesión no se pudo guardar de forma segura en este dispositivo, así que solo dura hasta que se cierre la aplicación.';
 
   @override
+  String get finMatchOverCredited => 'abona más de lo facturado';
+
+  @override
+  String get finCreditNote => 'Nota de crédito';
+
+  @override
+  String get finCreateCreditNote => 'Registrar nota de crédito';
+
+  @override
+  String finCreditsInvoice(String number) {
+    return 'Abona la factura $number';
+  }
+
+  @override
+  String get finCreditNoteHelp =>
+      'Indique lo que el proveedor abona de cada línea de la factura. Una línea vacía no se abona.';
+
+  @override
+  String get finCreditNoteNoLines =>
+      'Indique una cantidad en al menos una línea.';
+
+  @override
+  String get finCreditNoteNumber => 'Número de la nota de crédito';
+
+  @override
+  String get finCreditNotes => 'Notas de crédito';
+
+  @override
   String get payRuns => 'Remesas de pago';
 
   @override
@@ -15790,19 +15674,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'La referencia con la que el proveedor quiere cobrar: +++123/4567/89012+++, RF… o un texto; las remesas de pago la envían al banco';
 
   @override
-  String get accBankRuns => 'Remesas de pago';
-
-  @override
-  String accBankRunTransfers(int count) {
+  String accBankWhyRun(String number, int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other: '$count transferencias',
       one: '1 transferencia',
     );
-    return '$_temp0';
+    return 'remesa de pago $number, $_temp0';
   }
-
-  @override
-  String get accBankRunExecute => 'Contabilizar la remesa';
 }

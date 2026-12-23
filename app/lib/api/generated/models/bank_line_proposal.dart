@@ -5,6 +5,7 @@
 import 'package:json_annotation/json_annotation.dart';
 
 import 'proposed_part.dart';
+import 'proposed_run.dart';
 
 part 'bank_line_proposal.g.dart';
 
@@ -16,6 +17,7 @@ class BankLineProposal {
     required this.reason,
     this.entryNumber,
     this.ledgerLineId,
+    this.paymentRun,
   });
   
   factory BankLineProposal.fromJson(Map<String, Object?> json) => _$BankLineProposalFromJson(json);
@@ -32,7 +34,12 @@ class BankLineProposal {
   /// What to book; empty for a payment that was registered before.
   final List<ProposedPart> parts;
 
-  /// reference | batch | registered | invoice_number | known_account
+  /// The payment run the movement executes: the bank paid its file as one amount. Book it with.
+  /// `payment_run_id`; the run books its transfers.
+  @JsonKey(includeIfNull: false,name: 'payment_run')
+  final ProposedRun? paymentRun;
+
+  /// reference | batch | registered | invoice_number | known_account | payment_run
   final String reason;
 
   Map<String, Object?> toJson() => _$BankLineProposalToJson(this);

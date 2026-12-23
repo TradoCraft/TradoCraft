@@ -15,6 +15,9 @@ BankLineProposal _$BankLineProposalFromJson(Map<String, dynamic> json) =>
       reason: json['reason'] as String,
       entryNumber: json['entry_number'] as String?,
       ledgerLineId: json['ledger_line_id'] as String?,
+      paymentRun: json['payment_run'] == null
+          ? null
+          : ProposedRun.fromJson(json['payment_run'] as Map<String, dynamic>),
     );
 
 Map<String, dynamic> _$BankLineProposalToJson(BankLineProposal instance) =>
@@ -23,5 +26,6 @@ Map<String, dynamic> _$BankLineProposalToJson(BankLineProposal instance) =>
       'entry_number': ?instance.entryNumber,
       'ledger_line_id': ?instance.ledgerLineId,
       'parts': instance.parts,
+      'payment_run': ?instance.paymentRun,
       'reason': instance.reason,
     };
