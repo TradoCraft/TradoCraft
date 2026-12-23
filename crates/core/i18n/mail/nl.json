@@ -1,4 +1,6 @@
 {
+  "mail.customer_statement.body": "Beste {customer},\n\nIn de bijlage vindt u een overzicht van wat op {date} openstaat. Hebt u al betaald, dan mag u dit bericht negeren. Klopt er iets niet, laat het ons dan weten.\n\nMet vriendelijke groeten\n{company}\n",
+  "mail.customer_statement.subject": "Rekeningoverzicht op {date}",
   "mail.einvoice.body": "Deze elektronische facturen zijn niet bij de klant aangekomen, of dat is niet bekend:\n\n{list}\n\nOpen Financiën > Klantfacturen in TradoCraft en kies \"Vraagt aandacht\" om te zien wat u kunt doen. U krijgt dit bericht één keer per factuur.\n",
   "mail.einvoice.subject": "{count} elektronische facturen vragen aandacht",
   "mail.order_confirmation.body": "Geachte {customer},\n\nIn bijlage vindt u de orderbevestiging {number}{rev}. Gelieve deze na te kijken en te bevestigen. Hebt u opmerkingen, laat het ons dan weten.\n\nMet vriendelijke groeten\n{company}\n",

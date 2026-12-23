@@ -13,6 +13,7 @@ Documents are PDF files made by [Typst](https://typst.app) from the templates in
 | `delivery_note.typ` | Delivery note | `crates/delivery/src/pdf.rs` |
 | `price_list.typ` | Printable price list | `crates/documents/src/price_list.rs` |
 | `customer_invoice.typ` | Customer invoice and credit note | not named in the template |
+| `customer_statement.typ` | Customer statement: what a customer owes on a day | `crates/finance/src/statements.rs` |
 | `production_order.typ` | Production order (shop-floor traveller, no cost on it) | `crates/production/src/pdf.rs` |
 | `report.typ` | User-defined report | `crates/reports/src/pdf.rs` |
 | `service_report.typ` | Field service report | `crates/fieldservice/src/report.rs` |
@@ -23,7 +24,7 @@ There are two ways to change a template. **Per company, through the API or a pac
 
 ## A company's own template
 
-A company can have its own source for any of the eight templates ([ADR 0116](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0116-company-document-templates.md)). It is kept in the database and used for that company's documents in place of the file, by the API and the worker alike, from the next document on. No mount, no restart. Changing it needs the permission `imports.admin` (roles Administrator and Deployer).
+A company can have its own source for any of these templates ([ADR 0116](https://github.com/TradoCraft/TradoCraft/blob/main/docs/adr/0116-company-document-templates.md)). It is kept in the database and used for that company's documents in place of the file, by the API and the worker alike, from the next document on. No mount, no restart. Changing it needs the permission `imports.admin` (roles Administrator and Deployer).
 
 **On screen.** Open **Administration → Document templates**, in the app or the web interface. The list shows for each document whether the shipped template or the company's own is in use.
 

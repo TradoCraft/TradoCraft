@@ -14,6 +14,8 @@ import '../models/account_mapping.dart';
 import '../models/account_mapping_input.dart';
 import '../models/accounting_settings.dart';
 import '../models/accounting_settings_input.dart';
+import '../models/aged_balances.dart';
+import '../models/aged_item.dart';
 import '../models/analytic_account.dart';
 import '../models/analytic_account_input.dart';
 import '../models/analytic_balance.dart';
@@ -29,6 +31,7 @@ import '../models/bank_statement.dart';
 import '../models/bank_statement_detail.dart';
 import '../models/book_bank_line.dart';
 import '../models/confirm_bank_statement.dart';
+import '../models/customer_statement.dart';
 import '../models/entry_list.dart';
 import '../models/export_input.dart';
 import '../models/fiscal_period.dart';
@@ -50,8 +53,13 @@ import '../models/post_input.dart';
 import '../models/posting_role.dart';
 import '../models/reconcile_input.dart';
 import '../models/reconciliation.dart';
+import '../models/revaluation.dart';
+import '../models/revaluation_input.dart';
+import '../models/revaluation_preview.dart';
 import '../models/reverse_entry_input.dart';
 import '../models/same_bank_line.dart';
+import '../models/send_statement_input.dart';
+import '../models/sent_statement.dart';
 import '../models/setup_result.dart';
 import '../models/tax_mapping.dart';
 import '../models/tax_mapping_input.dart';
@@ -128,6 +136,36 @@ abstract class AccountingClient {
     @Path('id') required String id,
     @Query('from') DateTime? from,
     @Query('to') DateTime? to,
+    @Query('partner_id') String? partnerId,
+  });
+
+  /// What customers owe, or what is owed to suppliers, at the end of a day, per partner and by how.
+  /// long it is overdue.
+  ///
+  /// [partnerType] - customer (what customers owe) | supplier (what is owed to suppliers).
+  ///
+  /// [day] - The day at whose end is counted; today when left out.
+  ///
+  /// [days] - Where the columns end, in days overdue: 1 to 6 rising numbers (default `30,60,90`). The.
+  /// last column holds what is overdue for longer.
+  @GET('/api/v1/accounting/aged-balances')
+  Future<AgedBalances> agedBalances({
+    @Query('partner_type') required String partnerType,
+    @Query('day') DateTime? day,
+    @Query('days') String? days,
+  });
+
+  /// The items behind one row of the aged balances, the oldest due first.
+  ///
+  /// [partnerType] - customer | supplier.
+  ///
+  /// [day] - The day at whose end is counted; today when left out.
+  ///
+  /// [partnerId] - The items of this partner; those without a partner when left out.
+  @GET('/api/v1/accounting/aged-balances/items')
+  Future<List<AgedItem>> agedItems({
+    @Query('partner_type') required String partnerType,
+    @Query('day') DateTime? day,
     @Query('partner_id') String? partnerId,
   });
 
@@ -288,6 +326,31 @@ abstract class AccountingClient {
   Future<BankStatementDetail> confirmBankStatement({
     @Path('id') required String id,
     @Body() required ConfirmBankStatement body,
+  });
+
+  /// What a customer owes on a day, per currency.
+  ///
+  /// [day] - The day at whose end is counted; today when left out.
+  @GET('/api/v1/accounting/customer-statements/{customer_id}')
+  Future<CustomerStatement> getStatement({
+    @Path('customer_id') required String customerId,
+    @Query('day') DateTime? day,
+  });
+
+  /// The statement as PDF, in the customer's language.
+  ///
+  /// [day] - The day at whose end is counted; today when left out.
+  @GET('/api/v1/accounting/customer-statements/{customer_id}/pdf')
+  Future<List<int>> statementPdf({
+    @Path('customer_id') required String customerId,
+    @Query('day') DateTime? day,
+  });
+
+  /// Mails the statement to the customer, as a PDF in the customer's language (audited).
+  @POST('/api/v1/accounting/customer-statements/{customer_id}/send')
+  Future<SentStatement> sendStatement({
+    @Path('customer_id') required String customerId,
+    @Body() required SendStatementInput body,
   });
 
   /// Entries, newest first.
@@ -473,6 +536,31 @@ abstract class AccountingClient {
   /// Undoes a reconciliation; its exchange difference entry, if any, is reversed.
   @DELETE('/api/v1/accounting/reconciliations/{id}')
   Future<void> deleteReconciliation({
+    @Path('id') required String id,
+  });
+
+  /// The revaluations, the latest day first.
+  @GET('/api/v1/accounting/revaluations')
+  Future<List<Revaluation>> listRevaluations();
+
+  /// Books the unrealised exchange differences of the open items on a day, and takes them back the.
+  /// day after.
+  @POST('/api/v1/accounting/revaluations')
+  Future<Revaluation> createRevaluation({
+    @Body() required RevaluationInput body,
+  });
+
+  /// What the open items in a foreign currency are worth at the rates of a day. Books nothing.
+  ///
+  /// [day] - The day whose rates count, at most today.
+  @GET('/api/v1/accounting/revaluations/preview')
+  Future<RevaluationPreview> previewRevaluation({
+    @Query('day') required DateTime day,
+  });
+
+  /// Undoes a revaluation with the opposite entries.
+  @DELETE('/api/v1/accounting/revaluations/{id}')
+  Future<void> undoRevaluation({
     @Path('id') required String id,
   });
 

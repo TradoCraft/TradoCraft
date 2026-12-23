@@ -1,10 +1,10 @@
 # 0135 — Reconciliation, open items and payments
 
-**Status:** Accepted (implemented in part: phase L3 of the
+**Status:** Accepted (implemented: phase L3 of the
 [accounting and warehouse plan](../superpowers/plans/2026-12-20-accounting-and-warehouse.md).
 Reconciliation, open items, payments, the invoice payment state, supplier credit notes and payment
-runs are done, and bank statements in [ADR 0139](0139-bank-statements.md); aged balances and
-customer statements follow in later pull requests of L3.) Builds on [ADR 0123](0123-accounting-ledger.md),
+runs are done, bank statements in [ADR 0139](0139-bank-statements.md), and aged balances and
+customer statements in [ADR 0140](0140-aged-balances-statements-and-revaluation.md).) Builds on [ADR 0123](0123-accounting-ledger.md),
 [ADR 0127](0127-general-ledger-core.md) and [ADR 0129](0129-automatic-posting.md).
 
 **Context.** L2 posts customer invoices to the receivable and supplier invoices to the payable,

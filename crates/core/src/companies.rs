@@ -127,7 +127,7 @@ fn blank(v: &Option<String>) -> Option<String> {
 }
 
 /// A plausible e-mail address: one `@`, no spaces, and a domain of non-empty dot-separated labels.
-fn valid_email(e: &str) -> bool {
+pub fn valid_email(e: &str) -> bool {
     let Some((local, domain)) = e.split_once('@') else {
         return false;
     };

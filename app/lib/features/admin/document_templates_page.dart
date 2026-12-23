@@ -31,12 +31,7 @@ class TemplateDraftNotifier extends Notifier<TemplateDraft?> {
   TemplateDraft? build() {
     ref.watch(
       sessionProvider.select(
-        (s) => (
-          s.serverUrl,
-          s.devUser,
-          s.companyId,
-          s.subject,
-        ),
+        (s) => (s.serverUrl, s.devUser, s.companyId, s.subject),
       ),
     );
     return null;
@@ -54,6 +49,7 @@ final templateDraftProvider =
 /// it is.
 String templateTitle(AppLocalizations l, String name) => switch (name) {
   'customer_invoice' => l.tplDocCustomerInvoice,
+  'customer_statement' => l.tplDocCustomerStatement,
   'delivery_note' => l.tplDocDeliveryNote,
   'order_confirmation' => l.tplDocOrderConfirmation,
   'price_list' => l.tplDocPriceList,

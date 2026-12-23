@@ -15683,4 +15683,95 @@ class AppLocalizationsNl extends AppLocalizations {
     );
     return 'betaalronde $number, $_temp0';
   }
+
+  @override
+  String get tplDocCustomerStatement => 'Rekeningoverzicht voor klanten';
+
+  @override
+  String get accAged => 'Ouderdomsanalyse';
+
+  @override
+  String get accAgedHint =>
+      'Wat aan het einde van een dag openstaat, volgens hoelang het vervallen is, in de valuta van het bedrijf. Betalingen en creditnota\'s die nog geen factuur vereffenen, worden afgetrokken. Selecteer een rij voor de posten.';
+
+  @override
+  String accAgedOn(String date) {
+    return 'Op $date';
+  }
+
+  @override
+  String get accAgedPartner => 'Naam';
+
+  @override
+  String get accAgedNotDue => 'Niet vervallen';
+
+  @override
+  String accAgedDays(String range) {
+    return '$range dagen';
+  }
+
+  @override
+  String get accAgedNoPartner => 'Zonder klant of leverancier';
+
+  @override
+  String accAgedAgrees(String accounts) {
+    return 'Het totaal is het saldo van $accounts op die dag.';
+  }
+
+  @override
+  String accAgedDiffers(String account, String open, String balance) {
+    return '$account: de posten zijn samen $open, maar het saldo is $balance.';
+  }
+
+  @override
+  String get accStatementPdf => 'Overzicht als pdf';
+
+  @override
+  String get accStatementMail => 'Overzicht mailen';
+
+  @override
+  String get accStatementTo => 'Versturen naar';
+
+  @override
+  String accStatementSent(String to) {
+    return 'Het overzicht is onderweg naar $to.';
+  }
+
+  @override
+  String get accRevalue => 'Vreemde valuta herwaarderen';
+
+  @override
+  String get accRevalueHint =>
+      'Boekt wat openstaande facturen in vreemde valuta meer of minder waard zijn tegen de koersen van een dag, en draait dat de dag erna terug.';
+
+  @override
+  String accRevalueLine(String booked, String value, String rate, String date) {
+    return 'geboekt op $booked, waard $value tegen $rate (koers van $date)';
+  }
+
+  @override
+  String accRevalueTotals(String gain, String loss) {
+    return 'Winst $gain, verlies $loss';
+  }
+
+  @override
+  String get accRevalueNothing => 'Er is op deze dag niets te herwaarderen.';
+
+  @override
+  String get accRevalueBooked =>
+      'Deze dag is al geherwaardeerd. Maak dat eerst ongedaan om het opnieuw te doen.';
+
+  @override
+  String get accRevalueBook => 'Boeken';
+
+  @override
+  String get accRevalueEarlier => 'Eerdere herwaarderingen';
+
+  @override
+  String get accRevalueUndone => 'Ongedaan gemaakt';
+
+  @override
+  String accRevalueUndoAsk(String date) {
+    return 'De herwaardering van $date ongedaan maken? De omgekeerde boekingen komen op dezelfde dagen.';
+  }
 }

@@ -15710,4 +15710,95 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return 'lot de paiement $number, $_temp0';
   }
+
+  @override
+  String get tplDocCustomerStatement => 'Relevé de compte client';
+
+  @override
+  String get accAged => 'Balance âgée';
+
+  @override
+  String get accAgedHint =>
+      'Ce qui est ouvert à la fin d\'une journée, selon le retard, dans la devise de l\'entreprise. Les paiements et avoirs qui ne règlent encore aucune facture sont déduits. Sélectionnez une ligne pour voir ses postes.';
+
+  @override
+  String accAgedOn(String date) {
+    return 'Au $date';
+  }
+
+  @override
+  String get accAgedPartner => 'Nom';
+
+  @override
+  String get accAgedNotDue => 'Non échu';
+
+  @override
+  String accAgedDays(String range) {
+    return '$range jours';
+  }
+
+  @override
+  String get accAgedNoPartner => 'Sans client ni fournisseur';
+
+  @override
+  String accAgedAgrees(String accounts) {
+    return 'Le total est le solde de $accounts ce jour-là.';
+  }
+
+  @override
+  String accAgedDiffers(String account, String open, String balance) {
+    return '$account : les postes totalisent $open, mais le solde est de $balance.';
+  }
+
+  @override
+  String get accStatementPdf => 'Relevé en PDF';
+
+  @override
+  String get accStatementMail => 'Envoyer le relevé';
+
+  @override
+  String get accStatementTo => 'Envoyer à';
+
+  @override
+  String accStatementSent(String to) {
+    return 'Le relevé est en route vers $to.';
+  }
+
+  @override
+  String get accRevalue => 'Réévaluer les devises';
+
+  @override
+  String get accRevalueHint =>
+      'Comptabilise ce que les factures ouvertes en devise valent en plus ou en moins aux cours d\'un jour, et l\'extourne le lendemain.';
+
+  @override
+  String accRevalueLine(String booked, String value, String rate, String date) {
+    return 'comptabilisé à $booked, vaut $value à $rate (cours du $date)';
+  }
+
+  @override
+  String accRevalueTotals(String gain, String loss) {
+    return 'Gain $gain, perte $loss';
+  }
+
+  @override
+  String get accRevalueNothing => 'Il n\'y a rien à réévaluer ce jour-là.';
+
+  @override
+  String get accRevalueBooked =>
+      'Ce jour est déjà réévalué. Annulez d\'abord cette réévaluation pour recommencer.';
+
+  @override
+  String get accRevalueBook => 'Comptabiliser';
+
+  @override
+  String get accRevalueEarlier => 'Réévaluations précédentes';
+
+  @override
+  String get accRevalueUndone => 'Annulée';
+
+  @override
+  String accRevalueUndoAsk(String date) {
+    return 'Annuler la réévaluation du $date ? Les écritures inverses sont passées aux mêmes dates.';
+  }
 }

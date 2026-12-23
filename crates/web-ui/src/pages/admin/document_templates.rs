@@ -19,6 +19,7 @@ const MAX_SOURCE_BYTES: usize = 256 * 1024;
 pub(crate) fn template_title(name: &str) -> &str {
     match name {
         "customer_invoice" => "Customer invoice and credit note",
+        "customer_statement" => "Customer statement",
         "delivery_note" => "Delivery note",
         "order_confirmation" => "Order confirmation",
         "price_list" => "Price list",

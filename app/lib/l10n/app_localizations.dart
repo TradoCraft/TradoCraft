@@ -27311,6 +27311,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'payment run {number}, {count, plural, =1{1 transfer} other{{count} transfers}}'**
   String accBankWhyRun(String number, int count);
+
+  /// No description provided for @tplDocCustomerStatement.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer statement'**
+  String get tplDocCustomerStatement;
+
+  /// No description provided for @accAged.
+  ///
+  /// In en, this message translates to:
+  /// **'Aged balances'**
+  String get accAged;
+
+  /// No description provided for @accAgedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What is open at the end of a day, by how long it is overdue, in the company currency. Payments and credits that settle no invoice yet are subtracted. Select a row for its items.'**
+  String get accAgedHint;
+
+  /// No description provided for @accAgedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On {date}'**
+  String accAgedOn(String date);
+
+  /// No description provided for @accAgedPartner.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get accAgedPartner;
+
+  /// No description provided for @accAgedNotDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Not due'**
+  String get accAgedNotDue;
+
+  /// No description provided for @accAgedDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{range} days'**
+  String accAgedDays(String range);
+
+  /// No description provided for @accAgedNoPartner.
+  ///
+  /// In en, this message translates to:
+  /// **'Without customer or supplier'**
+  String get accAgedNoPartner;
+
+  /// No description provided for @accAgedAgrees.
+  ///
+  /// In en, this message translates to:
+  /// **'The total is the balance of {accounts} on that day.'**
+  String accAgedAgrees(String accounts);
+
+  /// No description provided for @accAgedDiffers.
+  ///
+  /// In en, this message translates to:
+  /// **'{account}: the items add up to {open}, but the balance is {balance}.'**
+  String accAgedDiffers(String account, String open, String balance);
+
+  /// No description provided for @accStatementPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement as PDF'**
+  String get accStatementPdf;
+
+  /// No description provided for @accStatementMail.
+  ///
+  /// In en, this message translates to:
+  /// **'Mail the statement'**
+  String get accStatementMail;
+
+  /// No description provided for @accStatementTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to'**
+  String get accStatementTo;
+
+  /// No description provided for @accStatementSent.
+  ///
+  /// In en, this message translates to:
+  /// **'The statement is on its way to {to}.'**
+  String accStatementSent(String to);
+
+  /// No description provided for @accRevalue.
+  ///
+  /// In en, this message translates to:
+  /// **'Revalue foreign currency'**
+  String get accRevalue;
+
+  /// No description provided for @accRevalueHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Books what open invoices and bills in a foreign currency are worth more or less at the rates of a day, and takes it back the day after.'**
+  String get accRevalueHint;
+
+  /// No description provided for @accRevalueLine.
+  ///
+  /// In en, this message translates to:
+  /// **'booked at {booked}, worth {value} at {rate} (rate of {date})'**
+  String accRevalueLine(String booked, String value, String rate, String date);
+
+  /// No description provided for @accRevalueTotals.
+  ///
+  /// In en, this message translates to:
+  /// **'Gain {gain}, loss {loss}'**
+  String accRevalueTotals(String gain, String loss);
+
+  /// No description provided for @accRevalueNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'There is nothing to revalue on this day.'**
+  String get accRevalueNothing;
+
+  /// No description provided for @accRevalueBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'This day is revalued already. Undo that first to do it again.'**
+  String get accRevalueBooked;
+
+  /// No description provided for @accRevalueBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Book'**
+  String get accRevalueBook;
+
+  /// No description provided for @accRevalueEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier revaluations'**
+  String get accRevalueEarlier;
+
+  /// No description provided for @accRevalueUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'Undone'**
+  String get accRevalueUndone;
+
+  /// No description provided for @accRevalueUndoAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo the revaluation of {date}? The opposite entries are posted on the same days.'**
+  String accRevalueUndoAsk(String date);
 }
 
 class _AppLocalizationsDelegate

@@ -1,0 +1,77 @@
+{
+  "language": "en",
+  "day": "31/03/2027",
+  "seller": {
+    "name": "Sample Company BV",
+    "street": "Factory Road 1",
+    "postal_code": "1000",
+    "city": "Sampletown",
+    "country_code": "BE",
+    "vat_number": "BE0123456749"
+  },
+  "customer": {
+    "name": "Sample Customer NV",
+    "street": "Harbour Street 10",
+    "postal_code": "2000",
+    "city": "Exampleville",
+    "country_code": "BE",
+    "vat_number": "BE0000000097"
+  },
+  "currencies": [
+    {
+      "currency": "EUR",
+      "items": [
+        {
+          "date": "10/01/2027",
+          "kind": "invoice",
+          "document": "INV2027-00001",
+          "payment_reference": "+++202/7000/00122+++",
+          "due_date": "09/02/2027",
+          "days_overdue": 50,
+          "amount": "5.978,61",
+          "open": "2.978,61"
+        },
+        {
+          "date": "15/03/2027",
+          "kind": "invoice",
+          "document": "INV2027-00014",
+          "payment_reference": "+++202/7000/01435+++",
+          "due_date": "14/04/2027",
+          "days_overdue": 0,
+          "amount": "1.210,00",
+          "open": "1.210,00"
+        },
+        {
+          "date": "20/03/2027",
+          "kind": "payment",
+          "document": "Transfer 17",
+          "payment_reference": null,
+          "due_date": null,
+          "days_overdue": 0,
+          "amount": "-100,00",
+          "open": "-100,00"
+        }
+      ],
+      "total": "4.088,61",
+      "overdue": "2.978,61"
+    },
+    {
+      "currency": "USD",
+      "items": [
+        {
+          "date": "01/03/2027",
+          "kind": "invoice",
+          "document": "INV2027-00009",
+          "payment_reference": "RF18 5390 0754 7034",
+          "due_date": "31/03/2027",
+          "days_overdue": 0,
+          "amount": "750,00",
+          "open": "750,00"
+        }
+      ],
+      "total": "750,00",
+      "overdue": null
+    }
+  ],
+  "payment_iban": "BE68 5390 0754 7034"
+}

@@ -116,6 +116,13 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   list filters on `kind` and `credited_invoice_id`. An invoice with approved credit notes cannot
   be disputed until they are. The app registers credit notes from an approved invoice. In all five
   languages.
+- Accounting: **aged balances** (ADR 0140, phase L3g): what customers owe and what is owed to
+  suppliers at the end of any day, by days overdue, equal to the trial balance of that day
+  (`GET /accounting/aged-balances`). **Customer statements** as PDF and by mail in the customer's
+  language, with a new template `customer_statement.typ`. **Revaluation** of open items in a foreign
+  currency at the rates of a day, reversed the day after, on the new posting roles
+  `unrealised_exchange_gain` and `unrealised_exchange_loss`, which start on the accounts of the
+  existing exchange roles.
 - Finance: **supplier payment runs** (ADR 0135, decision 14; phase L3). Supplier bank accounts
   (`/finance/suppliers/{id}/bank-account`) are paid only once a second person confirmed them. A
   payment run (`/finance/payment-runs`) pays the approved supplier invoices due by a date, less

@@ -516,7 +516,10 @@ pub(crate) async fn load(
 }
 
 /// The company's IBAN without spaces, if it has a valid one.
-async fn company_iban(conn: &mut PgConnection, company_id: Uuid) -> AppResult<Option<String>> {
+pub(crate) async fn company_iban(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+) -> AppResult<Option<String>> {
     let iban: Option<String> = sqlx::query_scalar("SELECT iban FROM core.companies WHERE id = $1")
         .bind(company_id)
         .fetch_one(conn)

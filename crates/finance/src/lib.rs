@@ -5,6 +5,8 @@
 
 /// Customer documents as electronic invoices: checks, settings and the XML.
 pub mod access_point;
+/// Aged receivables and payables as of a day.
+pub mod aged;
 /// Customer invoice and credit note lifecycle.
 pub mod backfill;
 /// Bank accounts and imported bank statements.
@@ -39,6 +41,8 @@ pub mod routes;
 pub mod settings;
 /// The payment state of documents, from reconciliation.
 pub mod settlement;
+/// What a customer owes, as PDF and by mail.
+pub mod statements;
 /// The bank accounts suppliers are paid on, confirmed by a second person.
 pub mod supplier_bank_accounts;
 
@@ -54,6 +58,8 @@ pub fn router() -> OpenApiRouter<AppState> {
         .merge(backfill::router())
         .merge(ledger_export::router())
         .merge(payments::router())
+        .merge(aged::router())
+        .merge(statements::router())
         .merge(bank::router())
         .merge(supplier_bank_accounts::router())
         .merge(payment_runs::router())
