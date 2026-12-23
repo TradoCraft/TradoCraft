@@ -15891,4 +15891,11 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tplDocFinancialReport => 'Financieel rapport';
+
+  @override
+  String get accReportLedgerResult => 'Resultaat in de boekhouding';
+
+  @override
+  String get accReportLedgerScope =>
+      'De boekingen achter een rekening zijn alle boekingen van die dagen, niet alleen die met de analytische waarde.';
 }

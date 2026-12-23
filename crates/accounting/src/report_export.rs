@@ -281,6 +281,10 @@ async fn statement(
         rows.push(Row::new(Style::Heading, 0, cells));
         rows.extend(s.unassigned.iter().map(|a| account_row(a, 1)));
     }
+    // What the ledger says, whatever the layout adds up.
+    let mut cells = vec![CellValue::Empty, text(&l.get("ledger_result"))];
+    cells.extend(numbers(&s.result));
+    rows.push(Row::new(Style::Line, 0, cells));
     let mut subtitle = Vec::new();
     if let Some(main) = s.columns.first() {
         subtitle.push(if sheet {
@@ -674,6 +678,10 @@ pub(crate) async fn export_financial_report(
         R::GeneralLedger => general_ledger(&mut tx, company_id, &p, &l, limit).await?,
         R::Journals => journals(&mut tx, company_id, &p, &l, limit).await?,
     };
+    // The rows of openings, totals and headings count too.
+    if table.rows.len() as i64 > limit {
+        return Err(too_long(limit));
+    }
     let stem = report.code().replace('_', "-");
     if !pdf {
         drop(tx);
@@ -690,9 +698,6 @@ pub(crate) async fn export_financial_report(
             table.rows.into_iter().map(|r| r.cells),
         )?;
         return Ok(import::download(format, &stem, bytes).into_response());
-    }
-    if table.rows.len() as i64 > limit {
-        return Err(too_long(limit));
     }
     let company: String = sqlx::query_scalar("SELECT name FROM core.companies WHERE id = $1")
         .bind(company_id)

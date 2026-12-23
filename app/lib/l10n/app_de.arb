@@ -5181,5 +5181,7 @@
   "accReportWithoutGrid": "Auf Steuerkonten ohne Kennziffer",
   "accReportWithoutGridHint": "Manuelle Buchungen, etwa die Zahlung der Umsatzsteuer, oder Steuerzuordnungen ohne Kennziffern.",
   "accReportTruncated": "Nur die ersten {count} Zeilen werden angezeigt.",
-  "tplDocFinancialReport": "Finanzbericht"
+  "tplDocFinancialReport": "Finanzbericht",
+  "accReportLedgerResult": "Ergebnis in der Buchhaltung",
+  "accReportLedgerScope": "Hinter einem Konto stehen alle Buchungen dieser Tage, nicht nur die mit dem Wert der Kostenrechnung."
 }

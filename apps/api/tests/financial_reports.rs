@@ -564,7 +564,8 @@ async fn a_company_can_have_its_own_layout(db: PgPool) {
     .fetch_all(&b.db)
     .await
     .unwrap();
-    assert_eq!(audited, ["created", "updated", "deleted"]);
+    // Losing its place as the default to the second one is in its history too.
+    assert_eq!(audited, ["created", "updated", "updated", "deleted"]);
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
@@ -712,6 +713,8 @@ async fn the_reports_are_files(db: PgPool) {
 
     let with = b.csv("profit_loss", "&language=nl").await;
     let without = b.csv("profit_loss", "&language=nl&lines_only=true").await;
+    let ledger_result = with.last().unwrap();
+    assert_eq!(ledger_result[1..], ["Resultaat in de boekhouding", "595"]);
     assert_eq!(with[0][..2], ["Rekening", "Naam"]);
     assert!(with.iter().any(|r| r[0] == "4000"));
     assert!(without

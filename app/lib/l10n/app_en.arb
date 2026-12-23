@@ -8218,5 +8218,7 @@
   "accReportWithoutGridHint": "Entries made by hand, such as the payment of the VAT, or VAT mappings without grids.",
   "accReportTruncated": "Only the first {count} lines are shown.",
   "@accReportTruncated": {"placeholders": {"count": {"type": "int"}}},
-  "tplDocFinancialReport": "Financial report"
+  "tplDocFinancialReport": "Financial report",
+  "accReportLedgerResult": "Result in the ledger",
+  "accReportLedgerScope": "The ledger behind an account shows all its entries on these days, not only those of the analytic value."
 }

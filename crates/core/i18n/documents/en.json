@@ -70,6 +70,7 @@
   "financial_report.generated": "Made on",
   "financial_report.grid": "Grid",
   "financial_report.journal": "Journal",
+  "financial_report.ledger_result": "Result in the ledger",
   "financial_report.lines.assets": "Assets",
   "financial_report.lines.cash_and_bank": "Cash and bank",
   "financial_report.lines.cost_of_sales": "Cost of sales",

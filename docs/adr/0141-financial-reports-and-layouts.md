@@ -40,8 +40,9 @@ sheet has differs by country, so they cannot be fixed in the code.
 
 7. **One table per report for every format.** PDF, CSV and Excel are written from the same rows. The PDF uses the
    template `financial_report.typ`, which a company can replace ([ADR 0116](0116-company-document-templates.md)). The
-   general ledger and the journals exist only as files. A PDF has at most 5,000 rows, a spreadsheet 200,000; a longer
-   report is refused, not cut off.
+   general ledger and the journals exist only as files. A PDF with more columns than fit on a page continues on the
+   next, with the account names again. It has at most 5,000 rows, a spreadsheet 200,000; a longer report is refused,
+   not cut off.
 
 8. **Negative numbers in CSV files are numbers.** The protection of [ADR 0029](0029-csv-export-import.md) put an
    apostrophe before every value that starts with a minus sign, which made negative amounts text in a spreadsheet.

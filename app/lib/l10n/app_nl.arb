@@ -5181,5 +5181,7 @@
   "accReportWithoutGrid": "Op btw-rekeningen zonder rooster",
   "accReportWithoutGridHint": "Handmatige boekingen, zoals de betaling van de btw, of btw-koppelingen zonder roosters.",
   "accReportTruncated": "Alleen de eerste {count} regels worden getoond.",
-  "tplDocFinancialReport": "Financieel rapport"
+  "tplDocFinancialReport": "Financieel rapport",
+  "accReportLedgerResult": "Resultaat in de boekhouding",
+  "accReportLedgerScope": "De boekingen achter een rekening zijn alle boekingen van die dagen, niet alleen die met de analytische waarde."
 }

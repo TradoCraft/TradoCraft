@@ -336,7 +336,11 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
         ref
             .watch(_statementProvider(q))
             .whenData(
-              (s) => _StatementTable(statement: s, accounts: _accounts),
+              (s) => _StatementTable(
+                statement: s,
+                accounts: _accounts,
+                analytic: q.dimension != null || q.analytic != null,
+              ),
             ),
     });
   }
@@ -431,10 +435,17 @@ class _Table extends StatelessWidget {
 }
 
 class _StatementTable extends StatelessWidget {
-  const _StatementTable({required this.statement, required this.accounts});
+  const _StatementTable({
+    required this.statement,
+    required this.accounts,
+    required this.analytic,
+  });
 
   final FinancialStatement statement;
   final bool accounts;
+
+  /// Amounts are of analytic values, which the ledger of an account cannot be limited to.
+  final bool analytic;
 
   String _heading(AppLocalizations l, StatementColumn c) =>
       switch (c.columnType) {
@@ -452,18 +463,21 @@ class _StatementTable extends StatelessWidget {
     final bold = theme.textTheme.bodyMedium?.copyWith(
       fontWeight: FontWeight.bold,
     );
-    final main = statement.columns.first;
-    // The drill-down is of all columns when they are parts of one period.
-    final parts = statement.columns.last.columnType == 'total';
-    final to = parts ? statement.columns.last.toDate : main.toDate;
+    final sheet = statement.kind == 'balance_sheet';
+    // The ledger of one amount is that of its own column. The name opens the first column, or
+    // the total when the columns are parts of one period.
+    void open(StatementAccount a, StatementColumn c) => _openLedger(
+      context,
+      a.accountId,
+      from: sheet ? null : c.fromDate,
+      to: c.toDate,
+    );
+    final whole = statement.columns.last.columnType == 'total'
+        ? statement.columns.last
+        : statement.columns.first;
     DataRow account(StatementAccount a, int level) => DataRow(
       key: ValueKey('acc-report-account-${a.accountId}'),
-      onSelectChanged: (_) => _openLedger(
-        context,
-        a.accountId,
-        from: statement.kind == 'balance_sheet' ? null : main.fromDate,
-        to: to,
-      ),
+      onSelectChanged: (_) => open(a, whole),
       cells: [
         DataCell(
           Padding(
@@ -471,12 +485,21 @@ class _StatementTable extends StatelessWidget {
             child: Text('${a.code}  ${a.name}'),
           ),
         ),
-        for (final v in a.amounts) DataCell(Text(_amount(v))),
+        for (final (i, v) in a.amounts.indexed)
+          DataCell(
+            Text(_amount(v)),
+            onTap: () => open(a, statement.columns[i]),
+          ),
       ],
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (analytic && accounts)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(l.accReportLedgerScope),
+          ),
         _Table(
           key: const ValueKey('acc-report-table'),
           columns: [
@@ -522,6 +545,14 @@ class _StatementTable extends StatelessWidget {
               ),
               for (final a in statement.unassigned) account(a, 1),
             ],
+            DataRow(
+              key: const ValueKey('acc-report-ledger-result'),
+              cells: [
+                DataCell(Text(l.accReportLedgerResult, style: bold)),
+                for (final v in statement.result)
+                  DataCell(Text(fmt.number(v), style: bold)),
+              ],
+            ),
           ],
         ),
         if (statement.unassigned.isNotEmpty)

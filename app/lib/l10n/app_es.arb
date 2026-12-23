@@ -5181,5 +5181,7 @@
   "accReportWithoutGrid": "En cuentas de IVA sin casilla",
   "accReportWithoutGridHint": "Asientos manuales, como el pago del IVA, o asignaciones de IVA sin casillas.",
   "accReportTruncated": "Solo se muestran las primeras {count} líneas.",
-  "tplDocFinancialReport": "Informe financiero"
+  "tplDocFinancialReport": "Informe financiero",
+  "accReportLedgerResult": "Resultado en la contabilidad",
+  "accReportLedgerScope": "El detalle de una cuenta muestra todos sus asientos de esos días, no solo los del valor analítico."
 }

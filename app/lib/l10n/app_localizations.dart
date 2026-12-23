@@ -27671,6 +27671,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Financial report'**
   String get tplDocFinancialReport;
+
+  /// No description provided for @accReportLedgerResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Result in the ledger'**
+  String get accReportLedgerResult;
+
+  /// No description provided for @accReportLedgerScope.
+  ///
+  /// In en, this message translates to:
+  /// **'The ledger behind an account shows all its entries on these days, not only those of the analytic value.'**
+  String get accReportLedgerScope;
 }
 
 class _AppLocalizationsDelegate

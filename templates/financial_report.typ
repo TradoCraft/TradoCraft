@@ -25,19 +25,34 @@
 #text(10pt, d.subtitle.join(" · "))
 #v(3mm)
 
-#if d.rows.len() == 0 [
-  #text(fill: luma(100), l.empty)
-] else [
-  #let bold(r) = r.style != "plain"
-  #table(
+// Where the amounts begin: the columns before are repeated when a report is too wide.
+#let lead = d.columns.position(c => c.align == "right")
+#let amounts = d.columns.len() - lead
+#let many = amounts > 4
+
+// How many amounts fit next to the names, by the longest one.
+#let longest = calc.max(9, ..d.rows.map(r => calc.max(..r.cells.slice(lead).map(c => c.len()))))
+#let size = if d.columns.len() > 9 { 6.5pt } else { 8.5pt }
+#let width = longest * 0.48 * size + 6pt
+#let fitting = if many { calc.max(1, calc.floor((269mm - 130pt) / width)) } else { amounts }
+
+#let part(from) = {
+  let shown = range(lead) + range(from, calc.min(from + fitting, d.columns.len()))
+  let bold(r) = r.style != "plain"
+  table(
     // The indented column holds the longest text and takes the space that is left.
-    columns: range(d.columns.len()).map(i => if i == d.indent { 1fr } else { auto }),
-    align: d.columns.map(c => if c.align == "right" { right } else { left }),
-    inset: (x: 3.5pt, y: 2.6pt),
+    columns: shown.map(i => if i == d.indent { 1fr } else if many and i >= lead { width } else { auto }),
+    align: shown.map(i => if d.columns.at(i).align == "right" { right } else { left }),
+    inset: (x: if many { 2.5pt } else { 3.5pt }, y: 2.6pt),
     stroke: none,
     fill: (_, y) => if y == 0 { luma(232) } else if d.rows.at(y - 1).style == "total" { luma(246) },
-    table.header(..d.columns.map(c => strong(c.label))),
-    ..d.rows.map(r => r.cells.enumerate().map(((i, c)) => {
+    table.header(..shown.map(i => {
+      // From and to date of a column below each other.
+      set text(hyphenate: true)
+      strong(d.columns.at(i).label.replace(" - ", " -\n"))
+    })),
+    ..d.rows.map(r => shown.map(i => {
+      let c = r.cells.at(i)
       let body = if bold(r) { strong(c) } else { c }
       table.cell(
         stroke: if r.style == "total" { (top: 0.5pt + luma(120)) } else { (bottom: 0.3pt + luma(225)) },
@@ -45,7 +60,16 @@
       )
     })).flatten(),
   )
-]
+}
+
+#if d.rows.len() == 0 [
+  #text(fill: luma(100), l.empty)
+] else {
+  for (n, from) in range(lead, d.columns.len(), step: fitting).enumerate() {
+    if n > 0 { pagebreak() }
+    part(from)
+  }
+}
 
 #for n in d.notes [
   #v(2mm)

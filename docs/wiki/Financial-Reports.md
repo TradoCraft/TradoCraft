@@ -10,9 +10,11 @@ This works when your company keeps its ledger in TradoCraft. You need the permis
 2. Pick the fiscal year. To see a part of it, pick **From period** and **To period**.
 3. Under **Compare with** you can put last year or the periods before next to it, or give every period a column.
 
-Click an account to see its entries on those days. Turn off **Show the accounts** to see only the lines.
+Click an amount of an account to see its entries on the days of that column. Turn off **Show the accounts** to see only the lines.
 
-If your company uses cost centres, projects or other analytic values, **Analytic** gives every value a column, or shows one value only. **Without value** is what was booked without one.
+If your company uses cost centres, projects or other analytic values, **Analytic** gives every value a column, or shows one value only. **Without value** is what was booked without one. The entries you see behind an account are all of its entries on those days, not only those with that value.
+
+The last line, **Result in the ledger**, is worked out from all income and expense accounts. If it differs from the result above it, the layout is not complete.
 
 ## How do I read the balance sheet?
 

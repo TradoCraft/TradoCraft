@@ -426,21 +426,32 @@ pub(crate) async fn list_report_layouts(
     Ok(Json(all))
 }
 
-/// Makes room for a new default of a kind. Changes of the defaults of a company wait for each
+/// Makes room for a new default of a kind; the one before is audited too. Changes of the defaults of a company wait for each
 /// other, so that the last one wins instead of failing.
-async fn clear_default(conn: &mut PgConnection, company_id: Uuid, kind: &str) -> AppResult<()> {
+async fn clear_default(conn: &mut PgConnection, user: &CurrentUser, kind: &str) -> AppResult<()> {
     sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
-        .bind(format!("accounting.report_layouts:{company_id}"))
+        .bind(format!("accounting.report_layouts:{}", user.company_id))
         .execute(&mut *conn)
         .await?;
-    sqlx::query(
+    let demoted: Option<Uuid> = sqlx::query_scalar(
         "UPDATE accounting.report_layouts SET is_default = false, updated_at = now()
-          WHERE company_id = $1 AND kind = $2 AND is_default",
+          WHERE company_id = $1 AND kind = $2 AND is_default RETURNING id",
     )
-    .bind(company_id)
+    .bind(user.company_id)
     .bind(kind)
-    .execute(conn)
+    .fetch_optional(&mut *conn)
     .await?;
+    if let Some(id) = demoted {
+        audit::record(
+            &mut *conn,
+            user,
+            "report_layout",
+            id,
+            "updated",
+            serde_json::json!({ "old": { "is_default": true }, "new": { "is_default": false } }),
+        )
+        .await?;
+    }
     Ok(())
 }
 
@@ -457,7 +468,7 @@ pub(crate) async fn create_report_layout(
     check(&input)?;
     let mut tx = state.db.begin().await?;
     if input.is_default {
-        clear_default(&mut tx, user.company_id, &input.kind).await?;
+        clear_default(&mut tx, &user, &input.kind).await?;
     }
     let id = new_id();
     sqlx::query(
@@ -519,7 +530,7 @@ pub(crate) async fn update_report_layout(
     let old = load(&mut tx, user.company_id, id).await?;
     tradocraft_core::concurrency::check_version(input.version, old.version, "the layout")?;
     if input.is_default && !old.is_default {
-        clear_default(&mut tx, user.company_id, &input.kind).await?;
+        clear_default(&mut tx, &user, &input.kind).await?;
     }
     sqlx::query(
         "UPDATE accounting.report_layouts SET name = $3, lines = $4, is_default = $5, updated_at = now()

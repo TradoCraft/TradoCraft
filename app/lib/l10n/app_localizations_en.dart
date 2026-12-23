@@ -15805,4 +15805,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tplDocFinancialReport => 'Financial report';
+
+  @override
+  String get accReportLedgerResult => 'Result in the ledger';
+
+  @override
+  String get accReportLedgerScope =>
+      'The ledger behind an account shows all its entries on these days, not only those of the analytic value.';
 }

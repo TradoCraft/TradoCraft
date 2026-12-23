@@ -70,6 +70,7 @@
   "financial_report.generated": "Erstellt am",
   "financial_report.grid": "Kennziffer",
   "financial_report.journal": "Journal",
+  "financial_report.ledger_result": "Ergebnis in der Buchhaltung",
   "financial_report.lines.assets": "Aktiva",
   "financial_report.lines.cash_and_bank": "Kasse und Bank",
   "financial_report.lines.cost_of_sales": "Umsatzkosten",

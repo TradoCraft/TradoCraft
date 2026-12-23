@@ -2213,6 +2213,60 @@ void reportTests() {
     expect(find.textContaining('01/01/2027'), findsOneWidget);
   });
 
+  testWidgets('an amount opens the ledger of its own column', (tester) async {
+    final compared = {
+      ...statement,
+      'columns': [
+        for (final y in [2027, 2026])
+          {
+            'from_date': '$y-01-01',
+            'to_date': '$y-02-28',
+            'column_type': 'period',
+          },
+      ],
+      'lines': [
+        line(
+          'revenue',
+          'Revenue',
+          'accounts',
+          ['1300.00', '800.00'],
+          [
+            {
+              'account_id': 'a1',
+              'code': '4000',
+              'name': 'Sales of goods',
+              'amounts': ['1300.00', '799.00'],
+            },
+          ],
+        ),
+      ],
+      'result': ['580.00', '-100.00'],
+    };
+    await open(
+      tester,
+      FakeHttp({
+        ...routes(),
+        'GET /api/v1/accounting/reports/statement': (_) => compared,
+        'GET /api/v1/accounting/accounts/a1/ledger': (_) => {
+          'account_id': 'a1',
+          'code': '4000',
+          'name': 'Sales of goods',
+          'opening': '0',
+          'closing': '-799.00',
+          'truncated': false,
+          'lines': <Object>[],
+        },
+      }),
+    );
+    // The result of the ledger is next to what the layout adds up.
+    expect(find.text('Result in the ledger'), findsOneWidget);
+    expect(find.text('580'), findsOneWidget);
+    await tester.tap(find.text('799'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('28/02/2026'), findsOneWidget);
+    expect(find.textContaining('01/01/2026'), findsOneWidget);
+  });
+
   testWidgets('VAT shows the grids, what has none, and the lines behind', (
     tester,
   ) async {

@@ -15925,4 +15925,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tplDocFinancialReport => 'Finanzbericht';
+
+  @override
+  String get accReportLedgerResult => 'Ergebnis in der Buchhaltung';
+
+  @override
+  String get accReportLedgerScope =>
+      'Hinter einem Konto stehen alle Buchungen dieser Tage, nicht nur die mit dem Wert der Kostenrechnung.';
 }

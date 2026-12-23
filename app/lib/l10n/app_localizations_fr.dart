@@ -15918,4 +15918,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tplDocFinancialReport => 'Rapport financier';
+
+  @override
+  String get accReportLedgerResult => 'Résultat dans la comptabilité';
+
+  @override
+  String get accReportLedgerScope =>
+      'Le détail d\'un compte montre toutes ses écritures de ces jours, pas seulement celles de la valeur analytique.';
 }

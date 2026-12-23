@@ -159,8 +159,8 @@ fn compared(all: &[Period], main: &[Period], compare: &str) -> AppResult<Vec<Vec
                 })
                 .cloned()
                 .collect();
-            if before.is_empty() {
-                return bad("there is no fiscal year before this one with these periods");
+            if before.len() != main.len() {
+                return bad("the fiscal year before this one does not have all these periods");
             }
             vec![main.to_vec(), before]
         }
@@ -569,6 +569,11 @@ mod tests {
             all[9..12].to_vec()
         );
         assert_eq!(compared(&all, main, "periods").unwrap().len(), 3);
+        // A shorter year before has no August to compare with.
+        let mut short = all.clone();
+        short.drain(6..12);
+        assert!(compared(&short, &short[10..14], "previous_year").is_err());
+        assert!(compared(&short, &short[6..12], "previous_year").is_ok());
         // Nothing is before the first year.
         assert!(compared(&all, &all[0..3], "previous_year").is_err());
         assert!(compared(&all, &all[0..3], "previous_period").is_err());

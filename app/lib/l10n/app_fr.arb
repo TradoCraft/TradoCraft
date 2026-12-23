@@ -5181,5 +5181,7 @@
   "accReportWithoutGrid": "Sur des comptes de TVA sans grille",
   "accReportWithoutGridHint": "Des écritures manuelles, comme le paiement de la TVA, ou des correspondances de TVA sans grilles.",
   "accReportTruncated": "Seules les {count} premières lignes sont affichées.",
-  "tplDocFinancialReport": "Rapport financier"
+  "tplDocFinancialReport": "Rapport financier",
+  "accReportLedgerResult": "Résultat dans la comptabilité",
+  "accReportLedgerScope": "Le détail d'un compte montre toutes ses écritures de ces jours, pas seulement celles de la valeur analytique."
 }
