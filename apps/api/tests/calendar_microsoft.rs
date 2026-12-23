@@ -61,6 +61,8 @@ struct State {
     log: Vec<(String, String)>,
     /// The status the next Graph call (not sign-in) fails with.
     fail_next: Option<u16>,
+    /// The status the next PATCH fails with.
+    fail_patch: Option<u16>,
     sign_ins: usize,
 }
 
@@ -156,6 +158,14 @@ async fn handle(
     let path = parts[1..].join("/");
     s.log.push((method.to_string(), path));
     if let Some(code) = s.fail_next.take() {
+        return graph_error(
+            StatusCode::from_u16(code).unwrap(),
+            "the stand-in was told to fail",
+        );
+    }
+    if method == Method::PATCH
+        && let Some(code) = s.fail_patch.take()
+    {
         return graph_error(
             StatusCode::from_u16(code).unwrap(),
             "the stand-in was told to fail",
@@ -306,6 +316,7 @@ async fn handle(
                     "subject": e.body["subject"], "body": e.body["body"],
                     "location": e.body["location"], "start": e.body["start"],
                     "end": e.body["end"], "isAllDay": e.body["isAllDay"],
+                    "sensitivity": e.body["sensitivity"],
                 }),
             )
         }
@@ -1888,9 +1899,12 @@ async fn a_new_time_from_outlook_that_double_books_a_room_is_not_taken(db: PgPoo
             "end": {"dateTime": "2027-04-07T15:30:00", "timeZone": "UTC"},
         }),
     );
+    // A guest accepts the new time in Outlook: an answer to a time the meeting does not have.
+    w.standin
+        .answer("ev-1", GUEST, "accepted", "2027-04-02T09:00:00Z");
     w.answers_due().await;
     let r = w.pass().await;
-    assert_eq!(r.failed, 0, "{r:?}");
+    assert_eq!((r.failed, r.answers), (0, 0), "{r:?}");
     let ev = w.get(&id).await;
     assert_eq!(ev["title"], "Review (moved)");
     assert_eq!(ev["starts_at"], "2027-04-06T08:00:00Z");
@@ -1948,12 +1962,105 @@ async fn a_create_found_again_is_written_with_the_meeting_as_it_is_now(db: PgPoo
         .execute(&w.db)
         .await
         .unwrap();
+    // The write over it fails: the one found is known all the same, and not made again.
+    w.standin.state().fail_patch = Some(503);
+    assert_eq!(w.pass().await.failed, 1);
+    assert_eq!(w.standin.calls(), ["POST events", "PATCH events/ev-9"]);
+    let gid: Option<String> =
+        sqlx::query_scalar("SELECT graph_id FROM calendar.microsoft_events WHERE event_id = $1")
+            .bind(Uuid::parse_str(&id).unwrap())
+            .fetch_one(&w.db)
+            .await
+            .unwrap();
+    assert_eq!(gid.as_deref(), Some("ev-9"));
+    sqlx::query("UPDATE calendar.microsoft_events SET next_try_at = NULL")
+        .execute(&w.db)
+        .await
+        .unwrap();
     let r = w.pass().await;
     assert_eq!((r.written, r.failed), (1, 0), "{r:?}");
-    assert_eq!(w.standin.calls(), ["POST events", "PATCH events/ev-9"]);
+    assert_eq!(w.standin.calls(), ["PATCH events/ev-9"]);
     assert_eq!(w.standin.event("ev-9").body["subject"], "Renamed");
     // Read back: nothing older comes back.
     w.answers_due().await;
     assert_eq!(w.pass().await.taken, 0);
     assert_eq!(w.get(&id).await["title"], "Renamed");
+}
+
+impl World {
+    /// The administrator keeps only the viewer's role (no `calendar.write`), or gets theirs back.
+    async fn may_write(&self, may: bool) {
+        let roles: &[&str] = if may { &["admin"] } else { &["viewer"] };
+        sqlx::query(
+            "UPDATE core.user_companies SET roles = $1
+             WHERE user_id = (SELECT id FROM core.users WHERE email = $2)",
+        )
+        .bind(roles)
+        .bind(ADMIN)
+        .execute(&self.db)
+        .await
+        .unwrap();
+    }
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn an_organizer_who_may_no_longer_change_meetings_changes_nothing_from_outlook(db: PgPool) {
+    let w = world(db).await;
+    let id = w.create(json!({})).await;
+    w.pass().await;
+    w.may_write(false).await;
+    w.edit_in_outlook("ev-1", json!({"subject": "Renamed in Outlook"}));
+    w.answers_due().await;
+    let r = w.pass().await;
+    assert_eq!((r.taken, r.failed), (0, 0), "{r:?}");
+    assert_eq!(w.get(&id).await["title"], "Review");
+    // Deleted there: not cancelled here.
+    let kept = w.standin.state().events.remove("ev-1").unwrap();
+    w.answers_due().await;
+    let r = w.pass().await;
+    assert_eq!((r.taken, r.failed), (0, 0), "{r:?}");
+    assert_eq!(w.get(&id).await["status"], "confirmed");
+    // Back again, with the right to change it: the change made there is taken now.
+    w.standin.state().events.insert("ev-1".into(), kept);
+    w.may_write(true).await;
+    w.answers_due().await;
+    assert_eq!(w.pass().await.taken, 1);
+    assert_eq!(w.get(&id).await["title"], "Renamed in Outlook");
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn what_is_written_in_a_meeting_made_private_in_outlook_stays_there(db: PgPool) {
+    let w = world(db).await;
+    let id = w.create(json!({})).await;
+    w.pass().await;
+    // Made private there, renamed and moved: the time is taken, the name is not.
+    w.edit_in_outlook(
+        "ev-1",
+        json!({
+            "sensitivity": "private",
+            "subject": "Talk about Jan's salary",
+            "start": {"dateTime": "2027-04-06T09:00:00", "timeZone": "UTC"},
+            "end": {"dateTime": "2027-04-06T10:00:00", "timeZone": "UTC"},
+        }),
+    );
+    w.answers_due().await;
+    assert_eq!(w.pass().await.taken, 1);
+    let ev = w.get(&id).await;
+    assert_eq!(ev["title"], "Review");
+    assert_eq!(ev["starts_at"], "2027-04-06T09:00:00Z");
+    // Made private here as well: the name is taken.
+    let (s, v) = w
+        .patch(
+            &format!("/calendar/events/{id}"),
+            json!({"visibility": "private"}),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    w.standin.calls();
+    w.pass().await;
+    // Written there whole, as private, over its name; renamed there again: taken now.
+    w.edit_in_outlook("ev-1", json!({"subject": "Talk about Jan's salary"}));
+    w.answers_due().await;
+    assert_eq!(w.pass().await.taken, 1);
+    assert_eq!(w.get(&id).await["title"], "Talk about Jan's salary");
 }

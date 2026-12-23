@@ -119,6 +119,8 @@ pub struct Remote {
     pub location: String,
     /// The times, unless the meeting there is all-day or they cannot be read.
     pub times: Option<(DateTime<Utc>, DateTime<Utc>)>,
+    /// Whether the meeting there is marked private (or confidential).
+    pub private: bool,
 }
 
 fn time_of(v: &Value) -> Option<DateTime<Utc>> {
@@ -155,6 +157,7 @@ fn remote_of(v: &Value) -> Remote {
         body: v["description"].as_str().unwrap_or_default().to_string(),
         location: v["location"].as_str().unwrap_or_default().to_string(),
         times: time_of(&v["start"]).zip(time_of(&v["end"])),
+        private: matches!(v["visibility"].as_str(), Some("private" | "confidential")),
     }
 }
 

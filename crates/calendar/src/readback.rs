@@ -14,8 +14,8 @@
 
 use chrono::{DateTime, Timelike, Utc};
 use serde::{Deserialize, Serialize};
-use sqlx::PgConnection;
-use tradocraft_core::{audit, time_zone};
+use sqlx::{PgConnection, PgPool};
+use tradocraft_core::{audit, time_zone, AppError, CurrentUser, Permission};
 use uuid::Uuid;
 
 use crate::events::{MAX_DESCRIPTION, MAX_LOCATION, MAX_TITLE};
@@ -277,6 +277,73 @@ pub(crate) struct Applied {
     /// Why the new time was not taken (a booked room or resource is taken then): the meeting
     /// keeps its time, which is written back over the calendar's.
     pub refused: Option<String>,
+    /// Whether the rooms and resources could not be checked completely for the new time: it is
+    /// not taken now, and stays to be read again.
+    pub unsure: bool,
+}
+
+/// What a read of a meeting in a calendar does.
+#[derive(Debug, Default)]
+pub(crate) struct Taken {
+    pub applied: Applied,
+    /// What is kept as seen there; `None` keeps what was kept.
+    pub seen: Option<Seen>,
+    /// Whether the answers read with it are left unrecorded: they are about a time the meeting
+    /// does not have.
+    pub hold_answers: bool,
+}
+
+/// Whether the organizer may still change the meeting in TradoCraft: their changes in their
+/// calendar are taken only as long as they may (a deactivated member, or one without
+/// `calendar.write`, may not).
+pub(crate) async fn may_change(
+    db: &PgPool,
+    company_id: Uuid,
+    organizer: Uuid,
+) -> anyhow::Result<bool> {
+    match CurrentUser::for_member(db, organizer, company_id).await {
+        Ok(u) => Ok(u.can(Permission::CalendarWrite)),
+        Err(AppError::Forbidden(_)) => Ok(false),
+        Err(e) => Err(e.into()),
+    }
+}
+
+/// Takes what the calendar shows now (`now`) into the meeting, against what was seen there
+/// `before`. `private_there` tells a meeting made private in the calendar: the title, text and
+/// place of one that is public here are then not taken, and stay to be taken once it is not.
+pub(crate) async fn take(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    row: &EventRow,
+    before: Option<&Seen>,
+    mut now: Seen,
+    private_there: bool,
+    by: &str,
+) -> anyhow::Result<Taken> {
+    // Seen for the first time (written before this was kept): from now on.
+    let Some(b) = before else {
+        return Ok(Taken {
+            seen: Some(now),
+            ..Taken::default()
+        });
+    };
+    if private_there && row.visibility == MeetingVisibility::Public.as_str() {
+        now.title = b.title.clone();
+        now.body = b.body.clone();
+        now.location = b.location.clone();
+    }
+    let c = Changes::between(row, b, &now);
+    let applied = apply(conn, company_id, row, &c, by).await?;
+    if applied.unsure {
+        now.starts_at = b.starts_at;
+        now.ends_at = b.ends_at;
+    }
+    let hold_answers = applied.refused.is_some() || applied.unsure;
+    Ok(Taken {
+        applied,
+        seen: Some(now),
+        hold_answers,
+    })
 }
 
 /// Takes the changes into the meeting, whose row the caller holds locked.
@@ -316,7 +383,8 @@ pub(crate) async fn apply(
                     .execute(&mut *conn)
                     .await?;
             }
-            Err(why) => {
+            // A room or resource taken then: TradoCraft's time stands.
+            Err(AppError::ConflictCode(_, why)) => {
                 sqlx::query("ROLLBACK TO SAVEPOINT readback_times")
                     .execute(&mut *conn)
                     .await?;
@@ -333,6 +401,16 @@ pub(crate) async fn apply(
                 out.refused = Some(why);
                 c.times = None;
             }
+            // Not checked completely: neither taken nor refused.
+            Err(AppError::Validation(why)) => {
+                sqlx::query("ROLLBACK TO SAVEPOINT readback_times")
+                    .execute(&mut *conn)
+                    .await?;
+                tracing::warn!(event = %row.id, reason = %why, "a new time from the calendar could not be checked");
+                out.unsure = true;
+                c.times = None;
+            }
+            Err(e) => return Err(e.into()),
         }
     }
     if c.is_empty() {

@@ -323,7 +323,7 @@ async fn handle(
                     // As written, or as the organizer changed it in Google.
                     "summary": e.body["summary"], "description": e.body["description"],
                     "location": e.body["location"], "start": e.body["start"],
-                    "end": e.body["end"],
+                    "end": e.body["end"], "visibility": e.body["visibility"],
                 }),
             )
         }
@@ -1229,4 +1229,28 @@ async fn a_meeting_deleted_in_google_is_cancelled(db: PgPool) {
     assert_eq!(w.pass().await.taken, 0);
     assert_eq!(w.get(&other).await["status"], "confirmed");
     assert_eq!(w.invitations().await, 0);
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn what_is_written_in_a_meeting_made_private_in_google_stays_there(db: PgPool) {
+    let w = world(db).await;
+    let id = w.create(json!({})).await;
+    let g = gid(&id);
+    w.pass().await;
+    // Made private there and renamed, with a place: neither is taken into a public meeting.
+    w.edit_in_google(
+        &g,
+        json!({"visibility": "private", "summary": "Talk about Jan's salary", "location": "Home"}),
+    );
+    w.due().await;
+    let r = w.pass().await;
+    assert_eq!((r.taken, r.failed), (0, 0), "{r:?}");
+    let ev = w.get(&id).await;
+    assert_eq!(ev["title"], "Review");
+    assert_eq!(ev["location"], "");
+    // Public again there: the change is taken.
+    w.edit_in_google(&g, json!({"visibility": "default"}));
+    w.due().await;
+    assert_eq!(w.pass().await.taken, 1);
+    assert_eq!(w.get(&id).await["title"], "Talk about Jan's salary");
 }

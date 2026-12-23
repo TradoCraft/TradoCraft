@@ -48,7 +48,9 @@ invitation.
    ([ADR 0137](0137-calendar-rooms-and-resources.md)) where another meeting has it booked is not
    taken (the rest is): the audit entry
    `change_refused` says why, and the meeting is written whole again, so the calendar gets
-   TradoCraft's time back and Exchange or Google tells the attendees.
+   TradoCraft's time back and Exchange or Google tells the attendees. The answers read with it
+   are about the refused time and are not recorded. A time whose rooms cannot be checked
+   completely (too much booked on them) is neither taken nor refused: it is read again later.
 6. **Deleted there means cancelled.** A meeting Graph does not find (`ErrorItemNotFound`; another
    404, such as a mailbox that is not there, cancels nothing) or that Google has as cancelled or
    gone (410; a 404 can also mean that the calendar cannot be reached, and cancels nothing) is
@@ -56,7 +58,14 @@ invitation.
    is sent: the provider told the attendees. A meeting
    deleted there after a change in TradoCraft that was not yet read is made again by that change,
    as before (point 3).
-7. **Reported.** A pass counts the changes taken (`taken`), which the worker logs with the
+7. **Only what the organizer may do here.** A change or a deletion there is taken only while the
+   organizer may still change the meeting in TradoCraft (an active member with
+   `calendar.write`); otherwise only the answers are read, and the change made there is taken
+   once they may again. A meeting marked private (or confidential) there that is public here
+   does not take a new title, text or place, which could be meant for fewer people than see it
+   here; its times are taken, and the rest once it is no longer private there or is made
+   private here.
+8. **Reported.** A pass counts the changes taken (`taken`), which the worker logs with the
    meetings written and the answers recorded.
 
 **Consequences.** The organizer can work in the calendar they live in; TradoCraft follows within

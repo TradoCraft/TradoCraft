@@ -31,7 +31,7 @@ use uuid::Uuid;
 use super::api::{is_gone, status_of, Account, GoogleClient};
 use super::mapping::{self, GoogleAttendee, Meeting, OccurrenceChange};
 use crate::model::*;
-use crate::readback::{self, Changes, Seen};
+use crate::readback::{self, Seen};
 use crate::replies;
 
 /// Meetings written per company and pass; the rest follow in the next pass.
@@ -840,7 +840,13 @@ impl Pass<'_> {
         .fetch_one(&mut *tx)
         .await?;
         let shown_before = shown_before.map(|j| j.0);
+        // Changes there are taken only while the organizer may still change the meeting here.
+        let allowed = (deleted || read.is_some())
+            && readback::may_change(self.db, self.company_id, row.organizer_id).await?;
+        let deleted = deleted && allowed;
+        let mut hold_answers = false;
         let taken = match read.as_ref().filter(|_| !deleted) {
+            Some(_) if !allowed => false,
             None if !deleted => false,
             None => {
                 let taken = readback::cancel(&mut tx, self.company_id, &row, "google").await?;
@@ -860,14 +866,18 @@ impl Pass<'_> {
             }
             Some(r) => {
                 let shown = Seen::read(&r.title, &r.body, &r.location, r.times);
-                // Seen for the first time (written before this was kept): from now on.
-                let applied = match &shown_before {
-                    None => readback::Applied::default(),
-                    Some(b) => {
-                        let c = Changes::between(&row, b, &shown);
-                        readback::apply(&mut tx, self.company_id, &row, &c, "google").await?
-                    }
-                };
+                let t = readback::take(
+                    &mut tx,
+                    self.company_id,
+                    &row,
+                    shown_before.as_ref(),
+                    shown,
+                    r.private,
+                    "google",
+                )
+                .await?;
+                hold_answers = t.hold_answers;
+                let applied = t.applied;
                 let taken = applied.version;
                 if let Some(why) = &applied.refused {
                     // TradoCraft's time stands: the meeting is written whole again, over the
@@ -895,15 +905,17 @@ impl Pass<'_> {
                     .execute(&mut *tx)
                     .await?;
                 }
-                sqlx::query(
-                    "UPDATE calendar.google_events SET seen = $3
-                     WHERE event_id = $1 AND company_id = $2",
-                )
-                .bind(id)
-                .bind(self.company_id)
-                .bind(sqlx::types::Json(&shown))
-                .execute(&mut *tx)
-                .await?;
+                if let Some(seen) = &t.seen {
+                    sqlx::query(
+                        "UPDATE calendar.google_events SET seen = $3
+                         WHERE event_id = $1 AND company_id = $2",
+                    )
+                    .bind(id)
+                    .bind(self.company_id)
+                    .bind(sqlx::types::Json(seen))
+                    .execute(&mut *tx)
+                    .await?;
+                }
                 taken.is_some()
             }
         };
@@ -926,7 +938,8 @@ impl Pass<'_> {
         .fetch_optional(&mut *tx)
         .await?;
         let mut recorded = 0;
-        if let (Some(event), Some(read)) = (event, read) {
+        // Answers about a time the meeting does not have are not recorded.
+        if let (Some(event), Some(read)) = (event, read.filter(|_| !hold_answers)) {
             let mut now_seen = BTreeMap::new();
             for a in read.answers {
                 let changed = seen.get(&a.email) != Some(&a.response);

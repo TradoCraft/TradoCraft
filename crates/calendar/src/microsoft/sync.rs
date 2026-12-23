@@ -33,7 +33,7 @@ use uuid::Uuid;
 use super::graph::{code_of, status_of, App, CalendarClient, Remote};
 use super::mapping::{self, GraphAttendee, Meeting, OccurrenceChange};
 use crate::model::*;
-use crate::readback::{self, Changes, Seen};
+use crate::readback::{self, Seen};
 use crate::replies;
 
 /// Exchange refuses to move an occurrence onto or past the day of its neighbour.
@@ -269,6 +269,8 @@ enum Found {
     Deleted,
     /// Not to be read now (the mailbox does not answer for it).
     Nothing,
+    /// Read, but the organizer may no longer change the meeting here: only the answers count.
+    Unauthorized(Box<Remote>),
 }
 
 /// What was written for one occurrence of a series.
@@ -545,10 +547,11 @@ impl Pass<'_> {
                     )
                     .await?;
                 // The first may hold an older version of the meeting: written over with this one.
+                // Kept first: a write over it that fails leaves it known, to be written again.
+                p.graph_id = Some(gid.clone());
                 if again {
                     self.client.update(self.app, mailbox, &gid, &event).await?;
                 }
-                p.graph_id = Some(gid);
                 p.applied.clear();
                 p.wrote_master = true;
             }
@@ -856,6 +859,18 @@ impl Pass<'_> {
         .fetch_one(&mut *tx)
         .await?;
         let before = before.map(|j| j.0);
+        // Changes there are taken only while the organizer may still change the meeting here.
+        let found = match found {
+            Found::Deleted | Found::Meeting(_)
+                if !readback::may_change(self.db, self.company_id, row.organizer_id).await? =>
+            {
+                match found {
+                    Found::Meeting(r) => Found::Unauthorized(r),
+                    _ => Found::Nothing,
+                }
+            }
+            found => found,
+        };
         let (answers, taken) = match found {
             Found::Deleted => {
                 let taken = readback::cancel(&mut tx, self.company_id, &row, "microsoft").await?;
@@ -874,6 +889,7 @@ impl Pass<'_> {
                 (Vec::new(), taken.is_some())
             }
             Found::Nothing => (Vec::new(), false),
+            Found::Unauthorized(r) => (r.answers, false),
             Found::Meeting(r) => {
                 let r = *r;
                 let written = Seen::written(&row);
@@ -883,14 +899,17 @@ impl Pass<'_> {
                         .map_or(written.body.clone(), |b| b.body.clone())
                 });
                 let shown = Seen::read(&r.title, &body, &r.location, r.times);
-                // Seen for the first time (written before this was kept): from now on.
-                let applied = match &before {
-                    None => readback::Applied::default(),
-                    Some(b) => {
-                        let c = Changes::between(&row, b, &shown);
-                        readback::apply(&mut tx, self.company_id, &row, &c, "microsoft").await?
-                    }
-                };
+                let t = readback::take(
+                    &mut tx,
+                    self.company_id,
+                    &row,
+                    before.as_ref(),
+                    shown,
+                    r.private,
+                    "microsoft",
+                )
+                .await?;
+                let applied = t.applied;
                 let taken = applied.version;
                 if let Some(why) = &applied.refused {
                     // TradoCraft's time stands: the meeting is written whole again, over the
@@ -918,16 +937,24 @@ impl Pass<'_> {
                     .execute(&mut *tx)
                     .await?;
                 }
-                sqlx::query(
-                    "UPDATE calendar.microsoft_events SET seen = $3
-                     WHERE event_id = $1 AND company_id = $2",
-                )
-                .bind(id)
-                .bind(self.company_id)
-                .bind(sqlx::types::Json(&shown))
-                .execute(&mut *tx)
-                .await?;
-                (r.answers, taken.is_some())
+                if let Some(seen) = &t.seen {
+                    sqlx::query(
+                        "UPDATE calendar.microsoft_events SET seen = $3
+                         WHERE event_id = $1 AND company_id = $2",
+                    )
+                    .bind(id)
+                    .bind(self.company_id)
+                    .bind(sqlx::types::Json(seen))
+                    .execute(&mut *tx)
+                    .await?;
+                }
+                // Answers about a time the meeting does not have are not recorded.
+                let answers = if t.hold_answers {
+                    Vec::new()
+                } else {
+                    r.answers
+                };
+                (answers, taken.is_some())
             }
         };
         // Read after a change was taken: the answers are recorded against the meeting as it is

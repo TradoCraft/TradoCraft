@@ -230,7 +230,9 @@ before or after it. What the organizer changes in Outlook comes back within abou
 title, the text, the place and, for a meeting on its own that is not all-day, its times (the days of an
 all-day meeting are not read back); a meeting deleted in Outlook is
 cancelled in TradoCraft. A change made in TradoCraft meanwhile wins, and a new time that would double-book
-a room booked with the meeting is not taken: TradoCraft's time is written back. The times and repetition of a
+a room booked with the meeting is not taken: TradoCraft's time is written back. Changes are read back only while
+the organizer may still change meetings in TradoCraft, and a meeting made private in Outlook that is public in
+TradoCraft keeps its title, text and place here. The times and repetition of a
 series, and occurrences changed in Outlook on their own, are not read back: the next change in
 TradoCraft writes over them. A test environment never writes to Microsoft 365.
 

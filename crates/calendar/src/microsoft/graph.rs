@@ -93,6 +93,8 @@ pub struct Remote {
     pub location: String,
     /// The times, unless the meeting there is all-day or they cannot be read.
     pub times: Option<(DateTime<Utc>, DateTime<Utc>)>,
+    /// Whether the meeting there is marked private (or personal, or confidential).
+    pub private: bool,
 }
 
 struct Token {
@@ -261,6 +263,9 @@ fn remote_of(v: &Value) -> Remote {
             .unwrap_or_default()
             .to_string(),
         times,
+        private: v["sensitivity"]
+            .as_str()
+            .is_some_and(|s| !s.eq_ignore_ascii_case("normal")),
     }
 }
 
@@ -502,7 +507,7 @@ impl CalendarClient {
         let mut url = self.url(mailbox, &[id])?;
         url.query_pairs_mut().append_pair(
             "$select",
-            "attendees,subject,body,location,start,end,isAllDay",
+            "attendees,subject,body,location,start,end,isAllDay,sensitivity",
         );
         let res = self
             .call_preferring(
