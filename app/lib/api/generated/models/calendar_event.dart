@@ -6,6 +6,7 @@ import 'package:json_annotation/json_annotation.dart';
 
 import 'attendee.dart';
 import 'attendee_response.dart';
+import 'event_resource.dart';
 import 'event_status.dart';
 import 'meeting_record_kind.dart';
 import 'meeting_visibility.dart';
@@ -43,6 +44,7 @@ class CalendarEvent {
     this.recordLabel,
     this.recordLocation,
     this.recurrenceId,
+    this.resources,
     this.rrule,
     this.startDate,
   });
@@ -95,6 +97,11 @@ class CalendarEvent {
   /// Set when this is one occurrence of a series (`GET ...?occurrence=`): its original start.
   @JsonKey(includeIfNull: false,name: 'recurrence_id')
   final DateTime? recurrenceId;
+
+  /// The rooms and other resources the meeting books (ADR 0137).
+  /// Not required, so that a client also reads a meeting from an older server.
+  @JsonKey(includeIfNull: false)
+  final List<EventResource>? resources;
 
   /// RRULE value (`FREQ=WEEKLY;BYDAY=MO`), absent for a one-off meeting.
   @JsonKey(includeIfNull: false)

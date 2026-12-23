@@ -14579,6 +14579,36 @@ class AppLocalizationsDe extends AppLocalizations {
       'Keine Termine innerhalb der Arbeitszeit in den zwei Wochen ab dem gewählten Tag gefunden.';
 
   @override
+  String get calResources => 'Räume und Ressourcen';
+
+  @override
+  String get calResourcesHint =>
+      'Räume, Fahrzeuge und Geräte, die mit einem Termin gebucht werden können. Jede wird jeweils von nur einem Termin gebucht; schalten Sie eine aus, um neue Buchungen zu verhindern.';
+
+  @override
+  String get calResourceRoom => 'Raum';
+
+  @override
+  String get calResourceVehicle => 'Fahrzeug';
+
+  @override
+  String get calResourceEquipment => 'Gerät';
+
+  @override
+  String get calResourceName => 'Name';
+
+  @override
+  String get calResourceCapacity => 'Plätze';
+
+  @override
+  String get calResourceAdd => 'Hinzufügen';
+
+  @override
+  String calResourceSeats(int count) {
+    return '$count Plätze';
+  }
+
+  @override
   String get calErrTitle => 'Geben Sie einen Titel ein';
 
   @override

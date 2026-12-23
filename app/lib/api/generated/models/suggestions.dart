@@ -16,8 +16,8 @@ class Suggestions {
   
   factory Suggestions.fromJson(Map<String, Object?> json) => _$SuggestionsFromJson(json);
   
-  /// Times when everybody asked for is free (and, unless `any_time`, within their working.
-  /// hours), earliest first, starting on a quarter of an hour.
+  /// Times when everybody and every resource asked for is free (and, unless `any_time`,.
+  /// within the people's working hours), earliest first, starting on a quarter of an hour.
   final List<BusyBlock> slots;
 
   Map<String, Object?> toJson() => _$SuggestionsToJson(this);

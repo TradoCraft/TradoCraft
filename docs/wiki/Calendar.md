@@ -62,6 +62,16 @@ time. "No times found within working hours in the two weeks from the chosen day.
 none of the times tried (starting on a quarter of an hour) suits everybody: try a shorter meeting,
 another week, or fewer people.
 
+**Rooms and resources.** Under **Rooms and resources** in the meeting form, tick the meeting room,
+car or projector the meeting needs. Each is booked by one meeting at a time: a meeting that would
+overlap another booking of the same resource is not saved, and the message names the resource and
+when. A repeating meeting books it every time (checked a year ahead); a cancelled meeting or
+occurrence frees it. Ticked resources count in **Check who is free** ("Busy at this time: Board
+room") and in **Find a time**. Administrators keep the list in the calendar settings: add a
+resource with its name, kind (room, vehicle or equipment) and number of seats, and switch one off
+to stop new bookings; the meetings that have it keep it. Resources are not sent to Microsoft 365
+or Google calendars.
+
 **Plan a meeting about a record.** On a customer, opportunity, quotation or order, **Plan meeting**
 in the chatter panel opens the form with that record linked; on a ticket it is the calendar button
 at the top. The chatter of the record then shows "scheduled", "time changed" and "cancelled"

@@ -894,4 +894,114 @@ void main() {
       DateTime.utc(2027, 10, 31, 0, 15),
     );
   });
+  group('rooms and resources', () {
+    Map<String, Object?> room(String id, String name) => {
+      'id': id,
+      'name': name,
+      'kind': 'room',
+      'capacity': 8,
+      'description': '',
+      'active': true,
+    };
+
+    testWidgets(
+      'a room is booked with the meeting, its bookings count as busy and free times keep clear',
+      (t) async {
+        final http = await _open(
+          t,
+          extra: {
+            'GET /api/v1/calendar/resources': (_) => [
+              room('r1', 'Board room'),
+              room('r2', 'Small room'),
+            ],
+            'GET /api/v1/calendar/free-busy': (_) => {
+              'from': '2027-03-01T00:00:00Z',
+              'to': '2027-03-02T00:00:00Z',
+              'users': <Object?>[],
+              'resources': [
+                {
+                  'resource_id': 'r1',
+                  'name': 'Board room',
+                  'busy': [
+                    {
+                      'starts_at': '2000-01-01T00:00:00Z',
+                      'ends_at': '2100-01-01T00:00:00Z',
+                    },
+                  ],
+                },
+              ],
+            },
+            'GET /api/v1/calendar/suggestions': (_) => {'slots': <Object?>[]},
+          },
+        );
+        await t.enterText(find.byKey(const ValueKey('meeting-title')), 'Plan');
+        expect(find.byKey(const ValueKey('meeting-resources')), findsOneWidget);
+        await t.ensureVisible(
+          find.byKey(const ValueKey('meeting-resource-r1')),
+        );
+        await t.tap(find.byKey(const ValueKey('meeting-resource-r1')));
+        await t.pumpAndSettle(const Duration(seconds: 1));
+        final fb = http.queries.lastWhere((q) => q.containsKey('resources'));
+        expect(fb['resources'], 'r1');
+        expect(find.byKey(const ValueKey('meeting-conflict')), findsOneWidget);
+        expect(find.textContaining('Board room'), findsWidgets);
+        await t.ensureVisible(find.byKey(const ValueKey('meeting-find')));
+        await t.tap(find.byKey(const ValueKey('meeting-find')));
+        await t.pumpAndSettle();
+        final q = http.queries.lastWhere(
+          (q) => q.containsKey('duration_minutes'),
+        );
+        expect(q['resources'], 'r1');
+        await t.ensureVisible(find.byKey(const ValueKey('meeting-save')));
+        await t.tap(find.byKey(const ValueKey('meeting-save')));
+        await t.pumpAndSettle();
+        final body = http.bodies['POST /api/v1/calendar/events']! as Map;
+        expect(body['resource_ids'], ['r1']);
+      },
+    );
+
+    testWidgets('an edit sends the rooms only when they change', (t) async {
+      final event = CalendarEvent.fromJson(
+        _event()
+          ..['resources'] = [
+            {'id': 'r9', 'name': 'Old hall', 'kind': 'room'},
+          ],
+      );
+      final http = await _open(
+        t,
+        existing: event,
+        extra: {
+          'GET /api/v1/calendar/resources': (_) => [room('r1', 'Board room')],
+          'PATCH /api/v1/calendar/events/e1': (_) => _event(),
+        },
+      );
+      // A room no longer offered stays shown while the meeting books it.
+      expect(find.byKey(const ValueKey('meeting-resource-r9')), findsOneWidget);
+      await t.enterText(
+        find.byKey(const ValueKey('meeting-title')),
+        'Kick-off (new)',
+      );
+      await t.ensureVisible(find.byKey(const ValueKey('meeting-save')));
+      await t.tap(find.byKey(const ValueKey('meeting-save')));
+      await t.pumpAndSettle();
+      var body = http.bodies['PATCH /api/v1/calendar/events/e1']! as Map;
+      expect(body['title'], 'Kick-off (new)');
+      expect(body.containsKey('resource_ids'), isFalse);
+
+      await t.tap(find.byKey(const ValueKey('open')));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.byKey(const ValueKey('meeting-resource-r9')));
+      await t.tap(find.byKey(const ValueKey('meeting-resource-r9')));
+      await t.pump();
+      // Untaken, the room no longer offered is still there to take back.
+      expect(find.byKey(const ValueKey('meeting-resource-r9')), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('meeting-resource-r1')));
+      await t.pumpAndSettle(const Duration(seconds: 1));
+      await t.ensureVisible(find.byKey(const ValueKey('meeting-save')));
+      await t.tap(find.byKey(const ValueKey('meeting-save')));
+      await t.pumpAndSettle();
+      body = http.bodies['PATCH /api/v1/calendar/events/e1']! as Map;
+      expect(body['resource_ids'], ['r1']);
+    });
+  });
 }

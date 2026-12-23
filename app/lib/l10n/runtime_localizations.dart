@@ -13190,6 +13190,34 @@ class RuntimeAppLocalizations extends AppLocalizations {
   String get calNoFreeTime => _m('calNoFreeTime', const {}) ?? this.base.calNoFreeTime;
 
   @override
+  String get calResources => _m('calResources', const {}) ?? this.base.calResources;
+
+  @override
+  String get calResourcesHint => _m('calResourcesHint', const {}) ?? this.base.calResourcesHint;
+
+  @override
+  String get calResourceRoom => _m('calResourceRoom', const {}) ?? this.base.calResourceRoom;
+
+  @override
+  String get calResourceVehicle => _m('calResourceVehicle', const {}) ?? this.base.calResourceVehicle;
+
+  @override
+  String get calResourceEquipment => _m('calResourceEquipment', const {}) ?? this.base.calResourceEquipment;
+
+  @override
+  String get calResourceName => _m('calResourceName', const {}) ?? this.base.calResourceName;
+
+  @override
+  String get calResourceCapacity => _m('calResourceCapacity', const {}) ?? this.base.calResourceCapacity;
+
+  @override
+  String get calResourceAdd => _m('calResourceAdd', const {}) ?? this.base.calResourceAdd;
+
+  @override
+  String calResourceSeats(int count) =>
+      _m('calResourceSeats', {'count': count}) ?? this.base.calResourceSeats(count);
+
+  @override
   String get calErrTitle => _m('calErrTitle', const {}) ?? this.base.calErrTitle;
 
   @override
@@ -18161,6 +18189,15 @@ const runtimeMessageKeys = <String>[
   'calFindTime',
   'calFindLength',
   'calNoFreeTime',
+  'calResources',
+  'calResourcesHint',
+  'calResourceRoom',
+  'calResourceVehicle',
+  'calResourceEquipment',
+  'calResourceName',
+  'calResourceCapacity',
+  'calResourceAdd',
+  'calResourceSeats',
   'calErrTitle',
   'calErrEnd',
   'calErrUrl',

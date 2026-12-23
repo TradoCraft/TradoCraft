@@ -24,6 +24,7 @@ class EventInput {
     this.onlineUrl,
     this.recordId,
     this.recordKind,
+    this.resourceIds,
     this.rrule,
     this.startDate,
     this.startsAt,
@@ -60,6 +61,10 @@ class EventInput {
   final String? recordId;
   @JsonKey(includeIfNull: false,name: 'record_kind')
   final MeetingRecordKind? recordKind;
+
+  /// Rooms and other resources to book (ADR 0137); none is booked by another meeting then.
+  @JsonKey(includeIfNull: false,name: 'resource_ids')
+  final List<String>? resourceIds;
 
   /// RRULE value, e.g. `FREQ=WEEKLY;BYDAY=MO,WE;COUNT=10`.
   @JsonKey(includeIfNull: false)

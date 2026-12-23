@@ -63,12 +63,14 @@ pub use auth::{
 };
 pub use calendar::{
     Agenda, AgendaItem, AgendaKind, AgendaParams, AgendaUser, Attendee, AttendeeInput,
-    AttendeeResponse, AttendeeRole, BusyBlock, CalendarDirectory, CalendarEvent, CalendarSettings,
-    CalendarSettingsInput, CompanyTimeZoneInput, DirectoryTeam, DirectoryUser, EventInput,
-    EventPatch, EventStatus, FeedTokenCreated, FeedTokenStatus, FreeBusy, FreeBusyParams,
-    FreeBusyUser, GoogleConnection, GoogleConnectionInput, GoogleConnectionView, MeetingRecordKind,
-    MeetingVisibility, MicrosoftConnection, MicrosoftConnectionInput, MicrosoftConnectionView,
-    RecurrenceScope, RespondInput, ScopeParams, SuggestionParams, Suggestions,
+    AttendeeResponse, AttendeeRole, BusyBlock, CalendarDirectory, CalendarEvent, CalendarResource,
+    CalendarSettings, CalendarSettingsInput, CompanyTimeZoneInput, DirectoryTeam, DirectoryUser,
+    EventInput, EventPatch, EventResource, EventStatus, FeedTokenCreated, FeedTokenStatus,
+    FreeBusy, FreeBusyParams, FreeBusyResource, FreeBusyUser, GoogleConnection,
+    GoogleConnectionInput, GoogleConnectionView, MeetingRecordKind, MeetingVisibility,
+    MicrosoftConnection, MicrosoftConnectionInput, MicrosoftConnectionView, RecurrenceScope,
+    ResourceInput, ResourceKind, ResourcePatch, RespondInput, ScopeParams, SuggestionParams,
+    Suggestions,
 };
 pub use chatter::{
     Activity, ActivityDoneInput, ActivityInput, ActivityKind, ActivityPatch, ChatterNoteEdit,

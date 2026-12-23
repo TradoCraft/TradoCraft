@@ -124,6 +124,9 @@ pub struct CalendarEvent {
     #[serde(default)]
     pub record_location: Option<String>,
     pub attendees: Vec<Attendee>,
+    /// The rooms and other resources the meeting books.
+    #[serde(default)]
+    pub resources: Vec<EventResource>,
     #[serde(default)]
     pub my_response: Option<AttendeeResponse>,
     pub can_edit: bool,
@@ -184,6 +187,9 @@ pub struct EventInput {
     pub attendees: Vec<AttendeeInput>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub team_ids: Vec<Uuid>,
+    /// Rooms and other resources to book.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub resource_ids: Vec<Uuid>,
 }
 
 /// Request payload for `PATCH /api/v1/calendar/events/{id}` (OpenAPI schema `EventPatch`).
@@ -227,6 +233,9 @@ pub struct EventPatch {
     pub attendees: Option<Vec<AttendeeInput>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub team_ids: Vec<Uuid>,
+    /// Replaces the booked resources.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resource_ids: Option<Vec<Uuid>>,
 }
 
 fn is_false(value: &bool) -> bool {
@@ -320,6 +329,82 @@ pub struct FreeBusy {
     pub from: DateTime<Utc>,
     pub to: DateTime<Utc>,
     pub users: Vec<FreeBusyUser>,
+    /// The resources asked for; absent from a server from before resources.
+    #[serde(default)]
+    pub resources: Vec<FreeBusyResource>,
+}
+
+/// When a room or another resource is booked.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FreeBusyResource {
+    pub resource_id: Uuid,
+    pub name: String,
+    pub busy: Vec<BusyBlock>,
+}
+
+/// What a bookable resource is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ResourceKind {
+    #[default]
+    Room,
+    Vehicle,
+    Equipment,
+}
+
+/// A room or another thing that can be booked with a meeting (`GET /api/v1/calendar/resources`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CalendarResource {
+    pub id: Uuid,
+    pub name: String,
+    pub kind: ResourceKind,
+    #[serde(default)]
+    pub capacity: Option<i32>,
+    pub description: String,
+    pub active: bool,
+}
+
+/// A resource a meeting books.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EventResource {
+    pub id: Uuid,
+    pub name: String,
+    pub kind: ResourceKind,
+}
+
+/// Request payload for `POST /api/v1/calendar/resources` (OpenAPI schema `ResourceInput`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ResourceInput {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<ResourceKind>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capacity: Option<i32>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub description: String,
+}
+
+/// Request payload for `PATCH /api/v1/calendar/resources/{id}` (OpenAPI schema `ResourcePatch`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ResourcePatch {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<ResourceKind>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capacity: Option<i32>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub clear_capacity: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub active: Option<bool>,
+}
+
+#[derive(Debug, Serialize)]
+struct ResourceListParams {
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    include_inactive: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -493,6 +578,9 @@ pub struct FreeBusyParams {
     pub users: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub teams: Option<String>,
+    /// Comma-separated resource ids.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub resources: Option<String>,
     /// Leaves this meeting out, when its own times are being edited.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub exclude_event: Option<Uuid>,
@@ -509,6 +597,9 @@ pub struct SuggestionParams {
     pub users: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub teams: Option<String>,
+    /// Comma-separated ids of resources that must be free too.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub resources: Option<String>,
     /// Leaves this meeting out, when its own times are being looked for.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub exclude_event: Option<Uuid>,
@@ -545,6 +636,36 @@ impl Client {
     /// Colleagues and teams for the attendee picker (`GET /api/v1/calendar/directory`).
     pub async fn calendar_directory(&self) -> Result<CalendarDirectory, ApiError> {
         self.get_json("/api/v1/calendar/directory", &()).await
+    }
+
+    /// The rooms and other resources (`GET /api/v1/calendar/resources`).
+    pub async fn calendar_resources(
+        &self,
+        include_inactive: bool,
+    ) -> Result<Vec<CalendarResource>, ApiError> {
+        self.get_json(
+            "/api/v1/calendar/resources",
+            &ResourceListParams { include_inactive },
+        )
+        .await
+    }
+
+    /// Adds a resource (`POST /api/v1/calendar/resources`).
+    pub async fn create_calendar_resource(
+        &self,
+        input: &ResourceInput,
+    ) -> Result<CalendarResource, ApiError> {
+        self.post_json("/api/v1/calendar/resources", input).await
+    }
+
+    /// Changes a resource (`PATCH /api/v1/calendar/resources/{id}`).
+    pub async fn update_calendar_resource(
+        &self,
+        id: Uuid,
+        patch: &ResourcePatch,
+    ) -> Result<CalendarResource, ApiError> {
+        self.patch_json(&format!("/api/v1/calendar/resources/{id}"), patch)
+            .await
     }
 
     /// Busy blocks of the people (`GET /api/v1/calendar/free-busy`).

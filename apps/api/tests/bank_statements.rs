@@ -627,12 +627,12 @@ async fn a_bank_account_is_checked_and_belongs_to_its_company(db: PgPool) {
     assert_eq!(s, StatusCode::FORBIDDEN);
 
     let list = b.e.ok(Method::GET, uri, json!({})).await;
-    let account = list[0].clone();
-    assert_eq!(account["currency"], "EUR");
+    let main = list[0].clone();
+    assert_eq!(main["currency"], "EUR");
     let v = b.import("0.00", &[Entry("5.00", "", "")]).await;
-    let one = format!("{uri}/{}", text(&account["id"]));
+    let one = format!("{uri}/{}", text(&main["id"]));
     let mut change = input(PAYER, "BNK");
-    change["version"] = account["version"].clone();
+    change["version"] = main["version"].clone();
     let (s, r) = b.e.call(ADMIN, Method::PUT, &one, change.clone()).await;
     assert_eq!(s, StatusCode::CONFLICT, "{r}");
     change["iban"] = json!(IBAN);

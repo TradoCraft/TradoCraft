@@ -62,6 +62,7 @@ calendar would have to be kept in step with it.
 
 **Not yet.**
 - Rooms and resources (a room, a car, a projector) that can be booked with a meeting and whose
-  bookings count as busy, in the free/busy answer and in the suggestions.
+  bookings count as busy, in the free/busy answer and in the suggestions: done in
+  [ADR 0137](0137-calendar-rooms-and-resources.md).
 - Preferring times that suit each person's own zone, and a "best" order (fewest people outside
   their hours) instead of the earliest first when nobody is free together.
