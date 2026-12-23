@@ -658,7 +658,10 @@ async fn vat_is_added_up_by_grid(db: PgPool) {
     assert_eq!(of_grid["lines"][0]["entry_id"], json!(invoice));
     assert_eq!(of_grid["lines"][0]["tax_code"], "S21");
     let without = b
-        .get(&format!("{lines}&account_id={}", b.accounts["2100"]))
+        .get(&format!(
+            "{lines}&account_id={}",
+            untagged[0]["account_id"].as_str().unwrap()
+        ))
         .await;
     assert_eq!(dec(&without["lines"][0]["debit"]), d("18.90"));
     b.refused(&lines).await;
