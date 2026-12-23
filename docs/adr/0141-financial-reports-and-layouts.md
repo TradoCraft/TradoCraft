@@ -42,12 +42,13 @@ sheet has differs by country, so they cannot be fixed in the code.
    template `financial_report.typ`, which a company can replace ([ADR 0116](0116-company-document-templates.md)). The
    general ledger and the journals exist only as files. A PDF with more columns than fit on a page continues on the
    next, with the account names again. It has at most 5,000 rows, a spreadsheet 200,000; a longer report is refused,
-   not cut off.
+   not cut off. A CSV or Excel file has no title, so the headings of its amounts name the analytic value a report is
+   limited to.
 
 8. **Negative numbers in CSV files are numbers.** The protection of [ADR 0029](0029-csv-export-import.md) put an
    apostrophe before every value that starts with a minus sign, which made negative amounts text in a spreadsheet.
-   Exports that know a cell is a number no longer do that. Text is still protected, and files made earlier can
-   still be imported.
+   Exports that know a cell is a number no longer do that. Text is still protected, headings made of codes and
+   names too, and files made earlier can still be imported.
 
 ## Consequences
 

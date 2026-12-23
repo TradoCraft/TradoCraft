@@ -39,7 +39,7 @@ The report does not make or send the return.
 
 ## How do I give my accountant the books?
 
-Choose a report and press **PDF**, **Excel** or **CSV**. The **General ledger** (every account with its entries) and **Journals** (every entry per journal) exist only as files. Very long reports do not fit in a PDF: use Excel, or fewer periods.
+Choose a report and press **PDF**, **Excel** or **CSV**. The **General ledger** (every account with its entries) and **Journals** (every entry per journal) exist only as files. In an Excel or CSV file of one analytic value, the headings of the amounts name that value. Very long reports do not fit in a PDF: use Excel, or fewer periods.
 
 ## Can we have our own layout?
 

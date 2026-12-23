@@ -378,6 +378,23 @@ async fn load(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<
         .ok_or(AppError::NotFound("report layout"))
 }
 
+/// A layout as it is once no other transaction is changing it. Its row stays locked.
+async fn load_locked(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    id: Uuid,
+) -> AppResult<ReportLayout> {
+    sqlx::query(
+        "SELECT 1 FROM accounting.report_layouts WHERE company_id = $1 AND id = $2 FOR UPDATE",
+    )
+    .bind(company_id)
+    .bind(id)
+    .fetch_optional(&mut *conn)
+    .await?
+    .ok_or(AppError::NotFound("report layout"))?;
+    load(conn, company_id, id).await
+}
+
 /// The layout a report is made with: the one asked, else the company's default, else the
 /// generic one.
 pub(crate) async fn choose(
@@ -519,15 +536,7 @@ pub(crate) async fn update_report_layout(
             .execute(&mut *tx)
             .await?;
     }
-    sqlx::query(
-        "SELECT 1 FROM accounting.report_layouts WHERE company_id = $1 AND id = $2 FOR UPDATE",
-    )
-    .bind(user.company_id)
-    .bind(id)
-    .fetch_optional(&mut *tx)
-    .await?
-    .ok_or(AppError::NotFound("report layout"))?;
-    let old = load(&mut tx, user.company_id, id).await?;
+    let old = load_locked(&mut tx, user.company_id, id).await?;
     tradocraft_core::concurrency::check_version(input.version, old.version, "the layout")?;
     if input.is_default && !old.is_default {
         clear_default(&mut tx, &user, &input.kind).await?;
@@ -567,7 +576,8 @@ pub(crate) async fn delete_report_layout(
 ) -> AppResult<StatusCode> {
     user.require(Permission::AccountingAdmin)?;
     let mut tx = state.db.begin().await?;
-    let old = load(&mut tx, user.company_id, id).await?;
+    // Locked, so that the audit event holds what is really deleted.
+    let old = load_locked(&mut tx, user.company_id, id).await?;
     sqlx::query("DELETE FROM accounting.report_layouts WHERE company_id = $1 AND id = $2")
         .bind(user.company_id)
         .bind(id)

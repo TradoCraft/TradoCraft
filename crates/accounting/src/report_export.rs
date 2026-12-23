@@ -9,6 +9,7 @@ use chrono::NaiveDate;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgConnection};
+use tradocraft_core::csv_io::protect_formula;
 use tradocraft_core::import::{self, CellValue, Format};
 use tradocraft_core::translations::{document_labels, Catalogue};
 use tradocraft_core::{
@@ -125,6 +126,26 @@ struct Table {
     indent: usize,
     rows: Vec<Row>,
     notes: Vec<String>,
+    /// The analytic value all amounts are of. A CSV or Excel file has no subtitle, so there it is
+    /// part of the headings of the amounts.
+    scope: Option<String>,
+}
+
+/// The headings of a CSV or Excel file.
+fn file_header(t: &Table, format: Format) -> Vec<String> {
+    let heading = |(label, amount): &(String, bool)| {
+        let heading = match &t.scope {
+            Some(scope) if *amount => format!("{label} ({scope})"),
+            _ => label.clone(),
+        };
+        // An analytic value can have any code, also one that starts like a formula.
+        if format == Format::Csv {
+            protect_formula(&heading)
+        } else {
+            heading
+        }
+    };
+    t.columns.iter().map(heading).collect()
 }
 
 fn text(s: &str) -> CellValue {
@@ -210,6 +231,7 @@ async fn trial_balance(
         indent: 1,
         rows,
         notes: vec![],
+        scope: None,
     })
 }
 
@@ -304,8 +326,9 @@ async fn statement(
             subtitle[0] = range(main.from_date, s.columns.last().unwrap_or(main).to_date);
         }
     }
+    let mut scope = None;
     if let Some(id) = p.analytic_account_id {
-        let name: Option<String> = sqlx::query_scalar(
+        scope = sqlx::query_scalar::<_, String>(
             "SELECT code || ' ' || name FROM accounting.analytic_accounts
               WHERE company_id = $1 AND id = $2",
         )
@@ -313,7 +336,7 @@ async fn statement(
         .bind(id)
         .fetch_optional(&mut *conn)
         .await?;
-        subtitle.extend(name);
+        subtitle.extend(scope.clone());
     }
     if s.layout_id.is_some() {
         subtitle.push(s.layout_name.clone());
@@ -325,6 +348,7 @@ async fn statement(
         indent: 1,
         rows,
         notes,
+        scope,
     })
 }
 
@@ -376,6 +400,7 @@ async fn vat(
         indent: 1,
         rows,
         notes,
+        scope: None,
     })
 }
 
@@ -512,6 +537,7 @@ async fn general_ledger(
         indent: 5,
         rows,
         notes: vec![],
+        scope: None,
     })
 }
 
@@ -613,6 +639,7 @@ async fn journals(
         indent: 6,
         rows,
         notes: vec![],
+        scope: None,
     })
 }
 
@@ -690,7 +717,8 @@ pub(crate) async fn export_financial_report(
         } else {
             Format::Xlsx
         };
-        let header: Vec<&str> = table.columns.iter().map(|c| c.0.as_str()).collect();
+        let header = file_header(&table, format);
+        let header: Vec<&str> = header.iter().map(String::as_str).collect();
         let bytes = import::write(
             format,
             report.code(),

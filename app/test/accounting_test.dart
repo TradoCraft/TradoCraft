@@ -2242,22 +2242,20 @@ void reportTests() {
       ],
       'result': ['580.00', '-100.00'],
     };
-    await open(
-      tester,
-      FakeHttp({
-        ...routes(),
-        'GET /api/v1/accounting/reports/statement': (_) => compared,
-        'GET /api/v1/accounting/accounts/a1/ledger': (_) => {
-          'account_id': 'a1',
-          'code': '4000',
-          'name': 'Sales of goods',
-          'opening': '0',
-          'closing': '-799.00',
-          'truncated': false,
-          'lines': <Object>[],
-        },
-      }),
-    );
+    final http = FakeHttp({
+      ...routes(),
+      'GET /api/v1/accounting/reports/statement': (_) => compared,
+      'GET /api/v1/accounting/accounts/a1/ledger': (_) => {
+        'account_id': 'a1',
+        'code': '4000',
+        'name': 'Sales of goods',
+        'opening': '0',
+        'closing': '-799.00',
+        'truncated': false,
+        'lines': <Object>[],
+      },
+    });
+    await open(tester, http);
     // The result of the ledger is next to what the layout adds up.
     expect(find.text('Result in the ledger'), findsOneWidget);
     expect(find.text('580'), findsOneWidget);
@@ -2265,7 +2263,73 @@ void reportTests() {
     await tester.pumpAndSettle();
     expect(find.textContaining('28/02/2026'), findsOneWidget);
     expect(find.textContaining('01/01/2026'), findsOneWidget);
+    final asked =
+        http.queries[http.requests.lastIndexOf(
+          'GET /api/v1/accounting/accounts/a1/ledger',
+        )];
+    expect('${asked['from']}', startsWith('2026-01-01'));
+    expect('${asked['to']}', startsWith('2026-02-28'));
   });
+
+  testWidgets(
+    'the note on the ledger is there while an account can be opened',
+    (tester) async {
+      var unassigned = <Object>[
+        {
+          'account_id': 'a9',
+          'code': '7999',
+          'name': 'Odd costs',
+          'amounts': ['-5.00'],
+        },
+      ];
+      final http = FakeHttp({
+        ...routes(),
+        'GET /api/v1/accounting/analytic-dimensions': (_) => [
+          {'id': 'd1', 'code': 'CC', 'name': 'Cost centre', 'active': true},
+        ],
+        'GET /api/v1/accounting/analytic-accounts': (_) => [
+          for (final (code, name) in [('ADM', 'Office'), ('OPS', 'Workshop')])
+            {
+              'id': code,
+              'dimension_id': 'd1',
+              'dimension_code': 'CC',
+              'code': code,
+              'name': name,
+              'active': true,
+            },
+        ],
+        'GET /api/v1/accounting/reports/statement': (_) => {
+          ...statement,
+          'unassigned': unassigned,
+        },
+      });
+      await open(tester, http);
+      final note = find.textContaining('not only those of the analytic value');
+      expect(note, findsNothing);
+      Future<void> choose(String value) async {
+        // The key ends with what is chosen now.
+        await tester.tap(
+          find.byWidgetPredicate(
+            (w) => '${w.key}'.contains('acc-report-analytic-'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(value).last);
+        await tester.pumpAndSettle();
+      }
+
+      await choose('ADM Office');
+      expect(note, findsOneWidget);
+      // Without the accounts of the lines, those outside the layout can still be opened.
+      await tester.tap(find.byKey(const ValueKey('acc-report-accounts')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Odd costs'), findsOneWidget);
+      expect(note, findsOneWidget);
+      unassigned = [];
+      await choose('OPS Workshop');
+      expect(note, findsNothing);
+    },
+  );
 
   testWidgets('VAT shows the grids, what has none, and the lines behind', (
     tester,

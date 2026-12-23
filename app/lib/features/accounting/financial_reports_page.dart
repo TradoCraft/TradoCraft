@@ -495,7 +495,7 @@ class _StatementTable extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (analytic && accounts)
+        if (analytic && (accounts || statement.unassigned.isNotEmpty))
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(l.accReportLedgerScope),

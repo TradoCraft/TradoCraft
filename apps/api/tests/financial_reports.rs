@@ -395,7 +395,8 @@ async fn the_profit_and_loss_account_splits_by_a_dimension(db: PgPool) {
         .unwrap()["id"]
         .clone();
     let mut values = Vec::new();
-    for code in ["ADM", "OPS", "OLD"] {
+    // The first code would be a formula in a spreadsheet.
+    for code in ["=ADM", "OPS", "OLD"] {
         let v = b
             .post(
                 "/accounting/analytic-accounts",
@@ -431,7 +432,7 @@ async fn the_profit_and_loss_account_splits_by_a_dimension(db: PgPool) {
         .map(|c| c["column_type"].as_str().unwrap())
         .collect();
     assert_eq!(kinds, ["analytic", "analytic", "without_analytic", "total"]);
-    assert_eq!(s["columns"][0]["analytic_name"], "ADM ADM");
+    assert_eq!(s["columns"][0]["analytic_name"], "=ADM =ADM");
     assert_eq!(
         amounts(line(&s, "other_costs")),
         ds(&["70", "30", "5", "105"])
@@ -444,6 +445,15 @@ async fn the_profit_and_loss_account_splits_by_a_dimension(db: PgPool) {
         )
         .await;
     assert_eq!(amounts(line(&s, "result")), ds(&["-30"]));
+
+    let split = format!("&dimension_id={}", cc.as_str().unwrap());
+    let headings = b.csv("profit_loss", &split).await.remove(0);
+    assert_eq!(headings[2..4], ["'=ADM =ADM", "OPS OPS"]);
+    // A file has no subtitle, so the headings say which value its amounts are of.
+    let one = format!("&analytic_account_id={}", values[1]);
+    let headings = b.csv("profit_loss", &one).await.remove(0);
+    assert!(headings[2].ends_with(" (OPS OPS)"), "{headings:?}");
+    assert_eq!(headings[..2], ["Rekening", "Naam"]);
     let (status, _) = b
         .req(
             ADMIN,
@@ -551,8 +561,42 @@ async fn a_company_can_have_its_own_layout(db: PgPool) {
         let (s, _) = b.req(SALES, method, uri, body).await;
         assert_eq!(s, StatusCode::FORBIDDEN);
     }
-    let (s, _) = b.req(ADMIN, Method::DELETE, &uri, None).await;
-    assert_eq!(s, StatusCode::NO_CONTENT);
+    // Two deletions wait for a change that is not committed yet: one deletes the layout as
+    // changed, the other finds nothing.
+    let mut change = b.db.begin().await.unwrap();
+    sqlx::query("UPDATE accounting.report_layouts SET name = 'Last' WHERE id::text = $1")
+        .bind(id)
+        .execute(&mut *change)
+        .await
+        .unwrap();
+    let commit = async {
+        let waiting = "SELECT count(*) FROM pg_stat_activity
+                        WHERE datname = current_database() AND wait_event_type = 'Lock'";
+        for _ in 0..200 {
+            let n: i64 = sqlx::query_scalar(waiting).fetch_one(&b.db).await.unwrap();
+            if n == 2 {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(25)).await;
+        }
+        change.commit().await.unwrap();
+    };
+    let ((one, _), (two, _), ()) = tokio::join!(
+        b.req(ADMIN, Method::DELETE, &uri, None),
+        b.req(ADMIN, Method::DELETE, &uri, None),
+        commit
+    );
+    let mut statuses = [one, two];
+    statuses.sort();
+    assert_eq!(statuses, [StatusCode::NO_CONTENT, StatusCode::NOT_FOUND]);
+    let deleted: Value = sqlx::query_scalar(
+        "SELECT data FROM audit.events WHERE entity_id::text = $1 AND action = 'deleted'",
+    )
+    .bind(id)
+    .fetch_one(&b.db)
+    .await
+    .unwrap();
+    assert_eq!(deleted["name"], "Last");
     assert_eq!(
         b.statement("profit_loss", "").await["layout_name"],
         "Generic"

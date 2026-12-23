@@ -37,12 +37,17 @@ pub const MAX_PLAN_ATTEMPTS: usize = 3;
 /// apostrophes followed by a formula character (`'=x`) is protected the same way (`''=x`), so the
 /// two cases stay distinguishable and every value round-trips exactly.
 pub fn quote_cell(value: &str) -> String {
-    let value = if needs_protection(value) {
+    escape_field(protect_formula(value))
+}
+
+/// The apostrophe of [`quote_cell`] without the quoting, for a heading that is made of data. The
+/// headings of [`write_csv`] are not protected by themselves: an import looks them up as they are.
+pub fn protect_formula(value: &str) -> String {
+    if needs_protection(value) {
         format!("'{value}")
     } else {
         value.to_string()
-    };
-    escape_field(value)
+    }
 }
 
 /// CSV field escaping only: quoted when it holds a delimiter, quote or line break.
