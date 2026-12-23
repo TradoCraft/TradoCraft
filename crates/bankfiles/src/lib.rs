@@ -57,6 +57,9 @@ pub struct Line {
     /// Positive for money received, negative for money paid.
     pub amount: Decimal,
     pub bank_reference: String,
+    /// The id the payer gave a batch it sent, as the bank gives it back: the payment information
+    /// id, or else the message id, of a `pain.001` file. Empty when the file has none.
+    pub batch: String,
     pub info: Info,
     /// The movements a batch consists of; they are not in the balance a second time.
     pub details: Vec<Detail>,

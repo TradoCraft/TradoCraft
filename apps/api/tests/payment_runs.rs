@@ -5,7 +5,6 @@
 mod common;
 
 use axum::http::{Method, StatusCode};
-use base64::Engine as _;
 use common::{call, raw, setup, setup_test_environment, Who};
 use serde_json::{json, Value};
 use sqlx::PgPool;
@@ -107,7 +106,7 @@ impl Env {
             &app,
             ADMIN,
             "/accounting/bank-accounts",
-            json!({ "journal_id": journal, "iban": "BE68539007547034", "bic": "GEBABEBB" }),
+            json!({ "journal_id": journal, "iban": "BE68539007547034", "name": "Main" }),
         )
         .await;
         assert_eq!(s, StatusCode::CREATED, "{bank}");
@@ -258,8 +257,8 @@ fn statement(batch: &str, amount: &str) -> String {
    <Ntry><Amt Ccy="EUR">{amount}</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts>
     <BookgDt><Dt>{day}</Dt></BookgDt>
     <NtryDtls><Btch><PmtInfId>{batch}</PmtInfId><NbOfTxs>2</NbOfTxs></Btch>
-     <TxDtls><Refs><EndToEndId>{batch}/1</EndToEndId></Refs></TxDtls>
-     <TxDtls><Refs><EndToEndId>{batch}/2</EndToEndId></Refs></TxDtls></NtryDtls></Ntry>
+     <TxDtls><Refs><EndToEndId>{batch}-1</EndToEndId></Refs></TxDtls>
+     <TxDtls><Refs><EndToEndId>{batch}-2</EndToEndId></Refs></TxDtls></NtryDtls></Ntry>
   </Stmt>
  </BkToCstmrStmt>
 </Document>"#
@@ -440,7 +439,7 @@ async fn a_run_pays_invoices_less_credit_notes_and_its_statement_line_executes_i
     assert_eq!(payments[0]["amount"], "121.00");
     assert_eq!(payments[0]["structured"], "BBA");
     assert_eq!(payments[0]["remittance"], "090933755493");
-    assert_eq!(payments[0]["end_to_end_id"], format!("{number}/1"));
+    assert_eq!(payments[0]["end_to_end_id"], format!("{number}-1"));
     assert_eq!(payments[1]["amount"], "60.50");
     // The approved credit note was matched with its invoice: what is left of it is paid.
     assert_eq!(payments[1]["remittance"], "B-1");
@@ -488,7 +487,13 @@ async fn a_run_pays_invoices_less_credit_notes_and_its_statement_line_executes_i
     assert_eq!(again["exported_at"], exported["exported_at"]);
     let (_, _, second) = raw(&e.app, Who::Staff(ADMIN), Method::GET, &file_uri, None).await;
     assert_eq!(first, second, "a second download gives the same bytes");
-    let xml = String::from_utf8(first).unwrap();
+    // The file is indented; the checks read it without the indentation.
+    let xml: String = String::from_utf8(first)
+        .unwrap()
+        .lines()
+        .map(str::trim)
+        .collect();
+    assert!(xml.contains("<CtgyPurp><Cd>SUPP</Cd></CtgyPurp>"), "{xml}");
     assert!(xml.contains(&format!("<MsgId>{number}</MsgId>")), "{xml}");
     assert!(
         xml.contains("<NbOfTxs>2</NbOfTxs><CtrlSum>181.50</CtrlSum>"),
@@ -514,49 +519,38 @@ async fn a_run_pays_invoices_less_credit_notes_and_its_statement_line_executes_i
 
     // The statement line of the batch executes the run.
     let content = statement(&number, "181.50");
-    let (s, imported) = post(
+    let (s, _, bytes) = raw(
         &e.app,
-        ADMIN,
-        "/accounting/bank-statements",
-        json!({ "file_name": "s.xml",
-                "content_base64": base64::engine::general_purpose::STANDARD.encode(content) }),
+        Who::Staff(ADMIN),
+        Method::POST,
+        "/api/v1/accounting/bank-statements?filename=s.xml",
+        Some(("application/octet-stream", content.into_bytes())),
     )
     .await;
+    let imported: Value = serde_json::from_slice(&bytes).unwrap();
     assert_eq!(s, StatusCode::CREATED, "{imported}");
-    assert_eq!(imported["certain"], 1, "{imported}");
-    let statement_id = id(&imported["statements"][0]);
-    let (_, detail) = get(
-        &e.app,
-        ADMIN,
-        &format!("/accounting/bank-statements/{statement_id}"),
-    )
-    .await;
-    let line_id = id(&detail["lines"][0]);
-    assert_eq!(detail["lines"][0]["batch_reference"], number.as_str());
-    let (_, suggestions) = get(
-        &e.app,
-        ADMIN,
-        &format!("/accounting/bank-statement-lines/{line_id}/suggestions"),
-    )
-    .await;
-    assert_eq!(
-        suggestions["runs"][0]["id"],
-        run_id.as_str(),
-        "{suggestions}"
-    );
-    assert_eq!(suggestions["runs"][0]["certain"], true);
+    let statement_id = id(&imported[0]);
+    let statement_uri = format!("/accounting/bank-statements/{statement_id}");
+    let (_, detail) = get(&e.app, ADMIN, &statement_uri).await;
+    let line = &detail["lines"][0];
+    let line_id = id(line);
+    let proposal = &line["proposal"];
+    assert_eq!(proposal["reason"], "payment_run", "{detail}");
+    assert_eq!(proposal["confidence"], "certain", "{detail}");
+    assert_eq!(proposal["payment_run"]["id"], run_id.as_str(), "{detail}");
+    assert_eq!(proposal["payment_run"]["payment_count"], 2, "{detail}");
     let (s, confirmed) = post(
         &e.app,
         ADMIN,
-        &format!("/accounting/bank-statements/{statement_id}/confirm"),
-        json!({}),
+        &format!("{statement_uri}/confirm"),
+        json!({ "lines": [{ "id": line_id, "line_ids": [] }] }),
     )
     .await;
     assert_eq!(s, StatusCode::OK, "{confirmed}");
-    assert_eq!(confirmed["booked"], 1, "{confirmed}");
+    assert_eq!(confirmed["lines"][0]["status"], "booked", "{confirmed}");
     let (_, executed) = get(&e.app, ADMIN, &run_uri).await;
     assert_eq!(executed["status"], "executed", "{executed}");
-    assert!(executed["entry_number"].is_string());
+    assert_eq!(executed["entry_id"], confirmed["lines"][0]["entry_id"]);
     for inv in [&inv_a, &inv_b] {
         let i = e.invoice(&id(inv)).await;
         assert_eq!(i["payment_state"], "paid", "{i}");
@@ -568,14 +562,38 @@ async fn a_run_pays_invoices_less_credit_notes_and_its_statement_line_executes_i
     let (s, undone) = post(
         &e.app,
         ADMIN,
-        &format!("/accounting/bank-statement-lines/{line_id}/undo"),
-        json!({}),
+        &format!("/accounting/bank-lines/{line_id}/undo"),
+        json!({ "entry_id": confirmed["lines"][0]["entry_id"] }),
     )
     .await;
     assert_eq!(s, StatusCode::OK, "{undone}");
+    assert_eq!(undone["lines"][0]["status"], "open", "{undone}");
     let (_, back) = get(&e.app, ADMIN, &run_uri).await;
     assert_eq!(back["status"], "exported", "{back}");
     assert_eq!(e.invoice(&id(&inv_a)).await["payment_state"], "in_payment");
+
+    // Booked by hand with the run, the movement executes it again; a run of another amount is
+    // refused.
+    let book = format!("/accounting/bank-lines/{line_id}/book");
+    let (s, refused) = post(
+        &e.app,
+        ADMIN,
+        &book,
+        json!({ "payment_run_id": Uuid::now_v7() }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CONFLICT, "{refused}");
+    let (s, booked) = post(&e.app, ADMIN, &book, json!({ "payment_run_id": run_id })).await;
+    assert_eq!(s, StatusCode::OK, "{booked}");
+    assert_eq!(e.invoice(&id(&inv_a)).await["payment_state"], "paid");
+    let (s, undone) = post(
+        &e.app,
+        ADMIN,
+        &format!("/accounting/bank-lines/{line_id}/undo"),
+        json!({ "entry_id": booked["lines"][0]["entry_id"] }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{undone}");
 
     // Without statements, a person enters the date.
     let (s, executed) = post(

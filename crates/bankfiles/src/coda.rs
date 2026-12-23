@@ -407,6 +407,7 @@ impl Reader {
                     value_date: m.value_date,
                     amount: m.amount,
                     bank_reference: m.bank_reference.clone(),
+                    batch: String::new(),
                     info: m.info(),
                     details: Vec::new(),
                 });

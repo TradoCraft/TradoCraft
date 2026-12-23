@@ -262,9 +262,29 @@ fn line(entry: &Node, currency: &str, statement_date: NaiveDate) -> Result<Line,
         value_date: date(entry, "ValDt")?,
         amount,
         bank_reference: tidy(entry.first(&["AcctSvcrRef", "NtryRef"])),
+        batch: batch(entry),
         info: information,
         details,
     })
+}
+
+/// The id of the batch an entry books, from the batch block or else the references of its
+/// transactions when they all name the same one.
+fn batch(entry: &Node) -> String {
+    let block = entry.first(&["NtryDtls/Btch/PmtInfId", "NtryDtls/Btch/MsgId"]);
+    if !block.is_empty() {
+        return tidy(block);
+    }
+    let mut ids = entry
+        .all("NtryDtls")
+        .flat_map(|d| d.all("TxDtls"))
+        .map(|t| t.first(&["Refs/PmtInfId", "Refs/MsgId"]));
+    let first = ids.next().unwrap_or("");
+    if ids.all(|id| id == first) {
+        tidy(first)
+    } else {
+        String::new()
+    }
 }
 
 /// The amount of one transaction of a batch in the currency of the account, when it has one.
@@ -444,6 +464,39 @@ mod tests {
         assert_eq!(paid.amount, dec!(-50.5));
         assert_eq!(paid.info.name, "Beta");
         assert_eq!(paid.info.communication, "Invoice F\u{e9}55 April");
+    }
+
+    #[test]
+    fn the_id_of_a_batch_we_sent_is_kept() {
+        let tx = |id: &str| {
+            format!("<TxDtls><Refs><PmtInfId>{id}</PmtInfId><EndToEndId>{id}-1</EndToEndId></Refs></TxDtls>")
+        };
+        let entries = [
+            entry(
+                "100.00",
+                "DBIT",
+                NEW,
+                "<Btch><PmtInfId>PAY2027-00001</PmtInfId></Btch>",
+            ),
+            entry(
+                "100.00",
+                "DBIT",
+                NEW,
+                &[tx("PAY2027-00002"), tx("PAY2027-00002")].concat(),
+            ),
+            entry(
+                "100.00",
+                "DBIT",
+                NEW,
+                &[tx("PAY2027-00003"), tx("OTHER")].concat(),
+            ),
+        ]
+        .concat();
+        let s = crate::read(file(&entries, "700.00").as_bytes())
+            .unwrap()
+            .remove(0);
+        let batches: Vec<&str> = s.lines.iter().map(|l| l.batch.as_str()).collect();
+        assert_eq!(batches, ["PAY2027-00001", "PAY2027-00002", ""]);
     }
 
     #[test]

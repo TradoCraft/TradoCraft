@@ -1051,19 +1051,17 @@ pub(crate) async fn unexecute(
 }
 
 /// The exported runs of a bank account that a statement line of `amount` (negative: money out)
-/// can execute: those with that total. Certain when the line names the run's number as its
-/// batch.
+/// can execute: those with that total.
 pub(crate) async fn for_statement_line(
     conn: &mut PgConnection,
     company_id: Uuid,
     bank_account_id: Uuid,
     amount: Decimal,
-    batch_reference: &str,
-) -> AppResult<Vec<(PaymentRunSummary, bool)>> {
+) -> AppResult<Vec<PaymentRunSummary>> {
     if amount >= Decimal::ZERO {
         return Ok(vec![]);
     }
-    let runs: Vec<PaymentRunSummary> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+    let runs = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "SELECT * FROM ({SUMMARY} WHERE r.company_id = $1 AND r.bank_account_id = $2
                                     AND r.status = 'exported') x
           WHERE x.total = $3 ORDER BY x.execution_date, x.number"
@@ -1073,13 +1071,7 @@ pub(crate) async fn for_statement_line(
     .bind(-amount)
     .fetch_all(conn)
     .await?;
-    Ok(runs
-        .into_iter()
-        .map(|r| {
-            let certain = !batch_reference.is_empty() && batch_reference == r.number;
-            (r, certain)
-        })
-        .collect())
+    Ok(runs)
 }
 
 /// Whether supplier invoices are in a live run, by id: their payment state is `in_payment`.
