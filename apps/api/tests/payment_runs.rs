@@ -938,3 +938,56 @@ async fn items_that_cancel_out_on_an_account_are_settled_by_the_run(db: PgPool) 
     .unwrap();
     assert_eq!(lines, 4);
 }
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_credit_note_approved_again_off_the_ledger_holds_its_supplier_back(db: PgPool) {
+    let e = Env::new(db, true).await;
+    let (sup, po) = e.received_order("PN", "2", "50").await;
+    let inv = e.approved_invoice(&po, "N-1", "").await;
+    let detail = e.invoice(&id(&inv)).await;
+    let (s, note) = post(
+        &e.app,
+        ADMIN,
+        &format!("/supplier-invoices/{}/credit-notes", id(&inv)),
+        json!({ "invoice_number": "N-CN", "invoice_date": tradocraft_core::today(),
+                "lines": [{ "credited_line_id": detail["lines"][0]["id"], "quantity": "1" }] }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{note}");
+    let note_uri = format!("/supplier-invoices/{}", id(&note));
+    let (s, approved) = post(&e.app, ADMIN, &format!("{note_uri}/approve"), json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{approved}");
+    // The note is withdrawn, then approved again while automatic posting is off: its first
+    // approval and withdrawal stay in the ledger, the new approval is not there.
+    let (s, disputed) = post(
+        &e.app,
+        ADMIN,
+        &format!("{note_uri}/dispute"),
+        json!({ "reason": "checking" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{disputed}");
+    let (s, reopened) = post(&e.app, ADMIN, &format!("{note_uri}/reopen"), json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{reopened}");
+    let (s, off) = put(
+        &e.app,
+        ADMIN,
+        "/accounting/settings",
+        json!({ "automatic_posting": false }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{off}");
+    let (s, approved) = post(&e.app, ADMIN, &format!("{note_uri}/approve"), json!({})).await;
+    assert_eq!(s, StatusCode::OK, "{approved}");
+    e.confirmed_account(&sup, "BE71096123456769").await;
+
+    let (s, refused) = e.new_run().await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{refused}");
+    assert!(
+        refused["message"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("credit note N-CN is not in the ledger yet"),
+        "{refused}"
+    );
+}

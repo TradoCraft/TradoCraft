@@ -1264,10 +1264,17 @@ async fn book_run(
     .bind(id)
     .fetch_one(&mut *conn)
     .await?;
-    let fits = payment_runs::for_statement_line(&mut *conn, company_id, account, t.amount)
-        .await?
-        .iter()
-        .any(|r| r.id == run_id);
+    // A transfer taken out meanwhile would change the total: the run stays as it is until booked.
+    let held = match payment_runs::hold(&mut *conn, company_id, run_id).await {
+        Ok(()) => true,
+        Err(AppError::NotFound(_)) => false,
+        Err(e) => return Err(e),
+    };
+    let fits = held
+        && payment_runs::for_statement_line(&mut *conn, company_id, account, t.amount)
+            .await?
+            .iter()
+            .any(|r| r.id == run_id);
     if !fits {
         return Err(AppError::Conflict(
             "the payment run is not an exported run of this account with the amount of the \

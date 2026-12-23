@@ -271,6 +271,11 @@ async fn lock(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<
     })
 }
 
+/// Locks a run until the caller commits, so that its transfers stay as they are.
+pub(crate) async fn hold(conn: &mut PgConnection, company_id: Uuid, id: Uuid) -> AppResult<()> {
+    lock(conn, company_id, id).await.map(|_| ())
+}
+
 fn wrong_status(run: &Locked, action: &str) -> AppError {
     AppError::Conflict(format!(
         "payment run {} is {} and cannot be {action}",
@@ -401,17 +406,27 @@ pub async fn create(
         structured: &'static str,
         items: Vec<Candidate>,
     }
-    // An approved credit note that is not in the ledger yet (automatic posting was off) would be
-    // left out of what is paid: its supplier waits until it is posted.
+    // An approved credit note whose approval is not in the ledger (automatic posting was off) would
+    // be left out of what is paid: its supplier waits until it is posted. An earlier approval that
+    // was withdrawn or reversed does not count.
     let unposted: HashMap<Uuid, String> = sqlx::query_as::<_, (Uuid, String)>(
         "SELECT DISTINCT ON (v.supplier_id) v.supplier_id, v.invoice_number
            FROM finance.supplier_invoices v
           WHERE v.company_id = $1 AND v.supplier_id = ANY($2) AND v.kind = 'credit_note'
             AND v.status = 'approved'
-            AND NOT EXISTS (SELECT 1 FROM accounting.journal_entries e
-                             WHERE e.company_id = v.company_id
-                               AND e.source_type = 'supplier_credit_note'
-                               AND e.source_id = v.id AND e.status = 'posted')
+            AND NOT EXISTS (
+                SELECT 1 FROM accounting.journal_entries e
+                 WHERE e.company_id = v.company_id AND e.source_type = 'supplier_credit_note'
+                   AND e.source_id = v.id AND e.purpose LIKE 'approval %'
+                   AND e.status = 'posted'
+                   AND NOT EXISTS (
+                       SELECT 1 FROM accounting.journal_entries w
+                        WHERE w.company_id = e.company_id AND w.source_type = e.source_type
+                          AND w.source_id = e.source_id
+                          AND w.purpose = 'withdrawal ' || substr(e.purpose, 10))
+                   AND NOT EXISTS (
+                       SELECT 1 FROM accounting.journal_entries r
+                        WHERE r.company_id = e.company_id AND r.reversed_of = e.id))
           ORDER BY v.supplier_id, v.invoice_number",
     )
     .bind(user.company_id)
@@ -1400,7 +1415,8 @@ async fn export_payment_run(
 
 /// The run's file (`pain.001.001.03`), the same bytes at every download.
 ///
-/// Like making it, only in a live environment: a copy of live data keeps the files it copied.
+/// Like making it, only in a live environment, or with `ALLOW_PAYMENT_FILES_IN_NON_LIVE` set: a
+/// copy of live data keeps the files it copied.
 #[utoipa::path(get, path = "/finance/payment-runs/{id}/file", tag = "finance",
     params(("id" = Uuid, Path)),
     responses((status = 200, content_type = "application/xml", body = String),
