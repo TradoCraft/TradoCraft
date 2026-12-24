@@ -79,6 +79,11 @@ an existing one.
 
 [![TradoCraft tutorial part nine: prices and zones](docs/media/tutorial-part-9-prices.jpg)](docs/media/tradocraft-tutorial-part-nine-prices-and-zones.mp4)
 
+**Tutorial, part ten: a new customer writes in** (1 min 6 s): an e-mail becomes a
+ticket, and the ticket becomes a customer.
+
+[![TradoCraft tutorial part ten: a new customer writes in](docs/media/tutorial-part-10-customer.jpg)](docs/media/tradocraft-tutorial-part-ten-a-new-customer-writes-in.mp4)
+
 ## Repository layout
 
 ```

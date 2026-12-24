@@ -1,0 +1,11 @@
+hook | An e-mail comes in, from someone you do not know. In part ten, it becomes a ticket, and then a customer.
+mail | In the tutorial, a button plays the customer. With a real mailbox, the message comes in by itself.
+helpdesk | Every incoming message becomes a ticket. Open Helpdesk, and choose All: here is Maya {Okafor=Oh kah for}.
+ticket | On the left is the conversation, on the right are the properties. [[nocust]]No customer is linked yet.
+reply | To make a quotation, you need more. Ask for the company name, the VAT number and the address, and press Send.
+safe | Maya never gets this message. In a tutorial environment, mail is only written to files.
+answer | Her answer lands in the same ticket: Brightwheel Logistics, in {Gent=Ghent}.
+create | Now press New customer, right on the ticket, and fill in her details.
+zone | The price zone is {TUT-EXPORT=tut export}, so this customer pays the export price from part nine.
+linked | Save, and the ticket is linked to its new customer.
+close | A message becomes a ticket, a ticket becomes a customer, and everything stays linked.
