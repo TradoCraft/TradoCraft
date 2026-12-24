@@ -3,8 +3,8 @@
 usage: compose_beats.py VIDEO_DIR MARKS_JSON VIDEO_WEBM BEATS [SHIFTS] [MAXSPEED]
   BEATS:  comma list of mark=sentence (in order), e.g. p2_start=hook,p2_open=open,...
   SHIFTS: optional comma list of sentence=seconds to move a cut (positive = later)
-  MAXSPEED: optional comma list of mark=speed allowed above 2.4 (only for beats without dialogs or page changes; check lumastat)
-Each beat starts 0.15 s before its line; a beat longer than its slot is sped up (at most 2.4x), a shorter one holds its
+  MAXSPEED: optional comma list of mark=speed allowed above 3 (only for beats without dialogs or page changes; check lumastat)
+Each beat starts 0.15 s before its line; a beat longer than its slot is sped up (at most 3x), a shorter one holds its
 last frame. Writes clean.mp4 (despiked capture) and base.mp4 (despiked again at 30 fps; DEFLICKER=1 also
 smooths the brightness, which changes the colours for a second or so around each dimmed screen)."""
 import json, os, subprocess, sys
@@ -29,7 +29,7 @@ if lead > 0.02:
 for n, (m, s) in enumerate(order, 1):
     a, b = M[m]; a -= R0; b -= R0; ds = b - a; dd = ends[m] - cut[m]; v = ds / dd if ds >= dd else 1.0
     print(f'{m:12s} {s:9s} dest {cut[m]:7.2f}-{ends[m]:7.2f} ({dd:5.2f}s) src {ds:5.2f}s speed {v:.2f}x')
-    assert v <= maxs.get(m, 2.4), (m, v)
+    assert v <= maxs.get(m, 3.0), (m, v)
     filt = f'setpts=(PTS-STARTPTS)/{v:.5f},fps=30,tpad=stop_mode=clone:stop_duration={dd:.3f},trim=duration={dd:.3f},setpts=PTS-STARTPTS,format=yuv420p'
     out = f'{n:02d}_{m}.mp4'
     subprocess.run(['nice', 'ffmpeg', '-v', 'error', '-y', '-ss', f'{a:.3f}', '-t', f'{ds:.3f}', '-i', f'{D}/clean.mp4', '-an', '-vf', filt,

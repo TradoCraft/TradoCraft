@@ -10,6 +10,8 @@ scripts/tutorial-video/build.sh scripts/tutorial-video/parts/09-prices out.mp4
 
 - `prepare.sh` plays the earlier chapters with the end-to-end test and keeps the database and browser state.
 - `record.sh` films one chapter; each beat in `record.spec.ts` gets a start and end time.
+- `advance.sh NAME` makes the end of a good take the start of the next part, so `prepare.sh` is not needed again. It
+  keeps the old start under NAME; `restore.sh NAME` goes back to it for another take.
 - `build.sh` speaks `script.txt`, draws the captions of `scene.py`, and fits the beats to the lines (`beats`).
   `KEEP_VOICE=1` reuses the last narration.
 

@@ -53,6 +53,8 @@ export class Recorder {
         '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '8', '-pix_fmt', 'yuv420p', out],
       { stdio: ['pipe', 'ignore', 'pipe'] },
     );
+    // A take that fails must not leave ffmpeg filming.
+    process.once('exit', () => this.film?.kill());
     // x11grab stamps its frames with the wall clock and ffmpeg prints the first one ("start: 1766...").
     this.started = await new Promise((resolve, reject) => {
       let log = '';
@@ -76,12 +78,22 @@ export class Recorder {
     await this.page.screenshot({ path: path.join(work, `beat-${Object.keys(this.marks).length}-${name}.png`) });
   }
 
-  async cut(): Promise<void> {
+  /**
+   * Ends the film. Unless this was the last chapter, the next one is then started off camera and its state
+   * saved, so that advance.sh can make it the starting point of the next part.
+   */
+  async cut({ last = false } = {}): Promise<void> {
     await this.page.waitForTimeout(1000);
     const done = new Promise((resolve) => this.film?.on('exit', resolve));
     this.film?.stdin?.write('q');
     await done;
     fs.writeFileSync(path.join(work, 'marks.json'), JSON.stringify(this.marks, null, 1));
+    if (!last) {
+      await this.page.getByRole('button', { name: 'Next', exact: true }).click();
+      await this.page.getByRole('button', { name: 'Start next chapter' }).click();
+      await this.page.waitForTimeout(3000);
+      await this.page.context().storageState({ path: path.join(work, 'state-next.json') });
+    }
     await this.browser.close();
   }
 }
