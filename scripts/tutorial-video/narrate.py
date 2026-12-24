@@ -9,7 +9,7 @@ import json, os, re, subprocess, sys, tempfile
 import numpy as np, soundfile as sf
 
 part, D = sys.argv[1], sys.argv[2]; gap = float(sys.argv[3]) if len(sys.argv) > 3 else 0.45
-model = os.environ['PIPER_MODEL']; lead, tail = 0.6, 3.6
+model = os.environ['PIPER_MODEL']; lead, tail = 0.6, 5.6
 rows = [[x.strip() for x in l.split('|', 1)] for l in open(f'{part}/script.txt') if '|' in l and not l.startswith('#')]
 spoken = lambda s: re.sub(r'\{[^=}]*=([^}]*)\}', r'\1', s)
 written = lambda s: re.sub(r'\s+', ' ', re.sub(r'\[\[\w+\]\]', '', re.sub(r'\{([^=}]*)=[^}]*\}', r'\1', s))).strip()
