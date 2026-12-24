@@ -146,8 +146,11 @@ Future<void> _app(
       ),
       GoRoute(
         path: '/accounting/accounts/:id/ledger',
-        builder: (_, s) =>
-            AccountLedgerPage(accountId: s.pathParameters['id']!),
+        builder: (_, s) => AccountLedgerPage(
+          accountId: s.pathParameters['id']!,
+          from: DateTime.tryParse(s.uri.queryParameters['from'] ?? ''),
+          to: DateTime.tryParse(s.uri.queryParameters['to'] ?? ''),
+        ),
       ),
     ],
   );
@@ -198,6 +201,7 @@ void main() {
   exportTests();
   openItemTests();
   agedTests();
+  reportTests();
 
   testWidgets('the section lists entries and switches to the chart', (
     tester,
@@ -2050,5 +2054,304 @@ void agedTests() {
     await tester.tap(find.byKey(const ValueKey('acc-revalue-undo-yes')));
     await tester.pumpAndSettle();
     expect(tester.widget<FilledButton>(book).onPressed, isNotNull);
+  });
+}
+
+void reportTests() {
+  final year = {
+    'id': 'y1',
+    'name': '2027',
+    'start_date': '2027-01-01',
+    'end_date': '2027-12-31',
+    'periods': [
+      for (final (n, end) in [(1, '01-31'), (2, '02-28')])
+        {
+          'id': 'p$n',
+          'fiscal_year_id': 'y1',
+          'number': n,
+          'start_date': '2027-0$n-01',
+          'end_date': '2027-$end',
+          'status': 'open',
+        },
+    ],
+  };
+  Map<String, Object?> line(
+    String code,
+    String label,
+    String type,
+    List<String> amounts, [
+    List<Object> accounts = const [],
+  ]) => {
+    'code': code,
+    'label': label,
+    'line_type': type,
+    'level': type == 'accounts' ? 1 : 0,
+    'amounts': amounts,
+    'accounts': accounts,
+  };
+  final statement = {
+    'kind': 'profit_loss',
+    'layout_id': null,
+    'layout_name': 'Generic',
+    'fiscal_year_id': 'y1',
+    'currency': 'EUR',
+    'language': 'en',
+    'columns': [
+      {
+        'from_date': '2027-01-01',
+        'to_date': '2027-02-28',
+        'column_type': 'period',
+      },
+    ],
+    'lines': [
+      line(
+        'revenue',
+        'Revenue',
+        'accounts',
+        ['1300.00'],
+        [
+          {
+            'account_id': 'a1',
+            'code': '4000',
+            'name': 'Sales of goods',
+            'amounts': ['1300.00'],
+          },
+        ],
+      ),
+      line('result', 'Result', 'total', ['1300.00']),
+    ],
+    'unassigned': <Object>[],
+    'result': ['1300.00'],
+  };
+  Map<String, Object? Function(Object?)> routes() => {
+    ..._routes(_all),
+    'GET /api/v1/accounting/fiscal-years': (_) => [year],
+    'GET /api/v1/accounting/report-layouts': (_) => <Object>[],
+    'GET /api/v1/accounting/analytic-dimensions': (_) => <Object>[],
+    'GET /api/v1/accounting/analytic-accounts': (_) => <Object>[],
+    'GET /api/v1/accounting/reports/statement': (_) => statement,
+    'GET /api/v1/accounting/reports/vat': (_) => {
+      'fiscal_year_id': 'y1',
+      'from_date': '2027-01-01',
+      'to_date': '2027-12-31',
+      'currency': 'EUR',
+      'grids': [
+        {
+          'tag': '54',
+          'debit': '0',
+          'credit': '21.00',
+          'balance': '-21.00',
+          'line_count': 1,
+        },
+      ],
+      'untagged': [
+        {
+          'account_id': 'a2100',
+          'code': '2100',
+          'name': 'VAT payable',
+          'debit': '18.90',
+          'credit': '0',
+          'balance': '18.90',
+          'line_count': 1,
+        },
+      ],
+    },
+    'GET /api/v1/accounting/reports/vat/lines': (_) => {
+      'truncated': false,
+      'lines': [
+        {
+          'line_id': 'l1',
+          'entry_id': 'e1',
+          'number': 'SAL/2027/00001',
+          'entry_date': '2027-01-15',
+          'reference': 'INV-1',
+          'label': 'VAT 21%',
+          'account_code': '2100',
+          'account_name': 'VAT payable',
+          'tax_code': 'S21',
+          'debit': '0',
+          'credit': '21.00',
+        },
+      ],
+    },
+  };
+
+  Future<void> open(WidgetTester tester, FakeHttp http) async {
+    await _app(tester, http, initial: '/accounting');
+    await tester.tap(find.text('Financial reports'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('the profit and loss account opens the ledger of an account', (
+    tester,
+  ) async {
+    final http = FakeHttp({
+      ...routes(),
+      'GET /api/v1/accounting/accounts/a1/ledger': (_) => {
+        'account_id': 'a1',
+        'code': '4000',
+        'name': 'Sales of goods',
+        'opening': '0',
+        'closing': '-1300.00',
+        'truncated': false,
+        'lines': <Object>[],
+      },
+    });
+    await open(tester, http);
+    expect(find.text('Revenue'), findsOneWidget);
+    expect(find.text('Result'), findsOneWidget);
+    expect(find.text('4000  Sales of goods'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('acc-report-accounts')));
+    await tester.pumpAndSettle();
+    expect(find.text('4000  Sales of goods'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('acc-report-accounts')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('4000  Sales of goods'));
+    await tester.pumpAndSettle();
+    // The ledger opens with the days of the report.
+    expect(find.textContaining('28/02/2027'), findsOneWidget);
+    expect(find.textContaining('01/01/2027'), findsOneWidget);
+  });
+
+  testWidgets('an amount opens the ledger of its own column', (tester) async {
+    final compared = {
+      ...statement,
+      'columns': [
+        for (final y in [2027, 2026])
+          {
+            'from_date': '$y-01-01',
+            'to_date': '$y-02-28',
+            'column_type': 'period',
+          },
+      ],
+      'lines': [
+        line(
+          'revenue',
+          'Revenue',
+          'accounts',
+          ['1300.00', '800.00'],
+          [
+            {
+              'account_id': 'a1',
+              'code': '4000',
+              'name': 'Sales of goods',
+              'amounts': ['1300.00', '799.00'],
+            },
+          ],
+        ),
+      ],
+      'result': ['580.00', '-100.00'],
+    };
+    final http = FakeHttp({
+      ...routes(),
+      'GET /api/v1/accounting/reports/statement': (_) => compared,
+      'GET /api/v1/accounting/accounts/a1/ledger': (_) => {
+        'account_id': 'a1',
+        'code': '4000',
+        'name': 'Sales of goods',
+        'opening': '0',
+        'closing': '-799.00',
+        'truncated': false,
+        'lines': <Object>[],
+      },
+    });
+    await open(tester, http);
+    // The result of the ledger is next to what the layout adds up.
+    expect(find.text('Result in the ledger'), findsOneWidget);
+    expect(find.text('580'), findsOneWidget);
+    await tester.tap(find.text('799'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('28/02/2026'), findsOneWidget);
+    expect(find.textContaining('01/01/2026'), findsOneWidget);
+    final asked =
+        http.queries[http.requests.lastIndexOf(
+          'GET /api/v1/accounting/accounts/a1/ledger',
+        )];
+    expect('${asked['from']}', startsWith('2026-01-01'));
+    expect('${asked['to']}', startsWith('2026-02-28'));
+  });
+
+  testWidgets(
+    'the note on the ledger is there while an account can be opened',
+    (tester) async {
+      var unassigned = <Object>[
+        {
+          'account_id': 'a9',
+          'code': '7999',
+          'name': 'Odd costs',
+          'amounts': ['-5.00'],
+        },
+      ];
+      final http = FakeHttp({
+        ...routes(),
+        'GET /api/v1/accounting/analytic-dimensions': (_) => [
+          {'id': 'd1', 'code': 'CC', 'name': 'Cost centre', 'active': true},
+        ],
+        'GET /api/v1/accounting/analytic-accounts': (_) => [
+          for (final (code, name) in [('ADM', 'Office'), ('OPS', 'Workshop')])
+            {
+              'id': code,
+              'dimension_id': 'd1',
+              'dimension_code': 'CC',
+              'code': code,
+              'name': name,
+              'active': true,
+            },
+        ],
+        'GET /api/v1/accounting/reports/statement': (_) => {
+          ...statement,
+          'unassigned': unassigned,
+        },
+      });
+      await open(tester, http);
+      final note = find.textContaining('not only those of the analytic value');
+      expect(note, findsNothing);
+      Future<void> choose(String value) async {
+        // The key ends with what is chosen now.
+        await tester.tap(
+          find.byWidgetPredicate(
+            (w) => '${w.key}'.contains('acc-report-analytic-'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(value).last);
+        await tester.pumpAndSettle();
+      }
+
+      await choose('ADM Office');
+      expect(note, findsOneWidget);
+      // Without the accounts of the lines, those outside the layout can still be opened.
+      await tester.tap(find.byKey(const ValueKey('acc-report-accounts')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Odd costs'), findsOneWidget);
+      expect(note, findsOneWidget);
+      unassigned = [];
+      await choose('OPS Workshop');
+      expect(note, findsNothing);
+    },
+  );
+
+  testWidgets('VAT shows the grids, what has none, and the lines behind', (
+    tester,
+  ) async {
+    await open(tester, FakeHttp(routes()));
+    await tester.tap(find.byKey(const ValueKey('acc-report-vat')));
+    await tester.pumpAndSettle();
+    expect(find.text('54'), findsOneWidget);
+    expect(find.text('2100  VAT payable'), findsOneWidget);
+    await tester.tap(find.text('54'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('SAL/2027/00001 · INV-1 · VAT 21%'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EntryScreen), findsOneWidget);
+  });
+
+  testWidgets('the general ledger is only a file', (tester) async {
+    await open(tester, FakeHttp(routes()));
+    await tester.tap(find.byKey(const ValueKey('acc-report-general_ledger')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('This report can be long'), findsOneWidget);
+    expect(find.byKey(const ValueKey('acc-report-file-pdf')), findsOneWidget);
+    expect(find.byKey(const ValueKey('acc-report-accounts')), findsNothing);
   });
 }

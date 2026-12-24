@@ -15774,4 +15774,128 @@ class AppLocalizationsNl extends AppLocalizations {
   String accRevalueUndoAsk(String date) {
     return 'De herwaardering van $date ongedaan maken? De omgekeerde boekingen komen op dezelfde dagen.';
   }
+
+  @override
+  String get accReports => 'Financiële rapporten';
+
+  @override
+  String get accReportProfitLoss => 'Resultatenrekening';
+
+  @override
+  String get accReportBalanceSheet => 'Balans';
+
+  @override
+  String get accReportTrialBalance => 'Proef- en saldibalans';
+
+  @override
+  String get accReportVat => 'Btw per rooster';
+
+  @override
+  String get accReportGeneralLedger => 'Grootboek';
+
+  @override
+  String get accReportYear => 'Boekjaar';
+
+  @override
+  String get accReportFrom => 'Vanaf periode';
+
+  @override
+  String get accReportTo => 'Tot en met periode';
+
+  @override
+  String get accReportFirst => 'De eerste';
+
+  @override
+  String get accReportLast => 'De laatste';
+
+  @override
+  String get accReportCompare => 'Vergelijken met';
+
+  @override
+  String get accReportNoCompare => 'Niets';
+
+  @override
+  String get accReportPreviousYear => 'Dezelfde perioden vorig jaar';
+
+  @override
+  String get accReportPreviousPeriod => 'De perioden ervoor';
+
+  @override
+  String get accReportPerPeriod => 'Een kolom per periode';
+
+  @override
+  String get accReportAnalytic => 'Analytisch';
+
+  @override
+  String get accReportAll => 'Het hele bedrijf';
+
+  @override
+  String accReportPerValue(String dimension) {
+    return 'Een kolom per waarde van $dimension';
+  }
+
+  @override
+  String get accReportWithoutValue => 'Zonder waarde';
+
+  @override
+  String get accReportLayout => 'Indeling';
+
+  @override
+  String get accReportDefaultLayout => 'De standaard';
+
+  @override
+  String get accReportAccounts => 'Rekeningen tonen';
+
+  @override
+  String get accReportFileOnly =>
+      'Dit rapport kan lang zijn en wordt daarom als bestand gemaakt. Eén rekening kan op het scherm worden gelezen vanuit het rekeningstelsel.';
+
+  @override
+  String get accReportUnassigned => 'Niet in de indeling';
+
+  @override
+  String get accReportUnassignedHint =>
+      'De indeling heeft voor sommige rekeningen geen regel. De totalen bevatten ze niet; ze staan vermeld als debet min credit.';
+
+  @override
+  String get accReportOpening => 'Beginsaldo';
+
+  @override
+  String get accReportClosing => 'Eindsaldo';
+
+  @override
+  String get accReportBalance => 'Saldo';
+
+  @override
+  String get accReportGrid => 'Rooster';
+
+  @override
+  String get accReportVatHint =>
+      'Wat met elk rooster van de btw-koppelingen is geboekt, om met de aangifte te vergelijken. Kies een rij voor de regels.';
+
+  @override
+  String get accReportNoGrids =>
+      'Er is niets met een rooster geboekt. Vul de roosters van de btw-koppelingen in bij de boekingsinstellingen; ze gelden voor boekingen daarna.';
+
+  @override
+  String get accReportWithoutGrid => 'Op btw-rekeningen zonder rooster';
+
+  @override
+  String get accReportWithoutGridHint =>
+      'Handmatige boekingen, zoals de betaling van de btw, of btw-koppelingen zonder roosters.';
+
+  @override
+  String accReportTruncated(int count) {
+    return 'Alleen de eerste $count regels worden getoond.';
+  }
+
+  @override
+  String get tplDocFinancialReport => 'Financieel rapport';
+
+  @override
+  String get accReportLedgerResult => 'Resultaat in de boekhouding';
+
+  @override
+  String get accReportLedgerScope =>
+      'De boekingen achter een rekening zijn alle boekingen van die dagen, niet alleen die met de analytische waarde.';
 }

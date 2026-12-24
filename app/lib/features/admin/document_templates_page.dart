@@ -50,6 +50,7 @@ final templateDraftProvider =
 String templateTitle(AppLocalizations l, String name) => switch (name) {
   'customer_invoice' => l.tplDocCustomerInvoice,
   'customer_statement' => l.tplDocCustomerStatement,
+  'financial_report' => l.tplDocFinancialReport,
   'delivery_note' => l.tplDocDeliveryNote,
   'order_confirmation' => l.tplDocOrderConfirmation,
   'price_list' => l.tplDocPriceList,

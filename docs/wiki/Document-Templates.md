@@ -14,6 +14,7 @@ Documents are PDF files made by [Typst](https://typst.app) from the templates in
 | `price_list.typ` | Printable price list | `crates/documents/src/price_list.rs` |
 | `customer_invoice.typ` | Customer invoice and credit note | not named in the template |
 | `customer_statement.typ` | Customer statement: what a customer owes on a day | `crates/finance/src/statements.rs` |
+| `financial_report.typ` | Financial reports: trial balance, profit and loss, balance sheet, VAT, general ledger, journals | `crates/accounting/src/report_export.rs` |
 | `production_order.typ` | Production order (shop-floor traveller, no cost on it) | `crates/production/src/pdf.rs` |
 | `report.typ` | User-defined report | `crates/reports/src/pdf.rs` |
 | `service_report.typ` | Field service report | `crates/fieldservice/src/report.rs` |

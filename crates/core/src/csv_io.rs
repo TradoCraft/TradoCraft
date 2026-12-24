@@ -37,12 +37,17 @@ pub const MAX_PLAN_ATTEMPTS: usize = 3;
 /// apostrophes followed by a formula character (`'=x`) is protected the same way (`''=x`), so the
 /// two cases stay distinguishable and every value round-trips exactly.
 pub fn quote_cell(value: &str) -> String {
-    let value = if needs_protection(value) {
+    escape_field(protect_formula(value))
+}
+
+/// The apostrophe of [`quote_cell`] without the quoting, for a heading that is made of data. The
+/// headings of [`write_csv`] are not protected by themselves: an import looks them up as they are.
+pub fn protect_formula(value: &str) -> String {
+    if needs_protection(value) {
         format!("'{value}")
     } else {
         value.to_string()
-    };
-    escape_field(value)
+    }
 }
 
 /// CSV field escaping only: quoted when it holds a delimiter, quote or line break.
@@ -72,6 +77,12 @@ pub(crate) fn unquote_formula(value: &str) -> &str {
 
 /// A CSV document: comma separated, CRLF lines, header row first, no byte order mark.
 pub fn write_csv(header: &[&str], rows: impl IntoIterator<Item = Vec<String>>) -> String {
+    let quoted = |r: Vec<String>| r.iter().map(|c| quote_cell(c)).collect();
+    write_quoted(header, rows.into_iter().map(quoted))
+}
+
+/// [`write_csv`] of cells that [`quote_cell`] has dealt with where needed.
+pub(crate) fn write_quoted(header: &[&str], rows: impl IntoIterator<Item = Vec<String>>) -> String {
     let mut out = header
         .iter()
         .map(|h| escape_field((*h).to_string()))
@@ -79,12 +90,7 @@ pub fn write_csv(header: &[&str], rows: impl IntoIterator<Item = Vec<String>>) -
         .join(",");
     out.push_str("\r\n");
     for r in rows {
-        out.push_str(
-            &r.iter()
-                .map(|c| quote_cell(c))
-                .collect::<Vec<_>>()
-                .join(","),
-        );
+        out.push_str(&r.join(","));
         out.push_str("\r\n");
     }
     out

@@ -1,0 +1,46 @@
+# Financial reports
+
+See your profit and loss account and balance sheet, check the VAT, and download the general ledger and journals. Back to the [[User-Guide]].
+
+This works when your company keeps its ledger in TradoCraft. You need the permission `accounting.read` ([[Users-Roles-and-Modules]]).
+
+## How do I see my result?
+
+1. Open **Accounting > Financial reports**. **Profit and loss** is chosen.
+2. Pick the fiscal year. To see a part of it, pick **From period** and **To period**.
+3. Under **Compare with** you can put last year or the periods before next to it, or give every period a column.
+
+Click an amount of an account to see its entries on the days of that column. Turn off **Show the accounts** to see only the lines.
+
+If your company uses cost centres, projects or other analytic values, **Analytic** gives every value a column, or shows one value only. **Without value** is what was booked without one. The entries you see behind an account are all of its entries on those days, not only those with that value.
+
+The last line, **Result in the ledger**, is worked out from all income and expense accounts. If it differs from the result above it, the layout is not complete.
+
+## How do I read the balance sheet?
+
+It shows what your company owns and owes at the end of the last period you picked. Two lines are worked out from the income and expense accounts:
+
+- **Result of this year** is the profit or loss so far.
+- **Results of earlier years, not closed yet** is what has not been moved to an equity account. Your accountant does that when a year is closed.
+
+## An account is under "Not in the layout"
+
+Your company has its own layout, and no line of it takes this account. The totals miss the amount. Ask your administrator to add the account to the layout.
+
+## How do I check the VAT?
+
+1. Choose **VAT by grid** and the periods of your return.
+2. Compare each grid with the return. The balance is debit minus credit, so VAT on sales is negative.
+3. Click a grid to see its lines, and a line to open the entry.
+
+**On VAT accounts without a grid** lists the rest. The payment of the VAT belongs there. An invoice does not: its VAT mapping has no grid. Fill it in under **Accounting > Posting**. It counts for invoices posted after that.
+
+The report does not make or send the return.
+
+## How do I give my accountant the books?
+
+Choose a report and press **PDF**, **Excel** or **CSV**. The **General ledger** (every account with its entries) and **Journals** (every entry per journal) exist only as files. In an Excel or CSV file of one analytic value, the headings of the amounts name that value. Very long reports do not fit in a PDF: use Excel, or fewer periods.
+
+## Can we have our own layout?
+
+Yes. Someone with the permission `accounting.admin` can add one through the API, at `/api/v1/accounting/report-layouts`. The app cannot edit layouts yet. As a start, read the list: it begins with the two generic layouts. A layout marked as default is used for everybody; others can be chosen under **Layout**.

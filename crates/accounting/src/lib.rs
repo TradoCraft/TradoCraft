@@ -11,12 +11,16 @@ pub mod analytics;
 pub mod balances;
 pub mod entries;
 pub mod journals;
+pub mod layouts;
 pub mod mappings;
 pub mod periods;
 pub mod posting;
 pub mod reconcile;
+pub mod report_export;
 pub mod revaluation;
 pub mod setup;
+pub mod statements;
+pub mod vat_report;
 
 use tradocraft_core::AppState;
 use utoipa_axum::router::OpenApiRouter;
@@ -63,6 +67,18 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(entries::reverse_entry))
         .routes(routes!(balances::trial_balance))
         .routes(routes!(balances::analytic_balance))
+        .routes(routes!(statements::financial_statement))
+        .routes(routes!(vat_report::vat_report))
+        .routes(routes!(vat_report::vat_report_lines))
+        .routes(routes!(report_export::export_financial_report))
+        .routes(routes!(
+            layouts::list_report_layouts,
+            layouts::create_report_layout
+        ))
+        .routes(routes!(
+            layouts::update_report_layout,
+            layouts::delete_report_layout
+        ))
         .routes(routes!(balances::integrity))
         .routes(routes!(balances::rebuild_route))
         .routes(routes!(mappings::list_roles))

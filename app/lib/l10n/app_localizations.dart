@@ -27455,6 +27455,234 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Undo the revaluation of {date}? The opposite entries are posted on the same days.'**
   String accRevalueUndoAsk(String date);
+
+  /// No description provided for @accReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial reports'**
+  String get accReports;
+
+  /// No description provided for @accReportProfitLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit and loss'**
+  String get accReportProfitLoss;
+
+  /// No description provided for @accReportBalanceSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance sheet'**
+  String get accReportBalanceSheet;
+
+  /// No description provided for @accReportTrialBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Trial balance'**
+  String get accReportTrialBalance;
+
+  /// No description provided for @accReportVat.
+  ///
+  /// In en, this message translates to:
+  /// **'VAT by grid'**
+  String get accReportVat;
+
+  /// No description provided for @accReportGeneralLedger.
+  ///
+  /// In en, this message translates to:
+  /// **'General ledger'**
+  String get accReportGeneralLedger;
+
+  /// No description provided for @accReportYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Fiscal year'**
+  String get accReportYear;
+
+  /// No description provided for @accReportFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From period'**
+  String get accReportFrom;
+
+  /// No description provided for @accReportTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To period'**
+  String get accReportTo;
+
+  /// No description provided for @accReportFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'The first'**
+  String get accReportFirst;
+
+  /// No description provided for @accReportLast.
+  ///
+  /// In en, this message translates to:
+  /// **'The last'**
+  String get accReportLast;
+
+  /// No description provided for @accReportCompare.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare with'**
+  String get accReportCompare;
+
+  /// No description provided for @accReportNoCompare.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing'**
+  String get accReportNoCompare;
+
+  /// No description provided for @accReportPreviousYear.
+  ///
+  /// In en, this message translates to:
+  /// **'The same periods last year'**
+  String get accReportPreviousYear;
+
+  /// No description provided for @accReportPreviousPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'The periods before'**
+  String get accReportPreviousPeriod;
+
+  /// No description provided for @accReportPerPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'A column per period'**
+  String get accReportPerPeriod;
+
+  /// No description provided for @accReportAnalytic.
+  ///
+  /// In en, this message translates to:
+  /// **'Analytic'**
+  String get accReportAnalytic;
+
+  /// No description provided for @accReportAll.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole company'**
+  String get accReportAll;
+
+  /// No description provided for @accReportPerValue.
+  ///
+  /// In en, this message translates to:
+  /// **'A column per value of {dimension}'**
+  String accReportPerValue(String dimension);
+
+  /// No description provided for @accReportWithoutValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Without value'**
+  String get accReportWithoutValue;
+
+  /// No description provided for @accReportLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout'**
+  String get accReportLayout;
+
+  /// No description provided for @accReportDefaultLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'The default'**
+  String get accReportDefaultLayout;
+
+  /// No description provided for @accReportAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the accounts'**
+  String get accReportAccounts;
+
+  /// No description provided for @accReportFileOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This report can be long, so it is made as a file. One account can be read on the screen from the chart of accounts.'**
+  String get accReportFileOnly;
+
+  /// No description provided for @accReportUnassigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in the layout'**
+  String get accReportUnassigned;
+
+  /// No description provided for @accReportUnassignedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The layout has no line for some accounts. The totals do not include them; they are shown as debit minus credit.'**
+  String get accReportUnassignedHint;
+
+  /// No description provided for @accReportOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening balance'**
+  String get accReportOpening;
+
+  /// No description provided for @accReportClosing.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing balance'**
+  String get accReportClosing;
+
+  /// No description provided for @accReportBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance'**
+  String get accReportBalance;
+
+  /// No description provided for @accReportGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid'**
+  String get accReportGrid;
+
+  /// No description provided for @accReportVatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What was booked with each grid of the VAT mappings, to check against the return. Select a row for its lines.'**
+  String get accReportVatHint;
+
+  /// No description provided for @accReportNoGrids.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was booked with a grid. Fill in the grids of the VAT mappings under Posting; they count for entries posted after that.'**
+  String get accReportNoGrids;
+
+  /// No description provided for @accReportWithoutGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'On VAT accounts without a grid'**
+  String get accReportWithoutGrid;
+
+  /// No description provided for @accReportWithoutGridHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Entries made by hand, such as the payment of the VAT, or VAT mappings without grids.'**
+  String get accReportWithoutGridHint;
+
+  /// No description provided for @accReportTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the first {count} lines are shown.'**
+  String accReportTruncated(int count);
+
+  /// No description provided for @tplDocFinancialReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial report'**
+  String get tplDocFinancialReport;
+
+  /// No description provided for @accReportLedgerResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Result in the ledger'**
+  String get accReportLedgerResult;
+
+  /// No description provided for @accReportLedgerScope.
+  ///
+  /// In en, this message translates to:
+  /// **'The ledger behind an account shows all its entries on these days, not only those of the analytic value.'**
+  String get accReportLedgerScope;
 }
 
 class _AppLocalizationsDelegate

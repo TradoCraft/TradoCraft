@@ -15688,4 +15688,128 @@ class AppLocalizationsEn extends AppLocalizations {
   String accRevalueUndoAsk(String date) {
     return 'Undo the revaluation of $date? The opposite entries are posted on the same days.';
   }
+
+  @override
+  String get accReports => 'Financial reports';
+
+  @override
+  String get accReportProfitLoss => 'Profit and loss';
+
+  @override
+  String get accReportBalanceSheet => 'Balance sheet';
+
+  @override
+  String get accReportTrialBalance => 'Trial balance';
+
+  @override
+  String get accReportVat => 'VAT by grid';
+
+  @override
+  String get accReportGeneralLedger => 'General ledger';
+
+  @override
+  String get accReportYear => 'Fiscal year';
+
+  @override
+  String get accReportFrom => 'From period';
+
+  @override
+  String get accReportTo => 'To period';
+
+  @override
+  String get accReportFirst => 'The first';
+
+  @override
+  String get accReportLast => 'The last';
+
+  @override
+  String get accReportCompare => 'Compare with';
+
+  @override
+  String get accReportNoCompare => 'Nothing';
+
+  @override
+  String get accReportPreviousYear => 'The same periods last year';
+
+  @override
+  String get accReportPreviousPeriod => 'The periods before';
+
+  @override
+  String get accReportPerPeriod => 'A column per period';
+
+  @override
+  String get accReportAnalytic => 'Analytic';
+
+  @override
+  String get accReportAll => 'The whole company';
+
+  @override
+  String accReportPerValue(String dimension) {
+    return 'A column per value of $dimension';
+  }
+
+  @override
+  String get accReportWithoutValue => 'Without value';
+
+  @override
+  String get accReportLayout => 'Layout';
+
+  @override
+  String get accReportDefaultLayout => 'The default';
+
+  @override
+  String get accReportAccounts => 'Show the accounts';
+
+  @override
+  String get accReportFileOnly =>
+      'This report can be long, so it is made as a file. One account can be read on the screen from the chart of accounts.';
+
+  @override
+  String get accReportUnassigned => 'Not in the layout';
+
+  @override
+  String get accReportUnassignedHint =>
+      'The layout has no line for some accounts. The totals do not include them; they are shown as debit minus credit.';
+
+  @override
+  String get accReportOpening => 'Opening balance';
+
+  @override
+  String get accReportClosing => 'Closing balance';
+
+  @override
+  String get accReportBalance => 'Balance';
+
+  @override
+  String get accReportGrid => 'Grid';
+
+  @override
+  String get accReportVatHint =>
+      'What was booked with each grid of the VAT mappings, to check against the return. Select a row for its lines.';
+
+  @override
+  String get accReportNoGrids =>
+      'Nothing was booked with a grid. Fill in the grids of the VAT mappings under Posting; they count for entries posted after that.';
+
+  @override
+  String get accReportWithoutGrid => 'On VAT accounts without a grid';
+
+  @override
+  String get accReportWithoutGridHint =>
+      'Entries made by hand, such as the payment of the VAT, or VAT mappings without grids.';
+
+  @override
+  String accReportTruncated(int count) {
+    return 'Only the first $count lines are shown.';
+  }
+
+  @override
+  String get tplDocFinancialReport => 'Financial report';
+
+  @override
+  String get accReportLedgerResult => 'Result in the ledger';
+
+  @override
+  String get accReportLedgerScope =>
+      'The ledger behind an account shows all its entries on these days, not only those of the analytic value.';
 }

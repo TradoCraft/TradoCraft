@@ -14279,6 +14279,122 @@ class RuntimeAppLocalizations extends AppLocalizations {
   @override
   String accRevalueUndoAsk(String date) =>
       _m('accRevalueUndoAsk', {'date': date}) ?? this.base.accRevalueUndoAsk(date);
+
+  @override
+  String get accReports => _m('accReports', const {}) ?? this.base.accReports;
+
+  @override
+  String get accReportProfitLoss => _m('accReportProfitLoss', const {}) ?? this.base.accReportProfitLoss;
+
+  @override
+  String get accReportBalanceSheet => _m('accReportBalanceSheet', const {}) ?? this.base.accReportBalanceSheet;
+
+  @override
+  String get accReportTrialBalance => _m('accReportTrialBalance', const {}) ?? this.base.accReportTrialBalance;
+
+  @override
+  String get accReportVat => _m('accReportVat', const {}) ?? this.base.accReportVat;
+
+  @override
+  String get accReportGeneralLedger => _m('accReportGeneralLedger', const {}) ?? this.base.accReportGeneralLedger;
+
+  @override
+  String get accReportYear => _m('accReportYear', const {}) ?? this.base.accReportYear;
+
+  @override
+  String get accReportFrom => _m('accReportFrom', const {}) ?? this.base.accReportFrom;
+
+  @override
+  String get accReportTo => _m('accReportTo', const {}) ?? this.base.accReportTo;
+
+  @override
+  String get accReportFirst => _m('accReportFirst', const {}) ?? this.base.accReportFirst;
+
+  @override
+  String get accReportLast => _m('accReportLast', const {}) ?? this.base.accReportLast;
+
+  @override
+  String get accReportCompare => _m('accReportCompare', const {}) ?? this.base.accReportCompare;
+
+  @override
+  String get accReportNoCompare => _m('accReportNoCompare', const {}) ?? this.base.accReportNoCompare;
+
+  @override
+  String get accReportPreviousYear => _m('accReportPreviousYear', const {}) ?? this.base.accReportPreviousYear;
+
+  @override
+  String get accReportPreviousPeriod => _m('accReportPreviousPeriod', const {}) ?? this.base.accReportPreviousPeriod;
+
+  @override
+  String get accReportPerPeriod => _m('accReportPerPeriod', const {}) ?? this.base.accReportPerPeriod;
+
+  @override
+  String get accReportAnalytic => _m('accReportAnalytic', const {}) ?? this.base.accReportAnalytic;
+
+  @override
+  String get accReportAll => _m('accReportAll', const {}) ?? this.base.accReportAll;
+
+  @override
+  String accReportPerValue(String dimension) =>
+      _m('accReportPerValue', {'dimension': dimension}) ?? this.base.accReportPerValue(dimension);
+
+  @override
+  String get accReportWithoutValue => _m('accReportWithoutValue', const {}) ?? this.base.accReportWithoutValue;
+
+  @override
+  String get accReportLayout => _m('accReportLayout', const {}) ?? this.base.accReportLayout;
+
+  @override
+  String get accReportDefaultLayout => _m('accReportDefaultLayout', const {}) ?? this.base.accReportDefaultLayout;
+
+  @override
+  String get accReportAccounts => _m('accReportAccounts', const {}) ?? this.base.accReportAccounts;
+
+  @override
+  String get accReportFileOnly => _m('accReportFileOnly', const {}) ?? this.base.accReportFileOnly;
+
+  @override
+  String get accReportUnassigned => _m('accReportUnassigned', const {}) ?? this.base.accReportUnassigned;
+
+  @override
+  String get accReportUnassignedHint => _m('accReportUnassignedHint', const {}) ?? this.base.accReportUnassignedHint;
+
+  @override
+  String get accReportOpening => _m('accReportOpening', const {}) ?? this.base.accReportOpening;
+
+  @override
+  String get accReportClosing => _m('accReportClosing', const {}) ?? this.base.accReportClosing;
+
+  @override
+  String get accReportBalance => _m('accReportBalance', const {}) ?? this.base.accReportBalance;
+
+  @override
+  String get accReportGrid => _m('accReportGrid', const {}) ?? this.base.accReportGrid;
+
+  @override
+  String get accReportVatHint => _m('accReportVatHint', const {}) ?? this.base.accReportVatHint;
+
+  @override
+  String get accReportNoGrids => _m('accReportNoGrids', const {}) ?? this.base.accReportNoGrids;
+
+  @override
+  String get accReportWithoutGrid => _m('accReportWithoutGrid', const {}) ?? this.base.accReportWithoutGrid;
+
+  @override
+  String get accReportWithoutGridHint => _m('accReportWithoutGridHint', const {}) ?? this.base.accReportWithoutGridHint;
+
+  @override
+  String accReportTruncated(int count) =>
+      _m('accReportTruncated', {'count': count}) ?? this.base.accReportTruncated(count);
+
+  @override
+  String get tplDocFinancialReport => _m('tplDocFinancialReport', const {}) ?? this.base.tplDocFinancialReport;
+
+  @override
+  String get accReportLedgerResult => _m('accReportLedgerResult', const {}) ?? this.base.accReportLedgerResult;
+
+  @override
+  String get accReportLedgerScope => _m('accReportLedgerScope', const {}) ?? this.base.accReportLedgerScope;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -18840,4 +18956,42 @@ const runtimeMessageKeys = <String>[
   'accRevalueEarlier',
   'accRevalueUndone',
   'accRevalueUndoAsk',
+  'accReports',
+  'accReportProfitLoss',
+  'accReportBalanceSheet',
+  'accReportTrialBalance',
+  'accReportVat',
+  'accReportGeneralLedger',
+  'accReportYear',
+  'accReportFrom',
+  'accReportTo',
+  'accReportFirst',
+  'accReportLast',
+  'accReportCompare',
+  'accReportNoCompare',
+  'accReportPreviousYear',
+  'accReportPreviousPeriod',
+  'accReportPerPeriod',
+  'accReportAnalytic',
+  'accReportAll',
+  'accReportPerValue',
+  'accReportWithoutValue',
+  'accReportLayout',
+  'accReportDefaultLayout',
+  'accReportAccounts',
+  'accReportFileOnly',
+  'accReportUnassigned',
+  'accReportUnassignedHint',
+  'accReportOpening',
+  'accReportClosing',
+  'accReportBalance',
+  'accReportGrid',
+  'accReportVatHint',
+  'accReportNoGrids',
+  'accReportWithoutGrid',
+  'accReportWithoutGridHint',
+  'accReportTruncated',
+  'tplDocFinancialReport',
+  'accReportLedgerResult',
+  'accReportLedgerScope',
 ];

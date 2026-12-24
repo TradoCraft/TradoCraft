@@ -4104,6 +4104,808 @@
         }
       }
     },
+    "/api/v1/accounting/report-layouts": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "The generic layouts, then the company's own.",
+        "operationId": "list_report_layouts",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReportLayout"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Adds a layout (audited).",
+        "operationId": "create_report_layout",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportLayoutInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportLayout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/report-layouts/{id}": {
+      "put": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Changes a layout (audited).",
+        "operationId": "update_report_layout",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportLayoutInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportLayout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Deletes a layout (audited). Reports then use the generic one again if it was the default.",
+        "operationId": "delete_report_layout",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/reports/statement": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "The profit and loss account over fiscal periods, or the balance sheet at the end of one.",
+        "operationId": "financial_statement",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "description": "profit_loss | balance_sheet",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "layout_id",
+            "in": "query",
+            "description": "Default: the company's default layout, else the generic one.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fiscal_year_id",
+            "in": "query",
+            "description": "Default: the fiscal year that holds today.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from_period",
+            "in": "query",
+            "description": "First period number (default 1). A balance sheet is of the end of the last period.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "to_period",
+            "in": "query",
+            "description": "Last period number (default: the last of the year).",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "compare",
+            "in": "query",
+            "description": "Columns next to it: previous_year (the same periods), previous_period (as many periods\njust before) or periods (one column per period).",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "dimension_id",
+            "in": "query",
+            "description": "Profit and loss: one column per value of this dimension.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "analytic_account_id",
+            "in": "query",
+            "description": "Profit and loss: only what is booked on this analytic account.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "The language of the labels and account names; default: that of the company.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialStatement"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/reports/vat": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "What was booked per VAT grid over fiscal periods.",
+        "operationId": "vat_report",
+        "parameters": [
+          {
+            "name": "fiscal_year_id",
+            "in": "query",
+            "description": "Default: the fiscal year that holds today.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from_period",
+            "in": "query",
+            "description": "First period number (default 1).",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "to_period",
+            "in": "query",
+            "description": "Last period number (default: the last of the year).",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VatReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/reports/vat/lines": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "The lines behind one grid, or those of one account without a grid, by date.",
+        "operationId": "vat_report_lines",
+        "parameters": [
+          {
+            "name": "fiscal_year_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from_period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "to_period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "description": "The lines with this grid tag.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "account_id",
+            "in": "query",
+            "description": "Or: the lines on this account without a tag.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VatReportLines"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/reports/{report}/export": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "A financial report as PDF, CSV or Excel file.",
+        "operationId": "export_financial_report",
+        "parameters": [
+          {
+            "name": "report",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/FinancialReportName"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/FinancialReportFormat"
+            }
+          },
+          {
+            "name": "fiscal_year_id",
+            "in": "query",
+            "description": "Default: the fiscal year that holds today.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from_period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "to_period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "The language of the headings; default: that of the company.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "layout_id",
+            "in": "query",
+            "description": "Profit and loss, balance sheet: as for the report on the screen.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "compare",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "dimension_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "analytic_account_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "lines_only",
+            "in": "query",
+            "description": "Profit and loss, balance sheet: leave out the accounts under the lines.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "from_account",
+            "in": "query",
+            "description": "General ledger: the first account code.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "to_account",
+            "in": "query",
+            "description": "General ledger: the last account code, with everything that starts with it.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "journal_id",
+            "in": "query",
+            "description": "Journals: only this one.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary",
+                  "description": "The raw bytes of a file."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A wrong choice, or too many rows for the format",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/accounting/revaluations": {
       "get": {
         "tags": [
@@ -48777,6 +49579,41 @@
           }
         }
       },
+      "AccountSelector": {
+        "type": "object",
+        "description": "Accounts by code, kind and subkind; everything that is given has to match.",
+        "properties": {
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The first code. `60` starts at 60, 600, 6000."
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "asset | liability | equity | income | expense"
+          },
+          "subkind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "receivable, payable, bank, cash, stock, vat, fixed_asset, ..."
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The last code, with everything that starts with it: `64` includes 6499."
+          }
+        },
+        "additionalProperties": false
+      },
       "AccountingSettings": {
         "type": "object",
         "required": [
@@ -59857,6 +60694,131 @@
           }
         }
       },
+      "FinancialReportFormat": {
+        "type": "string",
+        "enum": [
+          "pdf",
+          "csv",
+          "xlsx"
+        ]
+      },
+      "FinancialReportName": {
+        "type": "string",
+        "enum": [
+          "trial_balance",
+          "profit_loss",
+          "balance_sheet",
+          "vat",
+          "general_ledger",
+          "journals"
+        ]
+      },
+      "FinancialStatement": {
+        "type": "object",
+        "required": [
+          "kind",
+          "layout_name",
+          "fiscal_year_id",
+          "currency",
+          "language",
+          "columns",
+          "lines",
+          "unassigned",
+          "result"
+        ],
+        "properties": {
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatementColumn"
+            }
+          },
+          "currency": {
+            "type": "string"
+          },
+          "fiscal_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "layout_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "layout_name": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinancialStatementLine"
+            }
+          },
+          "result": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The profit (or loss, negative) per column as the ledger has it, whatever the layout: of\nthe periods for a profit and loss account, of the fiscal year so far for a balance sheet."
+          },
+          "unassigned": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatementAccount"
+            },
+            "description": "Accounts with an amount that no line of the layout takes: the totals miss them. The\namounts are debit minus credit."
+          }
+        }
+      },
+      "FinancialStatementLine": {
+        "type": "object",
+        "required": [
+          "code",
+          "label",
+          "line_type",
+          "level",
+          "amounts",
+          "accounts"
+        ],
+        "properties": {
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatementAccount"
+            },
+            "description": "The accounts of the line that have an amount."
+          },
+          "amounts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "One per column; none for a heading."
+          },
+          "code": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "line_type": {
+            "type": "string",
+            "description": "heading | accounts | total | result_year | result_earlier"
+          }
+        }
+      },
       "FindingsInput": {
         "type": "object",
         "required": [
@@ -63355,6 +64317,69 @@
             "description": "The language's own name, e.g. `Português`."
           }
         }
+      },
+      "LayoutLine": {
+        "type": "object",
+        "description": "One line of a report.",
+        "required": [
+          "code",
+          "label",
+          "line_type"
+        ],
+        "properties": {
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountSelector"
+            },
+            "description": "`accounts`: an account belongs to the line when one of these matches. An account counts\nonce, on the first line of the layout that matches."
+          },
+          "add": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "`total`: the codes of the earlier lines it adds."
+          },
+          "code": {
+            "type": "string",
+            "description": "Lower-case letters, digits and _; unique in the layout. Totals refer to it."
+          },
+          "label": {
+            "type": "string"
+          },
+          "label_translations": {
+            "type": "object",
+            "description": "The label in other languages: `{\"nl\": \"Omzet\"}`.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How far it is indented, 0 to 5."
+          },
+          "line_type": {
+            "type": "string",
+            "description": "heading (text only) | accounts | total | result_year and result_earlier (a balance sheet\nhas both: the profit of this year and of earlier years that is not in an equity account yet)"
+          },
+          "sign": {
+            "type": "string",
+            "description": "The side that shows as a positive amount: debit | credit."
+          },
+          "subtract": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "`total`: the codes of the earlier lines it subtracts."
+          }
+        },
+        "additionalProperties": false
       },
       "LeadInput": {
         "type": "object",
@@ -76706,6 +77731,82 @@
           }
         }
       },
+      "ReportLayout": {
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "lines",
+          "is_default",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "None for a generic layout, which cannot be changed; copy it to a new one."
+          },
+          "is_default": {
+            "type": "boolean",
+            "description": "Used when a report names no layout."
+          },
+          "kind": {
+            "type": "string",
+            "description": "profit_loss | balance_sheet"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LayoutLine"
+            }
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ReportLayoutInput": {
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "lines"
+        ],
+        "properties": {
+          "is_default": {
+            "type": "boolean",
+            "description": "Makes it the default of its kind; the one before is no longer."
+          },
+          "kind": {
+            "type": "string",
+            "description": "profit_loss | balance_sheet. Ignored by `PUT`: the kind is fixed."
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LayoutLine"
+            }
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The version that was read, for `PUT`."
+          }
+        }
+      },
       "ReportLogic": {
         "type": "string",
         "description": "How the filters of a report combine.",
@@ -80106,6 +81207,71 @@
           },
           "stage": {
             "$ref": "#/components/schemas/OpportunityStage"
+          }
+        }
+      },
+      "StatementAccount": {
+        "type": "object",
+        "required": [
+          "account_id",
+          "code",
+          "name",
+          "amounts"
+        ],
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amounts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "One per column, on the side of its line."
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "StatementColumn": {
+        "type": "object",
+        "required": [
+          "from_date",
+          "to_date",
+          "column_type"
+        ],
+        "properties": {
+          "analytic_account_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The analytic account of the column."
+          },
+          "analytic_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "column_type": {
+            "type": "string",
+            "description": "period | total (of the columns before it) | analytic | without_analytic"
+          },
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "description": "The first day; a balance sheet counts everything up to `to_date`."
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date"
           }
         }
       },
@@ -83958,6 +85124,36 @@
           }
         }
       },
+      "VatGrid": {
+        "type": "object",
+        "description": "What was booked with one grid tag.",
+        "required": [
+          "tag",
+          "debit",
+          "credit",
+          "balance",
+          "line_count"
+        ],
+        "properties": {
+          "balance": {
+            "type": "string",
+            "description": "debit - credit"
+          },
+          "credit": {
+            "type": "string"
+          },
+          "debit": {
+            "type": "string"
+          },
+          "line_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tag": {
+            "type": "string"
+          }
+        }
+      },
       "VatGroup": {
         "type": "object",
         "required": [
@@ -83977,6 +85173,123 @@
           }
         }
       },
+      "VatReport": {
+        "type": "object",
+        "required": [
+          "fiscal_year_id",
+          "from_date",
+          "to_date",
+          "currency",
+          "grids",
+          "untagged"
+        ],
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "fiscal_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "grids": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VatGrid"
+            },
+            "description": "By tag. A line with several tags counts in each."
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "untagged": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VatUntagged"
+            },
+            "description": "Lines on VAT accounts that are in no grid: a VAT mapping without tags, or an entry made by\nhand, such as the payment of the VAT."
+          }
+        }
+      },
+      "VatReportLine": {
+        "type": "object",
+        "required": [
+          "line_id",
+          "entry_id",
+          "number",
+          "entry_date",
+          "reference",
+          "label",
+          "account_code",
+          "account_name",
+          "debit",
+          "credit"
+        ],
+        "properties": {
+          "account_code": {
+            "type": "string"
+          },
+          "account_name": {
+            "type": "string"
+          },
+          "credit": {
+            "type": "string"
+          },
+          "debit": {
+            "type": "string"
+          },
+          "entry_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "entry_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "line_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "tax_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "VatReportLines": {
+        "type": "object",
+        "required": [
+          "truncated",
+          "lines"
+        ],
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VatReportLine"
+            }
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "True when there were more lines than the 5000 returned."
+          }
+        }
+      },
       "VatStatus": {
         "type": "string",
         "description": "What the local rules say about the number.",
@@ -83988,6 +85301,45 @@
           "bad_format",
           "bad_checksum"
         ]
+      },
+      "VatUntagged": {
+        "type": "object",
+        "description": "What is on a VAT account without a grid tag.",
+        "required": [
+          "account_id",
+          "code",
+          "name",
+          "debit",
+          "credit",
+          "balance",
+          "line_count"
+        ],
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "balance": {
+            "type": "string",
+            "description": "debit - credit"
+          },
+          "code": {
+            "type": "string"
+          },
+          "credit": {
+            "type": "string"
+          },
+          "debit": {
+            "type": "string"
+          },
+          "line_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
       },
       "ViesLookup": {
         "type": "object",

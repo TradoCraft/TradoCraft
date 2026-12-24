@@ -12,6 +12,7 @@ import 'accounts_page.dart';
 import 'aged_page.dart';
 import 'bank_page.dart';
 import 'exports_page.dart';
+import 'financial_reports_page.dart';
 import 'open_items_page.dart';
 import 'journals_page.dart';
 import 'posting_page.dart';
@@ -46,6 +47,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
       ('bank', l.accBank, (_) => const BankPage()),
       ('open', l.accOpenItems, (_) => const OpenItemsPage()),
       ('aged', l.accAged, (_) => const AgedPage()),
+      ('reports', l.accReports, (_) => const FinancialReportsPage()),
       ('exports', l.accExports, (_) => const ExportsPage()),
     ];
     final current = segments.firstWhere((s) => s.$1 == _selected);

@@ -1,0 +1,92 @@
+{
+  "language": "en",
+  "title": "Profit and loss account",
+  "subtitle": [
+    "01/01/2027 - 31/03/2027"
+  ],
+  "company": "Sample Company BV",
+  "currency": "EUR",
+  "generated": "15/04/2027",
+  "indent": 1,
+  "columns": [
+    {
+      "label": "Account",
+      "align": "left"
+    },
+    {
+      "label": "Name",
+      "align": "left"
+    },
+    {
+      "label": "01/01/2027 - 31/03/2027",
+      "align": "right"
+    },
+    {
+      "label": "01/01/2026 - 31/03/2026",
+      "align": "right"
+    }
+  ],
+  "rows": [
+    {
+      "style": "line",
+      "level": 0,
+      "cells": [
+        "",
+        "Revenue",
+        "120.000,00",
+        "98.500,00"
+      ]
+    },
+    {
+      "style": "plain",
+      "level": 1,
+      "cells": [
+        "4000",
+        "Sales of goods",
+        "120.000,00",
+        "98.500,00"
+      ]
+    },
+    {
+      "style": "line",
+      "level": 0,
+      "cells": [
+        "",
+        "Cost of sales",
+        "71.250,00",
+        "60.100,00"
+      ]
+    },
+    {
+      "style": "plain",
+      "level": 1,
+      "cells": [
+        "5000",
+        "Cost of goods sold",
+        "71.250,00",
+        "60.100,00"
+      ]
+    },
+    {
+      "style": "total",
+      "level": 0,
+      "cells": [
+        "",
+        "Gross margin",
+        "48.750,00",
+        "38.400,00"
+      ]
+    },
+    {
+      "style": "total",
+      "level": 0,
+      "cells": [
+        "",
+        "Result",
+        "48.750,00",
+        "38.400,00"
+      ]
+    }
+  ],
+  "notes": []
+}

@@ -20,8 +20,17 @@ final _ledgerProvider = FutureProvider.autoDispose
 /// The posted lines of one account in date order with the running balance. A line opens its
 /// entry; a line with a source document that has a screen also leads there.
 class AccountLedgerPage extends ConsumerStatefulWidget {
-  const AccountLedgerPage({super.key, required this.accountId});
+  const AccountLedgerPage({
+    super.key,
+    required this.accountId,
+    this.from,
+    this.to,
+  });
   final String accountId;
+
+  /// The period it opens with (a report passes its own).
+  final DateTime? from;
+  final DateTime? to;
 
   @override
   ConsumerState<AccountLedgerPage> createState() => _AccountLedgerPageState();
@@ -29,8 +38,8 @@ class AccountLedgerPage extends ConsumerStatefulWidget {
 
 class _AccountLedgerPageState extends ConsumerState<AccountLedgerPage> {
   /// The period shown; open ends show everything before or after.
-  DateTime? _from;
-  DateTime? _to;
+  late DateTime? _from = widget.from;
+  late DateTime? _to = widget.to;
 
   _LedgerKey get _key => (id: widget.accountId, from: _from, to: _to);
 
