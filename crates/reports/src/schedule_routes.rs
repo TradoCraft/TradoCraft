@@ -6,7 +6,7 @@ use axum::Json;
 use chrono::{DateTime, NaiveTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgConnection};
-use tokio::sync::Semaphore;
+use tokio::sync::{Semaphore, SemaphorePermit};
 use tradocraft_accounting::scheduled::{self, FinancialReportSpec};
 use tradocraft_core::{audit, new_id, AppError, AppResult, AppState, CurrentUser, Permission};
 use utoipa::ToSchema;
@@ -26,7 +26,18 @@ const MAX_NAME: usize = 120;
 
 /// Reports sent by hand at the same time. A financial report takes a second connection while the
 /// first holds the schedule, so without a limit many at once could wait for each other's.
-static SEND_SLOTS: Semaphore = Semaphore::const_new(4);
+/// Eight of them leave room for the rest of the API, which has 20 connections.
+static SEND_SLOTS: Semaphore = Semaphore::const_new(8);
+
+/// A slot, or a refusal at once: waiting would use up the time the request has for the report.
+fn send_slot(slots: &Semaphore) -> AppResult<SemaphorePermit<'_>> {
+    slots.try_acquire().map_err(|_| {
+        AppError::ConflictCode(
+            tradocraft_core::error::RETRY,
+            "too many reports are being sent at the moment: try again in a minute".into(),
+        )
+    })
+}
 
 #[derive(Debug, Serialize, ToSchema)]
 pub struct ReportSchedule {
@@ -676,18 +687,17 @@ async fn delete_schedule(
 /// the reason.
 #[utoipa::path(post, path = "/report-schedules/{id}/send", tag = "reports", operation_id = "report_schedules_send",
     params(("id" = Uuid, Path)),
-    responses((status = 200, body = SendNowResult), (status = 403, body = ErrorBody), (status = 404, body = ErrorBody), (status = 422, body = ErrorBody)))]
+    responses((status = 200, body = SendNowResult), (status = 403, body = ErrorBody), (status = 404, body = ErrorBody),
+              (status = 409, body = ErrorBody, description = "Too many reports are being sent: code `retry`"),
+              (status = 422, body = ErrorBody)))]
 async fn send_schedule(
     State(state): State<AppState>,
     user: CurrentUser,
     Path(id): Path<Uuid>,
 ) -> AppResult<Json<SendNowResult>> {
     user.require(Permission::ReportsSchedule)?;
-    // Before the transaction, so that who waits here holds no connection.
-    let _slot = SEND_SLOTS
-        .acquire()
-        .await
-        .map_err(|e| AppError::Internal(e.into()))?;
+    // Before the transaction takes a connection.
+    let _slot = send_slot(&SEND_SLOTS)?;
     let mut tx = state.db.begin().await?;
     let existing = load_locked(&mut tx, &user, id).await?;
     if existing.owner_id != user.user_id && !is_admin(&user) {
@@ -732,4 +742,21 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(list_schedules, create_schedule))
         .routes(routes!(update_schedule, delete_schedule))
         .routes(routes!(send_schedule))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_send_without_a_free_slot_is_refused_at_once() {
+        let slots = Semaphore::const_new(1);
+        let first = send_slot(&slots).unwrap();
+        assert!(matches!(
+            send_slot(&slots),
+            Err(AppError::ConflictCode("retry", _))
+        ));
+        drop(first);
+        assert!(send_slot(&slots).is_ok());
+    }
 }
