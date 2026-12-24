@@ -22,9 +22,11 @@ while i < n:
         while j + 1 < n and bad[j + 1]: j += 1
         runs.append((i, j)); i = j + 1
     else: i += 1
-print(f'despike: {n} frames, {len(runs)} flash run(s): {[(a, b, round(start + a / int(os.environ.get('FPS','25')), 2)) for a, b in runs]}')
+fps = int(os.environ.get('FPS', '25'))
+at = [(a, b, round(start + a / fps, 2)) for a, b in runs]
+print(f'despike: {n} frames, {len(runs)} flash run(s): {at}')
 if os.environ.get('DRY'): sys.exit(0)
 drop = '+'.join(f'between(n,{a},{b})' for a, b in runs)
 # dropped frames leave a timestamp gap; fps=25 fills it by repeating the previous good frame
-vf = ','.join(([f"select='not({drop})'"] if runs else []) + [f"fps={os.environ.get('FPS','25')}", 'fps=30', 'scale=1920:1080', 'format=yuv420p'])
+vf = ','.join(([f"select='not({drop})'"] if runs else []) + [f'fps={fps}', 'fps=30', 'scale=1920:1080', 'format=yuv420p'])
 subprocess.run(['nice', 'ffmpeg', '-v', 'error', '-y', '-ss', str(start), '-t', str(dur), '-i', src, '-an', '-vf', vf, '-c:v', 'libx264', '-crf', '15', out], check=True)

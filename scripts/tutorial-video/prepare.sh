@@ -6,6 +6,8 @@ set -euo pipefail
 . "$(dirname "$0")/env.sh"
 PART="$(cd "$1" && pwd)"; SPEC="$VIDEO_WORK/prep/zz-video-prep.spec.ts"
 trap stop_servers EXIT
+# From here on an earlier take no longer matches the database.
+rm -f "$VIDEO_WORK/state-next.json"
 db "drop database if exists ${E2E_DB_NAME} with (force)"; db "drop database if exists ${E2E_DB_NAME}_start with (force)"
 db "create database ${E2E_DB_NAME}"
 start_servers

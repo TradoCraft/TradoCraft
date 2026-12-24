@@ -5,11 +5,15 @@ set -euo pipefail
 . "$(dirname "$0")/env.sh"
 [ -f "$VIDEO_WORK/state-next.json" ] || { echo "no finished take to continue from" >&2; exit 1; }
 # Keep the old starting point, in case the part that was just filmed needs another take (restore.sh).
-OLD="${E2E_DB_NAME}_keep_$1"
-db "drop database if exists $OLD with (force)"
-db "alter database ${E2E_DB_NAME}_start rename to $OLD"
+OLD="${E2E_DB_NAME}_keep_$1" START="${E2E_DB_NAME}_start" NEXT="${E2E_DB_NAME}_next"
+# The new start is made first; after a failure this can simply be run again.
+db "drop database if exists $NEXT with (force)"
+db "create database $NEXT template ${E2E_DB_NAME}"
 cp "$VIDEO_WORK/state.json" "$VIDEO_WORK/state-keep-$1.json"
-db "drop database if exists ${E2E_DB_NAME}_start with (force)"
-db "create database ${E2E_DB_NAME}_start template ${E2E_DB_NAME}"
+if [ "$(psql "$VIDEO_PG/postgres" -Atc "select 1 from pg_database where datname = '$START'")" = 1 ]; then
+  db "drop database if exists $OLD with (force)"
+  db "alter database $START rename to $OLD"
+fi
+db "alter database $NEXT rename to $START"
 mv "$VIDEO_WORK/state-next.json" "$VIDEO_WORK/state.json"
 echo "ready to record the next part"

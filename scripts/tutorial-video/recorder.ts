@@ -13,6 +13,8 @@ export class Recorder {
   readonly marks: Record<string, [number, number]> = {};
   private started = 0;
   private film?: ChildProcess;
+  /** Settles when ffmpeg ends: undefined if the film is complete, otherwise what went wrong. */
+  private filmed?: Promise<Error | undefined>;
   private constructor(
     readonly page: Page,
     private readonly browser: Browser,
@@ -53,6 +55,9 @@ export class Recorder {
         '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '8', '-pix_fmt', 'yuv420p', out],
       { stdio: ['pipe', 'ignore', 'pipe'] },
     );
+    this.filmed = new Promise((resolve) =>
+      this.film?.on('exit', (code, signal) => resolve(code === 0 ? undefined : new Error(`ffmpeg ended with ${signal ?? code}`))),
+    );
     // A take that fails must not leave ffmpeg filming.
     process.once('exit', () => this.film?.kill());
     // x11grab stamps its frames with the wall clock and ffmpeg prints the first one ("start: 1766...").
@@ -84,9 +89,9 @@ export class Recorder {
    */
   async cut({ last = false } = {}): Promise<void> {
     await this.page.waitForTimeout(1000);
-    const done = new Promise((resolve) => this.film?.on('exit', resolve));
-    this.film?.stdin?.write('q');
-    await done;
+    if (this.film?.exitCode === null && !this.film.signalCode) this.film.stdin?.write('q');
+    const failed = await this.filmed;
+    if (failed) throw failed;
     fs.writeFileSync(path.join(work, 'marks.json'), JSON.stringify(this.marks, null, 1));
     if (!last) {
       await this.page.getByRole('button', { name: 'Next', exact: true }).click();
