@@ -752,7 +752,7 @@ mod tests {
         static VTABLE: RawWakerVTable = RawWakerVTable::new(clone, no_op, no_op, no_op);
         let waker = unsafe { Waker::from_raw(RawWaker::new(std::ptr::null(), &VTABLE)) };
         let mut cx = Context::from_waker(&waker);
-        let mut pinned = Box::pin(fut);
+        let mut pinned = std::pin::pin!(fut);
         match pinned.as_mut().poll(&mut cx) {
             Poll::Ready(out) => out,
             Poll::Pending => panic!("expected future to resolve immediately without network I/O"),
