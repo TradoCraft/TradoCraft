@@ -181,6 +181,88 @@ void main() {
     expect(body['report_id'], isNull);
   });
 
+  testWidgets('creates a financial schedule as an Excel file', (tester) async {
+    final http = _http([], perms: const [..._manager, 'accounting.read']);
+    await _pump(tester, http, const ReportSchedulesPage());
+    await tester.tap(find.byKey(const ValueKey('new-schedule')));
+    await tester.pumpAndSettle();
+    Future<void> choose(String key, String option) async {
+      await tester.tap(find.byKey(ValueKey(key)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(option).last);
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.text('Excel'), findsNothing);
+    await tester.enterText(find.byKey(const ValueKey('schedule-name')), 'Cash');
+    await choose('schedule-source', 'Financial report');
+    await choose('schedule-financial', 'Cash flow');
+    await choose('schedule-fiscal', 'The fiscal year up to that period');
+    await choose('schedule-compare', 'The same periods last year');
+    await tester.tap(find.byKey(const ValueKey('schedule-accounts')));
+    await tester.tap(find.text('Excel'));
+    await tester.tap(find.byKey(const ValueKey('schedule-user-u2')));
+    await tester.tap(find.byKey(const ValueKey('save-schedule')));
+    await tester.pumpAndSettle();
+    final body = http.bodies['POST /api/v1/report-schedules'] as Map;
+    expect(body['source'], 'financial');
+    expect(body['format'], 'xlsx');
+    expect(body['helpdesk'], isNull);
+    expect(body['financial'], {
+      'report': 'cash_flow',
+      'period': 'year_to_date',
+      'compare': 'previous_year',
+      'lines_only': true,
+    });
+  });
+
+  testWidgets('a financial schedule keeps what was set through the API', (
+    tester,
+  ) async {
+    final spec = {
+      'report': 'profit_loss',
+      'period': 'last_period',
+      'layout_id': 'lay1',
+      'dimension_id': 'dim1',
+      'lines_only': false,
+    };
+    final http = _http(
+      [
+        {..._schedule(source: 'financial'), 'financial': spec},
+      ],
+      perms: const [..._manager, 'accounting.read'],
+    );
+    await _pump(tester, http, const ReportSchedulesPage());
+    expect(
+      find.text(
+        'Financial report: Profit and loss, The last period that has ended',
+      ),
+      findsOneWidget,
+    );
+    Object? sent() =>
+        (http.bodies['PUT /api/v1/report-schedules/s1'] as Map)['financial'];
+    await tester.tap(find.byKey(const ValueKey('schedule-active-s1')));
+    await tester.pumpAndSettle();
+    expect(sent(), spec);
+    await tester.tap(find.byKey(const ValueKey('schedule-edit-s1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('save-schedule')));
+    await tester.pumpAndSettle();
+    expect(sent(), spec);
+  });
+
+  testWidgets('only who reads the books can choose a financial report', (
+    tester,
+  ) async {
+    await _pump(tester, _http([]), const ReportSchedulesPage());
+    await tester.tap(find.byKey(const ValueKey('new-schedule')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('schedule-source')));
+    await tester.pumpAndSettle();
+    expect(find.text('Helpdesk report'), findsWidgets);
+    expect(find.text('Financial report'), findsNothing);
+  });
+
   testWidgets('a schedule needs a recipient before anything is sent', (
     tester,
   ) async {

@@ -99,8 +99,8 @@ String _amount(String v) =>
 
 String _day(DateTime d) => d.toIso8601String().split('T').first;
 
-/// The financial reports (ADR 0141): profit and loss, balance sheet, trial balance and VAT on the
-/// screen, with the ledger behind each account, and those and the general ledger and journals
+/// The financial reports (ADR 0141, ADR 0142): profit and loss, balance sheet, cash flow, trial
+/// balance and VAT on the screen, with the ledger behind each account, and those and the general ledger and journals
 /// as files.
 class FinancialReportsPage extends ConsumerStatefulWidget {
   const FinancialReportsPage({super.key});
@@ -125,7 +125,8 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
   bool _accounts = true;
   bool _busy = false;
 
-  bool get _statement => _report == 'profit_loss' || _report == 'balance_sheet';
+  bool get _statement =>
+      const {'profit_loss', 'balance_sheet', 'cash_flow'}.contains(_report);
   bool get _fileOnly => _report == 'general_ledger' || _report == 'journals';
 
   ReportQuery get _query {
@@ -352,6 +353,7 @@ class _FinancialReportsPageState extends ConsumerState<FinancialReportsPage> {
     final names = [
       ('profit_loss', l.accReportProfitLoss),
       ('balance_sheet', l.accReportBalanceSheet),
+      ('cash_flow', l.accReportCashFlow),
       ('trial_balance', l.accReportTrialBalance),
       ('vat', l.accReportVat),
       ('general_ledger', l.accReportGeneralLedger),
@@ -510,7 +512,7 @@ class _StatementTable extends StatelessWidget {
           rows: [
             for (final line in statement.lines) ...[
               DataRow(
-                color: line.lineType == 'total'
+                color: const {'total', 'cash_closing'}.contains(line.lineType)
                     ? WidgetStatePropertyAll(
                         theme.colorScheme.surfaceContainerHighest,
                       )
@@ -545,14 +547,16 @@ class _StatementTable extends StatelessWidget {
               ),
               for (final a in statement.unassigned) account(a, 1),
             ],
-            DataRow(
-              key: const ValueKey('acc-report-ledger-result'),
-              cells: [
-                DataCell(Text(l.accReportLedgerResult, style: bold)),
-                for (final v in statement.result)
-                  DataCell(Text(fmt.number(v), style: bold)),
-              ],
-            ),
+            // A cash flow statement starts with it.
+            if (statement.kind != 'cash_flow')
+              DataRow(
+                key: const ValueKey('acc-report-ledger-result'),
+                cells: [
+                  DataCell(Text(l.accReportLedgerResult, style: bold)),
+                  for (final v in statement.result)
+                    DataCell(Text(fmt.number(v), style: bold)),
+                ],
+              ),
           ],
         ),
         if (statement.unassigned.isNotEmpty)

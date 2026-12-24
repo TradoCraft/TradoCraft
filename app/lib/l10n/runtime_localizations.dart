@@ -14395,6 +14395,21 @@ class RuntimeAppLocalizations extends AppLocalizations {
 
   @override
   String get accReportLedgerScope => _m('accReportLedgerScope', const {}) ?? this.base.accReportLedgerScope;
+
+  @override
+  String get accReportCashFlow => _m('accReportCashFlow', const {}) ?? this.base.accReportCashFlow;
+
+  @override
+  String get rsSourceFinancial => _m('rsSourceFinancial', const {}) ?? this.base.rsSourceFinancial;
+
+  @override
+  String get rsPeriodLastFiscal => _m('rsPeriodLastFiscal', const {}) ?? this.base.rsPeriodLastFiscal;
+
+  @override
+  String get rsPeriodYearToDate => _m('rsPeriodYearToDate', const {}) ?? this.base.rsPeriodYearToDate;
+
+  @override
+  String get rsPeriodLastYear => _m('rsPeriodLastYear', const {}) ?? this.base.rsPeriodLastYear;
 }
 
 /// Every message key of the app, in the order of the generated localizations.
@@ -18994,4 +19009,9 @@ const runtimeMessageKeys = <String>[
   'tplDocFinancialReport',
   'accReportLedgerResult',
   'accReportLedgerScope',
+  'accReportCashFlow',
+  'rsSourceFinancial',
+  'rsPeriodLastFiscal',
+  'rsPeriodYearToDate',
+  'rsPeriodLastYear',
 ];

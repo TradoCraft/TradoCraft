@@ -56,5 +56,5 @@ sheet has differs by country, so they cannot be fixed in the code.
   no editor for them yet.
 * The tags on posted lines are those of the VAT mapping at the time of posting. Filling in the grids later does not
   change earlier entries.
-* Not built yet, for the second part of L6: the reports in the report builder ([ADR 0042](0042-report-builder.md))
-  and in the scheduled mails ([ADR 0065](0065-scheduled-report-mails.md)), and the cash flow statement.
+* The second part of L6 ([ADR 0142](0142-cash-flow-and-scheduled-financial-reports.md)) adds the cash flow statement, the
+  scheduled mails and the ledger entries in the report builder.

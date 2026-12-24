@@ -5786,7 +5786,7 @@
   "slaNoticesAdd": "Add a rule",
   "rsTitle": "Scheduled report mails",
   "rsOpen": "Scheduled mails",
-  "rsHelp": "Mail a saved report or a helpdesk report on a schedule, as CSV or PDF, to colleagues and other addresses. Each mail is built with the permissions of the schedule's owner at the time it is sent.",
+  "rsHelp": "Mail a saved report, a helpdesk report or a financial report on a schedule, as a file, to colleagues and other addresses. Each mail is built with the permissions of the schedule's owner at the time it is sent.",
   "rsNew": "New schedule",
   "rsEdit": "Schedule",
   "rsEmpty": "No reports are scheduled.",
@@ -8220,5 +8220,10 @@
   "@accReportTruncated": {"placeholders": {"count": {"type": "int"}}},
   "tplDocFinancialReport": "Financial report",
   "accReportLedgerResult": "Result in the ledger",
-  "accReportLedgerScope": "The ledger behind an account shows all its entries on these days, not only those of the analytic value."
+  "accReportLedgerScope": "The ledger behind an account shows all its entries on these days, not only those of the analytic value.",
+  "accReportCashFlow": "Cash flow",
+  "rsSourceFinancial": "Financial report",
+  "rsPeriodLastFiscal": "The last period that has ended",
+  "rsPeriodYearToDate": "The fiscal year up to that period",
+  "rsPeriodLastYear": "The last fiscal year that has ended"
 }

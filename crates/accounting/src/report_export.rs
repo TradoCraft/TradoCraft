@@ -13,7 +13,7 @@ use tradocraft_core::csv_io::protect_formula;
 use tradocraft_core::import::{self, CellValue, Format};
 use tradocraft_core::translations::{document_labels, Catalogue};
 use tradocraft_core::{
-    exchange_rates, today, AppError, AppResult, AppState, CurrentUser, Permission,
+    exchange_rates, today, AppError, AppResult, AppState, CurrentUser, DocumentConfig, Permission,
 };
 use tradocraft_documents::{format_amount, format_date};
 use utoipa::{IntoParams, ToSchema};
@@ -30,7 +30,7 @@ const MAX_PDF_ROWS: i64 = 5_000;
 /// Rows of a CSV or Excel file.
 const MAX_FILE_ROWS: i64 = 200_000;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum FinancialReportFormat {
     Pdf,
@@ -44,6 +44,7 @@ pub enum FinancialReportName {
     TrialBalance,
     ProfitLoss,
     BalanceSheet,
+    CashFlow,
     Vat,
     /// Every account with its lines and running balance.
     GeneralLedger,
@@ -52,11 +53,12 @@ pub enum FinancialReportName {
 }
 
 impl FinancialReportName {
-    fn code(self) -> &'static str {
+    pub fn code(self) -> &'static str {
         match self {
             Self::TrialBalance => "trial_balance",
             Self::ProfitLoss => "profit_loss",
             Self::BalanceSheet => "balance_sheet",
+            Self::CashFlow => "cash_flow",
             Self::Vat => "vat",
             Self::GeneralLedger => "general_ledger",
             Self::Journals => "journals",
@@ -64,7 +66,7 @@ impl FinancialReportName {
     }
 }
 
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Clone, Deserialize, IntoParams)]
 pub struct ReportExportParams {
     pub format: FinancialReportFormat,
     /// Default: the fiscal year that holds today.
@@ -73,12 +75,12 @@ pub struct ReportExportParams {
     pub to_period: Option<i32>,
     /// The language of the headings; default: that of the company.
     pub language: Option<String>,
-    /// Profit and loss, balance sheet: as for the report on the screen.
+    /// Profit and loss, balance sheet, cash flow: as for the report on the screen.
     pub layout_id: Option<Uuid>,
     pub compare: Option<String>,
     pub dimension_id: Option<Uuid>,
     pub analytic_account_id: Option<Uuid>,
-    /// Profit and loss, balance sheet: leave out the accounts under the lines.
+    /// Profit and loss, balance sheet, cash flow: leave out the accounts under the lines.
     #[serde(default)]
     pub lines_only: bool,
     /// General ledger: the first account code.
@@ -281,7 +283,7 @@ async fn statement(
     for line in &s.lines {
         let style = match line.line_type.as_str() {
             "heading" => Style::Heading,
-            "total" => Style::Total,
+            "total" | "cash_closing" => Style::Total,
             _ => Style::Line,
         };
         let mut cells = vec![CellValue::Empty, text(&line.label)];
@@ -303,10 +305,12 @@ async fn statement(
         rows.push(Row::new(Style::Heading, 0, cells));
         rows.extend(s.unassigned.iter().map(|a| account_row(a, 1)));
     }
-    // What the ledger says, whatever the layout adds up.
-    let mut cells = vec![CellValue::Empty, text(&l.get("ledger_result"))];
-    cells.extend(numbers(&s.result));
-    rows.push(Row::new(Style::Line, 0, cells));
+    // What the ledger says, whatever the layout adds up. A cash flow statement starts with it.
+    if kind != "cash_flow" {
+        let mut cells = vec![CellValue::Empty, text(&l.get("ledger_result"))];
+        cells.extend(numbers(&s.result));
+        rows.push(Row::new(Style::Line, 0, cells));
+    }
     let mut subtitle = Vec::new();
     if let Some(main) = s.columns.first() {
         subtitle.push(if sheet {
@@ -675,35 +679,63 @@ fn pdf_data(t: &Table, company: &str, currency: &str, language: &str) -> serde_j
     })
 }
 
-/// A financial report as PDF, CSV or Excel file.
-#[utoipa::path(get, path = "/accounting/reports/{report}/export", tag = "accounting",
-    params(("report" = FinancialReportName, Path), ReportExportParams),
-    responses((status = 200, content_type = "application/octet-stream", body = inline(tradocraft_core::import::BinaryFile)),
-              (status = 403, body = ErrorBody), (status = 404, body = ErrorBody),
-              (status = 422, body = ErrorBody, description = "A wrong choice, or too many rows for the format")))]
-pub(crate) async fn export_financial_report(
-    State(state): State<AppState>,
-    user: CurrentUser,
-    Path(report): Path<FinancialReportName>,
-    Query(p): Query<ReportExportParams>,
-) -> AppResult<Response> {
-    user.require(Permission::AccountingRead)?;
-    let company_id = user.company_id;
+/// A report that is ready to be written to a file; for a PDF, only the printing is left.
+pub struct ReportFile {
+    /// The name without what comes after the point: `profit-loss`.
+    pub stem: String,
+    pub extension: &'static str,
+    pub content_type: &'static str,
+    content: Content,
+}
+
+enum Content {
+    Ready(Vec<u8>),
+    Pdf {
+        templates: Box<tradocraft_documents::Templates>,
+        data: serde_json::Value,
+        labels: Catalogue,
+    },
+}
+
+impl ReportFile {
+    /// Prints a PDF. Needs no database, so a transaction can end before it.
+    pub async fn bytes(self) -> anyhow::Result<Vec<u8>> {
+        match self.content {
+            Content::Ready(bytes) => Ok(bytes),
+            Content::Pdf {
+                templates,
+                data,
+                labels,
+            } => {
+                tradocraft_documents::render_pdf(&templates, "financial_report", &data, &labels)
+                    .await
+            }
+        }
+    }
+}
+
+/// Makes a report. The caller checks the permission and gives a transaction with one snapshot.
+pub async fn make_file(
+    conn: &mut PgConnection,
+    documents: &DocumentConfig,
+    company_id: Uuid,
+    report: FinancialReportName,
+    p: &ReportExportParams,
+) -> AppResult<ReportFile> {
     let pdf = p.format == FinancialReportFormat::Pdf;
     let limit = if pdf { MAX_PDF_ROWS } else { MAX_FILE_ROWS };
-    let mut tx = snapshot(&state).await?;
-    let language = report_language(&mut tx, company_id, p.language.as_deref()).await?;
-    let labels = document_labels(&mut *tx, company_id, &language).await?;
+    let language = report_language(&mut *conn, company_id, p.language.as_deref()).await?;
+    let labels = document_labels(&mut *conn, company_id, &language).await?;
     let l = Labels(labels.clone());
     use FinancialReportName as R;
     let table = match report {
-        R::TrialBalance => trial_balance(&mut tx, company_id, &p, &l).await?,
-        R::ProfitLoss | R::BalanceSheet => {
-            statement(&mut tx, company_id, report.code(), &p, &l).await?
+        R::TrialBalance => trial_balance(&mut *conn, company_id, p, &l).await?,
+        R::ProfitLoss | R::BalanceSheet | R::CashFlow => {
+            statement(&mut *conn, company_id, report.code(), p, &l).await?
         }
-        R::Vat => vat(&mut tx, company_id, &p, &l).await?,
-        R::GeneralLedger => general_ledger(&mut tx, company_id, &p, &l, limit).await?,
-        R::Journals => journals(&mut tx, company_id, &p, &l, limit).await?,
+        R::Vat => vat(&mut *conn, company_id, p, &l).await?,
+        R::GeneralLedger => general_ledger(&mut *conn, company_id, p, &l, limit).await?,
+        R::Journals => journals(&mut *conn, company_id, p, &l, limit).await?,
     };
     // The rows of openings, totals and headings count too.
     if table.rows.len() as i64 > limit {
@@ -711,7 +743,6 @@ pub(crate) async fn export_financial_report(
     }
     let stem = report.code().replace('_', "-");
     if !pdf {
-        drop(tx);
         let format = if p.format == FinancialReportFormat::Csv {
             Format::Csv
         } else {
@@ -725,34 +756,55 @@ pub(crate) async fn export_financial_report(
             &header,
             table.rows.into_iter().map(|r| r.cells),
         )?;
-        return Ok(import::download(format, &stem, bytes).into_response());
+        return Ok(ReportFile {
+            stem,
+            extension: format.extension(),
+            content_type: format.content_type(),
+            content: Content::Ready(bytes),
+        });
     }
     let company: String = sqlx::query_scalar("SELECT name FROM core.companies WHERE id = $1")
         .bind(company_id)
-        .fetch_one(&mut *tx)
+        .fetch_one(&mut *conn)
         .await?;
-    let currency = exchange_rates::company_currency(&mut tx, company_id).await?;
+    let currency = exchange_rates::company_currency(&mut *conn, company_id).await?;
     let templates =
-        tradocraft_documents::Templates::for_company(&mut *tx, &state.documents, company_id)
-            .await?;
+        tradocraft_documents::Templates::for_company(&mut *conn, documents, company_id).await?;
+    Ok(ReportFile {
+        stem,
+        extension: "pdf",
+        content_type: "application/pdf",
+        content: Content::Pdf {
+            templates: Box::new(templates),
+            data: pdf_data(&table, &company, &currency, &language),
+            labels,
+        },
+    })
+}
+
+/// A financial report as PDF, CSV or Excel file.
+#[utoipa::path(get, path = "/accounting/reports/{report}/export", tag = "accounting",
+    params(("report" = FinancialReportName, Path), ReportExportParams),
+    responses((status = 200, content_type = "application/octet-stream", body = inline(tradocraft_core::import::BinaryFile)),
+              (status = 403, body = ErrorBody), (status = 404, body = ErrorBody),
+              (status = 422, body = ErrorBody, description = "A wrong choice, or too many rows for the format")))]
+pub(crate) async fn export_financial_report(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(report): Path<FinancialReportName>,
+    Query(p): Query<ReportExportParams>,
+) -> AppResult<Response> {
+    user.require(Permission::AccountingRead)?;
+    let mut tx = snapshot(&state.db).await?;
+    let file = make_file(&mut tx, &state.documents, user.company_id, report, &p).await?;
     drop(tx);
-    let bytes = tradocraft_documents::render_pdf(
-        &templates,
-        "financial_report",
-        &pdf_data(&table, &company, &currency, &language),
-        &labels,
-    )
-    .await?;
-    Ok((
-        [
-            (header::CONTENT_TYPE, "application/pdf".to_string()),
-            (
-                header::CONTENT_DISPOSITION,
-                format!("attachment; filename=\"{stem}.pdf\""),
-            ),
-            (header::CACHE_CONTROL, "private, no-store".to_string()),
-        ],
-        bytes,
-    )
-        .into_response())
+    let headers = [
+        (header::CONTENT_TYPE, file.content_type.to_string()),
+        (
+            header::CONTENT_DISPOSITION,
+            format!("attachment; filename=\"{}.{}\"", file.stem, file.extension),
+        ),
+        (header::CACHE_CONTROL, "private, no-store".to_string()),
+    ];
+    Ok((headers, file.bytes().await?).into_response())
 }

@@ -268,6 +268,56 @@ const TICKET_FIELDS: &[Field] = &[
     field("sla_state", "SLA status", Text, "t.sla_state"),
 ];
 
+const LEDGER_LINE_FIELDS: &[Field] = &[
+    records("jl.id"),
+    field("entry_date", "Date", Date, "jl.entry_date"),
+    field("number", "Entry number", Text, "jl.number"),
+    field("journal", "Journal", Text, "jl.journal"),
+    field("journal_kind", "Journal type", Text, "jl.journal_kind"),
+    field("fiscal_year", "Fiscal year", Text, "jl.fiscal_year"),
+    field("period", "Period", Number, "jl.period"),
+    field("account_code", "Account", Text, "jl.account_code"),
+    field("account_name", "Account name", Text, "jl.account_name"),
+    field("account_kind", "Account type", Text, "jl.account_kind"),
+    field("reference", "Reference", Text, "jl.reference"),
+    field("label", "Description", Text, "jl.label"),
+    field("partner_type", "Partner type", Text, "jl.partner_type"),
+    field("tax_code", "VAT code", Text, "jl.tax_code"),
+    field("analytics", "Analytic values", Text, "jl.analytics"),
+    field("due_date", "Due date", Date, "jl.due_date"),
+    field("debit", "Debit", Number, "jl.debit"),
+    field("credit", "Credit", Number, "jl.credit"),
+    field("balance", "Debit minus credit", Number, "jl.balance"),
+    field("currency", "Currency", Text, "jl.currency"),
+    amount(
+        "amount_currency",
+        "Amount in currency",
+        "jl.amount_currency",
+        "jl.currency",
+    ),
+];
+
+// The lines of posted entries. Debit and credit are in the currency of the company; the analytic
+// values are written as `cost_centre:ADM, project:P1`.
+const LEDGER_LINE_FROM: &str =
+    "(SELECT l.id, e.entry_date, e.number, j.code AS journal, j.kind AS journal_kind,
+    y.name AS fiscal_year, p.number::numeric AS period, a.code AS account_code,
+    a.name AS account_name, a.kind AS account_kind, e.reference, l.label, l.partner_type,
+    l.tax_code, l.due_date, l.debit, l.credit, l.debit - l.credit AS balance,
+    l.currency::text AS currency, l.amount_currency,
+    (SELECT string_agg(d.code || ':' || v.code, ', ' ORDER BY d.code)
+       FROM accounting.journal_line_analytics x
+       JOIN accounting.analytic_accounts v ON v.id = x.analytic_account_id
+       JOIN accounting.analytic_dimensions d ON d.id = x.dimension_id
+      WHERE x.line_id = l.id) AS analytics
+    FROM accounting.journal_lines l
+    JOIN accounting.journal_entries e ON e.id = l.entry_id AND e.status = 'posted'
+    JOIN accounting.journals j ON j.id = e.journal_id
+    JOIN accounting.accounts a ON a.id = l.account_id
+    JOIN accounting.fiscal_periods p ON p.id = e.period_id
+    JOIN accounting.fiscal_years y ON y.id = p.fiscal_year_id
+    WHERE l.company_id = {company}) jl";
+
 fn ticket_from() -> &'static str {
     static FROM: std::sync::OnceLock<String> = std::sync::OnceLock::new();
     FROM.get_or_init(|| {
@@ -287,7 +337,7 @@ fn ticket_from() -> &'static str {
 }
 
 /// Every object a report can use.
-pub static OBJECTS: [Object; 6] = [
+pub static OBJECTS: [Object; 7] = [
     Object {
         name: "customer",
         label: "Customers",
@@ -329,6 +379,13 @@ pub static OBJECTS: [Object; 6] = [
         alias: "t",
         permission: Permission::HelpdeskRead,
         fields: TICKET_FIELDS,
+    },
+    Object {
+        name: "ledger_line",
+        label: "Ledger entries",
+        alias: "jl",
+        permission: Permission::AccountingRead,
+        fields: LEDGER_LINE_FIELDS,
     },
 ];
 
@@ -387,6 +444,7 @@ pub fn base_from(obj: &Object) -> &'static str {
         "product" => "products.products p",
         "stock" => STOCK_FROM,
         "ticket" => ticket_from(),
+        "ledger_line" => LEDGER_LINE_FROM,
         _ => unreachable!("uncatalogued report source"),
     }
 }

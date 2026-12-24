@@ -129,6 +129,9 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   which a company can add through the API. VAT by grid lists what was booked with each tag and what
   is on a VAT account without one. These, the trial balance, the general ledger and the journals can
   be downloaded as PDF, Excel and CSV (new document template `financial_report.typ`).
+- Accounting: a **cash flow statement** by the indirect method, financial reports in the **scheduled
+  mails** (PDF, CSV or Excel, over the last fiscal period that has ended, its year so far, or the last
+  year), and the object **Ledger entries** in the report builder (ADR 0142, second part of phase L6).
 - Finance: **supplier payment runs** (ADR 0135, decision 14; phase L3). Supplier bank accounts
   (`/finance/suppliers/{id}/bank-account`) are paid only once a second person confirmed them. A
   payment run (`/finance/payment-runs`) pays the approved supplier invoices due by a date, less

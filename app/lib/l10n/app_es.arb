@@ -3559,7 +3559,7 @@
   "slaNoticesAdd": "Añadir una regla",
   "rsTitle": "Informes enviados por correo",
   "rsOpen": "Envíos programados",
-  "rsHelp": "Enviar por correo un informe guardado o un informe del helpdesk según un calendario, en CSV o PDF, a compañeros y otras direcciones. Cada envío se genera con los permisos del propietario del calendario en ese momento.",
+  "rsHelp": "Enviar por correo un informe guardado, un informe del helpdesk o un informe financiero según un calendario, como archivo, a compañeros y otras direcciones. Cada envío se genera con los permisos del propietario del calendario en ese momento.",
   "rsNew": "Nuevo calendario",
   "rsEdit": "Calendario",
   "rsEmpty": "No hay informes programados.",
@@ -5183,5 +5183,10 @@
   "accReportTruncated": "Solo se muestran las primeras {count} líneas.",
   "tplDocFinancialReport": "Informe financiero",
   "accReportLedgerResult": "Resultado en la contabilidad",
-  "accReportLedgerScope": "El detalle de una cuenta muestra todos sus asientos de esos días, no solo los del valor analítico."
+  "accReportLedgerScope": "El detalle de una cuenta muestra todos sus asientos de esos días, no solo los del valor analítico.",
+  "accReportCashFlow": "Flujo de efectivo",
+  "rsSourceFinancial": "Informe financiero",
+  "rsPeriodLastFiscal": "El último período terminado",
+  "rsPeriodYearToDate": "El ejercicio hasta ese período inclusive",
+  "rsPeriodLastYear": "El último ejercicio terminado"
 }

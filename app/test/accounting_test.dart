@@ -2182,6 +2182,33 @@ void reportTests() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('the cash flow statement ends with the cash', (tester) async {
+    final http = FakeHttp({
+      ...routes(),
+      'GET /api/v1/accounting/reports/statement': (_) => {
+        ...statement,
+        'kind': 'cash_flow',
+        'lines': [
+          line('result', 'Result', 'result_year', ['1300.00']),
+          line('cash_closing', 'Cash at the end', 'cash_closing', ['75.00']),
+        ],
+      },
+    });
+    await open(tester, http);
+    await tester.tap(find.byKey(const ValueKey('acc-report-cash_flow')));
+    await tester.pumpAndSettle();
+    expect(find.text('Cash at the end'), findsOneWidget);
+    // The statement starts with the result of the ledger, so it is not repeated below.
+    expect(
+      find.byKey(const ValueKey('acc-report-ledger-result')),
+      findsNothing,
+    );
+    expect(
+      find.byWidgetPredicate((w) => '${w.key}'.contains('acc-report-compare-')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('the profit and loss account opens the ledger of an account', (
     tester,
   ) async {

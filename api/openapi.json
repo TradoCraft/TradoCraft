@@ -4327,13 +4327,13 @@
         "tags": [
           "accounting"
         ],
-        "summary": "The profit and loss account over fiscal periods, or the balance sheet at the end of one.",
+        "summary": "The profit and loss account or the cash flow statement over fiscal periods, or the balance\nsheet at the end of one.",
         "operationId": "financial_statement",
         "parameters": [
           {
             "name": "kind",
             "in": "query",
-            "description": "profit_loss | balance_sheet",
+            "description": "profit_loss | balance_sheet | cash_flow",
             "required": true,
             "schema": {
               "type": "string"
@@ -4768,7 +4768,7 @@
           {
             "name": "layout_id",
             "in": "query",
-            "description": "Profit and loss, balance sheet: as for the report on the screen.",
+            "description": "Profit and loss, balance sheet, cash flow: as for the report on the screen.",
             "required": false,
             "schema": {
               "type": [
@@ -4816,7 +4816,7 @@
           {
             "name": "lines_only",
             "in": "query",
-            "description": "Profit and loss, balance sheet: leave out the accounts under the lines.",
+            "description": "Profit and loss, balance sheet, cash flow: leave out the accounts under the lines.",
             "required": false,
             "schema": {
               "type": "boolean"
@@ -49597,6 +49597,10 @@
             ],
             "description": "asset | liability | equity | income | expense"
           },
+          "rest": {
+            "type": "boolean",
+            "description": "Only the accounts that no other line of the layout takes, wherever that line is."
+          },
           "subkind": {
             "type": [
               "string",
@@ -60708,10 +60712,68 @@
           "trial_balance",
           "profit_loss",
           "balance_sheet",
+          "cash_flow",
           "vat",
           "general_ledger",
           "journals"
         ]
+      },
+      "FinancialReportPeriod": {
+        "type": "string",
+        "description": "The periods of a scheduled report, counted from the day it is sent.",
+        "enum": [
+          "last_period",
+          "year_to_date",
+          "last_year"
+        ]
+      },
+      "FinancialReportSpec": {
+        "type": "object",
+        "description": "Which financial report to mail, and for which periods.",
+        "required": [
+          "report",
+          "period"
+        ],
+        "properties": {
+          "analytic_account_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "compare": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "previous_year | previous_period | periods"
+          },
+          "dimension_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "layout_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "As for `GET /accounting/reports/{report}/export`."
+          },
+          "lines_only": {
+            "type": "boolean"
+          },
+          "period": {
+            "$ref": "#/components/schemas/FinancialReportPeriod"
+          },
+          "report": {
+            "$ref": "#/components/schemas/FinancialReportName"
+          }
+        }
       },
       "FinancialStatement": {
         "type": "object",
@@ -60767,7 +60829,7 @@
             "items": {
               "type": "string"
             },
-            "description": "The profit (or loss, negative) per column as the ledger has it, whatever the layout: of\nthe periods for a profit and loss account, of the fiscal year so far for a balance sheet."
+            "description": "The profit (or loss, negative) per column as the ledger has it, whatever the layout: of\nthe periods for a profit and loss account or a cash flow statement, of the fiscal year so\nfar for a balance sheet."
           },
           "unassigned": {
             "type": "array",
@@ -60815,7 +60877,7 @@
           },
           "line_type": {
             "type": "string",
-            "description": "heading | accounts | total | result_year | result_earlier"
+            "description": "heading | accounts | total | result_year | result_earlier | cash_opening | cash_closing"
           }
         }
       },
@@ -64332,7 +64394,7 @@
             "items": {
               "$ref": "#/components/schemas/AccountSelector"
             },
-            "description": "`accounts`: an account belongs to the line when one of these matches. An account counts\nonce, on the first line of the layout that matches."
+            "description": "`accounts`: an account belongs to the line when one of these matches. An account counts\nonce, on the first line of the layout that matches. `cash_opening`: which accounts are\ncash; no other line takes those."
           },
           "add": {
             "type": "array",
@@ -64365,7 +64427,7 @@
           },
           "line_type": {
             "type": "string",
-            "description": "heading (text only) | accounts | total | result_year and result_earlier (a balance sheet\nhas both: the profit of this year and of earlier years that is not in an equity account yet)"
+            "description": "heading (text only) | accounts | total | result_year and result_earlier (a balance sheet\nhas both: the profit of this year and of earlier years that is not in an equity account\nyet) | cash_opening and cash_closing (a cash flow statement has both, and result_year for\nthe profit of its periods: the cash before and after them)"
           },
           "sign": {
             "type": "string",
@@ -77985,9 +78047,19 @@
             "format": "int32",
             "description": "1 to 28, for monthly."
           },
+          "financial": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FinancialReportSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "format": {
             "type": "string",
-            "description": "csv | pdf"
+            "description": "csv | pdf | xlsx (only for `financial`)"
           },
           "frequency": {
             "type": "string",
@@ -78061,7 +78133,7 @@
           },
           "source": {
             "type": "string",
-            "description": "`custom` (a saved report of the report builder) or `helpdesk` (a table of the helpdesk report)."
+            "description": "`custom` (a saved report of the report builder), `helpdesk` (a table of the helpdesk report)\nor `financial` (a financial report)."
           },
           "time_zone": {
             "type": "string"
@@ -78112,6 +78184,17 @@
               "null"
             ],
             "format": "int32"
+          },
+          "financial": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FinancialReportSpec",
+                "description": "For `financial`."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "format": {
             "type": "string"

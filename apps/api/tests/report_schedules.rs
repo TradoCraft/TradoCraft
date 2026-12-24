@@ -716,3 +716,178 @@ async fn one_schedule_failing_unexpectedly_does_not_stall_the_others(db: PgPool)
     assert_eq!(status, "sent");
     assert!(moved);
 }
+
+/// The books of this year and the one before, with a sale of 700 on the last day of the last month.
+async fn books(app: &axum::Router) -> chrono::NaiveDate {
+    use chrono::Datelike;
+    let (status, r) = post(app, ADMIN, "/accounting/setup", json!({})).await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    let today = tradocraft_core::today();
+    // The setup makes this year.
+    let (status, r) = post(
+        app,
+        ADMIN,
+        "/accounting/fiscal-years",
+        json!({ "start_date": format!("{}-01-01", today.year() - 1) }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{r}");
+    let id = |list: Value, code: &str| {
+        let mut rows = list.as_array().unwrap().iter();
+        rows.find(|x| x["code"] == code).unwrap()["id"].clone()
+    };
+    let (_, accounts) = api(app, ADMIN, Method::GET, "/accounting/accounts", None).await;
+    let (_, journals) = api(app, ADMIN, Method::GET, "/accounting/journals", None).await;
+    let day = today.with_day(1).unwrap().pred_opt().unwrap();
+    let (status, e) = post(
+        app,
+        ADMIN,
+        "/accounting/entries",
+        json!({ "journal_id": id(journals, "SAL"), "entry_date": day, "reference": "R", "lines": [
+            { "account_id": id(accounts.clone(), "1100"), "debit": "700", "label": "Sale" },
+            { "account_id": id(accounts, "4000"), "credit": "700", "label": "Sale" },
+        ] }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{e}");
+    let uri = format!("/accounting/entries/{}/post", e["id"].as_str().unwrap());
+    let (status, e) = post(app, ADMIN, &uri, json!({})).await;
+    assert_eq!(status, StatusCode::OK, "{e}");
+    day
+}
+
+fn financial(report: &str, period: &str, format: &str) -> Value {
+    json!({ "name": "Month", "source": "financial", "frequency": "monthly", "day_of_month": 5,
+        "format": format, "financial": { "report": report, "period": period },
+        "user_ids": [], "addresses": ["boss@example.com"] })
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn financial_reports_are_mailed_over_the_last_periods(db: PgPool) {
+    use chrono::Datelike;
+    let (app, blobs) = common::setup_with_blobs(db.clone()).await;
+    let last = books(&app).await;
+    let first = last.with_day(1).unwrap();
+    let year = last.with_month(1).unwrap().with_day(1).unwrap();
+    let mut body = financial("profit_loss", "last_period", "csv");
+    body["financial"]["compare"] = json!("previous_period");
+    let s = schedule(&app, body).await;
+    assert_eq!(s["financial"]["report"], "profit_loss");
+    schedule(&app, financial("balance_sheet", "year_to_date", "xlsx")).await;
+    schedule(&app, financial("cash_flow", "year_to_date", "pdf")).await;
+    sqlx::query("UPDATE reports.schedules SET next_run_at = now() - interval '1 hour'")
+        .execute(&db)
+        .await
+        .unwrap();
+    let runs = tradocraft_reports::schedule::run_due(&db, &blobs, &docs())
+        .await
+        .unwrap();
+    assert_eq!(runs, 3);
+    let (_, list) = api(&app, ADMIN, Method::GET, "/report-schedules", None).await;
+    for s in list.as_array().unwrap() {
+        assert_eq!(s["last_status"], "sent", "{s}");
+    }
+    let mails = outbox(&db, &blobs).await;
+    let of = |name: String| {
+        let found = mails.iter().find(|m| m.2 == name);
+        found.unwrap_or_else(|| {
+            panic!(
+                "{name}: {:?}",
+                mails.iter().map(|m| &m.2).collect::<Vec<_>>()
+            )
+        })
+    };
+    let csv = of(format!("profit-loss-{first}-{last}.csv"));
+    assert_eq!(csv.3, "text/csv");
+    let text = String::from_utf8(csv.4.clone()).unwrap();
+    // In the language of the company, with the month before next to it.
+    assert!(text.starts_with("Rekening,Naam,"), "{text}");
+    assert!(text.contains(",Omzet,700,0\r\n"), "{text}");
+    assert!(of(format!("balance-sheet-{last}.xlsx"))
+        .4
+        .starts_with(b"PK"));
+    assert!(of(format!("cash-flow-{year}-{last}.pdf"))
+        .4
+        .starts_with(b"%PDF"));
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn a_financial_schedule_is_checked_and_needs_the_permission(db: PgPool) {
+    let (app, blobs) = common::setup_with_blobs(db.clone()).await;
+    let with = |report: &str, key: &str, value: Value| {
+        let mut b = financial(report, "last_period", "csv");
+        b["financial"][key] = value;
+        b
+    };
+    let nil = json!(uuid::Uuid::nil());
+    let mut helpdesk_too = financial("vat", "last_period", "csv");
+    helpdesk_too["helpdesk"] = helpdesk("volume")["helpdesk"].clone();
+    let mut excel = helpdesk("volume");
+    excel["format"] = json!("xlsx");
+    let mut missing = financial("vat", "last_period", "csv");
+    missing["financial"] = json!(null);
+    for (what, body, expected) in [
+        ("period", financial("vat", "tomorrow", "csv"), 422),
+        ("report", financial("budget", "last_year", "csv"), 422),
+        ("no choices", missing, 422),
+        ("two sources", helpdesk_too, 422),
+        ("helpdesk as Excel", excel, 422),
+        ("comparison", with("vat", "compare", json!("periods")), 422),
+        (
+            "comparison",
+            with("profit_loss", "compare", json!("budget")),
+            422,
+        ),
+        (
+            "dimension",
+            with("cash_flow", "dimension_id", nil.clone()),
+            422,
+        ),
+        (
+            "unknown dimension",
+            with("profit_loss", "dimension_id", nil.clone()),
+            404,
+        ),
+        ("unknown layout", with("profit_loss", "layout_id", nil), 404),
+    ] {
+        let (status, r) = post(&app, ADMIN, "/report-schedules", body).await;
+        assert_eq!(status.as_u16(), expected, "{what}: {r}");
+    }
+    // A sales manager may mail reports, but not read the books.
+    let set_roles = |user: &'static str, role: &'static str| {
+        sqlx::query(
+            "UPDATE core.user_companies SET roles = ARRAY[$2]
+              WHERE user_id = (SELECT id FROM core.users WHERE email = $1)",
+        )
+        .bind(user)
+        .bind(role)
+        .execute(&db)
+    };
+    set_roles(SUPPORT, "sales_manager").await.unwrap();
+    let body = financial("vat", "last_period", "csv");
+    let (status, _) = post(&app, SUPPORT, "/report-schedules", body.clone()).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    // Without fiscal periods there is nothing to send, and the schedule says so.
+    let s = schedule(&app, body).await;
+    let id = s["id"].as_str().unwrap();
+    let uri = format!("/report-schedules/{id}/send");
+    let (status, r) = post(&app, ADMIN, &uri, json!({})).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{r}");
+    // An owner who may not read the books any more sends nothing.
+    books(&app).await;
+    set_roles(ADMIN, "sales_manager").await.unwrap();
+    sqlx::query("UPDATE reports.schedules SET next_run_at = now() - interval '1 hour'")
+        .execute(&db)
+        .await
+        .unwrap();
+    tradocraft_reports::schedule::run_due(&db, &blobs, &docs())
+        .await
+        .unwrap();
+    let status: String = sqlx::query_scalar("SELECT last_status FROM reports.schedules")
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert_eq!(status, "failed");
+    assert!(outbox(&db, &blobs).await.is_empty());
+}

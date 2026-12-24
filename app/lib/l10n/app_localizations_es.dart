@@ -10471,7 +10471,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get rsHelp =>
-      'Enviar por correo un informe guardado o un informe del helpdesk según un calendario, en CSV o PDF, a compañeros y otras direcciones. Cada envío se genera con los permisos del propietario del calendario en ese momento.';
+      'Enviar por correo un informe guardado, un informe del helpdesk o un informe financiero según un calendario, como archivo, a compañeros y otras direcciones. Cada envío se genera con los permisos del propietario del calendario en ese momento.';
 
   @override
   String get rsNew => 'Nuevo calendario';
@@ -15904,4 +15904,19 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get accReportLedgerScope =>
       'El detalle de una cuenta muestra todos sus asientos de esos días, no solo los del valor analítico.';
+
+  @override
+  String get accReportCashFlow => 'Flujo de efectivo';
+
+  @override
+  String get rsSourceFinancial => 'Informe financiero';
+
+  @override
+  String get rsPeriodLastFiscal => 'El último período terminado';
+
+  @override
+  String get rsPeriodYearToDate => 'El ejercicio hasta ese período inclusive';
+
+  @override
+  String get rsPeriodLastYear => 'El último ejercicio terminado';
 }

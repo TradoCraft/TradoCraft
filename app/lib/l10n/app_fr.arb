@@ -3559,7 +3559,7 @@
   "slaNoticesAdd": "Ajouter une règle",
   "rsTitle": "Rapports envoyés par e-mail",
   "rsOpen": "Envois planifiés",
-  "rsHelp": "Envoyer un rapport enregistré ou un rapport du helpdesk selon un calendrier, en CSV ou PDF, à des collègues et à d'autres adresses. Chaque envoi est généré avec les droits du propriétaire du calendrier au moment de l'envoi.",
+  "rsHelp": "Envoyer un rapport enregistré, un rapport du helpdesk ou un rapport financier selon un calendrier, sous forme de fichier, à des collègues et à d'autres adresses. Chaque envoi est généré avec les droits du propriétaire du calendrier au moment de l'envoi.",
   "rsNew": "Nouveau calendrier",
   "rsEdit": "Calendrier",
   "rsEmpty": "Aucun rapport n'est planifié.",
@@ -5183,5 +5183,10 @@
   "accReportTruncated": "Seules les {count} premières lignes sont affichées.",
   "tplDocFinancialReport": "Rapport financier",
   "accReportLedgerResult": "Résultat dans la comptabilité",
-  "accReportLedgerScope": "Le détail d'un compte montre toutes ses écritures de ces jours, pas seulement celles de la valeur analytique."
+  "accReportLedgerScope": "Le détail d'un compte montre toutes ses écritures de ces jours, pas seulement celles de la valeur analytique.",
+  "accReportCashFlow": "Flux de trésorerie",
+  "rsSourceFinancial": "Rapport financier",
+  "rsPeriodLastFiscal": "La dernière période terminée",
+  "rsPeriodYearToDate": "L'exercice jusqu'à cette période incluse",
+  "rsPeriodLastYear": "Le dernier exercice terminé"
 }

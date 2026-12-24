@@ -1,6 +1,6 @@
-//! The profit and loss account and the balance sheet (ADR 0141): the balances of whole fiscal
-//! periods, added up by a layout, side by side for other periods or per value of an analytic
-//! dimension.
+//! The profit and loss account, the balance sheet (ADR 0141) and the cash flow statement by the
+//! indirect method (ADR 0142): the balances of whole fiscal periods, added up by a layout, side by
+//! side for other periods or per value of an analytic dimension.
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -15,7 +15,7 @@ use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::balances::period_range;
-use crate::layouts::{self, localized, LayoutLine, ReportLayout, LAYOUT_KINDS};
+use crate::layouts::{self, localized, LayoutLine, ReportLayout, KINDS_ERROR, LAYOUT_KINDS};
 
 type ErrorBody = tradocraft_core::error::ErrorBody;
 
@@ -24,7 +24,7 @@ const MAX_COLUMNS: usize = 60;
 
 #[derive(Debug, Clone, Default, Deserialize, IntoParams)]
 pub struct StatementParams {
-    /// profit_loss | balance_sheet
+    /// profit_loss | balance_sheet | cash_flow
     pub kind: String,
     /// Default: the company's default layout, else the generic one.
     pub layout_id: Option<Uuid>,
@@ -73,7 +73,7 @@ pub struct StatementAccount {
 pub struct FinancialStatementLine {
     pub code: String,
     pub label: String,
-    /// heading | accounts | total | result_year | result_earlier
+    /// heading | accounts | total | result_year | result_earlier | cash_opening | cash_closing
     pub line_type: String,
     pub level: i32,
     /// One per column; none for a heading.
@@ -97,7 +97,8 @@ pub struct FinancialStatement {
     /// amounts are debit minus credit.
     pub unassigned: Vec<StatementAccount>,
     /// The profit (or loss, negative) per column as the ledger has it, whatever the layout: of
-    /// the periods for a profit and loss account, of the fiscal year so far for a balance sheet.
+    /// the periods for a profit and loss account or a cash flow statement, of the fiscal year so
+    /// far for a balance sheet.
     #[schema(value_type = Vec<String>)]
     pub result: Vec<Decimal>,
 }
@@ -169,14 +170,15 @@ fn compared(all: &[Period], main: &[Period], compare: &str) -> AppResult<Vec<Vec
 }
 
 /// What was booked per account from `from` (or ever) to `to`, both the edges of periods.
-/// `without_closing` leaves out the entries of closing journals, which only move the result to equity.
+/// `without` leaves out the entries of journals of these kinds: those of a closing journal only move
+/// the result to equity, those of an opening journal bring in what was there before.
 async fn movements(
     conn: &mut PgConnection,
     company_id: Uuid,
     from: Option<NaiveDate>,
     to: NaiveDate,
     analytic: Option<Uuid>,
-    without_closing: bool,
+    without: &[&str],
 ) -> AppResult<Sums> {
     let rows: Vec<(Uuid, Decimal)> = sqlx::query_as(
         "SELECT s.account_id, sum(s.amount) FROM (
@@ -196,7 +198,7 @@ async fn movements(
                FROM accounting.journal_lines l
                JOIN accounting.journal_entries e ON e.company_id = l.company_id AND e.id = l.entry_id
                JOIN accounting.journals j ON j.company_id = e.company_id AND j.id = e.journal_id
-              WHERE $5 AND l.company_id = $1 AND j.kind = 'closing' AND e.status = 'posted'
+              WHERE cardinality($5::text[]) > 0 AND l.company_id = $1 AND j.kind = ANY($5) AND e.status = 'posted'
                 AND ($2::date IS NULL OR e.entry_date >= $2) AND e.entry_date <= $3
                 AND ($4::uuid IS NULL OR EXISTS (
                      SELECT 1 FROM accounting.journal_line_analytics x
@@ -207,46 +209,71 @@ async fn movements(
     .bind(from)
     .bind(to)
     .bind(analytic)
-    .bind(without_closing)
+    .bind(without)
     .fetch_all(conn)
     .await?;
     Ok(rows.into_iter().collect())
 }
 
-/// Adds the balances up by the layout. `sums` has one map per column, `results` the profit of
-/// the year and of earlier years per column (for a balance sheet).
+/// What a column shows on the computed lines of its layout.
+#[derive(Debug, Default)]
+struct Computed {
+    /// The profit of the year (balance sheet) or of the periods (cash flow statement).
+    result: Decimal,
+    /// The profit of earlier years.
+    earlier: Decimal,
+    /// The balances at the end of the periods, for the cash accounts.
+    closing: Sums,
+}
+
+/// The line of a layout that takes an account: the one with the cash accounts first, then the
+/// first that names it, then the first that takes the rest.
+fn line_of(layout: &[LayoutLine], a: &Account) -> Option<usize> {
+    let takes = |l: &LayoutLine, rest: bool| {
+        l.accounts
+            .iter()
+            .any(|s| s.rest == rest && s.matches(&a.code, &a.kind, &a.subkind))
+    };
+    let first = |of: &dyn Fn(&LayoutLine) -> bool| layout.iter().position(of);
+    first(&|l| l.line_type == "cash_opening" && takes(l, false))
+        .or_else(|| first(&|l| takes(l, false)))
+        .or_else(|| first(&|l| takes(l, true)))
+}
+
+/// Adds the balances up by the layout. `sums` and `computed` have one item per column.
 fn build(
     layout: &[LayoutLine],
     accounts: &[Account],
     sums: &[Sums],
-    results: &[(Decimal, Decimal)],
+    computed: &[Computed],
     language: &str,
 ) -> (Vec<FinancialStatementLine>, Vec<StatementAccount>) {
     // Per line of the layout, its accounts; each account goes to the first that matches.
     let mut taken: Vec<Vec<StatementAccount>> = vec![vec![]; layout.len()];
     let mut unassigned = Vec::new();
+    let cash_closing = layout.iter().position(|l| l.line_type == "cash_closing");
     for a in accounts {
-        let amounts: Vec<Decimal> = sums
-            .iter()
-            .map(|s| s.get(&a.id).copied().unwrap_or_default())
-            .collect();
-        if amounts.iter().all(Decimal::is_zero) {
-            continue;
-        }
-        let row = StatementAccount {
-            account_id: a.id,
-            code: a.code.clone(),
-            name: localized(&a.name, &a.name_translations, language).to_string(),
-            amounts,
+        let of = |s: &Sums| s.get(&a.id).copied().unwrap_or_default();
+        let row = |amounts: Vec<Decimal>| {
+            (!amounts.iter().all(Decimal::is_zero)).then(|| StatementAccount {
+                account_id: a.id,
+                code: a.code.clone(),
+                name: localized(&a.name, &a.name_translations, language).to_string(),
+                amounts,
+            })
         };
-        let line = layout.iter().position(|l| {
-            l.accounts
-                .iter()
-                .any(|s| s.matches(&a.code, &a.kind, &a.subkind))
-        });
-        match line {
-            Some(i) => taken[i].push(row),
-            None => unassigned.push(row),
+        let changes: Vec<Decimal> = sums.iter().map(of).collect();
+        match line_of(layout, a) {
+            Some(i) if layout[i].line_type == "cash_opening" => {
+                let closing: Vec<Decimal> = computed.iter().map(|c| of(&c.closing)).collect();
+                let opening = closing.iter().zip(&changes).map(|(c, m)| c - m).collect();
+                taken[i].extend(row(opening));
+                if let Some(i) = cash_closing {
+                    taken[i].extend(row(closing));
+                }
+            }
+            Some(i) => taken[i].extend(row(changes)),
+            None => unassigned.extend(row(changes)),
         }
     }
     let mut lines: Vec<FinancialStatementLine> = Vec::new();
@@ -263,8 +290,8 @@ fn build(
         let side = |profit: Decimal| if credit { profit } else { -profit };
         let amounts: Vec<Decimal> = match l.line_type.as_str() {
             "heading" => vec![],
-            "result_year" => results.iter().map(|r| side(r.0)).collect(),
-            "result_earlier" => results.iter().map(|r| side(r.1)).collect(),
+            "result_year" => computed.iter().map(|c| side(c.result)).collect(),
+            "result_earlier" => computed.iter().map(|c| side(c.earlier)).collect(),
             "total" => {
                 let of = |codes: &[String], column: usize| -> Decimal {
                     lines
@@ -319,21 +346,20 @@ pub(crate) async fn report_language(
     )
 }
 
-/// Makes the statement, in the caller's transaction (one snapshot).
-pub(crate) async fn make(
-    conn: &mut PgConnection,
-    company_id: Uuid,
-    p: &StatementParams,
-) -> AppResult<FinancialStatement> {
+/// Refuses choices that do not go together.
+pub(crate) fn check_choices(p: &StatementParams) -> AppResult<()> {
     let bad = |m: &str| Err(AppError::Validation(m.into()));
     if !LAYOUT_KINDS.contains(&p.kind.as_str()) {
-        return bad("the kind is profit_loss or balance_sheet");
+        return bad(KINDS_ERROR);
     }
-    let sheet = p.kind == "balance_sheet";
     let compare = p.compare.as_deref().unwrap_or_default();
-    if sheet && (p.dimension_id.is_some() || p.analytic_account_id.is_some()) {
+    if !["", "previous_year", "previous_period", "periods"].contains(&compare) {
+        return bad("compare is previous_year, previous_period or periods");
+    }
+    if p.kind != "profit_loss" && (p.dimension_id.is_some() || p.analytic_account_id.is_some()) {
         return bad(
-            "a balance sheet is of the whole company: analytic values are not on all its accounts",
+            "only a profit and loss account goes by analytic value: the other reports are of the whole \
+             company, because analytic values are not on all their accounts",
         );
     }
     if p.dimension_id.is_some() && (p.analytic_account_id.is_some() || !compare.is_empty()) {
@@ -341,6 +367,20 @@ pub(crate) async fn make(
             "choose either a column per value of a dimension, or a comparison or one value",
         );
     }
+    Ok(())
+}
+
+/// Makes the statement, in the caller's transaction (one snapshot).
+pub(crate) async fn make(
+    conn: &mut PgConnection,
+    company_id: Uuid,
+    p: &StatementParams,
+) -> AppResult<FinancialStatement> {
+    let bad = |m: &str| Err(AppError::Validation(m.into()));
+    let sheet = p.kind == "balance_sheet";
+    let cash_flow = p.kind == "cash_flow";
+    let compare = p.compare.as_deref().unwrap_or_default();
+    check_choices(p)?;
     let layout: ReportLayout =
         layouts::choose(&mut *conn, company_id, &p.kind, p.layout_id).await?;
     let language = report_language(&mut *conn, company_id, p.language.as_deref()).await?;
@@ -388,7 +428,7 @@ pub(crate) async fn make(
 
     let mut columns: Vec<StatementColumn> = Vec::new();
     let mut sums: Vec<Sums> = Vec::new();
-    let mut results: Vec<(Decimal, Decimal)> = Vec::new();
+    let mut computed: Vec<Computed> = Vec::new();
     let column = |from_date, to_date, column_type: &str| StatementColumn {
         from_date,
         to_date,
@@ -417,10 +457,18 @@ pub(crate) async fn make(
         if values.len() + 2 > MAX_COLUMNS {
             return bad("the dimension has too many values for one report: choose one of them");
         }
-        let total = movements(&mut *conn, company_id, Some(from), to, None, true).await?;
+        let total = movements(&mut *conn, company_id, Some(from), to, None, &["closing"]).await?;
         let mut without = total.clone();
         for (id, name) in values {
-            let part = movements(&mut *conn, company_id, Some(from), to, Some(id), true).await?;
+            let part = movements(
+                &mut *conn,
+                company_id,
+                Some(from),
+                to,
+                Some(id),
+                &["closing"],
+            )
+            .await?;
             for (account, amount) in &part {
                 *without.entry(*account).or_default() -= *amount;
             }
@@ -446,6 +494,11 @@ pub(crate) async fn make(
         if ranges.len() > MAX_COLUMNS {
             return bad("too many periods for one report");
         }
+        let without: &[&str] = match p.kind.as_str() {
+            "balance_sheet" => &[],
+            "cash_flow" => &["closing", "opening"],
+            _ => &["closing"],
+        };
         for (range, column_type) in ranges {
             let (first, last) = (&range[0], &range[range.len() - 1]);
             let start = (!sheet).then_some(first.start_date);
@@ -455,7 +508,7 @@ pub(crate) async fn make(
                 start,
                 last.end_date,
                 p.analytic_account_id,
-                !sheet,
+                without,
             )
             .await?;
             if sheet {
@@ -467,11 +520,23 @@ pub(crate) async fn make(
                     Some(last.year_start),
                     last.end_date,
                     None,
-                    false,
+                    &[],
                 )
                 .await?;
                 let of_year = profit(&accounts, &this_year);
-                results.push((of_year, profit(&accounts, &all) - of_year));
+                computed.push(Computed {
+                    result: of_year,
+                    earlier: profit(&accounts, &all) - of_year,
+                    ..Computed::default()
+                });
+            }
+            if cash_flow {
+                computed.push(Computed {
+                    result: profit(&accounts, &all),
+                    closing: movements(&mut *conn, company_id, None, last.end_date, None, &[])
+                        .await?,
+                    ..Computed::default()
+                });
             }
             columns.push(column(first.start_date, last.end_date, column_type));
             sums.push(all);
@@ -480,12 +545,12 @@ pub(crate) async fn make(
 
     let shown: Vec<Account> = accounts
         .iter()
-        .filter(|a| a.is_result() != sheet)
+        .filter(|a| a.is_result() == (p.kind == "profit_loss"))
         .cloned()
         .collect();
-    let (lines, unassigned) = build(&layout.lines, &shown, &sums, &results, &language);
+    let (lines, unassigned) = build(&layout.lines, &shown, &sums, &computed, &language);
     let result = if sheet {
-        results.iter().map(|r| r.0).collect()
+        computed.iter().map(|c| c.result).collect()
     } else {
         sums.iter().map(|s| profit(&accounts, s)).collect()
     };
@@ -505,16 +570,17 @@ pub(crate) async fn make(
 
 /// A read-only transaction with one snapshot, so that all numbers of a report belong together.
 pub(crate) async fn snapshot(
-    state: &AppState,
+    db: &sqlx::PgPool,
 ) -> AppResult<sqlx::Transaction<'static, sqlx::Postgres>> {
-    let mut tx = state.db.begin().await?;
+    let mut tx = db.begin().await?;
     sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         .execute(&mut *tx)
         .await?;
     Ok(tx)
 }
 
-/// The profit and loss account over fiscal periods, or the balance sheet at the end of one.
+/// The profit and loss account or the cash flow statement over fiscal periods, or the balance
+/// sheet at the end of one.
 #[utoipa::path(get, path = "/accounting/reports/statement", tag = "accounting", params(StatementParams),
     responses((status = 200, body = FinancialStatement), (status = 403, body = ErrorBody),
               (status = 404, body = ErrorBody), (status = 422, body = ErrorBody)))]
@@ -524,7 +590,7 @@ pub(crate) async fn financial_statement(
     Query(params): Query<StatementParams>,
 ) -> AppResult<Json<FinancialStatement>> {
     user.require(Permission::AccountingRead)?;
-    let mut tx = snapshot(&state).await?;
+    let mut tx = snapshot(&state.db).await?;
     Ok(Json(make(&mut tx, user.company_id, &params).await?))
 }
 
@@ -643,8 +709,13 @@ mod tests {
             (Uuid::from_u128(3), dec!(-500)),
         ])];
         // 120 of this year, a loss of 20 before.
+        let results = [Computed {
+            result: dec!(120),
+            earlier: dec!(-20),
+            ..Computed::default()
+        }];
         let layout = layouts::generic("balance_sheet").lines;
-        let (lines, _) = build(&layout, &accounts, &sums, &[(dec!(120), dec!(-20))], "en");
+        let (lines, _) = build(&layout, &accounts, &sums, &results, "en");
         assert_eq!(line(&lines, "total_assets").amounts, [dec!(900)]);
         assert_eq!(line(&lines, "result_earlier").amounts, [dec!(-20)]);
         assert_eq!(line(&lines, "total_equity").amounts, [dec!(600)]);
@@ -653,5 +724,56 @@ mod tests {
             [dec!(900)]
         );
         assert!(line(&lines, "assets").amounts.is_empty());
+    }
+
+    #[test]
+    fn a_cash_flow_statement_explains_the_change_in_cash() {
+        let accounts = [
+            account(1, "1000", "asset", "bank"),
+            account(2, "1100", "asset", "receivable"),
+            account(3, "1400", "asset", ""),
+            account(4, "1500", "asset", "fixed_asset"),
+            account(5, "1510", "asset", "fixed_asset"),
+            account(6, "2300", "liability", ""),
+            account(7, "2200", "liability", ""),
+        ];
+        let of = |amounts: &[(u128, Decimal)]| -> Sums {
+            let rows = amounts.iter();
+            rows.map(|(id, d)| (Uuid::from_u128(*id), *d)).collect()
+        };
+        // A profit of 200 after 50 of depreciation; 120 not paid by customers yet, 30 paid ahead,
+        // 10 of costs still to pay, a machine of 400 with a loan of 300.
+        let changes = [of(&[
+            (1, dec!(10)),
+            (2, dec!(120)),
+            (3, dec!(30)),
+            (4, dec!(400)),
+            (5, dec!(-50)),
+            (6, dec!(-300)),
+            (7, dec!(-10)),
+        ])];
+        let computed = [Computed {
+            result: dec!(200),
+            closing: of(&[(1, dec!(75)), (2, dec!(500))]),
+            ..Computed::default()
+        }];
+        let layout = layouts::generic("cash_flow").lines;
+        let (lines, unassigned) = build(&layout, &accounts, &changes, &computed, "en");
+        assert!(unassigned.is_empty());
+        for (code, amount) in [
+            ("result", dec!(200)),
+            ("depreciation", dec!(50)),
+            ("change_receivables", dec!(-120)),
+            ("change_other", dec!(-20)),
+            ("total_operating", dec!(110)),
+            ("change_fixed_assets", dec!(-400)),
+            ("total_financing", dec!(300)),
+            ("cash_change", dec!(10)),
+            ("cash_opening", dec!(65)),
+            ("cash_closing", dec!(75)),
+        ] {
+            assert_eq!(line(&lines, code).amounts, [amount], "{code}");
+        }
+        assert_eq!(line(&lines, "cash_opening").accounts[0].code, "1000");
     }
 }

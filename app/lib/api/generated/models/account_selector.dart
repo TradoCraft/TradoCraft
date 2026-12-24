@@ -12,6 +12,7 @@ class AccountSelector {
   const AccountSelector({
     this.from,
     this.kind,
+    this.rest,
     this.subkind,
     this.to,
   });
@@ -25,6 +26,10 @@ class AccountSelector {
   /// asset | liability | equity | income | expense
   @JsonKey(includeIfNull: false)
   final String? kind;
+
+  /// Only the accounts that no other line of the layout takes, wherever that line is.
+  @JsonKey(includeIfNull: false)
+  final bool? rest;
 
   /// receivable, payable, bank, cash, stock, vat, fixed_asset, ...
   @JsonKey(includeIfNull: false)

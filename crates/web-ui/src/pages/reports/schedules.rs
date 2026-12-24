@@ -60,7 +60,7 @@ fn Schedules() -> impl IntoView {
                     let delete = ui::action(mutation, "Delete", Some("Delete this report schedule?"), move |api| async move {
                         api.delete_report_schedule(id).await
                     });
-                    let source = schedule.report_name.or_else(|| schedule.helpdesk.map(|spec| format!("Helpdesk · {}", spec.table))).unwrap_or_default();
+                    let source = schedule.report_name.or_else(|| schedule.helpdesk.map(|spec| format!("Helpdesk · {}", spec.table))).or_else(|| schedule.financial.map(|spec| format!("Financial · {}", spec.report))).unwrap_or_default();
                     let cadence = format!("{} · {} {}", schedule.frequency, schedule.send_time, schedule.time_zone);
                     vec![ui::text(schedule.name), ui::text(source), ui::text(cadence),
                         ui::text(if schedule.active { schedule.next_run_at.to_string() } else { "Paused".into() }),
@@ -88,14 +88,19 @@ fn schedule_editor(
     if initial["helpdesk"].is_null() {
         initial["helpdesk"] = json!({"table":"volume","period":"last_7_days","group":"day"});
     }
+    if initial["financial"].is_null() {
+        initial["financial"] = json!({"report":"profit_loss","period":"last_period"});
+    }
+    if initial["financial"]["compare"].is_null() {
+        initial["financial"]["compare"] = json!("");
+    }
+    let mut sources = vec![("custom", "Saved report"), ("helpdesk", "Helpdesk")];
+    if ui::can("accounting.read") || initial["source"] == "financial" {
+        sources.push(("financial", "Financial report"));
+    }
     let fields = vec![
         Field::text("name", "Name").required(),
-        Field::select(
-            "source",
-            "Source",
-            [("custom", "Saved report"), ("helpdesk", "Helpdesk")],
-        )
-        .required(),
+        Field::select("source", "Source", sources).required(),
         Field::new(
             "report_id",
             "Saved report",
@@ -139,6 +144,47 @@ fn schedule_editor(
                 Field::text("owner_id", "Owner ID"),
             ]),
         ),
+        Field::new(
+            "financial",
+            "Financial source",
+            FieldType::Group(vec![
+                Field::select(
+                    "report",
+                    "Report",
+                    [
+                        ("profit_loss", "Profit and loss"),
+                        ("balance_sheet", "Balance sheet"),
+                        ("cash_flow", "Cash flow"),
+                        ("trial_balance", "Trial balance"),
+                        ("vat", "VAT by grid"),
+                        ("general_ledger", "General ledger"),
+                        ("journals", "Journals"),
+                    ],
+                ),
+                Field::select(
+                    "period",
+                    "Period",
+                    [
+                        ("last_period", "The last period that has ended"),
+                        ("year_to_date", "The fiscal year up to that period"),
+                        ("last_year", "The last fiscal year that has ended"),
+                    ],
+                ),
+                Field::select(
+                    "compare",
+                    "Compare with",
+                    [
+                        ("previous_year", "The same periods last year"),
+                        ("previous_period", "The periods before"),
+                        ("periods", "A column per period"),
+                    ],
+                ),
+                Field::text("layout_id", "Layout ID"),
+                Field::text("dimension_id", "Analytic dimension ID"),
+                Field::text("analytic_account_id", "Analytic account ID"),
+                Field::new("lines_only", "Leave out the accounts", FieldType::Toggle),
+            ]),
+        ),
         Field::select(
             "frequency",
             "Frequency",
@@ -157,7 +203,16 @@ fn schedule_editor(
         Field::new("day_of_month", "Day of month (1–28)", FieldType::Integer),
         Field::text("send_time", "Send time (HH:MM)"),
         Field::text("time_zone", "Time zone"),
-        Field::select("format", "Format", [("csv", "CSV"), ("pdf", "PDF")]).required(),
+        Field::select(
+            "format",
+            "Format",
+            [
+                ("csv", "CSV"),
+                ("pdf", "PDF"),
+                ("xlsx", "Excel (financial report only)"),
+            ],
+        )
+        .required(),
         Field::new(
             "addresses",
             "Email addresses (comma separated)",
@@ -196,10 +251,18 @@ fn schedule_editor(
 }
 
 fn prepare_schedule(input: &mut Value) {
-    if input["source"] == "custom" {
-        input["helpdesk"] = Value::Null;
-    } else {
-        input["report_id"] = Value::Null;
+    // Only the part of the chosen source is sent.
+    for (source, part) in [
+        ("custom", "report_id"),
+        ("helpdesk", "helpdesk"),
+        ("financial", "financial"),
+    ] {
+        if input["source"] != source {
+            input[part] = Value::Null;
+        }
+    }
+    if let Some(spec) = input["financial"].as_object_mut() {
+        spec.retain(|_, value| value != "");
     }
     if input["frequency"] != "weekly" {
         input["weekday"] = Value::Null;
@@ -228,5 +291,28 @@ fn TestSend(id: Uuid, mutation: ui::Mutation) -> impl IntoView {
                 <button type="button" class="tc-btn" on:click=move |_| open.set(false)>"Cancel"</button>
             </div>
         </ui::DialogPanel>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_part_of_the_chosen_source_is_sent() {
+        let mut input = json!({
+            "source": "financial", "report_id": "x", "helpdesk": {"table": "volume"},
+            "financial": {"report": "vat", "period": "last_period", "compare": "", "layout_id": ""},
+            "frequency": "daily", "weekday": 1, "day_of_month": 1,
+        });
+        prepare_schedule(&mut input);
+        assert_eq!(
+            input,
+            json!({
+                "source": "financial", "report_id": null, "helpdesk": null,
+                "financial": {"report": "vat", "period": "last_period"},
+                "frequency": "daily", "weekday": null, "day_of_month": null,
+            })
+        );
     }
 }

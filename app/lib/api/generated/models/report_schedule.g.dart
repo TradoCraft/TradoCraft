@@ -27,6 +27,9 @@ ReportSchedule _$ReportScheduleFromJson(
   updatedAt: DateTime.parse(json['updated_at'] as String),
   userIds: (json['user_ids'] as List<dynamic>).map((e) => e as String).toList(),
   dayOfMonth: (json['day_of_month'] as num?)?.toInt(),
+  financial: json['financial'] == null
+      ? null
+      : FinancialReportSpec.fromJson(json['financial'] as Map<String, dynamic>),
   helpdesk: json['helpdesk'] == null
       ? null
       : HelpdeskReportSpec.fromJson(json['helpdesk'] as Map<String, dynamic>),
@@ -46,6 +49,7 @@ Map<String, dynamic> _$ReportScheduleToJson(ReportSchedule instance) =>
       'addresses': instance.addresses,
       'created_at': instance.createdAt.toIso8601String(),
       'day_of_month': ?instance.dayOfMonth,
+      'financial': ?instance.financial,
       'format': instance.format,
       'frequency': instance.frequency,
       'helpdesk': ?instance.helpdesk,

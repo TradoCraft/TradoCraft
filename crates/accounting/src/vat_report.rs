@@ -177,7 +177,7 @@ pub(crate) async fn vat_report(
     Query(p): Query<VatReportParams>,
 ) -> AppResult<Json<VatReport>> {
     user.require(Permission::AccountingRead)?;
-    let mut tx = snapshot(&state).await?;
+    let mut tx = snapshot(&state.db).await?;
     Ok(Json(
         make(
             &mut tx,
@@ -205,7 +205,7 @@ pub(crate) async fn vat_report_lines(
             "give either a grid tag or an account".into(),
         ));
     }
-    let mut tx = snapshot(&state).await?;
+    let mut tx = snapshot(&state.db).await?;
     let (_, from, to) = period_range(
         &mut tx,
         user.company_id,

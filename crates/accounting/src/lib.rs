@@ -18,6 +18,7 @@ pub mod posting;
 pub mod reconcile;
 pub mod report_export;
 pub mod revaluation;
+pub mod scheduled;
 pub mod setup;
 pub mod statements;
 pub mod vat_report;
