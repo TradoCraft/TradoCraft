@@ -6,6 +6,7 @@ use axum::Json;
 use chrono::{DateTime, NaiveTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgConnection};
+use tradocraft_accounting::scheduled::{self, FinancialReportSpec};
 use tradocraft_core::{audit, new_id, AppError, AppResult, AppState, CurrentUser, Permission};
 use utoipa::ToSchema;
 use utoipa_axum::router::OpenApiRouter;
@@ -15,7 +16,7 @@ use uuid::Uuid;
 use crate::definition::plan;
 use crate::schedule::{
     self, next_run, HelpdeskReportSpec, ScheduleRow, Timing, FORMATS, FREQUENCIES, MAX_RECIPIENTS,
-    PERIODS,
+    PERIODS, SOURCES,
 };
 
 type ErrorBody = tradocraft_core::error::ErrorBody;
@@ -26,12 +27,14 @@ const MAX_NAME: usize = 120;
 pub struct ReportSchedule {
     pub id: Uuid,
     pub name: String,
-    /// `custom` (a saved report of the report builder) or `helpdesk` (a table of the helpdesk report).
+    /// `custom` (a saved report of the report builder), `helpdesk` (a table of the helpdesk report)
+    /// or `financial` (a financial report).
     pub source: String,
     pub report_id: Option<Uuid>,
     /// Empty when the caller may not see the report (another user's private report).
     pub report_name: Option<String>,
     pub helpdesk: Option<HelpdeskReportSpec>,
+    pub financial: Option<FinancialReportSpec>,
     /// daily | weekly | monthly
     pub frequency: String,
     /// 1 (Monday) to 7, for weekly.
@@ -41,7 +44,7 @@ pub struct ReportSchedule {
     /// Local time, `HH:MM`.
     pub send_time: String,
     pub time_zone: String,
-    /// csv | pdf
+    /// csv | pdf | xlsx (only for `financial`)
     pub format: String,
     /// Colleagues who receive it (active members of the company at the time it is sent).
     pub user_ids: Vec<Uuid>,
@@ -67,6 +70,8 @@ pub struct ReportScheduleInput {
     pub report_id: Option<Uuid>,
     /// For `helpdesk`.
     pub helpdesk: Option<HelpdeskReportSpec>,
+    /// For `financial`.
+    pub financial: Option<FinancialReportSpec>,
     pub frequency: String,
     pub weekday: Option<i16>,
     pub day_of_month: Option<i16>,
@@ -101,6 +106,7 @@ struct Row {
     report_id: Option<Uuid>,
     report_name: Option<String>,
     helpdesk: Option<serde_json::Value>,
+    financial: Option<serde_json::Value>,
     frequency: String,
     weekday: Option<i16>,
     day_of_month: Option<i16>,
@@ -126,7 +132,7 @@ struct Row {
 fn select(viewer: &str) -> String {
     format!(
         "SELECT s.id, s.name, s.source, s.report_id,
-            CASE WHEN r.shared OR r.owner_id = {viewer} THEN r.name END AS report_name, s.helpdesk,
+            CASE WHEN r.shared OR r.owner_id = {viewer} THEN r.name END AS report_name, s.helpdesk, s.financial,
             s.frequency, s.weekday, s.day_of_month, s.send_time, s.time_zone, s.format, s.user_ids,
             s.addresses, s.active, s.owner_id, u.display_name AS owner_name, s.next_run_at,
             s.last_run_at, s.last_status, s.last_error, s.created_at, s.updated_at
@@ -145,6 +151,7 @@ impl From<Row> for ReportSchedule {
             report_id: r.report_id,
             report_name: r.report_name,
             helpdesk: r.helpdesk.and_then(|v| serde_json::from_value(v).ok()),
+            financial: r.financial.and_then(|v| serde_json::from_value(v).ok()),
             frequency: r.frequency,
             weekday: r.weekday,
             day_of_month: r.day_of_month,
@@ -207,6 +214,7 @@ struct Prepared {
     time_zone: String,
     addresses: Vec<String>,
     helpdesk: Option<serde_json::Value>,
+    financial: Option<serde_json::Value>,
     next_run_at: DateTime<Utc>,
 }
 
@@ -257,7 +265,35 @@ async fn prepare(
         .parse()
         .map_err(|_| AppError::Validation("time_zone must be an IANA name".into()))?;
     if !FORMATS.contains(&input.format.as_str()) {
-        return Err(AppError::Validation("format must be csv or pdf".into()));
+        return Err(AppError::Validation(
+            "format must be csv, pdf or xlsx".into(),
+        ));
+    }
+    if input.format == "xlsx" && input.source != "financial" {
+        return Err(AppError::Validation(
+            "only a financial report can be an Excel file".into(),
+        ));
+    }
+    // Each kind of report has its own part, and no other.
+    let has_part = |source: &str| match source {
+        "custom" => input.report_id.is_some(),
+        "helpdesk" => input.helpdesk.is_some(),
+        _ => input.financial.is_some(),
+    };
+    if !SOURCES.contains(&input.source.as_str()) {
+        return Err(AppError::Validation(format!(
+            "source must be one of {}",
+            SOURCES.join(", ")
+        )));
+    }
+    for source in SOURCES {
+        if has_part(source) != (source == input.source) {
+            return Err(AppError::Validation(
+                "a custom schedule needs report_id, a helpdesk one helpdesk and a financial one \
+                 financial, without the others"
+                    .into(),
+            ));
+        }
     }
     // Recipients: active members of this company, and plausible addresses.
     let mut addresses: Vec<String> = Vec::new();
@@ -301,11 +337,6 @@ async fn prepare(
             let id = input
                 .report_id
                 .ok_or_else(|| AppError::Validation("a custom schedule needs report_id".into()))?;
-            if input.helpdesk.is_some() {
-                return Err(AppError::Validation(
-                    "a custom schedule has no helpdesk part".into(),
-                ));
-            }
             user.require(Permission::ReportsRead)?;
             let found: Option<(serde_json::Value, Uuid, bool)> = sqlx::query_as(
                 "SELECT definition, owner_id, shared FROM reports.reports WHERE id = $1 AND company_id = $2",
@@ -329,11 +360,6 @@ async fn prepare(
             None
         }
         "helpdesk" => {
-            if input.report_id.is_some() {
-                return Err(AppError::Validation(
-                    "a helpdesk schedule has no report_id".into(),
-                ));
-            }
             user.require(Permission::HelpdeskRead)?;
             let spec = input
                 .helpdesk
@@ -386,11 +412,17 @@ async fn prepare(
             Some(serde_json::to_value(&spec).unwrap_or_default())
         }
         _ => {
-            return Err(AppError::Validation(
-                "source must be custom or helpdesk".into(),
-            ))
+            user.require(Permission::AccountingRead)?;
+            if let Some(spec) = &input.financial {
+                scheduled::check(&mut *conn, user.company_id, spec).await?;
+            }
+            None
         }
     };
+    let financial = input
+        .financial
+        .as_ref()
+        .map(|spec| serde_json::to_value(spec).unwrap_or_default());
     let timing = Timing {
         frequency: input.frequency.clone(),
         weekday: input.weekday,
@@ -404,6 +436,7 @@ async fn prepare(
         time_zone,
         addresses,
         helpdesk,
+        financial,
         next_run_at: next_run(&timing, Utc::now()),
     })
 }
@@ -448,8 +481,8 @@ async fn create_schedule(
     sqlx::query(
         "INSERT INTO reports.schedules (id, company_id, owner_id, name, source, report_id, helpdesk,
                 frequency, weekday, day_of_month, send_time, time_zone, format, user_ids, addresses,
-                active, next_run_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)",
+                active, next_run_at, financial)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)",
     )
     .bind(id)
     .bind(user.company_id)
@@ -468,6 +501,7 @@ async fn create_schedule(
     .bind(&p.addresses)
     .bind(input.active)
     .bind(p.next_run_at)
+    .bind(&p.financial)
     .execute(&mut *tx)
     .await?;
     audit::record(
@@ -508,6 +542,7 @@ async fn update_schedule(
         && input.report_id == existing.report_id
         && serde_json::to_value(&input.helpdesk).ok()
             == serde_json::to_value(&existing.helpdesk).ok()
+        && input.financial == existing.financial
         && sorted_ids(&input) == existing.user_ids
         && {
             let mut a: Vec<String> = input
@@ -558,7 +593,7 @@ async fn update_schedule(
         "UPDATE reports.schedules SET owner_id = $3, name = $4, source = $5, report_id = $6, helpdesk = $7,
                 frequency = $8, weekday = $9, day_of_month = $10, send_time = $11, time_zone = $12,
                 format = $13, user_ids = $14, addresses = $15, active = $16, next_run_at = $17,
-                updated_at = now()
+                financial = $18, updated_at = now()
          WHERE id = $1 AND company_id = $2",
     )
     .bind(id)
@@ -578,6 +613,7 @@ async fn update_schedule(
     .bind(&p.addresses)
     .bind(input.active)
     .bind(p.next_run_at)
+    .bind(&p.financial)
     .execute(&mut *tx)
     .await?;
     audit::record(
@@ -658,14 +694,21 @@ async fn send_schedule(
     .fetch_one(&mut *tx)
     .await?;
     let now = Utc::now();
-    let mails = schedule::deliver(&mut tx, &state.blobs, &state.documents, &row, now)
-        .await
-        .map_err(|e| match e {
-            AppError::Validation(msg) if msg.starts_with(schedule::GENERIC_PDF_ERROR) => {
-                AppError::Validation(schedule::GENERIC_PDF_ERROR.into())
-            }
-            other => other,
-        })?;
+    let mails = schedule::deliver(
+        &state.db,
+        &mut tx,
+        &state.blobs,
+        &state.documents,
+        &row,
+        now,
+    )
+    .await
+    .map_err(|e| match e {
+        AppError::Validation(msg) if msg.starts_with(schedule::GENERIC_PDF_ERROR) => {
+            AppError::Validation(schedule::GENERIC_PDF_ERROR.into())
+        }
+        other => other,
+    })?;
     schedule::record_outcome(&mut tx, &row, now, false, &Ok(mails)).await?;
     tx.commit().await?;
     Ok(Json(SendNowResult {

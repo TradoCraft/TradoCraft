@@ -315,7 +315,7 @@ async fn the_profit_and_loss_account_compares_periods(db: PgPool) {
     assert_eq!(line(&s, "revenue")["label"], "Omzet");
 
     let base = format!("/accounting/reports/statement?fiscal_year_id={}", b.year_id);
-    b.refused(&format!("{base}&kind=cash_flow")).await;
+    b.refused(&format!("{base}&kind=budget")).await;
     b.refused(&format!("{base}&kind=profit_loss&compare=budget"))
         .await;
     b.refused(&format!(
@@ -381,6 +381,183 @@ async fn the_balance_sheet_balances_before_and_after_a_closing_entry(db: PgPool)
     let s = b.statement("profit_loss", "&compare=previous_year").await;
     assert_eq!(amounts(line(&s, "revenue")), ds(&["1300", "850"]));
     assert_eq!(amounts(line(&s, "result")), ds(&["595", "-50"]));
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn the_cash_flow_statement_explains_the_change_in_cash(db: PgPool) {
+    let b = Books::new(db).await;
+    b.trade().await;
+    let day = |md: &str| format!("{}-{md}", b.year);
+    // Balances brought in from another program are no cash flow: they are there at the start.
+    b.book(
+        "OPN",
+        &day("01-01"),
+        &[("1000", "200", None), ("2300", "-200", None)],
+    )
+    .await;
+    b.book(
+        "GEN",
+        &day("03-15"),
+        &[("6100", "60", None), ("1510", "-60", None)],
+    )
+    .await;
+    b.book(
+        "GEN",
+        &day("03-16"),
+        &[("1500", "500", None), ("2300", "-500", None)],
+    )
+    .await;
+    // The result of last year goes to equity, which moves no cash either.
+    b.book(
+        "CLS",
+        &format!("{}-12-31", b.year - 1),
+        &[
+            ("4000", "850", None),
+            ("6000", "-900", None),
+            ("3100", "50", None),
+        ],
+    )
+    .await;
+    let s = b.statement("cash_flow", "&compare=previous_year").await;
+    for (code, expected) in [
+        ("result", ["535", "-50"]),
+        ("depreciation", ["60", "0"]),
+        ("change_stock", ["600", "0"]),
+        ("change_receivables", ["-1300", "-850"]),
+        ("total_operating", ["-105", "-900"]),
+        ("total_investing", ["-500", "0"]),
+        ("change_loans", ["500", "0"]),
+        ("change_equity", ["0", "5000"]),
+        ("cash_change", ["-105", "4100"]),
+        ("cash_opening", ["4300", "0"]),
+        ("cash_closing", ["4195", "4100"]),
+    ] {
+        assert_eq!(amounts(line(&s, code)), ds(&expected), "{code}");
+    }
+    assert_eq!(s["unassigned"], json!([]));
+    assert_eq!(line(&s, "cash_closing")["accounts"][0]["code"], "1000");
+
+    // A column per month: each starts with what the one before left.
+    let s = b
+        .statement("cash_flow", "&compare=periods&to_period=3")
+        .await;
+    assert_eq!(
+        amounts(line(&s, "cash_opening")),
+        ds(&["4300", "4300", "4180", "4300"])
+    );
+    assert_eq!(
+        amounts(line(&s, "cash_closing")),
+        ds(&["4300", "4180", "4195", "4195"])
+    );
+    let rows = b.csv("cash_flow", "&language=en&lines_only=true").await;
+    assert_eq!(rows.last().unwrap()[1..], ["Cash at the end", "4195"]);
+
+    b.refused(&format!(
+        "/accounting/reports/statement?kind=cash_flow&dimension_id={}",
+        Uuid::nil()
+    ))
+    .await;
+    // A layout says which accounts are cash.
+    let layout = |lines: Value| json!({ "kind": "cash_flow", "name": "Short", "lines": lines });
+    let result = json!({ "code": "result", "label": "Result", "line_type": "result_year",
+                         "sign": "credit" });
+    let rest = json!({ "code": "rest", "label": "All else", "line_type": "accounts",
+                       "sign": "credit", "accounts": [{ "rest": true }] });
+    let opening = json!({ "code": "from", "label": "Start", "line_type": "cash_opening",
+                          "accounts": [{ "subkind": "bank" }] });
+    let closing = json!({ "code": "to", "label": "End", "line_type": "cash_closing" });
+    b.post(
+        "/accounting/report-layouts",
+        layout(json!([result, rest, opening])),
+        StatusCode::UNPROCESSABLE_ENTITY,
+    )
+    .await;
+    let made = b
+        .post(
+            "/accounting/report-layouts",
+            layout(json!([result, rest, opening, closing])),
+            StatusCode::CREATED,
+        )
+        .await;
+    let s = b
+        .statement(
+            "cash_flow",
+            &format!("&layout_id={}", made["id"].as_str().unwrap()),
+        )
+        .await;
+    assert_eq!(amounts(line(&s, "rest")), ds(&["-640"]));
+    assert_eq!(amounts(line(&s, "to")), ds(&["4195"]));
+}
+
+#[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
+async fn posted_lines_are_in_the_report_builder(db: PgPool) {
+    let b = Books::new(db).await;
+    b.trade().await;
+    // A draft does not count.
+    b.draft(
+        "SAL",
+        &format!("{}-03-01", b.year),
+        &[("1100", "999", None), ("4000", "-999", None)],
+    )
+    .await;
+    let definition = json!({
+        "object": "ledger_line",
+        "columns": [{ "field": "ledger_line.credit", "summary": "sum" },
+                    { "field": "ledger_line.records", "summary": "count" }],
+        "group_by": [{ "field": "ledger_line.account_code" }],
+        "filters": [{ "field": "ledger_line.journal", "op": "eq", "value": "SAL" },
+                    { "field": "ledger_line.account_kind", "op": "eq", "value": "income" }],
+        "sort": [{ "column": "ledger_line.account_code", "dir": "asc" }],
+    });
+    let run = |user: &'static str| {
+        b.req(
+            user,
+            Method::POST,
+            "/custom-reports/run",
+            Some(json!({ "definition": definition })),
+        )
+    };
+    let (status, r) = run(ADMIN).await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    let rows: Vec<(String, Decimal)> = r["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|x| (x[0].as_str().unwrap().into(), d(&x[1].to_string())))
+        .collect();
+    assert_eq!(
+        rows,
+        [("4000".into(), d("1850")), ("4100".into(), d("300"))]
+    );
+    assert_eq!(run(SALES).await.0, StatusCode::FORBIDDEN);
+    // Every field can be read, for a company with nothing booked too.
+    let catalog = b.get("/custom-reports/catalog").await;
+    let object = catalog["objects"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|o| o["name"] == "ledger_line")
+        .unwrap();
+    let columns: Vec<Value> = object["fields"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|f| f["name"] != "ledger_line.records")
+        .map(|f| json!({ "field": f["name"] }))
+        .collect();
+    let all = json!({ "definition": { "object": "ledger_line", "columns": columns } });
+    let (status, r) = b
+        .req(
+            ADMIN,
+            Method::POST,
+            "/custom-reports/run",
+            Some(all.clone()),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{r}");
+    assert_eq!(r["total"], 18);
+    let (status, r) = as_company_b(&b, Method::POST, "/custom-reports/run".into(), Some(all)).await;
+    assert_eq!((status, &r["total"]), (StatusCode::OK, &json!(0)));
 }
 
 #[sqlx::test(migrator = "tradocraft_api::MIGRATOR")]
@@ -470,7 +647,7 @@ async fn a_company_can_have_its_own_layout(db: PgPool) {
     let b = Books::new(db).await;
     b.trade().await;
     let all = b.get("/accounting/report-layouts").await;
-    assert_eq!(all.as_array().unwrap().len(), 2);
+    assert_eq!(all.as_array().unwrap().len(), 3);
     assert!(all
         .as_array()
         .unwrap()
@@ -775,6 +952,7 @@ async fn the_reports_are_files(db: PgPool) {
         "trial_balance",
         "profit_loss",
         "balance_sheet",
+        "cash_flow",
         "vat",
         "general_ledger",
         "journals",
@@ -792,7 +970,7 @@ async fn the_reports_are_files(db: PgPool) {
         }
     }
     let (s, _) = b
-        .req(ADMIN, Method::GET, &export("cash_flow", "csv"), None)
+        .req(ADMIN, Method::GET, &export("budget", "csv"), None)
         .await;
     assert_eq!(s, StatusCode::BAD_REQUEST);
 }
@@ -850,7 +1028,7 @@ async fn the_reports_stay_inside_the_company_and_need_the_permission(db: PgPool)
     .await;
     assert_eq!(s, StatusCode::NOT_FOUND);
     let (_, all) = as_b(Method::GET, "/accounting/report-layouts".into(), None).await;
-    assert_eq!(all.as_array().unwrap().len(), 2);
+    assert_eq!(all.as_array().unwrap().len(), 3);
 }
 
 /// A request of the administrator, who works for a second company as well.

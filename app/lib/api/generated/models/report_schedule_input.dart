@@ -4,6 +4,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
+import 'financial_report_spec.dart';
 import 'helpdesk_report_spec.dart';
 
 part 'report_schedule_input.g.dart';
@@ -18,6 +19,7 @@ class ReportScheduleInput {
     this.active,
     this.addresses,
     this.dayOfMonth,
+    this.financial,
     this.helpdesk,
     this.reportId,
     this.sendTime,
@@ -34,6 +36,10 @@ class ReportScheduleInput {
   final List<String>? addresses;
   @JsonKey(includeIfNull: false,name: 'day_of_month')
   final int? dayOfMonth;
+
+  /// For `financial`.
+  @JsonKey(includeIfNull: false)
+  final FinancialReportSpec? financial;
   final String format;
   final String frequency;
 

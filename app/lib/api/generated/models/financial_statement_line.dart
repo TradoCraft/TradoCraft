@@ -30,7 +30,7 @@ class FinancialStatementLine {
   final String label;
   final int level;
 
-  /// heading | accounts | total | result_year | result_earlier
+  /// heading | accounts | total | result_year | result_earlier | cash_opening | cash_closing
   @JsonKey(name: 'line_type')
   final String lineType;
 

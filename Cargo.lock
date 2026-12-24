@@ -4571,6 +4571,7 @@ dependencies = [
 name = "tradocraft-accounting"
 version = "0.8.0"
 dependencies = [
+ "anyhow",
  "axum",
  "chrono",
  "rust_decimal",
@@ -5219,6 +5220,7 @@ dependencies = [
  "serde_json",
  "sqlx",
  "tracing",
+ "tradocraft-accounting",
  "tradocraft-core",
  "tradocraft-documents",
  "tradocraft-helpdesk",

@@ -231,9 +231,10 @@ product, and VAT rates mapped to accounts and tax grids. A missing mapping block
 
 ### L6 Financial reports (medium)
 
-> **Status:** first part built ([ADR 0141](../../adr/0141-financial-reports-and-layouts.md)): profit and loss account,
-> balance sheet, layouts, VAT by grid, general ledger and journals, with PDF, CSV and XLSX. Still to do: the report
-> builder, scheduled mails and the cash flow statement.
+> **Status:** built. First part ([ADR 0141](../../adr/0141-financial-reports-and-layouts.md)): profit and loss account,
+> balance sheet, layouts, VAT by grid, general ledger and journals, with PDF, CSV and XLSX. Second part
+> ([ADR 0142](../../adr/0142-cash-flow-and-scheduled-financial-reports.md)): cash flow statement, scheduled mails and the
+> ledger entries in the report builder.
 
 * Trial balance, general ledger detail, journal report, profit and loss, balance sheet, and later
   a cash flow statement (indirect method).

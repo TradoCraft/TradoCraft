@@ -276,6 +276,8 @@ pub struct ReportSchedule {
     pub format: String,
     pub frequency: String,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub financial: Option<FinancialReportSpec>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub helpdesk: Option<HelpdeskReportSpec>,
     pub id: Uuid,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -315,6 +317,23 @@ pub struct HelpdeskReportSpec {
     pub team_id: Option<Uuid>,
 }
 
+/// A financial report over periods that are counted from the day it is sent.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FinancialReportSpec {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub analytic_account_id: Option<Uuid>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub compare: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dimension_id: Option<Uuid>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub layout_id: Option<Uuid>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lines_only: Option<bool>,
+    pub period: String,
+    pub report: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ReportScheduleInput {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -325,6 +344,8 @@ pub struct ReportScheduleInput {
     pub day_of_month: Option<i32>,
     pub format: String,
     pub frequency: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub financial: Option<FinancialReportSpec>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub helpdesk: Option<HelpdeskReportSpec>,
     pub name: String,

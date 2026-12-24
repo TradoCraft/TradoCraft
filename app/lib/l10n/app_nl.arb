@@ -3559,7 +3559,7 @@
   "slaNoticesAdd": "Regel toevoegen",
   "rsTitle": "Geplande rapportmails",
   "rsOpen": "Geplande mails",
-  "rsHelp": "Mail een opgeslagen rapport of een helpdeskrapport volgens een schema, als CSV of PDF, naar collega's en andere adressen. Elke mail wordt opgebouwd met de rechten die de eigenaar van het schema op dat moment heeft.",
+  "rsHelp": "Mail een opgeslagen rapport, een helpdeskrapport of een financieel rapport volgens een schema, als bestand, naar collega's en andere adressen. Elke mail wordt opgebouwd met de rechten die de eigenaar van het schema op dat moment heeft.",
   "rsNew": "Nieuw schema",
   "rsEdit": "Schema",
   "rsEmpty": "Er zijn geen rapporten gepland.",
@@ -5183,5 +5183,10 @@
   "accReportTruncated": "Alleen de eerste {count} regels worden getoond.",
   "tplDocFinancialReport": "Financieel rapport",
   "accReportLedgerResult": "Resultaat in de boekhouding",
-  "accReportLedgerScope": "De boekingen achter een rekening zijn alle boekingen van die dagen, niet alleen die met de analytische waarde."
+  "accReportLedgerScope": "De boekingen achter een rekening zijn alle boekingen van die dagen, niet alleen die met de analytische waarde.",
+  "accReportCashFlow": "Kasstroom",
+  "rsSourceFinancial": "Financieel rapport",
+  "rsPeriodLastFiscal": "De laatste afgelopen periode",
+  "rsPeriodYearToDate": "Het boekjaar tot en met die periode",
+  "rsPeriodLastYear": "Het laatste afgelopen boekjaar"
 }

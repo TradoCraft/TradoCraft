@@ -1,4 +1,5 @@
-//! Layouts of the profit and loss account and the balance sheet (ADR 0141): which lines a report
+//! Layouts of the profit and loss account, the balance sheet (ADR 0141) and the cash flow
+//! statement (ADR 0142): which lines a report
 //! has and which accounts each of them adds up. A layout is data, so a country or a company can
 //! have its own. The generic ones here go by the kind of an account, so they fit any chart.
 
@@ -16,13 +17,16 @@ use uuid::Uuid;
 
 type ErrorBody = tradocraft_core::error::ErrorBody;
 
-pub const LAYOUT_KINDS: [&str; 2] = ["profit_loss", "balance_sheet"];
-const LINE_TYPES: [&str; 5] = [
+pub const LAYOUT_KINDS: [&str; 3] = ["profit_loss", "balance_sheet", "cash_flow"];
+pub(crate) const KINDS_ERROR: &str = "the kind is profit_loss, balance_sheet or cash_flow";
+const LINE_TYPES: [&str; 7] = [
     "heading",
     "accounts",
     "total",
     "result_year",
     "result_earlier",
+    "cash_opening",
+    "cash_closing",
 ];
 const MAX_LINES: usize = 300;
 
@@ -42,6 +46,9 @@ pub struct AccountSelector {
     /// receivable, payable, bank, cash, stock, vat, fixed_asset, ...
     #[serde(default)]
     pub subkind: Option<String>,
+    /// Only the accounts that no other line of the layout takes, wherever that line is.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub rest: bool,
 }
 
 impl AccountSelector {
@@ -67,7 +74,9 @@ pub struct LayoutLine {
     #[serde(default)]
     pub label_translations: BTreeMap<String, String>,
     /// heading (text only) | accounts | total | result_year and result_earlier (a balance sheet
-    /// has both: the profit of this year and of earlier years that is not in an equity account yet)
+    /// has both: the profit of this year and of earlier years that is not in an equity account
+    /// yet) | cash_opening and cash_closing (a cash flow statement has both, and result_year for
+    /// the profit of its periods: the cash before and after them)
     pub line_type: String,
     /// How far it is indented, 0 to 5.
     #[serde(default)]
@@ -76,7 +85,8 @@ pub struct LayoutLine {
     #[serde(default = "debit")]
     pub sign: String,
     /// `accounts`: an account belongs to the line when one of these matches. An account counts
-    /// once, on the first line of the layout that matches.
+    /// once, on the first line of the layout that matches. `cash_opening`: which accounts are
+    /// cash; no other line takes those.
     #[serde(default)]
     pub accounts: Vec<AccountSelector>,
     /// `total`: the codes of the earlier lines it adds.
@@ -121,7 +131,7 @@ pub struct ReportLayoutInput {
 fn check(input: &ReportLayoutInput) -> AppResult<()> {
     let bad = |m: String| Err(AppError::Validation(m));
     if !LAYOUT_KINDS.contains(&input.kind.as_str()) {
-        return bad("the kind is profit_loss or balance_sheet".into());
+        return bad(KINDS_ERROR.into());
     }
     if input.name.trim().is_empty() || input.name.chars().count() > 200 {
         return bad("the name has 1 to 200 characters".into());
@@ -167,12 +177,12 @@ fn check(input: &ReportLayoutInput) -> AppResult<()> {
         }
         if !LINE_TYPES.contains(&l.line_type.as_str()) {
             return Err(at(
-                "the type is heading, accounts, total, result_year or result_earlier",
+                "the type is heading, accounts, total, result_year, result_earlier, cash_opening or cash_closing",
             ));
         }
-        if (l.line_type == "accounts") == l.accounts.is_empty() {
+        if ["accounts", "cash_opening"].contains(&l.line_type.as_str()) == l.accounts.is_empty() {
             return Err(at(
-                "a line of type accounts says which accounts, and no other line does",
+                "a line of type accounts or cash_opening says which accounts, and no other line does",
             ));
         }
         if l.accounts.len() > 100 || l.accounts.iter().any(|s| *s == AccountSelector::default()) {
@@ -197,11 +207,18 @@ fn check(input: &ReportLayoutInput) -> AppResult<()> {
             amounts.insert(code);
         }
     }
-    for t in ["result_year", "result_earlier"] {
-        let n = input.lines.iter().filter(|l| l.line_type == t).count();
-        if n != usize::from(input.kind == "balance_sheet") {
+    let computed: &[&str] = match input.kind.as_str() {
+        "balance_sheet" => &["result_year", "result_earlier"],
+        "cash_flow" => &["result_year", "cash_opening", "cash_closing"],
+        _ => &[],
+    };
+    for t in &LINE_TYPES[3..] {
+        let n = input.lines.iter().filter(|l| l.line_type == *t).count();
+        if n != usize::from(computed.contains(t)) {
             return bad(format!(
-                "a balance sheet has one line of type {t}, and a profit and loss account none"
+                "a balance sheet has one line of type result_year and result_earlier, a cash flow statement \
+                 one of result_year, cash_opening and cash_closing, and a profit and loss account none of these \
+                 ({t}: {n})"
             ));
         }
     }
@@ -230,6 +247,7 @@ pub fn generic(kind: &str) -> ReportLayout {
             to: some(to),
             kind: some(kind),
             subkind: some(subkind),
+            rest: false,
         }
     };
     let catalogues: Vec<(&str, Catalogue)> = shipped_languages(Domain::Documents)
@@ -334,6 +352,83 @@ pub fn generic(kind: &str) -> ReportLayout {
                 &["total_equity", "total_liabilities"],
                 &[],
             ),
+        ]
+    } else if kind == "cash_flow" {
+        // A credit on another account than cash is cash that came in. The codes are those of the
+        // generic chart: with another chart, the depreciation is part of the fixed assets.
+        let change = |code: &str, a: Vec<AccountSelector>| accounts(code, "credit", a);
+        let rest = |kind: &str| AccountSelector {
+            rest: true,
+            ..sel("", "", kind, "")
+        };
+        vec![
+            line("heading", "operating", 0, "credit"),
+            LayoutLine {
+                line_type: "result_year".into(),
+                level: 1,
+                ..line("total", "result", 1, "credit")
+            },
+            change(
+                "depreciation",
+                vec![sel("151", "151", "asset", "fixed_asset")],
+            ),
+            change("change_stock", vec![sel("", "", "asset", "stock")]),
+            change(
+                "change_receivables",
+                vec![sel("", "", "asset", "receivable")],
+            ),
+            change("change_payables", vec![sel("", "", "liability", "payable")]),
+            change(
+                "change_vat",
+                vec![sel("", "", "asset", "vat"), sel("", "", "liability", "vat")],
+            ),
+            change("change_other", vec![rest("asset"), rest("liability")]),
+            total(
+                "total_operating",
+                "credit",
+                &[
+                    "result",
+                    "depreciation",
+                    "change_stock",
+                    "change_receivables",
+                    "change_payables",
+                    "change_vat",
+                    "change_other",
+                ],
+                &[],
+            ),
+            line("heading", "investing", 0, "credit"),
+            change(
+                "change_fixed_assets",
+                vec![sel("", "", "asset", "fixed_asset")],
+            ),
+            total("total_investing", "credit", &["change_fixed_assets"], &[]),
+            line("heading", "financing", 0, "credit"),
+            change(
+                "change_loans",
+                vec![
+                    sel("23", "23", "liability", ""),
+                    sel("", "", "liability", "loan"),
+                ],
+            ),
+            change("change_equity", vec![sel("", "", "equity", "")]),
+            total(
+                "total_financing",
+                "credit",
+                &["change_loans", "change_equity"],
+                &[],
+            ),
+            total(
+                "cash_change",
+                "credit",
+                &["total_operating", "total_investing", "total_financing"],
+                &[],
+            ),
+            LayoutLine {
+                accounts: vec![sel("", "", "asset", "bank"), sel("", "", "asset", "cash")],
+                ..line("cash_opening", "cash_opening", 0, "debit")
+            },
+            line("cash_closing", "cash_closing", 0, "debit"),
         ]
     } else {
         // The ranges are those of the generic chart; what another chart has outside them goes

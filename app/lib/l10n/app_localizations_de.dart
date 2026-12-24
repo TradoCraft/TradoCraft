@@ -10494,7 +10494,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get rsHelp =>
-      'Einen gespeicherten Bericht oder einen Helpdesk-Bericht nach Zeitplan als CSV oder PDF an Kollegen und andere Adressen mailen. Jede Mail wird mit den Rechten des Eigentümers des Zeitplans zum Zeitpunkt des Versands erstellt.';
+      'Einen gespeicherten Bericht, einen Helpdesk-Bericht oder einen Finanzbericht nach Zeitplan als Datei an Kollegen und andere Adressen mailen. Jede Mail wird mit den Rechten des Eigentümers des Zeitplans zum Zeitpunkt des Versands erstellt.';
 
   @override
   String get rsNew => 'Neuer Zeitplan';
@@ -15932,4 +15932,20 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get accReportLedgerScope =>
       'Hinter einem Konto stehen alle Buchungen dieser Tage, nicht nur die mit dem Wert der Kostenrechnung.';
+
+  @override
+  String get accReportCashFlow => 'Kapitalfluss';
+
+  @override
+  String get rsSourceFinancial => 'Finanzbericht';
+
+  @override
+  String get rsPeriodLastFiscal => 'Die letzte abgelaufene Periode';
+
+  @override
+  String get rsPeriodYearToDate =>
+      'Das Geschäftsjahr bis einschließlich dieser Periode';
+
+  @override
+  String get rsPeriodLastYear => 'Das letzte abgelaufene Geschäftsjahr';
 }

@@ -32,6 +32,13 @@ const scheduleTables = [
   'time_by_user',
 ];
 
+/// The financial reports that have a layout, and so a comparison.
+const _statements = {
+  FinancialReportName.profitLoss,
+  FinancialReportName.balanceSheet,
+  FinancialReportName.cashFlow,
+};
+
 final reportSchedulesProvider =
     FutureProvider.autoDispose<List<ReportSchedule>>(
       (ref) => ref.watch(apiProvider).reports.reportSchedulesList(),
@@ -54,6 +61,35 @@ extension _ScheduleLabels on AppLocalizations {
     'last_week' => rsPeriodLastWeek,
     'last_30_days' => rsPeriodLast30,
     _ => rsPeriodLastMonth,
+  };
+
+  String financialName(FinancialReportName? r) => switch (r) {
+    FinancialReportName.profitLoss => accReportProfitLoss,
+    FinancialReportName.balanceSheet => accReportBalanceSheet,
+    FinancialReportName.cashFlow => accReportCashFlow,
+    FinancialReportName.trialBalance => accReportTrialBalance,
+    FinancialReportName.vat => accReportVat,
+    FinancialReportName.generalLedger => accReportGeneralLedger,
+    FinancialReportName.journals => accJournals,
+    _ => '',
+  };
+
+  String financialPeriod(FinancialReportPeriod? p) => switch (p) {
+    FinancialReportPeriod.lastPeriod => rsPeriodLastFiscal,
+    FinancialReportPeriod.yearToDate => rsPeriodYearToDate,
+    FinancialReportPeriod.lastYear => rsPeriodLastYear,
+    _ => '',
+  };
+
+  /// What a schedule sends: the kind of report, which one and over which days.
+  String scheduleSource(ReportSchedule s) => switch (s.source) {
+    'custom' => '$rsSourceCustom: ${s.reportName ?? ''}',
+    'financial' =>
+      '$rsSourceFinancial: ${financialName(s.financial?.report)}, '
+          '${financialPeriod(s.financial?.period)}',
+    _ =>
+      '$rsSourceHelpdesk: ${(s.helpdesk?.table ?? '').replaceAll('_', ' ')}, '
+          '${periodName(s.helpdesk?.period ?? '')}',
   };
 
   String frequencyName(String f) => switch (f) {
@@ -149,11 +185,7 @@ class ReportSchedulesPage extends ConsumerWidget {
                                           s.name,
                                           style: theme.textTheme.titleMedium,
                                         ),
-                                        Text(
-                                          s.source == 'custom'
-                                              ? '${l.rsSourceCustom}: ${s.reportName ?? ''}'
-                                              : '${l.rsSourceHelpdesk}: ${(s.helpdesk?.table ?? '').replaceAll('_', ' ')}, ${l.periodName(s.helpdesk?.period ?? '')}',
-                                        ),
+                                        Text(l.scheduleSource(s)),
                                         Text(
                                           l.rsSummary(
                                             scheduleWhen(l, s),
@@ -306,6 +338,7 @@ ReportScheduleInput scheduleInput(ReportSchedule s, {bool? active}) =>
       source: s.source,
       reportId: s.reportId,
       helpdesk: s.helpdesk,
+      financial: s.financial,
       frequency: s.frequency,
       weekday: s.weekday,
       dayOfMonth: s.dayOfMonth,
@@ -349,6 +382,12 @@ class _ScheduleEditorState extends ConsumerState<ScheduleEditor> {
   late String? _reportId = widget.schedule?.reportId;
   late String _table = widget.schedule?.helpdesk?.table ?? 'volume';
   late String _period = widget.schedule?.helpdesk?.period ?? 'last_7_days';
+  late FinancialReportName _financial =
+      widget.schedule?.financial?.report ?? FinancialReportName.profitLoss;
+  late FinancialReportPeriod _fiscal =
+      widget.schedule?.financial?.period ?? FinancialReportPeriod.lastPeriod;
+  late String? _compare = widget.schedule?.financial?.compare;
+  late bool _accounts = !(widget.schedule?.financial?.linesOnly ?? false);
   late String _frequency = widget.schedule?.frequency ?? 'weekly';
   late int _weekday = widget.schedule?.weekday ?? 1;
   late String _format = widget.schedule?.format ?? 'pdf';
@@ -356,6 +395,23 @@ class _ScheduleEditorState extends ConsumerState<ScheduleEditor> {
   late final Set<String> _users = {...?widget.schedule?.userIds};
   String? _error;
   bool _busy = false;
+
+  FinancialReportSpec _financialSpec() {
+    final old = widget.schedule?.financial;
+    final statement = _statements.contains(_financial);
+    // A layout and analytic values set through the API stay, as long as they fit the choices.
+    final same = old?.report == _financial;
+    final compare = statement ? _compare : null;
+    return FinancialReportSpec(
+      report: _financial,
+      period: _fiscal,
+      compare: compare,
+      linesOnly: statement && !_accounts,
+      layoutId: same ? old?.layoutId : null,
+      dimensionId: same && compare == null ? old?.dimensionId : null,
+      analyticAccountId: same ? old?.analyticAccountId : null,
+    );
+  }
 
   Future<void> _save() async {
     final l = context.l10n;
@@ -387,6 +443,7 @@ class _ScheduleEditorState extends ConsumerState<ScheduleEditor> {
               ownerId: widget.schedule?.helpdesk?.ownerId,
             )
           : null,
+      financial: _source == 'financial' ? _financialSpec() : null,
       frequency: _frequency,
       weekday: _frequency == 'weekly' ? _weekday : null,
       dayOfMonth: _frequency == 'monthly' ? day : null,
@@ -453,8 +510,19 @@ class _ScheduleEditorState extends ConsumerState<ScheduleEditor> {
                     value: 'helpdesk',
                     child: Text(l.rsSourceHelpdesk),
                   ),
+                  if (_source == 'financial' || can(ref, 'accounting.read'))
+                    DropdownMenuItem(
+                      value: 'financial',
+                      child: Text(l.rsSourceFinancial),
+                    ),
                 ],
-                onChanged: (v) => setState(() => _source = v ?? 'custom'),
+                onChanged: (v) => setState(() {
+                  _source = v ?? 'custom';
+                  // Only a financial report can be an Excel file.
+                  if (_source != 'financial' && _format == 'xlsx') {
+                    _format = 'pdf';
+                  }
+                }),
               ),
               if (_source == 'custom')
                 DropdownButtonFormField<String>(
@@ -470,7 +538,70 @@ class _ScheduleEditorState extends ConsumerState<ScheduleEditor> {
                   ],
                   onChanged: (v) => setState(() => _reportId = v),
                 )
-              else ...[
+              else if (_source == 'financial') ...[
+                DropdownButtonFormField<FinancialReportName>(
+                  key: const ValueKey('schedule-financial'),
+                  initialValue: _financial,
+                  isExpanded: true,
+                  decoration: InputDecoration(labelText: l.rsReport),
+                  items: [
+                    for (final r in const [
+                      FinancialReportName.profitLoss,
+                      FinancialReportName.balanceSheet,
+                      FinancialReportName.cashFlow,
+                      FinancialReportName.trialBalance,
+                      FinancialReportName.vat,
+                      FinancialReportName.generalLedger,
+                      FinancialReportName.journals,
+                    ])
+                      DropdownMenuItem(
+                        value: r,
+                        child: Text(l.financialName(r)),
+                      ),
+                  ],
+                  onChanged: (v) =>
+                      setState(() => _financial = v ?? _financial),
+                ),
+                DropdownButtonFormField<FinancialReportPeriod>(
+                  key: const ValueKey('schedule-fiscal'),
+                  initialValue: _fiscal,
+                  isExpanded: true,
+                  decoration: InputDecoration(labelText: l.rsPeriod),
+                  items: [
+                    for (final p in FinancialReportPeriod.$valuesDefined)
+                      DropdownMenuItem(
+                        value: p,
+                        child: Text(l.financialPeriod(p)),
+                      ),
+                  ],
+                  onChanged: (v) => setState(() => _fiscal = v ?? _fiscal),
+                ),
+                if (_statements.contains(_financial)) ...[
+                  DropdownButtonFormField<String?>(
+                    key: const ValueKey('schedule-compare'),
+                    initialValue: _compare,
+                    isExpanded: true,
+                    decoration: InputDecoration(labelText: l.accReportCompare),
+                    items: [
+                      for (final (v, text) in [
+                        (null, l.accReportNoCompare),
+                        ('previous_year', l.accReportPreviousYear),
+                        ('previous_period', l.accReportPreviousPeriod),
+                        ('periods', l.accReportPerPeriod),
+                      ])
+                        DropdownMenuItem(value: v, child: Text(text)),
+                    ],
+                    onChanged: (v) => setState(() => _compare = v),
+                  ),
+                  SwitchListTile(
+                    key: const ValueKey('schedule-accounts'),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l.accReportAccounts),
+                    value: _accounts,
+                    onChanged: (v) => setState(() => _accounts = v),
+                  ),
+                ],
+              ] else ...[
                 DropdownButtonFormField<String>(
                   key: const ValueKey('schedule-table'),
                   initialValue: _table,
@@ -559,9 +690,11 @@ class _ScheduleEditorState extends ConsumerState<ScheduleEditor> {
               Text(l.rsFormat, style: theme.textTheme.labelMedium),
               SegmentedButton<String>(
                 key: const ValueKey('schedule-format'),
-                segments: const [
-                  ButtonSegment(value: 'csv', label: Text('CSV')),
-                  ButtonSegment(value: 'pdf', label: Text('PDF')),
+                segments: [
+                  const ButtonSegment(value: 'csv', label: Text('CSV')),
+                  const ButtonSegment(value: 'pdf', label: Text('PDF')),
+                  if (_source == 'financial')
+                    const ButtonSegment(value: 'xlsx', label: Text('Excel')),
                 ],
                 selected: {_format},
                 onSelectionChanged: (s) => setState(() => _format = s.first),

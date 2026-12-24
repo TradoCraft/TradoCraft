@@ -26,7 +26,8 @@ class LayoutLine {
   factory LayoutLine.fromJson(Map<String, Object?> json) => _$LayoutLineFromJson(json);
   
   /// `accounts`: an account belongs to the line when one of these matches. An account counts.
-  /// once, on the first line of the layout that matches.
+  /// once, on the first line of the layout that matches. `cash_opening`: which accounts are.
+  /// cash; no other line takes those.
   @JsonKey(includeIfNull: false)
   final List<AccountSelector>? accounts;
 
@@ -47,7 +48,9 @@ class LayoutLine {
   final int? level;
 
   /// heading (text only) | accounts | total | result_year and result_earlier (a balance sheet.
-  /// has both: the profit of this year and of earlier years that is not in an equity account yet).
+  /// has both: the profit of this year and of earlier years that is not in an equity account.
+  /// yet) | cash_opening and cash_closing (a cash flow statement has both, and result_year for.
+  /// the profit of its periods: the cash before and after them).
   @JsonKey(name: 'line_type')
   final String lineType;
 

@@ -572,9 +572,10 @@ abstract class AccountingClient {
     @Path('id') required String id,
   });
 
-  /// The profit and loss account over fiscal periods, or the balance sheet at the end of one.
+  /// The profit and loss account or the cash flow statement over fiscal periods, or the balance.
+  /// sheet at the end of one.
   ///
-  /// [kind] - profit_loss | balance_sheet.
+  /// [kind] - profit_loss | balance_sheet | cash_flow.
   ///
   /// [layoutId] - Default: the company's default layout, else the generic one.
   ///
@@ -639,9 +640,9 @@ abstract class AccountingClient {
   ///
   /// [language] - The language of the headings; default: that of the company.
   ///
-  /// [layoutId] - Profit and loss, balance sheet: as for the report on the screen.
+  /// [layoutId] - Profit and loss, balance sheet, cash flow: as for the report on the screen.
   ///
-  /// [linesOnly] - Profit and loss, balance sheet: leave out the accounts under the lines.
+  /// [linesOnly] - Profit and loss, balance sheet, cash flow: leave out the accounts under the lines.
   ///
   /// [fromAccount] - General ledger: the first account code.
   ///

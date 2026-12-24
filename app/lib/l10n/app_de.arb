@@ -3559,7 +3559,7 @@
   "slaNoticesAdd": "Regel hinzufügen",
   "rsTitle": "Geplante Berichtsmails",
   "rsOpen": "Geplante Mails",
-  "rsHelp": "Einen gespeicherten Bericht oder einen Helpdesk-Bericht nach Zeitplan als CSV oder PDF an Kollegen und andere Adressen mailen. Jede Mail wird mit den Rechten des Eigentümers des Zeitplans zum Zeitpunkt des Versands erstellt.",
+  "rsHelp": "Einen gespeicherten Bericht, einen Helpdesk-Bericht oder einen Finanzbericht nach Zeitplan als Datei an Kollegen und andere Adressen mailen. Jede Mail wird mit den Rechten des Eigentümers des Zeitplans zum Zeitpunkt des Versands erstellt.",
   "rsNew": "Neuer Zeitplan",
   "rsEdit": "Zeitplan",
   "rsEmpty": "Es sind keine Berichte geplant.",
@@ -5183,5 +5183,10 @@
   "accReportTruncated": "Nur die ersten {count} Zeilen werden angezeigt.",
   "tplDocFinancialReport": "Finanzbericht",
   "accReportLedgerResult": "Ergebnis in der Buchhaltung",
-  "accReportLedgerScope": "Hinter einem Konto stehen alle Buchungen dieser Tage, nicht nur die mit dem Wert der Kostenrechnung."
+  "accReportLedgerScope": "Hinter einem Konto stehen alle Buchungen dieser Tage, nicht nur die mit dem Wert der Kostenrechnung.",
+  "accReportCashFlow": "Kapitalfluss",
+  "rsSourceFinancial": "Finanzbericht",
+  "rsPeriodLastFiscal": "Die letzte abgelaufene Periode",
+  "rsPeriodYearToDate": "Das Geschäftsjahr bis einschließlich dieser Periode",
+  "rsPeriodLastYear": "Das letzte abgelaufene Geschäftsjahr"
 }

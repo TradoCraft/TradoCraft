@@ -18429,7 +18429,7 @@ abstract class AppLocalizations {
   /// No description provided for @rsHelp.
   ///
   /// In en, this message translates to:
-  /// **'Mail a saved report or a helpdesk report on a schedule, as CSV or PDF, to colleagues and other addresses. Each mail is built with the permissions of the schedule\'s owner at the time it is sent.'**
+  /// **'Mail a saved report, a helpdesk report or a financial report on a schedule, as a file, to colleagues and other addresses. Each mail is built with the permissions of the schedule\'s owner at the time it is sent.'**
   String get rsHelp;
 
   /// No description provided for @rsNew.
@@ -27683,6 +27683,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The ledger behind an account shows all its entries on these days, not only those of the analytic value.'**
   String get accReportLedgerScope;
+
+  /// No description provided for @accReportCashFlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash flow'**
+  String get accReportCashFlow;
+
+  /// No description provided for @rsSourceFinancial.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial report'**
+  String get rsSourceFinancial;
+
+  /// No description provided for @rsPeriodLastFiscal.
+  ///
+  /// In en, this message translates to:
+  /// **'The last period that has ended'**
+  String get rsPeriodLastFiscal;
+
+  /// No description provided for @rsPeriodYearToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'The fiscal year up to that period'**
+  String get rsPeriodYearToDate;
+
+  /// No description provided for @rsPeriodLastYear.
+  ///
+  /// In en, this message translates to:
+  /// **'The last fiscal year that has ended'**
+  String get rsPeriodLastYear;
 }
 
 class _AppLocalizationsDelegate

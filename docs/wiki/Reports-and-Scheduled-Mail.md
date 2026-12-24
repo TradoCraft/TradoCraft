@@ -30,6 +30,7 @@ the read permission of every object in it, checked for whoever runs it (not the 
 | Products | `products.read` | on its own |
 | Current stock | `inventory.read` | on its own |
 | Helpdesk tickets | `helpdesk.read` | on its own |
+| Ledger entries (the lines of posted entries) | `accounting.read` | on its own |
 
 Up to two related objects can be added to a report, each linked to one already in it (customer to
 quotation, customer to order, quotation to order). The cost fields of stock additionally need
@@ -74,14 +75,17 @@ if you cross midnight.
 yourself.
 
 1. **New schedule**. **Name**.
-2. **Source**: **Saved report** (choose it; it must be yours or shared) or **Helpdesk**. For Helpdesk
+2. **Source**: **Saved report** (choose it; it must be yours or shared), **Helpdesk** or **Financial report**. For Helpdesk
    choose the **Table** (Volume, Backlog by status, priority, team or owner, Times, SLA breaches by team,
    Top categories, Top tags, Time by user) and a **Period** (Yesterday, Last 7 days, Last week, Last 30
    days, Last month), optionally **Group by** Day or Week, **Category**, **Team ID**, **Owner ID**.
+   For a [[financial report|Financial-Reports]] (needs `accounting.read`) choose the report and the periods: the
+   last fiscal period that has ended, the fiscal year up to that period, or the last fiscal year that has ended.
+   A period that is still running is never sent.
 3. **Frequency**: Daily, Weekly (**Weekday**, 1 = Monday ... 7 = Sunday) or Monthly (**Day of month**, 1 to 28).
 4. **Send time** (HH:MM) and **Time zone** (default `Europe/Brussels`). 07:00 stays 07:00 across the
    daylight saving change.
-5. **Format**: CSV or PDF.
+5. **Format**: CSV or PDF; for a financial report also Excel.
 6. Recipients: **Member IDs** (colleagues; active members of the company, they receive the mail in their
    own language) and/or **Email addresses** (comma separated; company default language). At least one,
    at most 50. One separate mail is sent per recipient.

@@ -337,6 +337,8 @@ export 'models/filter_op.dart';
 export 'models/finance_settings.dart';
 export 'models/financial_report_format.dart';
 export 'models/financial_report_name.dart';
+export 'models/financial_report_period.dart';
+export 'models/financial_report_spec.dart';
 export 'models/financial_statement.dart';
 export 'models/financial_statement_line.dart';
 export 'models/findings_input.dart';

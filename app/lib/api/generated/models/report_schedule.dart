@@ -4,6 +4,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
+import 'financial_report_spec.dart';
 import 'helpdesk_report_spec.dart';
 
 part 'report_schedule.g.dart';
@@ -27,6 +28,7 @@ class ReportSchedule {
     required this.updatedAt,
     required this.userIds,
     this.dayOfMonth,
+    this.financial,
     this.helpdesk,
     this.lastError,
     this.lastRunAt,
@@ -48,8 +50,10 @@ class ReportSchedule {
   /// 1 to 28, for monthly.
   @JsonKey(includeIfNull: false,name: 'day_of_month')
   final int? dayOfMonth;
+  @JsonKey(includeIfNull: false)
+  final FinancialReportSpec? financial;
 
-  /// csv | pdf
+  /// csv | pdf | xlsx (only for `financial`)
   final String format;
 
   /// daily | weekly | monthly
@@ -83,7 +87,8 @@ class ReportSchedule {
   @JsonKey(name: 'send_time')
   final String sendTime;
 
-  /// `custom` (a saved report of the report builder) or `helpdesk` (a table of the helpdesk report).
+  /// `custom` (a saved report of the report builder), `helpdesk` (a table of the helpdesk report).
+  /// or `financial` (a financial report).
   final String source;
   @JsonKey(name: 'time_zone')
   final String timeZone;

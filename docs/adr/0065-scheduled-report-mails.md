@@ -79,3 +79,5 @@ leaves the application, possibly to an outside address, so it must not become a 
 **Not yet.** Per-recipient permission checks (the file is built with the owner's rights and every
 recipient gets it), failure mails and automatic pausing after repeated failures, quarterly or custom
 cron-like timing, several reports in one mail, report folders and dashboards, and mail templates (A6).
+
+**Later.** Financial reports are a third source, also as an Excel file ([ADR 0142](0142-cash-flow-and-scheduled-financial-reports.md)).

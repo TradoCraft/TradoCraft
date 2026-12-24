@@ -1,6 +1,6 @@
 # Financial reports
 
-See your profit and loss account and balance sheet, check the VAT, and download the general ledger and journals. Back to the [[User-Guide]].
+See your profit and loss account, balance sheet and cash flow, check the VAT, and download the general ledger and journals. Back to the [[User-Guide]].
 
 This works when your company keeps its ledger in TradoCraft. You need the permission `accounting.read` ([[Users-Roles-and-Modules]]).
 
@@ -23,6 +23,16 @@ It shows what your company owns and owes at the end of the last period you picke
 - **Result of this year** is the profit or loss so far.
 - **Results of earlier years, not closed yet** is what has not been moved to an equity account. Your accountant does that when a year is closed.
 
+## Where did the money go?
+
+Choose **Cash flow** and the periods. The statement starts with your result and works towards the change in your bank and cash accounts:
+
+- **Operating activities**: customers who have not paid yet and stock you bought take money. Suppliers you have not paid yet leave you money.
+- **Investing activities**: what you bought and sold in fixed assets.
+- **Financing activities**: loans, and capital paid in or out.
+
+The last lines show the cash at the start and at the end. Balances you brought in from another program count as cash at the start.
+
 ## An account is under "Not in the layout"
 
 Your company has its own layout, and no line of it takes this account. The totals miss the amount. Ask your administrator to add the account to the layout.
@@ -41,6 +51,10 @@ The report does not make or send the return.
 
 Choose a report and press **PDF**, **Excel** or **CSV**. The **General ledger** (every account with its entries) and **Journals** (every entry per journal) exist only as files. In an Excel or CSV file of one analytic value, the headings of the amounts name that value. Very long reports do not fit in a PDF: use Excel, or fewer periods.
 
+## Can the reports be mailed every month?
+
+Yes. Someone with the permission `reports.schedule`, who can also read the books, adds it under **Reports > Scheduled mails**. See [[Reports-and-Scheduled-Mail]].
+
 ## Can we have our own layout?
 
-Yes. Someone with the permission `accounting.admin` can add one through the API, at `/api/v1/accounting/report-layouts`. The app cannot edit layouts yet. As a start, read the list: it begins with the two generic layouts. A layout marked as default is used for everybody; others can be chosen under **Layout**.
+Yes. Someone with the permission `accounting.admin` can add one through the API, at `/api/v1/accounting/report-layouts`. The app cannot edit layouts yet. As a start, read the list: it begins with the three generic layouts. A layout marked as default is used for everybody; others can be chosen under **Layout**.

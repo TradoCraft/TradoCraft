@@ -40,7 +40,8 @@ class FinancialStatement {
   final List<FinancialStatementLine> lines;
 
   /// The profit (or loss, negative) per column as the ledger has it, whatever the layout: of.
-  /// the periods for a profit and loss account, of the fiscal year so far for a balance sheet.
+  /// the periods for a profit and loss account or a cash flow statement, of the fiscal year so.
+  /// far for a balance sheet.
   final List<String> result;
 
   /// Accounts with an amount that no line of the layout takes: the totals miss them. The.

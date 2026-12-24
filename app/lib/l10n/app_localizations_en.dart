@@ -10419,7 +10419,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rsHelp =>
-      'Mail a saved report or a helpdesk report on a schedule, as CSV or PDF, to colleagues and other addresses. Each mail is built with the permissions of the schedule\'s owner at the time it is sent.';
+      'Mail a saved report, a helpdesk report or a financial report on a schedule, as a file, to colleagues and other addresses. Each mail is built with the permissions of the schedule\'s owner at the time it is sent.';
 
   @override
   String get rsNew => 'New schedule';
@@ -15812,4 +15812,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get accReportLedgerScope =>
       'The ledger behind an account shows all its entries on these days, not only those of the analytic value.';
+
+  @override
+  String get accReportCashFlow => 'Cash flow';
+
+  @override
+  String get rsSourceFinancial => 'Financial report';
+
+  @override
+  String get rsPeriodLastFiscal => 'The last period that has ended';
+
+  @override
+  String get rsPeriodYearToDate => 'The fiscal year up to that period';
+
+  @override
+  String get rsPeriodLastYear => 'The last fiscal year that has ended';
 }

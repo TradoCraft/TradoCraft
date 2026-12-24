@@ -10468,7 +10468,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get rsHelp =>
-      'Mail een opgeslagen rapport of een helpdeskrapport volgens een schema, als CSV of PDF, naar collega\'s en andere adressen. Elke mail wordt opgebouwd met de rechten die de eigenaar van het schema op dat moment heeft.';
+      'Mail een opgeslagen rapport, een helpdeskrapport of een financieel rapport volgens een schema, als bestand, naar collega\'s en andere adressen. Elke mail wordt opgebouwd met de rechten die de eigenaar van het schema op dat moment heeft.';
 
   @override
   String get rsNew => 'Nieuw schema';
@@ -15898,4 +15898,19 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get accReportLedgerScope =>
       'De boekingen achter een rekening zijn alle boekingen van die dagen, niet alleen die met de analytische waarde.';
+
+  @override
+  String get accReportCashFlow => 'Kasstroom';
+
+  @override
+  String get rsSourceFinancial => 'Financieel rapport';
+
+  @override
+  String get rsPeriodLastFiscal => 'De laatste afgelopen periode';
+
+  @override
+  String get rsPeriodYearToDate => 'Het boekjaar tot en met die periode';
+
+  @override
+  String get rsPeriodLastYear => 'Het laatste afgelopen boekjaar';
 }

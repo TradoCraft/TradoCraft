@@ -118,3 +118,4 @@ rows (422 above that, the CSV has no such limit).
   and `JOIN` fragment, the links, and a test that it stays inside the company. Nothing else changes.
 * Scheduled report e-mails were added in ADR 0065. Not done: dashboards, report folders and
   sharing with single roles and multi-level sorting of groups.
+* The lines of posted ledger entries were added as an object in [ADR 0142](0142-cash-flow-and-scheduled-financial-reports.md).

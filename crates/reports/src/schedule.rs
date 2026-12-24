@@ -1,15 +1,17 @@
 //! Scheduled report mails (ADR 0065): the model, the pure timing, building and queuing one mail run,
 //! and the worker pass that runs what is due.
 //!
-//! One scheduler serves two kinds of report: a saved user-defined report (ADR 0042) and a table of
-//! the fixed helpdesk report (ADR 0021). A run is made with the permissions the schedule's owner
-//! has *at that moment*, so a person who loses access also stops the mail. The mail itself is queued
+//! One scheduler serves three kinds of report: a saved user-defined report (ADR 0042), a table of
+//! the fixed helpdesk report (ADR 0021) and a financial report (ADR 0142). A run is made with the
+//! permissions the schedule's owner has *at that moment*, so a person who loses access also stops the mail. The mail itself is queued
 //! in `core.mail_outbox`; the worker's outbox loop applies the outbound policy of ADR 0048.
 
 use chrono::{DateTime, Datelike, Duration, LocalResult, NaiveDate, NaiveTime, TimeZone, Utc};
 use chrono_tz::Tz;
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgConnection, PgPool};
+use tradocraft_accounting::report_export::FinancialReportFormat;
+use tradocraft_accounting::scheduled::{self, FinancialReportSpec};
 use tradocraft_core::company::get_company;
 use tradocraft_core::mail::{self, Attachment};
 use tradocraft_core::{
@@ -23,7 +25,9 @@ use crate::engine;
 use crate::pdf;
 
 pub const FREQUENCIES: [&str; 3] = ["daily", "weekly", "monthly"];
-pub const FORMATS: [&str; 2] = ["csv", "pdf"];
+pub const SOURCES: [&str; 3] = ["custom", "helpdesk", "financial"];
+/// `xlsx` is only for a financial report.
+pub const FORMATS: [&str; 3] = ["csv", "pdf", "xlsx"];
 pub const PERIODS: [&str; 5] = [
     "yesterday",
     "last_7_days",
@@ -64,6 +68,7 @@ pub struct ScheduleRow {
     pub source: String,
     pub report_id: Option<Uuid>,
     pub helpdesk: Option<serde_json::Value>,
+    pub financial: Option<serde_json::Value>,
     pub frequency: String,
     pub weekday: Option<i16>,
     pub day_of_month: Option<i16>,
@@ -76,7 +81,7 @@ pub struct ScheduleRow {
 }
 
 pub const SELECT_ROW: &str =
-    "SELECT id, company_id, owner_id, name, source, report_id, helpdesk, frequency,
+    "SELECT id, company_id, owner_id, name, source, report_id, helpdesk, financial, frequency,
         weekday, day_of_month, send_time, time_zone, format, user_ids, addresses, active
     FROM reports.schedules";
 
@@ -306,14 +311,53 @@ fn pdf_failure_category(err: &anyhow::Error) -> &'static str {
     }
 }
 
+/// A failed PDF as a refusal. The renderer's output can name server paths: it is logged, not
+/// returned. It stays a validation error with a sanitized category, so that the worker records the
+/// failed run and moves on.
+fn pdf_refused(schedule_id: Uuid, e: &anyhow::Error) -> AppError {
+    tracing::error!(schedule_id = %schedule_id, error = %e, "report PDF rendering failed");
+    AppError::Validation(pdf_failure_category(e).into())
+}
+
+/// A financial report, which reads its numbers in a snapshot of its own.
+async fn build_financial(
+    db: &PgPool,
+    docs: &DocumentConfig,
+    s: &ScheduleRow,
+    owner: &CurrentUser,
+    today: NaiveDate,
+) -> AppResult<Built> {
+    owner.require(Permission::AccountingRead)?;
+    let spec: FinancialReportSpec = serde_json::from_value(s.financial.clone().unwrap_or_default())
+        .map_err(|e| {
+            AppError::Validation(format!("the stored financial report is not valid: {e}"))
+        })?;
+    let format = match s.format.as_str() {
+        "pdf" => FinancialReportFormat::Pdf,
+        "xlsx" => FinancialReportFormat::Xlsx,
+        _ => FinancialReportFormat::Csv,
+    };
+    let file = scheduled::file(db, docs, s.company_id, &spec, format, today).await?;
+    Ok(Built {
+        filename: format!("{}.{}", file.stem, file.extension),
+        // As for the other reports: without the character set.
+        content_type: file.content_type.split(';').next().unwrap_or_default(),
+        data: file.bytes().await.map_err(|e| pdf_refused(s.id, &e))?,
+    })
+}
+
 /// Builds the report file for a schedule as of `now`, with the owner's permissions.
 async fn build_file(
+    db: &PgPool,
     conn: &mut PgConnection,
     docs: &DocumentConfig,
     s: &ScheduleRow,
     owner: &CurrentUser,
     today: NaiveDate,
 ) -> AppResult<Built> {
+    if s.source == "financial" {
+        return build_financial(db, docs, s, owner, today).await;
+    }
     let company = get_company(&mut *conn, s.company_id).await?;
     let lang = company.default_language.as_str();
     let labels =
@@ -328,13 +372,7 @@ async fn build_file(
     let render = |data| async move {
         tradocraft_documents::render_pdf(docs, "report", &data, labels)
             .await
-            .map_err(|e| {
-                // The renderer's output can name server paths: log it, do not return it. It stays a
-                // validation error with a sanitized category so the worker records the failed run
-                // and moves on.
-                tracing::error!(schedule_id = %schedule_id, error = %e, "report PDF rendering failed");
-                AppError::Validation(pdf_failure_category(&e).into())
-            })
+            .map_err(|e| pdf_refused(schedule_id, &e))
     };
     if s.source == "custom" {
         owner.require(Permission::ReportsRead)?;
@@ -450,7 +488,10 @@ async fn build_file(
 /// Builds the report and queues one mail per recipient. Returns the number of mails. A refusal
 /// (the owner lost access, the report is gone, too many rows) is a validation, not-found or
 /// forbidden error and queues nothing; other errors are database trouble.
+///
+/// `conn` holds the lock on the schedule; a financial report also takes a connection of `db`.
 pub async fn deliver(
+    db: &PgPool,
     conn: &mut PgConnection,
     blobs: &tradocraft_core::BlobStore,
     docs: &DocumentConfig,
@@ -465,7 +506,7 @@ pub async fn deliver(
             AppError::Forbidden("the owner of the schedule is no longer active".into())
         })?;
     owner.require(Permission::ReportsSchedule)?;
-    let built = build_file(conn, docs, s, &owner, today).await?;
+    let built = build_file(db, conn, docs, s, &owner, today).await?;
     let company_lang: String =
         sqlx::query_scalar("SELECT default_language::text FROM core.companies WHERE id = $1")
             .bind(s.company_id)
@@ -583,7 +624,7 @@ pub async fn run_due(
         .await?;
         let Some(s) = row else { break };
         let now = Utc::now();
-        let outcome = match deliver(&mut tx, blobs, docs, &s, now).await {
+        let outcome = match deliver(db, &mut tx, blobs, docs, &s, now).await {
             Ok(n) => Ok(n),
             Err(e @ (AppError::Validation(_) | AppError::NotFound(_) | AppError::Forbidden(_))) => {
                 Err(e.to_string())

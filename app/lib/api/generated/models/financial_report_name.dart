@@ -12,6 +12,8 @@ enum FinancialReportName {
   profitLoss('profit_loss'),
   @JsonValue('balance_sheet')
   balanceSheet('balance_sheet'),
+  @JsonValue('cash_flow')
+  cashFlow('cash_flow'),
   @JsonValue('vat')
   vat('vat'),
   @JsonValue('general_ledger')
