@@ -6,6 +6,7 @@ use axum::Json;
 use chrono::{DateTime, NaiveTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgConnection};
+use tokio::sync::Semaphore;
 use tradocraft_accounting::scheduled::{self, FinancialReportSpec};
 use tradocraft_core::{audit, new_id, AppError, AppResult, AppState, CurrentUser, Permission};
 use utoipa::ToSchema;
@@ -22,6 +23,10 @@ use crate::schedule::{
 type ErrorBody = tradocraft_core::error::ErrorBody;
 
 const MAX_NAME: usize = 120;
+
+/// Reports sent by hand at the same time. A financial report takes a second connection while the
+/// first holds the schedule, so without a limit many at once could wait for each other's.
+static SEND_SLOTS: Semaphore = Semaphore::const_new(4);
 
 #[derive(Debug, Serialize, ToSchema)]
 pub struct ReportSchedule {
@@ -678,6 +683,11 @@ async fn send_schedule(
     Path(id): Path<Uuid>,
 ) -> AppResult<Json<SendNowResult>> {
     user.require(Permission::ReportsSchedule)?;
+    // Before the transaction, so that who waits here holds no connection.
+    let _slot = SEND_SLOTS
+        .acquire()
+        .await
+        .map_err(|e| AppError::Internal(e.into()))?;
     let mut tx = state.db.begin().await?;
     let existing = load_locked(&mut tx, &user, id).await?;
     if existing.owner_id != user.user_id && !is_admin(&user) {

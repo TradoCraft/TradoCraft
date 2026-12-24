@@ -246,9 +246,34 @@ void main() {
     expect(sent(), spec);
     await tester.tap(find.byKey(const ValueKey('schedule-edit-s1')));
     await tester.pumpAndSettle();
+    http.bodies.clear();
     await tester.tap(find.byKey(const ValueKey('save-schedule')));
     await tester.pumpAndSettle();
     expect(sent(), spec);
+  });
+
+  testWidgets('an empty comparison keeps the analytic columns', (tester) async {
+    final http = _http(
+      [
+        {
+          ..._schedule(source: 'financial'),
+          'financial': {
+            'report': 'profit_loss',
+            'period': 'last_period',
+            'compare': '',
+            'dimension_id': 'dim1',
+          },
+        },
+      ],
+      perms: const [..._manager, 'accounting.read'],
+    );
+    await _pump(tester, http, const ReportSchedulesPage());
+    await tester.tap(find.byKey(const ValueKey('schedule-edit-s1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('save-schedule')));
+    await tester.pumpAndSettle();
+    final body = http.bodies['PUT /api/v1/report-schedules/s1'] as Map;
+    expect((body['financial'] as Map)['dimension_id'], 'dim1');
   });
 
   testWidgets('only who reads the books can choose a financial report', (

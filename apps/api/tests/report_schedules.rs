@@ -758,7 +758,8 @@ async fn books(app: &axum::Router) -> chrono::NaiveDate {
 
 fn financial(report: &str, period: &str, format: &str) -> Value {
     json!({ "name": "Month", "source": "financial", "frequency": "monthly", "day_of_month": 5,
-        "format": format, "financial": { "report": report, "period": period },
+        // As the days of `books`.
+        "time_zone": "UTC", "format": format, "financial": { "report": report, "period": period },
         "user_ids": [], "addresses": ["boss@example.com"] })
 }
 
