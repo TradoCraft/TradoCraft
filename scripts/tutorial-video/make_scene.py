@@ -57,7 +57,8 @@ const lit=(id,t,at)=>{{ $(id).style.opacity = 0.18+0.82*ramp(t,at,at+0.4); }};
 const total = spec.duration, endIn = S.close.end + 0.3;
 function seek(t){{
   const X = S[L[1]].start - 0.2;
-  $('bg').style.opacity = Math.max(1-ramp(t,X-1.4,X+0.4), ramp(t,endIn,endIn+1.8));
+  // never fully opaque: such a picture is saved without alpha, and ffmpeg drops frames when the format changes
+  $('bg').style.opacity = 0.996*Math.max(1-ramp(t,X-1.4,X+0.4), ramp(t,endIn,endIn+1.8));
   vis($('title'), t, -1, X+0.4, 1.6);
   {shows}
   {lits}

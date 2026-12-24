@@ -23,7 +23,7 @@ export class Recorder {
     const browser = await chromium.launch({
       headless: false,
       executablePath: process.env.VIDEO_CHROMIUM || undefined,
-      args: ['--kiosk', '--window-position=0,0', '--window-size=1920,1080', '--hide-scrollbars', '--disable-infobars'],
+      args: ['--hide-scrollbars', '--disable-infobars'],
       ignoreDefaultArgs: ['--enable-automation'],
     });
     const context = await browser.newContext({ viewport: null, storageState: path.join(work, 'state.json') });
@@ -32,6 +32,16 @@ export class Recorder {
     await page.waitForSelector('flt-glass-pane', { state: 'attached', timeout: 60_000 });
     await page.evaluate(() => (document.querySelector('flt-semantics-placeholder') as HTMLElement)?.click());
     await page.waitForTimeout(3000);
+    // After a reload the tutorial is paused.
+    await page.getByRole('button', { name: 'Resume' }).click();
+    // Without a window manager there is no full screen: push the browser's own toolbar off the top instead.
+    const cdp = await context.newCDPSession(page);
+    const { windowId } = await cdp.send('Browser.getWindowForTarget');
+    const bar = await page.evaluate(() => window.outerHeight - window.innerHeight);
+    await cdp.send('Browser.setWindowBounds', { windowId, bounds: { left: 0, top: -bar, width: 1920, height: 1080 + bar } });
+    await page.waitForTimeout(1500);
+    const size = await page.evaluate(() => `${window.innerWidth}x${window.innerHeight}`);
+    if (size !== '1920x1080') throw new Error(`the page is ${size}, not 1920x1080`);
     return new Recorder(page, browser);
   }
 

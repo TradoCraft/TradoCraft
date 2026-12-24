@@ -1,6 +1,6 @@
 hook | The same conveyor does not have to cost the same everywhere. In part nine, you are the sales manager, and you set its prices.
 admin | A price depends on the customer's price zone: a country or a market with its own prices. You manage the zones under Administration.
-zones | The demo company already has five, {Z1=Z one} to {Z5=Z five}.
+zones | The demo company already has three: Europe, North America, and the rest of the world.
 zone | Add one more. The code is {TUT-EXPORT=tut export}, and the name is Export zone.
 cart | Now open the conveyor. Its Prices tab holds the price for each zone.
 export | Press New price, and enter [[p1450]]{1450=fourteen fifty} for the new zone. Prices are always without VAT.
