@@ -77,7 +77,7 @@ conveyors, starting and completing it, and the stock afterwards.
 **Tutorial, part nine: prices and zones** (1 min 2 s): a new price zone, and a price for the conveyor in that zone and in
 an existing one.
 
-[![TradoCraft tutorial part nine: prices and zones](docs/media/tutorial-part-9-prices.jpg)](https://github.com/TradoCraft/TradoCraft/releases/download/video-tutorial-part-9-prices/tradocraft-tutorial-part-nine-prices-and-zones.mp4)
+[![TradoCraft tutorial part nine: prices and zones](docs/media/tutorial-part-9-prices.jpg)](docs/media/tradocraft-tutorial-part-nine-prices-and-zones.mp4)
 
 ## Repository layout
 
