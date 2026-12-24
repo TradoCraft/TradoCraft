@@ -89,6 +89,11 @@ delivery time, marked as sent.
 
 [![TradoCraft tutorial part eleven: the quotation](docs/media/tutorial-part-11-quotation.jpg)](docs/media/tradocraft-tutorial-part-eleven-the-quotation.mp4)
 
+**Tutorial, part twelve: change, order, production** (1 min 7 s): the customer wants ten instead of eight:
+a new revision, a sales order, and production for the order and for stock.
+
+[![TradoCraft tutorial part twelve: change, order, production](docs/media/tutorial-part-12-change.jpg)](docs/media/tradocraft-tutorial-part-twelve-change-order-production.mp4)
+
 ## Repository layout
 
 ```

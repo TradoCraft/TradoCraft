@@ -1,0 +1,11 @@
+hook | Maya says yes, but she needs ten conveyors, not eight. In part twelve, that change goes all the way to production.
+mail | Her e-mail joins the same ticket. The quotation is already sent, so it cannot be edited.
+revise | Open it, press New revision, and keep the agreed prices.
+edit | Set the quantity to ten, and save. The total is now {14,500=fourteen thousand five hundred}.
+send | Mark the revision as sent. Maya agrees, so press Accepted.
+convert | Convert to order: one click turns the accepted quotation into a sales order, with the customer's own reference.
+confirm | Send the order confirmation. Maya already agreed by e-mail, so you confirm the order on her behalf, with a short note.
+release | Now put on the production hat. Under To release, the order line is waiting. Release it to production.
+start | Start the work, and complete it. The ten conveyors go into the main warehouse.
+extra | You can also build ahead: four more conveyors, for stock.
+close | One change, and everything follows: revision, order, production, and stock.
