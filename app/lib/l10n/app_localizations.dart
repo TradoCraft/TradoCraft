@@ -14673,7 +14673,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutPricesOpenAdminBody.
   ///
   /// In en, this message translates to:
-  /// **'A price depends on the customer\'s zone: a country or market with its own price list. Zones are managed under Admin. Open Admin and choose the Price zones segment; the company already has zones Z1 to Z5.'**
+  /// **'A price depends on the customer\'s zone: a country or market with its own price list. Zones are managed under Admin. Open Admin and choose the Price zones segment; the company already has a few zones, starting with Z1.'**
   String get tutPricesOpenAdminBody;
 
   /// No description provided for @tutPricesZoneTitle.

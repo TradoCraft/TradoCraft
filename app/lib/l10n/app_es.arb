@@ -2741,7 +2741,7 @@
   "tutPricesNeedsTitle": "Primero el Capítulo 1 (Cintas transportadoras y motores)",
   "tutPricesNeedsBody": "Este capítulo necesita la cinta transportadora del Capítulo 1 (Cintas transportadoras y motores) y no lo ha encontrado. Termine antes el Capítulo 1 (Cintas transportadoras y motores).",
   "tutPricesOpenAdminTitle": "Abra la administración",
-  "tutPricesOpenAdminBody": "Un precio depende de la zona del cliente: un país o mercado con su propia lista. Las zonas se gestionan en Administración. Abra Administración y elija el segmento Zonas de precios; la empresa ya tiene las zonas Z1 a Z5.",
+  "tutPricesOpenAdminBody": "Un precio depende de la zona del cliente: un país o mercado con su propia lista. Las zonas se gestionan en Administración. Abra Administración y elija el segmento Zonas de precios; la empresa ya tiene algunas zonas, empezando por Z1.",
   "tutPricesZoneTitle": "Cree una zona",
   "tutPricesZoneBody": "Añada una zona de precios con código TUT-EXPORT y nombre Zona export. Los clientes reciben una zona después, al crearlos.",
   "tutPricesZoneHint": "Elija primero el segmento Zonas de precios en la parte superior de la página de Administración.",

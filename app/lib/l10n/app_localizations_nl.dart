@@ -8230,7 +8230,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tutPricesOpenAdminBody =>
-      'Een prijs hangt af van de zone van de klant: een land of markt met een eigen prijslijst. Zones beheer je onder Beheer. Open Beheer en kies het segment Prijszones; het bedrijf heeft al zones Z1 tot Z5.';
+      'Een prijs hangt af van de zone van de klant: een land of markt met een eigen prijslijst. Zones beheer je onder Beheer. Open Beheer en kies het segment Prijszones; het bedrijf heeft al een paar zones, te beginnen met Z1.';
 
   @override
   String get tutPricesZoneTitle => 'Maak een zone';

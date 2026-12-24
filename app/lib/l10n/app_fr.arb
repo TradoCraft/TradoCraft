@@ -2741,7 +2741,7 @@
   "tutPricesNeedsTitle": "D'abord le Chapitre 1 (Convoyeurs & moteurs)",
   "tutPricesNeedsBody": "Ce chapitre a besoin du convoyeur du Chapitre 1 (Convoyeurs & moteurs) et ne l'a pas trouvé. Terminez d'abord le Chapitre 1 (Convoyeurs & moteurs).",
   "tutPricesOpenAdminTitle": "Ouvrez l'administration",
-  "tutPricesOpenAdminBody": "Un prix dépend de la zone du client : un pays ou marché avec son propre tarif. Les zones se gèrent sous Administration. Ouvrez Administration et choisissez le segment Zones de prix ; la société a déjà les zones Z1 à Z5.",
+  "tutPricesOpenAdminBody": "Un prix dépend de la zone du client : un pays ou marché avec son propre tarif. Les zones se gèrent sous Administration. Ouvrez Administration et choisissez le segment Zones de prix ; la société a déjà quelques zones, à commencer par Z1.",
   "tutPricesZoneTitle": "Créez une zone",
   "tutPricesZoneBody": "Ajoutez une zone de prix avec le code TUT-EXPORT et le nom Zone export. Les clients reçoivent une zone plus tard, à leur création.",
   "tutPricesZoneHint": "Choisissez d'abord le segment Zones de prix en haut de la page Administration.",

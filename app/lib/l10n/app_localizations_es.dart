@@ -8227,7 +8227,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutPricesOpenAdminBody =>
-      'Un precio depende de la zona del cliente: un país o mercado con su propia lista. Las zonas se gestionan en Administración. Abra Administración y elija el segmento Zonas de precios; la empresa ya tiene las zonas Z1 a Z5.';
+      'Un precio depende de la zona del cliente: un país o mercado con su propia lista. Las zonas se gestionan en Administración. Abra Administración y elija el segmento Zonas de precios; la empresa ya tiene algunas zonas, empezando por Z1.';
 
   @override
   String get tutPricesZoneTitle => 'Cree una zona';

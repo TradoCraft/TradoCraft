@@ -2741,7 +2741,7 @@
   "tutPricesNeedsTitle": "Eerst Hoofdstuk 1 (Transportbanden & motoren)",
   "tutPricesNeedsBody": "Dit hoofdstuk heeft de transportband uit Hoofdstuk 1 (Transportbanden & motoren) nodig en vond het niet. Rond eerst Hoofdstuk 1 (Transportbanden & motoren) af.",
   "tutPricesOpenAdminTitle": "Open het beheer",
-  "tutPricesOpenAdminBody": "Een prijs hangt af van de zone van de klant: een land of markt met een eigen prijslijst. Zones beheer je onder Beheer. Open Beheer en kies het segment Prijszones; het bedrijf heeft al zones Z1 tot Z5.",
+  "tutPricesOpenAdminBody": "Een prijs hangt af van de zone van de klant: een land of markt met een eigen prijslijst. Zones beheer je onder Beheer. Open Beheer en kies het segment Prijszones; het bedrijf heeft al een paar zones, te beginnen met Z1.",
   "tutPricesZoneTitle": "Maak een zone",
   "tutPricesZoneBody": "Voeg een prijszone toe met code TUT-EXPORT en naam Exportzone. Klanten krijgen later een zone, wanneer je er een aanmaakt.",
   "tutPricesZoneHint": "Kies eerst het segment Prijszones bovenaan de pagina Beheer.",

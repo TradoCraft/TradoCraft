@@ -4480,7 +4480,7 @@
   "tutPricesNeedsTitle": "Chapter 1 first",
   "tutPricesNeedsBody": "This chapter needs the conveyor from Chapter 1 (Conveyor belts & motors) and could not find it. Finish Chapter 1 (Conveyor belts & motors) first.",
   "tutPricesOpenAdminTitle": "Open the admin area",
-  "tutPricesOpenAdminBody": "A price depends on the customer's zone: a country or market with its own price list. Zones are managed under Admin. Open Admin and choose the Price zones segment; the company already has zones Z1 to Z5.",
+  "tutPricesOpenAdminBody": "A price depends on the customer's zone: a country or market with its own price list. Zones are managed under Admin. Open Admin and choose the Price zones segment; the company already has a few zones, starting with Z1.",
   "tutPricesZoneTitle": "Create a zone",
   "tutPricesZoneBody": "Add a price zone with code TUT-EXPORT and name Export zone. Customers are placed in a zone later, when you create one.",
   "tutPricesZoneHint": "Choose the Price zones segment at the top of the Admin page first.",

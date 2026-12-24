@@ -8249,7 +8249,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutPricesOpenAdminBody =>
-      'Ein Preis hängt von der Zone des Kunden ab: ein Land oder Markt mit eigener Preisliste. Zonen verwalten Sie unter Verwaltung. Öffnen Sie Verwaltung und wählen Sie das Segment Preiszonen; die Firma hat schon die Zonen Z1 bis Z5.';
+      'Ein Preis hängt von der Zone des Kunden ab: ein Land oder Markt mit eigener Preisliste. Zonen verwalten Sie unter Verwaltung. Öffnen Sie Verwaltung und wählen Sie das Segment Preiszonen; die Firma hat schon einige Zonen, angefangen mit Z1.';
 
   @override
   String get tutPricesZoneTitle => 'Legen Sie eine Zone an';

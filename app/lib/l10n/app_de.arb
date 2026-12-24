@@ -2741,7 +2741,7 @@
   "tutPricesNeedsTitle": "Zuerst Kapitel 1 (Förderbänder & Motoren)",
   "tutPricesNeedsBody": "Dieses Kapitel braucht den Förderbänder aus Kapitel 1 (Förderbänder & Motoren) und hat ihn nicht gefunden. Schließen Sie zuerst Kapitel 1 (Förderbänder & Motoren) ab.",
   "tutPricesOpenAdminTitle": "Öffnen Sie die Verwaltung",
-  "tutPricesOpenAdminBody": "Ein Preis hängt von der Zone des Kunden ab: ein Land oder Markt mit eigener Preisliste. Zonen verwalten Sie unter Verwaltung. Öffnen Sie Verwaltung und wählen Sie das Segment Preiszonen; die Firma hat schon die Zonen Z1 bis Z5.",
+  "tutPricesOpenAdminBody": "Ein Preis hängt von der Zone des Kunden ab: ein Land oder Markt mit eigener Preisliste. Zonen verwalten Sie unter Verwaltung. Öffnen Sie Verwaltung und wählen Sie das Segment Preiszonen; die Firma hat schon einige Zonen, angefangen mit Z1.",
   "tutPricesZoneTitle": "Legen Sie eine Zone an",
   "tutPricesZoneBody": "Fügen Sie eine Preiszone mit Code TUT-EXPORT und Name Exportzone hinzu. Kunden erhalten später eine Zone, wenn Sie einen anlegen.",
   "tutPricesZoneHint": "Wählen Sie zuerst oben auf der Verwaltungsseite das Segment Preiszonen.",
