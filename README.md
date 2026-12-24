@@ -94,6 +94,11 @@ a new revision, a sales order, and production for the order and for stock.
 
 [![TradoCraft tutorial part twelve: change, order, production](docs/media/tutorial-part-12-change.jpg)](docs/media/tradocraft-tutorial-part-twelve-change-order-production.mp4)
 
+**Tutorial, part thirteen: working a ticket** (51 s): an internal note, a tag, time spent, an
+escalation and the prepared answers.
+
+[![TradoCraft tutorial part thirteen: working a ticket](docs/media/tutorial-part-13-helpdesk.jpg)](docs/media/tradocraft-tutorial-part-thirteen-working-a-ticket.mp4)
+
 ## Repository layout
 
 ```
