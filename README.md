@@ -84,6 +84,11 @@ ticket, and the ticket becomes a customer.
 
 [![TradoCraft tutorial part ten: a new customer writes in](docs/media/tutorial-part-10-customer.jpg)](docs/media/tradocraft-tutorial-part-ten-a-new-customer-writes-in.mp4)
 
+**Tutorial, part eleven: the quotation** (55 s): a quotation at the customer's zone price, with a
+delivery time, marked as sent.
+
+[![TradoCraft tutorial part eleven: the quotation](docs/media/tutorial-part-11-quotation.jpg)](docs/media/tradocraft-tutorial-part-eleven-the-quotation.mp4)
+
 ## Repository layout
 
 ```

@@ -1,0 +1,8 @@
+hook | Maya wants eight conveyors, and a delivery time. In part eleven, you write her quotation.
+open | Open Quotations. The list shows every quotation, with its number, customer and status.
+create | Press New quotation, choose Brightwheel, and add the conveyor, eight pieces.
+price | You do not type a price. It comes from the customer's zone: [[p1450]]{1450=fourteen fifty} each, [[total]]{11,600=eleven thousand six hundred} in total.
+lead | The delivery time is your own judgement, together with production. Write it in the notes: about three weeks after the order.
+send | Now press Mark as sent. The quotation is frozen: from here it can only be accepted, rejected or revised.
+mail | This button does not send any mail. You send the PDF yourself, or reply in the ticket.
+close | A quotation takes the price of the customer's zone, carries your notes, and freezes when it is sent.
