@@ -825,6 +825,53 @@ impl Client {
     }
 }
 
+#[derive(Debug, Clone, Deserialize)]
+pub struct WritingSettings {
+    pub proofreading: bool,
+    pub proofreading_language: Option<String>,
+    pub tools: Vec<WritingTool>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct WritingTool {
+    pub label: String,
+    pub url: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ProofreadingResult {
+    pub matches: Vec<ProofreadingMatch>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ProofreadingMatch {
+    pub message: String,
+    pub offset: usize,
+    pub length: usize,
+    pub replacements: Vec<ProofreadingReplacement>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ProofreadingReplacement {
+    pub value: String,
+}
+
+impl Client {
+    pub async fn writing_settings(&self) -> Result<WritingSettings, ApiError> {
+        self.get_json("/api/v1/helpdesk/writing-settings", &())
+            .await
+    }
+
+    pub async fn proofread(
+        &self,
+        text: &str,
+        language: &str,
+    ) -> Result<ProofreadingResult, ApiError> {
+        let body = serde_json::json!({ "text": text, "language": language });
+        self.post_json("/api/v1/helpdesk/proofreading", &body).await
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1165,52 +1212,5 @@ mod tests {
         .unwrap();
         assert!(rendered.fallback);
         assert_eq!(rendered.language, "nl");
-    }
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct WritingSettings {
-    pub proofreading: bool,
-    pub proofreading_language: Option<String>,
-    pub tools: Vec<WritingTool>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct WritingTool {
-    pub label: String,
-    pub url: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct ProofreadingResult {
-    pub matches: Vec<ProofreadingMatch>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct ProofreadingMatch {
-    pub message: String,
-    pub offset: usize,
-    pub length: usize,
-    pub replacements: Vec<ProofreadingReplacement>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct ProofreadingReplacement {
-    pub value: String,
-}
-
-impl Client {
-    pub async fn writing_settings(&self) -> Result<WritingSettings, ApiError> {
-        self.get_json("/api/v1/helpdesk/writing-settings", &())
-            .await
-    }
-
-    pub async fn proofread(
-        &self,
-        text: &str,
-        language: &str,
-    ) -> Result<ProofreadingResult, ApiError> {
-        let body = serde_json::json!({ "text": text, "language": language });
-        self.post_json("/api/v1/helpdesk/proofreading", &body).await
     }
 }
