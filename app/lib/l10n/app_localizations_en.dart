@@ -7895,11 +7895,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Hats: purchaser and goods-in. Order the components, send the order and receive the goods in two deliveries.';
 
   @override
-  String get tutBuyingNeedsTitle => 'Chapters 1 and 2 first';
+  String get tutBuyingNeedsTitle => 'Chapters 1 and 5 first';
 
   @override
   String get tutBuyingNeedsBody =>
-      'This chapter needs the products of Chapter 1 (Conveyor belts & motors) and the supplier Voltaic Drives Ltd with its price list from chapter 2, and could not find the products. Finish those chapters first.';
+      'This chapter needs the products of Chapter 1 (Conveyor belts & motors) and the supplier Voltaic Drives Ltd with its price list from chapter 5, and could not find the products. Finish those chapters first.';
 
   @override
   String get tutBuyingOpenTitle => 'The orders list';
@@ -7998,18 +7998,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Hat: accountant. Register supplier invoices, read the three-way match, approve and dispute.';
 
   @override
-  String get tutInvoicesNeedsTitle => 'Chapter 3 first';
+  String get tutInvoicesNeedsTitle => 'Chapter 6 first';
 
   @override
   String get tutInvoicesNeedsBody =>
-      'This chapter needs the purchase order from chapter 3, fully received, and it is not (yet). Finish chapter 3 first.';
+      'This chapter needs the purchase order from chapter 6, fully received, and it is not (yet). Finish chapter 6 first.';
 
   @override
   String get tutInvoicesOpenOrderTitle => 'Back to the order';
 
   @override
   String get tutInvoicesOpenOrderBody =>
-      'The supplier\'s invoice arrives. Open the purchase order from chapter 3 again: once goods are received it offers a shortcut to register the invoice.';
+      'The supplier\'s invoice arrives. Open the purchase order from chapter 6 again: once goods are received it offers a shortcut to register the invoice.';
 
   @override
   String get tutInvoicesCreateTitle => 'Register the invoice';
@@ -8083,11 +8083,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Hats: production manager and production worker. Set up a division, then build five conveyors from the components.';
 
   @override
-  String get tutManufacturingNeedsTitle => 'Chapters 1 to 3 first';
+  String get tutManufacturingNeedsTitle => 'Chapters 1 to 6 first';
 
   @override
   String get tutManufacturingNeedsBody =>
-      'This chapter needs the conveyor with its bill of materials (Chapter 1 (Conveyor belts & motors)) and components in stock (chapter 3), and could not find the products. Finish those chapters first.';
+      'This chapter needs the conveyor with its bill of materials (Chapter 1 (Conveyor belts & motors)) and components in stock (chapter 6), and could not find the products. Finish those chapters first.';
 
   @override
   String get tutManufacturingOpenDivisionsTitle => 'Divisions';
@@ -8119,7 +8119,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutManufacturingReleaseBody =>
-      'Press Build for stock, choose CONV-BELT-1M and quantity 5, and release. The bill of materials is frozen and the components are reserved. Normally production starts from a sales order line; you will see that in chapter 9.';
+      'Press Build for stock, choose CONV-BELT-1M and quantity 5, and release. The bill of materials is frozen and the components are reserved. Normally production starts from a sales order line; you will see that in chapter 12.';
 
   @override
   String get tutManufacturingReleaseHint =>
@@ -8144,7 +8144,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutManufacturingWarehouseBody =>
-      'The finished conveyors need a location to go into, and there is no warehouse yet (chapter 3 creates it). Open Stock, press Warehouses and create the warehouse MAIN with the name Main warehouse, then go back to the production order. If saving is refused because the code MAIN is taken, an inactive warehouse holds it: switch it (and its location) back on in Stock > Warehouses, or give it another code with its edit button, then press Next.';
+      'The finished conveyors need a location to go into, and there is no warehouse yet (chapter 6 creates it). Open Stock, press Warehouses and create the warehouse MAIN with the name Main warehouse, then go back to the production order. If saving is refused because the code MAIN is taken, an inactive warehouse holds it: switch it (and its location) back on in Stock > Warehouses, or give it another code with its edit button, then press Next.';
 
   @override
   String get tutManufacturingWarehouseHint =>
@@ -8247,11 +8247,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Hats: sales and helpdesk. A customer e-mail becomes a ticket; the sender is new, so you ask for company details and create the customer.';
 
   @override
-  String get tutCustomerNeedsTitle => 'Chapter 6 first';
+  String get tutCustomerNeedsTitle => 'Chapter 9 first';
 
   @override
   String get tutCustomerNeedsBody =>
-      'This chapter needs the price zone TUT-EXPORT from chapter 6 (the new customer gets it) and could not find it. Finish the earlier chapters first.';
+      'This chapter needs the price zone TUT-EXPORT from chapter 9 (the new customer gets it) and could not find it. Finish the earlier chapters first.';
 
   @override
   String get tutCustomerMail1Title => 'An e-mail arrives';
@@ -8338,11 +8338,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Hat: salesperson. Quote 8 conveyors to the new customer, get an answer from production on timing and send it.';
 
   @override
-  String get tutQuotationNeedsTitle => 'Chapter 7 first';
+  String get tutQuotationNeedsTitle => 'Chapter 10 first';
 
   @override
   String get tutQuotationNeedsBody =>
-      'This chapter needs the customer Brightwheel Logistics BV from chapter 7 and could not find it. Finish chapter 7 first.';
+      'This chapter needs the customer Brightwheel Logistics BV from chapter 10 and could not find it. Finish chapter 10 first.';
 
   @override
   String get tutQuotationOpenQuotationsTitle => 'Quotations';
@@ -8356,7 +8356,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutQuotationCreateBody =>
-      'Press New quotation, choose Brightwheel Logistics BV, add CONV-BELT-1M with quantity 8 and save the draft. The unit price comes from the customer\'s price zone, TUT-EXPORT, so it is the 1450 you entered in chapter 6.';
+      'Press New quotation, choose Brightwheel Logistics BV, add CONV-BELT-1M with quantity 8 and save the draft. The unit price comes from the customer\'s price zone, TUT-EXPORT, so it is the 1450 you entered in chapter 9.';
 
   @override
   String get tutQuotationCreateHint =>
@@ -8371,7 +8371,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutQuotationLeadHint =>
-      'On an order you can send production a question as a ticket (you will see that in chapter 9); quotations do not have that button yet.';
+      'On an order you can send production a question as a ticket (you will see that in chapter 12); quotations do not have that button yet.';
 
   @override
   String get tutQuotationSendTitle => 'Send the quotation';
@@ -8406,11 +8406,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Hats: sales and production. Revise the quotation, turn it into an order, build the conveyors and a few extra for stock.';
 
   @override
-  String get tutChangeNeedsTitle => 'Chapter 8 first';
+  String get tutChangeNeedsTitle => 'Chapter 11 first';
 
   @override
   String get tutChangeNeedsBody =>
-      'This chapter needs the sent quotation from chapter 8 and could not find it. Finish chapter 8 first.';
+      'This chapter needs the sent quotation from chapter 11 and could not find it. Finish chapter 11 first.';
 
   @override
   String get tutChangeMail3Title => 'The customer answers again';
@@ -8427,7 +8427,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutChangeOpenQuoteBody =>
-      'A sent quotation is frozen, so a change means a new revision. Open the quotation from chapter 8.';
+      'A sent quotation is frozen, so a change means a new revision. Open the quotation from chapter 11.';
 
   @override
   String get tutChangeReviseTitle => 'Make a revision';
@@ -8518,7 +8518,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutChangeWarehouseBody =>
-      'The finished conveyors need a location to go into, and there is no warehouse yet (chapter 3 creates it). Open Stock, press Warehouses and create the warehouse MAIN with the name Main warehouse, then go back to the production order. If saving is refused because the code MAIN is taken, an inactive warehouse holds it: switch it (and its location) back on in Stock > Warehouses, or give it another code with its edit button, then press Next.';
+      'The finished conveyors need a location to go into, and there is no warehouse yet (chapter 6 creates it). Open Stock, press Warehouses and create the warehouse MAIN with the name Main warehouse, then go back to the production order. If saving is refused because the code MAIN is taken, an inactive warehouse holds it: switch it (and its location) back on in Stock > Warehouses, or give it another code with its edit button, then press Next.';
 
   @override
   String get tutChangeWarehouseHint =>
@@ -8547,7 +8547,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutChangeStockHint =>
-      'You can start and complete that order as in chapter 5, or leave it released.';
+      'You can start and complete that order as in chapter 8, or leave it released.';
 
   @override
   String get tutChangeDoneTitle => 'Well done: the whole story';
@@ -8561,14 +8561,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutHelpdeskSummary =>
-      'Hat: helpdesk agent. On the ticket from chapter 7: an internal note, a tag, time spent and an escalation.';
+      'Hat: helpdesk agent. On the ticket from chapter 10: an internal note, a tag, time spent and an escalation.';
 
   @override
-  String get tutHelpdeskNeedsTitle => 'Chapter 7 first';
+  String get tutHelpdeskNeedsTitle => 'Chapter 10 first';
 
   @override
   String get tutHelpdeskNeedsBody =>
-      'This chapter works on the ticket Maya\'s e-mail created in chapter 7 and could not find it. Finish chapter 7 first.';
+      'This chapter works on the ticket Maya\'s e-mail created in chapter 10 and could not find it. Finish chapter 10 first.';
 
   @override
   String get tutHelpdeskNoteTitle => 'Leave an internal note';

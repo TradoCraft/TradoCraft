@@ -7927,11 +7927,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'Sombreros: comprador y recepción. Pida los componentes, envíe el pedido y reciba la mercancía en dos entregas.';
 
   @override
-  String get tutBuyingNeedsTitle => 'Primero los capítulos 1 y 2';
+  String get tutBuyingNeedsTitle => 'Primero los capítulos 1 y 5';
 
   @override
   String get tutBuyingNeedsBody =>
-      'Este capítulo necesita los productos del Capítulo 1 (Cintas transportadoras y motores) y el proveedor Voltaic Drives Ltd con su lista de precios del capítulo 2, y no ha encontrado los productos. Termine antes esos capítulos.';
+      'Este capítulo necesita los productos del Capítulo 1 (Cintas transportadoras y motores) y el proveedor Voltaic Drives Ltd con su lista de precios del capítulo 5, y no ha encontrado los productos. Termine antes esos capítulos.';
 
   @override
   String get tutBuyingOpenTitle => 'La lista de pedidos';
@@ -8030,18 +8030,18 @@ class AppLocalizationsEs extends AppLocalizations {
       'Sombrero: contable. Registre facturas de proveedor, lea la conciliación a tres bandas, apruebe y dispute.';
 
   @override
-  String get tutInvoicesNeedsTitle => 'Primero el capítulo 3';
+  String get tutInvoicesNeedsTitle => 'Primero el capítulo 6';
 
   @override
   String get tutInvoicesNeedsBody =>
-      'Este capítulo necesita el pedido de compra del capítulo 3, recibido por completo, y (todavía) no lo está. Termine antes el capítulo 3.';
+      'Este capítulo necesita el pedido de compra del capítulo 6, recibido por completo, y (todavía) no lo está. Termine antes el capítulo 6.';
 
   @override
   String get tutInvoicesOpenOrderTitle => 'De vuelta al pedido';
 
   @override
   String get tutInvoicesOpenOrderBody =>
-      'Llega la factura del proveedor. Abra de nuevo el pedido del capítulo 3: en cuanto hay mercancía recibida ofrece un atajo para registrar la factura.';
+      'Llega la factura del proveedor. Abra de nuevo el pedido del capítulo 6: en cuanto hay mercancía recibida ofrece un atajo para registrar la factura.';
 
   @override
   String get tutInvoicesCreateTitle => 'Registre la factura';
@@ -8115,11 +8115,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'Sombreros: jefe de producción y operario. Configure una división y fabrique cinco cintas transportadoras con los componentes.';
 
   @override
-  String get tutManufacturingNeedsTitle => 'Primero los capítulos 1 a 3';
+  String get tutManufacturingNeedsTitle => 'Primero los capítulos 1 a 6';
 
   @override
   String get tutManufacturingNeedsBody =>
-      'Este capítulo necesita la cinta transportadora con su lista de materiales (Capítulo 1 (Cintas transportadoras y motores)) y componentes en stock (capítulo 3), y no ha encontrado los productos. Termine antes esos capítulos.';
+      'Este capítulo necesita la cinta transportadora con su lista de materiales (Capítulo 1 (Cintas transportadoras y motores)) y componentes en stock (capítulo 6), y no ha encontrado los productos. Termine antes esos capítulos.';
 
   @override
   String get tutManufacturingOpenDivisionsTitle => 'Divisiones';
@@ -8151,7 +8151,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutManufacturingReleaseBody =>
-      'Pulse Fabricar para stock, elija CONV-BELT-1M con cantidad 5 y libere. La lista de materiales se congela y los componentes se reservan. Normalmente la producción parte de una línea de pedido de venta; lo verá en el capítulo 9.';
+      'Pulse Fabricar para stock, elija CONV-BELT-1M con cantidad 5 y libere. La lista de materiales se congela y los componentes se reservan. Normalmente la producción parte de una línea de pedido de venta; lo verá en el capítulo 12.';
 
   @override
   String get tutManufacturingReleaseHint =>
@@ -8176,7 +8176,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutManufacturingWarehouseBody =>
-      'Los cintas transportadoras terminados necesitan una ubicación donde ir, y todavía no hay ningún almacén (el capítulo 3 lo crea). Abra Stock, pulse Almacenes y cree el almacén MAIN con el nombre Almacén principal; después vuelva a la orden de producción. Si se rechaza al guardar porque el código MAIN ya existe, lo tiene un almacén inactivo: vuelva a activarlo (y su ubicación) en Stock > Almacenes, o cámbiele el código con su botón de editar, y pulse después Siguiente.';
+      'Los cintas transportadoras terminados necesitan una ubicación donde ir, y todavía no hay ningún almacén (el capítulo 6 lo crea). Abra Stock, pulse Almacenes y cree el almacén MAIN con el nombre Almacén principal; después vuelva a la orden de producción. Si se rechaza al guardar porque el código MAIN ya existe, lo tiene un almacén inactivo: vuelva a activarlo (y su ubicación) en Stock > Almacenes, o cámbiele el código con su botón de editar, y pulse después Siguiente.';
 
   @override
   String get tutManufacturingWarehouseHint =>
@@ -8280,11 +8280,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'Sombreros: ventas y helpdesk. Un correo de cliente se convierte en ticket; el remitente es nuevo, así que pide los datos de la empresa y crea el cliente.';
 
   @override
-  String get tutCustomerNeedsTitle => 'Primero el capítulo 6';
+  String get tutCustomerNeedsTitle => 'Primero el capítulo 9';
 
   @override
   String get tutCustomerNeedsBody =>
-      'Este capítulo necesita la zona de precios TUT-EXPORT del capítulo 6 (el cliente nuevo la recibe) y no la ha encontrado. Termine antes los capítulos anteriores.';
+      'Este capítulo necesita la zona de precios TUT-EXPORT del capítulo 9 (el cliente nuevo la recibe) y no la ha encontrado. Termine antes los capítulos anteriores.';
 
   @override
   String get tutCustomerMail1Title => 'Llega un correo';
@@ -8371,11 +8371,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'Sombrero: comercial. Presupueste 8 cintas transportadoras al cliente nuevo, pida a producción el plazo y envíelo.';
 
   @override
-  String get tutQuotationNeedsTitle => 'Primero el capítulo 7';
+  String get tutQuotationNeedsTitle => 'Primero el capítulo 10';
 
   @override
   String get tutQuotationNeedsBody =>
-      'Este capítulo necesita al cliente Brightwheel Logistics BV del capítulo 7 y no lo ha encontrado. Termine antes el capítulo 7.';
+      'Este capítulo necesita al cliente Brightwheel Logistics BV del capítulo 10 y no lo ha encontrado. Termine antes el capítulo 10.';
 
   @override
   String get tutQuotationOpenQuotationsTitle => 'Presupuestos';
@@ -8389,7 +8389,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutQuotationCreateBody =>
-      'Pulse Nuevo presupuesto, elija Brightwheel Logistics BV, añada CONV-BELT-1M con cantidad 8 y guarde el borrador. El precio unitario sale de la zona de precios del cliente, TUT-EXPORT: son los 1450 del capítulo 6.';
+      'Pulse Nuevo presupuesto, elija Brightwheel Logistics BV, añada CONV-BELT-1M con cantidad 8 y guarde el borrador. El precio unitario sale de la zona de precios del cliente, TUT-EXPORT: son los 1450 del capítulo 9.';
 
   @override
   String get tutQuotationCreateHint =>
@@ -8404,7 +8404,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutQuotationLeadHint =>
-      'En un pedido puede enviar una pregunta a producción como ticket (se ve en el capítulo 9); los presupuestos aún no tienen ese botón.';
+      'En un pedido puede enviar una pregunta a producción como ticket (se ve en el capítulo 12); los presupuestos aún no tienen ese botón.';
 
   @override
   String get tutQuotationSendTitle => 'Envíe el presupuesto';
@@ -8439,11 +8439,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'Sombreros: ventas y producción. Revise el presupuesto, conviértalo en pedido, fabrique los cintas transportadoras y algunos más para stock.';
 
   @override
-  String get tutChangeNeedsTitle => 'Primero el capítulo 8';
+  String get tutChangeNeedsTitle => 'Primero el capítulo 11';
 
   @override
   String get tutChangeNeedsBody =>
-      'Este capítulo necesita el presupuesto enviado del capítulo 8 y no lo ha encontrado. Termine antes el capítulo 8.';
+      'Este capítulo necesita el presupuesto enviado del capítulo 11 y no lo ha encontrado. Termine antes el capítulo 11.';
 
   @override
   String get tutChangeMail3Title => 'El cliente responde otra vez';
@@ -8460,7 +8460,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutChangeOpenQuoteBody =>
-      'Un presupuesto enviado está congelado, así que un cambio significa una nueva revisión. Abra el presupuesto del capítulo 8.';
+      'Un presupuesto enviado está congelado, así que un cambio significa una nueva revisión. Abra el presupuesto del capítulo 11.';
 
   @override
   String get tutChangeReviseTitle => 'Cree una revisión';
@@ -8553,7 +8553,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutChangeWarehouseBody =>
-      'Los cintas transportadoras terminados necesitan una ubicación donde ir, y todavía no hay ningún almacén (el capítulo 3 lo crea). Abra Stock, pulse Almacenes y cree el almacén MAIN con el nombre Almacén principal; después vuelva a la orden de producción. Si se rechaza al guardar porque el código MAIN ya existe, lo tiene un almacén inactivo: vuelva a activarlo (y su ubicación) en Stock > Almacenes, o cámbiele el código con su botón de editar, y pulse después Siguiente.';
+      'Los cintas transportadoras terminados necesitan una ubicación donde ir, y todavía no hay ningún almacén (el capítulo 6 lo crea). Abra Stock, pulse Almacenes y cree el almacén MAIN con el nombre Almacén principal; después vuelva a la orden de producción. Si se rechaza al guardar porque el código MAIN ya existe, lo tiene un almacén inactivo: vuelva a activarlo (y su ubicación) en Stock > Almacenes, o cámbiele el código con su botón de editar, y pulse después Siguiente.';
 
   @override
   String get tutChangeWarehouseHint =>
@@ -8582,7 +8582,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutChangeStockHint =>
-      'Puede iniciar y completar esa orden como en el capítulo 5, o dejarla liberada.';
+      'Puede iniciar y completar esa orden como en el capítulo 8, o dejarla liberada.';
 
   @override
   String get tutChangeDoneTitle => 'Bien hecho: toda la historia';
@@ -8596,14 +8596,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutHelpdeskSummary =>
-      'Sombrero: agente del helpdesk. En el ticket del capítulo 7: una nota interna, una etiqueta, el tiempo dedicado y una escalada.';
+      'Sombrero: agente del helpdesk. En el ticket del capítulo 10: una nota interna, una etiqueta, el tiempo dedicado y una escalada.';
 
   @override
-  String get tutHelpdeskNeedsTitle => 'Primero el capítulo 7';
+  String get tutHelpdeskNeedsTitle => 'Primero el capítulo 10';
 
   @override
   String get tutHelpdeskNeedsBody =>
-      'Este capítulo trabaja con el ticket que creó el correo de Maya en el capítulo 7 y no lo encontró. Termine primero el capítulo 7.';
+      'Este capítulo trabaja con el ticket que creó el correo de Maya en el capítulo 10 y no lo encontró. Termine primero el capítulo 10.';
 
   @override
   String get tutHelpdeskNoteTitle => 'Dejar una nota interna';

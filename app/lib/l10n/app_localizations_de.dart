@@ -7947,11 +7947,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutBuyingNeedsTitle =>
-      'Zuerst Kapitel 1 (Förderbänder & Motoren) und 2';
+      'Zuerst Kapitel 1 (Förderbänder & Motoren) und 5';
 
   @override
   String get tutBuyingNeedsBody =>
-      'Dieses Kapitel braucht die Produkte aus Kapitel 1 (Förderbänder & Motoren) und den Lieferanten Voltaic Drives Ltd mit Preisliste aus Kapitel 2 und hat die Produkte nicht gefunden. Schließen Sie diese Kapitel zuerst ab.';
+      'Dieses Kapitel braucht die Produkte aus Kapitel 1 (Förderbänder & Motoren) und den Lieferanten Voltaic Drives Ltd mit Preisliste aus Kapitel 5 und hat die Produkte nicht gefunden. Schließen Sie diese Kapitel zuerst ab.';
 
   @override
   String get tutBuyingOpenTitle => 'Die Bestellliste';
@@ -8050,18 +8050,18 @@ class AppLocalizationsDe extends AppLocalizations {
       'Hut: Buchhalter. Erfassen Sie Lieferantenrechnungen, lesen Sie den Drei-Wege-Abgleich, genehmigen und beanstanden Sie.';
 
   @override
-  String get tutInvoicesNeedsTitle => 'Zuerst Kapitel 3';
+  String get tutInvoicesNeedsTitle => 'Zuerst Kapitel 6';
 
   @override
   String get tutInvoicesNeedsBody =>
-      'Dieses Kapitel braucht die vollständig empfangene Bestellung aus Kapitel 3, und die gibt es (noch) nicht. Schließen Sie zuerst Kapitel 3 ab.';
+      'Dieses Kapitel braucht die vollständig empfangene Bestellung aus Kapitel 6, und die gibt es (noch) nicht. Schließen Sie zuerst Kapitel 6 ab.';
 
   @override
   String get tutInvoicesOpenOrderTitle => 'Zurück zur Bestellung';
 
   @override
   String get tutInvoicesOpenOrderBody =>
-      'Die Rechnung des Lieferanten trifft ein. Öffnen Sie die Bestellung aus Kapitel 3 erneut: Sobald Ware empfangen ist, bietet sie eine Abkürzung zum Erfassen der Rechnung.';
+      'Die Rechnung des Lieferanten trifft ein. Öffnen Sie die Bestellung aus Kapitel 6 erneut: Sobald Ware empfangen ist, bietet sie eine Abkürzung zum Erfassen der Rechnung.';
 
   @override
   String get tutInvoicesCreateTitle => 'Erfassen Sie die Rechnung';
@@ -8136,11 +8136,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutManufacturingNeedsTitle =>
-      'Zuerst Kapitel 1 (Förderbänder & Motoren) bis 3';
+      'Zuerst Kapitel 1 (Förderbänder & Motoren) bis 6';
 
   @override
   String get tutManufacturingNeedsBody =>
-      'Dieses Kapitel braucht den Förderbänder mit Stückliste (Kapitel 1 (Förderbänder & Motoren)) und Komponenten auf Lager (Kapitel 3) und hat die Produkte nicht gefunden. Schließen Sie diese Kapitel zuerst ab.';
+      'Dieses Kapitel braucht den Förderbänder mit Stückliste (Kapitel 1 (Förderbänder & Motoren)) und Komponenten auf Lager (Kapitel 6) und hat die Produkte nicht gefunden. Schließen Sie diese Kapitel zuerst ab.';
 
   @override
   String get tutManufacturingOpenDivisionsTitle => 'Abteilungen';
@@ -8173,7 +8173,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutManufacturingReleaseBody =>
-      'Drücken Sie Auf Lager fertigen, wählen Sie CONV-BELT-1M mit Menge 5 und geben Sie frei. Die Stückliste wird eingefroren und die Komponenten werden reserviert. Normalerweise startet die Fertigung aus einer Auftragsposition; das sehen Sie in Kapitel 9.';
+      'Drücken Sie Auf Lager fertigen, wählen Sie CONV-BELT-1M mit Menge 5 und geben Sie frei. Die Stückliste wird eingefroren und die Komponenten werden reserviert. Normalerweise startet die Fertigung aus einer Auftragsposition; das sehen Sie in Kapitel 12.';
 
   @override
   String get tutManufacturingReleaseHint =>
@@ -8199,7 +8199,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutManufacturingWarehouseBody =>
-      'Die fertigen Förderbänder brauchen einen Lagerplatz, und es gibt noch kein Lager (Kapitel 3 legt es an). Öffnen Sie Bestand, drücken Sie Lager und Fahrzeuge und legen Sie das Lager MAIN mit dem Namen Hauptlager an; gehen Sie danach zurück zum Fertigungsauftrag. Wird das Speichern abgelehnt, weil der Code MAIN schon vergeben ist, gehört er einem inaktiven Lager: Schalten Sie es (und seinen Lagerplatz) unter Bestand > Lager und Fahrzeuge wieder ein oder geben Sie ihm mit dem Bearbeiten-Knopf einen anderen Code, und drücken Sie dann Weiter.';
+      'Die fertigen Förderbänder brauchen einen Lagerplatz, und es gibt noch kein Lager (Kapitel 6 legt es an). Öffnen Sie Bestand, drücken Sie Lager und Fahrzeuge und legen Sie das Lager MAIN mit dem Namen Hauptlager an; gehen Sie danach zurück zum Fertigungsauftrag. Wird das Speichern abgelehnt, weil der Code MAIN schon vergeben ist, gehört er einem inaktiven Lager: Schalten Sie es (und seinen Lagerplatz) unter Bestand > Lager und Fahrzeuge wieder ein oder geben Sie ihm mit dem Bearbeiten-Knopf einen anderen Code, und drücken Sie dann Weiter.';
 
   @override
   String get tutManufacturingWarehouseHint =>
@@ -8302,11 +8302,11 @@ class AppLocalizationsDe extends AppLocalizations {
       'Hüte: Vertrieb und Helpdesk. Eine Kunden-E-Mail wird zum Ticket; der Absender ist neu, also fragen Sie Firmendaten ab und legen den Kunden an.';
 
   @override
-  String get tutCustomerNeedsTitle => 'Zuerst Kapitel 6';
+  String get tutCustomerNeedsTitle => 'Zuerst Kapitel 9';
 
   @override
   String get tutCustomerNeedsBody =>
-      'Dieses Kapitel braucht die Preiszone TUT-EXPORT aus Kapitel 6 (der neue Kunde bekommt sie) und hat sie nicht gefunden. Schließen Sie zuerst die früheren Kapitel ab.';
+      'Dieses Kapitel braucht die Preiszone TUT-EXPORT aus Kapitel 9 (der neue Kunde bekommt sie) und hat sie nicht gefunden. Schließen Sie zuerst die früheren Kapitel ab.';
 
   @override
   String get tutCustomerMail1Title => 'Eine E-Mail kommt an';
@@ -8393,11 +8393,11 @@ class AppLocalizationsDe extends AppLocalizations {
       'Hut: Vertriebsmitarbeiter. Bieten Sie dem neuen Kunden 8 Förderbänder an, holen Sie die Zeitangabe der Fertigung ein und senden Sie das Angebot.';
 
   @override
-  String get tutQuotationNeedsTitle => 'Zuerst Kapitel 7';
+  String get tutQuotationNeedsTitle => 'Zuerst Kapitel 10';
 
   @override
   String get tutQuotationNeedsBody =>
-      'Dieses Kapitel braucht den Kunden Brightwheel Logistics BV aus Kapitel 7 und hat ihn nicht gefunden. Schließen Sie zuerst Kapitel 7 ab.';
+      'Dieses Kapitel braucht den Kunden Brightwheel Logistics BV aus Kapitel 10 und hat ihn nicht gefunden. Schließen Sie zuerst Kapitel 10 ab.';
 
   @override
   String get tutQuotationOpenQuotationsTitle => 'Angebote';
@@ -8411,7 +8411,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutQuotationCreateBody =>
-      'Drücken Sie Neues Angebot, wählen Sie Brightwheel Logistics BV, fügen Sie CONV-BELT-1M mit Menge 8 hinzu und speichern Sie den Entwurf. Der Stückpreis stammt aus der Preiszone des Kunden, TUT-EXPORT, also die 1450 aus Kapitel 6.';
+      'Drücken Sie Neues Angebot, wählen Sie Brightwheel Logistics BV, fügen Sie CONV-BELT-1M mit Menge 8 hinzu und speichern Sie den Entwurf. Der Stückpreis stammt aus der Preiszone des Kunden, TUT-EXPORT, also die 1450 aus Kapitel 9.';
 
   @override
   String get tutQuotationCreateHint =>
@@ -8426,7 +8426,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutQuotationLeadHint =>
-      'Bei einem Auftrag können Sie der Fertigung eine Frage als Ticket schicken (siehe Kapitel 9); Angebote haben diese Schaltfläche noch nicht.';
+      'Bei einem Auftrag können Sie der Fertigung eine Frage als Ticket schicken (siehe Kapitel 12); Angebote haben diese Schaltfläche noch nicht.';
 
   @override
   String get tutQuotationSendTitle => 'Senden Sie das Angebot';
@@ -8461,11 +8461,11 @@ class AppLocalizationsDe extends AppLocalizations {
       'Hüte: Vertrieb und Fertigung. Überarbeiten Sie das Angebot, machen Sie einen Auftrag daraus, bauen Sie die Förderbänder und ein paar zusätzliche für den Bestand.';
 
   @override
-  String get tutChangeNeedsTitle => 'Zuerst Kapitel 8';
+  String get tutChangeNeedsTitle => 'Zuerst Kapitel 11';
 
   @override
   String get tutChangeNeedsBody =>
-      'Dieses Kapitel braucht das gesendete Angebot aus Kapitel 8 und hat es nicht gefunden. Schließen Sie zuerst Kapitel 8 ab.';
+      'Dieses Kapitel braucht das gesendete Angebot aus Kapitel 11 und hat es nicht gefunden. Schließen Sie zuerst Kapitel 11 ab.';
 
   @override
   String get tutChangeMail3Title => 'Der Kunde antwortet wieder';
@@ -8482,7 +8482,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutChangeOpenQuoteBody =>
-      'Ein gesendetes Angebot ist eingefroren, eine Änderung bedeutet also eine neue Revision. Öffnen Sie das Angebot aus Kapitel 8.';
+      'Ein gesendetes Angebot ist eingefroren, eine Änderung bedeutet also eine neue Revision. Öffnen Sie das Angebot aus Kapitel 11.';
 
   @override
   String get tutChangeReviseTitle => 'Erstellen Sie eine Revision';
@@ -8575,7 +8575,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutChangeWarehouseBody =>
-      'Die fertigen Förderbänder brauchen einen Lagerplatz, und es gibt noch kein Lager (Kapitel 3 legt es an). Öffnen Sie Bestand, drücken Sie Lager und Fahrzeuge und legen Sie das Lager MAIN mit dem Namen Hauptlager an; gehen Sie danach zurück zum Fertigungsauftrag. Wird das Speichern abgelehnt, weil der Code MAIN schon vergeben ist, gehört er einem inaktiven Lager: Schalten Sie es (und seinen Lagerplatz) unter Bestand > Lager und Fahrzeuge wieder ein oder geben Sie ihm mit dem Bearbeiten-Knopf einen anderen Code, und drücken Sie dann Weiter.';
+      'Die fertigen Förderbänder brauchen einen Lagerplatz, und es gibt noch kein Lager (Kapitel 6 legt es an). Öffnen Sie Bestand, drücken Sie Lager und Fahrzeuge und legen Sie das Lager MAIN mit dem Namen Hauptlager an; gehen Sie danach zurück zum Fertigungsauftrag. Wird das Speichern abgelehnt, weil der Code MAIN schon vergeben ist, gehört er einem inaktiven Lager: Schalten Sie es (und seinen Lagerplatz) unter Bestand > Lager und Fahrzeuge wieder ein oder geben Sie ihm mit dem Bearbeiten-Knopf einen anderen Code, und drücken Sie dann Weiter.';
 
   @override
   String get tutChangeWarehouseHint =>
@@ -8604,7 +8604,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutChangeStockHint =>
-      'Sie können diesen Auftrag wie in Kapitel 5 starten und abschließen oder ihn freigegeben lassen.';
+      'Sie können diesen Auftrag wie in Kapitel 8 starten und abschließen oder ihn freigegeben lassen.';
 
   @override
   String get tutChangeDoneTitle => 'Gut gemacht: die ganze Geschichte';
@@ -8618,14 +8618,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tutHelpdeskSummary =>
-      'Hut: Helpdesk-Mitarbeiter. Am Ticket aus Kapitel 7: eine interne Notiz, ein Tag, die aufgewendete Zeit und eine Eskalation.';
+      'Hut: Helpdesk-Mitarbeiter. Am Ticket aus Kapitel 10: eine interne Notiz, ein Tag, die aufgewendete Zeit und eine Eskalation.';
 
   @override
-  String get tutHelpdeskNeedsTitle => 'Zuerst Kapitel 7';
+  String get tutHelpdeskNeedsTitle => 'Zuerst Kapitel 10';
 
   @override
   String get tutHelpdeskNeedsBody =>
-      'Dieses Kapitel arbeitet am Ticket, das die E-Mail von Maya in Kapitel 7 erzeugt hat, und fand es nicht. Schließen Sie zuerst Kapitel 7 ab.';
+      'Dieses Kapitel arbeitet am Ticket, das die E-Mail von Maya in Kapitel 10 erzeugt hat, und fand es nicht. Schließen Sie zuerst Kapitel 10 ab.';
 
   @override
   String get tutHelpdeskNoteTitle => 'Eine interne Notiz hinterlassen';
