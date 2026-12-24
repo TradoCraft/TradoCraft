@@ -21531,7 +21531,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutAttributesFillPropertiesBody.
   ///
   /// In en, this message translates to:
-  /// **'Fill in the fields for keys relay_count = 4, fet_count = 2, digital_inputs = 8, and analog_4_20ma_inputs = 2, rs485_ports = 2, i2c_bus = Yes, licensed_outputs_tier = 10 (if a displayed label differs, use the existing field with that key), then click Save.'**
+  /// **'Fill in the fields for keys relay_count = 4, fet_count = 6, digital_inputs = 8, and analog_4_20ma_inputs = 2, rs485_ports = 2, i2c_bus = Yes, licensed_outputs_tier = 10 (if a displayed label differs, use the existing field with that key), then click Save.'**
   String get tutAttributesFillPropertiesBody;
 
   /// No description provided for @tutAttributesFillPropertiesHint.
