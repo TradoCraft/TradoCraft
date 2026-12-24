@@ -99,6 +99,11 @@ escalation and the prepared answers.
 
 [![TradoCraft tutorial part thirteen: working a ticket](docs/media/tutorial-part-13-helpdesk.jpg)](docs/media/tradocraft-tutorial-part-thirteen-working-a-ticket.mp4)
 
+**Tutorial, part fourteen: custom product properties** (1 min 1 s): define your own
+product properties, and record them on a product.
+
+[![TradoCraft tutorial part fourteen: custom product properties](docs/media/tutorial-part-14-attributes.jpg)](docs/media/tradocraft-tutorial-part-fourteen-custom-product-properties.mp4)
+
 ## Repository layout
 
 ```

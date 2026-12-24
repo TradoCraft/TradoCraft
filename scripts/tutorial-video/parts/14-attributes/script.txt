@@ -1,0 +1,9 @@
+hook | Every company sells something different, so every company needs its own product data. Part fourteen: custom properties.
+admin | Open Administration, and then Attributes. Here an administrator defines a property once, for all products.
+define | Press New attribute. A key for the system, a label for people, and a type: relay count is a number.
+more | The rest go the same way: digital inputs, analog inputs, {RS-485=R S four eighty-five} ports, and more.
+bus | Not everything is a number. The {I2C=I squared C} bus is there, or it is not. So for the type, choose yes or no.
+product | Now open the standard {PLC=P L C}, and its Suitability tab. Every property you defined is waiting here.
+fill | Fill in what applies, leave the rest empty, and save.
+use | From now on, the configurator can calculate with these values.
+close | Define a property once, and record it on every product. That was the last chapter. Now, build something of your own.
