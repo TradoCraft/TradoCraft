@@ -17,7 +17,7 @@ async function findTime(page: Page, nth: number) {
   await page.waitForTimeout(1200);
 }
 
-test('chapter 21: the calendar', async () => {
+test('chapter 22: the calendar', async () => {
   const r = await Recorder.open();
   const { page } = r;
   const press = (name: string) => page.getByRole('button', { name, exact: true }).last().click();

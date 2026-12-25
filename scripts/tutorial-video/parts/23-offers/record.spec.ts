@@ -20,7 +20,7 @@ async function newPrices(page: Page, months: number, prices: string[]) {
   await page.getByRole('button', { name: 'Save', exact: true }).last().click();
 }
 
-test('chapter 22: buying at the right price', async () => {
+test('chapter 23: buying at the right price', async () => {
   const r = await Recorder.open();
   const { page } = r;
   const press = (name: string) => page.getByRole('button', { name, exact: true }).last().click();

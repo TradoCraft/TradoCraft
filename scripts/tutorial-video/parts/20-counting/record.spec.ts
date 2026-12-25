@@ -4,7 +4,7 @@ import { Recorder } from '../../recorder';
 
 const barcode = '2000000000015';
 
-test('chapter 20: scanning in the warehouse', async () => {
+test('chapter 20: barcodes and counting', async () => {
   const r = await Recorder.open();
   const { page } = r;
   const press = (name: string | RegExp) => page.getByRole('button', { name, exact: true }).last().click();
@@ -55,47 +55,7 @@ test('chapter 20: scanning in the warehouse', async () => {
     await press('Post count');
     await page.waitForTimeout(1200);
     await page.getByRole('alertdialog').getByRole('button', { name: 'Post count', exact: true }).click();
-    await expectStep(page, 'scanning', 'order');
-  }, 2500);
-  await r.beat('order', async () => {
-    await press('Take the repeat order');
-    await expectStep(page, 'scanning', 'list');
-  }, 1500);
-  await r.beat('list', async () => {
-    await railTo(page, 'Deliveries');
-    await page.waitForTimeout(800);
-    await press('Pick lists');
-    await page.waitForTimeout(800);
-    await press('Plan picking');
-    await page.waitForTimeout(1000);
-    await page.getByRole('checkbox', { name: /^Select DN/ }).click();
-    await page.waitForTimeout(1000);
-    await press('Make pick lists (1)');
-    await page.waitForTimeout(1200);
-    await press('Make pick lists');
-    await expectStep(page, 'scanning', 'pick');
-  }, 1500);
-  await r.beat('pick', async () => {
-    await page.getByRole('button', { name: /^PL/ }).first().click();
-    await page.waitForTimeout(1500);
-    await scan('Scan location MAIN/MAIN', 'MAIN-MAIN');
-    await page.waitForTimeout(1500);
-    await scan('Scan CONV-BELT-1M', barcode);
-    await page.waitForTimeout(1500);
-    await scan('Scan CONV-BELT-1M', barcode);
-    await expectStep(page, 'scanning', 'pack');
-  }, 1500);
-  await r.beat('pack', async () => {
-    await page.getByRole('button', { name: /^Pack DN/ }).click();
-    await page.waitForTimeout(1500);
-    await press('Rest in package 1');
-    await expectStep(page, 'scanning', 'ship');
-  }, 1200);
-  await r.beat('ship', async () => {
-    await press('Ship');
-    await page.waitForTimeout(1500);
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Ship', exact: true }).click();
     await expectStep(page, 'scanning', 'done');
-  }, 3500);
+  }, 2500);
   await r.cut();
 });

@@ -1,5 +1,5 @@
-PART='twenty-one'; TITLE='The calendar'; SUB='Chapter 21: a meeting from a ticket, with a room'; HAT='Your hat: helpdesk'
-ENDLINE='Tutorial, part twenty-one: the calendar'; NEXT='Next: buying at the right price'
+PART='twenty-two'; TITLE='The calendar'; SUB='Chapter 22: a meeting from a ticket, with a room'; HAT='Your hat: helpdesk'
+ENDLINE='Tutorial, part twenty-two: the calendar'; NEXT='Next: buying at the right price'
 ITEMS=[
  P('o_room','Rooms and resources','a room · a van · a projector','S.room.start+0.5','S.plan.start-0.1',center=True),
  P('o_plan','Plan meeting','from the ticket it is about','S.plan.start+0.5','S.time.start-0.1',left=True),

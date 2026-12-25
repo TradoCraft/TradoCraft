@@ -1,4 +1,4 @@
-hook | Buy a little more, and pay less. In part twenty-two, you let TradoCraft keep track of the prices of your suppliers.
+hook | Buy a little more, and pay less. In part twenty-three, you let TradoCraft keep track of the prices of your suppliers.
 product | You buy your drives from Voltaic. Now Ironbridge offers them too. Open Ironbridge Frames, and add the product. Leave the price empty, because there will be more than one.
 breaks | Open Prices by date, and add new prices from today. One drive costs forty-six euros. From twenty-five drives, you pay forty-one.
 later | Ironbridge also announced higher prices for next month: forty-eight euros, or forty-three from twenty-five drives. Add them now, with their own start date. They are planned, and start by themselves.

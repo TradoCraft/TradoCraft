@@ -1,0 +1,5 @@
+hook | Computers know a lot about your stock, but only the shelf is right. In part twenty, you take a scanner into the warehouse.
+barcode | First, the conveyor gets a barcode. Edit the product, scan the code into Add a barcode, and save. No scanner? Type the number and press Enter. A scanner does nothing else.
+count | Now count. Under Stock, Stock counts, start a new count of one product. Or count the whole warehouse.
+scan | The screen expects five conveyors. Scan every one that you see. One, two, three, four. So one is missing. Post the count, and the stock is right again.
+close | A barcode on every product, and a count now and then. That is how the screen and the shelf stay the same.

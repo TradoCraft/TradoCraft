@@ -1,4 +1,4 @@
-hook | Maya wants to talk about her new conveyors. In part twenty-one, you find a time that suits everybody.
+hook | Maya wants to talk about her new conveyors. In part twenty-two, you find a time that suits everybody.
 room | First, a room to meet in. Open Calendar settings, and add it under Rooms and resources. A van or a projector works the same way. You do this once.
 plan | Now open Maya's ticket, and press the calendar button at the top. The meeting is about this ticket, so everybody can find it there. Invite a colleague, and tick the room.
 time | Press Find a time. TradoCraft looks for moments when you, your colleague and the room are all free. Choose one, and save.

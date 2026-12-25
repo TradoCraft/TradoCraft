@@ -124,17 +124,21 @@ product properties, and record them on a product.
 
 [![TradoCraft tutorial part nineteen: reading the figures](docs/media/tutorial-part-19-figures.jpg)](docs/media/tradocraft-tutorial-part-nineteen-reading-the-figures.mp4)
 
-**Tutorial, part twenty: scanning in the warehouse** (1:22): give a product a barcode, count it, and pick, pack and ship an order with a scanner.
+**Tutorial, part twenty: barcodes and counting** (0:49): give a product a barcode, and count your stock with a scanner.
 
-[![TradoCraft tutorial part twenty: scanning in the warehouse](docs/media/tutorial-part-20-scanning.jpg)](docs/media/tradocraft-tutorial-part-twenty-scanning-in-the-warehouse.mp4)
+[![TradoCraft tutorial part twenty: barcodes and counting](docs/media/tutorial-part-20-counting.jpg)](docs/media/tradocraft-tutorial-part-twenty-barcodes-and-counting.mp4)
 
-**Tutorial, part twenty-one: the calendar** (1:03): plan a meeting from a ticket, at a time that suits everybody, with a room.
+**Tutorial, part twenty-one: picking, packing and shipping** (1:10): fetch the goods of two orders in one walk, pack them and ship them.
 
-[![TradoCraft tutorial part twenty-one: the calendar](docs/media/tutorial-part-21-calendar.jpg)](docs/media/tradocraft-tutorial-part-twenty-one-the-calendar.mp4)
+[![TradoCraft tutorial part twenty-one: picking, packing and shipping](docs/media/tutorial-part-21-picking.jpg)](docs/media/tradocraft-tutorial-part-twenty-one-picking-packing-and-shipping.mp4)
 
-**Tutorial, part twenty-two: buying at the right price** (1:05): record supplier prices per quantity and from a date, and order at the price that applies.
+**Tutorial, part twenty-two: the calendar** (1:04): plan a meeting from a ticket, at a time that suits everybody, with a room.
 
-[![TradoCraft tutorial part twenty-two: buying at the right price](docs/media/tutorial-part-22-offers.jpg)](docs/media/tradocraft-tutorial-part-twenty-two-buying-at-the-right-price.mp4)
+[![TradoCraft tutorial part twenty-two: the calendar](docs/media/tutorial-part-22-calendar.jpg)](docs/media/tradocraft-tutorial-part-twenty-two-the-calendar.mp4)
+
+**Tutorial, part twenty-three: buying at the right price** (1:04): record supplier prices per quantity and from a date, and order at the price that applies.
+
+[![TradoCraft tutorial part twenty-three: buying at the right price](docs/media/tutorial-part-23-offers.jpg)](docs/media/tradocraft-tutorial-part-twenty-three-buying-at-the-right-price.mp4)
 
 ## Repository layout
 
