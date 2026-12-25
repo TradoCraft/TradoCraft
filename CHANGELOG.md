@@ -247,6 +247,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   `title_pricelist_de__c` suggests the German field.
 
 ### Fixed
+- App: a new purchase order takes the supplier's price for the quantity ordered, with its quantity breaks
+  (ADR 0112). It always took the price of the minimum order quantity.
 - Scan fields in a browser with the accessibility tree on (a screen reader) take every scan; some were lost after the first ones.
 
 ## [0.8.0] - 2026-12-18

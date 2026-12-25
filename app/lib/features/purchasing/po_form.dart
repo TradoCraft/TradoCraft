@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -94,6 +97,10 @@ class _NewPoDialogState extends ConsumerState<_NewPoDialog> {
   bool _catalogError = false;
   bool _clearedNotice = false;
   final _selection = GoodsSelection();
+  // The net price per product and quantity, as the supplier's quantity breaks give it today
+  // (ADR 0112); null when the server has none.
+  final _quotes = <(String, String), String?>{};
+  Timer? _quoteTimer;
   DateTime? _expected;
   // True while [_expected] was derived from a lead time rather than picked by the user.
   bool _expectedAuto = false;
@@ -108,6 +115,7 @@ class _NewPoDialogState extends ConsumerState<_NewPoDialog> {
 
   @override
   void dispose() {
+    _quoteTimer?.cancel();
     _notes.dispose();
     _selection.dispose();
     for (final d in _extra) {
@@ -144,6 +152,7 @@ class _NewPoDialogState extends ConsumerState<_NewPoDialog> {
   Future<void> _loadGoods(Supplier s) async {
     setState(() {
       _entries = const [];
+      _quotes.clear();
       _loadingGoods = true;
       _catalogError = false;
     });
@@ -168,7 +177,53 @@ class _NewPoDialogState extends ConsumerState<_NewPoDialog> {
     }
   }
 
+  String? _quoted(SupplierProduct e) {
+    final q = _selection.qty(e.productId).decimal;
+    return q == null ? null : _quotes[(e.productId, q)];
+  }
+
+  /// Asks the price of every chosen quantity that is not known yet.
+  Future<void> _quoteGoods() async {
+    _quoteTimer?.cancel();
+    final supplier = _supplier;
+    if (supplier == null) return;
+    await Future.wait([
+      for (final e in _entries)
+        if (_selection.isChosen(e.productId))
+          _quote(
+            supplier.id,
+            e.productId,
+            _selection.qty(e.productId).decimal!,
+          ),
+    ]);
+  }
+
+  Future<void> _quote(String supplierId, String productId, String q) async {
+    if (_quotes.containsKey((productId, q))) return;
+    String? net;
+    try {
+      net =
+          (await ref
+                  .read(apiProvider)
+                  .purchasing
+                  .quoteSupplierPrice(
+                    id: supplierId,
+                    productId: productId,
+                    quantity: q,
+                  ))
+              .net;
+    } on DioException catch (e) {
+      // 404: no price for this quantity. After any other failure the next change asks again.
+      if (e.response?.statusCode != 404) return;
+    }
+    if (mounted && _supplier?.id == supplierId) {
+      setState(() => _quotes[(productId, q)] = net);
+    }
+  }
+
   void _goodsChanged() {
+    _quoteTimer?.cancel();
+    _quoteTimer = Timer(const Duration(milliseconds: 300), _quoteGoods);
     setState(() {
       _error = null;
       _clearedNotice = false;
@@ -195,7 +250,10 @@ class _NewPoDialogState extends ConsumerState<_NewPoDialog> {
       count++;
       currencies.add(e.currency);
       final q = double.parse(_selection.qty(e.productId).decimal!);
-      total += q * (double.tryParse(e.netUnitPrice ?? e.unitPrice ?? '') ?? 0);
+      total +=
+          q *
+          (double.tryParse(_quoted(e) ?? e.netUnitPrice ?? e.unitPrice ?? '') ??
+              0);
     }
     for (final d in _extra) {
       final q = double.tryParse(d.qty.decimal ?? '');
@@ -226,7 +284,12 @@ class _NewPoDialogState extends ConsumerState<_NewPoDialog> {
       setState(() => _error = l.purchPickSupplier);
       return;
     }
-    final picked = selectedGoodsLines(_entries, _selection);
+    // Also the prices of quantities typed just now.
+    setState(() => _busy = true);
+    await _quoteGoods();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    final picked = selectedGoodsLines(_entries, _selection, priceOf: _quoted);
     final (lines, problem) = buildPoLines(l, [...picked, ..._extra]);
     for (final d in picked) {
       d.dispose();
@@ -359,6 +422,7 @@ class _NewPoDialogState extends ConsumerState<_NewPoDialog> {
                     key: ValueKey('po-goods-${_supplier!.id}'),
                     entries: _entries,
                     selection: _selection,
+                    priceOf: _quoted,
                     onChanged: _goodsChanged,
                   ),
                 ],
