@@ -56,6 +56,8 @@ String? tutorialMenuPath(
     ('paying', 'state') => l.finSupplierInvoices,
     ('figures', 'profit' || 'balance' || 'cash') => l.accReports,
     ('figures', 'aged') => l.accAged,
+    ('picking', _) when route.startsWith('/delivery/pick-lists') =>
+      l.whPickLists,
     _ => null,
   };
   return [...module, ?tab].join(' › ');

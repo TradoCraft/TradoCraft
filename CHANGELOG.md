@@ -21,6 +21,8 @@ changes, not every commit. Items in the roadmap are linked to their ADRs in [doc
   **Starting the books** and **Getting paid**, with a simulated bank statement. In all five languages.
 - Tutorial: two more chapters, **Paying suppliers** (a checked bank account and an approved payment run)
   and **Reading the figures** (profit and loss, balance sheet, cash flow and aged balances).
+- Tutorial: the chapter **Picking, packing and shipping**, with its own demo data: one button prepares a small
+  warehouse, its stock and two orders to pick in one walk. In all five languages.
 - Accounting: a **Set up accounting** button under Posting for a company that has no accounts yet
   (`POST /accounting/setup` had no screen). Accounting is now listed under **Back office** in the
   application switcher.

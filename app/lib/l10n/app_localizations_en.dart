@@ -12647,7 +12647,159 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutFiguresDoneBody =>
-      'Profit and loss shows what you earned, the balance sheet where you stand, and the cash flow where the money went. PDF or Excel gives the same report as a file, for example for your accountant. From Maya\'s first e-mail to the figures of the company: this is the whole story.';
+      'Profit and loss shows what you earned, the balance sheet where you stand, and the cash flow where the money went. PDF or Excel gives the same report as a file, for example for your accountant. From Maya\'s first e-mail to the figures of the company: this is the whole story of one order. In the last chapter you go back to the warehouse, on a busier day.';
+
+  @override
+  String get tutPickingTitle => 'Picking, packing and shipping';
+
+  @override
+  String get tutPickingSummary =>
+      'Hat: warehouse. Fetch the goods of two orders in one walk, pack them and send them on their way.';
+
+  @override
+  String get tutPickingOrdersTitle => 'Two orders at once';
+
+  @override
+  String get tutPickingOrdersBody =>
+      'In chapter 15 you shipped one order straight away. In a busy warehouse you fetch the goods of several orders in one walk. The button below prepares two orders of spare parts: rollers for Alpha Installaties, and bearings and belts for Bêta Industrie.';
+
+  @override
+  String get tutPickingOrdersHint =>
+      'The button makes the warehouse TUT with three places, puts the parts there, and reserves them for two confirmed orders. Each order gets a delivery for the carrier Demo Express.';
+
+  @override
+  String get tutPickingOrdersAction => 'Prepare two orders';
+
+  @override
+  String get tutPickingPlanTitle => 'Plan the walk';
+
+  @override
+  String get tutPickingPlanBody =>
+      'Open Deliveries, press Pick lists and then Plan picking. Select the two deliveries of Demo Express, press Make pick lists, and press it again in the window. Leave One list per zone off.';
+
+  @override
+  String get tutPickingPlanHint =>
+      'You need one list with both deliveries on it. Did you make another one? Open it, press Close list, and plan again.';
+
+  @override
+  String get tutPickingOpenTitle => 'Open the pick list';
+
+  @override
+  String get tutPickingOpenBody =>
+      'Open the new pick list. It shows one pick at a time, in walking order: first A-01, then A-02, then B-01. On a phone or a handheld you see the same screen.';
+
+  @override
+  String get tutPickingPlaceTitle => 'Scan the place';
+
+  @override
+  String get tutPickingPlaceBody =>
+      'You stand in front of A-01. Scan its label, so that TradoCraft knows you are at the right place. No scanner? Type TUT-A-01 in the scan field and press Enter.';
+
+  @override
+  String get tutPickingPlaceHint =>
+      'A scanner does exactly the same: it types the code and presses Enter. If you scan another place, the screen says so.';
+
+  @override
+  String get tutPickingGoodsTitle => 'Scan the goods';
+
+  @override
+  String get tutPickingGoodsBody =>
+      'Take two rollers and scan each of them: type TUT-ROLLER and press Enter, twice. After the second one the pick is confirmed, and the next one appears.';
+
+  @override
+  String get tutPickingGoodsHint =>
+      'Every scan counts one piece. A wrong product is refused, so the wrong goods never end up in the box.';
+
+  @override
+  String get tutPickingButtonTitle => 'Or press the button';
+
+  @override
+  String get tutPickingButtonBody =>
+      'The label of the bearings at A-02 is damaged. That happens. Count four bearings and press the big button that says they are picked.';
+
+  @override
+  String get tutPickingButtonHint =>
+      'Everything can be done without scanning. A scan is safer, because it checks the place and the product.';
+
+  @override
+  String get tutPickingShortTitle => 'One belt too few';
+
+  @override
+  String get tutPickingShortBody =>
+      'At B-01 you should take three drive belts, but only two are there. Press Less found, fill in 2, keep Not enough there and Deliver it later, and press Confirm.';
+
+  @override
+  String get tutPickingShortHint =>
+      'With Look for it elsewhere, TradoCraft looks for the missing belt at another place and adds it to your walk. These belts are at one place only.';
+
+  @override
+  String get tutPickingPackTitle => 'Pack the first delivery';
+
+  @override
+  String get tutPickingPackBody =>
+      'All goods are on your cart. Press Pack at the delivery of Alpha Installaties, the one with the rollers. Scan TUT-ROLLER, or press Rest in package 1, until both rollers are packed.';
+
+  @override
+  String get tutPickingPackHint =>
+      'The first scan makes package 1. For a second box, press New package. Take me there opens the right delivery.';
+
+  @override
+  String get tutPickingWeightTitle => 'Weigh the package';
+
+  @override
+  String get tutPickingWeightBody =>
+      'Press Edit at package 1, fill in the weight, for example 3.5 kg, and save.';
+
+  @override
+  String get tutPickingWeightHint =>
+      'The carrier often asks for the weight and the size. The SSCC is a number that identifies one package worldwide. You can leave it empty.';
+
+  @override
+  String get tutPickingPapersTitle => 'The papers';
+
+  @override
+  String get tutPickingPapersBody =>
+      'At the top right you make the packing slips and the package labels as a PDF. The slip goes in the box and the label on it. Have a look if you like, and press Next.';
+
+  @override
+  String get tutPickingShipTitle => 'Ship it';
+
+  @override
+  String get tutPickingShipBody =>
+      'Everything is packed. Press Ship, fill in the tracking number of the carrier, for example DEMO-0001, and press Ship again. Now the rollers leave the stock.';
+
+  @override
+  String get tutPickingShipHint =>
+      'Ship stays off while something is not packed yet, or while a package is empty.';
+
+  @override
+  String get tutPickingSecondTitle => 'Now you alone';
+
+  @override
+  String get tutPickingSecondBody =>
+      'Do the same for Bêta Industrie: pack the four bearings and the two belts, and ship the delivery. Take me there opens it.';
+
+  @override
+  String get tutPickingSecondHint =>
+      'Scan TUT-BEARING and TUT-BELT, or use the button that puts the rest in package 1. Both products can go in one package.';
+
+  @override
+  String get tutPickingRestTitle => 'The third belt';
+
+  @override
+  String get tutPickingRestBody =>
+      'Open the order of Bêta Industrie. It is partially shipped: one belt is still to come. When you have it, New delivery plans the rest. Nothing has to be typed again. Press Next.';
+
+  @override
+  String get tutPickingRestHint =>
+      'The stock still counts the missing belt at B-01, because a short pick does not correct the stock. Count the place to put it right.';
+
+  @override
+  String get tutPickingDoneTitle => 'What you learned';
+
+  @override
+  String get tutPickingDoneBody =>
+      'One walk for several orders, a check at every scan, a reason when something is missing, and a delivery that contains what really was in the box. The rest stays on the order until you deliver it.';
 
   @override
   String get cbAddLine => 'Add line';

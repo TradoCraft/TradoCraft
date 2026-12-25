@@ -240,3 +240,26 @@ export async function pickLaterMonth(page: Page, months: number) {
   }
   await day(months).click();
 }
+
+/**
+ * What a wedge scanner does: types the code and presses Enter. The field keeps the focus after a scan, so
+ * only the first one clicks it: a click on a focused field would send the keys to a stale element.
+ */
+export async function scan(page: Page, label: string, code: string) {
+  // An empty field has its hint in its name too.
+  const input = page.getByRole('textbox', { name: new RegExp(`^${label}`) });
+  await expect(input).toBeVisible();
+  const focused = await expect(input).toBeFocused({ timeout: 3_000 }).then(() => true, () => false);
+  if (focused) {
+    await page.keyboard.type(code, { delay: 25 });
+    await expect(input).toHaveValue(code);
+  } else {
+    await typeInto(input, code);
+  }
+  await page.keyboard.press('Enter');
+}
+
+/** Waits for a text; rows and cards are one label in the semantics tree, which getByText does not look in. */
+export async function seen(page: Page, text: string) {
+  await expect.poll(() => tree(page), { timeout: 15_000 }).toContain(text);
+}

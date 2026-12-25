@@ -522,7 +522,7 @@ Builds on the stock ledger ([ADR 0019](adr/0019-inventory-stock-ledger.md)) and 
 | Phase | Content | Status |
 |---|---|---|
 | WH1 | Barcodes and scanning: several barcodes per product, location, lot and serial labels, GS1 parsing, one scan resolve endpoint, camera and dedicated scanners through one scan stream | Done, [ADR 0125](adr/0125-barcodes-and-scanning.md) |
-| WH3 | Pick, pack and ship: batch and wave pick lists, scan to confirm, packages and labels | Done, [ADR 0144](adr/0144-pick-pack-and-ship.md); not yet tried on a dedicated handheld |
+| WH3 | Pick, pack and ship: batch and wave pick lists, scan to confirm, packages and labels | Done, [ADR 0144](adr/0144-pick-pack-and-ship.md), with tutorial chapter 20; not yet tried on a dedicated handheld |
 | WH2 | Location types, put-away rules, two-step transfers through transit, pick-face replenishment | Planned |
 | WH4 | Planned cycle counts: ABC classes, count planning, blind counts, serial verification counts | Planned |
 | WH5 | Lot quality and traceability: lot status, trace forwards and backwards, recall | Planned |
