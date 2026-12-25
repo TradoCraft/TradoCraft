@@ -763,6 +763,40 @@ class _FinanceClient implements FinanceClient {
   }
 
   @override
+  Future<List<AssetDetail>> createInvoiceLineAssets({
+    required String id,
+    required String lineId,
+    required InvoiceLineAssetInput body,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    final _data = <String, dynamic>{};
+    _data.addAll(body.toJson());
+    final _options = _setStreamType<List<AssetDetail>>(
+      Options(method: 'POST', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/api/v1/supplier-invoices/${id}/lines/${lineId}/assets',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<List<dynamic>>(_options);
+    late List<AssetDetail> _value;
+    try {
+      _value = _result.data!
+          .map((dynamic i) => AssetDetail.fromJson(i as Map<String, dynamic>))
+          .toList();
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
   Future<InvoiceDetail> reopenInvoice({required String id}) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};

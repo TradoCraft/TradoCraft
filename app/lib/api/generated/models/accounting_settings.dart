@@ -9,6 +9,7 @@ part 'accounting_settings.g.dart';
 @JsonSerializable()
 class AccountingSettings {
   const AccountingSettings({
+    required this.automaticDepreciation,
     required this.automaticPosting,
     required this.mode,
     this.lockDate,
@@ -16,6 +17,11 @@ class AccountingSettings {
   
   factory AccountingSettings.fromJson(Map<String, Object?> json) => _$AccountingSettingsFromJson(json);
   
+  /// Whether the worker posts the depreciation of each month that has ended, in the name of.
+  /// who switched this on.
+  @JsonKey(name: 'automatic_depreciation')
+  final bool automaticDepreciation;
+
   /// Whether documents post to the ledger when they are posted, approved or moved (L2). It can.
   /// only be switched on when every posting role has an account for the company.
   @JsonKey(name: 'automatic_posting')

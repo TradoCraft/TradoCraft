@@ -27,6 +27,7 @@ String? sourceLocation(String? type, String? id) {
     'production_order' => '/production/$id',
     'stock_count' => '/stock/counts/$id',
     'customer' => '/customers/$id',
+    'asset' => '/accounting/assets/$id',
     _ => null,
   };
 }

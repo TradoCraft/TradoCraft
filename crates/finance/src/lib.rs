@@ -23,6 +23,7 @@ mod einvoice_routes;
 pub mod einvoice_sending;
 mod rebate_routes;
 
+mod invoice_assets;
 /// Supplier invoices: registration, match, approval, dispute.
 pub mod invoices;
 /// Posting documents to the general ledger.

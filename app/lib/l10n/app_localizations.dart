@@ -27713,6 +27713,300 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The last fiscal year that has ended'**
   String get rsPeriodLastYear;
+
+  /// No description provided for @accAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed assets'**
+  String get accAssets;
+
+  /// No description provided for @accNewAsset.
+  ///
+  /// In en, this message translates to:
+  /// **'New asset'**
+  String get accNewAsset;
+
+  /// No description provided for @accAssetCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Asset categories'**
+  String get accAssetCategories;
+
+  /// No description provided for @accNewAssetCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'New category'**
+  String get accNewAssetCategory;
+
+  /// No description provided for @accAssetNoCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no asset category yet. Add one under Accounting > Fixed assets > Asset categories.'**
+  String get accAssetNoCategory;
+
+  /// No description provided for @accAssetAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Asset account'**
+  String get accAssetAccount;
+
+  /// No description provided for @accDepreciationAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account of what was depreciated'**
+  String get accDepreciationAccount;
+
+  /// No description provided for @accDepreciationExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense account'**
+  String get accDepreciationExpense;
+
+  /// No description provided for @accAssetStart.
+  ///
+  /// In en, this message translates to:
+  /// **'In use from'**
+  String get accAssetStart;
+
+  /// No description provided for @accSalvageValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Salvage value'**
+  String get accSalvageValue;
+
+  /// No description provided for @accAssetMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Method'**
+  String get accAssetMethod;
+
+  /// No description provided for @accMethodStraight.
+  ///
+  /// In en, this message translates to:
+  /// **'Straight-line'**
+  String get accMethodStraight;
+
+  /// No description provided for @accMethodDeclining.
+  ///
+  /// In en, this message translates to:
+  /// **'Declining balance'**
+  String get accMethodDeclining;
+
+  /// No description provided for @accLifeMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Useful life in months'**
+  String get accLifeMonths;
+
+  /// No description provided for @accDecliningRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate per year (%)'**
+  String get accDecliningRate;
+
+  /// No description provided for @accDecliningRateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty: twice the straight-line rate'**
+  String get accDecliningRateHint;
+
+  /// No description provided for @accProration.
+  ///
+  /// In en, this message translates to:
+  /// **'First month'**
+  String get accProration;
+
+  /// No description provided for @accProrationMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts in full'**
+  String get accProrationMonth;
+
+  /// No description provided for @accProrationDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts by its days'**
+  String get accProrationDay;
+
+  /// No description provided for @accAssetFromAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Bought on account'**
+  String get accAssetFromAccount;
+
+  /// No description provided for @accAssetFromAccountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Activating the asset moves its value from this account to the asset account. Leave it empty when the value is there already.'**
+  String get accAssetFromAccountHint;
+
+  /// No description provided for @accPriorDepreciation.
+  ///
+  /// In en, this message translates to:
+  /// **'Depreciated earlier, outside TradoCraft'**
+  String get accPriorDepreciation;
+
+  /// No description provided for @accPriorUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Depreciated earlier until'**
+  String get accPriorUntil;
+
+  /// No description provided for @accDepreciated.
+  ///
+  /// In en, this message translates to:
+  /// **'Depreciated'**
+  String get accDepreciated;
+
+  /// No description provided for @accBookValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Book value'**
+  String get accBookValue;
+
+  /// No description provided for @accAssetEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry'**
+  String get accAssetEntry;
+
+  /// No description provided for @accAssetActivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate'**
+  String get accAssetActivate;
+
+  /// No description provided for @accAssetActivateAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate {number}? Its value and start date are fixed after that, and its depreciation can be posted.'**
+  String accAssetActivateAsk(String number);
+
+  /// No description provided for @accAssetToDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to draft'**
+  String get accAssetToDraft;
+
+  /// No description provided for @accAssetToDraftAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Take {number} back to draft? The entry that moved its value, if there is one, is reversed.'**
+  String accAssetToDraftAsk(String number);
+
+  /// No description provided for @accAssetUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo last month'**
+  String get accAssetUndo;
+
+  /// No description provided for @accAssetUndoAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo the depreciation of {date}? The entry is reversed.'**
+  String accAssetUndoAsk(String date);
+
+  /// No description provided for @accAssetDeleteAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {number}?'**
+  String accAssetDeleteAsk(String number);
+
+  /// No description provided for @accAssetOtherDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Another date for the entry'**
+  String get accAssetOtherDate;
+
+  /// No description provided for @accDepreciation.
+  ///
+  /// In en, this message translates to:
+  /// **'Depreciation'**
+  String get accDepreciation;
+
+  /// No description provided for @accDepreciationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts one entry per asset and month, for every month that is not posted yet.'**
+  String get accDepreciationHint;
+
+  /// No description provided for @accDepreciationThrough.
+  ///
+  /// In en, this message translates to:
+  /// **'Through {date}'**
+  String accDepreciationThrough(String date);
+
+  /// No description provided for @accDepreciationMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month ending'**
+  String get accDepreciationMonth;
+
+  /// No description provided for @accDepreciationMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 month} other{{count} months}}'**
+  String accDepreciationMonths(int count);
+
+  /// No description provided for @accDepreciationTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total: {amount}'**
+  String accDepreciationTotal(String amount);
+
+  /// No description provided for @accDepreciationNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is due.'**
+  String get accDepreciationNothing;
+
+  /// No description provided for @accDepreciationDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 entry posted} other{{count} entries posted}}'**
+  String accDepreciationDone(int count);
+
+  /// No description provided for @accDepreciationPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned'**
+  String get accDepreciationPlanned;
+
+  /// No description provided for @accDepreciationAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Post every month automatically'**
+  String get accDepreciationAutomatic;
+
+  /// No description provided for @accDepreciationAutomaticHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When a month is over, its depreciation is posted in the name of who switches this on.'**
+  String get accDepreciationAutomaticHint;
+
+  /// No description provided for @accDepreciationProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'The last automatic run could not do everything:'**
+  String get accDepreciationProblem;
+
+  /// No description provided for @accAssetFromLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Create asset'**
+  String get accAssetFromLine;
+
+  /// No description provided for @accAssetPerUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'One asset per unit'**
+  String get accAssetPerUnit;
+
+  /// No description provided for @accAssetsMade.
+  ///
+  /// In en, this message translates to:
+  /// **'Added as drafts: {numbers}'**
+  String accAssetsMade(String numbers);
 }
 
 class _AppLocalizationsDelegate
