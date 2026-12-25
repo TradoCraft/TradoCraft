@@ -39,7 +39,8 @@
   #d.ship_to.city_line #d.ship_to.country_code
 ]
 #let details(x) = [
-  #if tall [#text(fill: luma(60), l.package) \ ]
+  // The number of the package too, when packages were removed: "2 / 2" can be package 3.
+  #if tall or x.number != x.index [#text(fill: luma(60))[#l.package#if x.number != x.index [ #x.number]] \ ]
   #text(size: big, weight: "bold")[#x.index / #d.count] \
   #d.number
   #if x.weight != "" [ \ #x.weight]

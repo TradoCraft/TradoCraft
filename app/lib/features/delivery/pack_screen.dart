@@ -41,6 +41,9 @@ class _PackScreenState extends ConsumerState<PackScreen> {
   /// Completes when the running request is done; scans wait for it.
   Completer<void>? _idle;
 
+  /// A change failed and the packages could not be read again: they are, before the next scan.
+  bool _stale = false;
+
   /// While a dialog is open, scans do not change the packages under it.
   bool _dialog = false;
 
@@ -95,7 +98,7 @@ class _PackScreenState extends ConsumerState<PackScreen> {
         final p = await _repo.packing(widget.id);
         if (mounted) setState(() => _packing = p);
       } catch (_) {
-        // No connection: the server refuses the next change if this one did arrive.
+        _stale = true;
       }
       if (mounted) _fail(errorMessage(e));
       return false;
@@ -302,14 +305,25 @@ class _PackScreenState extends ConsumerState<PackScreen> {
   Future<void> _handleScan(ScanEvent event) async {
     if (!await _scannable() || !mounted) return;
     final l = context.l10n;
-    // The package as it was chosen at the scan, also when another is tapped meanwhile.
-    final into = _package;
+    final DeliveryPackage? into;
     final ScanResult r;
+    // Nothing is packed, removed or shipped by hand while the code is looked up.
+    _setBusy(true);
     try {
+      if (_stale) {
+        final p = await _repo.packing(widget.id);
+        if (!mounted) return;
+        setState(() => _packing = p);
+        _stale = false;
+      }
+      // The package as it was chosen at the scan, also when another is tapped meanwhile.
+      into = _package;
       r = await ref.read(scanRepositoryProvider).resolve(event.code);
     } catch (e) {
       if (mounted) _fail(errorMessage(e));
       return;
+    } finally {
+      _setBusy(false);
     }
     if (!await _scannable()) return;
     final p = _packing!;
@@ -499,7 +513,13 @@ class _PackScreenState extends ConsumerState<PackScreen> {
           if (x.toPick) l.whStillToPick,
         ].join(' · '),
       ),
-      trailing: canPack && left > Decimal.zero && !x.toPick
+      trailing:
+          canPack &&
+              left > Decimal.zero &&
+              !x.toPick &&
+              // Without its lot or unit it could not ship.
+              (x.tracking != 'lot' || x.lotId != null) &&
+              (x.tracking != 'serial' || x.serialUnitId != null)
           ? FilledButton.tonal(
               key: ValueKey('pack-rest-${x.deliveryNoteLineId}'),
               onPressed: _busy ? null : () => _pack(x, left),

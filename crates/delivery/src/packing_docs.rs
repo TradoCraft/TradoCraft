@@ -38,7 +38,9 @@ struct SlipLine {
 
 #[derive(Serialize)]
 struct Slip {
-    /// Which package this is, of how many.
+    /// The number of the package, as on the packing screen and in the symbol of its label.
+    number: i32,
+    /// Which one it is of how many; another one than its number once a package was removed.
     index: usize,
     package_type: String,
     weight: String,
@@ -64,6 +66,7 @@ struct SlipDoc {
 
 #[derive(Serialize)]
 struct PackageLabel {
+    number: i32,
     index: usize,
     weight: String,
     /// The text under the symbol.
@@ -103,6 +106,7 @@ fn size(p: &DeliveryPackage) -> String {
 
 fn slip(index: usize, p: &DeliveryPackage, packing: &Packing) -> Slip {
     Slip {
+        number: p.position,
         index,
         package_type: p.package_type.clone(),
         weight: weight(p),
@@ -154,6 +158,7 @@ fn package_label(
     let (bars, module_mm) = labels::symbol(page, &text, gs1)
         .map_err(|e| AppError::Validation(format!("{human}: {e}")))?;
     Ok(PackageLabel {
+        number: p.position,
         index,
         weight: weight(p),
         human,

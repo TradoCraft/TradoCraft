@@ -24,6 +24,7 @@
   "count": 2,
   "packages": [
     {
+      "number": 1,
       "index": 1,
       "package_type": "pallet",
       "weight": "245,5 kg",
@@ -40,6 +41,7 @@
       ]
     },
     {
+      "number": 2,
       "index": 2,
       "package_type": "box",
       "weight": "12 kg",

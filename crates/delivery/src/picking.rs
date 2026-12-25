@@ -705,6 +705,9 @@ struct LineRow {
     quantity: Decimal,
     status: String,
     picked_quantity: Option<Decimal>,
+    short_reason: Option<String>,
+    short_note: String,
+    short_action: Option<String>,
 }
 
 /// The lot that was picked: the scanned one, which must be the lot of the line when it has one.
@@ -996,7 +999,7 @@ async fn confirm_pick(
     let list = lock_list(&mut tx, user.company_id, id).await?;
     let line: LineRow = sqlx::query_as(
         "SELECT id, delivery_note_id, delivery_note_line_id, product_id, location_id, lot_id, serial_unit_id,
-                quantity, status, picked_quantity
+                quantity, status, picked_quantity, short_reason, short_note, short_action
          FROM delivery.pick_list_lines WHERE id = $1 AND pick_list_id = $2 AND company_id = $3",
     )
     .bind(line_id)
@@ -1006,7 +1009,13 @@ async fn confirm_pick(
     .await?
     .ok_or(AppError::NotFound("pick list line"))?;
     // The answer to an earlier confirmation got lost: the same one again changes nothing.
+    let same_short = line.short_reason.is_none()
+        || line.short_reason == input.short_reason
+            && line.short_note == input.short_note.trim()
+            && line.short_action.as_deref()
+                == Some(input.short_action.as_deref().unwrap_or("back_order"));
     if line.picked_quantity == Some(input.quantity)
+        && same_short
         && (input.quantity.is_zero()
             || (input.lot_id.is_none() || input.lot_id == line.lot_id)
                 && (input.serial_unit_id.is_none() || input.serial_unit_id == line.serial_unit_id))
@@ -1016,8 +1025,7 @@ async fn confirm_pick(
     if line.picked_quantity.is_some() {
         return Err(AppError::ConflictCode(
             "pick_already_confirmed",
-            "this pick was already confirmed with another quantity, lot or serial number; reload the list"
-                .into(),
+            "this pick was already confirmed in another way; reload the list".into(),
         ));
     }
     list.require_open()?;
@@ -1138,7 +1146,8 @@ async fn confirm_pick(
     sqlx::query(
         "UPDATE delivery.pick_list_lines
          SET status = $3, picked_quantity = $4, lot_id = $5, serial_unit_id = $6, short_reason = $7,
-             short_note = $8, reallocated_quantity = $9, picked_by = $10, picked_at = now()
+             short_note = $8, reallocated_quantity = $9, picked_by = $10, picked_at = now(),
+             short_action = $11
          WHERE id = $1 AND company_id = $2",
     )
     .bind(line.id)
@@ -1155,6 +1164,13 @@ async fn confirm_pick(
     })
     .bind(elsewhere)
     .bind(user.user_id)
+    .bind(reason.map(|_| {
+        if look_elsewhere {
+            "reallocate"
+        } else {
+            "back_order"
+        }
+    }))
     .execute(&mut *tx)
     .await?;
     // An editor that still shows the note as it was may not overwrite the picks.

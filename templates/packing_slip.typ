@@ -49,7 +49,7 @@
   #v(10mm)
   #text(18pt, weight: "bold", l.title)
   #h(1fr)
-  #text(18pt, weight: "bold")[#l.package #p.index / #d.count]
+  #text(18pt, weight: "bold")[#l.package #if p.number == p.index [#p.index / #d.count] else [#p.number (#p.index / #d.count)]]
   #v(2mm)
   #table(
     columns: 5,
