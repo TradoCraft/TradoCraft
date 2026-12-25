@@ -431,10 +431,7 @@ impl ScopeEnv<'_, '_> {
                     .unwrap_or_default(),
             ),
         );
-        m.insert(
-            "label".into(),
-            it.label.clone().map(Value::Str).unwrap_or(Value::Null),
-        );
+        m.insert("label".into(), Value::Str(self.e.item_label(t, r)));
         Value::Record(m)
     }
 
@@ -479,7 +476,7 @@ impl ScopeEnv<'_, '_> {
                                 .map(|g| g.name.clone())
                                 .unwrap_or_default(),
                         )),
-                        "label" => Some(it.label.clone().map(Value::Str).unwrap_or(Value::Null)),
+                        "label" => Some(Value::Str(e.item_label(t, r))),
                         _ => None,
                     })
             }
@@ -857,42 +854,13 @@ impl<'a> Engine<'a> {
         Outcome { applicable, score }
     }
 
-    fn run(&mut self, solution: Option<&crate::compile::CSolution>) -> (Evaluation, Outcome) {
-        self.setup_groups();
-        for (t, tab) in self.c.def.item_tables.iter().enumerate() {
-            let n = self.items[t].len() as u32;
-            let label = if tab.label.is_empty() {
-                &tab.name
-            } else {
-                &tab.label
-            };
-            if tab.min_rows.is_some_and(|m| n < m) || tab.max_rows.is_some_and(|m| n > m) {
-                let msg = format!(
-                    "{label}: {n} row(s), allowed {}..{}",
-                    tab.min_rows.unwrap_or(0),
-                    tab.max_rows.map(|m| m.to_string()).unwrap_or_default()
-                );
-                self.issue(Severity::Error, "rows", msg, Inst::Project, None, None);
-            }
-        }
+    /// Renders the labels of the item tables whose labels are due before node `pos` of the order.
+    fn render_labels(&mut self, pos: usize) {
         let c = self.c;
-        for &i in &c.order {
-            let node = &c.nodes[i];
-            let insts: Vec<Inst> = match node.scope {
-                ScopeKey::Project => vec![Inst::Project],
-                ScopeKey::Group => (0..self.groups.len()).map(Inst::Group).collect(),
-                ScopeKey::Item(t) => (0..self.items[t].len()).map(|r| Inst::Item(t, r)).collect(),
-            };
-            for inst in insts {
-                let (value, result) = match &node.kind {
-                    NodeKind::Field(f) => self.eval_field(node, f, inst),
-                    NodeKind::Computed(_) => self.eval_computed(node, inst),
-                };
-                self.store(inst, i, &node.name, value, result);
-            }
-        }
-        // Item labels, once everything is known.
         for t in 0..self.items.len() {
+            if c.label_at[t] != pos {
+                continue;
+            }
             for r in 0..self.items[t].len() {
                 if let Some(tpl) = &c.item_labels[t] {
                     let label = match self.render(tpl, Inst::Item(t, r), &[]) {
@@ -915,6 +883,44 @@ impl<'a> Engine<'a> {
                 }
             }
         }
+    }
+
+    fn run(&mut self, solution: Option<&crate::compile::CSolution>) -> (Evaluation, Outcome) {
+        self.setup_groups();
+        for (t, tab) in self.c.def.item_tables.iter().enumerate() {
+            let n = self.items[t].len() as u32;
+            let label = if tab.label.is_empty() {
+                &tab.name
+            } else {
+                &tab.label
+            };
+            if tab.min_rows.is_some_and(|m| n < m) || tab.max_rows.is_some_and(|m| n > m) {
+                let msg = format!(
+                    "{label}: {n} row(s), allowed {}..{}",
+                    tab.min_rows.unwrap_or(0),
+                    tab.max_rows.map(|m| m.to_string()).unwrap_or_default()
+                );
+                self.issue(Severity::Error, "rows", msg, Inst::Project, None, None);
+            }
+        }
+        let c = self.c;
+        for (pos, &i) in c.order.iter().enumerate() {
+            self.render_labels(pos);
+            let node = &c.nodes[i];
+            let insts: Vec<Inst> = match node.scope {
+                ScopeKey::Project => vec![Inst::Project],
+                ScopeKey::Group => (0..self.groups.len()).map(Inst::Group).collect(),
+                ScopeKey::Item(t) => (0..self.items[t].len()).map(|r| Inst::Item(t, r)).collect(),
+            };
+            for inst in insts {
+                let (value, result) = match &node.kind {
+                    NodeKind::Field(f) => self.eval_field(node, f, inst),
+                    NodeKind::Computed(_) => self.eval_computed(node, inst),
+                };
+                self.store(inst, i, &node.name, value, result);
+            }
+        }
+        self.render_labels(c.order.len());
         self.run_validations();
         let mut lines = Vec::new();
         for rule in &c.rules {

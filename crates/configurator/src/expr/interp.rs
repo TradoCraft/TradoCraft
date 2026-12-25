@@ -312,6 +312,24 @@ impl<'a> Interp<'a> {
                     _ => err(format!("unknown method .{name}()"), e.span),
                 }
             }
+            ExprKind::Let(bindings, body) => {
+                let n = self.locals.len();
+                let mut r = Ok(Value::Null);
+                for (name, v) in bindings {
+                    match self.eval(v) {
+                        Ok(v) => self.locals.push((name.clone(), v)),
+                        Err(e) => {
+                            r = Err(e);
+                            break;
+                        }
+                    }
+                }
+                if r.is_ok() {
+                    r = self.eval(body);
+                }
+                self.locals.truncate(n);
+                r
+            }
             ExprKind::Lambda(..) => err(
                 "a function 'x => ...' can only be passed to a function",
                 e.span,
@@ -686,6 +704,22 @@ impl<'a> Interp<'a> {
                     s.push_str(&self.eval(a)?.to_text());
                 }
                 Ok(Value::Str(s))
+            }
+            "join" => {
+                let Some(list) = self.list_arg(&args[0])? else {
+                    return Ok(Value::Null);
+                };
+                let sep = match args.get(1) {
+                    Some(a) => self.str_arg(a)?.unwrap_or_default(),
+                    None => ", ".into(),
+                };
+                self.budget.charge(list.len() as u64, span)?;
+                let parts: Vec<String> = list
+                    .iter()
+                    .filter(|v| !v.is_null())
+                    .map(Value::to_text)
+                    .collect();
+                Ok(Value::Str(parts.join(&sep)))
             }
             "str" => Ok(Value::Str(self.eval(&args[0])?.to_text())),
             "number" => match self.eval(&args[0])? {

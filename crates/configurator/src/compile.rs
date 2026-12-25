@@ -161,6 +161,8 @@ pub struct Compiled {
     pub validations: Vec<CValidation>,
     /// Per item table: the template naming an item.
     pub item_labels: Vec<Option<Template>>,
+    /// Per item table: how many nodes of `order` come before its labels are rendered.
+    pub label_at: Vec<usize>,
     pub solutions: Vec<CSolution>,
 }
 
@@ -269,7 +271,7 @@ struct DefEnv<'a> {
     def: &'a Definition,
     tables: &'a BTreeMap<String, CompiledTable>,
     scope: ScopeKey,
-    /// `label` is only known once all values are computed (outputs, validations).
+    /// False for the item label itself, which cannot read `label`.
     with_label: bool,
 }
 
@@ -409,6 +411,33 @@ fn resolve_deps(nodes: &[Node], def: &Definition, scope: ScopeKey, name: &str) -
             vec![]
         }
     }
+}
+
+/// Whether a name read in `scope` gives the rows of item table `t`.
+fn reads_table(nodes: &[Node], def: &Definition, scope: ScopeKey, name: &str, t: usize) -> bool {
+    let taken = |s: ScopeKey| nodes.iter().any(|x| x.scope == s && x.name == name);
+    let single = def.item_tables.len() == 1;
+    match scope {
+        ScopeKey::Item(_) => false,
+        _ if taken(ScopeKey::Project) || (scope == ScopeKey::Group && taken(scope)) => false,
+        _ if def.item_tables[t].name == name => true,
+        ScopeKey::Group => name == "items" && single,
+        ScopeKey::Project => name == "groups" && single,
+    }
+}
+
+/// The nodes in `from` and everything they depend on.
+fn closure(from: &BTreeSet<usize>, deps: &[BTreeSet<usize>]) -> BTreeSet<usize> {
+    let mut seen = from.clone();
+    let mut todo: Vec<usize> = from.iter().copied().collect();
+    while let Some(i) = todo.pop() {
+        for &d in &deps[i] {
+            if seen.insert(d) {
+                todo.push(d);
+            }
+        }
+    }
+    seen
 }
 
 fn expect(st: &mut State, path: &str, e: &Expr, t: &Type, want: &str) {
@@ -1194,6 +1223,42 @@ pub fn compile(def: &Definition) -> Result<Compiled, Vec<DefinitionError>> {
             deps[i].insert(p);
         }
     }
+
+    // Item labels. A formula sees the label of an item once the values the label is made of are
+    // known. An item formula reading its own `label` waits for them (or is circular). A formula
+    // reading a whole item table copies the labels with the rows, so it waits as well, unless the
+    // label itself depends on that formula.
+    let mut item_labels = Vec::new();
+    let mut label_deps: Vec<BTreeSet<usize>> = Vec::new();
+    for (t, tab) in def.item_tables.iter().enumerate() {
+        let tpl = st.parse_template(format!("$.item_tables[{t}].item_label"), &tab.item_label);
+        let scope = ScopeKey::Item(t);
+        label_deps.push(
+            tpl.iter()
+                .flat_map(Template::exprs)
+                .flat_map(Expr::free_names)
+                .flat_map(|n| resolve_deps(&st.nodes, def, scope, &n))
+                .collect(),
+        );
+        item_labels.push(tpl);
+        for (i, n) in st.nodes.iter().enumerate() {
+            if n.scope == scope && n.exprs().any(|e| e.free_names().contains("label")) {
+                deps[i].extend(&label_deps[t]);
+            }
+        }
+    }
+    for (t, wanted) in label_deps.iter().enumerate() {
+        let before = closure(wanted, &deps);
+        for (i, n) in st.nodes.iter().enumerate() {
+            if !before.contains(&i)
+                && n.exprs()
+                    .flat_map(Expr::free_names)
+                    .any(|name| reads_table(&st.nodes, def, n.scope, &name, t))
+            {
+                deps[i].extend(wanted);
+            }
+        }
+    }
     let (mut order_, rest) = order(&st.nodes, &deps);
     if !rest.is_empty() {
         let rest_set: BTreeSet<usize> = rest.iter().copied().collect();
@@ -1303,19 +1368,24 @@ pub fn compile(def: &Definition) -> Result<Compiled, Vec<DefinitionError>> {
         }
     }
 
-    // Item labels.
-    let mut item_labels = Vec::new();
-    for (i, t) in def.item_tables.iter().enumerate() {
-        let path = format!("$.item_tables[{i}].item_label");
-        let tpl = st.parse_template(path.clone(), &t.item_label);
-        if let Some(tpl) = &tpl {
+    // Item labels, now that the types of the values they read are known.
+    for (i, tpl) in item_labels.iter().enumerate() {
+        if let Some(tpl) = tpl {
             let errs = tpl.check(&[], &env(&st, ScopeKey::Item(i), false));
             for e in errs {
-                st.expr_err(&path, e);
+                st.expr_err(&format!("$.item_tables[{i}].item_label"), e);
             }
         }
-        item_labels.push(tpl);
     }
+    let label_at = label_deps
+        .iter()
+        .map(|wanted| {
+            order_
+                .iter()
+                .rposition(|i| wanted.contains(i))
+                .map_or(0, |p| p + 1)
+        })
+        .collect();
 
     // Output rules.
     let mut ids = HashMap::new();
@@ -1451,6 +1521,7 @@ pub fn compile(def: &Definition) -> Result<Compiled, Vec<DefinitionError>> {
         rules,
         validations,
         item_labels,
+        label_at,
         solutions,
     })
 }

@@ -541,6 +541,54 @@ fn the_product_of_a_product_filter_is_not_a_dependency() {
     );
 }
 
+#[test]
+fn formulas_read_item_labels() {
+    let table = |label: &str, extra: J| {
+        json!({
+            "name": "labels",
+            "project": { "computed": [
+                // Reads the rows without the word `label`; the copied rows carry it.
+                { "name": "a_big", "expr": "filter(rows_, r => r.q > 1)" },
+                { "name": "b_names", "expr": "join(map(a_big, r => r.label))" },
+                { "name": "total", "expr": "sum(rows_, r => r.q)" } ] },
+            "item_tables": [ { "name": "rows_", "label": "Row", "item_label": label,
+                "fields": [ { "name": "q", "type": "integer" } ], "computed": extra } ]
+        })
+    };
+    let run = |d: J| {
+        let c = compile(&def(d)).unwrap_or_else(|e| panic!("{e:#?}"));
+        let i = inputs(json!({"items": {"rows_": [{"q": 1}, {"q": 2}, {"q": 3}]}}));
+        let e = evaluate(&c, &i, &Catalog::default());
+        assert!(e.issues.is_empty(), "{:?}", e.issues);
+        e
+    };
+    let names = |e: &Evaluation| {
+        let v = e.project.iter().find(|v| v.name == "b_names").unwrap();
+        v.value.clone()
+    };
+    let own =
+        json!([{ "name": "z", "expr": "q * 2" }, { "name": "a", "expr": "concat(label, '!')" }]);
+    let e = run(table("R{index}/{z}", own));
+    assert_eq!(names(&e), json!("R2/4, R3/6"));
+    let a = e.items[0].rows[0]
+        .values
+        .iter()
+        .find(|v| v.name == "a")
+        .unwrap();
+    assert_eq!(a.value, json!("R1/2!"));
+
+    // A label made of something that reads the rows is not circular: that formula sees the
+    // default label, the others the real one.
+    let e = run(table("{index} of {total}", json!([])));
+    assert_eq!(names(&e), json!("2 of 6, 3 of 6"));
+
+    let errs = errors(table("{z}", json!([{ "name": "z", "expr": "label" }])));
+    assert!(
+        errs.iter().any(|(_, m)| m.contains("circular dependency")),
+        "{errs:#?}"
+    );
+}
+
 fn mini(outputs: J) -> Definition {
     def(json!({
         "name": "mini",
